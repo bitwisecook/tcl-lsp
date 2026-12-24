@@ -1129,26 +1129,26 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 
 | Dialect | Rows |
 |---|---|
-| bpf | 2589 |
-| cadence-eda-tcl | 1193 |
-| expect | 2529 |
+| bpf | 2581 |
+| cadence-eda-tcl | 1194 |
+| expect | 2521 |
 | f5-bigip | 1 |
-| f5-iapps | 1019 |
+| f5-iapps | 1020 |
 | f5-irules | 1046 |
-| f5-tmsh | 1000 |
-| intel-quartus-eda-tcl | 2576 |
-| mentor-eda-tcl | 2826 |
-| microchip-libero-eda-tcl | 2758 |
-| spectcl | 2687 |
-| sslictcl | 2627 |
-| synopsys-eda-tcl | 2731 |
-| tcl8.4 | 970 |
-| tcl8.5 | 2351 |
-| tcl8.6 | 2515 |
-| tcl9.0 | 2565 |
-| tcl9.1 | 2576 |
-| tk | 2754 |
-| xilinx-eda-tcl | 3289 |
+| f5-tmsh | 1001 |
+| intel-quartus-eda-tcl | 2568 |
+| mentor-eda-tcl | 2818 |
+| microchip-libero-eda-tcl | 2750 |
+| spectcl | 2679 |
+| sslictcl | 2619 |
+| synopsys-eda-tcl | 2723 |
+| tcl8.4 | 971 |
+| tcl8.5 | 2343 |
+| tcl8.6 | 2507 |
+| tcl9.0 | 2557 |
+| tcl9.1 | 2568 |
+| tk | 2746 |
+| xilinx-eda-tcl | 3281 |
 
 ## Hand-written command knowledge outside the registry
 
@@ -1175,7 +1175,7 @@ Every other scanned file with an unwaived recogniser-shaped site, and its count,
 | `rust/tcl-binding/src/var_scoping.rs` | 1 |
 | `rust/tcl-codegen/src/codegen/cmd_subst.rs` | 3 |
 | `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs` | 4 |
-| `rust/tcl-irules/src/irules_event_checks.rs` | 2 |
+| `rust/tcl-irules/src/irules_event_checks.rs` | 1 |
 | `rust/tcl-irules/src/lib.rs` | 1 |
 | `rust/tcl-lowering/src/lowering/structured.rs` | 2 |
 | `rust/tcl-lowering/src/ssa.rs` | 1 |

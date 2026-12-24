@@ -258,7 +258,7 @@ report-side TLS grade policy is a centralisation boundary of its own.
 The gate scans every analysis tier (`ANALYSIS_TIER_ROOTS` in
 `rust/xtask/src/util.rs`): `rust/tcl-compiler`, `rust/tcl-lsp-core`,
 `rust/tcl-mcp`, `rust/tcl-cli`, `rust/tcl-diagram`, `rust/tcl-irules`,
-`rust/tcl-irule-test`, `rust/tcl-bigip`, `rust/tcl-sslictcl`, and
+`rust/tcl-irule-test`, `bigip-conf-tree-rs/crates/bigip-conf-tree`, `rust/tcl-sslictcl`, and
 `rust/tcl-syntax`. A reviewed site carries its waiver, and
 `docs/generated/value-transfers.md` lists every one by axis (§ *Hand-written
 command knowledge outside the registry*); an unreviewed site is counted per
@@ -355,7 +355,7 @@ the same lint finds them. They are grouped by the axis each belongs to.
 | `side_effects` / `world_effects` / `taint_*` | `irules_checks.rs`'s `drop` / `reject` / `discard` and `DNS::return` sets; `tcl-mcp`'s `SECURITY_ACTIONS` / `ROUTING_ACTIONS` / `TAINTED_REFS` (`irule_test.rs`), where every listed command carries a `TaintColour`; `tcl-diagram`'s `is_terminal`; the sanitiser bodies `tcl-lsp-core`'s code actions inject by diagnostic code |
 | `frame_effect` / `state_transitions` | `realm.rs`'s `namespace import` scan beside `alias.rs`'s typed transitions; `taint.rs` ordering `interp` before `proc` by name (`interprocedural.rs`'s `upvar` level, parsed as `#0` / `0`, reads the frame effect's `FrameLevel`) |
 | `abbrev` / `subcommands` / `presentation` / `completion` | `snippets.rs`, a template catalogue with no registry involvement; `analyser/diagnostics/widget_command.rs` treating `configure` / `cget` as universal because no widget spec models them |
-| a parallel mini-registry | `rust/tcl-irules/data/irules_ref_specs.json`, the object-reference table `tcl-bigip` and `tcl-diagram` re-match by name |
+| a parallel mini-registry | `rust/tcl-irules/data/irules_ref_specs.json`, the object-reference table `bigip-conf-tree` and `tcl-diagram` re-match by name |
 
 ### Irreducibles worth keeping
 
@@ -448,7 +448,7 @@ declaration for the subcommand and its `::tcl::dict::` spelling, with
 (answering the names every platform and release reads alike). For iRules the same tier
 covers the pure functions, which have **no** runtime handler in
 `runtime/rust` or `tcl-vm` — the only executable iRules surface is the test
-harness's Tcl simulator (`rust/tcl-irule-test/tcl/`), whose
+harness's Tcl simulator ([bigip-irule-testing](https://github.com/bitwisecook/bigip-irule-testing)), whose
 registry-generated stubs return the empty string for them and are not
 evaluators — written once as cores under the Family-B rule
 (`rust/tcl-cmd-core/src/irules.rs`) and registered into the simulator as
@@ -622,7 +622,7 @@ axes*), which waives the sites by axis.
 
 | File | Sites | Reviewed by |
 |---|---|---|
-| `rust/tcl-irules/src/irules_event_checks.rs` | 2 | the `special_vars` and `side_effects` axes — the `static::`, `log`, and `global` checks |
+| `rust/tcl-irules/src/irules_event_checks.rs` | 1 | the `special_vars` and `side_effects` axes — the `static::`, `log`, and `global` checks |
 | `rust/tcl-codegen/src/codegen/cmd_subst.rs` | 3 | the `native_lowering` axis — instruction selection for `set` and the `array` intrinsics |
 | `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs` | 4 | the `native_lowering` axis — instruction selection for the `dict` and `array` ensembles |
 | `rust/tcl-unit/src/inline_uplevel.rs` | 1 | the `native_lowering` axis — the inliner's synthesised `break` / `continue`, the expected waiver |

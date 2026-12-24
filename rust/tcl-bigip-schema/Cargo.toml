@@ -29,7 +29,7 @@ authors.workspace = true
 
 [dependencies]
 tcl-dialect = { path = "../tcl-dialect" }
-serde_json = { workspace = true }
+serde_json = "1"
 
 [lints]
 workspace = true

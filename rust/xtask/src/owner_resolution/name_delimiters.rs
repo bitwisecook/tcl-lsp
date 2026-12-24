@@ -211,21 +211,6 @@ pub(super) const NAME_DELIMITER_OTHER_TEXT: &[(&str, usize, &str)] = &[
         "report label of a rule path and an event",
     ),
     (
-        "rust/f5-cli/src/commands/irule.rs",
-        1,
-        "input label of a file and a rule path",
-    ),
-    (
-        "rust/tcl-bigip/src/parser/driver.rs",
-        1,
-        "configuration object key of module, type and identifier",
-    ),
-    (
-        "rust/tcl-bigip/src/redact.rs",
-        1,
-        "hash input of a seed and an address range",
-    ),
-    (
         "rust/tcl-registry/src/native_ids.rs",
         4,
         "hook id of a command, a member and a hook family",

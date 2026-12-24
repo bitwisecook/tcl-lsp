@@ -36,8 +36,8 @@ async fn the_session_skip_is_the_layers_production_skip() {
     let skip = backend.disabled_diagnostics.lock().await.clone();
     assert_eq!(
         skip,
-        std::iter::once("W210".to_owned()).collect::<HashSet<String>>(),
-        "the layer's `false` is in it and its `true` lifts the seed",
+        HashSet::from(["IRULE2102".to_owned(), "W210".to_owned()]),
+        "the layer's `false` joins the seed and its `true` lifts W242 from it",
     );
 
     let backend = test_backend();

@@ -51,5 +51,5 @@ macro_rules! records {
 records!(original_alias_records_c84, "tcl8.4", "8.4.20");
 records!(original_alias_records_c85, "tcl8.5", "8.5.19");
 records!(original_alias_records_c86, "tcl8.6", "8.6.18");
-records!(original_alias_records_c90, "tcl9.0", "9.0.4");
+records!(original_alias_records_c90, "tcl9.0", "9.0.5");
 records!(original_alias_records_c91, "tcl9.1", "9.1.0");

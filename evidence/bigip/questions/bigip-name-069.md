@@ -144,7 +144,7 @@ measured result. The returned blocks map onto it directly.
 | `$` substitution | `GRAMMAR_F5_TCL` (`rust/tcl-dialect/src/model/family.rs`); `VarSyntax`, `BracedVarStyle`, `ArrayIndexSyntax` (`rust/tcl-dialect/src/grammar.rs`); `scan_var_ref` (`rust/tcl-lexer/src/word_parts.rs`) | lexer tests in `rust/tcl-lexer` |
 | Procedure naming | `command_publication_input`, `command_publication_slot` (`rust/tcl-syntax/src/naming/native.rs`); `FormalParameterError` (`rust/tcl-syntax/src/formal_params.rs`) | `rust/tcl-syntax/tests/data/native_procedure_name/` |
 | iRules in TMM | `rust/tcl-registry/src/commands/irules/call.rs`; `ProtocolNamespaceSpec` (`rust/tcl-registry/src/profiles.rs`); `Family::closed_load_time_resolution` (`rust/tcl-dialect/src/model/family.rs`); `AuthoredTmmStaticPolicy` (`rust/tcl-runtime-api/src/authored_tmm.rs`), `rust/tcl-vm/src/interp/authored_tmm_static.rs`; `docs/design/contracts/namespace-model.md` | `rust/tcl-irule-test` scenarios |
-| tmsh, iApp, iCall | `BigIpExecutionContext` (`rust/tcl-dialect/src/model/bigip_execution_context.rs`); `rust/tcl-registry/src/commands/iapps/`; `apl_name_to_tcl_var` (`rust/tcl-bigip/src/apl/variable_names.rs`) | iApp diagnostics tests in `rust/tcl-bigip` |
+| tmsh, iApp, iCall | `BigIpExecutionContext` (`rust/tcl-dialect/src/model/bigip_execution_context.rs`); `rust/tcl-registry/src/commands/iapps/`; `apl_name_to_tcl_var` (`bigip-conf-rs/crates/bigip-conf/src/apl/variable_names.rs`) | iApp diagnostics tests in `bigip-conf-tree-rs/crates/bigip-conf-tree` |
 
 A `differs` verdict does not change code by itself. It becomes an
 `evidence/tcl/` file first; the owner then adds the F5 rule with that file as

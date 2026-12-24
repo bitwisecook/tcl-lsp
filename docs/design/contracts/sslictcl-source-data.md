@@ -36,7 +36,7 @@ retrieves exact pinned public roots into a private temporary directory,
 compares their DER fingerprints with retained metadata, and runs OpenSSL
 verification. Authentic vendor roots must be obtained from their issuer;
 self-signing a new local certificate does not recreate them. Test certificates
-are generated locally using the [fixture recipe](../../../rust/tcl-bigip-query/tests/fixtures/certificate-generation.md),
+are generated locally using the [fixture recipe](https://github.com/bitwisecook/f5q-rs/blob/main/crates/f5q-query/tests/fixtures/certificate-generation.md),
 verified against the generated key and certificate, and removed afterwards.
 No certificates, private keys or resolved credentials are retained in evidence.
 

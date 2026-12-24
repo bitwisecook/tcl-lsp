@@ -226,6 +226,9 @@ pub struct AnalysisResult {
     /// matches the [`SignatureCommandInvocation`] shape from
     /// `signature_scan` so cross-feature consumers see one type).
     pub command_invocations: Vec<SignatureCommandInvocation>,
+    /// Braced command heads written after a command that misses its body,
+    /// keyed by head span. Name resolution decides which are real calls.
+    pub(crate) detached_braced_bodies: HashMap<Span, Span>,
     /// Package require records.
     pub package_requires: Vec<SignaturePackageRequire>,
     /// Package provide records (``package provide NAME ?VERSION?``).
@@ -670,6 +673,7 @@ impl PartialEq for AnalysisResult {
             all_defined_symbols,
             diagnostics,
             command_invocations,
+            detached_braced_bodies,
             package_requires,
             package_provides,
             package_ifneededs,

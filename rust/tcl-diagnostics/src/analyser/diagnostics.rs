@@ -132,6 +132,7 @@ pub(in crate::analyser) mod helpers;
 mod original_roles;
 mod proven;
 mod recovered_tail;
+mod regex;
 mod retired_objects;
 mod security;
 mod unresolved;

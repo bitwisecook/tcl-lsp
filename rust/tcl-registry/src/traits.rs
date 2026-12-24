@@ -549,6 +549,15 @@ declare_traits! {
     // Codegen/diagram
     /// Included in diagram extraction.
     DiagramAction => DIAGRAM_ACTION, Irules, "an action node in extracted diagrams";
+    /// Returns one HTTP header value when the header name is the
+    /// subcommand's sole operand.
+    ReadsHttpHeaderValue => READS_HTTP_HEADER_VALUE, Irules, "reads a single named HTTP header value";
+    /// Called with no operands, returns the current HTTP request in the form
+    /// a replaying command accepts.
+    CapturesHttpRequest => CAPTURES_HTTP_REQUEST, Irules, "returns the HTTP request for a later replay";
+    /// Sends the HTTP request in its last operand again, which runs
+    /// `HTTP_REQUEST` once more.
+    ReplaysHttpRequest => REPLAYS_HTTP_REQUEST, Irules, "sends a saved HTTP request again";
     /// Needs `startCommand` bytecode instruction.
     NeedsStartCmd => NEEDS_START_CMD, Callbacks, "needs an explicit start command";
 
@@ -1368,6 +1377,9 @@ declare_trait_examples! {
     ConfiguresByProperty => flow!("oo::configurable create Widget {\n    property text\n}\nWidget create .w -text old\n.w configure -text new\nputs [.w configure -text]"; (0, "oo::configurable"); (0, "oo::configurable create Widget", "manufactures a class whose configure answers from declared properties"), (1, "property text", "declares the -text property"), (4, ".w configure -text new", "writes it through that property"), (5, "[.w configure -text]", "reads it back as new; Tcl 9.0 and 9.1 add no cget"));
     AbstractClassFactory => flow!("oo::abstract create Shape\noo::class create Circle { superclass Shape }\nset c [Circle new]\ncatch {Shape new} message"; (0, "oo::abstract"); (0, "oo::abstract create Shape", "manufactures a class with new and create unexported"), (2, "Circle new", "a concrete subclass still creates instances"), (3, "Shape new", "fails with unknown method \"new\""));
     DiagramAction => flow!("when HTTP_REQUEST {\n    pool application_pool\n}"; (1, "pool"); (0, "HTTP_REQUEST", "starts the extracted event flow"), (1, "pool application_pool", "becomes an action node with a routing outcome"));
+    ReadsHttpHeaderValue => flow!("when HTTP_REQUEST {\n    set authority [HTTP::header value Host]\n    set present [expr {$authority ne {}}]\n}"; (1, "HTTP::header value"); (1, "HTTP::header value Host", "reads the request authority as a single header value"), (2, "$authority", "checks whether the request supplied a value"));
+    CapturesHttpRequest => flow!("when HTTP_REQUEST {\n    set saved [HTTP::request]\n    log local0. $saved\n}"; (1, "HTTP::request"); (1, "[HTTP::request]", "saves the request while it is available"), (2, "$saved", "reads the saved request"));
+    ReplaysHttpRequest => flow!("when HTTP_REQUEST {\n    set saved [HTTP::request]\n}\nwhen HTTP_RESPONSE {\n    if {[HTTP::status] == 503} {\n        HTTP::retry $saved\n    }\n}"; (5, "HTTP::retry"); (1, "[HTTP::request]", "saves the request while it is available"), (5, "HTTP::retry $saved", "sends the request again and runs HTTP_REQUEST once more"));
     NeedsStartCmd => flow!("proc leave {} {\n    return [catch {break}]\n}\nputs [leave]"; (1, "break"); (1, "break", "is the catch body Tcl 8.5 compiles behind a startCommand instruction"), (1, "catch", "turns the break into completion code 3"), (3, "[leave]", "observes 3"));
     TaintSink => flow!("set user [gets stdin]\nputs $user"; (1, "puts"); (0, "[gets stdin]", "introduces attacker-controlled data"), (1, "puts $user", "is an unprotected output sink and reports T101"));
     TaintSource => flow!("set user [gets stdin]\nset copy $user\nputs $copy"; (0, "gets"); (0, "gets stdin", "marks the returned value as attacker-controlled"), (1, "$user", "propagates through assignment"), (2, "$copy", "reaches an output sink and reports T101"));

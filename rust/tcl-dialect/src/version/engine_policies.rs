@@ -370,6 +370,24 @@ impl InterpreterProtocol {
     pub const JIM_HANDLE_SUBCOMMANDS: &'static [&'static str] = &["eval", "delete", "alias"];
 }
 
+/// Where each search of `regexp -all` or `regsub -all` starts its subject.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RegexSubjectStart {
+    /// A new subject starts at each resume point.
+    ResumePoint,
+    /// Every search keeps the command's own `-start`.
+    RequestedStart,
+}
+
+/// The result a `leave` or `leavestep` callback receives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LeaveTraceResult {
+    /// The result of the callback that ran before it.
+    PreviousCallback,
+    /// The traced command's own result.
+    Command,
+}
+
 /// How a frame-crossing command locates an optional level operand.
 /// Value parsing remains the dialect's independent numeral grammar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

@@ -48,7 +48,7 @@ pub const fn spec() -> CommandSpec {
                 detail: "Return the canonicalised path (URL evasion patterns rejected).",
                 surface: None,
                 aliases: &[],
-                lifecycle: Lifecycle::UNSPECIFIED,
+                lifecycle: Lifecycle::introduced_in("12.1.0"),
                 min_abbrev: None,
                 effect: None,
             }]

@@ -353,7 +353,7 @@ mod uplevel_injection {
     }
 }
 
-// W303 over backreferences combined with nested or alternative repetition.
+// W303 over repetitions that can split the same text in several ways.
 mod redos {
     use super::super::*;
 
@@ -362,7 +362,7 @@ mod redos {
         crate::install_surfaces();
         let ds = of_code("regexp {^((a+)+)\\1$} $input", D, "W303");
         assert_eq!(ds.len(), 1);
-        assert!(ds[0].0.to_lowercase().contains("backtracking"));
+        assert!(ds[0].0.contains("variable-length repetition"), "{ds:?}");
     }
 
     #[test]

@@ -470,8 +470,8 @@ fn expected_outcome(
             None,
         ),
         (23, TclVersion::V8_4) => (
-            "",
-            Some("wrong # args: should be \"catch command ?varName?\""),
+            "control=0:READY\ninverted=1:bad variable name \"::x::link(k)\": upvar won't create namespace variable that refers to procedure variable:NONE\ntarget=1:can't access \"::missing::x\": parent namespace doesn't exist:NONE\ncompiled-target=1:can't access \"::missing::compiled\": parent namespace doesn't exist:NONE\nlocal=1:can't create \"::missing::local\": parent namespace doesn't exist:NONE\nelement=0::NONE",
+            None,
         ),
         (23, TclVersion::V8_5) => (
             "control=0:READY\ninverted=1:bad variable name \"::x::link(k)\": can't create namespace variable that refers to procedure variable:NONE\ntarget=1:can't access \"::missing::x\": parent namespace doesn't exist:NONE\ncompiled-target=1:can't access \"::missing::compiled\": parent namespace doesn't exist:NONE\nlocal=1:can't create \"::missing::local\": parent namespace doesn't exist:NONE\nelement=1:bad variable name \"local(k)\": can't create a scalar variable that looks like an array element:NONE",

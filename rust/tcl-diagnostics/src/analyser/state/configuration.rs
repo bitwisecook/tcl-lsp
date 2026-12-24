@@ -46,6 +46,7 @@ impl Analyser {
             context: None,
             pack_overlay: 0,
             disabled_diagnostics: disabled,
+            defer_file_suppressions: false,
             extra_commands: Arc::new(HashSet::new()),
             last_comment: String::new(),
             original_class_definition_body: None,
@@ -124,6 +125,7 @@ impl Analyser {
             concatenated_windows: Vec::new(),
             script_parameter_bodies: HashMap::new(),
             script_parameter_contracts: HashMap::new(),
+            recovered_body_commands: Vec::new(),
             recovered_tail: None,
             safe_interp_stack: Vec::new(),
             interp_var_bindings: HashMap::new(),
@@ -178,6 +180,28 @@ impl Analyser {
             site_rule_memo: std::cell::RefCell::default(),
             deferred_class_creations: Vec::new(),
         }
+    }
+
+    /// Record the file's `# tcl-lsp: disable=` directives without skipping the
+    /// codes they name, so a caller whose policy ignores or lists suppressed
+    /// findings can see them. Codes the constructor disabled stay disabled.
+    #[must_use]
+    pub fn with_deferred_file_suppressions(mut self, enabled: bool) -> Self {
+        self.defer_file_suppressions = enabled;
+        self
+    }
+
+    /// Record the file-wide directive set under the `suppressed_lines[-1]`
+    /// sentinel and, unless deferred, skip its codes during this run.
+    pub(in super::super) fn record_file_suppressions(&mut self, source: &str) {
+        let file_codes = super::super::utils::parse_file_suppression(source);
+        if file_codes.is_empty() {
+            return;
+        }
+        if !self.defer_file_suppressions {
+            self.disabled_diagnostics.extend(file_codes.iter().cloned());
+        }
+        self.result.suppressed_lines.insert(-1, file_codes);
     }
 
     /// Layer the `SpecTcl` pack set with this identity onto the registry this

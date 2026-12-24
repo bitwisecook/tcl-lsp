@@ -25,6 +25,7 @@
 //! the registry's arity, subcommand and option errors over the written
 //! words; for a literal head naming a procedure the reached prefix declares
 //! once and nothing else rebinds, it reports that declaration's arity.
+//! In an iRule it also reports literal expressions that do not parse (E209).
 //! Nothing else is reported there.
 
 use tcl_core_types::DiagCode;
@@ -57,12 +58,89 @@ impl Analyser {
             .map(|diagnostic| diagnostic.span.start())
             .min()?;
         let registry = self.registry.clone()?;
-        let verdicts = commands
+        let mut verdicts = Vec::new();
+        for command in commands
             .iter()
+            .chain(&self.recovered_body_commands)
             .filter(|command| !command.is_partial && command.span.start() > cut)
-            .filter_map(|command| self.recovered_tail_verdict(registry.facts(), command, cut))
-            .collect();
+        {
+            verdicts.extend(self.recovered_tail_verdict(registry.facts(), command, cut));
+            if self.profile.is_irules() {
+                self.recovered_expression_faults(registry.facts(), command, 0, &mut verdicts);
+            }
+        }
         Some((cut, verdicts))
+    }
+
+    /// E209 for each braced expression of `command`, its bodies and its
+    /// command substitutions.
+    fn recovered_expression_faults(
+        &self,
+        registry: tcl_registry::facts::FactView<'_>,
+        command: &SegmentedCommand,
+        depth: u32,
+        faults: &mut Vec<Diagnostic>,
+    ) {
+        if tcl_source::limits::MAX_SOURCE_NEST_DEPTH.exceeded(depth) {
+            return;
+        }
+        let interior = |token: &tcl_lexer::Token| {
+            let start = token.span.start() + u32::from(token.content_offset);
+            let end = tcl_lexer::word_closer_offset_at(self.source.as_bytes(), token.span)
+                .unwrap_or_else(|| token.span.end());
+            Some((start, self.source.get(start as usize..end as usize)?))
+        };
+        let config =
+            tcl_lexer::SourceSegmentationPurpose::NestedScript.config(self.file_lexer_config());
+        let mut scripts: Vec<(u32, &str)> = command
+            .all_tokens
+            .iter()
+            .filter(|token| token.kind == TokenType::Cmd)
+            .filter_map(interior)
+            .collect();
+        let head = command.name();
+        if !self.recovered_tail_head_is_rebound(head) {
+            let arguments: Vec<&str> = command.args().iter().map(String::as_str).collect();
+            let braced = |role| {
+                registry
+                    .arg_indices_for_role(head, &arguments, role)
+                    .into_iter()
+                    .filter_map(|index| command.argv.get(index + 1))
+                    .filter(|token| token.kind == TokenType::Str && !token.in_quote)
+                    .filter_map(interior)
+                    .collect::<Vec<_>>()
+            };
+            scripts.extend(braced(tcl_registry::ArgRole::Body));
+            let joins = arguments.len() > 1
+                && registry.get(head).is_some_and(|spec| {
+                    spec.traits
+                        .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
+                });
+            if !joins {
+                for (start, expression) in braced(tcl_registry::ArgRole::Expr) {
+                    let Some((message, range)) = self.expr_fault(expression) else {
+                        continue;
+                    };
+                    let (Ok(from), Ok(to)) = (u32::try_from(range.start), u32::try_from(range.end))
+                    else {
+                        continue;
+                    };
+                    faults.push(Diagnostic::new(
+                        DiagCode::E209,
+                        tcl_lexer::Span::new(start + from, start + to),
+                        message,
+                        Severity::Error,
+                    ));
+                }
+            }
+        }
+        for (start, script) in scripts {
+            for nested in
+                tcl_source::segment::segment_commands_with_offset_and_config(script, start, config)
+            {
+                self.recovered_expression_faults(registry, &nested, depth + 1, faults);
+            }
+        }
     }
 
     /// Publish the tail's verdicts after every other emitter. Nothing but an

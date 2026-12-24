@@ -181,6 +181,114 @@ fn irule2101_quiet_outside_hot_event() {
     assert!(!has("when CLIENT_DATA { regexp {^/a} $x }", "IRULE2101"));
 }
 
+fn irule2101(source: &str) -> Vec<tcl_diagnostics::analyser::types::Diagnostic> {
+    crate::install_surfaces();
+    let mut analyser = tcl_irules::analyser();
+    analyser
+        .analyse(source, "f5-irules")
+        .diagnostics
+        .into_iter()
+        .filter(|diagnostic| diagnostic.code == DiagCode::Irule2101)
+        .collect()
+}
+
+#[test]
+fn irule2101_replaces_literal_patterns_with_string_operators() {
+    for (pattern, replacement) in [
+        ("^(?:ab){2}c$", "equals {ababc}"),
+        ("^/api/", "starts_with {/api/}"),
+        ("/health$", "ends_with {/health}"),
+        ("/api/", "contains {/api/}"),
+        ("^/api/health$|^/api/", "starts_with {/api/}"),
+        (r"^api\.example\.com$", "equals {api.example.com}"),
+    ] {
+        let source =
+            format!("when HTTP_REQUEST {{ if {{[HTTP::path] matches_regex {{{pattern}}}}} {{}} }}");
+        let found = irule2101(&source);
+        let [diagnostic] = found.as_slice() else {
+            panic!("{source}: {found:?}");
+        };
+        let [fix] = diagnostic.fixes.as_slice() else {
+            panic!("{source}: {diagnostic:?}");
+        };
+        assert_eq!(
+            &source[fix.span.as_range()],
+            format!("matches_regex {{{pattern}}}")
+        );
+        assert_eq!(fix.new_text, replacement);
+        assert_eq!(
+            fix.safety,
+            tcl_model::diagnostic::FixSafety::SemanticsEquivalent
+        );
+    }
+}
+
+#[test]
+fn irule2101_offers_no_rewrite_without_an_exact_literal() {
+    for operand in [
+        "{(?:^a){2}}",
+        "{a{1,2}}",
+        "{(?i)^/api/}",
+        "{(?n)^/api/}",
+        "{^/(api|health)}",
+        "\"^/api/$suffix\"",
+        "{^api.example.com$}",
+    ] {
+        let source =
+            format!("when HTTP_REQUEST {{ if {{[HTTP::path] matches_regex {operand}}} {{}} }}");
+        let found = irule2101(&source);
+        assert!(
+            found.iter().all(|diagnostic| diagnostic.fixes.is_empty()),
+            "{source}: {found:?}"
+        );
+    }
+}
+
+#[test]
+fn irule2101_marks_the_costly_part_of_a_pattern() {
+    let source = r#"when HTTP_REQUEST {
+    set first [regexp {😀prefix(?=ab)ab} input]
+    set second [regexp "(a)\\1" input]
+    set negative [regexp {prefix(?!ab)} input]
+}
+when RULE_INIT { regexp {prefix(?=ab)ab} input }"#;
+    let mut marked: Vec<_> = irule2101(source)
+        .iter()
+        .map(|diagnostic| diagnostic.span.as_range())
+        .collect();
+    marked.sort_by_key(|range| range.start);
+    let marked: Vec<_> = marked.into_iter().map(|range| &source[range]).collect();
+    assert_eq!(marked, ["(?=", r"\\1", "(?!"]);
+}
+
+/// The iRules native value of these words is open, but their source text is not.
+#[test]
+fn written_patterns_are_not_mistaken_for_dynamic_options() {
+    crate::install_surfaces();
+    for pattern in ["{éprefix(ab}", r#""(a\\1""#] {
+        let source = format!("when HTTP_REQUEST {{ regexp {pattern} input }}");
+        let result = tcl_irules::analyser().analyse(&source, "f5-irules");
+        let has = |code| result.diagnostics.iter().any(|found| found.code == code);
+        assert!(has(DiagCode::E208), "{source}: {:?}", result.diagnostics);
+        assert!(!has(DiagCode::W304), "{source}: {:?}", result.diagnostics);
+    }
+}
+
+#[test]
+fn malformed_matches_regex_pattern_is_a_warning() {
+    crate::install_surfaces();
+    let source = "when HTTP_REQUEST { if {[HTTP::path] matches_regex {(ab}} {} }";
+    let mut analyser = tcl_irules::analyser();
+    let result = analyser.analyse(source, "f5-irules");
+    let severities: Vec<_> = result
+        .diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic.code == DiagCode::E208)
+        .map(|diagnostic| diagnostic.severity)
+        .collect();
+    assert_eq!(severities, [Severity::Warning], "{:?}", result.diagnostics);
+}
+
 #[test]
 fn irule5001_fires_for_log_in_hot_event() {
     crate::install_surfaces();

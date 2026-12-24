@@ -359,6 +359,35 @@ impl Analyser {
         })
     }
 
+    /// E004 for a braced word that is really the script the command before it
+    /// needs. A script's arguments can hold `::`, which leaves the whole word
+    /// undecided as a command name.
+    fn report_detached_braced_body(
+        &mut self,
+        inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
+        presence: &tcl_core_types::Knowledge<()>,
+    ) -> bool {
+        let Some(&body) = self.result.detached_braced_bodies.get(&inv.range) else {
+            return false;
+        };
+        let undecided = matches!(presence, tcl_core_types::Knowledge::Unknown(_))
+            && tcl_syntax::naming::is_qualified(inv.name.as_bytes())
+            && !inv.resolved_user_definition
+            && !self.is_workspace_declared(&inv.name);
+        if *presence != tcl_core_types::Knowledge::Absent && !undecided {
+            return false;
+        }
+        self.result
+            .diagnostics
+            .push(crate::analyser::types::Diagnostic::new(
+                DiagCode::E004,
+                body,
+                "Detached braced script body after a command that requires a body",
+                Severity::Error,
+            ));
+        true
+    }
+
     /// Walk every recorded command invocation, record the ones the oracle
     /// proves `Absent` as call sites, and (when `emit_w123`) push a W123
     /// with a "did you mean…?" suggestion.  Restores
@@ -412,11 +441,13 @@ impl Analyser {
                 self.emit_deleted_alias_target(inv);
             }
             // Only diagnostic-purpose selected-slot absence feeds W123.
-            if self
+            let presence = self
                 .command_diagnostic_slot_presence(name, inv.range, inv.lookup, inv.is_mathfunc_call)
-                .knowledge
-                != tcl_core_types::Knowledge::Absent
-            {
+                .knowledge;
+            if self.report_detached_braced_body(inv, &presence) {
+                continue;
+            }
+            if presence != tcl_core_types::Knowledge::Absent {
                 continue;
             }
 

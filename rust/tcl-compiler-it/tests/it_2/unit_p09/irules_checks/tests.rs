@@ -1829,3 +1829,57 @@ fn irule4004_counts_the_writes_a_switch_arm_makes() {
         "expected IRULE4004 when no arm writes svc, got {ws:?}",
     );
 }
+
+#[test]
+fn irule4006_requires_a_stable_input_and_reusable_result() {
+    crate::install_surfaces();
+    let warnings = |source: &str| {
+        let (cu, _) = source_unit(source);
+        find_repeated_decode_warnings(&cu, Some(SurfaceQuery::any_release(Family::F5Irules)))
+    };
+    let positive = "when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; set b [URI::decode $uri] }";
+    let result = warnings(positive);
+    assert_eq!(result.len(), 1, "{result:?}");
+    assert_eq!(
+        result[0].span.start() as usize,
+        positive.rfind("URI::decode").unwrap()
+    );
+    assert!(result[0].fixes.is_empty() && result[0].replacement.is_none());
+    assert_eq!(warnings(&positive.replace("set b", "set a")).len(), 1);
+    assert_eq!(
+        warnings(&positive.replace("set b", "set unrelated green; set b")).len(),
+        1
+    );
+    let copy = "when HTTP_REQUEST { set uri [HTTP::uri]; set copy $uri; set copy2 ${copy}; set a [URI::decode $uri]; set b [URI::decode $copy2] }";
+    let result = warnings(copy);
+    assert_eq!(result.len(), 1, "{result:?}");
+    assert_eq!(
+        result[0].span.start() as usize,
+        copy.rfind("URI::decode").unwrap()
+    );
+
+    for source in [
+        "when HTTP_REQUEST { set uri [HTTP::uri]; set copy $uri; set uri [HTTP::path]; set a [URI::decode $uri]; set b [URI::decode $copy] }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; set copy $uri; trace variable copy r callback; set a [URI::decode $uri]; set b [URI::decode $copy] }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; set copy $uri; set a [URI::decode $uri]; set a replaced; set b [URI::decode $copy] }",
+        "when HTTP_REQUEST { if {$flag} { set copy $uri } else { set copy $other }; set a [URI::decode $uri]; set b [URI::decode $copy] }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; set uri /changed; set b [URI::decode $uri] }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; set a overwritten; set b [URI::decode $uri] }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; set unrelated [HTTP::uri]; set b [URI::decode $uri] }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; set uri [URI::decode $uri]; set b [URI::decode $uri] }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; unset uri; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+        "when HTTP_REQUEST { set a [URI::decode $uri]; set b [URI::decode $uri] }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; upvar 0 uri a; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; $command; set b [URI::decode $uri] }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; if {0} { set a [URI::decode $uri]; set b [URI::decode $uri] } }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; if {$condition} { set a [URI::decode $uri] }; set b [URI::decode $uri] }",
+        "when CLIENT_ACCEPTED { set uri /a; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+        "proc ::when::HTTP_REQUEST {} { set uri /a; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+        "proc URI::decode {uri} { return $uri }; when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+        "proc set {args} { return }; when HTTP_REQUEST { set uri [HTTP::uri]; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; trace variable a w callback; set a [URI::decode $uri]; set b [URI::decode $uri] }",
+        "when HTTP_REQUEST { set uri [HTTP::uri]; set a {[URI::decode $uri]}; set b [URI::decode $uri] }",
+    ] {
+        assert!(warnings(source).is_empty(), "{source}");
+    }
+}

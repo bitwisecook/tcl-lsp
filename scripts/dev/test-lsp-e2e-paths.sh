@@ -43,7 +43,7 @@ expect_invalid() {
 
 expect_relevant rust/tcl-lsp-server/src/lib.rs
 expect_relevant rust/tcl-lsp-server/tests/e2e/completion.rs
-for package in tcl-bigip tcl-bigip-query tcl-diagram tcl-explorer tcl-irules \
+for package in tcl-diagram tcl-explorer tcl-irules \
     tcl-db tcl-lsp-server; do
     expect_relevant "rust/$package-it/Cargo.toml"
 done

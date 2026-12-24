@@ -80,8 +80,6 @@ fi
 if grep -R 'HOMEBREW_NO_REQUIRE_TAP_TRUST' \
     "$HELPER" \
     "$REPO_ROOT/.github/workflows/ci.yml" \
-    "$REPO_ROOT/.github/workflows/report-pyz.yml" \
-    "$REPO_ROOT/rust/bigip-report-gen/python/deploy/report-pyz.yml" \
     >/dev/null; then
     echo "Homebrew tap-trust bypass is forbidden" >&2
     exit 1
@@ -128,18 +126,5 @@ case "$server_matrix_job" in
         exit 1
         ;;
 esac
-
-for report_workflow in \
-    "$REPO_ROOT/.github/workflows/report-pyz.yml" \
-    "$REPO_ROOT/rust/bigip-report-gen/python/deploy/report-pyz.yml"; do
-    report_job=$(cat "$report_workflow")
-    case "$report_job" in
-        *"if: runner.os == 'macOS'"*'run: scripts/dev/prepare-homebrew-ci.sh'*'setup-rust-toolchain'*) ;;
-        *)
-            echo "$(basename "$report_workflow") must clean the tap on macOS before Rust setup" >&2
-            exit 1
-            ;;
-    esac
-done
 
 echo "Homebrew macOS runner cleanup regression: ok"

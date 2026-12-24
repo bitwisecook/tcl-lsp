@@ -422,160 +422,116 @@ tcl	8.6.18	ticklecharts::chart		0	claimed-nonexistent	The standalone Tcl referen
 tcl	8.6.18	ticklecharts::chart3D		0	claimed-nonexistent	The standalone Tcl reference omits the optional ticklecharts package.
 tcl	8.6.18	ticklecharts::timeline		0	claimed-nonexistent	The standalone Tcl reference omits the optional ticklecharts package.
 tcl	8.6.18	timerate		4,5,6,7,12	missed-arity	The reference command checks a count that is currently permitted by the source descriptor.
-tcl	9.0.4	auto_mkindex_parser::childhook		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	auto_mkindex_parser::cleanup		1,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	auto_mkindex_parser::command		0,1,2,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	auto_mkindex_parser::commandInit		0,1,2,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	auto_mkindex_parser::fullname		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	auto_mkindex_parser::hook		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	auto_mkindex_parser::indexEntry		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	auto_mkindex_parser::init		1,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	auto_mkindex_parser::mkindex		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	chan	puts	3	missed-arity	The synthetic words have a count permitted by another option or legacy syntax; the reference checks their form before data values.
-tcl	9.0.4	itcl::body		0	claimed-nonexistent	Itcl declarations are available to source analysis; the standalone Tcl reference does not load Itcl.
-tcl	9.0.4	itcl::class		0	claimed-nonexistent	Itcl declarations are available to source analysis; the standalone Tcl reference does not load Itcl.
-tcl	9.0.4	itcl::code		0	claimed-nonexistent	Itcl declarations are available to source analysis; the standalone Tcl reference does not load Itcl.
-tcl	9.0.4	itcl::configbody		0	claimed-nonexistent	Itcl declarations are available to source analysis; the standalone Tcl reference does not load Itcl.
-tcl	9.0.4	itcl::delete		0	claimed-nonexistent	Itcl declarations are available to source analysis; the standalone Tcl reference does not load Itcl.
-tcl	9.0.4	itcl::ensemble		0	claimed-nonexistent	Itcl declarations are available to source analysis; the standalone Tcl reference does not load Itcl.
-tcl	9.0.4	itcl::find		0	claimed-nonexistent	Itcl declarations are available to source analysis; the standalone Tcl reference does not load Itcl.
-tcl	9.0.4	itcl::is		0	claimed-nonexistent	Itcl declarations are available to source analysis; the standalone Tcl reference does not load Itcl.
-tcl	9.0.4	itcl::local		0	claimed-nonexistent	Itcl declarations are available to source analysis; the standalone Tcl reference does not load Itcl.
-tcl	9.0.4	itcl::scope		0	claimed-nonexistent	Itcl declarations are available to source analysis; the standalone Tcl reference does not load Itcl.
-tcl	9.0.4	msgcat::mcexists		2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
-tcl	9.0.4	msgcat::mcpackageconfig		4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
-tcl	9.0.4	msgcat::mcpackagelocale	clear	1,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
-tcl	9.0.4	msgcat::mcpackagelocale	get	1,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
-tcl	9.0.4	msgcat::mcpackagelocale	isset	1,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
-tcl	9.0.4	msgcat::mcpackagelocale	loaded	1,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
-tcl	9.0.4	msgcat::mcpackagelocale	present	0,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
-tcl	9.0.4	msgcat::mcpackagelocale	set	2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
-tcl	9.0.4	msgcat::mcpackagelocale	unset	1,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
-tcl	9.0.4	msgcat::mcutil	getpreferences	0,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
-tcl	9.0.4	msgcat::mcutil	getsystemlocale	1,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
-tcl	9.0.4	oo::DelegateName		0	false-unknown	This reference build exposes a release-specific Tcl helper absent from the source command inventory.
-tcl	9.0.4	oo::InfoClass	call	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	constructor	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	definition	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	definitionnamespace	0,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	destructor	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	filters	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	forward	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	instances	0,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	methods	0	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	methodtype	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	mixins	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	properties	0	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	subclasses	0,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	superclasses	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoClass	variables	0,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	call	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	class	3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	creationid	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	definition	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	filters	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	forward	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	isa	0,1	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	methods	0	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	methodtype	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	mixins	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	namespace	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	properties	0	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	variables	0,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::InfoObject	vars	0	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::SingletonInstance		0	false-unknown	This reference build exposes a release-specific Tcl helper absent from the source command inventory.
-tcl	9.0.4	oo::Slot		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	oo::UnknownDefinition		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::AddSubDirs		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::AliasEncodingSystem		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::AliasExeName		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::AliasFileSubcommand		0,1,2,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::AliasGlob		0	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::AliasLoad		0,1	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::AliasSource		0,1,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::BadSubcommand		0,1,2	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::CheckFileName		0,1,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::CheckInterp		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::DetokPath		0,1,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::DirInAccessPath		0,1,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::FileInAccessPath		0,1,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::InterpCreate		0,1,2,3,4,5,6,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::InterpInit		0,1,2,3,4,5,6,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::InterpNested		1,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::InterpSetConfig		0,1,2,3,4,5,6,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::InterpStatics		1,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::PathToken		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::RejectExcessColons		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::Setup		1,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::SyncAccessPath		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::TranslatePath		0,1,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::VarName		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::interpAddToAccessPath		0,1,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::interpConfigure		3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::interpCreate		2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::interpDelete		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::interpFindInAccessPath		0,1,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::interpInit		2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	safe::setSyncMode		2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	socket		3,4,5,6,7,12	missed-arity	The synthetic words have a count permitted by another option or legacy syntax; the reference checks their form before data values.
-tcl	9.0.4	tcl::HistAdd		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::HistChange		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::HistClear		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::HistEvent		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::HistIndex		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::HistInfo		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::HistKeep		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::HistNextID		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::HistRedo		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::MacOSXPkgUnknown		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::OptKeyError		1	missed-arity	The reference command checks a count that is currently permitted by the source descriptor.
-tcl	9.0.4	tcl::Pkg::CompareExtension		0,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::UpdateWordBreakREs		0	false-unknown	This reference build exposes a release-specific Tcl helper absent from the source command inventory.
-tcl	9.0.4	tcl::clock::ChangeCurrentLocale		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::ClearCaches		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::DeterminePosixDSTTime		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::EnterLocale		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::GetDateFields		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::GetJulianDayFromEraYearDay		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::GetJulianDayFromEraYearMonthWeekDay		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::GetSystemLocale		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::GetSystemTimeZone		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::GuessWindowsTimeZone		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::IsGregorianLeapYear		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::LoadTimeZoneFile		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::LoadWindowsDateTimeFormats		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::LoadZoneinfoFile		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::LocalizeFormat		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::ParsePosixTimeZone		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::ProcessPosixTimeZone		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::ReadZoneinfoFile		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::SetupTimeZone		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::WeekdayOnOrBefore		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::_hasRegistry		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::getenv		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::mcMerge		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::clock::mcget		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::history		0	false-unknown	This reference build exposes a release-specific Tcl helper absent from the source command inventory.
-tcl	9.0.4	tcl::idna::decode		0	claimed-nonexistent	The descriptor covers this Tcl library command; it is absent from this pinned release or host build.
-tcl	9.0.4	tcl::idna::encode		0	claimed-nonexistent	The descriptor covers this Tcl library command; it is absent from this pinned release or host build.
-tcl	9.0.4	tcl::prefix::all		1,3,4,5,6,7,12	missed-arity	The reference command checks a count that is currently permitted by the source descriptor.
-tcl	9.0.4	tcl::prefix::longest		1,3,4,5,6,7,12	missed-arity	The reference command checks a count that is currently permitted by the source descriptor.
-tcl	9.0.4	tcl::prefix::match		1	missed-arity	The reference command checks a count that is currently permitted by the source descriptor.
-tcl	9.0.4	tcl::process	status	2,3,4,5,6,7,12	missed-arity	A reference subcommand, option parser or nested form applies a stricter count than the source descriptor for these synthetic words.
-tcl	9.0.4	tcl::tm::Defaults		0	false-unknown	This reference build exposes a release-specific Tcl helper absent from the source command inventory.
-tcl	9.0.4	tcl::tm::UnknownHandler		0	false-unknown	This reference build exposes a release-specific Tcl helper absent from the source command inventory.
-tcl	9.0.4	tcl::unsupported::assemble		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::unsupported::disassemble		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::unsupported::getbytecode		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::unsupported::icu		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::unsupported::loadIcu		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
-tcl	9.0.4	tcl::zipfs		0	claimed-nonexistent	The descriptor covers this Tcl library command; it is absent from this pinned release or host build.
-tcl	9.0.4	tcltest::bytestring		0	claimed-nonexistent	The descriptor covers this Tcl library command; it is absent from this pinned release or host build.
-tcl	9.0.4	ticklecharts::Gridlayout		0	claimed-nonexistent	The standalone Tcl reference omits the optional ticklecharts package.
-tcl	9.0.4	ticklecharts::chart		0	claimed-nonexistent	The standalone Tcl reference omits the optional ticklecharts package.
-tcl	9.0.4	ticklecharts::chart3D		0	claimed-nonexistent	The standalone Tcl reference omits the optional ticklecharts package.
-tcl	9.0.4	ticklecharts::timeline		0	claimed-nonexistent	The standalone Tcl reference omits the optional ticklecharts package.
-tcl	9.0.4	timerate		4,5,6,7,12	missed-arity	The reference command checks a count that is currently permitted by the source descriptor.
+tcl	9.0.5	auto_mkindex_parser::childhook		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	auto_mkindex_parser::cleanup		1,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	auto_mkindex_parser::command		0,1,2,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	auto_mkindex_parser::commandInit		0,1,2,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	auto_mkindex_parser::fullname		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	auto_mkindex_parser::hook		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	auto_mkindex_parser::indexEntry		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	auto_mkindex_parser::init		1,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	auto_mkindex_parser::mkindex		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	chan	puts	3	missed-arity	The synthetic words have a count permitted by another option or legacy syntax; the reference checks their form before data values.
+tcl	9.0.5	msgcat::mcexists		2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
+tcl	9.0.5	msgcat::mcpackageconfig		4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
+tcl	9.0.5	msgcat::mcpackagelocale	clear	1,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
+tcl	9.0.5	msgcat::mcpackagelocale	get	1,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
+tcl	9.0.5	msgcat::mcpackagelocale	isset	1,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
+tcl	9.0.5	msgcat::mcpackagelocale	loaded	1,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
+tcl	9.0.5	msgcat::mcpackagelocale	present	0,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
+tcl	9.0.5	msgcat::mcpackagelocale	set	2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
+tcl	9.0.5	msgcat::mcpackagelocale	unset	1,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
+tcl	9.0.5	msgcat::mcutil	getpreferences	0,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
+tcl	9.0.5	msgcat::mcutil	getsystemlocale	1,2,3,4,5,6,7,12	missed-arity	The bundled script package checks a nested form or argument count that is not described by the source descriptor.
+tcl	9.0.5	oo::DelegateName		0	false-unknown	This reference build exposes a release-specific Tcl helper absent from the source command inventory.
+tcl	9.0.5	oo::InfoClass	call	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	constructor	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	definition	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	definitionnamespace	0,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	destructor	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	filters	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	forward	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	instances	0,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	methods	0	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	methodtype	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	mixins	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	properties	0	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	subclasses	0,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	superclasses	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoClass	variables	0,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	call	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	class	3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	creationid	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	definition	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	filters	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	forward	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	isa	0,1	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	methods	0	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	methodtype	0,1,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	mixins	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	namespace	0,2,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	properties	0	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	variables	0,3,4,5,6,7,12	false-unknown-subcommand	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::InfoObject	vars	0	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::SingletonInstance		0	false-unknown	This reference build exposes a release-specific Tcl helper absent from the source command inventory.
+tcl	9.0.5	oo::Slot		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	oo::UnknownDefinition		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	safe::AliasEncodingSystem		2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	safe::AliasSource		1,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	safe::interpConfigure		3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	safe::interpCreate		2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	safe::interpInit		2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	safe::setSyncMode		2	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	socket		3,4,5,6,7,12	missed-arity	The synthetic words have a count permitted by another option or legacy syntax; the reference checks their form before data values.
+tcl	9.0.5	tcl::HistAdd		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::HistChange		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::HistClear		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::HistEvent		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::HistIndex		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::HistInfo		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::HistKeep		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::HistNextID		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::HistRedo		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::MacOSXPkgUnknown		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::OptKeyError		1	missed-arity	The reference command checks a count that is currently permitted by the source descriptor.
+tcl	9.0.5	tcl::Pkg::CompareExtension		0,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::UpdateWordBreakREs		0	false-unknown	This reference build exposes a release-specific Tcl helper absent from the source command inventory.
+tcl	9.0.5	tcl::clock::ChangeCurrentLocale		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::ClearCaches		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::DeterminePosixDSTTime		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::EnterLocale		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::GetJulianDayFromEraYearDay		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::GetJulianDayFromEraYearMonthWeekDay		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::GetSystemLocale		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::GetSystemTimeZone		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::GuessWindowsTimeZone		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::IsGregorianLeapYear		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::LoadTimeZoneFile		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::LoadWindowsDateTimeFormats		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::LoadZoneinfoFile		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::LocalizeFormat		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::ParsePosixTimeZone		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::ProcessPosixTimeZone		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::ReadZoneinfoFile		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::SetupTimeZone		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::WeekdayOnOrBefore		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::_hasRegistry		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::mcMerge		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::clock::mcget		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::history		0	false-unknown	This reference build exposes a release-specific Tcl helper absent from the source command inventory.
+tcl	9.0.5	tcl::prefix::all		1,3,4,5,6,7,12	missed-arity	The reference command checks a count that is currently permitted by the source descriptor.
+tcl	9.0.5	tcl::prefix::longest		1,3,4,5,6,7,12	missed-arity	The reference command checks a count that is currently permitted by the source descriptor.
+tcl	9.0.5	tcl::prefix::match		1	missed-arity	The reference command checks a count that is currently permitted by the source descriptor.
+tcl	9.0.5	tcl::process	status	2,3,4,5,6,7,12	missed-arity	A reference subcommand, option parser or nested form applies a stricter count than the source descriptor for these synthetic words.
+tcl	9.0.5	tcl::tm::Defaults		0	false-unknown	This reference build exposes a release-specific Tcl helper absent from the source command inventory.
+tcl	9.0.5	tcl::tm::UnknownHandler		0	false-unknown	This reference build exposes a release-specific Tcl helper absent from the source command inventory.
+tcl	9.0.5	tcl::unsupported::assemble		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::unsupported::disassemble		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::unsupported::getbytecode		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::unsupported::icu		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcl::unsupported::loadIcu		0	false-unknown	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
+tcl	9.0.5	tcltest::bytestring		0	claimed-nonexistent	The descriptor covers this Tcl library command; it is absent from this pinned release or host build.
+tcl	9.0.5	timerate		4,5,6,7,12	missed-arity	The reference command checks a count that is currently permitted by the source descriptor.
 tcl	9.1.0	auto_mkindex_parser::childhook		0,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
 tcl	9.1.0	auto_mkindex_parser::cleanup		1,2,3,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
 tcl	9.1.0	auto_mkindex_parser::command		0,1,2,4,5,6,7,12	missed-arity	The Tcl library or TclOO registers or autoloads a private implementation helper with release-specific availability or usage.
@@ -1379,305 +1335,311 @@ tk	8.6.18	winfo	containing	3,4	missed-arity	Tk checks the widget or option-depen
 tk	8.6.18	winfo	interps	1,2	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
 tk	8.6.18	winfo	pathname	2,3	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
 tk	8.6.18	winfo	visualsavailable	2	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	.		0	false-unknown	Tk constructs the root widget command at load time; source analysis sees no widget declaration.
-tk	9.0.4	clipboard	append	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	clipboard	clear	1,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	clipboard	get	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	console		0	claimed-nonexistent	The cross-platform source descriptor includes the Tk console; the X11 reference has no console command.
-tk	9.0.4	consoleinterp		0	claimed-nonexistent	The cross-platform source descriptor includes the Tk console; the X11 reference has no console command.
-tk	9.0.4	font	actual	3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	font	families	1,2	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	font	measure	3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	font	metrics	3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	grid		1	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	grid	bbox	2,4	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	grid	columnconfigure	5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	grid	content	2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	grid	rowconfigure	5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	grid	slaves	2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	pack		1	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	pkg_mkIndex		0	claimed-nonexistent	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	place		1	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	selection	clear	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	selection	get	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	selection	handle	5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	selection	own	3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	tclPkgSetup		0	claimed-nonexistent	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	tclPkgUnknown		0	claimed-nonexistent	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	tk	caret	4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	tk	inactive	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	tk	scaling	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	tk	useinputmethods	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	tk_bisque		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
-tk	9.0.4	tk_dialog		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
-tk	9.0.4	tk_focusFollowsMouse		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
-tk	9.0.4	tk_focusNext		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
-tk	9.0.4	tk_focusPrev		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
-tk	9.0.4	tk_optionMenu		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
-tk	9.0.4	tk_popup		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
-tk	9.0.4	tk_setPalette		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
-tk	9.0.4	ttk::CancelRepeat		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::CursorSampler		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::GuessTakeFocus		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::Repeat		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::Repeatedly		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::RestoreGrab		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::SaveGrab		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::ThemeChanged		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::bindMouseWheel		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::button		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::button	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::button	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::button	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::button	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::button	invoke	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::button	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::button	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::checkbutton		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::checkbutton	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::checkbutton	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::checkbutton	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::checkbutton	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::checkbutton	invoke	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::checkbutton	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::checkbutton	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::clickToFocus		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::combobox		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	bbox	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	current	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	delete	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	get	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	icursor	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	index	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	insert	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	selection	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	set	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	validate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::combobox	xview	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::configureNotebookStyle		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::copyBindings		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::cursor		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::deprecated		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::deprecated'warning		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::do'deprecate		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::entry		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	bbox	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	delete	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	get	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	icursor	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	index	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	insert	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	selection	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	validate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::entry	xview	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::focusFirst		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::frame		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::frame	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::frame	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::frame	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::frame	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::frame	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::frame	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::globalGrab		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::grabWindow		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::label		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::label	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::label	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::label	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::label	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::label	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::label	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::labelframe		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::labelframe	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::labelframe	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::labelframe	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::labelframe	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::labelframe	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::labelframe	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::menubutton		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::menubutton	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::menubutton	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::menubutton	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::menubutton	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::menubutton	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::menubutton	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	add	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	forget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	hide	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	index	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	insert	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	select	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	tab	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::notebook	tabs	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::paned		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::panedwindow		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::panedwindow	add	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::panedwindow	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::panedwindow	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::panedwindow	forget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::panedwindow	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::panedwindow	insert	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::panedwindow	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::panedwindow	pane	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::panedwindow	panes	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::panedwindow	sashpos	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::panedwindow	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::panedwindow	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::progressbar		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::progressbar	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::progressbar	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::progressbar	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::progressbar	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::progressbar	start	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::progressbar	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::progressbar	step	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::progressbar	stop	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::progressbar	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::radiobutton		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::radiobutton	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::radiobutton	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::radiobutton	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::radiobutton	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::radiobutton	invoke	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::radiobutton	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::radiobutton	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::releaseGrab		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::saveCursor		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::scale		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scale	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scale	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scale	coords	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scale	get	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scale	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scale	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scale	set	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scale	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scale	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scrollbar		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scrollbar	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scrollbar	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scrollbar	delta	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scrollbar	fraction	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scrollbar	get	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scrollbar	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scrollbar	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scrollbar	set	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scrollbar	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::scrollbar	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::separator		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::separator	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::separator	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::separator	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::separator	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::separator	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::separator	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::setCursor		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::setTheme		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::setTreeviewRowHeight		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::sizegrip		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::sizegrip	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::sizegrip	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::sizegrip	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::sizegrip	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::sizegrip	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::sizegrip	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	bbox	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	delete	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	get	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	icursor	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	index	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	insert	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	selection	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	set	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	validate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::spinbox	xview	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::style	configure	4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::style	map	4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::takefocus		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::takesFocus		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::themes		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::traverseTo		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
-tk	9.0.4	ttk::treeview		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	after	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	bbox	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	before	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	cellfocus	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	cellselection	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	children	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	collapse	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	column	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	current	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	delete	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	depth	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	detach	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	detached	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	drag	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	drop	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	exists	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	expand	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	focus	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	haschildren	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	heading	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	hide	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	id	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	identifier	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	index	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	insert	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	item	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	move	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	next	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	parent	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	prev	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	range	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	search	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	see	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	selection	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	set	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	size	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	sort	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	tag	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	unhide	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	visible	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	xview	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	ttk::treeview	yview	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	winfo	atom	2,3	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	winfo	atomname	2,3	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	winfo	containing	3,4	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	winfo	interps	1,2	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	winfo	pathname	2,3	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
-tk	9.0.4	winfo	visualsavailable	2	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	.		0	false-unknown	Tk constructs the root widget command at load time; source analysis sees no widget declaration.
+tk	9.0.5	clipboard	append	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	clipboard	clear	1,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	clipboard	get	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	console		0	claimed-nonexistent	The cross-platform source descriptor includes the Tk console; the X11 reference has no console command.
+tk	9.0.5	consoleinterp		0	claimed-nonexistent	The cross-platform source descriptor includes the Tk console; the X11 reference has no console command.
+tk	9.0.5	font	actual	3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	font	families	1,2	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	font	measure	3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	font	metrics	3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	frame		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	grid		1	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	grid	bbox	2,4	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	grid	columnconfigure	5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	grid	content	2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	grid	rowconfigure	5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	grid	slaves	2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	labelframe		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	pack		1	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	pkg_mkIndex		0	claimed-nonexistent	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	place		1	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	selection	clear	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	selection	get	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	selection	handle	5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	selection	own	3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	tclPkgSetup		0	claimed-nonexistent	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	tclPkgUnknown		0	claimed-nonexistent	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	tk	caret	4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	tk	inactive	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	tk	scaling	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	tk	useinputmethods	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	tk::frame		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	tk::labelframe		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	tk::toplevel		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	tk_bisque		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
+tk	9.0.5	tk_dialog		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
+tk	9.0.5	tk_focusFollowsMouse		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
+tk	9.0.5	tk_focusNext		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
+tk	9.0.5	tk_focusPrev		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
+tk	9.0.5	tk_optionMenu		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
+tk	9.0.5	tk_popup		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
+tk	9.0.5	tk_setPalette		0	claimed-nonexistent	Legacy Tk script helper availability depends on the Tk library and its autoload path.
+tk	9.0.5	toplevel		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::CancelRepeat		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::CursorSampler		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::GuessTakeFocus		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::Repeat		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::Repeatedly		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::RestoreGrab		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::SaveGrab		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::ThemeChanged		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::bindMouseWheel		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::button		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::button	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::button	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::button	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::button	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::button	invoke	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::button	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::button	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::checkbutton		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::checkbutton	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::checkbutton	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::checkbutton	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::checkbutton	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::checkbutton	invoke	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::checkbutton	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::checkbutton	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::clickToFocus		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::combobox		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	bbox	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	current	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	delete	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	get	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	icursor	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	index	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	insert	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	selection	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	set	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	validate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::combobox	xview	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::configureNotebookStyle		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::copyBindings		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::cursor		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::deprecated		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::deprecated'warning		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::do'deprecate		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::entry		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	bbox	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	delete	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	get	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	icursor	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	index	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	insert	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	selection	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	validate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::entry	xview	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::focusFirst		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::frame		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::frame	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::frame	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::frame	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::frame	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::frame	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::frame	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::globalGrab		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::grabWindow		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::label		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::label	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::label	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::label	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::label	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::label	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::label	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::labelframe		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::labelframe	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::labelframe	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::labelframe	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::labelframe	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::labelframe	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::labelframe	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::menubutton		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::menubutton	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::menubutton	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::menubutton	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::menubutton	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::menubutton	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::menubutton	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	add	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	forget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	hide	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	index	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	insert	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	select	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	tab	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::notebook	tabs	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::paned		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::panedwindow		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::panedwindow	add	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::panedwindow	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::panedwindow	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::panedwindow	forget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::panedwindow	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::panedwindow	insert	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::panedwindow	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::panedwindow	pane	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::panedwindow	panes	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::panedwindow	sashpos	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::panedwindow	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::panedwindow	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::progressbar		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::progressbar	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::progressbar	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::progressbar	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::progressbar	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::progressbar	start	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::progressbar	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::progressbar	step	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::progressbar	stop	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::progressbar	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::radiobutton		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::radiobutton	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::radiobutton	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::radiobutton	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::radiobutton	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::radiobutton	invoke	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::radiobutton	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::radiobutton	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::releaseGrab		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::saveCursor		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::scale		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scale	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scale	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scale	coords	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scale	get	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scale	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scale	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scale	set	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scale	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scale	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scrollbar		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scrollbar	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scrollbar	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scrollbar	delta	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scrollbar	fraction	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scrollbar	get	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scrollbar	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scrollbar	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scrollbar	set	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scrollbar	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::scrollbar	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::separator		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::separator	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::separator	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::separator	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::separator	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::separator	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::separator	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::setCursor		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::setTheme		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::setTreeviewRowHeight		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::sizegrip		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::sizegrip	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::sizegrip	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::sizegrip	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::sizegrip	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::sizegrip	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::sizegrip	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	bbox	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	delete	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	get	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	icursor	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	index	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	insert	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	selection	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	set	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	validate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::spinbox	xview	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::style	configure	4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::style	map	4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::takefocus		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::takesFocus		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::themes		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::traverseTo		0	false-unknown	Tk installs this widget or implementation command while loading; source analysis has no declaration for it.
+tk	9.0.5	ttk::treeview		2,4,6,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	after	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	bbox	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	before	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	cellfocus	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	cellselection	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	cget	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	children	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	collapse	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	column	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	configure	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	current	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	delete	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	depth	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	detach	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	detached	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	drag	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	drop	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	exists	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	expand	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	focus	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	haschildren	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	heading	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	hide	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	id	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	identifier	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	identify	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	index	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	insert	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	instate	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	item	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	move	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	next	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	parent	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	prev	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	range	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	search	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	see	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	selection	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	set	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	size	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	sort	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	state	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	style	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	tag	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	unhide	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	visible	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	xview	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	ttk::treeview	yview	1,3,5,7	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	winfo	atom	2,3	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	winfo	atomname	2,3	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	winfo	containing	3,4	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	winfo	interps	1,2	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	winfo	pathname	2,3	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
+tk	9.0.5	winfo	visualsavailable	2	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
 tk	9.1.0	.		0	false-unknown	Tk constructs the root widget command at load time; source analysis sees no widget declaration.
 tk	9.1.0	clipboard	append	2,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.
 tk	9.1.0	clipboard	clear	1,3,4,5,6,7,12	missed-arity	Tk checks the widget or option-dependent usage more narrowly than the source descriptor for these synthetic words.

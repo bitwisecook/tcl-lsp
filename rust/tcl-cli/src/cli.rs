@@ -154,7 +154,7 @@ pub struct IssueReportArgs {
 /// Input-resolution flags shared by most verbs.
 #[derive(Debug, Args)]
 pub struct InputArgs {
-    /// Input files, directories, or package names.
+    /// Input files, directories, or package names. Pass `-` for stdin.
     #[arg(value_name = "INPUT")]
     pub inputs: Vec<PathBuf>,
 
@@ -226,11 +226,24 @@ impl InputArgs {
     pub fn read_documents(
         &self,
     ) -> Result<Vec<tcl_cli_support::InputDocument>, tcl_cli_support::CliError> {
-        tcl_cli_support::read_input_documents_as(
+        self.read_documents_with_extensions(&[])
+    }
+
+    /// [`Self::read_documents`], scanning directories for `extensions` when
+    /// any are given.
+    ///
+    /// # Errors
+    /// Returns the input-reading refusal.
+    pub fn read_documents_with_extensions(
+        &self,
+        extensions: &[String],
+    ) -> Result<Vec<tcl_cli_support::InputDocument>, tcl_cli_support::CliError> {
+        tcl_cli_support::read_input_documents_with_extensions(
             &self.inputs,
             &self.source,
             !self.no_recursive,
             self.script_encoding(),
+            extensions,
         )
     }
 
@@ -1045,12 +1058,53 @@ pub struct DiagArgs {
 /// lists errors only).
 #[derive(Debug, Args)]
 pub struct ReportArgs {
+    /// Compare against a saved SARIF or JSON diagnostic report. Text and JSON
+    /// output list added, resolved and changed occurrences; the threshold
+    /// applies to added and changed findings.
+    #[arg(long, value_name = "FILE")]
+    pub baseline: Option<PathBuf>,
+    /// Output format for diagnostics.
+    #[arg(long, value_enum, conflicts_with = "json")]
+    pub format: Option<ReportFormat>,
+    /// Prefix for SARIF artifact paths.
+    #[arg(long)]
+    pub path_prefix: Option<String>,
+    /// Artifact name to use for standard input.
+    #[arg(long)]
+    pub stdin_name: Option<String>,
     /// Also list what the policy hides — every suppressed finding with its
     /// reason, every code a layer or a top-of-file directive turned off, and
     /// the optimiser this verb never runs, as one row per reason — so a
     /// missing diagnostic has an answer.
     #[arg(long = "show-suppressed")]
     pub show_suppressed: bool,
+    /// Report findings even when source comments suppress them.
+    #[arg(long)]
+    pub ignore_source_suppressions: bool,
+    /// Use these filename extensions when scanning directories. Can be repeated.
+    #[arg(long = "extension", value_name = "EXT", value_parser = tcl_cli_support::parse_source_extension)]
+    pub extensions: Vec<String>,
+    /// Lowest displayed severity that makes the command exit with a lint failure.
+    #[arg(long, value_enum, default_value = "warning")]
+    pub fail_on: LintFailureThreshold,
+}
+
+/// How a diagnostics report is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum ReportFormat {
+    Text,
+    Json,
+    Sarif,
+}
+
+/// When a diagnostics report fails CI.
+#[derive(Debug, Clone, Copy, clap::ValueEnum)]
+pub enum LintFailureThreshold {
+    Error,
+    Warning,
+    Info,
+    Hint,
+    None,
 }
 
 /// Flags shared by most `pkg` sub-actions.

@@ -92,6 +92,6 @@ macro_rules! queries {
 queries!(original_command_queries_c84, "tcl8.4", "8.4.20");
 queries!(original_command_queries_c85, "tcl8.5", "8.5.19");
 queries!(original_command_queries_c86, "tcl8.6", "8.6.18");
-queries!(original_command_queries_c90, "tcl9.0", "9.0.4");
+queries!(original_command_queries_c90, "tcl9.0", "9.0.5");
 queries!(original_command_queries_c91, "tcl9.1", "9.1.0");
 queries!(original_command_queries_jim, "jim", "jim");

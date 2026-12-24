@@ -34,5 +34,5 @@ proof. Version-dependent core lookups permit original baseline absence only;
 a source deletion is never accepted as optional absence.
 
 The audited core/package pairs are 8.4.20/2.2.11, 8.5.19/2.3.8,
-8.6.18/2.5.11, 9.0.4/2.5.11 and 9.1.0/2.6.0. Their conservative core-head
-counts are respectively 64, 66, 67, 67 and 67. The two 2.5.11 contracts agree.
+8.6.18/2.5.11, 9.0.5/2.6.1 and 9.1.0/2.6.0. Their conservative core-head
+counts are respectively 64, 66, 67, 68 and 67. 2.6.1 adds `chan`.

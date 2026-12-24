@@ -16,6 +16,7 @@ tcl-lsp CLI, Claude skill, MCP
 ```sh
 tcl opt src/ -o build/optimised.tcl
 tcl diag src/ mypkg --package-path ./vendor/tcl
+tcl diag src/ --format sarif --fail-on error -o report.sarif
 tcl lint src/ mypkg --package-path ./vendor/tcl
 tcl validate src/
 tcl validate src/ --json
@@ -78,10 +79,9 @@ any, which is the shape a CI step wants.
 ## Operational context
 
 - Crate: `rust/tcl-cli` (produces the `tcl` binary); the iRules `event-order` /
-  `event-info` verbs live in `rust/f5-cli`, which builds as `f5-query` and
-  installs as `f5`.
+  `event-info` verbs are available in [F5Q](https://github.com/bitwisecook/f5q-rs/releases).
 - Build command: `cargo build --release -p tcl-cli`
-- Make target: `make rust-tcl` (`make rust-clis` builds `tcl` and `f5-query` together)
+- Make target: `make rust-tcl`
 - The KCS help database is indexed into the binary at build time by
   `rust/tcl-kcs-help/build.rs` (no separate `kcs-db` step).
 - Shared metadata lookups for `event-info` / `command-info` are provided by the
@@ -103,7 +103,7 @@ any, which is the shape a CI step wants.
 ## Verb contracts
 
 - `opt`: applies the optimiser rewrites the inputs' policy shows and emits rewritten Tcl. `--profile` picks the profile, and it wins over every configuration file. Without `--profile`, the project file supplies the default: the `[optimiser] profile` in the input file's own `.tcl-lsp.ini`, then the one in the global `config.ini`, then `full`. The profile also sets the passes: `aggressive` repeats until nothing changes, and every other profile runs once. `--disable` and `--enable` are the invocation layer over the global `config.ini`, under each input file's own `.tcl-lsp.ini`; a `# noqa` on a command or a top-of-file `# tcl-lsp: disable=` keeps a rewrite off exactly as it keeps a squiggle off. Each input is optimised as its own program under its own policy and the outputs joined; the summary names each file's rewrites.
-- `diag`: runs diagnostics over each resolved document and reports findings — the same producers and the same policy the editor publishes under. Each file resolves its own layers: the global `config.ini`, `--disable` / `--enable` in the editor layer's slot, and the nearest `.tcl-lsp.ini` above the file (an inline `--source` has no project layer). The catalogue's default-off codes (W242) are off until a layer turns them on. `--show-suppressed` also lists what the policy hides: every suppressed finding with its reason, every code a layer or a top-of-file directive turned off, and the optimiser `diag` never runs, as one row per reason — so a missing diagnostic has an answer.
+- `diag`: runs diagnostics over each resolved document and reports findings — the same producers and the same policy the editor publishes under. Each file resolves its own layers: the global `config.ini`, `--disable` / `--enable` in the editor layer's slot, and the nearest `.tcl-lsp.ini` above the file (an inline `--source` has no project layer). The catalogue's default-off codes (W242) are off until a layer turns them on. `--show-suppressed` also lists what the policy hides: every suppressed finding with its reason, every code a layer or a top-of-file directive turned off, and the optimiser `diag` never runs, as one row per reason — so a missing diagnostic has an answer. See [Run diagnostics in CI](kcs-feature-diagnostics.md#run-diagnostics-in-ci) for SARIF output, exit thresholds and baselines.
 - `lint`: runs the same diagnostics pass as `diag` with lint-oriented naming.
 - `validate`: reports error-severity diagnostics only, from the same shown set as `diag` (non-zero on any error, `--json` supported).
 - `format`: reformats resolved source using the shared Tcl formatter and emits rewritten Tcl.

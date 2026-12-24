@@ -1350,7 +1350,7 @@ An implementation body reaches the engine three ways and no others:
 `source` and `package` stay off `SANDBOX_COMMANDS`, so no body can widen
 this at query time; every path is resolved at load, never because a
 workspace file was opened during analysis. The iRules test simulator's
-registry-generated stubs in `rust/tcl-irule-test/tcl/_mock_stubs.tcl`
+registry-generated stubs in `rust/tcl-irule-test/data/_mock_stubs.tcl`
 dispatch through one `_stub` proc that logs a decision and returns the
 empty string; they are a simulator's fallbacks and are not evaluators.
 

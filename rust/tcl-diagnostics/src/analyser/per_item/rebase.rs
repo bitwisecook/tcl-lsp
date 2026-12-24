@@ -65,7 +65,7 @@ fn rebase_class(c: &mut tcl_binding::declarations::ClassDef, d: u32) {
     }
 }
 
-fn rebase_diag(diag: &mut super::super::types::Diagnostic, d: u32) {
+pub(in crate::analyser) fn rebase_diag(diag: &mut super::super::types::Diagnostic, d: u32) {
     diag.span = shift(diag.span, d);
     for f in &mut diag.fixes {
         f.span = shift(f.span, d);
@@ -131,6 +131,13 @@ fn rebase_package_statements(r: &mut AnalysisResult, d: u32) {
     }
 }
 
+fn rebase_detached_braced_bodies(result: &mut AnalysisResult, d: u32) {
+    result.detached_braced_bodies = std::mem::take(&mut result.detached_braced_bodies)
+        .into_iter()
+        .map(|(head, body)| (shift(head, d), shift(body, d)))
+        .collect();
+}
+
 /// Shift every span in an offset-0 body fragment to the body's real position
 /// (`d` bytes; suppressed-line keys by `line_delta` lines).  E2 (offset-shift
 /// invariance) guarantees this reproduces an in-place walk exactly.
@@ -152,6 +159,7 @@ pub(super) fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) 
         inv.lookup = inv.lookup.rebased(d);
     }
     rebase_package_statements(r, d);
+    rebase_detached_braced_bodies(r, d);
     for x in &mut r.source_targets {
         x.range = shift(x.range, d);
         x.original_interpreter_source_load = None;

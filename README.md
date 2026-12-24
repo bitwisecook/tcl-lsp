@@ -15,8 +15,8 @@ A language server for Tcl with multi-editor support.
 > LSP, MCP, and the browser. Live demos:
 > [compiler explorer](https://bitwisecook.github.io/tcl-lsp/compiler-explorer/) ·
 > [command registry spec studio](https://bitwisecook.github.io/tcl-lsp/spec-studio/) ·
-> [BIG-IP report generator](https://bitwisecook.github.io/tcl-lsp/bigip-report-generator/) ·
-> [example report](https://bitwisecook.github.io/tcl-lsp/bigip-report-demo/).
+> [BIG-IP report generator](https://bitwisecook.github.io/bigip-report/bigip-report-generator/) ·
+> [example report](https://bitwisecook.github.io/bigip-report/bigip-report-demo/).
 
 <p align="center">
   <img src="docs/screenshots/tcl-lsp-demo.gif" alt="tcl-lsp in action" width="820">
@@ -1256,9 +1256,9 @@ document: **[README-f5.md](README-f5.md)**.
 It covers the `f5-irules`, `f5-iapps`, `f5-bigip`, and `f5-tmsh` dialects; the
 BIG-IP configuration model and iRule extraction; the `f5` CLI (`query`,
 `cleanup`, `grep`, `explain`, `irule`, …); the jq-shaped
-[query DSL](docs/references/f5_query/dsl.md) and its Python bindings (`f5report`);
-the standalone HTML report generator; iRules-to-XC translation; and the iRule
-Event Orchestrator test framework with fakeCMP multi-TMM simulation.
+[query DSL](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md);
+the standalone [BIG-IP report](https://github.com/bitwisecook/bigip-report);
+iRules-to-XC translation; and the iRule Event Orchestrator test framework with fakeCMP multi-TMM simulation.
 
 ## Compiler explorer
 
@@ -1474,7 +1474,7 @@ A bytecode interpreter that compiles and executes Tcl scripts using the
 compiler pipeline, with an interactive REPL and disassembly mode.  Supports
 TclOO classes (constructors, destructors, methods, mixins, filters, private
 variables), namespaces, coroutine-free control flow, and 85% conformance
-against Tcl 9.0.4 native test suites.
+against Tcl 9.0.5 native test suites.
 
 Runtime bytecode carries its dialect, command-table, and compiler-service
 provenance. Replacing the compiler or dialect invalidates cached eval modules;
@@ -1721,8 +1721,10 @@ The iRules-specific assistant (`@irule`) and the F5 skills are documented in [RE
 
 ## CLI tools
 
-All CLI tools are distributed as native binaries (`tcl`, `f5-query`) — no
-runtime required.
+All CLI tools are distributed as native binaries — no runtime required. `tcl`
+ships in tcl-lsp releases and `f5-query` in
+[F5Q releases](https://github.com/bitwisecook/f5q-rs/releases); the
+[installer](INSTALL-cli.md) offers both.
 
 ### Unified Tcl tool (`tcl`)
 
@@ -2152,10 +2154,15 @@ wasi-sdk compiler used for `wasm32-unknown-unknown` C dependencies.
 
 ```sh
 git clone https://github.com/bitwisecook/tcl-lsp && cd tcl-lsp
+make ensure-bigip-control-rs  # fetch the pinned BIG-IP crates
 make test                  # the whole suite
 make build-editor-vsix     # build the VS Code .vsix
 make package-vsix-all      # package the universal and six platform-targeted VSIXes
 ```
+
+`make ensure-bigip-control-rs` reads the pinned commits in `rust/*.rev` and
+checks out the matching companion repositories under `rust/.deps`, which the
+workspace uses as path dependencies.
 
 `make help` lists every target. For the development workflow — the gates to run
 before pushing, how to add a diagnostic or a formatter option, the repository
@@ -2170,7 +2177,7 @@ see the [smoke fallback note](docs/kcs/kcs-issue-smoke-fallback-does-not-match-n
 Tcl VM conformance work uses the shared C Tcl oracle harness. See
 **[How to run the C tcltest suite through the bytecode VM](docs/kcs/kcs-howto-run-tcltest-bundles.md)**;
 for example, a narrow Tcl 9 comparison is `cargo xtask tcltest-sweep --backend
-both --tcl-root ~/src/tcl9.0.4 --stem parse --match 'parse-18.*'`.
+both --tcl-root ~/src/tcl9.0.5 --stem parse --match 'parse-18.*'`.
 
 ## Acknowledgements
 

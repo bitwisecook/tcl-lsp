@@ -667,3 +667,32 @@ fn issue_3490_a_shortened_irule_subcommand_is_unknown() {
         "{messages:?}"
     );
 }
+
+/// A literal pattern Tcl cannot compile is reported in every command that
+/// reads one, and a computed pattern is not.
+#[test]
+fn issue_2711_an_invalid_literal_pattern_is_reported() {
+    for (dialect, source) in [
+        ("tcl8.6", "regexp {(} abc\n"),
+        ("tcl8.6", "regexp {a{1,300}} abc\n"),
+        ("tcl8.6", "regsub {(} abc x\n"),
+        ("tcl8.6", "lsearch -regexp {a b} {(}\n"),
+        ("tcl8.6", "switch -regexp abc {{(} {puts a}}\n"),
+        ("tcl8.6", "switch -regexp abc {(} {puts a}\n"),
+        (
+            "f5-irules",
+            "when HTTP_REQUEST {\n    if {[HTTP::uri] matches_regex {(}} { pool a }\n}\n",
+        ),
+    ] {
+        let messages = diagnose(dialect, source);
+        assert!(
+            messages.iter().any(|message| message.starts_with("E208")),
+            "{dialect}: {messages:?}\n{source}"
+        );
+    }
+    assert_silent(
+        "tcl8.6",
+        "proc p {re} {regexp $re abc}\nregexp {(a)} abc\n",
+        &["E208"],
+    );
+}

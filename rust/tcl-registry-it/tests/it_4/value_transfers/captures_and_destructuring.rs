@@ -253,13 +253,14 @@ fn regexp_writes_or_preserves_its_match_variables() {
     );
 
     // `-inline` writes nothing and answers the list; `-all` counts, its
-    // variables holding the last match; `-about` answers the pattern.
+    // variables holding the last match; `-about` answers the pattern. Tcl
+    // 9.0.5 counts the final empty match, which every other release leaves out.
     for (words, want) in [
         (
             &[w("-inline"), w("-indices"), w("(a)(b)?"), w("ac")][..],
             "{0 0} {0 0} {-1 -1}",
         ),
-        (&[w("-all"), w("a*"), w("xaax")][..], "3"),
+        (&[w("-all"), w("a*"), w("xaax")][..], "4"),
         (&[w("-about"), w("(?:a)")][..], "0 REG_UNONPOSIX"),
         (&[w("-about"), w("a(b)c")][..], "1 {}"),
         (

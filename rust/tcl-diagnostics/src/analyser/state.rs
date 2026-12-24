@@ -41,6 +41,7 @@ mod walk_environment;
 mod walk_records;
 
 pub(super) use realms::{CompilationUnitOverride, PrebuiltRealm, RealmBuildInputs};
+pub(super) use syntax_recovery::segment_with_recovery;
 pub(crate) use walk_records::ReceiverKind;
 pub use walk_records::{CmdCommandSite, DispatchReceiver, VarCommandSite};
 pub(super) use walk_records::{
@@ -138,6 +139,9 @@ pub struct Analyser {
     pub pack_overlay: u64,
     /// Diagnostic codes that should not be emitted.
     pub disabled_diagnostics: HashSet<String>,
+    /// Leave `# tcl-lsp: disable=` directives to the caller's policy — see
+    /// [`Self::with_deferred_file_suppressions`].
+    defer_file_suppressions: bool,
     /// User-declared extra command names (`tclLsp.extraCommands`) treated as
     /// known, so calling them never draws an unknown-command W123.
     ///
@@ -599,6 +603,8 @@ pub struct Analyser {
         tcl_lexer::Span,
         std::sync::Arc<HashMap<String, tcl_model::procedure::ScriptParameter>>,
     >,
+    /// Commands found after an unclosed bracket in an iRules body.
+    pub(super) recovered_body_commands: Vec<tcl_source::segment::SegmentedCommand>,
     /// The first syntax cut of such a document and the registry's verdicts
     /// on the commands recovered after it, published once every other
     /// emitter has run.

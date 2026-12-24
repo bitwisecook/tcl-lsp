@@ -4712,6 +4712,62 @@
             ],
             "markdownDescription": "Display severity for **E200:** Unterminated command — the parser could not tell where it ends (missing `]` / `\"` / `}`).",
             "order": 6
+          },
+          "tclLsp.diagnostics.E208": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**E208:** Invalid literal regular expression.",
+            "order": 7
+          },
+          "tclLsp.diagnosticSeverity.E208": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **E208:** Invalid literal regular expression.",
+            "order": 7
+          },
+          "tclLsp.diagnostics.E209": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**E209:** Malformed literal iRules expression.",
+            "order": 8
+          },
+          "tclLsp.diagnosticSeverity.E209": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **E209:** Malformed literal iRules expression.",
+            "order": 8
           }
         }
       },
@@ -6481,6 +6537,118 @@
             ],
             "markdownDescription": "Display severity for **W315:** Class or object definition cannot run — a `deletemethod`/`renamemethod` names a member that does not exist on the side it is scoped to (for `oo::objdefine`, on the object's own table), or renames onto a name already taken, which aborts the whole definition.",
             "order": 61
+          },
+          "tclLsp.diagnostics.W316": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**W316:** Wildcard separator or bracket expression in an address regex.",
+            "order": 62
+          },
+          "tclLsp.diagnosticSeverity.W316": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **W316:** Wildcard separator or bracket expression in an address regex.",
+            "order": 62
+          },
+          "tclLsp.diagnostics.W317": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**W317:** Regular-expression replacement refers to a capture group that does not exist or can never participate.",
+            "order": 63
+          },
+          "tclLsp.diagnosticSeverity.W317": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **W317:** Regular-expression replacement refers to a capture group that does not exist or can never participate.",
+            "order": 63
+          },
+          "tclLsp.diagnostics.W318": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**W318:** A regular-expression assertion cannot hold in its branch.",
+            "order": 64
+          },
+          "tclLsp.diagnosticSeverity.W318": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **W318:** A regular-expression assertion cannot hold in its branch.",
+            "order": 64
+          },
+          "tclLsp.diagnostics.W320": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**W320:** Every subject matched by this switch regex arm is matched by an earlier arm.",
+            "order": 65
+          },
+          "tclLsp.diagnosticSeverity.W320": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **W320:** Every subject matched by this switch regex arm is matched by an earlier arm.",
+            "order": 65
           }
         }
       },
@@ -6946,7 +7114,7 @@
             "scope": "resource",
             "type": "boolean",
             "default": true,
-            "markdownDescription": "**W303:** Regexp vulnerable to catastrophic backtracking (ReDoS).",
+            "markdownDescription": "**W303:** Ambiguous unbounded regex repetition merits a matching-cost review (ReDoS).",
             "order": 6
           },
           "tclLsp.diagnosticSeverity.W303": {
@@ -6967,7 +7135,7 @@
               "Report as information",
               "Report as a hint (faded)"
             ],
-            "markdownDescription": "Display severity for **W303:** Regexp vulnerable to catastrophic backtracking (ReDoS).",
+            "markdownDescription": "Display severity for **W303:** Ambiguous unbounded regex repetition merits a matching-cost review (ReDoS).",
             "order": 6
           },
           "tclLsp.diagnostics.W304": {
@@ -7339,6 +7507,34 @@
             ],
             "markdownDescription": "Display severity for **W242:** Loop termination cannot be proven — counter not provably modified by the loop body or step.",
             "order": 6
+          },
+          "tclLsp.diagnostics.W319": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**W319:** A regular-expression alternation includes an explicitly empty branch.",
+            "order": 7
+          },
+          "tclLsp.diagnosticSeverity.W319": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **W319:** A regular-expression alternation includes an explicitly empty branch.",
+            "order": 7
           }
         }
       },
@@ -8069,7 +8265,7 @@
             "scope": "resource",
             "type": "boolean",
             "default": true,
-            "markdownDescription": "**IRULE2101:** Heavy `regexp` in a high-frequency event — consider `string match` or data-group.",
+            "markdownDescription": "**IRULE2101:** Regular-expression performance or simplification in a high-frequency event.",
             "order": 15
           },
           "tclLsp.diagnosticSeverity.IRULE2101": {
@@ -8090,15 +8286,71 @@
               "Report as information",
               "Report as a hint (faded)"
             ],
-            "markdownDescription": "Display severity for **IRULE2101:** Heavy `regexp` in a high-frequency event — consider `string match` or data-group.",
+            "markdownDescription": "Display severity for **IRULE2101:** Regular-expression performance or simplification in a high-frequency event.",
             "order": 15
+          },
+          "tclLsp.diagnostics.IRULE2102": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": false,
+            "markdownDescription": "**IRULE2102:** Separate iRules switch pattern and body arguments.",
+            "order": 16
+          },
+          "tclLsp.diagnosticSeverity.IRULE2102": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **IRULE2102:** Separate iRules switch pattern and body arguments.",
+            "order": 16
+          },
+          "tclLsp.diagnostics.IRULE2201": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**IRULE2201:** iRule source exceeds the BIG-IP size limit.",
+            "order": 17
+          },
+          "tclLsp.diagnosticSeverity.IRULE2201": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **IRULE2201:** iRule source exceeds the BIG-IP size limit.",
+            "order": 17
           },
           "tclLsp.diagnostics.IRULE5001": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE5001:** Ungated `log` in a high-frequency event.",
-            "order": 16
+            "order": 18
           },
           "tclLsp.diagnosticSeverity.IRULE5001": {
             "scope": "resource",
@@ -8119,14 +8371,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE5001:** Ungated `log` in a high-frequency event.",
-            "order": 16
+            "order": 18
           },
           "tclLsp.diagnostics.IRULE5002": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE5002:** `drop`/`reject`/`discard` without `event disable all` or `return`.",
-            "order": 17
+            "order": 19
           },
           "tclLsp.diagnosticSeverity.IRULE5002": {
             "scope": "resource",
@@ -8147,14 +8399,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE5002:** `drop`/`reject`/`discard` without `event disable all` or `return`.",
-            "order": 17
+            "order": 19
           },
           "tclLsp.diagnostics.IRULE5004": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE5004:** `DNS::return` without `return`.",
-            "order": 18
+            "order": 20
           },
           "tclLsp.diagnosticSeverity.IRULE5004": {
             "scope": "resource",
@@ -8175,14 +8427,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE5004:** `DNS::return` without `return`.",
-            "order": 18
+            "order": 20
           },
           "tclLsp.diagnostics.IRULE5005": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE5005:** Direct proc invocation without `call` — use `call proc_name`.",
-            "order": 19
+            "order": 21
           },
           "tclLsp.diagnosticSeverity.IRULE5005": {
             "scope": "resource",
@@ -8203,14 +8455,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE5005:** Direct proc invocation without `call` — use `call proc_name`.",
-            "order": 19
+            "order": 21
           },
           "tclLsp.diagnostics.IRULE5006": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE5006:** Top-level-only command used inside a nested body.",
-            "order": 20
+            "order": 22
           },
           "tclLsp.diagnosticSeverity.IRULE5006": {
             "scope": "resource",
@@ -8231,14 +8483,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE5006:** Top-level-only command used inside a nested body.",
-            "order": 20
+            "order": 22
           },
           "tclLsp.diagnostics.IRULE5007": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE5007:** Executable command used on iRules' declaration-only top level.",
-            "order": 21
+            "order": 23
           },
           "tclLsp.diagnosticSeverity.IRULE5007": {
             "scope": "resource",
@@ -8259,14 +8511,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE5007:** Executable command used on iRules' declaration-only top level.",
-            "order": 21
+            "order": 23
           },
           "tclLsp.diagnostics.IRULE3001": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE3001:** Tainted data in HTTP response body.",
-            "order": 22
+            "order": 24
           },
           "tclLsp.diagnosticSeverity.IRULE3001": {
             "scope": "resource",
@@ -8287,14 +8539,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE3001:** Tainted data in HTTP response body.",
-            "order": 22
+            "order": 24
           },
           "tclLsp.diagnostics.IRULE3002": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE3002:** Tainted data in HTTP header or cookie value.",
-            "order": 23
+            "order": 25
           },
           "tclLsp.diagnosticSeverity.IRULE3002": {
             "scope": "resource",
@@ -8315,14 +8567,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE3002:** Tainted data in HTTP header or cookie value.",
-            "order": 23
+            "order": 25
           },
           "tclLsp.diagnostics.IRULE3003": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE3003:** Tainted data in `log` command — log injection risk.",
-            "order": 24
+            "order": 26
           },
           "tclLsp.diagnosticSeverity.IRULE3003": {
             "scope": "resource",
@@ -8343,14 +8595,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE3003:** Tainted data in `log` command — log injection risk.",
-            "order": 24
+            "order": 26
           },
           "tclLsp.diagnostics.IRULE3004": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE3004:** Tainted data in an `HTTP::redirect` URL — open-redirect risk.",
-            "order": 25
+            "order": 27
           },
           "tclLsp.diagnosticSeverity.IRULE3004": {
             "scope": "resource",
@@ -8371,14 +8623,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE3004:** Tainted data in an `HTTP::redirect` URL — open-redirect risk.",
-            "order": 25
+            "order": 27
           },
           "tclLsp.diagnostics.IRULE3101": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE3101:** `HTTP::uri`/`HTTP::path` set to value not provably starting with `/`.",
-            "order": 26
+            "order": 28
           },
           "tclLsp.diagnosticSeverity.IRULE3101": {
             "scope": "resource",
@@ -8399,14 +8651,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE3101:** `HTTP::uri`/`HTTP::path` set to value not provably starting with `/`.",
-            "order": 26
+            "order": 28
           },
           "tclLsp.diagnostics.IRULE3102": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE3102:** `HTTP::path`/`HTTP::uri`/`HTTP::query` getter used without `-normalized`.",
-            "order": 27
+            "order": 29
           },
           "tclLsp.diagnosticSeverity.IRULE3102": {
             "scope": "resource",
@@ -8427,14 +8679,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE3102:** `HTTP::path`/`HTTP::uri`/`HTTP::query` getter used without `-normalized`.",
-            "order": 27
+            "order": 29
           },
           "tclLsp.diagnostics.IRULE4001": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE4001:** Write to `static::` variable outside `RULE_INIT`.",
-            "order": 28
+            "order": 30
           },
           "tclLsp.diagnosticSeverity.IRULE4001": {
             "scope": "resource",
@@ -8455,14 +8707,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE4001:** Write to `static::` variable outside `RULE_INIT`.",
-            "order": 28
+            "order": 30
           },
           "tclLsp.diagnostics.IRULE4002": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE4002:** Generic `static::` variable name — collision likely across iRules.",
-            "order": 29
+            "order": 31
           },
           "tclLsp.diagnosticSeverity.IRULE4002": {
             "scope": "resource",
@@ -8483,14 +8735,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE4002:** Generic `static::` variable name — collision likely across iRules.",
-            "order": 29
+            "order": 31
           },
           "tclLsp.diagnostics.IRULE4003": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE4003:** Variable scoping concern across events.",
-            "order": 30
+            "order": 32
           },
           "tclLsp.diagnosticSeverity.IRULE4003": {
             "scope": "resource",
@@ -8511,14 +8763,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE4003:** Variable scoping concern across events.",
-            "order": 30
+            "order": 32
           },
           "tclLsp.diagnostics.IRULE4004": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE4004:** Constant `set` in per-request event could be hoisted to an earlier once-per-connection event.",
-            "order": 31
+            "order": 33
           },
           "tclLsp.diagnosticSeverity.IRULE4004": {
             "scope": "resource",
@@ -8539,14 +8791,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE4004:** Constant `set` in per-request event could be hoisted to an earlier once-per-connection event.",
-            "order": 31
+            "order": 33
           },
           "tclLsp.diagnostics.IRULE4005": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE4005:** Potential race — `static::` variable written outside `RULE_INIT` and read in another event.",
-            "order": 32
+            "order": 34
           },
           "tclLsp.diagnosticSeverity.IRULE4005": {
             "scope": "resource",
@@ -8567,7 +8819,35 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE4005:** Potential race — `static::` variable written outside `RULE_INIT` and read in another event.",
-            "order": 32
+            "order": 34
+          },
+          "tclLsp.diagnostics.IRULE4006": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**IRULE4006:** Per-request handler decodes the same value twice.",
+            "order": 35
+          },
+          "tclLsp.diagnosticSeverity.IRULE4006": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **IRULE4006:** Per-request handler decodes the same value twice.",
+            "order": 35
           },
           "tclLsp.diagnostics.genericVariablePatterns": {
             "scope": "resource",
@@ -8577,7 +8857,7 @@
             },
             "default": [],
             "markdownDescription": "Regex patterns for generic `static::` variable names (IRULE4002). Each pattern is matched case-insensitively against the bare name after stripping `static::`. Also configurable via the tcl-lsp config file (see docs/kcs/kcs-xdg-config.md).",
-            "order": 33
+            "order": 36
           }
         }
       },
@@ -9061,12 +9341,236 @@
             "markdownDescription": "Display severity for **BIGIP6039:** A virtual server attaches incompatible profile types.",
             "order": 16
           },
+          "tclLsp.diagnostics.BIGIP6040": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6040:** An HTTP request read can follow response commitment in an earlier handler.",
+            "order": 17
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6040": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6040:** An HTTP request read can follow response commitment in an earlier handler.",
+            "order": 17
+          },
+          "tclLsp.diagnostics.BIGIP6041": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6041:** An HTTP URI or header value read in a timer callback requires a cached HTTP header.",
+            "order": 18
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6041": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6041:** An HTTP URI or header value read in a timer callback requires a cached HTTP header.",
+            "order": 18
+          },
+          "tclLsp.diagnostics.BIGIP6042": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6042:** An HTTP request collector can lower an earlier pending collection and raise ERR_ARG.",
+            "order": 19
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6042": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6042:** An HTTP request collector can lower an earlier pending collection and raise ERR_ARG.",
+            "order": 19
+          },
+          "tclLsp.diagnostics.BIGIP6043": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6043:** An iRule data-group prefix search can return different values depending on record order.",
+            "order": 20
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6043": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6043:** An iRule data-group prefix search can return different values depending on record order.",
+            "order": 20
+          },
+          "tclLsp.diagnostics.BIGIP6044": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6044:** HTTP retry can re-enter a response handler without an in-rule limit.",
+            "order": 21
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6044": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6044:** HTTP retry can re-enter a response handler without an in-rule limit.",
+            "order": 21
+          },
+          "tclLsp.diagnostics.BIGIP6045": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6045:** An iRule exact search materializes all names of a data group.",
+            "order": 22
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6045": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6045:** An iRule exact search materializes all names of a data group.",
+            "order": 22
+          },
+          "tclLsp.diagnostics.BIGIP6046": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6046:** A bare load-balancer reselection can choose the same pinned member after a failure.",
+            "order": 23
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6046": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6046:** A bare load-balancer reselection can choose the same pinned member after a failure.",
+            "order": 23
+          },
+          "tclLsp.diagnostics.BIGIP6047": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6047:** A member read in LB_FAILED observes the failed member before queued reselection takes effect.",
+            "order": 24
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6047": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6047:** A member read in LB_FAILED observes the failed member before queued reselection takes effect.",
+            "order": 24
+          },
           "tclLsp.diagnostics.IAPP7001": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IAPP7001:** iApp implementation references a presentation field that is not defined.",
-            "order": 17
+            "order": 25
           },
           "tclLsp.diagnosticSeverity.IAPP7001": {
             "scope": "resource",
@@ -9087,14 +9591,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IAPP7001:** iApp implementation references a presentation field that is not defined.",
-            "order": 17
+            "order": 25
           },
           "tclLsp.diagnostics.IAPP7002": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IAPP7002:** iApp presentation field is never referenced by the implementation.",
-            "order": 18
+            "order": 26
           },
           "tclLsp.diagnosticSeverity.IAPP7002": {
             "scope": "resource",
@@ -9115,14 +9619,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IAPP7002:** iApp presentation field is never referenced by the implementation.",
-            "order": 18
+            "order": 26
           },
           "tclLsp.diagnostics.IAPP7003": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IAPP7003:** iApp presentation `#include` file could not be resolved.",
-            "order": 19
+            "order": 27
           },
           "tclLsp.diagnosticSeverity.IAPP7003": {
             "scope": "resource",
@@ -9143,7 +9647,7 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IAPP7003:** iApp presentation `#include` file could not be resolved.",
-            "order": 19
+            "order": 27
           }
         }
       },

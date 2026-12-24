@@ -62,8 +62,7 @@ tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-cli-support = { path = "../tcl-cli-support" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }
-tcl-bigip = { path = "../tcl-bigip" }
-tcl-bigip-query = { path = "../tcl-bigip-query" }
+bigip-conf = { path = "../.deps/bigip-conf-rs/crates/bigip-conf" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-platform = { path = "../tcl-platform" }
 serde = { version = "1", features = ["derive"] }

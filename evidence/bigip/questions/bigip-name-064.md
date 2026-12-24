@@ -7,7 +7,7 @@
 
 ## Why it is asked
 
-`apl_name_to_tcl_var` and `tcl_var_to_apl_name` (`rust/tcl-bigip/src/apl/variable_names.rs`) map `section.field` to `::section__field`; iApp diagnostics for undefined and unused fields depend on it. The mapping is a convention in the code, not a measurement (`experiments/name-handling/apl-source-variable-geometry/f5-questions.md`).
+`apl_name_to_tcl_var` and `tcl_var_to_apl_name` (`bigip-conf-rs/crates/bigip-conf/src/apl/variable_names.rs`) map `section.field` to `::section__field`; iApp diagnostics for undefined and unused fields depend on it. The mapping is a convention in the code, not a measurement (`experiments/name-handling/apl-source-variable-geometry/f5-questions.md`).
 
 ## What is needed
 
@@ -37,7 +37,7 @@ From `docs/work/name-handling/bigip-name-checks.md` BIGIP-NAME-064:
 #### BIGIP-NAME-064 — APL fields as Tcl variables in an iApp implementation
 
 - **Question.** Under which names does an iApp implementation see an APL field `section.field`: `$::section__field`, the bare name, colon-run spellings? Is it a global variable?
-- **Why the toolchain needs it.** `apl_name_to_tcl_var` and `tcl_var_to_apl_name` (`rust/tcl-bigip/src/apl/variable_names.rs`) map `section.field` to `::section__field`; iApp diagnostics for undefined and unused fields depend on it. The mapping is a convention in the code, not a measurement (`experiments/name-handling/apl-source-variable-geometry/f5-questions.md`).
+- **Why the toolchain needs it.** `apl_name_to_tcl_var` and `tcl_var_to_apl_name` (`bigip-conf-rs/crates/bigip-conf/src/apl/variable_names.rs`) map `section.field` to `::section__field`; iApp diagnostics for undefined and unused fields depend on it. The mapping is a convention in the code, not a measurement (`experiments/name-handling/apl-source-variable-geometry/f5-questions.md`).
 - **Environments.** iApp implementation (template with a presentation section and a service that supplies the value).
 - **Already on record.** Not measured. iApp implementation runs in namespace `::` on 21.1.0.1.
 

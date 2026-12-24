@@ -154,19 +154,13 @@ impl Vm {
                     );
                 }
             };
-        let reached = (|| {
+        let prepared = (|| {
             let dialect = self.actual_native_invocation_dialect();
             let Some(dispatch) = dialect.native_ensemble_dispatch_protocol() else {
-                return (
-                    self.refuse_host_command("native ensemble forwarding protocol".into()),
-                    false,
-                );
+                return Err(self.refuse_host_command("native ensemble forwarding protocol".into()));
             };
             let Some(recipe) = dialect.native_string_materialization(None) else {
-                return (
-                    self.refuse_host_command("native ensemble invocation List".into()),
-                    false,
-                );
+                return Err(self.refuse_host_command("native ensemble invocation List".into()));
             };
             let protocol = recipe.protocol();
             let invocation = match Self::original_ensemble_invocation_list(
@@ -176,11 +170,11 @@ impl Vm {
                 protocol,
             ) {
                 Ok(invocation) => invocation,
-                Err(error) => return (self.refuse_host_command(error.to_string()), false),
+                Err(error) => return Err(self.refuse_host_command(error.to_string())),
             };
             let members = match invocation.native_object_list_elements(protocol) {
                 Ok(members) => members,
-                Err(error) => return (self.refuse_host_command(error.to_string()), false),
+                Err(error) => return Err(self.refuse_host_command(error.to_string())),
             };
             let prefix = if dispatch.always_copy_prefix {
                 Some(prefix)
@@ -206,36 +200,39 @@ impl Vm {
             } else {
                 super::ROOT_NS
             };
-            let missing = match self.original_ensemble_target_missing(
+            let missing = self.original_ensemble_target_missing(
                 &original_names,
                 selected.namespace,
                 lookup,
                 &words,
                 selected.default_target,
-            ) {
-                Ok(missing) => missing,
-                Err(completion) => return (completion, false),
-            };
-            let result = self.invoke_command_value_internal_at(
-                lookup,
-                &words[0],
-                &words[1..],
-                selected.usage,
-                tcl_registry::command_lookup::CommandLookupOrigin::EnsembleInvocation,
-            );
-            drop(words);
-            drop(members);
-            drop(invocation);
-            drop(prefix);
-            (result, missing)
+            )?;
+            Ok((words, members, invocation, prefix, lookup, missing))
         })();
+        // The target may retire the caller's namespace, so the caller's state
+        // is checked before it runs.
         if let Err(error) = original_names.finish(self) {
             return (
                 crate::command::completion_from_cmd_error(self, error),
                 false,
             );
         }
-        reached
+        let (words, members, invocation, prefix, lookup, missing) = match prepared {
+            Ok(prepared) => prepared,
+            Err(completion) => return (completion, false),
+        };
+        let result = self.invoke_command_value_internal_at(
+            lookup,
+            &words[0],
+            &words[1..],
+            selected.usage,
+            tcl_registry::command_lookup::CommandLookupOrigin::EnsembleInvocation,
+        );
+        drop(words);
+        drop(members);
+        drop(invocation);
+        drop(prefix);
+        (result, missing)
     }
     pub(crate) fn prepare_original_ensemble_configuration(&self, def: &mut EnsembleDef) {
         let Some(recipe) = self
