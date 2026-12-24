@@ -3452,5 +3452,61 @@
     "status": "reproduced",
     "title": "W210 false negatives: a read stays silent after a helper that unsets the variable, a constraint behind a constant variable, or a loop over `[list]`",
     "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3471)"
+  },
+  {
+    "key": "C432",
+    "github_issue": 3332,
+    "status": "verified complete",
+    "title": "A `$` before a `\"` inside a word (`x\"$\"`) swallows the following text",
+    "evidence": "PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3332#issuecomment-8034415464). Issue closed."
+  },
+  {
+    "key": "C433",
+    "github_issue": 3353,
+    "status": "verified complete",
+    "title": "Miscompile: TclVM splits a nested command at a blank inside `$a(x y)` or `${o p}`",
+    "evidence": "PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3353#issuecomment-8034416334). Issue closed."
+  },
+  {
+    "key": "C434",
+    "github_issue": 3376,
+    "status": "verified complete",
+    "title": "TclVM: a backslash escape after a bare `$` is not decoded",
+    "evidence": "PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3376#issuecomment-8034417195). Issue closed."
+  },
+  {
+    "key": "C435",
+    "github_issue": 3377,
+    "status": "verified complete",
+    "title": "TclVM: a word made of `[…]` and another substitution is split wrongly",
+    "evidence": "PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3377#issuecomment-8034418032). Issue closed."
+  },
+  {
+    "key": "C436",
+    "github_issue": 3378,
+    "status": "verified complete",
+    "title": "TclVM: `switch` on an unset element with a computed key runs `default`",
+    "evidence": "PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3378#issuecomment-8034418880). Issue closed."
+  },
+  {
+    "key": "C437",
+    "github_issue": 3379,
+    "status": "verified complete",
+    "title": "TclVM: `return -code break` in a substitution inside a word does not end the procedure",
+    "evidence": "PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3379#issuecomment-8034419749). Issue closed."
+  },
+  {
+    "key": "C438",
+    "github_issue": 3387,
+    "status": "verified complete",
+    "title": "TclVM: an array index in an expression read at run time (`expr $e`) is not substituted",
+    "evidence": "PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3387#issuecomment-8034420503). Issue closed."
+  },
+  {
+    "key": "C439",
+    "github_issue": 3481,
+    "status": "verified complete",
+    "title": "TclVM miscompile: a nested command splits the word `[cmd]\\ y` at the escaped space",
+    "evidence": "PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3481#issuecomment-8034421407). Issue closed."
   }
 ]
