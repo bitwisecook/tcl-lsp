@@ -11,7 +11,7 @@ t02-number-underscores.tcl	tcl9.0	analyser
 t02-number-underscores.tcl	tcl9.0	folder	
 t03-tilde.tcl	tcl8.6	analyser	W002@5
 t03-tilde.tcl	tcl8.6	folder	
-t03-tilde.tcl	tcl9.0	analyser	
+t03-tilde.tcl	tcl9.0	analyser	W146@2 W146@4
 t03-tilde.tcl	tcl9.0	folder	
 t04-case-removed.tcl	tcl8.6	analyser	
 t04-case-removed.tcl	tcl8.6	folder	
@@ -52,11 +52,11 @@ t12-array-for.tcl	tcl9.0	analyser
 t12-array-for.tcl	tcl9.0	folder	
 t13-const.tcl	tcl8.6	analyser	W002@2
 t13-const.tcl	tcl8.6	folder	
-t13-const.tcl	tcl9.0	analyser	
+t13-const.tcl	tcl9.0	analyser	E007@3
 t13-const.tcl	tcl9.0	folder	
 t14-lseq.tcl	tcl8.6	analyser	W002@2
 t14-lseq.tcl	tcl8.6	folder	
-t14-lseq.tcl	tcl9.0	analyser	
+t14-lseq.tcl	tcl9.0	analyser	W146@5
 t14-lseq.tcl	tcl9.0	folder	
 t15-string-insert.tcl	tcl8.6	analyser	W002@1
 t15-string-insert.tcl	tcl8.6	folder	
@@ -78,7 +78,7 @@ t19-expr-string-cmp.tcl	tcl8.6	analyser	W003@2 W003@3
 t19-expr-string-cmp.tcl	tcl8.6	folder	
 t19-expr-string-cmp.tcl	tcl9.0	analyser	
 t19-expr-string-cmp.tcl	tcl9.0	folder	
-t20-expr-comments.tcl	tcl8.6	analyser	
+t20-expr-comments.tcl	tcl8.6	analyser	W003@2
 t20-expr-comments.tcl	tcl8.6	folder	
 t20-expr-comments.tcl	tcl9.0	analyser	
 t20-expr-comments.tcl	tcl9.0	folder	
@@ -124,13 +124,13 @@ t30-91-lfilter-unicode.tcl	tcl8.6	analyser	W002@2
 t30-91-lfilter-unicode.tcl	tcl8.6	folder	
 t30-91-lfilter-unicode.tcl	tcl9.0	analyser	W002@2
 t30-91-lfilter-unicode.tcl	tcl9.0	folder	
-t31-91-regexp-z.tcl	tcl8.6	analyser	
+t31-91-regexp-z.tcl	tcl8.6	analyser	W137@1
 t31-91-regexp-z.tcl	tcl8.6	folder	
-t31-91-regexp-z.tcl	tcl9.0	analyser	
+t31-91-regexp-z.tcl	tcl9.0	analyser	W137@1
 t31-91-regexp-z.tcl	tcl9.0	folder	
 t32-91-lseq-expr.tcl	tcl8.6	analyser	W002@2
 t32-91-lseq-expr.tcl	tcl8.6	folder	
-t32-91-lseq-expr.tcl	tcl9.0	analyser	
+t32-91-lseq-expr.tcl	tcl9.0	analyser	W146@2
 t32-91-lseq-expr.tcl	tcl9.0	folder	
 t33-tcloo-9.tcl	tcl8.6	analyser	
 t33-tcloo-9.tcl	tcl8.6	folder	

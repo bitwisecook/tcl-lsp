@@ -26,7 +26,7 @@ e02-catch-options.tcl	vm8.5	0	ok: -code 0 -level 0 ¶ error: -code 1 -errorcode 
 e02-catch-options.tcl	vm8.6	0	ok: -code 0 -level 0 ¶ error: -code 1 -errorcode {MY CODE} -errorline 1 -level 0 ¶ return: -code 3 -level 2 ¶ break: -code 3 -level 0 ¶ custom: -code 7 -foo bar -level 1 ¶ info: INFO
 e02-catch-options.tcl	vm9.0	0	ok: -code 0 -level 0 ¶ error: -code 1 -errorcode {MY CODE} -errorline 1 -level 0 ¶ return: -code 3 -level 2 ¶ break: -code 3 -level 0 ¶ custom: -code 7 -foo bar -level 1 ¶ info: INFO
 e02-catch-options.tcl	vm9.1	0	ok: -code 0 -level 0 ¶ error: -code 1 -errorcode {MY CODE} -errorline 1 -level 0 ¶ return: -code 3 -level 2 ¶ break: -code 3 -level 0 ¶ custom: -code 7 -foo bar -level 1 ¶ info: INFO
-e02-catch-options.tcl	rt8.4	1	error: wrong # args: should be "catch command ?varName?"
+e02-catch-options.tcl	rt8.4	1	wrong # args: should be "catch command ?varName?" ¶     while executing ¶ "catch {set x 1} r o" ¶     (file "e02-catch-options.tcl" line 3)
 e02-catch-options.tcl	rt8.5	0	ok: -code 0 -level 0 ¶ error: -code 1 -errorcode {MY CODE} -errorline 1 -level 0 ¶ return: -code 3 -level 2 ¶ break: -code 3 -level 0 ¶ custom: -code 7 -foo bar -level 1 ¶ info: INFO
 e02-catch-options.tcl	rt8.6	0	ok: -code 0 -level 0 ¶ error: -code 1 -errorcode {MY CODE} -errorline 1 -level 0 ¶ return: -code 3 -level 2 ¶ break: -code 3 -level 0 ¶ custom: -code 7 -foo bar -level 1 ¶ info: INFO
 e02-catch-options.tcl	rt9.0	0	ok: -code 0 -level 0 ¶ error: -code 1 -errorcode {MY CODE} -errorline 1 -level 0 ¶ return: -code 3 -level 2 ¶ break: -code 3 -level 0 ¶ custom: -code 7 -foo bar -level 1 ¶ info: INFO
@@ -90,8 +90,8 @@ e06-try-finally-overrides.tcl	vm8.5	1	p1: 1 {invalid command name "try"} during=
 e06-try-finally-overrides.tcl	vm8.6	0	p1: 1 second during=1/NONE ¶ p2: 1 infinally during=0/- ¶ p3: 0 fromfinally during=- ¶ p4: 1 a during=- ¶ p5: 1 b during=1/NONE ¶ seen: 1
 e06-try-finally-overrides.tcl	vm9.0	0	p1: 1 second during=1/NONE ¶ p2: 1 infinally during=0/- ¶ p3: 0 fromfinally during=- ¶ p4: 1 a during=- ¶ p5: 1 b during=1/NONE ¶ seen: 1
 e06-try-finally-overrides.tcl	vm9.1	0	p1: 1 second during=1/NONE ¶ p2: 1 infinally during=0/- ¶ p3: 0 fromfinally during=- ¶ p4: 1 a during=- ¶ p5: 1 b during=1/NONE ¶ seen: 1
-e06-try-finally-overrides.tcl	rt8.4	1	error: wrong # args: should be "catch command ?varName?"
-e06-try-finally-overrides.tcl	rt8.5	1	p1: 1 {invalid command name "try"} during=- ¶ p2: 1 {invalid command name "try"} during=- ¶ p3: 1 {invalid command name "try"} during=- ¶ p4: 1 {invalid command name "try"} during=- ¶ p5: 1 {invalid command name "try"} during=- ¶ error: can't read "::seen": no such variable
+e06-try-finally-overrides.tcl	rt8.4	1	wrong # args: should be "catch command ?varName?" ¶     ("foreach" body line 1) ¶     invoked from within ¶ "foreach p {p1 p2 p3 p4 p5} { ¶   set c [catch {$p} m o] ¶   if {[dict exists $o -during]} { set dd [dict get $o -during]; set d "[dict get $dd -code]/[exp..." ¶     (file "e06-try-finally-overrides.tcl" line 7)
+e06-try-finally-overrides.tcl	rt8.5	1	p1: 1 {invalid command name "try"} during=- ¶ p2: 1 {invalid command name "try"} during=- ¶ p3: 1 {invalid command name "try"} during=- ¶ p4: 1 {invalid command name "try"} during=- ¶ p5: 1 {invalid command name "try"} during=- ¶ can't read "::seen": no such variable ¶     while executing ¶ "puts "seen: $::seen"" ¶     (file "e06-try-finally-overrides.tcl" line 12)
 e06-try-finally-overrides.tcl	rt8.6	0	p1: 1 second during=1/NONE ¶ p2: 1 infinally during=0/- ¶ p3: 0 fromfinally during=- ¶ p4: 1 a during=- ¶ p5: 1 b during=1/NONE ¶ seen: 1
 e06-try-finally-overrides.tcl	rt9.0	0	p1: 1 second during=1/NONE ¶ p2: 1 infinally during=0/- ¶ p3: 0 fromfinally during=- ¶ p4: 1 a during=- ¶ p5: 1 b during=1/NONE ¶ seen: 1
 e06-try-finally-overrides.tcl	rt9.1	0	p1: 1 second during=1/NONE ¶ p2: 1 infinally during=0/- ¶ p3: 0 fromfinally during=- ¶ p4: 1 a during=- ¶ p5: 1 b during=1/NONE ¶ seen: 1
@@ -106,7 +106,7 @@ e07-throw.tcl	vm8.5	0	1 {invalid command name "throw"} NONE NONE ¶ 1 {invalid c
 e07-throw.tcl	vm8.6	0	1 message {MY ERR 42} {MY ERR 42} ¶ 1 {type must be non-empty list} ¶ 1 {wrong # args: should be "throw type message"}
 e07-throw.tcl	vm9.0	0	1 message {MY ERR 42} {MY ERR 42} ¶ 1 {type must be non-empty list} ¶ 1 {wrong # args: should be "throw type message"}
 e07-throw.tcl	vm9.1	0	1 message {MY ERR 42} {MY ERR 42} ¶ 1 {type must be non-empty list} ¶ 1 {wrong # args: should be "throw type message"}
-e07-throw.tcl	rt8.4	1	error: wrong # args: should be "catch command ?varName?"
+e07-throw.tcl	rt8.4	1	wrong # args: should be "catch command ?varName?" ¶     while executing ¶ "catch {throw {MY ERR 42} message} m o" ¶     invoked from within ¶ "list [catch {throw {MY ERR 42} message} m o] $m [dict get $o -errorcode] $::errorCode" ¶     invoked from within ¶ "puts [list [catch {throw {MY ERR 42} message} m o] $m [dict get $o -errorcode] $::errorCode]" ¶     (file "e07-throw.tcl" line 2)
 e07-throw.tcl	rt8.5	0	1 {invalid command name "throw"} NONE NONE ¶ 1 {invalid command name "throw"} ¶ 1 {invalid command name "throw"}
 e07-throw.tcl	rt8.6	0	1 message {MY ERR 42} {MY ERR 42} ¶ 1 {type must be non-empty list} ¶ 1 {wrong # args: should be "throw type message"}
 e07-throw.tcl	rt9.0	0	1 message {MY ERR 42} {MY ERR 42} ¶ 1 {type must be non-empty list} ¶ 1 {wrong # args: should be "throw type message"}
@@ -138,8 +138,8 @@ e09-errorstack.tcl	vm8.5	1	key "-errorstack" not known in dictionary ¶     whil
 e09-errorstack.tcl	vm8.6	0	opt: INNER {returnImm {fail 2} {}} CALL {b 2} CALL {a 1} ¶ info: INNER {returnImm {fail 2} {}} CALL {b 2} CALL {a 1}
 e09-errorstack.tcl	vm9.0	0	opt: INNER {returnImm {fail 2} {}} CALL {b 2} CALL {a 1} ¶ info: INNER {returnImm {fail 2} {}} CALL {b 2} CALL {a 1}
 e09-errorstack.tcl	vm9.1	0	opt: INNER {returnImm {fail 2} {}} CALL {b 2} CALL {a 1} ¶ info: INNER {returnImm {fail 2} {}} CALL {b 2} CALL {a 1}
-e09-errorstack.tcl	rt8.4	1	error: wrong # args: should be "catch command ?varName?"
-e09-errorstack.tcl	rt8.5	1	error: key "-errorstack" not known in dictionary
+e09-errorstack.tcl	rt8.4	1	wrong # args: should be "catch command ?varName?" ¶     while executing ¶ "catch {a 1} m o" ¶     (file "e09-errorstack.tcl" line 4)
+e09-errorstack.tcl	rt8.5	1	key "-errorstack" not known in dictionary ¶     while executing ¶ "dict get $o -errorstack" ¶     invoked from within ¶ "puts "opt: [dict get $o -errorstack]"" ¶     (file "e09-errorstack.tcl" line 5)
 e09-errorstack.tcl	rt8.6	0	opt: INNER {returnImm {fail 2} {}} CALL {b 2} CALL {a 1} ¶ info: INNER {returnImm {fail 2} {}} CALL {b 2} CALL {a 1}
 e09-errorstack.tcl	rt9.0	0	opt: INNER {returnImm {fail 2} {}} CALL {b 2} CALL {a 1} ¶ info: INNER {returnImm {fail 2} {}} CALL {b 2} CALL {a 1}
 e09-errorstack.tcl	rt9.1	0	opt: INNER {returnImm {fail 2} {}} CALL {b 2} CALL {a 1} ¶ info: INNER {returnImm {fail 2} {}} CALL {b 2} CALL {a 1}
@@ -154,7 +154,7 @@ e10-errorline.tcl	vm8.5	0	line: 4 ¶ proc line: 1 ¶ info: "p"
 e10-errorline.tcl	vm8.6	0	line: 4 ¶ proc line: 1 ¶ info: "p"
 e10-errorline.tcl	vm9.0	0	line: 4 ¶ proc line: 1 ¶ info: "p"
 e10-errorline.tcl	vm9.1	0	line: 4 ¶ proc line: 1 ¶ info: "p"
-e10-errorline.tcl	rt8.4	1	error: wrong # args: should be "catch command ?varName?"
+e10-errorline.tcl	rt8.4	1	wrong # args: should be "catch command ?varName?" ¶     while executing ¶ "catch { ¶   set a 1 ¶   set b 2 ¶   error three ¶ } m o" ¶     (file "e10-errorline.tcl" line 2)
 e10-errorline.tcl	rt8.5	0	line: 4 ¶ proc line: 1 ¶ info: "p"
 e10-errorline.tcl	rt8.6	0	line: 4 ¶ proc line: 1 ¶ info: "p"
 e10-errorline.tcl	rt9.0	0	line: 4 ¶ proc line: 1 ¶ info: "p"
@@ -202,7 +202,7 @@ e13-return-options.tcl	vm8.5	0	rethrow: orig ORIG CODE 0 ¶ lvl0: 3 {} ¶ lvl0er
 e13-return-options.tcl	vm8.6	0	rethrow: orig ORIG CODE 0 ¶ lvl0: 3 {} ¶ lvl0err: 1 X Y ¶ level2: fromInner ¶ level2-break:
 e13-return-options.tcl	vm9.0	0	rethrow: orig ORIG CODE 0 ¶ lvl0: 3 {} ¶ lvl0err: 1 X Y ¶ level2: fromInner ¶ level2-break:
 e13-return-options.tcl	vm9.1	0	rethrow: orig ORIG CODE 0 ¶ lvl0: 3 {} ¶ lvl0err: 1 X Y ¶ level2: fromInner ¶ level2-break:
-e13-return-options.tcl	rt8.4	1	error: wrong # args: should be "catch command ?varName?"
+e13-return-options.tcl	rt8.4	1	wrong # args: should be "catch command ?varName?" ¶     while executing ¶ "catch {rethrow} m o2" ¶     (file "e13-return-options.tcl" line 3)
 e13-return-options.tcl	rt8.5	0	rethrow: orig ORIG CODE 0 ¶ lvl0: 3 {} ¶ lvl0err: 1 X Y ¶ level2: fromInner ¶ level2-break:
 e13-return-options.tcl	rt8.6	0	rethrow: orig ORIG CODE 0 ¶ lvl0: 3 {} ¶ lvl0err: 1 X Y ¶ level2: fromInner ¶ level2-break:
 e13-return-options.tcl	rt9.0	0	rethrow: orig ORIG CODE 0 ¶ lvl0: 3 {} ¶ lvl0err: 1 X Y ¶ level2: fromInner ¶ level2-break:
@@ -234,8 +234,8 @@ e15-catch-defines-vars.tcl	vm8.5	1	1 ¶ x 1 ¶ err:divide by zero ¶ invalid com
 e15-catch-defines-vars.tcl	vm8.6	0	1 ¶ x 1 ¶ err:divide by zero ¶ 5 ¶ trapped
 e15-catch-defines-vars.tcl	vm9.0	0	1 ¶ x 1 ¶ err:divide by zero ¶ 5 ¶ trapped
 e15-catch-defines-vars.tcl	vm9.1	0	1 ¶ x 1 ¶ err:divide by zero ¶ 5 ¶ trapped
-e15-catch-defines-vars.tcl	rt8.4	1	1 ¶ error: wrong # args: should be "catch command ?varName?"
-e15-catch-defines-vars.tcl	rt8.5	1	1 ¶ x 1 ¶ err:divide by zero ¶ error: invalid command name "try"
+e15-catch-defines-vars.tcl	rt8.4	1	1 ¶ wrong # args: should be "catch command ?varName?" ¶     while compiling ¶ "catch { error x } res opts " ¶     (compiling body of proc "p2", line 1) ¶     invoked from within ¶ "p2" ¶     invoked from within ¶ "puts [p2]" ¶     (file "e15-catch-defines-vars.tcl" line 7)
+e15-catch-defines-vars.tcl	rt8.5	1	1 ¶ x 1 ¶ err:divide by zero ¶ invalid command name "try" ¶     while executing ¶ "try { set t 5 } on error {m} { set t err } " ¶     (procedure "p4" line 1) ¶     invoked from within ¶ "p4" ¶     invoked from within ¶ "puts [p4]" ¶     (file "e15-catch-defines-vars.tcl" line 7)
 e15-catch-defines-vars.tcl	rt8.6	0	1 ¶ x 1 ¶ err:divide by zero ¶ 5 ¶ trapped
 e15-catch-defines-vars.tcl	rt9.0	0	1 ¶ x 1 ¶ err:divide by zero ¶ 5 ¶ trapped
 e15-catch-defines-vars.tcl	rt9.1	0	1 ¶ x 1 ¶ err:divide by zero ¶ 5 ¶ trapped
@@ -266,8 +266,8 @@ e17-loop-body-codes.tcl	vm8.5	1	while custom: 5 five ¶ for return: early ¶ for
 e17-loop-body-codes.tcl	vm8.6	0	while custom: 5 five ¶ for return: early ¶ foreach custom at top: 2 six ¶ lmap continue: 1 3 ¶ lmap break: 1 ¶ for next-clause break: 0  1 0
 e17-loop-body-codes.tcl	vm9.0	0	while custom: 5 five ¶ for return: early ¶ foreach custom at top: 2 six ¶ lmap continue: 1 3 ¶ lmap break: 1 ¶ for next-clause break: 0  1 0
 e17-loop-body-codes.tcl	vm9.1	0	while custom: 5 five ¶ for return: early ¶ foreach custom at top: 2 six ¶ lmap continue: 1 3 ¶ lmap break: 1 ¶ for next-clause break: 0  1 0
-e17-loop-body-codes.tcl	rt8.4	1	while custom: 5 five ¶ for return: early ¶ foreach custom at top: 2 six ¶ error: invalid command name "lmap"
-e17-loop-body-codes.tcl	rt8.5	1	while custom: 5 five ¶ for return: early ¶ foreach custom at top: 2 six ¶ error: invalid command name "lmap"
+e17-loop-body-codes.tcl	rt8.4	1	while custom: 5 five ¶ for return: early ¶ foreach custom at top: 2 six ¶ invalid command name "lmap" ¶     while executing ¶ "lmap x {1 2 3} { if {$x == 2} continue ; set x }" ¶     invoked from within ¶ "puts "lmap continue: [lmap x {1 2 3} { if {$x == 2} continue ; set x }]"" ¶     (file "e17-loop-body-codes.tcl" line 7)
+e17-loop-body-codes.tcl	rt8.5	1	while custom: 5 five ¶ for return: early ¶ foreach custom at top: 2 six ¶ invalid command name "lmap" ¶     while executing ¶ "lmap x {1 2 3} { if {$x == 2} continue ; set x }" ¶     invoked from within ¶ "puts "lmap continue: [lmap x {1 2 3} { if {$x == 2} continue ; set x }]"" ¶     (file "e17-loop-body-codes.tcl" line 7)
 e17-loop-body-codes.tcl	rt8.6	0	while custom: 5 five ¶ for return: early ¶ foreach custom at top: 2 six ¶ lmap continue: 1 3 ¶ lmap break: 1 ¶ for next-clause break: 0  1 0
 e17-loop-body-codes.tcl	rt9.0	0	while custom: 5 five ¶ for return: early ¶ foreach custom at top: 2 six ¶ lmap continue: 1 3 ¶ lmap break: 1 ¶ for next-clause break: 0  1 0
 e17-loop-body-codes.tcl	rt9.1	0	while custom: 5 five ¶ for return: early ¶ foreach custom at top: 2 six ¶ lmap continue: 1 3 ¶ lmap break: 1 ¶ for next-clause break: 0  1 0
@@ -282,8 +282,8 @@ e18-try-in-proc-return.tcl	vm8.5	1	invalid command name "try" ¶     while execu
 e18-try-in-proc-return.tcl	vm8.6	0	finally ran ¶ p: fromBody ¶ q: handled:r2:0 ¶ r: 6
 e18-try-in-proc-return.tcl	vm9.0	0	finally ran ¶ p: fromBody ¶ q: handled:r2:0 ¶ r: 6
 e18-try-in-proc-return.tcl	vm9.1	0	finally ran ¶ p: fromBody ¶ q: handled:r2:0 ¶ r: 6
-e18-try-in-proc-return.tcl	rt8.4	1	error: invalid command name "try"
-e18-try-in-proc-return.tcl	rt8.5	1	error: invalid command name "try"
+e18-try-in-proc-return.tcl	rt8.4	1	invalid command name "try" ¶     while executing ¶ "try { return fromBody } finally { puts "finally ran" } " ¶     (procedure "p" line 1) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts "p: [p]"" ¶     (file "e18-try-in-proc-return.tcl" line 3)
+e18-try-in-proc-return.tcl	rt8.5	1	invalid command name "try" ¶     while executing ¶ "try { return fromBody } finally { puts "finally ran" } " ¶     (procedure "p" line 1) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts "p: [p]"" ¶     (file "e18-try-in-proc-return.tcl" line 3)
 e18-try-in-proc-return.tcl	rt8.6	0	finally ran ¶ p: fromBody ¶ q: handled:r2:0 ¶ r: 6
 e18-try-in-proc-return.tcl	rt9.0	0	finally ran ¶ p: fromBody ¶ q: handled:r2:0 ¶ r: 6
 e18-try-in-proc-return.tcl	rt9.1	0	finally ran ¶ p: fromBody ¶ q: handled:r2:0 ¶ r: 6
@@ -293,11 +293,11 @@ e19-native-errorcodes.tcl	tclsh8.6	0	{expr {1/0}}: ARITH DIVZERO {divide by zero
 e19-native-errorcodes.tcl	tclsh9.0	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: TCL LOOKUP VARNAME nosuchvar ¶ nosuchcmd: TCL LOOKUP COMMAND nosuchcmd ¶ lindex: TCL WRONGARGS ¶ {expr {"a"+1}}: ARITH DOMAIN {non-numeric string} ¶ {open /no/such/file}: POSIX ENOENT {no such file or directory} ¶ {incr x y}: TCL VALUE NUMBER
 e19-native-errorcodes.tcl	tclsh9.1	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: TCL LOOKUP VARNAME nosuchvar ¶ nosuchcmd: TCL LOOKUP COMMAND nosuchcmd ¶ lindex: TCL WRONGARGS ¶ {expr {"a"+1}}: ARITH DOMAIN {non-numeric string} ¶ {open /no/such/file}: POSIX ENOENT {no such file or directory} ¶ {incr x y}: TCL VALUE NUMBER
 e19-native-errorcodes.tcl	jim	0	{expr {1/0}}: NONE ¶ {set nosuchvar}: NONE ¶ nosuchcmd: NONE ¶ lindex: NONE ¶ {expr {"a"+1}}: NONE ¶ {open /no/such/file}: NONE ¶ {incr x y}: NONE
-e19-native-errorcodes.tcl	vm8.4	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: NONE ¶ nosuchcmd: NONE ¶ lindex: NONE ¶ {expr {"a"+1}}: NONE ¶ {open /no/such/file}: NONE ¶ {incr x y}: NONE
-e19-native-errorcodes.tcl	vm8.5	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: NONE ¶ nosuchcmd: NONE ¶ lindex: NONE ¶ {expr {"a"+1}}: ARITH DOMAIN {non-numeric string} ¶ {open /no/such/file}: NONE ¶ {incr x y}: TCL VALUE NUMBER
-e19-native-errorcodes.tcl	vm8.6	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: TCL LOOKUP VARNAME nosuchvar ¶ nosuchcmd: TCL LOOKUP COMMAND nosuchcmd ¶ lindex: TCL WRONGARGS ¶ {expr {"a"+1}}: ARITH DOMAIN {non-numeric string} ¶ {open /no/such/file}: NONE ¶ {incr x y}: TCL VALUE INTEGER
-e19-native-errorcodes.tcl	vm9.0	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: TCL LOOKUP VARNAME nosuchvar ¶ nosuchcmd: TCL LOOKUP COMMAND nosuchcmd ¶ lindex: TCL WRONGARGS ¶ {expr {"a"+1}}: ARITH DOMAIN {non-numeric string} ¶ {open /no/such/file}: NONE ¶ {incr x y}: TCL VALUE NUMBER
-e19-native-errorcodes.tcl	vm9.1	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: TCL LOOKUP VARNAME nosuchvar ¶ nosuchcmd: TCL LOOKUP COMMAND nosuchcmd ¶ lindex: TCL WRONGARGS ¶ {expr {"a"+1}}: ARITH DOMAIN {non-numeric string} ¶ {open /no/such/file}: NONE ¶ {incr x y}: TCL VALUE NUMBER
+e19-native-errorcodes.tcl	vm8.4	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: NONE ¶ nosuchcmd: NONE ¶ lindex: NONE ¶ {expr {"a"+1}}: NONE ¶ {open /no/such/file}: POSIX ENOENT {no such file or directory} ¶ {incr x y}: NONE
+e19-native-errorcodes.tcl	vm8.5	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: NONE ¶ nosuchcmd: NONE ¶ lindex: NONE ¶ {expr {"a"+1}}: ARITH DOMAIN {non-numeric string} ¶ {open /no/such/file}: POSIX ENOENT {no such file or directory} ¶ {incr x y}: TCL VALUE NUMBER
+e19-native-errorcodes.tcl	vm8.6	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: TCL LOOKUP VARNAME nosuchvar ¶ nosuchcmd: TCL LOOKUP COMMAND nosuchcmd ¶ lindex: TCL WRONGARGS ¶ {expr {"a"+1}}: ARITH DOMAIN {non-numeric string} ¶ {open /no/such/file}: POSIX ENOENT {no such file or directory} ¶ {incr x y}: TCL VALUE INTEGER
+e19-native-errorcodes.tcl	vm9.0	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: TCL LOOKUP VARNAME nosuchvar ¶ nosuchcmd: TCL LOOKUP COMMAND nosuchcmd ¶ lindex: TCL WRONGARGS ¶ {expr {"a"+1}}: ARITH DOMAIN {non-numeric string} ¶ {open /no/such/file}: POSIX ENOENT {no such file or directory} ¶ {incr x y}: TCL VALUE NUMBER
+e19-native-errorcodes.tcl	vm9.1	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: TCL LOOKUP VARNAME nosuchvar ¶ nosuchcmd: TCL LOOKUP COMMAND nosuchcmd ¶ lindex: TCL WRONGARGS ¶ {expr {"a"+1}}: ARITH DOMAIN {non-numeric string} ¶ {open /no/such/file}: POSIX ENOENT {no such file or directory} ¶ {incr x y}: TCL VALUE NUMBER
 e19-native-errorcodes.tcl	rt8.4	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: NONE ¶ nosuchcmd: NONE ¶ lindex: NONE ¶ {expr {"a"+1}}: NONE ¶ {open /no/such/file}: NONE ¶ {incr x y}: NONE
 e19-native-errorcodes.tcl	rt8.5	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: NONE ¶ nosuchcmd: NONE ¶ lindex: NONE ¶ {expr {"a"+1}}: ARITH DOMAIN {non-numeric string} ¶ {open /no/such/file}: NONE ¶ {incr x y}: TCL VALUE NUMBER
 e19-native-errorcodes.tcl	rt8.6	0	{expr {1/0}}: ARITH DIVZERO {divide by zero} ¶ {set nosuchvar}: TCL READ VARNAME ¶ nosuchcmd: TCL LOOKUP COMMAND nosuchcmd ¶ lindex: TCL WRONGARGS ¶ {expr {"a"+1}}: ARITH DOMAIN {non-numeric string} ¶ {open /no/such/file}: NONE ¶ {incr x y}: TCL VALUE INTEGER
@@ -314,7 +314,7 @@ e20-toplevel-return-source.tcl	vm8.5	0	source: fromSub a=1 ¶ source2: 1 subfail
 e20-toplevel-return-source.tcl	vm8.6	0	source: fromSub a=1 ¶ source2: 1 subfail SUB ERR ¶ source3: 3 {}
 e20-toplevel-return-source.tcl	vm9.0	0	source: fromSub a=1 ¶ source2: 1 subfail SUB ERR ¶ source3: 3 {}
 e20-toplevel-return-source.tcl	vm9.1	0	source: fromSub a=1 ¶ source2: 1 subfail SUB ERR ¶ source3: 3 {}
-e20-toplevel-return-source.tcl	rt8.4	1	source: fromSub a=1 ¶ error: can't read "::errorCode": no such variable
+e20-toplevel-return-source.tcl	rt8.4	1	source: fromSub a=1 ¶ can't read "::errorCode": no such variable ¶     while executing ¶ "puts "source2: [catch {source sub2.tcl} m] $m $::errorCode"" ¶     (file "e20-toplevel-return-source.tcl" line 5)
 e20-toplevel-return-source.tcl	rt8.5	0	source: fromSub a=1 ¶ source2: 1 subfail SUB ERR ¶ source3: 3 {}
 e20-toplevel-return-source.tcl	rt8.6	0	source: fromSub a=1 ¶ source2: 1 subfail SUB ERR ¶ source3: 3 {}
 e20-toplevel-return-source.tcl	rt9.0	0	source: fromSub a=1 ¶ source2: 1 subfail SUB ERR ¶ source3: 3 {}
@@ -330,8 +330,8 @@ e21-handler-options.tcl	vm8.5	1	invalid command name "try" ¶     while executin
 e21-handler-options.tcl	vm8.6	0	try keys: -code -errorcode -errorinfo -errorline -errorstack -level code=B C line=1 ¶ catch keys: -code -errorcode -errorinfo -errorline -errorstack -level ¶ level-in-proc: 1
 e21-handler-options.tcl	vm9.0	0	try keys: -code -errorcode -errorinfo -errorline -errorstack -level code=B C line=1 ¶ catch keys: -code -errorcode -errorinfo -errorline -errorstack -level ¶ level-in-proc: 1
 e21-handler-options.tcl	vm9.1	0	try keys: -code -errorcode -errorinfo -errorline -errorstack -level code=B C line=1 ¶ catch keys: -code -errorcode -errorinfo -errorline -errorstack -level ¶ level-in-proc: 1
-e21-handler-options.tcl	rt8.4	1	error: invalid command name "try"
-e21-handler-options.tcl	rt8.5	1	error: invalid command name "try"
+e21-handler-options.tcl	rt8.4	1	invalid command name "try" ¶     while executing ¶ "try { boom } on error {m o} { puts "try keys: [lsort [dict keys $o]] code=[dict get $o -errorcode] line=[dict get $o -errorline]" }" ¶     (file "e21-handler-options.tcl" line 3)
+e21-handler-options.tcl	rt8.5	1	invalid command name "try" ¶     while executing ¶ "try { boom } on error {m o} { puts "try keys: [lsort [dict keys $o]] code=[dict get $o -errorcode] line=[dict get $o -errorline]" }" ¶     (file "e21-handler-options.tcl" line 3)
 e21-handler-options.tcl	rt8.6	0	try keys: -code -errorcode -errorinfo -errorline -errorstack -level code=B C line=1 ¶ catch keys: -code -errorcode -errorinfo -errorline -errorstack -level ¶ level-in-proc: 1
 e21-handler-options.tcl	rt9.0	0	try keys: -code -errorcode -errorinfo -errorline -errorstack -level code=B C line=1 ¶ catch keys: -code -errorcode -errorinfo -errorline -errorstack -level ¶ level-in-proc: 1
 e21-handler-options.tcl	rt9.1	0	try keys: -code -errorcode -errorinfo -errorline -errorstack -level code=B C line=1 ¶ catch keys: -code -errorcode -errorinfo -errorline -errorstack -level ¶ level-in-proc: 1
@@ -346,11 +346,11 @@ e22-uncaught-toplevel-break.tcl	vm8.5	1	before ¶ invoked "break" outside of a l
 e22-uncaught-toplevel-break.tcl	vm8.6	1	before ¶ invoked "break" outside of a loop ¶     while executing ¶ "break" ¶     (file "e22-uncaught-toplevel-break.tcl" line 3)
 e22-uncaught-toplevel-break.tcl	vm9.0	1	before ¶ invoked "break" outside of a loop ¶     while executing ¶ "break" ¶     (file "e22-uncaught-toplevel-break.tcl" line 3)
 e22-uncaught-toplevel-break.tcl	vm9.1	1	before ¶ invoked "break" outside of a loop ¶     while executing ¶ "break" ¶     (file "e22-uncaught-toplevel-break.tcl" line 3)
-e22-uncaught-toplevel-break.tcl	rt8.4	1	before ¶ error: invoked "break" outside of a loop
-e22-uncaught-toplevel-break.tcl	rt8.5	1	before ¶ error: invoked "break" outside of a loop
-e22-uncaught-toplevel-break.tcl	rt8.6	1	before ¶ error: invoked "break" outside of a loop
-e22-uncaught-toplevel-break.tcl	rt9.0	1	before ¶ error: invoked "break" outside of a loop
-e22-uncaught-toplevel-break.tcl	rt9.1	1	before ¶ error: invoked "break" outside of a loop
+e22-uncaught-toplevel-break.tcl	rt8.4	1	before ¶ invoked "break" outside of a loop ¶     while executing ¶ "break" ¶     (file "e22-uncaught-toplevel-break.tcl" line 3)
+e22-uncaught-toplevel-break.tcl	rt8.5	1	before ¶ invoked "break" outside of a loop ¶     while executing ¶ "break" ¶     (file "e22-uncaught-toplevel-break.tcl" line 3)
+e22-uncaught-toplevel-break.tcl	rt8.6	1	before ¶ invoked "break" outside of a loop ¶     while executing ¶ "break" ¶     (file "e22-uncaught-toplevel-break.tcl" line 3)
+e22-uncaught-toplevel-break.tcl	rt9.0	1	before ¶ invoked "break" outside of a loop ¶     while executing ¶ "break" ¶     (file "e22-uncaught-toplevel-break.tcl" line 3)
+e22-uncaught-toplevel-break.tcl	rt9.1	1	before ¶ invoked "break" outside of a loop ¶     while executing ¶ "break" ¶     (file "e22-uncaught-toplevel-break.tcl" line 3)
 e23-uncaught-toplevel-custom.tcl	tclsh8.4	1	before ¶ command returned bad code: 5 ¶     while executing ¶ "p" ¶     (file "e23-uncaught-toplevel-custom.tcl" line 4)
 e23-uncaught-toplevel-custom.tcl	tclsh8.5	1	before ¶ command returned bad code: 5 ¶     while executing ¶ "p" ¶     (file "e23-uncaught-toplevel-custom.tcl" line 4)
 e23-uncaught-toplevel-custom.tcl	tclsh8.6	1	before ¶ command returned bad code: 5 ¶     while executing ¶ "p" ¶     (file "e23-uncaught-toplevel-custom.tcl" line 4)
@@ -362,11 +362,11 @@ e23-uncaught-toplevel-custom.tcl	vm8.5	1	before ¶ command returned bad code: 5 
 e23-uncaught-toplevel-custom.tcl	vm8.6	1	before ¶ command returned bad code: 5 ¶     while executing ¶ "p" ¶     (file "e23-uncaught-toplevel-custom.tcl" line 4)
 e23-uncaught-toplevel-custom.tcl	vm9.0	1	before ¶ command returned bad code: 5 ¶     while executing ¶ "p" ¶     (file "e23-uncaught-toplevel-custom.tcl" line 4)
 e23-uncaught-toplevel-custom.tcl	vm9.1	1	before ¶ command returned bad code: 5 ¶     while executing ¶ "p" ¶     (file "e23-uncaught-toplevel-custom.tcl" line 4)
-e23-uncaught-toplevel-custom.tcl	rt8.4	1	before ¶ error: command returned bad code: 5
-e23-uncaught-toplevel-custom.tcl	rt8.5	1	before ¶ error: command returned bad code: 5
-e23-uncaught-toplevel-custom.tcl	rt8.6	1	before ¶ error: command returned bad code: 5
-e23-uncaught-toplevel-custom.tcl	rt9.0	1	before ¶ error: command returned bad code: 5
-e23-uncaught-toplevel-custom.tcl	rt9.1	1	before ¶ error: command returned bad code: 5
+e23-uncaught-toplevel-custom.tcl	rt8.4	1	before ¶ command returned bad code: 5 ¶     while executing ¶ "p" ¶     (file "e23-uncaught-toplevel-custom.tcl" line 4)
+e23-uncaught-toplevel-custom.tcl	rt8.5	1	before ¶ command returned bad code: 5 ¶     while executing ¶ "p" ¶     (file "e23-uncaught-toplevel-custom.tcl" line 4)
+e23-uncaught-toplevel-custom.tcl	rt8.6	1	before ¶ command returned bad code: 5 ¶     while executing ¶ "p" ¶     (file "e23-uncaught-toplevel-custom.tcl" line 4)
+e23-uncaught-toplevel-custom.tcl	rt9.0	1	before ¶ command returned bad code: 5 ¶     while executing ¶ "p" ¶     (file "e23-uncaught-toplevel-custom.tcl" line 4)
+e23-uncaught-toplevel-custom.tcl	rt9.1	1	before ¶ command returned bad code: 5 ¶     while executing ¶ "p" ¶     (file "e23-uncaught-toplevel-custom.tcl" line 4)
 e24-uncaught-error-trace.tcl	tclsh8.4	1	before ¶ inner failed ¶     while executing ¶ "error "inner failed" " ¶     (procedure "inner" line 1) ¶     invoked from within ¶ "inner " ¶     (procedure "outer" line 1) ¶     invoked from within ¶ "outer" ¶     (file "e24-uncaught-error-trace.tcl" line 5)
 e24-uncaught-error-trace.tcl	tclsh8.5	1	before ¶ inner failed ¶     while executing ¶ "error "inner failed" " ¶     (procedure "inner" line 1) ¶     invoked from within ¶ "inner " ¶     (procedure "outer" line 1) ¶     invoked from within ¶ "outer" ¶     (file "e24-uncaught-error-trace.tcl" line 5)
 e24-uncaught-error-trace.tcl	tclsh8.6	1	before ¶ inner failed ¶     while executing ¶ "error "inner failed" " ¶     (procedure "inner" line 1) ¶     invoked from within ¶ "inner " ¶     (procedure "outer" line 1) ¶     invoked from within ¶ "outer" ¶     (file "e24-uncaught-error-trace.tcl" line 5)
@@ -378,11 +378,11 @@ e24-uncaught-error-trace.tcl	vm8.5	1	before ¶ inner failed ¶     while executi
 e24-uncaught-error-trace.tcl	vm8.6	1	before ¶ inner failed ¶     while executing ¶ "error "inner failed" " ¶     (procedure "inner" line 1) ¶     invoked from within ¶ "inner " ¶     (procedure "outer" line 1) ¶     invoked from within ¶ "outer" ¶     (file "e24-uncaught-error-trace.tcl" line 5)
 e24-uncaught-error-trace.tcl	vm9.0	1	before ¶ inner failed ¶     while executing ¶ "error "inner failed" " ¶     (procedure "inner" line 1) ¶     invoked from within ¶ "inner " ¶     (procedure "outer" line 1) ¶     invoked from within ¶ "outer" ¶     (file "e24-uncaught-error-trace.tcl" line 5)
 e24-uncaught-error-trace.tcl	vm9.1	1	before ¶ inner failed ¶     while executing ¶ "error "inner failed" " ¶     (procedure "inner" line 1) ¶     invoked from within ¶ "inner " ¶     (procedure "outer" line 1) ¶     invoked from within ¶ "outer" ¶     (file "e24-uncaught-error-trace.tcl" line 5)
-e24-uncaught-error-trace.tcl	rt8.4	1	before ¶ error: inner failed
-e24-uncaught-error-trace.tcl	rt8.5	1	before ¶ error: inner failed
-e24-uncaught-error-trace.tcl	rt8.6	1	before ¶ error: inner failed
-e24-uncaught-error-trace.tcl	rt9.0	1	before ¶ error: inner failed
-e24-uncaught-error-trace.tcl	rt9.1	1	before ¶ error: inner failed
+e24-uncaught-error-trace.tcl	rt8.4	1	before ¶ inner failed ¶     while executing ¶ "error "inner failed" " ¶     (procedure "inner" line 1) ¶     invoked from within ¶ "inner " ¶     (procedure "outer" line 1) ¶     invoked from within ¶ "outer" ¶     (file "e24-uncaught-error-trace.tcl" line 5)
+e24-uncaught-error-trace.tcl	rt8.5	1	before ¶ inner failed ¶     while executing ¶ "error "inner failed" " ¶     (procedure "inner" line 1) ¶     invoked from within ¶ "inner " ¶     (procedure "outer" line 1) ¶     invoked from within ¶ "outer" ¶     (file "e24-uncaught-error-trace.tcl" line 5)
+e24-uncaught-error-trace.tcl	rt8.6	1	before ¶ inner failed ¶     while executing ¶ "error "inner failed" " ¶     (procedure "inner" line 1) ¶     invoked from within ¶ "inner " ¶     (procedure "outer" line 1) ¶     invoked from within ¶ "outer" ¶     (file "e24-uncaught-error-trace.tcl" line 5)
+e24-uncaught-error-trace.tcl	rt9.0	1	before ¶ inner failed ¶     while executing ¶ "error "inner failed" " ¶     (procedure "inner" line 1) ¶     invoked from within ¶ "inner " ¶     (procedure "outer" line 1) ¶     invoked from within ¶ "outer" ¶     (file "e24-uncaught-error-trace.tcl" line 5)
+e24-uncaught-error-trace.tcl	rt9.1	1	before ¶ inner failed ¶     while executing ¶ "error "inner failed" " ¶     (procedure "inner" line 1) ¶     invoked from within ¶ "inner " ¶     (procedure "outer" line 1) ¶     invoked from within ¶ "outer" ¶     (file "e24-uncaught-error-trace.tcl" line 5)
 e25-catch-for-loop-var.tcl	tclsh8.4	0	a::3 ¶ b:2 ¶ c:0
 e25-catch-for-loop-var.tcl	tclsh8.5	0	a::3 ¶ b:2 ¶ c:0
 e25-catch-for-loop-var.tcl	tclsh8.6	0	a::3 ¶ b:2 ¶ c:0
@@ -426,8 +426,8 @@ e27-optimiser-try-finally.tcl	vm8.5	1	invalid command name "try" ¶     while ex
 e27-optimiser-try-finally.tcl	vm8.6	0	fin ¶ 1
 e27-optimiser-try-finally.tcl	vm9.0	0	fin ¶ 1
 e27-optimiser-try-finally.tcl	vm9.1	0	fin ¶ 1
-e27-optimiser-try-finally.tcl	rt8.4	1	error: invalid command name "try"
-e27-optimiser-try-finally.tcl	rt8.5	1	error: invalid command name "try"
+e27-optimiser-try-finally.tcl	rt8.4	1	invalid command name "try" ¶     while executing ¶ "try { return 1 } finally { puts fin } " ¶     (procedure "t" line 1) ¶     invoked from within ¶ "t" ¶     invoked from within ¶ "puts [t]" ¶     (file "e27-optimiser-try-finally.tcl" line 3)
+e27-optimiser-try-finally.tcl	rt8.5	1	invalid command name "try" ¶     while executing ¶ "try { return 1 } finally { puts fin } " ¶     (procedure "t" line 1) ¶     invoked from within ¶ "t" ¶     invoked from within ¶ "puts [t]" ¶     (file "e27-optimiser-try-finally.tcl" line 3)
 e27-optimiser-try-finally.tcl	rt8.6	0	fin ¶ 1
 e27-optimiser-try-finally.tcl	rt9.0	0	fin ¶ 1
 e27-optimiser-try-finally.tcl	rt9.1	0	fin ¶ 1
@@ -442,7 +442,7 @@ e28-optimiser-return-level0.tcl	vm8.5	0	reached-v ¶  ¶ after
 e28-optimiser-return-level0.tcl	vm8.6	0	reached-v ¶  ¶ after
 e28-optimiser-return-level0.tcl	vm9.0	0	reached-v ¶  ¶ after
 e28-optimiser-return-level0.tcl	vm9.1	0	reached-v ¶  ¶ after
-e28-optimiser-return-level0.tcl	rt8.4	1	error: bad option "-level": must be -code, -errorcode, or -errorinfo
+e28-optimiser-return-level0.tcl	rt8.4	1	bad option "-level": must be -code, -errorcode, or -errorinfo ¶     while executing ¶ "return -level 0 lvl0 " ¶     (procedure "v" line 1) ¶     invoked from within ¶ "v" ¶     invoked from within ¶ "puts [v]" ¶     (file "e28-optimiser-return-level0.tcl" line 3)
 e28-optimiser-return-level0.tcl	rt8.5	0	reached-v ¶  ¶ after
 e28-optimiser-return-level0.tcl	rt8.6	0	reached-v ¶  ¶ after
 e28-optimiser-return-level0.tcl	rt9.0	0	reached-v ¶  ¶ after
@@ -458,8 +458,8 @@ e29-finally-reads-body-var.tcl	vm8.5	1	invalid command name "try" ¶     while e
 e29-finally-reads-body-var.tcl	vm8.6	0	finally a=1 ¶ 1
 e29-finally-reads-body-var.tcl	vm9.0	0	finally a=1 ¶ 1
 e29-finally-reads-body-var.tcl	vm9.1	0	finally a=1 ¶ 1
-e29-finally-reads-body-var.tcl	rt8.4	1	error: invalid command name "try"
-e29-finally-reads-body-var.tcl	rt8.5	1	error: invalid command name "try"
+e29-finally-reads-body-var.tcl	rt8.4	1	invalid command name "try" ¶     while executing ¶ "try { set a 1; return 1 } finally { puts "finally a=$a" } " ¶     (procedure "t" line 1) ¶     invoked from within ¶ "t" ¶     invoked from within ¶ "puts [t]" ¶     (file "e29-finally-reads-body-var.tcl" line 3)
+e29-finally-reads-body-var.tcl	rt8.5	1	invalid command name "try" ¶     while executing ¶ "try { set a 1; return 1 } finally { puts "finally a=$a" } " ¶     (procedure "t" line 1) ¶     invoked from within ¶ "t" ¶     invoked from within ¶ "puts [t]" ¶     (file "e29-finally-reads-body-var.tcl" line 3)
 e29-finally-reads-body-var.tcl	rt8.6	0	finally a=1 ¶ 1
 e29-finally-reads-body-var.tcl	rt9.0	0	finally a=1 ¶ 1
 e29-finally-reads-body-var.tcl	rt9.1	0	finally a=1 ¶ 1
@@ -474,7 +474,7 @@ e30-after-return-level0.tcl	vm8.5	0	1
 e30-after-return-level0.tcl	vm8.6	0	1
 e30-after-return-level0.tcl	vm9.0	0	1
 e30-after-return-level0.tcl	vm9.1	0	1
-e30-after-return-level0.tcl	rt8.4	1	error: bad option "-level": must be -code, -errorcode, or -errorinfo
+e30-after-return-level0.tcl	rt8.4	1	bad option "-level": must be -code, -errorcode, or -errorinfo ¶     while executing ¶ "return -level 0 x " ¶     (procedure "v" line 1) ¶     invoked from within ¶ "v" ¶     invoked from within ¶ "puts [v]" ¶     (file "e30-after-return-level0.tcl" line 3)
 e30-after-return-level0.tcl	rt8.5	0	1
 e30-after-return-level0.tcl	rt8.6	0	1
 e30-after-return-level0.tcl	rt9.0	0	1
@@ -501,11 +501,11 @@ e32-posix-errorcode.tcl	tclsh8.6	0	open: POSIX ENOENT {no such file or directory
 e32-posix-errorcode.tcl	tclsh9.0	0	open: POSIX ENOENT {no such file or directory} ¶ cd: POSIX ENOENT {no such file or directory} ¶ stat: POSIX ENOENT {no such file or directory} ¶ trapped ¶ trap: 0
 e32-posix-errorcode.tcl	tclsh9.1	0	open: POSIX ENOENT {no such file or directory} ¶ cd: POSIX ENOENT {no such file or directory} ¶ stat: POSIX ENOENT {no such file or directory} ¶ trapped ¶ trap: 0
 e32-posix-errorcode.tcl	jim	0	open: NONE ¶ cd: NONE ¶ stat: NONE ¶ trap: 1 /no/such/file: No such file or directory
-e32-posix-errorcode.tcl	vm8.4	0	open: NONE ¶ cd: NONE ¶ stat: NONE ¶ trap: 1 invalid command name "try"
-e32-posix-errorcode.tcl	vm8.5	0	open: NONE ¶ cd: NONE ¶ stat: NONE ¶ trap: 1 invalid command name "try"
-e32-posix-errorcode.tcl	vm8.6	0	open: NONE ¶ cd: NONE ¶ stat: NONE ¶ trap: 1 couldn't open "/no/such/file": no such file or directory
-e32-posix-errorcode.tcl	vm9.0	0	open: NONE ¶ cd: NONE ¶ stat: NONE ¶ trap: 1 couldn't open "/no/such/file": no such file or directory
-e32-posix-errorcode.tcl	vm9.1	0	open: NONE ¶ cd: NONE ¶ stat: NONE ¶ trap: 1 couldn't open "/no/such/file": no such file or directory
+e32-posix-errorcode.tcl	vm8.4	0	open: POSIX ENOENT {no such file or directory} ¶ cd: POSIX ENOENT {no such file or directory} ¶ stat: NONE ¶ trap: 1 invalid command name "try"
+e32-posix-errorcode.tcl	vm8.5	0	open: POSIX ENOENT {no such file or directory} ¶ cd: POSIX ENOENT {no such file or directory} ¶ stat: NONE ¶ trap: 1 invalid command name "try"
+e32-posix-errorcode.tcl	vm8.6	0	open: POSIX ENOENT {no such file or directory} ¶ cd: POSIX ENOENT {no such file or directory} ¶ stat: NONE ¶ trapped ¶ trap: 0
+e32-posix-errorcode.tcl	vm9.0	0	open: POSIX ENOENT {no such file or directory} ¶ cd: POSIX ENOENT {no such file or directory} ¶ stat: NONE ¶ trapped ¶ trap: 0
+e32-posix-errorcode.tcl	vm9.1	0	open: POSIX ENOENT {no such file or directory} ¶ cd: POSIX ENOENT {no such file or directory} ¶ stat: NONE ¶ trapped ¶ trap: 0
 e32-posix-errorcode.tcl	rt8.4	0	open: NONE ¶ cd: NONE ¶ stat: NONE ¶ trap: 1 invalid command name "try"
 e32-posix-errorcode.tcl	rt8.5	0	open: NONE ¶ cd: NONE ¶ stat: NONE ¶ trap: 1 invalid command name "try"
 e32-posix-errorcode.tcl	rt8.6	0	open: NONE ¶ cd: NONE ¶ stat: NONE ¶ trap: 1 couldn't open "/no/such/file": no such file or directory

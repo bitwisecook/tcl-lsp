@@ -5,11 +5,11 @@ t01-thread-basic.tcl	tclsh8.6	0	no-thread: can't find package Thread
 t01-thread-basic.tcl	tclsh9.0	0	no-thread: can't find package Thread
 t01-thread-basic.tcl	tclsh9.1	0	no-thread: can't find package Thread
 t01-thread-basic.tcl	jim	0	no-thread: Can't load package Thread
-t01-thread-basic.tcl	vm8.4	0	no-thread: can't find package Thread
-t01-thread-basic.tcl	vm8.5	0	no-thread: can't find package Thread
-t01-thread-basic.tcl	vm8.6	0	no-thread: can't find package Thread
-t01-thread-basic.tcl	vm9.0	0	no-thread: can't find package Thread
-t01-thread-basic.tcl	vm9.1	0	no-thread: can't find package Thread
+t01-thread-basic.tcl	vm8.4	0	loaded=1 ¶ exists=1 self-differs=1 ¶ send=42 ¶ async=2 ¶ names>=2=1
+t01-thread-basic.tcl	vm8.5	0	loaded=1 ¶ exists=1 self-differs=1 ¶ send=42 ¶ async=2 ¶ names>=2=1
+t01-thread-basic.tcl	vm8.6	0	loaded=1 ¶ exists=1 self-differs=1 ¶ send=42 ¶ async=2 ¶ names>=2=1
+t01-thread-basic.tcl	vm9.0	0	loaded=1 ¶ exists=1 self-differs=1 ¶ send=42 ¶ async=2 ¶ names>=2=1
+t01-thread-basic.tcl	vm9.1	0	loaded=1 ¶ exists=1 self-differs=1 ¶ send=42 ¶ async=2 ¶ names>=2=1
 t01-thread-basic.tcl	rt8.4	0	no-thread: can't find package Thread
 t01-thread-basic.tcl	rt8.5	0	no-thread: can't find package Thread
 t01-thread-basic.tcl	rt8.6	0	no-thread: can't find package Thread
@@ -21,11 +21,11 @@ t02-thread-isolation.tcl	tclsh8.6	0	no-thread: can't find package Thread
 t02-thread-isolation.tcl	tclsh9.0	0	no-thread: can't find package Thread
 t02-thread-isolation.tcl	tclsh9.1	0	no-thread: can't find package Thread
 t02-thread-isolation.tcl	jim	0	no-thread: Can't load package Thread
-t02-thread-isolation.tcl	vm8.4	0	no-thread: can't find package Thread
-t02-thread-isolation.tcl	vm8.5	0	no-thread: can't find package Thread
-t02-thread-isolation.tcl	vm8.6	0	no-thread: can't find package Thread
-t02-thread-isolation.tcl	vm9.0	0	no-thread: can't find package Thread
-t02-thread-isolation.tcl	vm9.1	0	no-thread: can't find package Thread
+t02-thread-isolation.tcl	vm8.4	0	var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ remote=remote ¶ remote-here=1 invalid command name "remote"
+t02-thread-isolation.tcl	vm8.5	0	var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ remote=remote ¶ remote-here=1 invalid command name "remote"
+t02-thread-isolation.tcl	vm8.6	0	var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ remote=remote ¶ remote-here=1 invalid command name "remote"
+t02-thread-isolation.tcl	vm9.0	0	var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ remote=remote ¶ remote-here=1 invalid command name "remote"
+t02-thread-isolation.tcl	vm9.1	0	var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ remote=remote ¶ remote-here=1 invalid command name "remote"
 t02-thread-isolation.tcl	rt8.4	0	no-thread: can't find package Thread
 t02-thread-isolation.tcl	rt8.5	0	no-thread: can't find package Thread
 t02-thread-isolation.tcl	rt8.6	0	no-thread: can't find package Thread
@@ -37,11 +37,11 @@ t03-tsv.tcl	tclsh8.6	0	no-thread: can't find package Thread
 t03-tsv.tcl	tclsh9.0	0	no-thread: can't find package Thread
 t03-tsv.tcl	tclsh9.1	0	no-thread: can't find package Thread
 t03-tsv.tcl	jim	0	no-thread: Can't load package Thread
-t03-tsv.tcl	vm8.4	0	no-thread: can't find package Thread
-t03-tsv.tcl	vm8.5	0	no-thread: can't find package Thread
-t03-tsv.tcl	vm8.6	0	no-thread: can't find package Thread
-t03-tsv.tcl	vm9.0	0	no-thread: can't find package Thread
-t03-tsv.tcl	vm9.1	0	no-thread: can't find package Thread
+t03-tsv.tcl	vm8.4	0	from-thread=alpha ¶ hits=6 ¶ items=a b ¶ names=cfg ¶ keys=hits items name ¶ exists=0
+t03-tsv.tcl	vm8.5	0	from-thread=alpha ¶ hits=6 ¶ items=a b ¶ names=cfg ¶ keys=hits items name ¶ exists=0
+t03-tsv.tcl	vm8.6	0	from-thread=alpha ¶ hits=6 ¶ items=a b ¶ names=cfg ¶ keys=hits items name ¶ exists=0
+t03-tsv.tcl	vm9.0	0	from-thread=alpha ¶ hits=6 ¶ items=a b ¶ names=cfg ¶ keys=hits items name ¶ exists=0
+t03-tsv.tcl	vm9.1	0	from-thread=alpha ¶ hits=6 ¶ items=a b ¶ names=cfg ¶ keys=hits items name ¶ exists=0
 t03-tsv.tcl	rt8.4	0	no-thread: can't find package Thread
 t03-tsv.tcl	rt8.5	0	no-thread: can't find package Thread
 t03-tsv.tcl	rt8.6	0	no-thread: can't find package Thread
@@ -106,11 +106,11 @@ t07-unsupported.tcl	vm8.5	1	invalid command name "lmap" ¶     while executing �
 t07-unsupported.tcl	vm8.6	1	cmds=corotype representation ¶ repr=1 ¶ invalid command name "tcl::unsupported::disassemble" ¶     while executing ¶ "tcl::unsupported::disassemble proc p" ¶     invoked from within ¶ "string match *ByteCode* [tcl::unsupported::disassemble proc p]" ¶     invoked from within ¶ "puts "disasm=[string match *ByteCode* [tcl::unsupported::disassemble proc p]]"" ¶     (file "t07-unsupported.tcl" line 6)
 t07-unsupported.tcl	vm9.0	1	cmds=corotype representation ¶ repr=1 ¶ invalid command name "tcl::unsupported::disassemble" ¶     while executing ¶ "tcl::unsupported::disassemble proc p" ¶     invoked from within ¶ "string match *ByteCode* [tcl::unsupported::disassemble proc p]" ¶     invoked from within ¶ "puts "disasm=[string match *ByteCode* [tcl::unsupported::disassemble proc p]]"" ¶     (file "t07-unsupported.tcl" line 6)
 t07-unsupported.tcl	vm9.1	1	cmds=corotype representation ¶ repr=1 ¶ invalid command name "tcl::unsupported::disassemble" ¶     while executing ¶ "tcl::unsupported::disassemble proc p" ¶     invoked from within ¶ "string match *ByteCode* [tcl::unsupported::disassemble proc p]" ¶     invoked from within ¶ "puts "disasm=[string match *ByteCode* [tcl::unsupported::disassemble proc p]]"" ¶     (file "t07-unsupported.tcl" line 6)
-t07-unsupported.tcl	rt8.4	1	error: invalid command name "lmap"
-t07-unsupported.tcl	rt8.5	1	error: invalid command name "lmap"
-t07-unsupported.tcl	rt8.6	1	cmds=corotype representation ¶ repr=1 ¶ error: invalid command name "tcl::unsupported::disassemble"
-t07-unsupported.tcl	rt9.0	1	cmds=corotype representation ¶ repr=1 ¶ error: invalid command name "tcl::unsupported::disassemble"
-t07-unsupported.tcl	rt9.1	1	cmds=corotype representation ¶ repr=1 ¶ error: invalid command name "tcl::unsupported::disassemble"
+t07-unsupported.tcl	rt8.4	1	invalid command name "lmap" ¶     while executing ¶ "lmap c [info commands ::tcl::unsupported::*] {namespace tail $c}" ¶     invoked from within ¶ "lsort [lmap c [info commands ::tcl::unsupported::*] {namespace tail $c}]" ¶     invoked from within ¶ "puts "cmds=[lsort [lmap c [info commands ::tcl::unsupported::*] {namespace tail $c}]]"" ¶     (file "t07-unsupported.tcl" line 2)
+t07-unsupported.tcl	rt8.5	1	invalid command name "lmap" ¶     while executing ¶ "lmap c [info commands ::tcl::unsupported::*] {namespace tail $c}" ¶     invoked from within ¶ "lsort [lmap c [info commands ::tcl::unsupported::*] {namespace tail $c}]" ¶     invoked from within ¶ "puts "cmds=[lsort [lmap c [info commands ::tcl::unsupported::*] {namespace tail $c}]]"" ¶     (file "t07-unsupported.tcl" line 2)
+t07-unsupported.tcl	rt8.6	1	cmds=corotype representation ¶ repr=1 ¶ invalid command name "tcl::unsupported::disassemble" ¶     while executing ¶ "tcl::unsupported::disassemble proc p" ¶     invoked from within ¶ "string match *ByteCode* [tcl::unsupported::disassemble proc p]" ¶     invoked from within ¶ "puts "disasm=[string match *ByteCode* [tcl::unsupported::disassemble proc p]]"" ¶     (file "t07-unsupported.tcl" line 6)
+t07-unsupported.tcl	rt9.0	1	cmds=corotype representation ¶ repr=1 ¶ invalid command name "tcl::unsupported::disassemble" ¶     while executing ¶ "tcl::unsupported::disassemble proc p" ¶     invoked from within ¶ "string match *ByteCode* [tcl::unsupported::disassemble proc p]" ¶     invoked from within ¶ "puts "disasm=[string match *ByteCode* [tcl::unsupported::disassemble proc p]]"" ¶     (file "t07-unsupported.tcl" line 6)
+t07-unsupported.tcl	rt9.1	1	cmds=corotype representation ¶ repr=1 ¶ invalid command name "tcl::unsupported::disassemble" ¶     while executing ¶ "tcl::unsupported::disassemble proc p" ¶     invoked from within ¶ "string match *ByteCode* [tcl::unsupported::disassemble proc p]" ¶     invoked from within ¶ "puts "disasm=[string match *ByteCode* [tcl::unsupported::disassemble proc p]]"" ¶     (file "t07-unsupported.tcl" line 6)
 t08-timerate.tcl	tclsh8.4	0	unsupported=0 core=0 ¶ err=invalid command name "tcl::unsupported::timerate"
 t08-timerate.tcl	tclsh8.5	0	unsupported=0 core=0 ¶ err=invalid command name "tcl::unsupported::timerate"
 t08-timerate.tcl	tclsh8.6	0	unsupported=1 core=0 ¶ shape=8
@@ -133,11 +133,11 @@ t09-thread-without-require.tcl	tclsh8.6	0	thread-create=0 ¶ tsv-set=0 ¶ call=1
 t09-thread-without-require.tcl	tclsh9.0	0	thread-create=0 ¶ tsv-set=0 ¶ call=1 invalid command name "thread::id"
 t09-thread-without-require.tcl	tclsh9.1	0	thread-create=0 ¶ tsv-set=0 ¶ call=1 invalid command name "thread::id"
 t09-thread-without-require.tcl	jim	0	thread-create=0 ¶ tsv-set=0 ¶ call=1 invalid command name "thread::id"
-t09-thread-without-require.tcl	vm8.4	0	thread-create=1 ¶ tsv-set=1 ¶ call=0 1
-t09-thread-without-require.tcl	vm8.5	0	thread-create=1 ¶ tsv-set=1 ¶ call=0 1
-t09-thread-without-require.tcl	vm8.6	0	thread-create=1 ¶ tsv-set=1 ¶ call=0 1
-t09-thread-without-require.tcl	vm9.0	0	thread-create=1 ¶ tsv-set=1 ¶ call=0 1
-t09-thread-without-require.tcl	vm9.1	0	thread-create=1 ¶ tsv-set=1 ¶ call=0 1
+t09-thread-without-require.tcl	vm8.4	0	thread-create=0 ¶ tsv-set=0 ¶ call=1 invalid command name "thread::id"
+t09-thread-without-require.tcl	vm8.5	0	thread-create=0 ¶ tsv-set=0 ¶ call=1 invalid command name "thread::id"
+t09-thread-without-require.tcl	vm8.6	0	thread-create=0 ¶ tsv-set=0 ¶ call=1 invalid command name "thread::id"
+t09-thread-without-require.tcl	vm9.0	0	thread-create=0 ¶ tsv-set=0 ¶ call=1 invalid command name "thread::id"
+t09-thread-without-require.tcl	vm9.1	0	thread-create=0 ¶ tsv-set=0 ¶ call=1 invalid command name "thread::id"
 t09-thread-without-require.tcl	rt8.4	0	thread-create=0 ¶ tsv-set=0 ¶ call=1 invalid command name "thread::id"
 t09-thread-without-require.tcl	rt8.5	0	thread-create=0 ¶ tsv-set=0 ¶ call=1 invalid command name "thread::id"
 t09-thread-without-require.tcl	rt8.6	0	thread-create=0 ¶ tsv-set=0 ¶ call=1 invalid command name "thread::id"
@@ -149,11 +149,11 @@ t10-thread-builtin.tcl	tclsh8.6	0	no-thread: can't find package Thread
 t10-thread-builtin.tcl	tclsh9.0	0	no-thread: can't find package Thread
 t10-thread-builtin.tcl	tclsh9.1	0	no-thread: can't find package Thread
 t10-thread-builtin.tcl	jim	0	no-thread: Can't load package Thread
-t10-thread-builtin.tcl	vm8.4	1	source=builtin provide= ¶ send=42 ¶ var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ invalid command name "local" ¶     while executing ¶ "thread::send $t {local}"
-t10-thread-builtin.tcl	vm8.5	1	source=builtin provide= ¶ send=42 ¶ var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ invalid command name "local" ¶     while executing ¶ "thread::send $t {local}"
-t10-thread-builtin.tcl	vm8.6	1	source=builtin provide= ¶ send=42 ¶ var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ invalid command name "local" ¶     while executing ¶ "thread::send $t {local}"
-t10-thread-builtin.tcl	vm9.0	1	source=builtin provide= ¶ send=42 ¶ var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ invalid command name "local" ¶     while executing ¶ "thread::send $t {local}"
-t10-thread-builtin.tcl	vm9.1	1	source=builtin provide= ¶ send=42 ¶ var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ invalid command name "local" ¶     while executing ¶ "thread::send $t {local}"
+t10-thread-builtin.tcl	vm8.4	1	source=package ¶ send=42 ¶ var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ async=2 ¶ hits=6 from-thread=alpha ¶ wrong # args: should be "catch command ?varName?" ¶     while executing ¶ "catch {thread::send $t {error boom {} {MY CODE}}} m o" ¶     invoked from within ¶ "puts "errorcode=[catch {thread::send $t {error boom {} {MY CODE}}} m o] $m [dict get $o -errorcode]"" ¶     (file "t10-thread-builtin.tcl" line 21)
+t10-thread-builtin.tcl	vm8.5	0	source=package ¶ send=42 ¶ var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ async=2 ¶ hits=6 from-thread=alpha ¶ errorcode=1 boom {MY CODE}
+t10-thread-builtin.tcl	vm8.6	0	source=package ¶ send=42 ¶ var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ async=2 ¶ hits=6 from-thread=alpha ¶ errorcode=1 boom {MY CODE}
+t10-thread-builtin.tcl	vm9.0	0	source=package ¶ send=42 ¶ var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ async=2 ¶ hits=6 from-thread=alpha ¶ errorcode=1 boom {MY CODE}
+t10-thread-builtin.tcl	vm9.1	0	source=package ¶ send=42 ¶ var=1 can't read "shared": no such variable ¶ proc=1 invalid command name "local" ¶ async=2 ¶ hits=6 from-thread=alpha ¶ errorcode=1 boom {MY CODE}
 t10-thread-builtin.tcl	rt8.4	0	no-thread: can't find package Thread
 t10-thread-builtin.tcl	rt8.5	0	no-thread: can't find package Thread
 t10-thread-builtin.tcl	rt8.6	0	no-thread: can't find package Thread
@@ -165,11 +165,11 @@ t11-thread-stale-error.tcl	tclsh8.6	0	no-thread: can't find package Thread
 t11-thread-stale-error.tcl	tclsh9.0	0	no-thread: can't find package Thread
 t11-thread-stale-error.tcl	tclsh9.1	0	no-thread: can't find package Thread
 t11-thread-stale-error.tcl	jim	0	no-thread: Can't load package Thread
-t11-thread-stale-error.tcl	vm8.4	1	caught=1 invalid command name "no-such-cmd" ¶ next-sync=5 ¶ invalid command name "no-such-cmd" ¶     while executing ¶ "thread::send $t {no-such-cmd}"
-t11-thread-stale-error.tcl	vm8.5	1	caught=1 invalid command name "no-such-cmd" ¶ next-sync=5 ¶ invalid command name "no-such-cmd" ¶     while executing ¶ "thread::send $t {no-such-cmd}"
-t11-thread-stale-error.tcl	vm8.6	1	caught=1 invalid command name "no-such-cmd" ¶ next-sync=5 ¶ invalid command name "no-such-cmd" ¶     while executing ¶ "thread::send $t {no-such-cmd}"
-t11-thread-stale-error.tcl	vm9.0	1	caught=1 invalid command name "no-such-cmd" ¶ next-sync=5 ¶ invalid command name "no-such-cmd" ¶     while executing ¶ "thread::send $t {no-such-cmd}"
-t11-thread-stale-error.tcl	vm9.1	1	caught=1 invalid command name "no-such-cmd" ¶ next-sync=5 ¶ invalid command name "no-such-cmd" ¶     while executing ¶ "thread::send $t {no-such-cmd}"
+t11-thread-stale-error.tcl	vm8.4	0	caught=1 invalid command name "no-such-cmd" ¶ next-sync=5 ¶ async=2
+t11-thread-stale-error.tcl	vm8.5	0	caught=1 invalid command name "no-such-cmd" ¶ next-sync=5 ¶ async=2
+t11-thread-stale-error.tcl	vm8.6	0	caught=1 invalid command name "no-such-cmd" ¶ next-sync=5 ¶ async=2
+t11-thread-stale-error.tcl	vm9.0	0	caught=1 invalid command name "no-such-cmd" ¶ next-sync=5 ¶ async=2
+t11-thread-stale-error.tcl	vm9.1	0	caught=1 invalid command name "no-such-cmd" ¶ next-sync=5 ¶ async=2
 t11-thread-stale-error.tcl	rt8.4	0	no-thread: can't find package Thread
 t11-thread-stale-error.tcl	rt8.5	0	no-thread: can't find package Thread
 t11-thread-stale-error.tcl	rt8.6	0	no-thread: can't find package Thread

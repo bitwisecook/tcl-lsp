@@ -5,75 +5,75 @@ e01-basic.tcl	tclsh8.6	0	echo=hello world ¶ keep=3 ¶ strip=2 ¶ true=0 <> ¶ f
 e01-basic.tcl	tclsh9.0	0	echo=hello world ¶ keep=3 ¶ strip=2 ¶ true=0 <> ¶ false=1 code=CHILDSTATUS status=1 msg=<child process exited abnormally> ¶ missing=1 POSIX ENOENT ¶ dashdash=-keepnewline
 e01-basic.tcl	tclsh9.1	0	echo=hello world ¶ keep=3 ¶ strip=2 ¶ true=0 <> ¶ false=1 code=CHILDSTATUS status=1 msg=<child process exited abnormally> ¶ missing=1 POSIX ENOENT ¶ dashdash=-keepnewline
 e01-basic.tcl	jim	1	echo=hello world ¶ e01-basic.tcl:3: Error: couldn't exec "-keepnewline" ¶ Traceback (most recent call last): ¶   File "e01-basic.tcl", line 3 ¶     exec -keepnewline echo ab
-e01-basic.tcl	vm8.4	1	echo=hello world ¶ no such file or directory ¶     while executing ¶ "exec -keepnewline echo ab" ¶     invoked from within ¶ "string length [exec -keepnewline echo ab]" ¶     invoked from within ¶ "puts "keep=[string length [exec -keepnewline echo ab]]"" ¶     (file "e01-basic.tcl" line 3)
-e01-basic.tcl	vm8.5	1	echo=hello world ¶ no such file or directory ¶     while executing ¶ "exec -keepnewline echo ab" ¶     invoked from within ¶ "string length [exec -keepnewline echo ab]" ¶     invoked from within ¶ "puts "keep=[string length [exec -keepnewline echo ab]]"" ¶     (file "e01-basic.tcl" line 3)
-e01-basic.tcl	vm8.6	1	echo=hello world ¶ no such file or directory ¶     while executing ¶ "exec -keepnewline echo ab" ¶     invoked from within ¶ "string length [exec -keepnewline echo ab]" ¶     invoked from within ¶ "puts "keep=[string length [exec -keepnewline echo ab]]"" ¶     (file "e01-basic.tcl" line 3)
-e01-basic.tcl	vm9.0	1	echo=hello world ¶ no such file or directory ¶     while executing ¶ "exec -keepnewline echo ab" ¶     invoked from within ¶ "string length [exec -keepnewline echo ab]" ¶     invoked from within ¶ "puts "keep=[string length [exec -keepnewline echo ab]]"" ¶     (file "e01-basic.tcl" line 3)
-e01-basic.tcl	vm9.1	1	echo=hello world ¶ no such file or directory ¶     while executing ¶ "exec -keepnewline echo ab" ¶     invoked from within ¶ "string length [exec -keepnewline echo ab]" ¶     invoked from within ¶ "puts "keep=[string length [exec -keepnewline echo ab]]"" ¶     (file "e01-basic.tcl" line 3)
-e01-basic.tcl	rt8.4	1	error: "exec" is not supported under the WASM runtime
-e01-basic.tcl	rt8.5	1	error: "exec" is not supported under the WASM runtime
-e01-basic.tcl	rt8.6	1	error: "exec" is not supported under the WASM runtime
-e01-basic.tcl	rt9.0	1	error: "exec" is not supported under the WASM runtime
-e01-basic.tcl	rt9.1	1	error: "exec" is not supported under the WASM runtime
+e01-basic.tcl	vm8.4	1	echo=hello world ¶ keep=3 ¶ strip=2 ¶ true=0 <> ¶ wrong # args: should be "catch command ?varName?" ¶     while executing ¶ "catch {exec false} m opts" ¶     invoked from within ¶ "set rc [catch {exec false} m opts]" ¶     (file "e01-basic.tcl" line 6)
+e01-basic.tcl	vm8.5	0	echo=hello world ¶ keep=3 ¶ strip=2 ¶ true=0 <> ¶ false=1 code=CHILDSTATUS status=1 msg=<child process exited abnormally> ¶ missing=1 POSIX ENOENT ¶ dashdash=-keepnewline
+e01-basic.tcl	vm8.6	0	echo=hello world ¶ keep=3 ¶ strip=2 ¶ true=0 <> ¶ false=1 code=CHILDSTATUS status=1 msg=<child process exited abnormally> ¶ missing=1 POSIX ENOENT ¶ dashdash=-keepnewline
+e01-basic.tcl	vm9.0	0	echo=hello world ¶ keep=3 ¶ strip=2 ¶ true=0 <> ¶ false=1 code=CHILDSTATUS status=1 msg=<child process exited abnormally> ¶ missing=1 POSIX ENOENT ¶ dashdash=-keepnewline
+e01-basic.tcl	vm9.1	0	echo=hello world ¶ keep=3 ¶ strip=2 ¶ true=0 <> ¶ false=1 code=CHILDSTATUS status=1 msg=<child process exited abnormally> ¶ missing=1 POSIX ENOENT ¶ dashdash=-keepnewline
+e01-basic.tcl	rt8.4	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo hello world" ¶     invoked from within ¶ "puts "echo=[exec echo hello world]"" ¶     (file "e01-basic.tcl" line 2)
+e01-basic.tcl	rt8.5	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo hello world" ¶     invoked from within ¶ "puts "echo=[exec echo hello world]"" ¶     (file "e01-basic.tcl" line 2)
+e01-basic.tcl	rt8.6	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo hello world" ¶     invoked from within ¶ "puts "echo=[exec echo hello world]"" ¶     (file "e01-basic.tcl" line 2)
+e01-basic.tcl	rt9.0	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo hello world" ¶     invoked from within ¶ "puts "echo=[exec echo hello world]"" ¶     (file "e01-basic.tcl" line 2)
+e01-basic.tcl	rt9.1	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo hello world" ¶     invoked from within ¶ "puts "echo=[exec echo hello world]"" ¶     (file "e01-basic.tcl" line 2)
 e02-pipeline.tcl	tclsh8.4	0	pipe=a b c ¶ pipe-amp=1 1 ¶ trailing-bar=1 illegal use of | or |& in command ¶ leading-bar=1 illegal use of | or |& in command ¶ bar-as-word=0 a|b
 e02-pipeline.tcl	tclsh8.5	0	pipe=a b c ¶ pipe-amp=1 1 ¶ trailing-bar=1 illegal use of | or |& in command ¶ leading-bar=1 illegal use of | or |& in command ¶ bar-as-word=0 a|b
 e02-pipeline.tcl	tclsh8.6	0	pipe=a b c ¶ pipe-amp=1 1 ¶ trailing-bar=1 illegal use of | or |& in command ¶ leading-bar=1 illegal use of | or |& in command ¶ bar-as-word=0 a|b
 e02-pipeline.tcl	tclsh9.0	0	pipe=a b c ¶ pipe-amp=1 1 ¶ trailing-bar=1 illegal use of | or |& in command ¶ leading-bar=1 illegal use of | or |& in command ¶ bar-as-word=0 a|b
 e02-pipeline.tcl	tclsh9.1	0	pipe=a b c ¶ pipe-amp=1 1 ¶ trailing-bar=1 illegal use of | or |& in command ¶ leading-bar=1 illegal use of | or |& in command ¶ bar-as-word=0 a|b
 e02-pipeline.tcl	jim	0	pipe=a b c ¶ pipe-amp=1 1 ¶ trailing-bar=1 illegal use of | or |& in command ¶ leading-bar=1 invalid redirection a ¶ bar-as-word=0 a|b
-e02-pipeline.tcl	vm8.4	0	pipe=a b c | cat | cat ¶ pipe-amp=0 0 ¶ trailing-bar=0 a | ¶ leading-bar=1 no such file or directory ¶ bar-as-word=0 a|b
-e02-pipeline.tcl	vm8.5	0	pipe=a b c | cat | cat ¶ pipe-amp=0 0 ¶ trailing-bar=0 a | ¶ leading-bar=1 no such file or directory ¶ bar-as-word=0 a|b
-e02-pipeline.tcl	vm8.6	0	pipe=a b c | cat | cat ¶ pipe-amp=0 0 ¶ trailing-bar=0 a | ¶ leading-bar=1 no such file or directory ¶ bar-as-word=0 a|b
-e02-pipeline.tcl	vm9.0	0	pipe=a b c | cat | cat ¶ pipe-amp=0 0 ¶ trailing-bar=0 a | ¶ leading-bar=1 no such file or directory ¶ bar-as-word=0 a|b
-e02-pipeline.tcl	vm9.1	0	pipe=a b c | cat | cat ¶ pipe-amp=0 0 ¶ trailing-bar=0 a | ¶ leading-bar=1 no such file or directory ¶ bar-as-word=0 a|b
-e02-pipeline.tcl	rt8.4	1	error: "exec" is not supported under the WASM runtime
-e02-pipeline.tcl	rt8.5	1	error: "exec" is not supported under the WASM runtime
-e02-pipeline.tcl	rt8.6	1	error: "exec" is not supported under the WASM runtime
-e02-pipeline.tcl	rt9.0	1	error: "exec" is not supported under the WASM runtime
-e02-pipeline.tcl	rt9.1	1	error: "exec" is not supported under the WASM runtime
+e02-pipeline.tcl	vm8.4	0	pipe=a b c | cat | cat ¶ pipe-amp=1 1 ¶ trailing-bar=0 a | ¶ leading-bar=1 couldn't execute "|": no such file or directory ¶ bar-as-word=0 a|b
+e02-pipeline.tcl	vm8.5	0	pipe=a b c | cat | cat ¶ pipe-amp=1 1 ¶ trailing-bar=0 a | ¶ leading-bar=1 couldn't execute "|": no such file or directory ¶ bar-as-word=0 a|b
+e02-pipeline.tcl	vm8.6	0	pipe=a b c | cat | cat ¶ pipe-amp=1 1 ¶ trailing-bar=0 a | ¶ leading-bar=1 couldn't execute "|": no such file or directory ¶ bar-as-word=0 a|b
+e02-pipeline.tcl	vm9.0	0	pipe=a b c | cat | cat ¶ pipe-amp=1 1 ¶ trailing-bar=0 a | ¶ leading-bar=1 couldn't execute "|": no such file or directory ¶ bar-as-word=0 a|b
+e02-pipeline.tcl	vm9.1	0	pipe=a b c | cat | cat ¶ pipe-amp=1 1 ¶ trailing-bar=0 a | ¶ leading-bar=1 couldn't execute "|": no such file or directory ¶ bar-as-word=0 a|b
+e02-pipeline.tcl	rt8.4	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo a b c | cat | cat" ¶     invoked from within ¶ "puts "pipe=[exec echo a b c | cat | cat]"" ¶     (file "e02-pipeline.tcl" line 2)
+e02-pipeline.tcl	rt8.5	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo a b c | cat | cat" ¶     invoked from within ¶ "puts "pipe=[exec echo a b c | cat | cat]"" ¶     (file "e02-pipeline.tcl" line 2)
+e02-pipeline.tcl	rt8.6	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo a b c | cat | cat" ¶     invoked from within ¶ "puts "pipe=[exec echo a b c | cat | cat]"" ¶     (file "e02-pipeline.tcl" line 2)
+e02-pipeline.tcl	rt9.0	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo a b c | cat | cat" ¶     invoked from within ¶ "puts "pipe=[exec echo a b c | cat | cat]"" ¶     (file "e02-pipeline.tcl" line 2)
+e02-pipeline.tcl	rt9.1	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo a b c | cat | cat" ¶     invoked from within ¶ "puts "pipe=[exec echo a b c | cat | cat]"" ¶     (file "e02-pipeline.tcl" line 2)
 e03-redirect-in.tcl	tclsh8.4	0	lt=from file ¶ lt-joined=from file ¶ heredoc=from value ¶ heredoc-joined=joined ¶ lt-at=from file
 e03-redirect-in.tcl	tclsh8.5	0	lt=from file ¶ lt-joined=from file ¶ heredoc=from value ¶ heredoc-joined=joined ¶ lt-at=from file
 e03-redirect-in.tcl	tclsh8.6	0	lt=from file ¶ lt-joined=from file ¶ heredoc=from value ¶ heredoc-joined=joined ¶ lt-at=from file
 e03-redirect-in.tcl	tclsh9.0	0	lt=from file ¶ lt-joined=from file ¶ heredoc=from value ¶ heredoc-joined=joined ¶ lt-at=from file
 e03-redirect-in.tcl	tclsh9.1	0	lt=from file ¶ lt-joined=from file ¶ heredoc=from value ¶ heredoc-joined=joined ¶ lt-at=from file
 e03-redirect-in.tcl	jim	0	lt=from file ¶ lt-joined=from file ¶ heredoc=from value ¶ heredoc-joined=joined ¶ lt-at=from file
-e03-redirect-in.tcl	vm8.4	0	lt=from file ¶ lt-joined= ¶ heredoc= ¶ heredoc-joined= ¶ lt-at=
-e03-redirect-in.tcl	vm8.5	0	lt=from file ¶ lt-joined= ¶ heredoc= ¶ heredoc-joined= ¶ lt-at=
-e03-redirect-in.tcl	vm8.6	0	lt=from file ¶ lt-joined= ¶ heredoc= ¶ heredoc-joined= ¶ lt-at=
-e03-redirect-in.tcl	vm9.0	0	lt=from file ¶ lt-joined= ¶ heredoc= ¶ heredoc-joined= ¶ lt-at=
-e03-redirect-in.tcl	vm9.1	0	lt=from file ¶ lt-joined= ¶ heredoc= ¶ heredoc-joined= ¶ lt-at=
-e03-redirect-in.tcl	rt8.4	1	error: "exec" is not supported under the WASM runtime
-e03-redirect-in.tcl	rt8.5	1	error: "exec" is not supported under the WASM runtime
-e03-redirect-in.tcl	rt8.6	1	error: "exec" is not supported under the WASM runtime
-e03-redirect-in.tcl	rt9.0	1	error: "exec" is not supported under the WASM runtime
-e03-redirect-in.tcl	rt9.1	1	error: "exec" is not supported under the WASM runtime
+e03-redirect-in.tcl	vm8.4	1	from file ¶ cat: '<': No such file or directory ¶     while executing ¶ "exec cat < in.txt" ¶     invoked from within ¶ "puts "lt=[exec cat < in.txt]"" ¶     (file "e03-redirect-in.tcl" line 3)
+e03-redirect-in.tcl	vm8.5	1	from file ¶ cat: '<': No such file or directory ¶     while executing ¶ "exec cat < in.txt" ¶     invoked from within ¶ "puts "lt=[exec cat < in.txt]"" ¶     (file "e03-redirect-in.tcl" line 3)
+e03-redirect-in.tcl	vm8.6	1	from file ¶ cat: '<': No such file or directory ¶     while executing ¶ "exec cat < in.txt" ¶     invoked from within ¶ "puts "lt=[exec cat < in.txt]"" ¶     (file "e03-redirect-in.tcl" line 3)
+e03-redirect-in.tcl	vm9.0	1	from file ¶ cat: '<': No such file or directory ¶     while executing ¶ "exec cat < in.txt" ¶     invoked from within ¶ "puts "lt=[exec cat < in.txt]"" ¶     (file "e03-redirect-in.tcl" line 3)
+e03-redirect-in.tcl	vm9.1	1	from file ¶ cat: '<': No such file or directory ¶     while executing ¶ "exec cat < in.txt" ¶     invoked from within ¶ "puts "lt=[exec cat < in.txt]"" ¶     (file "e03-redirect-in.tcl" line 3)
+e03-redirect-in.tcl	rt8.4	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec cat < in.txt" ¶     invoked from within ¶ "puts "lt=[exec cat < in.txt]"" ¶     (file "e03-redirect-in.tcl" line 3)
+e03-redirect-in.tcl	rt8.5	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec cat < in.txt" ¶     invoked from within ¶ "puts "lt=[exec cat < in.txt]"" ¶     (file "e03-redirect-in.tcl" line 3)
+e03-redirect-in.tcl	rt8.6	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec cat < in.txt" ¶     invoked from within ¶ "puts "lt=[exec cat < in.txt]"" ¶     (file "e03-redirect-in.tcl" line 3)
+e03-redirect-in.tcl	rt9.0	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec cat < in.txt" ¶     invoked from within ¶ "puts "lt=[exec cat < in.txt]"" ¶     (file "e03-redirect-in.tcl" line 3)
+e03-redirect-in.tcl	rt9.1	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec cat < in.txt" ¶     invoked from within ¶ "puts "lt=[exec cat < in.txt]"" ¶     (file "e03-redirect-in.tcl" line 3)
 e04-redirect-out.tcl	tclsh8.4	0	gt-append=one ¶ two ¶ two-gt=1 result=<0> ¶ gt-amp=1 ¶ two-at-one=1 1 ¶ gt-at=to-chan
 e04-redirect-out.tcl	tclsh8.5	0	gt-append=one ¶ two ¶ two-gt=1 result=<0> ¶ gt-amp=1 ¶ two-at-one=1 1 ¶ gt-at=to-chan
 e04-redirect-out.tcl	tclsh8.6	0	gt-append=one ¶ two ¶ two-gt=1 result=<0> ¶ gt-amp=1 ¶ two-at-one=1 1 ¶ gt-at=to-chan
 e04-redirect-out.tcl	tclsh9.0	0	gt-append=one ¶ two ¶ two-gt=1 result=<0> ¶ gt-amp=1 ¶ two-at-one=1 1 ¶ gt-at=to-chan
 e04-redirect-out.tcl	tclsh9.1	0	gt-append=one ¶ two ¶ two-gt=1 result=<0> ¶ gt-amp=1 ¶ two-at-one=1 1 ¶ gt-at=to-chan
 e04-redirect-out.tcl	jim	0	gt-append=one ¶ two ¶ two-gt=1 result=<0> ¶ gt-amp=1 ¶ two-at-one=1 1 ¶ gt-at=to-chan
-e04-redirect-out.tcl	vm8.4	0	gt-append= ¶ two-gt=0 result=<0> ¶ gt-amp=0 ¶ two-at-one=0 0 ¶ gt-at=
-e04-redirect-out.tcl	vm8.5	0	gt-append= ¶ two-gt=0 result=<0> ¶ gt-amp=0 ¶ two-at-one=0 0 ¶ gt-at=
-e04-redirect-out.tcl	vm8.6	0	gt-append= ¶ two-gt=0 result=<0> ¶ gt-amp=0 ¶ two-at-one=0 0 ¶ gt-at=
-e04-redirect-out.tcl	vm9.0	0	gt-append= ¶ two-gt=0 result=<0> ¶ gt-amp=0 ¶ two-at-one=0 0 ¶ gt-at=
-e04-redirect-out.tcl	vm9.1	0	gt-append= ¶ two-gt=0 result=<0> ¶ gt-amp=0 ¶ two-at-one=0 0 ¶ gt-at=
-e04-redirect-out.tcl	rt8.4	1	error: "exec" is not supported under the WASM runtime
-e04-redirect-out.tcl	rt8.5	1	error: "exec" is not supported under the WASM runtime
-e04-redirect-out.tcl	rt8.6	1	error: "exec" is not supported under the WASM runtime
-e04-redirect-out.tcl	rt9.0	1	error: "exec" is not supported under the WASM runtime
-e04-redirect-out.tcl	rt9.1	1	error: "exec" is not supported under the WASM runtime
+e04-redirect-out.tcl	vm8.4	1	cat: out.txt: No such file or directory ¶     while executing ¶ "exec cat out.txt" ¶     invoked from within ¶ "puts "gt-append=[exec cat out.txt]"" ¶     (file "e04-redirect-out.tcl" line 4)
+e04-redirect-out.tcl	vm8.5	1	cat: out.txt: No such file or directory ¶     while executing ¶ "exec cat out.txt" ¶     invoked from within ¶ "puts "gt-append=[exec cat out.txt]"" ¶     (file "e04-redirect-out.tcl" line 4)
+e04-redirect-out.tcl	vm8.6	1	cat: out.txt: No such file or directory ¶     while executing ¶ "exec cat out.txt" ¶     invoked from within ¶ "puts "gt-append=[exec cat out.txt]"" ¶     (file "e04-redirect-out.tcl" line 4)
+e04-redirect-out.tcl	vm9.0	1	cat: out.txt: No such file or directory ¶     while executing ¶ "exec cat out.txt" ¶     invoked from within ¶ "puts "gt-append=[exec cat out.txt]"" ¶     (file "e04-redirect-out.tcl" line 4)
+e04-redirect-out.tcl	vm9.1	1	cat: out.txt: No such file or directory ¶     while executing ¶ "exec cat out.txt" ¶     invoked from within ¶ "puts "gt-append=[exec cat out.txt]"" ¶     (file "e04-redirect-out.tcl" line 4)
+e04-redirect-out.tcl	rt8.4	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo one > out.txt" ¶     (file "e04-redirect-out.tcl" line 2)
+e04-redirect-out.tcl	rt8.5	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo one > out.txt" ¶     (file "e04-redirect-out.tcl" line 2)
+e04-redirect-out.tcl	rt8.6	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo one > out.txt" ¶     (file "e04-redirect-out.tcl" line 2)
+e04-redirect-out.tcl	rt9.0	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo one > out.txt" ¶     (file "e04-redirect-out.tcl" line 2)
+e04-redirect-out.tcl	rt9.1	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo one > out.txt" ¶     (file "e04-redirect-out.tcl" line 2)
 e05-ignorestderr.tcl	tclsh8.4	0	stderr-fails=1 CHILDSTATUS ¶ ignorestderr=1 NONE ¶ ignorestderr-zero=1 bad switch "-ignorestderr": must be -keepnewline or -- ¶ unknown-switch=1 bad switch "-bogus": must be -keepnewline or --
 e05-ignorestderr.tcl	tclsh8.5	0	stderr-fails=1 CHILDSTATUS ¶ ignorestderr=1 CHILDSTATUS ¶ ignorestderr-zero=0 fine ¶ unknown-switch=1 bad switch "-bogus": must be -ignorestderr, -keepnewline, or --
 e05-ignorestderr.tcl	tclsh8.6	0	stderr-fails=1 CHILDSTATUS ¶ ignorestderr=1 CHILDSTATUS ¶ ignorestderr-zero=0 fine ¶ unknown-switch=1 bad option "-bogus": must be -ignorestderr, -keepnewline, or --
 e05-ignorestderr.tcl	tclsh9.0	0	stderr-fails=1 CHILDSTATUS ¶ ignorestderr=1 CHILDSTATUS ¶ ignorestderr-zero=0 fine ¶ unknown-switch=1 bad option "-bogus": must be -ignorestderr, -keepnewline, -encoding, or --
 e05-ignorestderr.tcl	tclsh9.1	0	stderr-fails=1 CHILDSTATUS ¶ ignorestderr=1 CHILDSTATUS ¶ ignorestderr-zero=0 fine ¶ unknown-switch=1 bad option "-bogus": must be -ignorestderr, -keepnewline, -encoding, or --
 e05-ignorestderr.tcl	jim	0	stderr-fails=1 CHILDSTATUS ¶ ignorestderr=1 CHILDSTATUS ¶ ignorestderr-zero=1 couldn't exec "-ignorestderr" ¶ unknown-switch=1 couldn't exec "-bogus"
-e05-ignorestderr.tcl	vm8.4	0	stderr-fails=0 ¶ ignorestderr=1 NONE ¶ ignorestderr-zero=1 no such file or directory ¶ unknown-switch=1 no such file or directory
-e05-ignorestderr.tcl	vm8.5	1	can't read "::errorCode": no such variable ¶     while executing ¶ "lindex $::errorCode 0" ¶     invoked from within ¶ "puts "stderr-fails=[catch {exec cat no-such-file} m] [lindex $::errorCode 0]"" ¶     (file "e05-ignorestderr.tcl" line 3)
-e05-ignorestderr.tcl	vm8.6	1	can't read "::errorCode": no such variable ¶     while executing ¶ "lindex $::errorCode 0" ¶     invoked from within ¶ "puts "stderr-fails=[catch {exec cat no-such-file} m] [lindex $::errorCode 0]"" ¶     (file "e05-ignorestderr.tcl" line 3)
-e05-ignorestderr.tcl	vm9.0	1	can't read "::errorCode": no such variable ¶     while executing ¶ "lindex $::errorCode 0" ¶     invoked from within ¶ "puts "stderr-fails=[catch {exec cat no-such-file} m] [lindex $::errorCode 0]"" ¶     (file "e05-ignorestderr.tcl" line 3)
-e05-ignorestderr.tcl	vm9.1	1	can't read "::errorCode": no such variable ¶     while executing ¶ "lindex $::errorCode 0" ¶     invoked from within ¶ "puts "stderr-fails=[catch {exec cat no-such-file} m] [lindex $::errorCode 0]"" ¶     (file "e05-ignorestderr.tcl" line 3)
+e05-ignorestderr.tcl	vm8.4	0	stderr-fails=1 CHILDSTATUS ¶ ignorestderr=1 NONE ¶ ignorestderr-zero=1 bad switch "-ignorestderr": must be -keepnewline or -- ¶ unknown-switch=1 bad switch "-bogus": must be -keepnewline or --
+e05-ignorestderr.tcl	vm8.5	0	stderr-fails=1 CHILDSTATUS ¶ ignorestderr=1 CHILDSTATUS ¶ ignorestderr-zero=0 fine ¶ unknown-switch=1 bad switch "-bogus": must be -ignorestderr, -keepnewline, or -- ¶ cat: no-such-file: No such file or directory ¶ cat: '2>@': No such file or directory ¶ cat: file#: No such file or directory
+e05-ignorestderr.tcl	vm8.6	0	stderr-fails=1 CHILDSTATUS ¶ ignorestderr=1 CHILDSTATUS ¶ ignorestderr-zero=0 fine ¶ unknown-switch=1 bad option "-bogus": must be -ignorestderr, -keepnewline, or -- ¶ cat: no-such-file: No such file or directory ¶ cat: '2>@': No such file or directory ¶ cat: file#: No such file or directory
+e05-ignorestderr.tcl	vm9.0	0	stderr-fails=1 CHILDSTATUS ¶ ignorestderr=1 CHILDSTATUS ¶ ignorestderr-zero=0 fine ¶ unknown-switch=1 bad option "-bogus": must be -ignorestderr, -keepnewline, -encoding, or -- ¶ cat: no-such-file: No such file or directory ¶ cat: '2>@': No such file or directory ¶ cat: file#: No such file or directory
+e05-ignorestderr.tcl	vm9.1	0	stderr-fails=1 CHILDSTATUS ¶ ignorestderr=1 CHILDSTATUS ¶ ignorestderr-zero=0 fine ¶ unknown-switch=1 bad option "-bogus": must be -ignorestderr, -keepnewline, -encoding, or -- ¶ cat: no-such-file: No such file or directory ¶ cat: '2>@': No such file or directory ¶ cat: file#: No such file or directory
 e05-ignorestderr.tcl	rt8.4	0	stderr-fails=1 NONE ¶ ignorestderr=1 NONE ¶ ignorestderr-zero=1 "exec" is not supported under the WASM runtime ¶ unknown-switch=1 "exec" is not supported under the WASM runtime
 e05-ignorestderr.tcl	rt8.5	0	stderr-fails=1 NONE ¶ ignorestderr=1 NONE ¶ ignorestderr-zero=1 "exec" is not supported under the WASM runtime ¶ unknown-switch=1 "exec" is not supported under the WASM runtime
 e05-ignorestderr.tcl	rt8.6	0	stderr-fails=1 NONE ¶ ignorestderr=1 NONE ¶ ignorestderr-zero=1 "exec" is not supported under the WASM runtime ¶ unknown-switch=1 "exec" is not supported under the WASM runtime
@@ -85,48 +85,48 @@ e06-background.tcl	tclsh8.6	0	count=1 int=1 ¶ out=bg ¶ pipeline-pids=2 ¶ amp-
 e06-background.tcl	tclsh9.0	0	count=1 int=1 ¶ out=bg ¶ pipeline-pids=2 ¶ amp-not-last=0 a & echo b
 e06-background.tcl	tclsh9.1	0	count=1 int=1 ¶ out=bg ¶ pipeline-pids=2 ¶ amp-not-last=0 a & echo b
 e06-background.tcl	jim	0	count=1 int=1 ¶ out=bg ¶ pipeline-pids=2 ¶ amp-not-last=0 a & echo b
-e06-background.tcl	vm8.4	0	count=4 int=0 ¶ out= ¶ pipeline-pids=6 ¶ amp-not-last=0 a & echo b
-e06-background.tcl	vm8.5	0	count=4 int=0 ¶ out= ¶ pipeline-pids=6 ¶ amp-not-last=0 a & echo b
-e06-background.tcl	vm8.6	0	count=4 int=0 ¶ out= ¶ pipeline-pids=6 ¶ amp-not-last=0 a & echo b
-e06-background.tcl	vm9.0	0	count=4 int=0 ¶ out= ¶ pipeline-pids=6 ¶ amp-not-last=0 a & echo b
-e06-background.tcl	vm9.1	0	count=4 int=0 ¶ out= ¶ pipeline-pids=6 ¶ amp-not-last=0 a & echo b
-e06-background.tcl	rt8.4	1	error: "exec" is not supported under the WASM runtime
-e06-background.tcl	rt8.5	1	error: "exec" is not supported under the WASM runtime
-e06-background.tcl	rt8.6	1	error: "exec" is not supported under the WASM runtime
-e06-background.tcl	rt9.0	1	error: "exec" is not supported under the WASM runtime
-e06-background.tcl	rt9.1	1	error: "exec" is not supported under the WASM runtime
+e06-background.tcl	vm8.4	1	count=4 int=0 ¶ cat: bg.txt: No such file or directory ¶     while executing ¶ "exec cat bg.txt" ¶     invoked from within ¶ "puts "out=[exec cat bg.txt]"" ¶     (file "e06-background.tcl" line 5)
+e06-background.tcl	vm8.5	1	count=4 int=0 ¶ cat: bg.txt: No such file or directory ¶     while executing ¶ "exec cat bg.txt" ¶     invoked from within ¶ "puts "out=[exec cat bg.txt]"" ¶     (file "e06-background.tcl" line 5)
+e06-background.tcl	vm8.6	1	count=4 int=0 ¶ cat: bg.txt: No such file or directory ¶     while executing ¶ "exec cat bg.txt" ¶     invoked from within ¶ "puts "out=[exec cat bg.txt]"" ¶     (file "e06-background.tcl" line 5)
+e06-background.tcl	vm9.0	1	count=4 int=0 ¶ cat: bg.txt: No such file or directory ¶     while executing ¶ "exec cat bg.txt" ¶     invoked from within ¶ "puts "out=[exec cat bg.txt]"" ¶     (file "e06-background.tcl" line 5)
+e06-background.tcl	vm9.1	1	count=4 int=0 ¶ cat: bg.txt: No such file or directory ¶     while executing ¶ "exec cat bg.txt" ¶     invoked from within ¶ "puts "out=[exec cat bg.txt]"" ¶     (file "e06-background.tcl" line 5)
+e06-background.tcl	rt8.4	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo bg > bg.txt &" ¶     invoked from within ¶ "set pids [exec echo bg > bg.txt &]" ¶     (file "e06-background.tcl" line 2)
+e06-background.tcl	rt8.5	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo bg > bg.txt &" ¶     invoked from within ¶ "set pids [exec echo bg > bg.txt &]" ¶     (file "e06-background.tcl" line 2)
+e06-background.tcl	rt8.6	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo bg > bg.txt &" ¶     invoked from within ¶ "set pids [exec echo bg > bg.txt &]" ¶     (file "e06-background.tcl" line 2)
+e06-background.tcl	rt9.0	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo bg > bg.txt &" ¶     invoked from within ¶ "set pids [exec echo bg > bg.txt &]" ¶     (file "e06-background.tcl" line 2)
+e06-background.tcl	rt9.1	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo bg > bg.txt &" ¶     invoked from within ¶ "set pids [exec echo bg > bg.txt &]" ¶     (file "e06-background.tcl" line 2)
 e07-open-pipe.tcl	tclsh8.4	1	read=pipe# ¶ pid=1 ¶ invalid command name "chan" ¶     while executing ¶ "chan close $ch write" ¶     (file "e07-open-pipe.tcl" line 9)
 e07-open-pipe.tcl	tclsh8.5	1	read=pipe# ¶ pid=1 ¶ wrong # args: should be "chan close channelId" ¶     while executing ¶ "chan close $ch write" ¶     (file "e07-open-pipe.tcl" line 9)
 e07-open-pipe.tcl	tclsh8.6	0	read=pipe# ¶ pid=1 ¶ rw=round trip ¶ close-status=1 CHILDSTATUS ¶ close-stderr=1 1 ¶ bad-open=1 1
 e07-open-pipe.tcl	tclsh9.0	0	read=pipe# ¶ pid=1 ¶ rw=round trip ¶ close-status=1 CHILDSTATUS ¶ close-stderr=1 1 ¶ bad-open=1 1
 e07-open-pipe.tcl	tclsh9.1	0	read=pipe# ¶ pid=1 ¶ rw=round trip ¶ close-status=1 CHILDSTATUS ¶ close-stderr=1 1 ¶ bad-open=1 1
 e07-open-pipe.tcl	jim	1	read=pipe# ¶ pid=1 ¶ e07-open-pipe.tcl:8: Error: pipe: Bad file descriptor ¶ Traceback (most recent call last): ¶   File "e07-open-pipe.tcl", line 8 ¶     ::aio.pipe# flush
-e07-open-pipe.tcl	vm8.4	1	command pipelines are not supported ¶     while executing ¶ "open "|echo pipe#" r" ¶     invoked from within ¶ "set ch [open "|echo pipe#" r]" ¶     (file "e07-open-pipe.tcl" line 2)
-e07-open-pipe.tcl	vm8.5	1	command pipelines are not supported ¶     while executing ¶ "open "|echo pipe#" r" ¶     invoked from within ¶ "set ch [open "|echo pipe#" r]" ¶     (file "e07-open-pipe.tcl" line 2)
-e07-open-pipe.tcl	vm8.6	1	command pipelines are not supported ¶     while executing ¶ "open "|echo pipe#" r" ¶     invoked from within ¶ "set ch [open "|echo pipe#" r]" ¶     (file "e07-open-pipe.tcl" line 2)
-e07-open-pipe.tcl	vm9.0	1	command pipelines are not supported ¶     while executing ¶ "open "|echo pipe#" r" ¶     invoked from within ¶ "set ch [open "|echo pipe#" r]" ¶     (file "e07-open-pipe.tcl" line 2)
-e07-open-pipe.tcl	vm9.1	1	command pipelines are not supported ¶     while executing ¶ "open "|echo pipe#" r" ¶     invoked from within ¶ "set ch [open "|echo pipe#" r]" ¶     (file "e07-open-pipe.tcl" line 2)
-e07-open-pipe.tcl	rt8.4	1	error: couldn't open "|echo pipe#": no such file or directory
-e07-open-pipe.tcl	rt8.5	1	error: couldn't open "|echo pipe#": no such file or directory
-e07-open-pipe.tcl	rt8.6	1	error: couldn't open "|echo pipe#": no such file or directory
-e07-open-pipe.tcl	rt9.0	1	error: couldn't open "|echo pipe#": no such file or directory
-e07-open-pipe.tcl	rt9.1	1	error: couldn't open "|echo pipe#": no such file or directory
+e07-open-pipe.tcl	vm8.4	1	read=pipe# ¶ invalid command name "pid" ¶     while executing ¶ "pid $ch" ¶     invoked from within ¶ "llength [pid $ch]" ¶     invoked from within ¶ "puts "pid=[llength [pid $ch]]"" ¶     (file "e07-open-pipe.tcl" line 4)
+e07-open-pipe.tcl	vm8.5	1	read=pipe# ¶ invalid command name "pid" ¶     while executing ¶ "pid $ch" ¶     invoked from within ¶ "llength [pid $ch]" ¶     invoked from within ¶ "puts "pid=[llength [pid $ch]]"" ¶     (file "e07-open-pipe.tcl" line 4)
+e07-open-pipe.tcl	vm8.6	1	read=pipe# ¶ invalid command name "pid" ¶     while executing ¶ "pid $ch" ¶     invoked from within ¶ "llength [pid $ch]" ¶     invoked from within ¶ "puts "pid=[llength [pid $ch]]"" ¶     (file "e07-open-pipe.tcl" line 4)
+e07-open-pipe.tcl	vm9.0	1	read=pipe# ¶ invalid command name "pid" ¶     while executing ¶ "pid $ch" ¶     invoked from within ¶ "llength [pid $ch]" ¶     invoked from within ¶ "puts "pid=[llength [pid $ch]]"" ¶     (file "e07-open-pipe.tcl" line 4)
+e07-open-pipe.tcl	vm9.1	1	read=pipe# ¶ invalid command name "pid" ¶     while executing ¶ "pid $ch" ¶     invoked from within ¶ "llength [pid $ch]" ¶     invoked from within ¶ "puts "pid=[llength [pid $ch]]"" ¶     (file "e07-open-pipe.tcl" line 4)
+e07-open-pipe.tcl	rt8.4	1	couldn't open "|echo pipe#": no such file or directory ¶     while executing ¶ "open "|echo pipe#" r" ¶     invoked from within ¶ "set ch [open "|echo pipe#" r]" ¶     (file "e07-open-pipe.tcl" line 2)
+e07-open-pipe.tcl	rt8.5	1	couldn't open "|echo pipe#": no such file or directory ¶     while executing ¶ "open "|echo pipe#" r" ¶     invoked from within ¶ "set ch [open "|echo pipe#" r]" ¶     (file "e07-open-pipe.tcl" line 2)
+e07-open-pipe.tcl	rt8.6	1	couldn't open "|echo pipe#": no such file or directory ¶     while executing ¶ "open "|echo pipe#" r" ¶     invoked from within ¶ "set ch [open "|echo pipe#" r]" ¶     (file "e07-open-pipe.tcl" line 2)
+e07-open-pipe.tcl	rt9.0	1	couldn't open "|echo pipe#": no such file or directory ¶     while executing ¶ "open "|echo pipe#" r" ¶     invoked from within ¶ "set ch [open "|echo pipe#" r]" ¶     (file "e07-open-pipe.tcl" line 2)
+e07-open-pipe.tcl	rt9.1	1	couldn't open "|echo pipe#": no such file or directory ¶     while executing ¶ "open "|echo pipe#" r" ¶     invoked from within ¶ "set ch [open "|echo pipe#" r]" ¶     (file "e07-open-pipe.tcl" line 2)
 e08-quoting.tcl	tclsh8.4	0	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt= ¶ inject-gt=1 harmless ¶ inject-bar=0 a ¶ dashdash=
 e08-quoting.tcl	tclsh8.5	0	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt= ¶ inject-gt=1 harmless ¶ inject-bar=0 a ¶ dashdash=
 e08-quoting.tcl	tclsh8.6	0	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt= ¶ inject-gt=1 harmless ¶ inject-bar=0 a ¶ dashdash=
 e08-quoting.tcl	tclsh9.0	0	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt= ¶ inject-gt=1 harmless ¶ inject-bar=0 a ¶ dashdash=
 e08-quoting.tcl	tclsh9.1	0	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt= ¶ inject-gt=1 harmless ¶ inject-bar=0 a ¶ dashdash=
 e08-quoting.tcl	jim	1	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt= ¶ inject-gt=1 harmless ¶ inject-bar=0 a ¶ e08-quoting.tcl:18: Error: couldn't exec "--" ¶ Traceback (most recent call last): ¶   File "e08-quoting.tcl", line 18 ¶     exec -- echo <user.txt
-e08-quoting.tcl	vm8.4	1	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt=<user.txt ¶ inject-gt=0 ¶ inject-bar=0 a | cat ¶ no such file or directory ¶     while executing ¶ "exec -- echo $user" ¶     invoked from within ¶ "puts "dashdash=[exec -- echo $user]"" ¶     (file "e08-quoting.tcl" line 18)
-e08-quoting.tcl	vm8.5	1	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt=<user.txt ¶ inject-gt=0 ¶ inject-bar=0 a | cat ¶ no such file or directory ¶     while executing ¶ "exec -- echo $user" ¶     invoked from within ¶ "puts "dashdash=[exec -- echo $user]"" ¶     (file "e08-quoting.tcl" line 18)
-e08-quoting.tcl	vm8.6	1	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt=<user.txt ¶ inject-gt=0 ¶ inject-bar=0 a | cat ¶ no such file or directory ¶     while executing ¶ "exec -- echo $user" ¶     invoked from within ¶ "puts "dashdash=[exec -- echo $user]"" ¶     (file "e08-quoting.tcl" line 18)
-e08-quoting.tcl	vm9.0	1	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt=<user.txt ¶ inject-gt=0 ¶ inject-bar=0 a | cat ¶ no such file or directory ¶     while executing ¶ "exec -- echo $user" ¶     invoked from within ¶ "puts "dashdash=[exec -- echo $user]"" ¶     (file "e08-quoting.tcl" line 18)
-e08-quoting.tcl	vm9.1	1	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt=<user.txt ¶ inject-gt=0 ¶ inject-bar=0 a | cat ¶ no such file or directory ¶     while executing ¶ "exec -- echo $user" ¶     invoked from within ¶ "puts "dashdash=[exec -- echo $user]"" ¶     (file "e08-quoting.tcl" line 18)
-e08-quoting.tcl	rt8.4	1	error: "exec" is not supported under the WASM runtime
-e08-quoting.tcl	rt8.5	1	error: "exec" is not supported under the WASM runtime
-e08-quoting.tcl	rt8.6	1	error: "exec" is not supported under the WASM runtime
-e08-quoting.tcl	rt9.0	1	error: "exec" is not supported under the WASM runtime
-e08-quoting.tcl	rt9.1	1	error: "exec" is not supported under the WASM runtime
+e08-quoting.tcl	vm8.4	1	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt=<user.txt ¶ cat: made.txt: No such file or directory ¶     while executing ¶ "exec cat made.txt" ¶     invoked from within ¶ "puts "inject-gt=[file exists made.txt] [exec cat made.txt]"" ¶     (file "e08-quoting.tcl" line 13)
+e08-quoting.tcl	vm8.5	1	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt=<user.txt ¶ cat: made.txt: No such file or directory ¶     while executing ¶ "exec cat made.txt" ¶     invoked from within ¶ "puts "inject-gt=[file exists made.txt] [exec cat made.txt]"" ¶     (file "e08-quoting.tcl" line 13)
+e08-quoting.tcl	vm8.6	1	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt=<user.txt ¶ cat: made.txt: No such file or directory ¶     while executing ¶ "exec cat made.txt" ¶     invoked from within ¶ "puts "inject-gt=[file exists made.txt] [exec cat made.txt]"" ¶     (file "e08-quoting.tcl" line 13)
+e08-quoting.tcl	vm9.0	1	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt=<user.txt ¶ cat: made.txt: No such file or directory ¶     while executing ¶ "exec cat made.txt" ¶     invoked from within ¶ "puts "inject-gt=[file exists made.txt] [exec cat made.txt]"" ¶     (file "e08-quoting.tcl" line 13)
+e08-quoting.tcl	vm9.1	1	spaces=a  b ¶ semi=x;y ¶ dollar=$HOME ¶ star=* ¶ inject-lt=<user.txt ¶ cat: made.txt: No such file or directory ¶     while executing ¶ "exec cat made.txt" ¶     invoked from within ¶ "puts "inject-gt=[file exists made.txt] [exec cat made.txt]"" ¶     (file "e08-quoting.tcl" line 13)
+e08-quoting.tcl	rt8.4	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo {a  b}" ¶     invoked from within ¶ "puts "spaces=[exec echo {a  b}]"" ¶     (file "e08-quoting.tcl" line 2)
+e08-quoting.tcl	rt8.5	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo {a  b}" ¶     invoked from within ¶ "puts "spaces=[exec echo {a  b}]"" ¶     (file "e08-quoting.tcl" line 2)
+e08-quoting.tcl	rt8.6	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo {a  b}" ¶     invoked from within ¶ "puts "spaces=[exec echo {a  b}]"" ¶     (file "e08-quoting.tcl" line 2)
+e08-quoting.tcl	rt9.0	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo {a  b}" ¶     invoked from within ¶ "puts "spaces=[exec echo {a  b}]"" ¶     (file "e08-quoting.tcl" line 2)
+e08-quoting.tcl	rt9.1	1	"exec" is not supported under the WASM runtime ¶     while executing ¶ "exec echo {a  b}" ¶     invoked from within ¶ "puts "spaces=[exec echo {a  b}]"" ¶     (file "e08-quoting.tcl" line 2)
 e09-auto-execok.tcl	tclsh8.4	0	echo=1 ¶ abs=1 ¶ missing=<> ¶ unknown-no-autoexec=1 invalid command name "no-such-program-xyz" ¶ echo-cmd=1 invalid command name "echo"
 e09-auto-execok.tcl	tclsh8.5	0	echo=1 ¶ abs=1 ¶ missing=<> ¶ unknown-no-autoexec=1 invalid command name "no-such-program-xyz" ¶ echo-cmd=1 invalid command name "echo"
 e09-auto-execok.tcl	tclsh8.6	0	echo=1 ¶ abs=1 ¶ missing=<> ¶ unknown-no-autoexec=1 invalid command name "no-such-program-xyz" ¶ echo-cmd=1 invalid command name "echo"
@@ -138,11 +138,11 @@ e09-auto-execok.tcl	vm8.5	1	invalid command name "auto_execok" ¶     while exec
 e09-auto-execok.tcl	vm8.6	1	invalid command name "auto_execok" ¶     while executing ¶ "auto_execok echo" ¶     invoked from within ¶ "expr {[auto_execok echo] ne {}}" ¶     invoked from within ¶ "puts "echo=[expr {[auto_execok echo] ne {}}]"" ¶     (file "e09-auto-execok.tcl" line 2)
 e09-auto-execok.tcl	vm9.0	1	invalid command name "auto_execok" ¶     while executing ¶ "auto_execok echo" ¶     invoked from within ¶ "expr {[auto_execok echo] ne {}}" ¶     invoked from within ¶ "puts "echo=[expr {[auto_execok echo] ne {}}]"" ¶     (file "e09-auto-execok.tcl" line 2)
 e09-auto-execok.tcl	vm9.1	1	invalid command name "auto_execok" ¶     while executing ¶ "auto_execok echo" ¶     invoked from within ¶ "expr {[auto_execok echo] ne {}}" ¶     invoked from within ¶ "puts "echo=[expr {[auto_execok echo] ne {}}]"" ¶     (file "e09-auto-execok.tcl" line 2)
-e09-auto-execok.tcl	rt8.4	1	error: invalid command name "auto_execok"
-e09-auto-execok.tcl	rt8.5	1	error: invalid command name "auto_execok"
-e09-auto-execok.tcl	rt8.6	1	error: invalid command name "auto_execok"
-e09-auto-execok.tcl	rt9.0	1	error: invalid command name "auto_execok"
-e09-auto-execok.tcl	rt9.1	1	error: invalid command name "auto_execok"
+e09-auto-execok.tcl	rt8.4	1	invalid command name "auto_execok" ¶     while executing ¶ "auto_execok echo" ¶     invoked from within ¶ "expr {[auto_execok echo] ne {}}" ¶     invoked from within ¶ "puts "echo=[expr {[auto_execok echo] ne {}}]"" ¶     (file "e09-auto-execok.tcl" line 2)
+e09-auto-execok.tcl	rt8.5	1	invalid command name "auto_execok" ¶     while executing ¶ "auto_execok echo" ¶     invoked from within ¶ "expr {[auto_execok echo] ne {}}" ¶     invoked from within ¶ "puts "echo=[expr {[auto_execok echo] ne {}}]"" ¶     (file "e09-auto-execok.tcl" line 2)
+e09-auto-execok.tcl	rt8.6	1	invalid command name "auto_execok" ¶     while executing ¶ "auto_execok echo" ¶     invoked from within ¶ "expr {[auto_execok echo] ne {}}" ¶     invoked from within ¶ "puts "echo=[expr {[auto_execok echo] ne {}}]"" ¶     (file "e09-auto-execok.tcl" line 2)
+e09-auto-execok.tcl	rt9.0	1	invalid command name "auto_execok" ¶     while executing ¶ "auto_execok echo" ¶     invoked from within ¶ "expr {[auto_execok echo] ne {}}" ¶     invoked from within ¶ "puts "echo=[expr {[auto_execok echo] ne {}}]"" ¶     (file "e09-auto-execok.tcl" line 2)
+e09-auto-execok.tcl	rt9.1	1	invalid command name "auto_execok" ¶     while executing ¶ "auto_execok echo" ¶     invoked from within ¶ "expr {[auto_execok echo] ne {}}" ¶     invoked from within ¶ "puts "echo=[expr {[auto_execok echo] ne {}}]"" ¶     (file "e09-auto-execok.tcl" line 2)
 e10-chan-pipe.tcl	tclsh8.4	1	invalid command name "chan" ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "e10-chan-pipe.tcl" line 2)
 e10-chan-pipe.tcl	tclsh8.5	1	unknown or ambiguous subcommand "pipe": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "e10-chan-pipe.tcl" line 2)
 e10-chan-pipe.tcl	tclsh8.6	0	got=through-pipe ¶ fed=feed
@@ -154,8 +154,8 @@ e10-chan-pipe.tcl	vm8.5	1	invalid command name "chan" ¶     while executing ¶ 
 e10-chan-pipe.tcl	vm8.6	1	invalid command name "chan" ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "e10-chan-pipe.tcl" line 2)
 e10-chan-pipe.tcl	vm9.0	1	invalid command name "chan" ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "e10-chan-pipe.tcl" line 2)
 e10-chan-pipe.tcl	vm9.1	1	invalid command name "chan" ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "e10-chan-pipe.tcl" line 2)
-e10-chan-pipe.tcl	rt8.4	1	error: invalid command name "chan"
-e10-chan-pipe.tcl	rt8.5	1	error: unknown or ambiguous subcommand "pipe": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate
-e10-chan-pipe.tcl	rt8.6	1	error: chan pipe is not supported under the WASM runtime
-e10-chan-pipe.tcl	rt9.0	1	error: chan pipe is not supported under the WASM runtime
-e10-chan-pipe.tcl	rt9.1	1	error: chan pipe is not supported under the WASM runtime
+e10-chan-pipe.tcl	rt8.4	1	invalid command name "chan" ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "e10-chan-pipe.tcl" line 2)
+e10-chan-pipe.tcl	rt8.5	1	unknown or ambiguous subcommand "pipe": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "e10-chan-pipe.tcl" line 2)
+e10-chan-pipe.tcl	rt8.6	1	chan pipe is not supported under the WASM runtime ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "e10-chan-pipe.tcl" line 2)
+e10-chan-pipe.tcl	rt9.0	1	chan pipe is not supported under the WASM runtime ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "e10-chan-pipe.tcl" line 2)
+e10-chan-pipe.tcl	rt9.1	1	chan pipe is not supported under the WASM runtime ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "e10-chan-pipe.tcl" line 2)

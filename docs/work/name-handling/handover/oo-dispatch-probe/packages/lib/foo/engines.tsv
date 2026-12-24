@@ -26,7 +26,7 @@ foo2.tcl	vm8.5	0
 foo2.tcl	vm8.6	0	
 foo2.tcl	vm9.0	0	
 foo2.tcl	vm9.1	0	
-foo2.tcl	rt8.4	1	error: expected version number but got "2.0b1"
+foo2.tcl	rt8.4	1	expected version number but got "2.0b1" ¶     while executing ¶ "package provide foo 2.0b1" ¶     (file "foo2.tcl" line 2)
 foo2.tcl	rt8.5	0	
 foo2.tcl	rt8.6	0	
 foo2.tcl	rt9.0	0	
@@ -42,8 +42,8 @@ pkgIndex.tcl	vm8.5	1	can't read "dir": no such variable ¶     while executing �
 pkgIndex.tcl	vm8.6	1	can't read "dir": no such variable ¶     while executing ¶ "file join $dir foo.tcl" ¶     invoked from within ¶ "list source [file join $dir foo.tcl]" ¶     invoked from within ¶ "package ifneeded foo 1.2 [list source [file join $dir foo.tcl]]" ¶     (file "pkgIndex.tcl" line 1)
 pkgIndex.tcl	vm9.0	1	can't read "dir": no such variable ¶     while executing ¶ "file join $dir foo.tcl" ¶     invoked from within ¶ "list source [file join $dir foo.tcl]" ¶     invoked from within ¶ "package ifneeded foo 1.2 [list source [file join $dir foo.tcl]]" ¶     (file "pkgIndex.tcl" line 1)
 pkgIndex.tcl	vm9.1	1	can't read "dir": no such variable ¶     while executing ¶ "file join $dir foo.tcl" ¶     invoked from within ¶ "list source [file join $dir foo.tcl]" ¶     invoked from within ¶ "package ifneeded foo 1.2 [list source [file join $dir foo.tcl]]" ¶     (file "pkgIndex.tcl" line 1)
-pkgIndex.tcl	rt8.4	1	error: can't read "dir": no such variable
-pkgIndex.tcl	rt8.5	1	error: can't read "dir": no such variable
-pkgIndex.tcl	rt8.6	1	error: can't read "dir": no such variable
-pkgIndex.tcl	rt9.0	1	error: can't read "dir": no such variable
-pkgIndex.tcl	rt9.1	1	error: can't read "dir": no such variable
+pkgIndex.tcl	rt8.4	1	can't read "dir": no such variable ¶     while executing ¶ "file join $dir foo.tcl" ¶     invoked from within ¶ "list source [file join $dir foo.tcl]" ¶     invoked from within ¶ "package ifneeded foo 1.2 [list source [file join $dir foo.tcl]]" ¶     (file "pkgIndex.tcl" line 1)
+pkgIndex.tcl	rt8.5	1	can't read "dir": no such variable ¶     while executing ¶ "file join $dir foo.tcl" ¶     invoked from within ¶ "list source [file join $dir foo.tcl]" ¶     invoked from within ¶ "package ifneeded foo 1.2 [list source [file join $dir foo.tcl]]" ¶     (file "pkgIndex.tcl" line 1)
+pkgIndex.tcl	rt8.6	1	can't read "dir": no such variable ¶     while executing ¶ "file join $dir foo.tcl" ¶     invoked from within ¶ "list source [file join $dir foo.tcl]" ¶     invoked from within ¶ "package ifneeded foo 1.2 [list source [file join $dir foo.tcl]]" ¶     (file "pkgIndex.tcl" line 1)
+pkgIndex.tcl	rt9.0	1	can't read "dir": no such variable ¶     while executing ¶ "file join $dir foo.tcl" ¶     invoked from within ¶ "list source [file join $dir foo.tcl]" ¶     invoked from within ¶ "package ifneeded foo 1.2 [list source [file join $dir foo.tcl]]" ¶     (file "pkgIndex.tcl" line 1)
+pkgIndex.tcl	rt9.1	1	can't read "dir": no such variable ¶     while executing ¶ "file join $dir foo.tcl" ¶     invoked from within ¶ "list source [file join $dir foo.tcl]" ¶     invoked from within ¶ "package ifneeded foo 1.2 [list source [file join $dir foo.tcl]]" ¶     (file "pkgIndex.tcl" line 1)

@@ -74,11 +74,11 @@ c05-unbalanced-brace-in-comment.tcl	vm8.5	1	extra characters after close-brace �
 c05-unbalanced-brace-in-comment.tcl	vm8.6	1	extra characters after close-brace ¶     while executing ¶ "puts [catch {eval {proc p {} { ¶     # unbalanced } here ¶     puts in-p ¶ }}}" ¶     (file "c05-unbalanced-brace-in-comment.tcl" line 2)
 c05-unbalanced-brace-in-comment.tcl	vm9.0	1	extra characters after close-brace ¶     while executing ¶ "puts [catch {eval {proc p {} { ¶     # unbalanced } here ¶     puts in-p ¶ }}}" ¶     (file "c05-unbalanced-brace-in-comment.tcl" line 2)
 c05-unbalanced-brace-in-comment.tcl	vm9.1	1	extra characters after close-brace ¶     while executing ¶ "puts [catch {eval {proc p {} { ¶     # unbalanced } here ¶     puts in-p ¶ }}}" ¶     (file "c05-unbalanced-brace-in-comment.tcl" line 2)
-c05-unbalanced-brace-in-comment.tcl	rt8.4	1	error: extra characters after close-brace
-c05-unbalanced-brace-in-comment.tcl	rt8.5	1	error: extra characters after close-brace
-c05-unbalanced-brace-in-comment.tcl	rt8.6	1	error: extra characters after close-brace
-c05-unbalanced-brace-in-comment.tcl	rt9.0	1	error: extra characters after close-brace
-c05-unbalanced-brace-in-comment.tcl	rt9.1	1	error: extra characters after close-brace
+c05-unbalanced-brace-in-comment.tcl	rt8.4	1	extra characters after close-brace ¶     while executing ¶ "puts [catch {eval {proc p {} { ¶     # unbalanced } here ¶     puts in-p ¶ }}} r]:$r" ¶     (file "c05-unbalanced-brace-in-comment.tcl" line 2)
+c05-unbalanced-brace-in-comment.tcl	rt8.5	1	extra characters after close-brace ¶     while executing ¶ "puts [catch {eval {proc p {} { ¶     # unbalanced } here ¶     puts in-p ¶ }}} r]:$r" ¶     (file "c05-unbalanced-brace-in-comment.tcl" line 2)
+c05-unbalanced-brace-in-comment.tcl	rt8.6	1	extra characters after close-brace ¶     while executing ¶ "puts [catch {eval {proc p {} { ¶     # unbalanced } here ¶     puts in-p ¶ }}} r]:$r" ¶     (file "c05-unbalanced-brace-in-comment.tcl" line 2)
+c05-unbalanced-brace-in-comment.tcl	rt9.0	1	extra characters after close-brace ¶     while executing ¶ "puts [catch {eval {proc p {} { ¶     # unbalanced } here ¶     puts in-p ¶ }}} r]:$r" ¶     (file "c05-unbalanced-brace-in-comment.tcl" line 2)
+c05-unbalanced-brace-in-comment.tcl	rt9.1	1	extra characters after close-brace ¶     while executing ¶ "puts [catch {eval {proc p {} { ¶     # unbalanced } here ¶     puts in-p ¶ }}} r]:$r" ¶     (file "c05-unbalanced-brace-in-comment.tcl" line 2)
 c06-balanced-braces-in-comment.tcl	tclsh8.4	0	ok
 c06-balanced-braces-in-comment.tcl	tclsh8.5	0	ok
 c06-balanced-braces-in-comment.tcl	tclsh8.6	0	ok
@@ -218,7 +218,7 @@ c14-expand-with-comment.tcl	vm8.5	0	4:a # b c ¶ expanded
 c14-expand-with-comment.tcl	vm8.6	0	4:a # b c ¶ expanded
 c14-expand-with-comment.tcl	vm9.0	0	4:a # b c ¶ expanded
 c14-expand-with-comment.tcl	vm9.1	0	4:a # b c ¶ expanded
-c14-expand-with-comment.tcl	rt8.4	1	error: extra characters after close-brace
+c14-expand-with-comment.tcl	rt8.4	1	extra characters after close-brace ¶     while executing ¶ "set l [list {*}{a # b ¶   c}]" ¶     (file "c14-expand-with-comment.tcl" line 1)
 c14-expand-with-comment.tcl	rt8.5	0	4:a # b c ¶ expanded
 c14-expand-with-comment.tcl	rt8.6	0	4:a # b c ¶ expanded
 c14-expand-with-comment.tcl	rt9.0	0	4:a # b c ¶ expanded
@@ -234,7 +234,7 @@ c15-hash-in-data-lists.tcl	vm8.5	0	{#} k ¶ {#} k
 c15-hash-in-data-lists.tcl	vm8.6	0	{#} k ¶ {#} k
 c15-hash-in-data-lists.tcl	vm9.0	0	{#} k ¶ {#} k
 c15-hash-in-data-lists.tcl	vm9.1	0	{#} k ¶ {#} k
-c15-hash-in-data-lists.tcl	rt8.4	1	# k ¶ error: extra characters after close-brace
+c15-hash-in-data-lists.tcl	rt8.4	1	# k ¶ extra characters after close-brace ¶     while executing ¶ "set d [dict create {*}{ ¶     # x ¶     k v ¶ }]" ¶     (file "c15-hash-in-data-lists.tcl" line 6)
 c15-hash-in-data-lists.tcl	rt8.5	0	{#} k ¶ {#} k
 c15-hash-in-data-lists.tcl	rt8.6	0	{#} k ¶ {#} k
 c15-hash-in-data-lists.tcl	rt9.0	0	{#} k ¶ {#} k
@@ -250,11 +250,11 @@ c16-quote-brace-in-body.tcl	vm8.5	1	missing close-brace ¶     while executing �
 c16-quote-brace-in-body.tcl	vm8.6	1	missing close-brace ¶     while executing ¶ "puts [catch {" ¶     (file "c16-quote-brace-in-body.tcl" line 2)
 c16-quote-brace-in-body.tcl	vm9.0	1	missing close-brace ¶     while executing ¶ "puts [catch {" ¶     (file "c16-quote-brace-in-body.tcl" line 2)
 c16-quote-brace-in-body.tcl	vm9.1	1	missing close-brace ¶     while executing ¶ "puts [catch {" ¶     (file "c16-quote-brace-in-body.tcl" line 2)
-c16-quote-brace-in-body.tcl	rt8.4	1	error: missing close-brace
-c16-quote-brace-in-body.tcl	rt8.5	1	error: missing close-brace
-c16-quote-brace-in-body.tcl	rt8.6	1	error: missing close-brace
-c16-quote-brace-in-body.tcl	rt9.0	1	error: missing close-brace
-c16-quote-brace-in-body.tcl	rt9.1	1	error: missing close-brace
+c16-quote-brace-in-body.tcl	rt8.4	1	missing close-brace ¶     while executing ¶ "puts [catch {eval {proc q {} { puts "{" }}} r]:$r ¶ proc q2 {} { puts "\{" } ¶ q2 ¶ " ¶     (file "c16-quote-brace-in-body.tcl" line 2)
+c16-quote-brace-in-body.tcl	rt8.5	1	missing close-brace ¶     while executing ¶ "puts [catch {eval {proc q {} { puts "{" }}} r]:$r ¶ proc q2 {} { puts "\{" } ¶ q2 ¶ " ¶     (file "c16-quote-brace-in-body.tcl" line 2)
+c16-quote-brace-in-body.tcl	rt8.6	1	missing close-brace ¶     while executing ¶ "puts [catch {eval {proc q {} { puts "{" }}} r]:$r ¶ proc q2 {} { puts "\{" } ¶ q2 ¶ " ¶     (file "c16-quote-brace-in-body.tcl" line 2)
+c16-quote-brace-in-body.tcl	rt9.0	1	missing close-brace ¶     while executing ¶ "puts [catch {eval {proc q {} { puts "{" }}} r]:$r ¶ proc q2 {} { puts "\{" } ¶ q2 ¶ " ¶     (file "c16-quote-brace-in-body.tcl" line 2)
+c16-quote-brace-in-body.tcl	rt9.1	1	missing close-brace ¶     while executing ¶ "puts [catch {eval {proc q {} { puts "{" }}} r]:$r ¶ proc q2 {} { puts "\{" } ¶ q2 ¶ " ¶     (file "c16-quote-brace-in-body.tcl" line 2)
 c17-hash-in-quoted-string.tcl	tclsh8.4	0	# not a comment ¶ # nor this
 c17-hash-in-quoted-string.tcl	tclsh8.5	0	# not a comment ¶ # nor this
 c17-hash-in-quoted-string.tcl	tclsh8.6	0	# not a comment ¶ # nor this
@@ -314,11 +314,11 @@ c20-backslash-space-vs-newline.tcl	vm8.5	1	invalid command name "b" ¶     while
 c20-backslash-space-vs-newline.tcl	vm8.6	1	invalid command name "b" ¶     while executing ¶ "b" ¶     (file "c20-backslash-space-vs-newline.tcl" line 2)
 c20-backslash-space-vs-newline.tcl	vm9.0	1	invalid command name "b" ¶     while executing ¶ "b" ¶     (file "c20-backslash-space-vs-newline.tcl" line 2)
 c20-backslash-space-vs-newline.tcl	vm9.1	1	invalid command name "b" ¶     while executing ¶ "b" ¶     (file "c20-backslash-space-vs-newline.tcl" line 2)
-c20-backslash-space-vs-newline.tcl	rt8.4	1	error: invalid command name "b"
-c20-backslash-space-vs-newline.tcl	rt8.5	1	error: invalid command name "b"
-c20-backslash-space-vs-newline.tcl	rt8.6	1	error: invalid command name "b"
-c20-backslash-space-vs-newline.tcl	rt9.0	1	error: invalid command name "b"
-c20-backslash-space-vs-newline.tcl	rt9.1	1	error: invalid command name "b"
+c20-backslash-space-vs-newline.tcl	rt8.4	1	invalid command name "b" ¶     while executing ¶ "b" ¶     invoked from within ¶ "puts [list a\ ¶ b]" ¶     (file "c20-backslash-space-vs-newline.tcl" line 1)
+c20-backslash-space-vs-newline.tcl	rt8.5	1	invalid command name "b" ¶     while executing ¶ "b" ¶     invoked from within ¶ "puts [list a\ ¶ b]" ¶     (file "c20-backslash-space-vs-newline.tcl" line 1)
+c20-backslash-space-vs-newline.tcl	rt8.6	1	invalid command name "b" ¶     while executing ¶ "b" ¶     invoked from within ¶ "puts [list a\ ¶ b]" ¶     (file "c20-backslash-space-vs-newline.tcl" line 1)
+c20-backslash-space-vs-newline.tcl	rt9.0	1	invalid command name "b" ¶     while executing ¶ "b" ¶     invoked from within ¶ "puts [list a\ ¶ b]" ¶     (file "c20-backslash-space-vs-newline.tcl" line 1)
+c20-backslash-space-vs-newline.tcl	rt9.1	1	invalid command name "b" ¶     while executing ¶ "b" ¶     invoked from within ¶ "puts [list a\ ¶ b]" ¶     (file "c20-backslash-space-vs-newline.tcl" line 1)
 c21-crlf-continuation.tcl	tclsh8.4	1	wrong # args: should be "set varName ?newValue?" ¶     while executing ¶ "set a 1\ ¶ puts [catch {eval {set b x\ ¶ }} r]:[string length $r]" ¶     (file "c21-crlf-continuation.tcl" line 1)
 c21-crlf-continuation.tcl	tclsh8.5	1	wrong # args: should be "set varName ?newValue?" ¶     while executing ¶ "set a 1\ ¶ puts [catch {eval {set b x\ ¶ }} r]:[string length $r]" ¶     (file "c21-crlf-continuation.tcl" line 1)
 c21-crlf-continuation.tcl	tclsh8.6	1	wrong # args: should be "set varName ?newValue?" ¶     while executing ¶ "set a 1\ ¶ puts [catch {eval {set b x\ ¶ }} r]:[string length $r]" ¶     (file "c21-crlf-continuation.tcl" line 1)

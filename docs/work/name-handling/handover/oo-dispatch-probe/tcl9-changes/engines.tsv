@@ -10,11 +10,11 @@ t01-octal-literals.tcl	vm8.5	0	expr 010 = 8 ¶ incr: 9 ¶ lindex: i ¶ format: 8
 t01-octal-literals.tcl	vm8.6	0	expr 010 = 8 ¶ incr: 9 ¶ lindex: i ¶ format: 8 ¶ 0o10 = 8 ¶ 0d10 = 1 invalid bareword "0d10" ¶ in expression "0d10"; ¶ should be "$0d10" or "{0d10}" or "0d10(...)" or ... ¶ 08 = 1 invalid bareword "08" ¶ in expression "08 + 0"; ¶ should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)
 t01-octal-literals.tcl	vm9.0	0	expr 010 = 10 ¶ incr: 11 ¶ lindex: ¶ format: 10 ¶ 0o10 = 8 ¶ 0d10 = 0 10 ¶ 08 = 0 8
 t01-octal-literals.tcl	vm9.1	0	expr 010 = 10 ¶ incr: 11 ¶ lindex: ¶ format: 10 ¶ 0o10 = 8 ¶ 0d10 = 0 10 ¶ 08 = 0 8
-t01-octal-literals.tcl	rt8.4	1	expr 010 = 8 ¶ incr: 9 ¶ lindex: i ¶ format: 8 ¶ error: syntax error in expression "0o10": extra tokens at end of expression
+t01-octal-literals.tcl	rt8.4	1	expr 010 = 8 ¶ incr: 9 ¶ lindex: i ¶ format: 8 ¶ syntax error in expression "0o10": extra tokens at end of expression ¶     while executing ¶ "expr {0o10}" ¶     invoked from within ¶ "puts "0o10 = [expr {0o10}]"" ¶     (file "t01-octal-literals.tcl" line 6)
 t01-octal-literals.tcl	rt8.5	0	expr 010 = 8 ¶ incr: 9 ¶ lindex: i ¶ format: 8 ¶ 0o10 = 8 ¶ 0d10 = 1 invalid bareword "0d10" ¶ in expression "0d10"; ¶ should be "$0d10" or "{0d10}" or "0d10(...)" or ... ¶ 08 = 1 invalid bareword "08" ¶ in expression "08 + 0"; ¶ should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)
 t01-octal-literals.tcl	rt8.6	0	expr 010 = 8 ¶ incr: 9 ¶ lindex: i ¶ format: 8 ¶ 0o10 = 8 ¶ 0d10 = 1 invalid bareword "0d10" ¶ in expression "0d10"; ¶ should be "$0d10" or "{0d10}" or "0d10(...)" or ... ¶ 08 = 1 invalid bareword "08" ¶ in expression "08 + 0"; ¶ should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)
-t01-octal-literals.tcl	rt9.0	0	expr 010 = 10 ¶ incr: 11 ¶ lindex: ¶ format: 10 ¶ 0o10 = 8 ¶ 0d10 = 0 0d10 ¶ 08 = 0 8
-t01-octal-literals.tcl	rt9.1	0	expr 010 = 10 ¶ incr: 11 ¶ lindex: ¶ format: 10 ¶ 0o10 = 8 ¶ 0d10 = 0 0d10 ¶ 08 = 0 8
+t01-octal-literals.tcl	rt9.0	0	expr 010 = 10 ¶ incr: 11 ¶ lindex: ¶ format: 10 ¶ 0o10 = 8 ¶ 0d10 = 0 10 ¶ 08 = 0 8
+t01-octal-literals.tcl	rt9.1	0	expr 010 = 10 ¶ incr: 11 ¶ lindex: ¶ format: 10 ¶ 0o10 = 8 ¶ 0d10 = 0 10 ¶ 08 = 0 8
 t02-number-underscores.tcl	tclsh8.4	0	1:syntax error in expression "1_000 + 1": extra tokens at end of expression ¶ 0:0 ¶ 1:expected integer but got "1_0"
 t02-number-underscores.tcl	tclsh8.5	0	1:invalid bareword "1_000" ¶ in expression "1_000 + 1"; ¶ should be "$1_000" or "{1_000}" or "1_000(...)" or ... ¶ 0:0 ¶ 1:expected integer but got "1_0"
 t02-number-underscores.tcl	tclsh8.6	0	1:invalid bareword "1_000" ¶ in expression "1_000 + 1"; ¶ should be "$1_000" or "{1_000}" or "1_000(...)" or ... ¶ 0:0 ¶ 1:expected integer but got "1_0"
@@ -106,7 +106,7 @@ t07-tcl-precision.tcl	vm8.5	0	0.333 ¶ 0.3333333333333333
 t07-tcl-precision.tcl	vm8.6	0	0.333 ¶ 0.3333333333333333
 t07-tcl-precision.tcl	vm9.0	0	0.3333333333333333 ¶ 0.3333333333333333
 t07-tcl-precision.tcl	vm9.1	0	0.3333333333333333 ¶ 0.3333333333333333
-t07-tcl-precision.tcl	rt8.4	1	0.333 ¶ error: can't set "tcl_precision": improper value for precision
+t07-tcl-precision.tcl	rt8.4	1	0.333 ¶ can't set "tcl_precision": improper value for precision ¶     while executing ¶ "set tcl_precision 0" ¶     (file "t07-tcl-precision.tcl" line 4)
 t07-tcl-precision.tcl	rt8.5	0	0.333 ¶ 0.3333333333333333
 t07-tcl-precision.tcl	rt8.6	0	0.333 ¶ 0.3333333333333333
 t07-tcl-precision.tcl	rt9.0	0	0.3333333333333333 ¶ 0.3333333333333333
@@ -122,7 +122,7 @@ t08-encoding-profiles.tcl	vm8.5	0	identity: 0 ¶ binary: 1 unknown encoding "bin
 t08-encoding-profiles.tcl	vm8.6	0	identity: 0 ¶ binary: 1 unknown encoding "binary" ¶ strict: 1 wrong # args: should be "encoding convertfrom ?encoding? data" ¶ default: 0 3 ¶ failindex: 1 wrong # args: should be "encoding convertfrom ?encoding? data" 0
 t08-encoding-profiles.tcl	vm9.0	0	identity: 0 ¶ binary: 1 unknown encoding "binary" ¶ strict: 1 unexpected byte sequence starting at index 0: '\xC0' ¶ default: 1 unexpected byte sequence starting at index 1: '\xFF' ¶ failindex: 0 ab 1
 t08-encoding-profiles.tcl	vm9.1	0	identity: 0 ¶ binary: 1 unknown encoding "binary" ¶ strict: 1 unexpected byte sequence starting at index 0: '\xC0' ¶ default: 1 unexpected byte sequence starting at index 1: '\xFF' ¶ failindex: 0 ab 1
-t08-encoding-profiles.tcl	rt8.4	1	error: syntax error in expression ""identity" in [encoding names]": extra tokens at end of expression
+t08-encoding-profiles.tcl	rt8.4	1	syntax error in expression ""identity" in [encoding names]": extra tokens at end of expression ¶     while executing ¶ "expr {"identity" in [encoding names]}" ¶     invoked from within ¶ "puts "identity: [expr {"identity" in [encoding names]}]"" ¶     (file "t08-encoding-profiles.tcl" line 2)
 t08-encoding-profiles.tcl	rt8.5	0	identity: 0 ¶ binary: 1 unknown encoding "binary" ¶ strict: 1 wrong # args: should be "encoding convertfrom ?encoding? data" ¶ default: 0 2 ¶ failindex: 1 wrong # args: should be "encoding convertfrom ?encoding? data" 0
 t08-encoding-profiles.tcl	rt8.6	0	identity: 0 ¶ binary: 1 unknown encoding "binary" ¶ strict: 1 wrong # args: should be "encoding convertfrom ?encoding? data" ¶ default: 0 3 ¶ failindex: 1 wrong # args: should be "encoding convertfrom ?encoding? data" 0
 t08-encoding-profiles.tcl	rt9.0	0	identity: 0 ¶ binary: 1 unknown encoding "binary" ¶ strict: 1 unexpected byte sequence starting at index 0: '\xC0' ¶ default: 1 unexpected byte sequence starting at index 1: '\xFF' ¶ failindex: 0 ab 1
@@ -138,7 +138,7 @@ t09-io-strict-read.tcl	vm8.5	0	read: 0 3
 t09-io-strict-read.tcl	vm8.6	0	read: 0 3
 t09-io-strict-read.tcl	vm9.0	0	read: 0 3
 t09-io-strict-read.tcl	vm9.1	0	read: 0 3
-t09-io-strict-read.tcl	rt8.4	1	error: illegal access mode "wb"
+t09-io-strict-read.tcl	rt8.4	1	illegal access mode "wb" ¶     while executing ¶ "open data.bin wb" ¶     invoked from within ¶ "set f [open data.bin wb]" ¶     (file "t09-io-strict-read.tcl" line 1)
 t09-io-strict-read.tcl	rt8.5	0	read: 0 3
 t09-io-strict-read.tcl	rt8.6	0	read: 0 3
 t09-io-strict-read.tcl	rt9.0	0	read: 0 3
@@ -154,7 +154,7 @@ t10-source-utf8.tcl	vm8.5	0	len 1
 t10-source-utf8.tcl	vm8.6	0	len 1
 t10-source-utf8.tcl	vm9.0	0	len 1
 t10-source-utf8.tcl	vm9.1	0	len 1
-t10-source-utf8.tcl	rt8.4	1	error: illegal access mode "wb"
+t10-source-utf8.tcl	rt8.4	1	illegal access mode "wb" ¶     while executing ¶ "open sub.tcl wb" ¶     invoked from within ¶ "set f [open sub.tcl wb]" ¶     (file "t10-source-utf8.tcl" line 2)
 t10-source-utf8.tcl	rt8.5	0	len 1
 t10-source-utf8.tcl	rt8.6	0	len 1
 t10-source-utf8.tcl	rt9.0	0	len 1
@@ -165,7 +165,7 @@ t11-array-default.tcl	tclsh8.6	0	1:unknown or ambiguous subcommand "default": mu
 t11-array-default.tcl	tclsh9.0	0	0: ¶ 0:11 ¶ 0:10 z ¶ 0:10 ¶ 0:0
 t11-array-default.tcl	tclsh9.1	0	0: ¶ 0:11 ¶ 0:10 z ¶ 0:10 ¶ 0:0
 t11-array-default.tcl	jim	0	1:array, unknown command "default": should be exists, get, names, set, size, stat, unset ¶ 0:1 ¶ 0:z ¶ 1:array, unknown command "default": should be exists, get, names, set, size, stat, unset ¶ 0:0
-t11-array-default.tcl	vm8.4	0	1:bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset ¶ 1:can't read "a(x)": no such element in array ¶ 0:z ¶ 1:bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset ¶ 0:0
+t11-array-default.tcl	vm8.4	0	1:bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset ¶ 1:can't read "a(x)": no such variable ¶ 0:z ¶ 1:bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset ¶ 0:0
 t11-array-default.tcl	vm8.5	0	1:bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset ¶ 0:1 ¶ 0:z ¶ 1:bad option "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset ¶ 0:0
 t11-array-default.tcl	vm8.6	0	1:unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset ¶ 0:1 ¶ 0:z ¶ 1:unknown or ambiguous subcommand "default": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset ¶ 0:0
 t11-array-default.tcl	vm9.0	0	0: ¶ 0:11 ¶ 0:10 z ¶ 0:10 ¶ 0:0
@@ -217,7 +217,7 @@ t14-lseq.tcl	vm8.4	0	1:invalid command name "lseq" ¶ 1:invalid command name "ls
 t14-lseq.tcl	vm8.5	0	1:invalid command name "lseq" ¶ 1:invalid command name "lseq" ¶ 1:invalid command name "lseq" ¶ 1:invalid command name "lseq"
 t14-lseq.tcl	vm8.6	0	1:invalid command name "lseq" ¶ 1:invalid command name "lseq" ¶ 1:invalid command name "lseq" ¶ 1:invalid command name "lseq"
 t14-lseq.tcl	vm9.0	0	0:0 1 2 3 ¶ 0:1 4 7 10 ¶ 0:5 6 7 ¶ 1:expected number but got "1+2"
-t14-lseq.tcl	vm9.1	1	
+t14-lseq.tcl	vm9.1	0	0:0 1 2 3 ¶ 0:1 4 7 10 ¶ 0:5 6 7 ¶ 1:expected number but got "1+2"
 t14-lseq.tcl	rt8.4	0	1:invalid command name "lseq" ¶ 1:invalid command name "lseq" ¶ 1:invalid command name "lseq" ¶ 1:invalid command name "lseq"
 t14-lseq.tcl	rt8.5	0	1:invalid command name "lseq" ¶ 1:invalid command name "lseq" ¶ 1:invalid command name "lseq" ¶ 1:invalid command name "lseq"
 t14-lseq.tcl	rt8.6	0	1:invalid command name "lseq" ¶ 1:invalid command name "lseq" ¶ 1:invalid command name "lseq" ¶ 1:invalid command name "lseq"
@@ -249,7 +249,7 @@ t16-list-mutators.tcl	vm8.4	0	1:invalid command name "lpop":a b c d ¶ 1:invalid
 t16-list-mutators.tcl	vm8.5	0	1:invalid command name "lpop":a b c d ¶ 1:invalid command name "lremove" ¶ 1:invalid command name "ledit":a b c d
 t16-list-mutators.tcl	vm8.6	0	1:invalid command name "lpop":a b c d ¶ 1:invalid command name "lremove" ¶ 1:invalid command name "ledit":a b c d
 t16-list-mutators.tcl	vm9.0	0	0:d:a b c ¶ 1:invalid command name "lremove" ¶ 0:a X Y Z d:a X Y Z d
-t16-list-mutators.tcl	vm9.1	1	
+t16-list-mutators.tcl	vm9.1	0	0:d:a b c ¶ 1:invalid command name "lremove" ¶ 0:a X Y Z d:a X Y Z d
 t16-list-mutators.tcl	rt8.4	0	1:invalid command name "lpop":a b c d ¶ 1:invalid command name "lremove" ¶ 1:invalid command name "ledit":a b c d
 t16-list-mutators.tcl	rt8.5	0	1:invalid command name "lpop":a b c d ¶ 1:invalid command name "lremove" ¶ 1:invalid command name "ledit":a b c d
 t16-list-mutators.tcl	rt8.6	0	1:invalid command name "lpop":a b c d ¶ 1:invalid command name "lremove" ¶ 1:invalid command name "ledit":a b c d
@@ -505,7 +505,7 @@ t32-91-lseq-expr.tcl	vm8.4	0	1:invalid command name "lseq"
 t32-91-lseq-expr.tcl	vm8.5	0	1:invalid command name "lseq"
 t32-91-lseq-expr.tcl	vm8.6	0	1:invalid command name "lseq"
 t32-91-lseq-expr.tcl	vm9.0	0	1:expected number but got "2+1"
-t32-91-lseq-expr.tcl	vm9.1	1	
+t32-91-lseq-expr.tcl	vm9.1	0	1:expected number but got "2+1"
 t32-91-lseq-expr.tcl	rt8.4	0	1:invalid command name "lseq"
 t32-91-lseq-expr.tcl	rt8.5	0	1:invalid command name "lseq"
 t32-91-lseq-expr.tcl	rt8.6	0	1:invalid command name "lseq"
@@ -533,16 +533,16 @@ t34-scan-format-L.tcl	tclsh8.6	0	0:9223372036854775807
 t34-scan-format-L.tcl	tclsh9.0	0	0:18446744073709551617
 t34-scan-format-L.tcl	tclsh9.1	0	0:18446744073709551617
 t34-scan-format-L.tcl	jim	0	0:-1
-t34-scan-format-L.tcl	vm8.4	0	0:
-t34-scan-format-L.tcl	vm8.5	0	0:
-t34-scan-format-L.tcl	vm8.6	0	0:
-t34-scan-format-L.tcl	vm9.0	0	0:
-t34-scan-format-L.tcl	vm9.1	0	0:
-t34-scan-format-L.tcl	rt8.4	0	0:
-t34-scan-format-L.tcl	rt8.5	0	0:
-t34-scan-format-L.tcl	rt8.6	0	0:
-t34-scan-format-L.tcl	rt9.0	0	0:
-t34-scan-format-L.tcl	rt9.1	0	0:
+t34-scan-format-L.tcl	vm8.4	0	0:9223372036854775807
+t34-scan-format-L.tcl	vm8.5	0	0:9223372036854775807
+t34-scan-format-L.tcl	vm8.6	0	0:9223372036854775807
+t34-scan-format-L.tcl	vm9.0	0	0:18446744073709551617
+t34-scan-format-L.tcl	vm9.1	0	0:18446744073709551617
+t34-scan-format-L.tcl	rt8.4	0	0:9223372036854775807
+t34-scan-format-L.tcl	rt8.5	0	0:9223372036854775807
+t34-scan-format-L.tcl	rt8.6	0	0:9223372036854775807
+t34-scan-format-L.tcl	rt9.0	0	0:18446744073709551617
+t34-scan-format-L.tcl	rt9.1	0	0:18446744073709551617
 t35-eofchar-write.tcl	tclsh8.4	0	0:
 t35-eofchar-write.tcl	tclsh8.5	0	0:
 t35-eofchar-write.tcl	tclsh8.6	0	0:
@@ -601,7 +601,7 @@ t38-vm91-lseq-exit.tcl	vm8.4	0	before ¶ 1:invalid command name "lseq" ¶ after
 t38-vm91-lseq-exit.tcl	vm8.5	0	before ¶ 1:invalid command name "lseq" ¶ after
 t38-vm91-lseq-exit.tcl	vm8.6	0	before ¶ 1:invalid command name "lseq" ¶ after
 t38-vm91-lseq-exit.tcl	vm9.0	0	before ¶ 0:0 1 2 ¶ after
-t38-vm91-lseq-exit.tcl	vm9.1	1	before ¶ 
+t38-vm91-lseq-exit.tcl	vm9.1	0	before ¶ 0:0 1 2 ¶ after
 t38-vm91-lseq-exit.tcl	rt8.4	0	before ¶ 1:invalid command name "lseq" ¶ after
 t38-vm91-lseq-exit.tcl	rt8.5	0	before ¶ 1:invalid command name "lseq" ¶ after
 t38-vm91-lseq-exit.tcl	rt8.6	0	before ¶ 1:invalid command name "lseq" ¶ after

@@ -21,7 +21,7 @@ sv02-info-globals.tcl	tclsh8.6	0	argc argv argv0 auto_path env tcl_interactive t
 sv02-info-globals.tcl	tclsh9.0	0	argc argv argv0 auto_path env tcl_interactive tcl_library tcl_patchLevel tcl_pkgPath tcl_platform tcl_rcFileName tcl_version
 sv02-info-globals.tcl	tclsh9.1	0	argc argv argv0 auto_path env tcl_interactive tcl_library tcl_patchLevel tcl_pkgPath tcl_platform tcl_rcFileName tcl_version
 sv02-info-globals.tcl	jim	0	argc argv argv0 auto_path binary::convtype binary::scalarinfo env jim::argv0 jim::exe jim::lineedit tcl::autocomplete_commands tcl::stdhint_col tcl::stdhint_cols tcl::stdhint_commands tcl_interactive tcl_platform
-sv02-info-globals.tcl	vm8.4	0	argc argv argv0 auto_path env errorCode errorInfo tcl_patchLevel tcl_pkgPath tcl_platform tcl_version
+sv02-info-globals.tcl	vm8.4	0	argc argv argv0 auto_path env errorCode errorInfo tcl_libPath tcl_patchLevel tcl_pkgPath tcl_platform tcl_version
 sv02-info-globals.tcl	vm8.5	0	argc argv argv0 auto_path env tcl_patchLevel tcl_pkgPath tcl_platform tcl_version
 sv02-info-globals.tcl	vm8.6	0	argc argv argv0 auto_path env tcl_patchLevel tcl_pkgPath tcl_platform tcl_version
 sv02-info-globals.tcl	vm9.0	0	argc argv argv0 auto_path env tcl_patchLevel tcl_pkgPath tcl_platform tcl_version
@@ -34,19 +34,19 @@ sv02-info-globals.tcl	rt9.1	0	env tcl_patchLevel tcl_pkgPath tcl_platform tcl_ve
 sv03-values.tcl	tclsh8.4	0	version=8.4 ¶ patch=8.4.20 ¶ argc=0 argv={} argv0=sv03-values.tcl ¶ interactive=0 ¶ rc=.tclshrc ¶ library-dir=1 ¶ auto_path-list=1 ¶ pkgPath=1
 sv03-values.tcl	tclsh8.5	0	version=8.5 ¶ patch=8.5.19 ¶ argc=0 argv={} argv0=sv03-values.tcl ¶ interactive=0 ¶ rc=.tclshrc ¶ library-dir=1 ¶ auto_path-list=1 ¶ pkgPath=1
 sv03-values.tcl	tclsh8.6	0	version=8.6 ¶ patch=8.6.18 ¶ argc=0 argv={} argv0=sv03-values.tcl ¶ interactive=0 ¶ rc=.tclshrc ¶ library-dir=1 ¶ auto_path-list=1 ¶ pkgPath=1
-sv03-values.tcl	tclsh9.0	0	version=9.0 ¶ patch=9.0.4 ¶ argc=0 argv={} argv0=sv03-values.tcl ¶ interactive=0 ¶ rc=.tclshrc ¶ library-dir=1 ¶ auto_path-list=1 ¶ pkgPath=1
+sv03-values.tcl	tclsh9.0	0	version=9.0 ¶ patch=9.0.5 ¶ argc=0 argv={} argv0=sv03-values.tcl ¶ interactive=0 ¶ rc=.tclshrc ¶ library-dir=1 ¶ auto_path-list=1 ¶ pkgPath=1
 sv03-values.tcl	tclsh9.1	0	version=9.1 ¶ patch=9.1.0 ¶ argc=0 argv={} argv0=sv03-values.tcl ¶ interactive=0 ¶ rc=.tclshrc ¶ library-dir=1 ¶ auto_path-list=1 ¶ pkgPath=1
 sv03-values.tcl	jim	1	sv03-values.tcl:2: Error: can't read "tcl_version": no such variable ¶ Traceback (most recent call last): ¶   File "sv03-values.tcl", line 2
 sv03-values.tcl	vm8.4	1	version=8.4 ¶ patch=8.4.20 ¶ argc=0 argv={} argv0=sv03-values.tcl ¶ can't read "tcl_interactive": no such variable ¶     while executing ¶ "puts "interactive=$tcl_interactive"" ¶     (file "sv03-values.tcl" line 5)
 sv03-values.tcl	vm8.5	1	version=8.5 ¶ patch=8.5.19 ¶ argc=0 argv={} argv0=sv03-values.tcl ¶ can't read "tcl_interactive": no such variable ¶     while executing ¶ "puts "interactive=$tcl_interactive"" ¶     (file "sv03-values.tcl" line 5)
 sv03-values.tcl	vm8.6	1	version=8.6 ¶ patch=8.6.18 ¶ argc=0 argv={} argv0=sv03-values.tcl ¶ can't read "tcl_interactive": no such variable ¶     while executing ¶ "puts "interactive=$tcl_interactive"" ¶     (file "sv03-values.tcl" line 5)
-sv03-values.tcl	vm9.0	1	version=9.0 ¶ patch=9.0.4 ¶ argc=0 argv={} argv0=sv03-values.tcl ¶ can't read "tcl_interactive": no such variable ¶     while executing ¶ "puts "interactive=$tcl_interactive"" ¶     (file "sv03-values.tcl" line 5)
+sv03-values.tcl	vm9.0	1	version=9.0 ¶ patch=9.0.5 ¶ argc=0 argv={} argv0=sv03-values.tcl ¶ can't read "tcl_interactive": no such variable ¶     while executing ¶ "puts "interactive=$tcl_interactive"" ¶     (file "sv03-values.tcl" line 5)
 sv03-values.tcl	vm9.1	1	version=9.1 ¶ patch=9.1.0 ¶ argc=0 argv={} argv0=sv03-values.tcl ¶ can't read "tcl_interactive": no such variable ¶     while executing ¶ "puts "interactive=$tcl_interactive"" ¶     (file "sv03-values.tcl" line 5)
-sv03-values.tcl	rt8.4	1	version=8.4 ¶ patch=8.4.20 ¶ error: can't read "argc": no such variable
-sv03-values.tcl	rt8.5	1	version=8.5 ¶ patch=8.5.19 ¶ error: can't read "argc": no such variable
-sv03-values.tcl	rt8.6	1	version=8.6 ¶ patch=8.6.18 ¶ error: can't read "argc": no such variable
-sv03-values.tcl	rt9.0	1	version=9.0 ¶ patch=9.0.4 ¶ error: can't read "argc": no such variable
-sv03-values.tcl	rt9.1	1	version=9.1 ¶ patch=9.1.0 ¶ error: can't read "argc": no such variable
+sv03-values.tcl	rt8.4	1	version=8.4 ¶ patch=8.4.20 ¶ can't read "argc": no such variable ¶     while executing ¶ "puts "argc=$argc argv={$argv} argv0=[file tail $argv0]"" ¶     (file "sv03-values.tcl" line 4)
+sv03-values.tcl	rt8.5	1	version=8.5 ¶ patch=8.5.19 ¶ can't read "argc": no such variable ¶     while executing ¶ "puts "argc=$argc argv={$argv} argv0=[file tail $argv0]"" ¶     (file "sv03-values.tcl" line 4)
+sv03-values.tcl	rt8.6	1	version=8.6 ¶ patch=8.6.18 ¶ can't read "argc": no such variable ¶     while executing ¶ "puts "argc=$argc argv={$argv} argv0=[file tail $argv0]"" ¶     (file "sv03-values.tcl" line 4)
+sv03-values.tcl	rt9.0	1	version=9.0 ¶ patch=9.0.5 ¶ can't read "argc": no such variable ¶     while executing ¶ "puts "argc=$argc argv={$argv} argv0=[file tail $argv0]"" ¶     (file "sv03-values.tcl" line 4)
+sv03-values.tcl	rt9.1	1	version=9.1 ¶ patch=9.1.0 ¶ can't read "argc": no such variable ¶     while executing ¶ "puts "argc=$argc argv={$argv} argv0=[file tail $argv0]"" ¶     (file "sv03-values.tcl" line 4)
 sv04-platform-keys.tcl	tclsh8.4	0	byteOrder machine os osVersion platform user wordSize ¶ platform=unix engine=<none>
 sv04-platform-keys.tcl	tclsh8.5	0	byteOrder engine machine os osVersion platform pointerSize user wordSize ¶ platform=unix engine=Tcl
 sv04-platform-keys.tcl	tclsh8.6	0	byteOrder engine machine os osVersion pathSeparator platform pointerSize threaded user wordSize ¶ platform=unix engine=Tcl
@@ -74,7 +74,7 @@ sv05-precision.tcl	vm8.5	0	exists=1 ¶ read 0 0 ¶ default=0.3333333333333333 ¶
 sv05-precision.tcl	vm8.6	0	exists=1 ¶ read 0 0 ¶ default=0.3333333333333333 ¶ set 0 3 ¶ after=0.333 ¶ reread 0 0
 sv05-precision.tcl	vm9.0	0	exists=0 ¶ read 1 {can't read "tcl_precision": no such variable} ¶ default=0.3333333333333333 ¶ set 0 3 ¶ after=0.3333333333333333 ¶ reread 1 {can't read "tcl_precision": no such variable}
 sv05-precision.tcl	vm9.1	0	exists=0 ¶ read 1 {can't read "tcl_precision": no such variable} ¶ default=0.3333333333333333 ¶ set 0 3 ¶ after=0.3333333333333333 ¶ reread 1 {can't read "tcl_precision": no such variable}
-sv05-precision.tcl	rt8.4	1	exists=1 ¶ read 0 12 ¶ default=0.333333333333 ¶ set 0 3 ¶ after=0.333 ¶ error: can't set "tcl_precision": improper value for precision
+sv05-precision.tcl	rt8.4	1	exists=1 ¶ read 0 12 ¶ default=0.333333333333 ¶ set 0 3 ¶ after=0.333 ¶ can't set "tcl_precision": improper value for precision ¶     while executing ¶ "set tcl_precision 0" ¶     (file "sv05-precision.tcl" line 7)
 sv05-precision.tcl	rt8.5	0	exists=1 ¶ read 0 0 ¶ default=0.3333333333333333 ¶ set 0 3 ¶ after=0.333 ¶ reread 0 0
 sv05-precision.tcl	rt8.6	0	exists=1 ¶ read 0 0 ¶ default=0.3333333333333333 ¶ set 0 3 ¶ after=0.333 ¶ reread 0 0
 sv05-precision.tcl	rt9.0	0	exists=0 ¶ read 1 {can't read "tcl_precision": no such variable} ¶ default=0.3333333333333333 ¶ set 0 3 ¶ after=0.3333333333333333 ¶ reread 1 {can't read "tcl_precision": no such variable}
@@ -106,11 +106,11 @@ sv07-env.tcl	vm8.5	0	array=1 path=1 ¶ child=hello ¶ child-after=xx ¶ missing=
 sv07-env.tcl	vm8.6	0	array=1 path=1 ¶ child=hello ¶ child-after=xx ¶ missing=0 ¶ proc-global=1 ¶ proc-local=0
 sv07-env.tcl	vm9.0	0	array=1 path=1 ¶ child=hello ¶ child-after=xx ¶ missing=0 ¶ proc-global=1 ¶ proc-local=0
 sv07-env.tcl	vm9.1	0	array=1 path=1 ¶ child=hello ¶ child-after=xx ¶ missing=0 ¶ proc-global=1 ¶ proc-local=0
-sv07-env.tcl	rt8.4	1	array=1 path=1 ¶ error: "exec" is not supported under the WASM runtime
-sv07-env.tcl	rt8.5	1	array=1 path=1 ¶ error: "exec" is not supported under the WASM runtime
-sv07-env.tcl	rt8.6	1	array=1 path=1 ¶ error: "exec" is not supported under the WASM runtime
-sv07-env.tcl	rt9.0	1	array=1 path=1 ¶ error: "exec" is not supported under the WASM runtime
-sv07-env.tcl	rt9.1	1	array=1 path=1 ¶ error: "exec" is not supported under the WASM runtime
+sv07-env.tcl	rt8.4	1	array=1 path=1 ¶ "exec" is not supported under the WASM runtime ¶     while executing ¶ "exec sh -c {echo $TCL_LSP_PROBE}" ¶     invoked from within ¶ "puts "child=[exec sh -c {echo $TCL_LSP_PROBE}]"" ¶     (file "sv07-env.tcl" line 4)
+sv07-env.tcl	rt8.5	1	array=1 path=1 ¶ "exec" is not supported under the WASM runtime ¶     while executing ¶ "exec sh -c {echo $TCL_LSP_PROBE}" ¶     invoked from within ¶ "puts "child=[exec sh -c {echo $TCL_LSP_PROBE}]"" ¶     (file "sv07-env.tcl" line 4)
+sv07-env.tcl	rt8.6	1	array=1 path=1 ¶ "exec" is not supported under the WASM runtime ¶     while executing ¶ "exec sh -c {echo $TCL_LSP_PROBE}" ¶     invoked from within ¶ "puts "child=[exec sh -c {echo $TCL_LSP_PROBE}]"" ¶     (file "sv07-env.tcl" line 4)
+sv07-env.tcl	rt9.0	1	array=1 path=1 ¶ "exec" is not supported under the WASM runtime ¶     while executing ¶ "exec sh -c {echo $TCL_LSP_PROBE}" ¶     invoked from within ¶ "puts "child=[exec sh -c {echo $TCL_LSP_PROBE}]"" ¶     (file "sv07-env.tcl" line 4)
+sv07-env.tcl	rt9.1	1	array=1 path=1 ¶ "exec" is not supported under the WASM runtime ¶     while executing ¶ "exec sh -c {echo $TCL_LSP_PROBE}" ¶     invoked from within ¶ "puts "child=[exec sh -c {echo $TCL_LSP_PROBE}]"" ¶     (file "sv07-env.tcl" line 4)
 sv08-wordchars.tcl	tclsh8.4	0	before=0/0 ¶ break=2 ¶ after=1/1
 sv08-wordchars.tcl	tclsh8.5	0	before=0/0 ¶ break=2 ¶ after=1/1
 sv08-wordchars.tcl	tclsh8.6	0	before=0/0 ¶ break=2 ¶ after=1/1
@@ -122,11 +122,11 @@ sv08-wordchars.tcl	vm8.5	1	before=0/0 ¶ invalid command name "tcl_wordBreakAfte
 sv08-wordchars.tcl	vm8.6	1	before=0/0 ¶ invalid command name "tcl_wordBreakAfter" ¶     while executing ¶ "tcl_wordBreakAfter {ab cd} 0" ¶     invoked from within ¶ "puts "break=[tcl_wordBreakAfter {ab cd} 0]"" ¶     (file "sv08-wordchars.tcl" line 3)
 sv08-wordchars.tcl	vm9.0	1	before=0/0 ¶ invalid command name "tcl_wordBreakAfter" ¶     while executing ¶ "tcl_wordBreakAfter {ab cd} 0" ¶     invoked from within ¶ "puts "break=[tcl_wordBreakAfter {ab cd} 0]"" ¶     (file "sv08-wordchars.tcl" line 3)
 sv08-wordchars.tcl	vm9.1	1	before=0/0 ¶ invalid command name "tcl_wordBreakAfter" ¶     while executing ¶ "tcl_wordBreakAfter {ab cd} 0" ¶     invoked from within ¶ "puts "break=[tcl_wordBreakAfter {ab cd} 0]"" ¶     (file "sv08-wordchars.tcl" line 3)
-sv08-wordchars.tcl	rt8.4	1	before=0/0 ¶ error: invalid command name "tcl_wordBreakAfter"
-sv08-wordchars.tcl	rt8.5	1	before=0/0 ¶ error: invalid command name "tcl_wordBreakAfter"
-sv08-wordchars.tcl	rt8.6	1	before=0/0 ¶ error: invalid command name "tcl_wordBreakAfter"
-sv08-wordchars.tcl	rt9.0	1	before=0/0 ¶ error: invalid command name "tcl_wordBreakAfter"
-sv08-wordchars.tcl	rt9.1	1	before=0/0 ¶ error: invalid command name "tcl_wordBreakAfter"
+sv08-wordchars.tcl	rt8.4	1	before=0/0 ¶ invalid command name "tcl_wordBreakAfter" ¶     while executing ¶ "tcl_wordBreakAfter {ab cd} 0" ¶     invoked from within ¶ "puts "break=[tcl_wordBreakAfter {ab cd} 0]"" ¶     (file "sv08-wordchars.tcl" line 3)
+sv08-wordchars.tcl	rt8.5	1	before=0/0 ¶ invalid command name "tcl_wordBreakAfter" ¶     while executing ¶ "tcl_wordBreakAfter {ab cd} 0" ¶     invoked from within ¶ "puts "break=[tcl_wordBreakAfter {ab cd} 0]"" ¶     (file "sv08-wordchars.tcl" line 3)
+sv08-wordchars.tcl	rt8.6	1	before=0/0 ¶ invalid command name "tcl_wordBreakAfter" ¶     while executing ¶ "tcl_wordBreakAfter {ab cd} 0" ¶     invoked from within ¶ "puts "break=[tcl_wordBreakAfter {ab cd} 0]"" ¶     (file "sv08-wordchars.tcl" line 3)
+sv08-wordchars.tcl	rt9.0	1	before=0/0 ¶ invalid command name "tcl_wordBreakAfter" ¶     while executing ¶ "tcl_wordBreakAfter {ab cd} 0" ¶     invoked from within ¶ "puts "break=[tcl_wordBreakAfter {ab cd} 0]"" ¶     (file "sv08-wordchars.tcl" line 3)
+sv08-wordchars.tcl	rt9.1	1	before=0/0 ¶ invalid command name "tcl_wordBreakAfter" ¶     while executing ¶ "tcl_wordBreakAfter {ab cd} 0" ¶     invoked from within ¶ "puts "break=[tcl_wordBreakAfter {ab cd} 0]"" ¶     (file "sv08-wordchars.tcl" line 3)
 sv09-proc-shadow.tcl	tclsh8.4	0	1:can't read "tcl_version": no such variable ¶ 8.4 ¶ 8.4 ¶ unix
 sv09-proc-shadow.tcl	tclsh8.5	0	1:can't read "tcl_version": no such variable ¶ 8.5 ¶ 8.5 ¶ unix
 sv09-proc-shadow.tcl	tclsh8.6	0	1:can't read "tcl_version": no such variable ¶ 8.6 ¶ 8.6 ¶ unix
@@ -154,11 +154,11 @@ sv10-namespace-eval-read.tcl	vm8.5	0	ns=8.5 ¶ global-changed=1 ns-var=0
 sv10-namespace-eval-read.tcl	vm8.6	0	ns=8.6 ¶ global-changed=1 ns-var=0
 sv10-namespace-eval-read.tcl	vm9.0	1	can't read "tcl_version": no such variable ¶     while executing ¶ "puts "ns=$tcl_version" " ¶     (in namespace eval "::ns" script line 1) ¶     invoked from within ¶ "namespace eval ns { puts "ns=$tcl_version" }" ¶     (file "sv10-namespace-eval-read.tcl" line 2)
 sv10-namespace-eval-read.tcl	vm9.1	1	can't read "tcl_version": no such variable ¶     while executing ¶ "puts "ns=$tcl_version" " ¶     (in namespace eval "::ns" script line 1) ¶     invoked from within ¶ "namespace eval ns { puts "ns=$tcl_version" }" ¶     (file "sv10-namespace-eval-read.tcl" line 2)
-sv10-namespace-eval-read.tcl	rt8.4	1	ns=8.4 ¶ error: can't read "auto_path": no such variable
-sv10-namespace-eval-read.tcl	rt8.5	1	ns=8.5 ¶ error: can't read "auto_path": no such variable
-sv10-namespace-eval-read.tcl	rt8.6	1	ns=8.6 ¶ error: can't read "auto_path": no such variable
-sv10-namespace-eval-read.tcl	rt9.0	1	error: can't read "tcl_version": no such variable
-sv10-namespace-eval-read.tcl	rt9.1	1	error: can't read "tcl_version": no such variable
+sv10-namespace-eval-read.tcl	rt8.4	1	ns=8.4 ¶ can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 /nowhere" ¶     (in namespace eval "::ns" script line 1) ¶     invoked from within ¶ "namespace eval ns { set auto_path [linsert $auto_path 0 /nowhere] }" ¶     (file "sv10-namespace-eval-read.tcl" line 3)
+sv10-namespace-eval-read.tcl	rt8.5	1	ns=8.5 ¶ can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 /nowhere" ¶     (in namespace eval "::ns" script line 1) ¶     invoked from within ¶ "namespace eval ns { set auto_path [linsert $auto_path 0 /nowhere] }" ¶     (file "sv10-namespace-eval-read.tcl" line 3)
+sv10-namespace-eval-read.tcl	rt8.6	1	ns=8.6 ¶ can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 /nowhere" ¶     (in namespace eval "::ns" script line 1) ¶     invoked from within ¶ "namespace eval ns { set auto_path [linsert $auto_path 0 /nowhere] }" ¶     (file "sv10-namespace-eval-read.tcl" line 3)
+sv10-namespace-eval-read.tcl	rt9.0	1	can't read "tcl_version": no such variable ¶     while executing ¶ "puts "ns=$tcl_version" " ¶     (in namespace eval "::ns" script line 1) ¶     invoked from within ¶ "namespace eval ns { puts "ns=$tcl_version" }" ¶     (file "sv10-namespace-eval-read.tcl" line 2)
+sv10-namespace-eval-read.tcl	rt9.1	1	can't read "tcl_version": no such variable ¶     while executing ¶ "puts "ns=$tcl_version" " ¶     (in namespace eval "::ns" script line 1) ¶     invoked from within ¶ "namespace eval ns { puts "ns=$tcl_version" }" ¶     (file "sv10-namespace-eval-read.tcl" line 2)
 sv11-unset-special.tcl	tclsh8.4	0	0 {} 0 ¶ 0 {} 0 ¶ 0 {} 0 ¶ child=xx
 sv11-unset-special.tcl	tclsh8.5	0	0 {} 0 ¶ 0 {} 0 ¶ 0 {} 0 ¶ child=xx
 sv11-unset-special.tcl	tclsh8.6	0	0 {} 0 ¶ 0 {} 0 ¶ 0 {} 0 ¶ child=xx
@@ -170,11 +170,11 @@ sv11-unset-special.tcl	vm8.5	0	0 {} 0 ¶ 0 {} 0 ¶ 0 {} 0 ¶ child=xx
 sv11-unset-special.tcl	vm8.6	0	0 {} 0 ¶ 0 {} 0 ¶ 0 {} 0 ¶ child=xx
 sv11-unset-special.tcl	vm9.0	0	0 {} 0 ¶ 0 {} 0 ¶ 0 {} 0 ¶ child=xx
 sv11-unset-special.tcl	vm9.1	0	0 {} 0 ¶ 0 {} 0 ¶ 0 {} 0 ¶ child=xx
-sv11-unset-special.tcl	rt8.4	1	0 {} 0 ¶ 1 {can't unset "argv": no such variable} 0 ¶ 0 {} 0 ¶ error: "exec" is not supported under the WASM runtime
-sv11-unset-special.tcl	rt8.5	1	0 {} 0 ¶ 1 {can't unset "argv": no such variable} 0 ¶ 0 {} 0 ¶ error: "exec" is not supported under the WASM runtime
-sv11-unset-special.tcl	rt8.6	1	0 {} 0 ¶ 1 {can't unset "argv": no such variable} 0 ¶ 0 {} 0 ¶ error: "exec" is not supported under the WASM runtime
-sv11-unset-special.tcl	rt9.0	1	0 {} 0 ¶ 1 {can't unset "argv": no such variable} 0 ¶ 0 {} 0 ¶ error: "exec" is not supported under the WASM runtime
-sv11-unset-special.tcl	rt9.1	1	0 {} 0 ¶ 1 {can't unset "argv": no such variable} 0 ¶ 0 {} 0 ¶ error: "exec" is not supported under the WASM runtime
+sv11-unset-special.tcl	rt8.4	1	0 {} 0 ¶ 1 {can't unset "argv": no such variable} 0 ¶ 0 {} 0 ¶ "exec" is not supported under the WASM runtime ¶     while executing ¶ "exec sh -c {echo x${TCL_LSP_AFTER}x}" ¶     invoked from within ¶ "puts "child=[exec sh -c {echo x${TCL_LSP_AFTER}x}]"" ¶     (file "sv11-unset-special.tcl" line 6)
+sv11-unset-special.tcl	rt8.5	1	0 {} 0 ¶ 1 {can't unset "argv": no such variable} 0 ¶ 0 {} 0 ¶ "exec" is not supported under the WASM runtime ¶     while executing ¶ "exec sh -c {echo x${TCL_LSP_AFTER}x}" ¶     invoked from within ¶ "puts "child=[exec sh -c {echo x${TCL_LSP_AFTER}x}]"" ¶     (file "sv11-unset-special.tcl" line 6)
+sv11-unset-special.tcl	rt8.6	1	0 {} 0 ¶ 1 {can't unset "argv": no such variable} 0 ¶ 0 {} 0 ¶ "exec" is not supported under the WASM runtime ¶     while executing ¶ "exec sh -c {echo x${TCL_LSP_AFTER}x}" ¶     invoked from within ¶ "puts "child=[exec sh -c {echo x${TCL_LSP_AFTER}x}]"" ¶     (file "sv11-unset-special.tcl" line 6)
+sv11-unset-special.tcl	rt9.0	1	0 {} 0 ¶ 1 {can't unset "argv": no such variable} 0 ¶ 0 {} 0 ¶ "exec" is not supported under the WASM runtime ¶     while executing ¶ "exec sh -c {echo x${TCL_LSP_AFTER}x}" ¶     invoked from within ¶ "puts "child=[exec sh -c {echo x${TCL_LSP_AFTER}x}]"" ¶     (file "sv11-unset-special.tcl" line 6)
+sv11-unset-special.tcl	rt9.1	1	0 {} 0 ¶ 1 {can't unset "argv": no such variable} 0 ¶ 0 {} 0 ¶ "exec" is not supported under the WASM runtime ¶     while executing ¶ "exec sh -c {echo x${TCL_LSP_AFTER}x}" ¶     invoked from within ¶ "puts "child=[exec sh -c {echo x${TCL_LSP_AFTER}x}]"" ¶     (file "sv11-unset-special.tcl" line 6)
 sv12-write-only.tcl	tclsh8.4	0	ok
 sv12-write-only.tcl	tclsh8.5	0	ok
 sv12-write-only.tcl	tclsh8.6	0	ok
@@ -186,11 +186,11 @@ sv12-write-only.tcl	vm8.5	0	ok
 sv12-write-only.tcl	vm8.6	0	ok
 sv12-write-only.tcl	vm9.0	0	ok
 sv12-write-only.tcl	vm9.1	0	ok
-sv12-write-only.tcl	rt8.4	1	error: can't read "auto_path": no such variable
-sv12-write-only.tcl	rt8.5	1	error: can't read "auto_path": no such variable
-sv12-write-only.tcl	rt8.6	1	error: can't read "auto_path": no such variable
-sv12-write-only.tcl	rt9.0	1	error: can't read "auto_path": no such variable
-sv12-write-only.tcl	rt9.1	1	error: can't read "auto_path": no such variable
+sv12-write-only.tcl	rt8.4	1	can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 /nowhere" ¶     invoked from within ¶ "set auto_path [linsert $auto_path 0 /nowhere]" ¶     (file "sv12-write-only.tcl" line 2)
+sv12-write-only.tcl	rt8.5	1	can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 /nowhere" ¶     invoked from within ¶ "set auto_path [linsert $auto_path 0 /nowhere]" ¶     (file "sv12-write-only.tcl" line 2)
+sv12-write-only.tcl	rt8.6	1	can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 /nowhere" ¶     invoked from within ¶ "set auto_path [linsert $auto_path 0 /nowhere]" ¶     (file "sv12-write-only.tcl" line 2)
+sv12-write-only.tcl	rt9.0	1	can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 /nowhere" ¶     invoked from within ¶ "set auto_path [linsert $auto_path 0 /nowhere]" ¶     (file "sv12-write-only.tcl" line 2)
+sv12-write-only.tcl	rt9.1	1	can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 /nowhere" ¶     invoked from within ¶ "set auto_path [linsert $auto_path 0 /nowhere]" ¶     (file "sv12-write-only.tcl" line 2)
 sv13-argv-argc.tcl	tclsh8.4	0	argc=0 llength=3 ¶ argc=9
 sv13-argv-argc.tcl	tclsh8.5	0	argc=0 llength=3 ¶ argc=9
 sv13-argv-argc.tcl	tclsh8.6	0	argc=0 llength=3 ¶ argc=9
@@ -202,11 +202,11 @@ sv13-argv-argc.tcl	vm8.5	0	argc=0 llength=3 ¶ argc=9
 sv13-argv-argc.tcl	vm8.6	0	argc=0 llength=3 ¶ argc=9
 sv13-argv-argc.tcl	vm9.0	0	argc=0 llength=3 ¶ argc=9
 sv13-argv-argc.tcl	vm9.1	0	argc=0 llength=3 ¶ argc=9
-sv13-argv-argc.tcl	rt8.4	1	error: can't read "argc": no such variable
-sv13-argv-argc.tcl	rt8.5	1	error: can't read "argc": no such variable
-sv13-argv-argc.tcl	rt8.6	1	error: can't read "argc": no such variable
-sv13-argv-argc.tcl	rt9.0	1	error: can't read "argc": no such variable
-sv13-argv-argc.tcl	rt9.1	1	error: can't read "argc": no such variable
+sv13-argv-argc.tcl	rt8.4	1	can't read "argc": no such variable ¶     while executing ¶ "puts "argc=$argc llength=[llength $argv]"" ¶     (file "sv13-argv-argc.tcl" line 3)
+sv13-argv-argc.tcl	rt8.5	1	can't read "argc": no such variable ¶     while executing ¶ "puts "argc=$argc llength=[llength $argv]"" ¶     (file "sv13-argv-argc.tcl" line 3)
+sv13-argv-argc.tcl	rt8.6	1	can't read "argc": no such variable ¶     while executing ¶ "puts "argc=$argc llength=[llength $argv]"" ¶     (file "sv13-argv-argc.tcl" line 3)
+sv13-argv-argc.tcl	rt9.0	1	can't read "argc": no such variable ¶     while executing ¶ "puts "argc=$argc llength=[llength $argv]"" ¶     (file "sv13-argv-argc.tcl" line 3)
+sv13-argv-argc.tcl	rt9.1	1	can't read "argc": no such variable ¶     while executing ¶ "puts "argc=$argc llength=[llength $argv]"" ¶     (file "sv13-argv-argc.tcl" line 3)
 sv14-errorinfo-write-before-error.tcl	tclsh8.4	0	x ¶ NONE
 sv14-errorinfo-write-before-error.tcl	tclsh8.5	0	x ¶ NONE
 sv14-errorinfo-write-before-error.tcl	tclsh8.6	0	x ¶ NONE
@@ -346,8 +346,8 @@ sv19-auto-path-write.tcl	vm8.5	0	1:can't find package svprobe
 sv19-auto-path-write.tcl	vm8.6	0	1:can't find package svprobe
 sv19-auto-path-write.tcl	vm9.0	0	1:can't find package svprobe
 sv19-auto-path-write.tcl	vm9.1	0	1:can't find package svprobe
-sv19-auto-path-write.tcl	rt8.4	1	error: can't read "auto_path": no such variable
-sv19-auto-path-write.tcl	rt8.5	1	error: can't read "auto_path": no such variable
-sv19-auto-path-write.tcl	rt8.6	1	error: can't read "auto_path": no such variable
-sv19-auto-path-write.tcl	rt9.0	1	error: can't read "auto_path": no such variable
-sv19-auto-path-write.tcl	rt9.1	1	error: can't read "auto_path": no such variable
+sv19-auto-path-write.tcl	rt8.4	1	can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 sv19-pkg" ¶     invoked from within ¶ "set auto_path [linsert $auto_path 0 sv19-pkg]" ¶     (file "sv19-auto-path-write.tcl" line 7)
+sv19-auto-path-write.tcl	rt8.5	1	can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 sv19-pkg" ¶     invoked from within ¶ "set auto_path [linsert $auto_path 0 sv19-pkg]" ¶     (file "sv19-auto-path-write.tcl" line 7)
+sv19-auto-path-write.tcl	rt8.6	1	can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 sv19-pkg" ¶     invoked from within ¶ "set auto_path [linsert $auto_path 0 sv19-pkg]" ¶     (file "sv19-auto-path-write.tcl" line 7)
+sv19-auto-path-write.tcl	rt9.0	1	can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 sv19-pkg" ¶     invoked from within ¶ "set auto_path [linsert $auto_path 0 sv19-pkg]" ¶     (file "sv19-auto-path-write.tcl" line 7)
+sv19-auto-path-write.tcl	rt9.1	1	can't read "auto_path": no such variable ¶     while executing ¶ "linsert $auto_path 0 sv19-pkg" ¶     invoked from within ¶ "set auto_path [linsert $auto_path 0 sv19-pkg]" ¶     (file "sv19-auto-path-write.tcl" line 7)

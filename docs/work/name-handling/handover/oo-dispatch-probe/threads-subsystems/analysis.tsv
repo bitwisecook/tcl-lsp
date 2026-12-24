@@ -23,9 +23,9 @@ t06-build-info.tcl	tcl8.6	analyser	W123@8
 t06-build-info.tcl	tcl8.6	folder	
 t06-build-info.tcl	tcl9.0	analyser	
 t06-build-info.tcl	tcl9.0	folder	
-t07-unsupported.tcl	tcl8.6	analyser	W123@6 W123@7
+t07-unsupported.tcl	tcl8.6	analyser	
 t07-unsupported.tcl	tcl8.6	folder	
-t07-unsupported.tcl	tcl9.0	analyser	W123@6 W123@7
+t07-unsupported.tcl	tcl9.0	analyser	
 t07-unsupported.tcl	tcl9.0	folder	
 t08-timerate.tcl	tcl8.6	analyser	W307@4
 t08-timerate.tcl	tcl8.6	folder	

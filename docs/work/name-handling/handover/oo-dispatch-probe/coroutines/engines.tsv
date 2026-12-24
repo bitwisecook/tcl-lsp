@@ -10,8 +10,8 @@ co01-generator.tcl	vm8.5	1	invalid command name "coroutine" ¶     while executi
 co01-generator.tcl	vm8.6	0	::c ¶ 5 6 7 ¶ 
 co01-generator.tcl	vm9.0	0	::c ¶ 5 6 7 ¶ 
 co01-generator.tcl	vm9.1	0	::c ¶ 5 6 7 ¶ 
-co01-generator.tcl	rt8.4	1	error: invalid command name "coroutine"
-co01-generator.tcl	rt8.5	1	error: invalid command name "coroutine"
+co01-generator.tcl	rt8.4	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c counter 5" ¶     invoked from within ¶ "puts [coroutine c counter 5]" ¶     (file "co01-generator.tcl" line 10)
+co01-generator.tcl	rt8.5	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c counter 5" ¶     invoked from within ¶ "puts [coroutine c counter 5]" ¶     (file "co01-generator.tcl" line 10)
 co01-generator.tcl	rt8.6	0	::c ¶ 5 6 7 ¶ 
 co01-generator.tcl	rt9.0	0	::c ¶ 5 6 7 ¶ 
 co01-generator.tcl	rt9.1	0	::c ¶ 5 6 7 ¶ 
@@ -26,8 +26,8 @@ co02-coro-arity.tcl	vm8.5	1	invalid command name "coroutine" ¶     while execut
 co02-coro-arity.tcl	vm8.6	0	start ¶ 1:wrong # args: should be "c ?arg?" ¶  ¶ one {x y z} ¶ 
 co02-coro-arity.tcl	vm9.0	0	start ¶ 1:wrong # args: should be "c ?arg?" ¶  ¶ one {x y z} ¶ 
 co02-coro-arity.tcl	vm9.1	0	start ¶ 1:wrong # args: should be "c ?arg?" ¶  ¶ one {x y z} ¶ 
-co02-coro-arity.tcl	rt8.4	1	error: invalid command name "coroutine"
-co02-coro-arity.tcl	rt8.5	1	error: invalid command name "coroutine"
+co02-coro-arity.tcl	rt8.4	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c g" ¶     invoked from within ¶ "puts [coroutine c g]" ¶     (file "co02-coro-arity.tcl" line 3)
+co02-coro-arity.tcl	rt8.5	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c g" ¶     invoked from within ¶ "puts [coroutine c g]" ¶     (file "co02-coro-arity.tcl" line 3)
 co02-coro-arity.tcl	rt8.6	0	start ¶ 1:wrong # args: should be "c ?value?" ¶  ¶ one {x y z} ¶ 
 co02-coro-arity.tcl	rt9.0	0	start ¶ 1:wrong # args: should be "c ?value?" ¶  ¶ one {x y z} ¶ 
 co02-coro-arity.tcl	rt9.1	0	start ¶ 1:wrong # args: should be "c ?value?" ¶  ¶ one {x y z} ¶ 
@@ -42,8 +42,8 @@ co03-info-coroutine.tcl	vm8.5	1	unknown or ambiguous subcommand "coroutine": mus
 co03-info-coroutine.tcl	vm8.6	0	top={} ¶ ::c1 ¶ ::ns::c2 ¶ ::ns::c2 ¶ ::ns::c2 ¶ ::c1
 co03-info-coroutine.tcl	vm9.0	0	top={} ¶ ::c1 ¶ ::ns::c2 ¶ ::ns::c2 ¶ ::ns::c2 ¶ ::c1
 co03-info-coroutine.tcl	vm9.1	0	top={} ¶ ::c1 ¶ ::ns::c2 ¶ ::ns::c2 ¶ ::ns::c2 ¶ ::c1
-co03-info-coroutine.tcl	rt8.4	1	error: bad option "coroutine": must be args, body, cmdcount, commands, complete, default, exists, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, or vars
-co03-info-coroutine.tcl	rt8.5	1	error: unknown or ambiguous subcommand "coroutine": must be args, body, cmdcount, commands, complete, default, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, or vars
+co03-info-coroutine.tcl	rt8.4	1	bad option "coroutine": must be args, body, cmdcount, commands, complete, default, exists, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, or vars ¶     while executing ¶ "info coroutine" ¶     invoked from within ¶ "list [info coroutine]" ¶     invoked from within ¶ "puts "top=[list [info coroutine]]"" ¶     (file "co03-info-coroutine.tcl" line 3)
+co03-info-coroutine.tcl	rt8.5	1	unknown or ambiguous subcommand "coroutine": must be args, body, cmdcount, commands, complete, default, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, or vars ¶     while executing ¶ "info coroutine" ¶     invoked from within ¶ "list [info coroutine]" ¶     invoked from within ¶ "puts "top=[list [info coroutine]]"" ¶     (file "co03-info-coroutine.tcl" line 3)
 co03-info-coroutine.tcl	rt8.6	0	top={} ¶ ::c1 ¶ ::ns::c2 ¶ ::ns::c2 ¶ ::ns::c2 ¶ ::c1
 co03-info-coroutine.tcl	rt9.0	0	top={} ¶ ::c1 ¶ ::ns::c2 ¶ ::ns::c2 ¶ ::ns::c2 ¶ ::c1
 co03-info-coroutine.tcl	rt9.1	0	top={} ¶ ::c1 ¶ ::ns::c2 ¶ ::ns::c2 ¶ ::ns::c2 ¶ ::c1
@@ -58,8 +58,8 @@ co04-coro-frame.tcl	vm8.5	1	invalid command name "coroutine" ¶     while execut
 co04-coro-frame.tcl	vm8.6	0	1 ::ns ns::body ¶ 1 2 ¶ 1
 co04-coro-frame.tcl	vm9.0	0	1 ::ns ns::body ¶ 1 2 ¶ 1
 co04-coro-frame.tcl	vm9.1	0	1 ::ns ns::body ¶ 1 2 ¶ 1
-co04-coro-frame.tcl	rt8.4	1	error: invalid command name "coroutine"
-co04-coro-frame.tcl	rt8.5	1	error: invalid command name "coroutine"
+co04-coro-frame.tcl	rt8.4	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c ns::body " ¶     (procedure "driver" line 1) ¶     invoked from within ¶ "driver" ¶     invoked from within ¶ "puts [driver]" ¶     (file "co04-coro-frame.tcl" line 13)
+co04-coro-frame.tcl	rt8.5	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c ns::body " ¶     (procedure "driver" line 1) ¶     invoked from within ¶ "driver" ¶     invoked from within ¶ "puts [driver]" ¶     (file "co04-coro-frame.tcl" line 13)
 co04-coro-frame.tcl	rt8.6	0	1 ::ns ns::body ¶ 1 2 ¶ 1
 co04-coro-frame.tcl	rt9.0	0	1 ::ns ns::body ¶ 1 2 ¶ 1
 co04-coro-frame.tcl	rt9.1	0	1 ::ns ns::body ¶ 1 2 ¶ 1
@@ -74,8 +74,8 @@ co05-rename-coro.tcl	vm8.5	1	invalid command name "coroutine" ¶     while execu
 co05-rename-coro.tcl	vm8.6	0	::b ¶ {} b ¶ {} 1 {invalid command name "b"}
 co05-rename-coro.tcl	vm9.0	0	::b ¶ {} b ¶ {} 1 {invalid command name "b"}
 co05-rename-coro.tcl	vm9.1	0	::b ¶ {} b ¶ {} 1 {invalid command name "b"}
-co05-rename-coro.tcl	rt8.4	1	error: invalid command name "coroutine"
-co05-rename-coro.tcl	rt8.5	1	error: invalid command name "coroutine"
+co05-rename-coro.tcl	rt8.4	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine a body" ¶     (file "co05-rename-coro.tcl" line 3)
+co05-rename-coro.tcl	rt8.5	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine a body" ¶     (file "co05-rename-coro.tcl" line 3)
 co05-rename-coro.tcl	rt8.6	0	::b ¶ {} b ¶ {} 1 {invalid command name "b"}
 co05-rename-coro.tcl	rt9.0	0	::b ¶ {} b ¶ {} 1 {invalid command name "b"}
 co05-rename-coro.tcl	rt9.1	0	::b ¶ {} b ¶ {} 1 {invalid command name "b"}
@@ -106,8 +106,8 @@ co07-coroinject.tcl	vm8.5	1	invalid command name "coroutine" ¶     while execut
 co07-coroinject.tcl	vm8.6	0	1 {invalid command name "coroprobe"} ¶ 1 {invalid command name "coroinject"} ¶ r=resumed v=10
 co07-coroinject.tcl	vm9.0	0	0 10 ¶ 0 {} ¶ r=injected:x yield resumed v=10
 co07-coroinject.tcl	vm9.1	0	0 10 ¶ 0 {} ¶ r=injected:x yield resumed v=10
-co07-coroinject.tcl	rt8.4	1	error: invalid command name "coroutine"
-co07-coroinject.tcl	rt8.5	1	error: invalid command name "coroutine"
+co07-coroinject.tcl	rt8.4	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c body" ¶     (file "co07-coroinject.tcl" line 3)
+co07-coroinject.tcl	rt8.5	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c body" ¶     (file "co07-coroinject.tcl" line 3)
 co07-coroinject.tcl	rt8.6	0	1 {invalid command name "coroprobe"} ¶ 1 {invalid command name "coroinject"} ¶ r=resumed v=10
 co07-coroinject.tcl	rt9.0	0	0 10 ¶ 0 {} ¶ r=injected:x yield resumed v=10
 co07-coroinject.tcl	rt9.1	0	0 10 ¶ 0 {} ¶ r=injected:x yield resumed v=10
@@ -122,8 +122,8 @@ co08-tailcall.tcl	vm8.5	1	invalid command name "tailcall" ¶     while executing
 co08-tailcall.tcl	vm8.6	0	ns-target p 1 ¶ global-target lambda 1 ¶ ns-target lambda-ns 1 ¶ global-target method 1 ¶ 1 {tailcall can only be called from a proc, lambda or method}
 co08-tailcall.tcl	vm9.0	0	ns-target p 1 ¶ global-target lambda 1 ¶ ns-target lambda-ns 1 ¶ global-target method 1 ¶ 1 {tailcall can only be called from a proc, lambda or method}
 co08-tailcall.tcl	vm9.1	0	ns-target p 1 ¶ global-target lambda 1 ¶ ns-target lambda-ns 1 ¶ global-target method 1 ¶ 1 {tailcall can only be called from a proc, lambda or method}
-co08-tailcall.tcl	rt8.4	1	error: invalid command name "tailcall"
-co08-tailcall.tcl	rt8.5	1	error: invalid command name "tailcall"
+co08-tailcall.tcl	rt8.4	1	invalid command name "tailcall" ¶     while executing ¶ "tailcall target p " ¶     (procedure "ns::p" line 1) ¶     invoked from within ¶ "ns::p" ¶     invoked from within ¶ "puts [ns::p]" ¶     (file "co08-tailcall.tcl" line 7)
+co08-tailcall.tcl	rt8.5	1	invalid command name "tailcall" ¶     while executing ¶ "tailcall target p " ¶     (procedure "ns::p" line 1) ¶     invoked from within ¶ "ns::p" ¶     invoked from within ¶ "puts [ns::p]" ¶     (file "co08-tailcall.tcl" line 7)
 co08-tailcall.tcl	rt8.6	0	ns-target p 1 ¶ global-target lambda 1 ¶ ns-target lambda-ns 1 ¶ global-target method 1 ¶ 1 {tailcall can only be called from a proc, lambda or method}
 co08-tailcall.tcl	rt9.0	0	ns-target p 1 ¶ global-target lambda 1 ¶ ns-target lambda-ns 1 ¶ global-target method 1 ¶ 1 {tailcall can only be called from a proc, lambda or method}
 co08-tailcall.tcl	rt9.1	0	ns-target p 1 ¶ global-target lambda 1 ¶ ns-target lambda-ns 1 ¶ global-target method 1 ¶ 1 {tailcall can only be called from a proc, lambda or method}
@@ -138,8 +138,8 @@ co09-tailcall-catch.tcl	vm8.5	1	invalid command name "tailcall" ¶     while exe
 co09-tailcall-catch.tcl	vm8.6	0	tc ¶ inside ¶ 0 {}
 co09-tailcall-catch.tcl	vm9.0	0	tc ¶ inside ¶ 0 {}
 co09-tailcall-catch.tcl	vm9.1	0	tc ¶ inside ¶ 0 {}
-co09-tailcall-catch.tcl	rt8.4	1	error: invalid command name "tailcall"
-co09-tailcall-catch.tcl	rt8.5	1	error: invalid command name "tailcall"
+co09-tailcall-catch.tcl	rt8.4	1	invalid command name "tailcall" ¶     while executing ¶ "tailcall list tc" ¶     (procedure "after_tc" line 1) ¶     invoked from within ¶ "after_tc" ¶     invoked from within ¶ "puts [after_tc]" ¶     (file "co09-tailcall-catch.tcl" line 3)
+co09-tailcall-catch.tcl	rt8.5	1	invalid command name "tailcall" ¶     while executing ¶ "tailcall list tc" ¶     (procedure "after_tc" line 1) ¶     invoked from within ¶ "after_tc" ¶     invoked from within ¶ "puts [after_tc]" ¶     (file "co09-tailcall-catch.tcl" line 3)
 co09-tailcall-catch.tcl	rt8.6	0	tc ¶ inside ¶ 0 {}
 co09-tailcall-catch.tcl	rt9.0	0	tc ¶ inside ¶ 0 {}
 co09-tailcall-catch.tcl	rt9.1	0	tc ¶ inside ¶ 0 {}
@@ -154,8 +154,8 @@ co10-coro-finish.tcl	vm8.5	1	invalid command name "coroutine" ¶     while execu
 co10-coro-finish.tcl	vm8.6	0	a ¶ b ¶ 1 {invalid command name "c"} ¶ ok ¶ 1 boom {}
 co10-coro-finish.tcl	vm9.0	0	a ¶ b ¶ 1 {invalid command name "c"} ¶ ok ¶ 1 boom {}
 co10-coro-finish.tcl	vm9.1	0	a ¶ b ¶ 1 {invalid command name "c"} ¶ ok ¶ 1 boom {}
-co10-coro-finish.tcl	rt8.4	1	error: invalid command name "coroutine"
-co10-coro-finish.tcl	rt8.5	1	error: invalid command name "coroutine"
+co10-coro-finish.tcl	rt8.4	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c once" ¶     invoked from within ¶ "puts [coroutine c once]" ¶     (file "co10-coro-finish.tcl" line 3)
+co10-coro-finish.tcl	rt8.5	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c once" ¶     invoked from within ¶ "puts [coroutine c once]" ¶     (file "co10-coro-finish.tcl" line 3)
 co10-coro-finish.tcl	rt8.6	0	a ¶ b ¶ 1 {invalid command name "c"} ¶ ok ¶ 1 boom {}
 co10-coro-finish.tcl	rt9.0	0	a ¶ b ¶ 1 {invalid command name "c"} ¶ ok ¶ 1 boom {}
 co10-coro-finish.tcl	rt9.1	0	a ¶ b ¶ 1 {invalid command name "c"} ¶ ok ¶ 1 boom {}
@@ -170,8 +170,8 @@ co11-coro-lambda.tcl	vm8.5	1	invalid command name "coroutine" ¶     while execu
 co11-coro-lambda.tcl	vm8.6	0	5 ¶ 1 ::g ¶ 1 {wrong # args: should be "coroutine name command ?arg ...?"} ¶ 1 {wrong # args: should be "coroutine name command ?arg ...?"}
 co11-coro-lambda.tcl	vm9.0	0	5 ¶ 1 ::g ¶ 1 {wrong # args: should be "coroutine name command ?arg ...?"} ¶ 1 {wrong # args: should be "coroutine name command ?arg ...?"}
 co11-coro-lambda.tcl	vm9.1	0	5 ¶ 1 ::g ¶ 1 {wrong # args: should be "coroutine name command ?arg ...?"} ¶ 1 {wrong # args: should be "coroutine name command ?arg ...?"}
-co11-coro-lambda.tcl	rt8.4	1	error: invalid command name "coroutine"
-co11-coro-lambda.tcl	rt8.5	1	error: invalid command name "coroutine"
+co11-coro-lambda.tcl	rt8.4	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine g apply {{a b} { yield [expr {$a + $b}]; return [list [info level] [info coroutine]] }} 2 3" ¶     invoked from within ¶ "puts [coroutine g apply {{a b} { yield [expr {$a + $b}]; return [list [info level] [info coroutine]] }} 2 3]" ¶     (file "co11-coro-lambda.tcl" line 2)
+co11-coro-lambda.tcl	rt8.5	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine g apply {{a b} { yield [expr {$a + $b}]; return [list [info level] [info coroutine]] }} 2 3" ¶     invoked from within ¶ "puts [coroutine g apply {{a b} { yield [expr {$a + $b}]; return [list [info level] [info coroutine]] }} 2 3]" ¶     (file "co11-coro-lambda.tcl" line 2)
 co11-coro-lambda.tcl	rt8.6	0	5 ¶ 1 ::g ¶ 1 {wrong # args: should be "coroutine name cmd ?arg ...?"} ¶ 1 {wrong # args: should be "coroutine name cmd ?arg ...?"}
 co11-coro-lambda.tcl	rt9.0	0	5 ¶ 1 ::g ¶ 1 {wrong # args: should be "coroutine name cmd ?arg ...?"} ¶ 1 {wrong # args: should be "coroutine name cmd ?arg ...?"}
 co11-coro-lambda.tcl	rt9.1	0	5 ¶ 1 ::g ¶ 1 {wrong # args: should be "coroutine name cmd ?arg ...?"} ¶ 1 {wrong # args: should be "coroutine name cmd ?arg ...?"}
@@ -186,8 +186,8 @@ co12-coro-tailcall.tcl	vm8.5	1	invalid command name "coroutine" ¶     while exe
 co12-coro-tailcall.tcl	vm8.6	0	b1 ¶ h1 ¶ h-done ¶ 
 co12-coro-tailcall.tcl	vm9.0	0	b1 ¶ h1 ¶ h-done ¶ 
 co12-coro-tailcall.tcl	vm9.1	0	b1 ¶ h1 ¶ h-done ¶ 
-co12-coro-tailcall.tcl	rt8.4	1	error: invalid command name "coroutine"
-co12-coro-tailcall.tcl	rt8.5	1	error: invalid command name "coroutine"
+co12-coro-tailcall.tcl	rt8.4	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c body" ¶     invoked from within ¶ "puts [coroutine c body]" ¶     (file "co12-coro-tailcall.tcl" line 4)
+co12-coro-tailcall.tcl	rt8.5	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c body" ¶     invoked from within ¶ "puts [coroutine c body]" ¶     (file "co12-coro-tailcall.tcl" line 4)
 co12-coro-tailcall.tcl	rt8.6	0	b1 ¶ h1 ¶ h-done ¶ 
 co12-coro-tailcall.tcl	rt9.0	0	b1 ¶ h1 ¶ h-done ¶ 
 co12-coro-tailcall.tcl	rt9.1	0	b1 ¶ h1 ¶ h-done ¶ 
@@ -202,8 +202,8 @@ co13-coro-delete-from-inside.tcl	vm8.5	1	invalid command name "coroutine" ¶    
 co13-coro-delete-from-inside.tcl	vm8.6	0	0 after-delete {}
 co13-coro-delete-from-inside.tcl	vm9.0	0	0 after-delete {}
 co13-coro-delete-from-inside.tcl	vm9.1	0	0 after-delete {}
-co13-coro-delete-from-inside.tcl	rt8.4	1	error: invalid command name "coroutine"
-co13-coro-delete-from-inside.tcl	rt8.5	1	error: invalid command name "coroutine"
+co13-coro-delete-from-inside.tcl	rt8.4	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c body" ¶     (file "co13-coro-delete-from-inside.tcl" line 3)
+co13-coro-delete-from-inside.tcl	rt8.5	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine c body" ¶     (file "co13-coro-delete-from-inside.tcl" line 3)
 co13-coro-delete-from-inside.tcl	rt8.6	0	0 after-delete {}
 co13-coro-delete-from-inside.tcl	rt9.0	0	0 after-delete {}
 co13-coro-delete-from-inside.tcl	rt9.1	0	0 after-delete {}

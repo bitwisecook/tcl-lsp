@@ -106,7 +106,7 @@ v07-namespace-upvar.tcl	vm8.5	0	cfg
 v07-namespace-upvar.tcl	vm8.6	0	cfg
 v07-namespace-upvar.tcl	vm9.0	0	cfg
 v07-namespace-upvar.tcl	vm9.1	0	cfg
-v07-namespace-upvar.tcl	rt8.4	1	error: bad option "upvar": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+v07-namespace-upvar.tcl	rt8.4	1	bad option "upvar": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which ¶     while executing ¶ "namespace upvar ::cfg limit l" ¶     (procedure "p" line 1) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts [p]" ¶     (file "v07-namespace-upvar.tcl" line 4)
 v07-namespace-upvar.tcl	rt8.5	0	cfg
 v07-namespace-upvar.tcl	rt8.6	0	cfg
 v07-namespace-upvar.tcl	rt9.0	0	cfg
@@ -138,8 +138,8 @@ v09-tcloo-declared.tcl	vm8.5	1	invalid command name "oo::class" ¶     while exe
 v09-tcloo-declared.tcl	vm8.6	0	declared
 v09-tcloo-declared.tcl	vm9.0	0	declared
 v09-tcloo-declared.tcl	vm9.1	0	declared
-v09-tcloo-declared.tcl	rt8.4	1	error: invalid command name "oo::class"
-v09-tcloo-declared.tcl	rt8.5	1	error: invalid command name "oo::class"
+v09-tcloo-declared.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { ¶     variable count ¶     constructor {} { set count declared } ¶     method get {} { return $count ;# READ ¶     } ¶ }" ¶     (file "v09-tcloo-declared.tcl" line 1)
+v09-tcloo-declared.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { ¶     variable count ¶     constructor {} { set count declared } ¶     method get {} { return $count ;# READ ¶     } ¶ }" ¶     (file "v09-tcloo-declared.tcl" line 1)
 v09-tcloo-declared.tcl	rt8.6	0	declared
 v09-tcloo-declared.tcl	rt9.0	0	declared
 v09-tcloo-declared.tcl	rt9.1	0	declared
@@ -154,8 +154,8 @@ v10-tcloo-my-variable.tcl	vm8.5	1	invalid command name "oo::class" ¶     while 
 v10-tcloo-my-variable.tcl	vm8.6	0	myvar
 v10-tcloo-my-variable.tcl	vm9.0	0	myvar
 v10-tcloo-my-variable.tcl	vm9.1	0	myvar
-v10-tcloo-my-variable.tcl	rt8.4	1	error: invalid command name "oo::class"
-v10-tcloo-my-variable.tcl	rt8.5	1	error: invalid command name "oo::class"
+v10-tcloo-my-variable.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { ¶     constructor {} { my variable x; set x myvar } ¶     method get {} { my variable x; return $x ;# READ ¶     } ¶ }" ¶     (file "v10-tcloo-my-variable.tcl" line 1)
+v10-tcloo-my-variable.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { ¶     constructor {} { my variable x; set x myvar } ¶     method get {} { my variable x; return $x ;# READ ¶     } ¶ }" ¶     (file "v10-tcloo-my-variable.tcl" line 1)
 v10-tcloo-my-variable.tcl	rt8.6	0	myvar
 v10-tcloo-my-variable.tcl	rt9.0	0	myvar
 v10-tcloo-my-variable.tcl	rt9.1	0	myvar
@@ -170,8 +170,8 @@ v11-classvariable-90.tcl	vm8.5	1	invalid command name "oo::class" ¶     while e
 v11-classvariable-90.tcl	vm8.6	1	invalid command name "classvariable" ¶     while executing ¶ "classvariable t" ¶     (procedure "get" line 1) ¶     invoked from within ¶ "[C new] get" ¶     invoked from within ¶ "puts [[C new] get]" ¶     (file "v11-classvariable-90.tcl" line 7)
 v11-classvariable-90.tcl	vm9.0	1	invalid command name "classvariable" ¶     while executing ¶ "classvariable t" ¶     (procedure "get" line 1) ¶     invoked from within ¶ "[C new] get" ¶     invoked from within ¶ "puts [[C new] get]" ¶     (file "v11-classvariable-90.tcl" line 7)
 v11-classvariable-90.tcl	vm9.1	1	invalid command name "classvariable" ¶     while executing ¶ "classvariable t" ¶     (procedure "get" line 1) ¶     invoked from within ¶ "[C new] get" ¶     invoked from within ¶ "puts [[C new] get]" ¶     (file "v11-classvariable-90.tcl" line 7)
-v11-classvariable-90.tcl	rt8.4	1	error: invalid command name "oo::class"
-v11-classvariable-90.tcl	rt8.5	1	error: invalid command name "oo::class"
+v11-classvariable-90.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { ¶     self method init {} { variable t classvar } ¶     method get {} { classvariable t; return $t ;# READ ¶     } ¶ }" ¶     (file "v11-classvariable-90.tcl" line 1)
+v11-classvariable-90.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { ¶     self method init {} { variable t classvar } ¶     method get {} { classvariable t; return $t ;# READ ¶     } ¶ }" ¶     (file "v11-classvariable-90.tcl" line 1)
 v11-classvariable-90.tcl	rt8.6	0	classvar
 v11-classvariable-90.tcl	rt9.0	0	classvar
 v11-classvariable-90.tcl	rt9.1	0	classvar
@@ -186,7 +186,7 @@ v12-apply-ns.tcl	vm8.5	0	lib
 v12-apply-ns.tcl	vm8.6	0	lib
 v12-apply-ns.tcl	vm9.0	0	lib
 v12-apply-ns.tcl	vm9.1	0	lib
-v12-apply-ns.tcl	rt8.4	1	error: invalid command name "apply"
+v12-apply-ns.tcl	rt8.4	1	invalid command name "apply" ¶     while executing ¶ "apply {{} { variable x; return $x ;# READ ¶ } ::lib}" ¶     invoked from within ¶ "puts [apply {{} { variable x; return $x ;# READ ¶ } ::lib}]" ¶     (file "v12-apply-ns.tcl" line 2)
 v12-apply-ns.tcl	rt8.5	0	lib
 v12-apply-ns.tcl	rt8.6	0	lib
 v12-apply-ns.tcl	rt9.0	0	lib
@@ -250,7 +250,7 @@ v16-dict-with.tcl	vm8.5	0	dictwith
 v16-dict-with.tcl	vm8.6	0	dictwith
 v16-dict-with.tcl	vm9.0	0	dictwith
 v16-dict-with.tcl	vm9.1	0	dictwith
-v16-dict-with.tcl	rt8.4	1	error: invalid command name "dict"
+v16-dict-with.tcl	rt8.4	1	invalid command name "dict" ¶     while executing ¶ "dict with d {}" ¶     (procedure "p" line 1) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts [p]" ¶     (file "v16-dict-with.tcl" line 3)
 v16-dict-with.tcl	rt8.5	0	dictwith
 v16-dict-with.tcl	rt8.6	0	dictwith
 v16-dict-with.tcl	rt9.0	0	dictwith
@@ -362,7 +362,7 @@ v23-foreach-lassign.tcl	vm8.5	0	1234
 v23-foreach-lassign.tcl	vm8.6	0	1234
 v23-foreach-lassign.tcl	vm9.0	0	1234
 v23-foreach-lassign.tcl	vm9.1	0	1234
-v23-foreach-lassign.tcl	rt8.4	1	error: invalid command name "lassign"
+v23-foreach-lassign.tcl	rt8.4	1	invalid command name "lassign" ¶     while executing ¶ "lassign {3 4} k l" ¶     (procedure "p" line 1) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts [p]" ¶     (file "v23-foreach-lassign.tcl" line 3)
 v23-foreach-lassign.tcl	rt8.5	0	1234
 v23-foreach-lassign.tcl	rt8.6	0	1234
 v23-foreach-lassign.tcl	rt9.0	0	1234

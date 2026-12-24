@@ -47,10 +47,10 @@ r12-tcloo-forward-renamemethod.tcl	tcl8.6	analyser
 r12-tcloo-forward-renamemethod.tcl	tcl8.6	folder	
 r12-tcloo-forward-renamemethod.tcl	tcl9.0	analyser	
 r12-tcloo-forward-renamemethod.tcl	tcl9.0	folder	
-r13-proc-redefine-capture.tcl	tcl8.6	analyser	W307@4
+r13-proc-redefine-capture.tcl	tcl8.6	analyser	
 r13-proc-redefine-capture.tcl	tcl8.6	folder	O116
 r13-proc-redefine-capture.tcl	tcl8.6	folded	same
-r13-proc-redefine-capture.tcl	tcl9.0	analyser	W307@4
+r13-proc-redefine-capture.tcl	tcl9.0	analyser	
 r13-proc-redefine-capture.tcl	tcl9.0	folder	O116
 r13-proc-redefine-capture.tcl	tcl9.0	folded	same
 r14-rename-object.tcl	tcl8.6	analyser	

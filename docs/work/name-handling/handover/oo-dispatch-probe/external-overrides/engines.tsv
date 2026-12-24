@@ -10,11 +10,11 @@ b1-global-from-ns.tcl	vm8.5	1	can't find package overrides ¶     while executin
 b1-global-from-ns.tcl	vm8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b1-global-from-ns.tcl" line 1)
 b1-global-from-ns.tcl	vm9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b1-global-from-ns.tcl" line 1)
 b1-global-from-ns.tcl	vm9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b1-global-from-ns.tcl" line 1)
-b1-global-from-ns.tcl	rt8.4	1	error: can't find package overrides
-b1-global-from-ns.tcl	rt8.5	1	error: can't find package overrides
-b1-global-from-ns.tcl	rt8.6	1	error: can't find package overrides
-b1-global-from-ns.tcl	rt9.0	1	error: can't find package overrides
-b1-global-from-ns.tcl	rt9.1	1	error: can't find package overrides
+b1-global-from-ns.tcl	rt8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b1-global-from-ns.tcl" line 1)
+b1-global-from-ns.tcl	rt8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b1-global-from-ns.tcl" line 1)
+b1-global-from-ns.tcl	rt8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b1-global-from-ns.tcl" line 1)
+b1-global-from-ns.tcl	rt9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b1-global-from-ns.tcl" line 1)
+b1-global-from-ns.tcl	rt9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b1-global-from-ns.tcl" line 1)
 b2-namespace-path.tcl	tclsh8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b2-namespace-path.tcl" line 1)
 b2-namespace-path.tcl	tclsh8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b2-namespace-path.tcl" line 1)
 b2-namespace-path.tcl	tclsh8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b2-namespace-path.tcl" line 1)
@@ -26,11 +26,11 @@ b2-namespace-path.tcl	vm8.5	1	can't find package overrides ¶     while executin
 b2-namespace-path.tcl	vm8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b2-namespace-path.tcl" line 1)
 b2-namespace-path.tcl	vm9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b2-namespace-path.tcl" line 1)
 b2-namespace-path.tcl	vm9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b2-namespace-path.tcl" line 1)
-b2-namespace-path.tcl	rt8.4	1	error: can't find package overrides
-b2-namespace-path.tcl	rt8.5	1	error: can't find package overrides
-b2-namespace-path.tcl	rt8.6	1	error: can't find package overrides
-b2-namespace-path.tcl	rt9.0	1	error: can't find package overrides
-b2-namespace-path.tcl	rt9.1	1	error: can't find package overrides
+b2-namespace-path.tcl	rt8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b2-namespace-path.tcl" line 1)
+b2-namespace-path.tcl	rt8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b2-namespace-path.tcl" line 1)
+b2-namespace-path.tcl	rt8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b2-namespace-path.tcl" line 1)
+b2-namespace-path.tcl	rt9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b2-namespace-path.tcl" line 1)
+b2-namespace-path.tcl	rt9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b2-namespace-path.tcl" line 1)
 b3-bracket-name.tcl	tclsh8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b3-bracket-name.tcl" line 1)
 b3-bracket-name.tcl	tclsh8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b3-bracket-name.tcl" line 1)
 b3-bracket-name.tcl	tclsh8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b3-bracket-name.tcl" line 1)
@@ -42,11 +42,11 @@ b3-bracket-name.tcl	vm8.5	1	can't find package overrides ¶     while executing 
 b3-bracket-name.tcl	vm8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b3-bracket-name.tcl" line 1)
 b3-bracket-name.tcl	vm9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b3-bracket-name.tcl" line 1)
 b3-bracket-name.tcl	vm9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b3-bracket-name.tcl" line 1)
-b3-bracket-name.tcl	rt8.4	1	error: can't find package overrides
-b3-bracket-name.tcl	rt8.5	1	error: can't find package overrides
-b3-bracket-name.tcl	rt8.6	1	error: can't find package overrides
-b3-bracket-name.tcl	rt9.0	1	error: can't find package overrides
-b3-bracket-name.tcl	rt9.1	1	error: can't find package overrides
+b3-bracket-name.tcl	rt8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b3-bracket-name.tcl" line 1)
+b3-bracket-name.tcl	rt8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b3-bracket-name.tcl" line 1)
+b3-bracket-name.tcl	rt8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b3-bracket-name.tcl" line 1)
+b3-bracket-name.tcl	rt9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b3-bracket-name.tcl" line 1)
+b3-bracket-name.tcl	rt9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b3-bracket-name.tcl" line 1)
 b4-space-name.tcl	tclsh8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b4-space-name.tcl" line 1)
 b4-space-name.tcl	tclsh8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b4-space-name.tcl" line 1)
 b4-space-name.tcl	tclsh8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b4-space-name.tcl" line 1)
@@ -58,11 +58,11 @@ b4-space-name.tcl	vm8.5	1	can't find package overrides ¶     while executing ¶
 b4-space-name.tcl	vm8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b4-space-name.tcl" line 1)
 b4-space-name.tcl	vm9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b4-space-name.tcl" line 1)
 b4-space-name.tcl	vm9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b4-space-name.tcl" line 1)
-b4-space-name.tcl	rt8.4	1	error: can't find package overrides
-b4-space-name.tcl	rt8.5	1	error: can't find package overrides
-b4-space-name.tcl	rt8.6	1	error: can't find package overrides
-b4-space-name.tcl	rt9.0	1	error: can't find package overrides
-b4-space-name.tcl	rt9.1	1	error: can't find package overrides
+b4-space-name.tcl	rt8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b4-space-name.tcl" line 1)
+b4-space-name.tcl	rt8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b4-space-name.tcl" line 1)
+b4-space-name.tcl	rt8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b4-space-name.tcl" line 1)
+b4-space-name.tcl	rt9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b4-space-name.tcl" line 1)
+b4-space-name.tcl	rt9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b4-space-name.tcl" line 1)
 b5-builtin-from-ns.tcl	tclsh8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b5-builtin-from-ns.tcl" line 1)
 b5-builtin-from-ns.tcl	tclsh8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b5-builtin-from-ns.tcl" line 1)
 b5-builtin-from-ns.tcl	tclsh8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b5-builtin-from-ns.tcl" line 1)
@@ -73,12 +73,12 @@ b5-builtin-from-ns.tcl	vm8.4	1	can't find package overrides ¶     while executi
 b5-builtin-from-ns.tcl	vm8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b5-builtin-from-ns.tcl" line 1)
 b5-builtin-from-ns.tcl	vm8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b5-builtin-from-ns.tcl" line 1)
 b5-builtin-from-ns.tcl	vm9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b5-builtin-from-ns.tcl" line 1)
-b5-builtin-from-ns.tcl	vm9.1	1	
-b5-builtin-from-ns.tcl	rt8.4	1	error: can't find package overrides
-b5-builtin-from-ns.tcl	rt8.5	1	error: can't find package overrides
-b5-builtin-from-ns.tcl	rt8.6	1	error: can't find package overrides
-b5-builtin-from-ns.tcl	rt9.0	1	error: can't find package overrides
-b5-builtin-from-ns.tcl	rt9.1	1	error: can't find package overrides
+b5-builtin-from-ns.tcl	vm9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b5-builtin-from-ns.tcl" line 1)
+b5-builtin-from-ns.tcl	rt8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b5-builtin-from-ns.tcl" line 1)
+b5-builtin-from-ns.tcl	rt8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b5-builtin-from-ns.tcl" line 1)
+b5-builtin-from-ns.tcl	rt8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b5-builtin-from-ns.tcl" line 1)
+b5-builtin-from-ns.tcl	rt9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b5-builtin-from-ns.tcl" line 1)
+b5-builtin-from-ns.tcl	rt9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b5-builtin-from-ns.tcl" line 1)
 b6-readme-example.tcl	tclsh8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b6-readme-example.tcl" line 1)
 b6-readme-example.tcl	tclsh8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b6-readme-example.tcl" line 1)
 b6-readme-example.tcl	tclsh8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b6-readme-example.tcl" line 1)
@@ -90,11 +90,11 @@ b6-readme-example.tcl	vm8.5	1	can't find package overrides ¶     while executin
 b6-readme-example.tcl	vm8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b6-readme-example.tcl" line 1)
 b6-readme-example.tcl	vm9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b6-readme-example.tcl" line 1)
 b6-readme-example.tcl	vm9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b6-readme-example.tcl" line 1)
-b6-readme-example.tcl	rt8.4	1	error: can't find package overrides
-b6-readme-example.tcl	rt8.5	1	error: can't find package overrides
-b6-readme-example.tcl	rt8.6	1	error: can't find package overrides
-b6-readme-example.tcl	rt9.0	1	error: can't find package overrides
-b6-readme-example.tcl	rt9.1	1	error: can't find package overrides
+b6-readme-example.tcl	rt8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b6-readme-example.tcl" line 1)
+b6-readme-example.tcl	rt8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b6-readme-example.tcl" line 1)
+b6-readme-example.tcl	rt8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b6-readme-example.tcl" line 1)
+b6-readme-example.tcl	rt9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b6-readme-example.tcl" line 1)
+b6-readme-example.tcl	rt9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b6-readme-example.tcl" line 1)
 b7-proc-inside-script.tcl	tclsh8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7-proc-inside-script.tcl" line 1)
 b7-proc-inside-script.tcl	tclsh8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7-proc-inside-script.tcl" line 1)
 b7-proc-inside-script.tcl	tclsh8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7-proc-inside-script.tcl" line 1)
@@ -106,11 +106,11 @@ b7-proc-inside-script.tcl	vm8.5	1	can't find package overrides ¶     while exec
 b7-proc-inside-script.tcl	vm8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7-proc-inside-script.tcl" line 1)
 b7-proc-inside-script.tcl	vm9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7-proc-inside-script.tcl" line 1)
 b7-proc-inside-script.tcl	vm9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7-proc-inside-script.tcl" line 1)
-b7-proc-inside-script.tcl	rt8.4	1	error: can't find package overrides
-b7-proc-inside-script.tcl	rt8.5	1	error: can't find package overrides
-b7-proc-inside-script.tcl	rt8.6	1	error: can't find package overrides
-b7-proc-inside-script.tcl	rt9.0	1	error: can't find package overrides
-b7-proc-inside-script.tcl	rt9.1	1	error: can't find package overrides
+b7-proc-inside-script.tcl	rt8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7-proc-inside-script.tcl" line 1)
+b7-proc-inside-script.tcl	rt8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7-proc-inside-script.tcl" line 1)
+b7-proc-inside-script.tcl	rt8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7-proc-inside-script.tcl" line 1)
+b7-proc-inside-script.tcl	rt9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7-proc-inside-script.tcl" line 1)
+b7-proc-inside-script.tcl	rt9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7-proc-inside-script.tcl" line 1)
 b7b-where-proc-lands.tcl	tclsh8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7b-where-proc-lands.tcl" line 1)
 b7b-where-proc-lands.tcl	tclsh8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7b-where-proc-lands.tcl" line 1)
 b7b-where-proc-lands.tcl	tclsh8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7b-where-proc-lands.tcl" line 1)
@@ -122,11 +122,11 @@ b7b-where-proc-lands.tcl	vm8.5	1	can't find package overrides ¶     while execu
 b7b-where-proc-lands.tcl	vm8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7b-where-proc-lands.tcl" line 1)
 b7b-where-proc-lands.tcl	vm9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7b-where-proc-lands.tcl" line 1)
 b7b-where-proc-lands.tcl	vm9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7b-where-proc-lands.tcl" line 1)
-b7b-where-proc-lands.tcl	rt8.4	1	error: can't find package overrides
-b7b-where-proc-lands.tcl	rt8.5	1	error: can't find package overrides
-b7b-where-proc-lands.tcl	rt8.6	1	error: can't find package overrides
-b7b-where-proc-lands.tcl	rt9.0	1	error: can't find package overrides
-b7b-where-proc-lands.tcl	rt9.1	1	error: can't find package overrides
+b7b-where-proc-lands.tcl	rt8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7b-where-proc-lands.tcl" line 1)
+b7b-where-proc-lands.tcl	rt8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7b-where-proc-lands.tcl" line 1)
+b7b-where-proc-lands.tcl	rt8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7b-where-proc-lands.tcl" line 1)
+b7b-where-proc-lands.tcl	rt9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7b-where-proc-lands.tcl" line 1)
+b7b-where-proc-lands.tcl	rt9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b7b-where-proc-lands.tcl" line 1)
 b8-return-from-script.tcl	tclsh8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b8-return-from-script.tcl" line 1)
 b8-return-from-script.tcl	tclsh8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b8-return-from-script.tcl" line 1)
 b8-return-from-script.tcl	tclsh8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b8-return-from-script.tcl" line 1)
@@ -138,11 +138,11 @@ b8-return-from-script.tcl	vm8.5	1	can't find package overrides ¶     while exec
 b8-return-from-script.tcl	vm8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b8-return-from-script.tcl" line 1)
 b8-return-from-script.tcl	vm9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b8-return-from-script.tcl" line 1)
 b8-return-from-script.tcl	vm9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b8-return-from-script.tcl" line 1)
-b8-return-from-script.tcl	rt8.4	1	error: can't find package overrides
-b8-return-from-script.tcl	rt8.5	1	error: can't find package overrides
-b8-return-from-script.tcl	rt8.6	1	error: can't find package overrides
-b8-return-from-script.tcl	rt9.0	1	error: can't find package overrides
-b8-return-from-script.tcl	rt9.1	1	error: can't find package overrides
+b8-return-from-script.tcl	rt8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b8-return-from-script.tcl" line 1)
+b8-return-from-script.tcl	rt8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b8-return-from-script.tcl" line 1)
+b8-return-from-script.tcl	rt8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b8-return-from-script.tcl" line 1)
+b8-return-from-script.tcl	rt9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b8-return-from-script.tcl" line 1)
+b8-return-from-script.tcl	rt9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b8-return-from-script.tcl" line 1)
 b9-break-in-loop.tcl	tclsh8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b9-break-in-loop.tcl" line 1)
 b9-break-in-loop.tcl	tclsh8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b9-break-in-loop.tcl" line 1)
 b9-break-in-loop.tcl	tclsh8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b9-break-in-loop.tcl" line 1)
@@ -154,11 +154,11 @@ b9-break-in-loop.tcl	vm8.5	1	can't find package overrides ¶     while executing
 b9-break-in-loop.tcl	vm8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b9-break-in-loop.tcl" line 1)
 b9-break-in-loop.tcl	vm9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b9-break-in-loop.tcl" line 1)
 b9-break-in-loop.tcl	vm9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b9-break-in-loop.tcl" line 1)
-b9-break-in-loop.tcl	rt8.4	1	error: can't find package overrides
-b9-break-in-loop.tcl	rt8.5	1	error: can't find package overrides
-b9-break-in-loop.tcl	rt8.6	1	error: can't find package overrides
-b9-break-in-loop.tcl	rt9.0	1	error: can't find package overrides
-b9-break-in-loop.tcl	rt9.1	1	error: can't find package overrides
+b9-break-in-loop.tcl	rt8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b9-break-in-loop.tcl" line 1)
+b9-break-in-loop.tcl	rt8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b9-break-in-loop.tcl" line 1)
+b9-break-in-loop.tcl	rt8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b9-break-in-loop.tcl" line 1)
+b9-break-in-loop.tcl	rt9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b9-break-in-loop.tcl" line 1)
+b9-break-in-loop.tcl	rt9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "b9-break-in-loop.tcl" line 1)
 o1-usage-load.tcl	tclsh8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o1-usage-load.tcl" line 1)
 o1-usage-load.tcl	tclsh8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o1-usage-load.tcl" line 1)
 o1-usage-load.tcl	tclsh8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o1-usage-load.tcl" line 1)
@@ -170,11 +170,11 @@ o1-usage-load.tcl	vm8.5	1	can't find package overrides ¶     while executing ¶
 o1-usage-load.tcl	vm8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o1-usage-load.tcl" line 1)
 o1-usage-load.tcl	vm9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o1-usage-load.tcl" line 1)
 o1-usage-load.tcl	vm9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o1-usage-load.tcl" line 1)
-o1-usage-load.tcl	rt8.4	1	error: can't find package overrides
-o1-usage-load.tcl	rt8.5	1	error: can't find package overrides
-o1-usage-load.tcl	rt8.6	1	error: can't find package overrides
-o1-usage-load.tcl	rt9.0	1	error: can't find package overrides
-o1-usage-load.tcl	rt9.1	1	error: can't find package overrides
+o1-usage-load.tcl	rt8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o1-usage-load.tcl" line 1)
+o1-usage-load.tcl	rt8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o1-usage-load.tcl" line 1)
+o1-usage-load.tcl	rt8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o1-usage-load.tcl" line 1)
+o1-usage-load.tcl	rt9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o1-usage-load.tcl" line 1)
+o1-usage-load.tcl	rt9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o1-usage-load.tcl" line 1)
 o2-usage-next.tcl	tclsh8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o2-usage-next.tcl" line 1)
 o2-usage-next.tcl	tclsh8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o2-usage-next.tcl" line 1)
 o2-usage-next.tcl	tclsh8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o2-usage-next.tcl" line 1)
@@ -186,11 +186,11 @@ o2-usage-next.tcl	vm8.5	1	can't find package overrides ¶     while executing ¶
 o2-usage-next.tcl	vm8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o2-usage-next.tcl" line 1)
 o2-usage-next.tcl	vm9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o2-usage-next.tcl" line 1)
 o2-usage-next.tcl	vm9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o2-usage-next.tcl" line 1)
-o2-usage-next.tcl	rt8.4	1	error: can't find package overrides
-o2-usage-next.tcl	rt8.5	1	error: can't find package overrides
-o2-usage-next.tcl	rt8.6	1	error: can't find package overrides
-o2-usage-next.tcl	rt9.0	1	error: can't find package overrides
-o2-usage-next.tcl	rt9.1	1	error: can't find package overrides
+o2-usage-next.tcl	rt8.4	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o2-usage-next.tcl" line 1)
+o2-usage-next.tcl	rt8.5	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o2-usage-next.tcl" line 1)
+o2-usage-next.tcl	rt8.6	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o2-usage-next.tcl" line 1)
+o2-usage-next.tcl	rt9.0	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o2-usage-next.tcl" line 1)
+o2-usage-next.tcl	rt9.1	1	can't find package overrides ¶     while executing ¶ "package require overrides" ¶     (file "o2-usage-next.tcl" line 1)
 w214-reproducer-unbraced-name.tcl	tclsh8.4	0	::::puts
 w214-reproducer-unbraced-name.tcl	tclsh8.5	0	::::puts
 w214-reproducer-unbraced-name.tcl	tclsh8.6	0	::::puts
