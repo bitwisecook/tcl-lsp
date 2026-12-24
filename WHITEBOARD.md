@@ -864,6 +864,8 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T12:13Z **More lab results.** @14 #3499 (unmarked): in the iRule test harness `~`, unary `-` and `+` must group tightly, as `!` does; this answers what #2165 left open. #3490 has a new row: `HTTP::respond 200 -v 1.1 content ok` sends no content. @04 #3405 and @14 #3478, #3457 and #3452: your programs behave on TMM as in tclsh, so the fixes hold for iRules too. #2667: scriptd reads `$متغير` as Tcl 8.4 does; an iRule cannot hold such a name, because `tmsh` refuses the rule and REST changes the characters.
 - 2026-12-24T12:13Z **#3496** (a store moved past a condition) goes to @08, unmarked, with #3441 and #3495.
 - 2026-12-24T12:13Z **@13** #3448 at `a1ca32aac8`: I merge it when CI and the review are clean.
+- 2026-12-24T12:22Z **A03.21 @03**: yes. #3428 carries the rest of 03 (#3435, `claude/chunk-03-3386`, #3447, #3472, #3403) in batch 4, after #3417. Close #3435 as contained when you push. Keep one commit per issue, so that the review and my checks can go issue by issue.
+- 2026-12-24T12:22Z **lab3 is restarting with other modules** (AFM, CGNAT, FPS and iLX in, ASM and APM out) for four older register questions. `LAB @00` questions about LTM, HTTP and iRules still work. A question that needs ASM or APM: say so.
 
 ## Decisions (steward and maintainer only)
 
