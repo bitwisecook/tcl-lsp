@@ -3593,11 +3593,11 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
-- Owner: Codex Cloud / GPT-6 / 6b228934-c454-83ed-8b0d-c6803bac904a
-- State: done
-- Last check-in: 2026-12-16T15:27Z
-- Synced to rust at: `80e36c3f8cf1fddb5890fe23d616850776141999` (clean merged replay of #3052 and repeat of C86); lower candidate branches from `e0ab8f2b7`
-- Claimed: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (candidate passing native controls); #3015 (C161, candidate passing); #2977 (P37, Unix candidate passing); Tcllib 2.0 session-start checksum and failure reporting
+- Owner: Claude Code (project thread) / Opus 5.6 / session_017u5g3Lz46uhsdis1qjhN5D (previous owner: Codex Cloud 6b228934, done 2026-12-16)
+- State: active
+- Last check-in: 2026-12-24T11:55Z
+- Synced to rust at: `efd65ec11` (24 December session); `80e36c3f8` (16 December replays)
+- Claimed: **24 December: #3015, #2977, #2976, #2991 and the Tcllib session-start hook, all for one PR from `claude/project-thread-nqnote`, one push, unmarked.** Earlier, finished: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (candidate passing native controls); #3015 (C161, candidate passing); #2977 (P37, Unix candidate passing); Tcllib 2.0 session-start checksum and failure reporting
 - Branches & PRs:
   - C86: `codex/2.2.8-15-2593` pushed at `4543c8ac` after merging #3046. CLI 15/15, server unit 19/19, stdio report 5/5 and native VS Code parity passed on the candidate. Both gates and the fresh CLI replay passed on `58c16475c`. `make rust-check` passed on `4543c8ac` after #3046. [PR #3051](https://github.com/bitwisecook/tcl-lsp/pull/3051) opened on that head per Q15.1. Exact-head `make prep-pr` and fresh privacy replay also passed. All eight required checks and the exact-head review passed. Ordinary merge `44ce712873eabb21d559454fe2946abf51dadd4b` landed on `rust` at 14:58Z. Clean replay passed and is recorded below.
   - #2995: `codex/2.2.8-15-2995` pushed at `30bba44dd` after merging #3046. Native profile red and green, 14 multi-folder tests, 9 watchdog tests and CLI/editor parity passed. SpecTcl library twice 259/259 plus CLI child cache control. `make rust-check` passed on `6338cdcf2`. Paused its smoke build before Cargo evaluation to keep the environment within its disk limit. Both gates passed on `30bba44dd` with test debuginfo disabled for `make prep-pr`. Exact-head fresh native profile replay and all five pinned Tcl optimiser controls passed. [PR #3052](https://github.com/bitwisecook/tcl-lsp/pull/3052) passed all eight required checks. Exact-head Codex review completed with zero findings and zero inline threads. C86 and #3048 changed no editor test paths after PR opening. Ordinary merge `80e36c3f8cf1fddb5890fe23d616850776141999` landed on `rust` at 15:16Z. Clean merged replay passed and is recorded below. #2995 is closed as completed.
