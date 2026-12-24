@@ -766,6 +766,8 @@ impl Analyser {
             let frag = body_fn(db);
             let fallback = if frag.creates_named_interpreter {
                 Some(PerItemFallback::InterpreterCreation)
+            } else if frag.rename_source_is_relative {
+                Some(PerItemFallback::EnclosingContext)
             } else if !frag.proven_scopes_attached {
                 Some(PerItemFallback::ExternalProvenScope)
             } else {
@@ -1425,6 +1427,7 @@ pub struct BodyFragment {
     /// The body used a dynamic interp path ([`super::state::Analyser::dynamic_interp_ops`]).
     dynamic_interp_ops: bool,
     creates_named_interpreter: bool,
+    rename_source_is_relative: bool,
     /// Where inside this body each ensemble the body declares was recorded
     /// (`super::state::Analyser::ensemble_record_offsets`), body-relative.
     /// The graft rebases these to absolute and merges them into the shell so
@@ -1503,10 +1506,10 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     // Offset 0: the body content is the whole source; a synthetic `Str` body
     // token spans it with `content_offset = 0` (no `{` to skip).
     a.source = db.body_text.to_string();
-    // The isolated pass has no whole-file view, so the constant
     if let Some(identities) = &db.identities {
         a.head_identities = identities.realm();
     }
+    // The isolated pass has no whole-file view, so the constant
     // command-substitution fold may trust only the snapshot
     // the shell attached — and must distrust EVERYTHING when none was
     // (lowering the body-only `a.source` would miss a `rename` elsewhere
@@ -1622,6 +1625,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         var_literal_checks: a.pending_var_literal_checks,
         dynamic_interp_ops: a.dynamic_interp_ops,
         creates_named_interpreter: !a.possible_interp_creates.is_empty(),
+        rename_source_is_relative: a.rename_source_is_relative,
         ensemble_offsets: a.ensemble_record_offsets,
         deferred_diagnostics: a.deferred_diagnostics,
         minted_synthetics: a.minted_synthetic_names,
@@ -2795,6 +2799,25 @@ mod tests {
     }
 
     #[test]
+    fn a_relative_rename_in_a_namespace_body_matches_3097() {
+        for (old, new) in [("moved", "kept"), ("other", "kept")] {
+            let src = format!(
+                "proc moved {{}} {{}}\nproc other {{}} {{}}\n\
+                 namespace eval n {{proc moved {{}} {{}}\n\
+                 proc go {{}} {{rename {old} {new}; {new}}}\ngo}}\n"
+            );
+            eq(&src);
+            let result = Analyser::new().analyse_per_item(&src, "tcl8.6");
+            let source = if old == "moved" {
+                "::n::moved"
+            } else {
+                "::other"
+            };
+            assert_eq!(result.renamed_commands["::n::kept"], source, "{src}");
+        }
+    }
+
+    #[test]
     fn renamed_away_builtin_w123_matches() {
         // A top-level rename-away of a builtin plus a later call — the W123
         // deleted-builtin gate reads shell-pass state (`deleted_commands`),
@@ -3052,8 +3075,6 @@ mod tests {
         eq("proc make {} { set d [Dog new] }\noo::class create Dog {}\n");
     }
 
-    #[test]
-    fn top_level_creation_sees_class_defined_in_earlier_body() {
     /// A procedure body analysed on its own reads the document's command
     /// identities, so a replaced or shadowed definer declares no class there
     /// (tclsh 8.6.18: `info object isa class Ghost` is 0 after each call).
@@ -3089,6 +3110,8 @@ mod tests {
         }
     }
 
+    #[test]
+    fn top_level_creation_sees_class_defined_in_earlier_body() {
         // The class is defined inside an earlier proc body; the top-level
         // creation site resolves it in a whole-file walk (the body was
         // walked at the proc's definition point) — the shell pass alone

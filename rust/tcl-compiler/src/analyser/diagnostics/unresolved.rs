@@ -1002,8 +1002,9 @@ impl Analyser {
                     } else {
                         self.establishment_in_effect_at(qualified, call_off, *fact_off)
                     };
-                    qualified_candidates.is_none_or(|candidates| candidates.contains(qualified))
-                        && self.fact_live_for_call(qualified, fact_off, call_off)
+                    qualified_candidates.is_none_or(|candidates| {
+                        candidates.contains(qualified) || crate::naming::is_dynamic_word(qualified)
+                    }) && self.fact_live_for_call(qualified, fact_off, call_off)
                 })
                 .map(|(qualified, _)| BindingTarget::document(qualified));
             for target in targets {
@@ -1195,10 +1196,17 @@ impl Analyser {
         // abstention); `$`-interpolated / `[…]`-substituted heads are
         // W307 / W308's domain — neither is provable here.
         if name.contains("::") || name.starts_with('$') || name.starts_with('[') {
-            return self.vacated_absolute_command_knowledge(known, name, range.start());
+            return self.vacated_qualified_command_knowledge(
+                known,
+                name,
+                range.start(),
+                resolution_candidates,
+            );
         }
+        // Only a definition the call's own lookup reaches proves the name.
+        let reachable = (!resolution_candidates.is_empty()).then_some(resolution_candidates);
         if let Some(knowledge) =
-            self.live_user_definition_knowledge(known, name, range.start(), None)
+            self.live_user_definition_knowledge(known, name, range.start(), reachable)
         {
             return knowledge;
         }
@@ -1271,40 +1279,53 @@ impl Analyser {
             || instance_command_is_established(&self.result, &self.head_identities, name, at)
     }
 
-    /// An absolute head `::ns::name` called at load level after an
-    /// unconditional deletion or rename of that exact name: the call
-    /// reaches it only through a definition, alias or rename target
-    /// re-established in between. tclsh 8.4.20 to 9.1.0 raise `invalid
-    /// command name` at `rename ::saved ::current; ::saved` and at
-    /// `rename ::Sample {}; ::Sample new` before the class is recreated
-    /// (#973). Any other qualified head stays unknown.
-    fn vacated_absolute_command_knowledge(
+    /// A qualified head called at load level after an unconditional deletion
+    /// or rename of a name it could reach: the call finds a command only
+    /// through a definition, alias or rename target re-established in
+    /// between, at any of its `candidates`. tclsh 8.4.20 to 9.1.0 raise
+    /// `invalid command name` at `rename ::saved ::current; ::saved`, at
+    /// `rename n::foo n::bar; n::foo` and at `rename ::Sample {}; ::Sample
+    /// new` before the class is recreated (#973, #3116). Any other qualified
+    /// head stays unknown.
+    fn vacated_qualified_command_knowledge(
         &self,
         known: &KnownNameTiers,
         name: &str,
         call_off: u32,
+        candidates: &[String],
     ) -> BindingKnowledge {
-        if !name.starts_with("::") {
+        if !name.contains("::") || crate::naming::is_dynamic_word(name) {
             return BindingKnowledge::Unknown;
         }
+        let absolute = [name.to_owned()];
+        let candidates = if name.starts_with("::") {
+            &absolute[..]
+        } else {
+            candidates
+        };
         let tail = tcl_syntax::naming::key_tail(name);
-        let retired_before_call = self
-            .result
-            .retired_commands
-            .get(name)
-            .is_some_and(|offsets| {
-                offsets
-                    .iter()
-                    .any(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
-            });
+        let retired_before_call = candidates.iter().any(|candidate| {
+            self.result
+                .retired_commands
+                .get(candidate)
+                .is_some_and(|offsets| {
+                    offsets
+                        .iter()
+                        .any(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
+                })
+        });
         let opaque = !retired_before_call
             || self.offset_is_inside_definition_body(call_off)
             || known.stub_names.contains(name)
-            || self
-                .ensemble_namespaces
-                .iter()
-                .any(|ns| crate::naming::normalise_qualified_name(ns) == name)
             || self.extra_commands.contains(name)
+            || candidates.iter().any(|candidate| {
+                known.stub_names.contains(candidate)
+                    || self.extra_commands.contains(candidate)
+                    || self
+                        .ensemble_namespaces
+                        .iter()
+                        .any(|ns| crate::naming::normalise_qualified_name(ns) == *candidate)
+            })
             || self
                 .result
                 .created_instance_commands
@@ -1322,7 +1343,7 @@ impl Analyser {
         if opaque {
             return BindingKnowledge::Unknown;
         }
-        self.live_user_definition_knowledge(known, tail, call_off, Some(&[name.to_owned()]))
+        self.live_user_definition_knowledge(known, tail, call_off, Some(candidates))
             .unwrap_or(BindingKnowledge::Absent)
     }
 

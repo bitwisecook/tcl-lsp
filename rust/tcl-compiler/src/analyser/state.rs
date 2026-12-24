@@ -927,6 +927,9 @@ pub struct Analyser {
     /// — they run unconditionally, so a deletion inside one is still
     /// straight-line.
     pub control_flow_body_depth: u32,
+    /// A `rename` with a relative `OLD` ran in a named namespace, so which
+    /// command it took depends on the commands known there.
+    pub(super) rename_source_is_relative: bool,
     /// Depth of enclosing branch-selected bodies whose selector reads a debug
     /// flag — a `static::` variable, or a name assigned by an event that runs
     /// less often than once per request.
@@ -2047,6 +2050,7 @@ impl Analyser {
             builtin_dialect: None,
             conditional_depth: 0,
             control_flow_body_depth: 0,
+            rename_source_is_relative: false,
             irules_debug_gate_depth: 0,
             body_depth: 0,
             presubstituted_args: false,

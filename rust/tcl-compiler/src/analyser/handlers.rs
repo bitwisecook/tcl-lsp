@@ -5880,6 +5880,11 @@ impl Analyser {
                 self.current_interp_domain_prefix(),
                 crate::naming::normalise_qualified_name(deleted)
             );
+            // A deletion that may never run is no evidence that the alias is
+            // gone, as for `rename`.
+            if self.control_flow_body_depth > 0 {
+                return;
+            }
             self.result
                 .destroyed_commands
                 .insert(deleted.clone(), offset);
@@ -6205,6 +6210,55 @@ impl Analyser {
         !autoloaded && !library_proc && !self.is_package_gated_non_ambient(tail)
     }
 
+    /// The qualified name of the command `rename OLD …` takes at `offset`,
+    /// found as a call of `OLD` would find it: the first of the current
+    /// namespace, its `namespace path` and `::` to hold a command the
+    /// document defines or imports. The global name when none does.
+    fn rename_source_name(&mut self, old: &str, scope_path: &[usize], offset: u32) -> String {
+        let global = crate::naming::normalise_qualified_name(old);
+        if old.is_empty() || old.starts_with("::") {
+            return global;
+        }
+        let ns = self.command_resolution_namespace(scope_path);
+        if ns == "::" {
+            return global;
+        }
+        self.rename_source_is_relative = true;
+        let path = self.namespace_paths.get(&ns).map_or(&[][..], Vec::as_slice);
+        crate::naming::command_resolution_candidates(&ns, path, old)
+            .into_iter()
+            .find(|candidate| self.document_command_at(candidate, offset))
+            .unwrap_or(global)
+    }
+
+    /// Whether a definition, alias, rename or import in the document put a
+    /// command at `qualified` that a call at `at` still finds.
+    fn document_command_at(&self, qualified: &str, at: u32) -> bool {
+        let established = [&self.alias_offsets, &self.rename_offsets]
+            .into_iter()
+            .filter_map(|offsets| offsets.get(qualified).copied())
+            .chain(
+                self.result
+                    .all_classes
+                    .get(qualified)
+                    .map(|class| class.name_span.start()),
+            )
+            .any(|from| from < at && self.fact_live_for_call(qualified, from, at));
+        established
+            || self.live_proc_binding(qualified, at)
+            || qualified.rsplit_once("::").is_some_and(|(ns, tail)| {
+                let ns = if ns.is_empty() { "::" } else { ns };
+                self.result.namespace_imports.iter().any(|import| {
+                    import.ns == ns
+                        && import.range.start() < at
+                        && tcl_syntax::glob::string_match(
+                            tcl_syntax::naming::key_tail(&import.pattern),
+                            tail,
+                        )
+                })
+            })
+    }
+
     /// Handle `rename OLD NEW` — record a static rename so calls to
     /// `NEW` resolve to whatever `OLD` denoted (the same proc, unchanged
     /// signature — a rename is a pure name move, never an arity change).
@@ -6259,8 +6313,15 @@ impl Analyser {
         ) else {
             return true;
         };
-        let old = crate::naming::normalise_qualified_name(&old_resolved);
-        let new = crate::naming::normalise_qualified_name(&new_resolved);
+        let old = self.rename_source_name(&old_resolved, scope_path, offset);
+        let new = if new_resolved.is_empty() {
+            String::new()
+        } else {
+            crate::naming::normalise_qualified_name(&crate::naming::qualify(
+                &self.command_resolution_namespace(scope_path),
+                &new_resolved,
+            ))
+        };
         if old.is_empty() {
             return false;
         }

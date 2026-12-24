@@ -12065,6 +12065,126 @@ fn w123_fires_between_a_deletion_and_a_later_recreation_issue_973() {
     );
 }
 
+/// Zero-based lines of `src` that draw a W123.
+fn w123_lines(src: &str) -> Vec<usize> {
+    let result = Analyser::new().analyse(src, "tcl8.6");
+    result
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == DiagCode::W123)
+        .map(|d| src[..d.span.start() as usize].matches('\n').count())
+        .collect()
+}
+
+/// `OLD` is found as a call would find it and `NEW` lands in the current
+/// namespace. Each marked line raises `invalid command name` on tclsh 8.4.20,
+/// 8.5.19, 8.6.18, 9.0.5 and 9.1.0; no other line does.
+#[test]
+fn w123_reads_a_relative_rename_in_its_namespace_3097() {
+    for (src, lines) in [
+        (
+            "proc moved {} {}\nnamespace eval n {proc moved {} {}\nrename moved {}}\n\
+             moved\n::n::moved\n",
+            vec![4],
+        ),
+        (
+            "namespace eval n {proc x {} {}\nrename x y\ny}\n::n::y\ny\n",
+            vec![4],
+        ),
+        (
+            "proc moved {} {}\nnamespace eval n {rename moved {}}\nmoved\n",
+            vec![2],
+        ),
+        (
+            "proc g {} {}\nnamespace eval n {rename g h\nh}\ng\nh\n",
+            vec![3, 4],
+        ),
+        (
+            "proc h {} {}\nnamespace eval n {}\nrename h n::h\nh\n::n::h\n",
+            vec![3],
+        ),
+    ] {
+        assert_eq!(w123_lines(src), lines, "{src}");
+    }
+}
+
+/// tclsh 8.4.20 to 9.1.0: the alias survives a deletion that never runs, and
+/// a branch a literal selects does run.
+#[test]
+fn w123_reads_a_deletion_inside_a_branch_3100_3116() {
+    const ALIAS: &str = "proc target {} {}\ninterp alias {} a {} target\n";
+    for (test, lines) in [("0", vec![]), ("$c", vec![]), ("1", vec![3])] {
+        let src = format!("{ALIAS}if {{{test}}} {{interp alias {{}} a {{}}}}\n::a\n");
+        assert_eq!(w123_lines(&src), lines, "{src}");
+        let src = format!("{ALIAS}if {{{test}}} {{rename a {{}}}}\n::a\n");
+        assert_eq!(w123_lines(&src), lines, "{src}");
+    }
+}
+
+/// A rename in a substitution takes the old name away like any other, and a
+/// relative qualified call of it fails too (tclsh 8.4.20 to 9.1.0).
+#[test]
+fn w123_reads_a_rename_in_a_substitution_3111_3116() {
+    for (src, lines) in [
+        ("proc a {} {}\nset x [rename a b]\na\nb\n", vec![2]),
+        ("proc a {} {}\nputs [catch {rename a b}]\na\nb\n", vec![2]),
+        (
+            "proc a {} {}\nif {$c && [catch {rename a b}]} {}\na\nb\n",
+            vec![],
+        ),
+        (
+            "proc a {} {}\nset x [interp alias {} b {} a]\na\nb\n",
+            vec![],
+        ),
+        (
+            "namespace eval n {proc foo {} {}}\nrename n::foo n::bar\nn::bar\nn::foo\n::n::foo\n",
+            vec![3, 4],
+        ),
+        (
+            "namespace eval n {proc foo {} {}}\nrename n::foo n::bar\nproc n::foo {} {}\nn::foo\n",
+            vec![],
+        ),
+    ] {
+        assert_eq!(w123_lines(src), lines, "{src}");
+    }
+}
+
+/// A command of the same name in a namespace the call never searches proves
+/// nothing: tclsh 8.4.20 to 9.1.0 raise `invalid command name` on each marked
+/// line.
+#[test]
+fn w123_ignores_a_command_the_call_cannot_reach_3117() {
+    for (src, lines) in [
+        (
+            "namespace eval lib {proc other {} {}}\nnamespace eval n {other}\n",
+            vec![1],
+        ),
+        (
+            "namespace eval lib {proc other {} {}}\n\
+             namespace eval n {puts \"S=[catch {other} v]|$v\"}\n",
+            vec![1],
+        ),
+        ("namespace eval lib {proc other {} {}}\nother\n", vec![1]),
+        ("proc other {} {}\nnamespace eval n {other}\n", vec![]),
+        (
+            "namespace eval lib {proc other {} {}\nproc go {} {other}}\n",
+            vec![],
+        ),
+        (
+            "namespace eval lib {namespace export other; proc other {} {}}\n\
+             namespace eval n {namespace import ::lib::other; other}\n",
+            vec![],
+        ),
+        (
+            "namespace eval lib {proc other {} {}}\n\
+             namespace eval n {namespace path ::lib; other}\n",
+            vec![],
+        ),
+    ] {
+        assert_eq!(w123_lines(src), lines, "{src}");
+    }
+}
+
 #[test]
 fn w123_fires_at_a_vacated_absolute_name_issue_973() {
     // tclsh 8.4.20 to 9.1.0 catch `invalid command name` at both vacated

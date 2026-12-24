@@ -2714,7 +2714,7 @@ impl Analyser {
             .any(|name| self.live_proc_binding(name, at))
     }
 
-    fn live_proc_binding(&self, name: &str, at: u32) -> bool {
+    pub(super) fn live_proc_binding(&self, name: &str, at: u32) -> bool {
         self.result.proc_declarations(name).any(|def| {
             let defined_at = def.name_span.start();
             super::indirection::in_effect(&self.result, defined_at, at)
@@ -3533,10 +3533,13 @@ impl Analyser {
             if let (Some(body_text), Some(body_tok)) = (args.get(idx), arg_tokens.get(idx).copied())
             {
                 let (conditional, control_flow) = body_depths(plan.as_ref(), idx, spec_traits);
+                let entry = execution.get(&idx).copied();
+                // A branch a literal condition always selects is straight-line.
+                let may_not_run = control_flow && entry != Some(InterpreterExecution::Definite);
                 if conditional {
                     self.conditional_depth += 1;
                 }
-                if control_flow {
+                if may_not_run {
                     self.control_flow_body_depth += 1;
                 }
                 let is_single_token = arg_single.get(idx).copied().unwrap_or(false);
@@ -3544,7 +3547,7 @@ impl Analyser {
                 let previous_control_body =
                     self.set_event_control_body(control_owner.filter(|_| capture_body), body_tok);
                 let enclosing = self.interpreter_execution;
-                let entry = execution.get(&idx).copied().unwrap_or({
+                let entry = entry.unwrap_or({
                     if conditional || control_flow || entered_event {
                         InterpreterExecution::Possible
                     } else {
@@ -3565,7 +3568,7 @@ impl Analyser {
                 if conditional {
                     self.conditional_depth -= 1;
                 }
-                if control_flow {
+                if may_not_run {
                     self.control_flow_body_depth -= 1;
                 }
             }
@@ -4909,7 +4912,15 @@ impl Analyser {
                 else {
                     continue;
                 };
-                self.record_invocations_from_word_token(*arg_tok, &arg_src, arg_start, scope_path);
+                let first = self.result.command_invocations.len();
+                for fragment in self.cmd_fragments(*arg_tok, self.lexer_config()) {
+                    if fragment.kind == TokenType::Cmd {
+                        self.record_invocations_from_cmd_token(fragment, scope_path, syntax);
+                    }
+                }
+                self.record_invocations_from_word_token(
+                    *arg_tok, &arg_src, arg_start, scope_path, first,
+                );
             }
         }
     }
@@ -5657,6 +5668,9 @@ impl Analyser {
                     site.scope_path,
                 );
             }
+            Some(hook @ (Hook::Rename | Hook::InterpAlias)) => {
+                self.dispatch_nested_rebinding(site, hook);
+            }
             Some(Hook::InterpDelete) => {
                 let resolved = resolved.to_owned();
                 self.record_interp_delete(
@@ -5669,6 +5683,40 @@ impl Analyser {
             }
             _ => {}
         }
+    }
+
+    /// A `rename` or `interp alias` written in a substitution changes the
+    /// command table as one written as a statement does. One that may not run
+    /// establishes its new name and retires nothing.
+    fn dispatch_nested_rebinding(
+        &mut self,
+        site: &DispatchSite<'_>,
+        hook: tcl_registry::hooks::AnalyserHookId,
+    ) {
+        let may_not_run = self.interpreter_execution == InterpreterExecution::Possible;
+        self.control_flow_body_depth += u32::from(may_not_run);
+        let offset = site.cmd_tok.span.start();
+        if hook == tcl_registry::hooks::AnalyserHookId::Rename {
+            self.result.has_dynamic_providers |= self.handle_rename(
+                site.args,
+                site.arg_tokens,
+                site.arg_single,
+                site.scope_path,
+                offset,
+            );
+        } else {
+            let words = WordFacts {
+                single: site.arg_single,
+                expanded: site.arg_expand_in.get(1..).unwrap_or(&[]),
+            };
+            self.handle_interp_alias_with_literal_arguments(
+                site.args,
+                site.scope_path,
+                offset,
+                words.are_literal(site.arg_tokens),
+            );
+        }
+        self.control_flow_body_depth -= u32::from(may_not_run);
     }
 
     /// The `[…]` substitution fragment tokens of a (possibly compound)
@@ -5855,13 +5903,21 @@ impl Analyser {
     /// ``content_offset`` first — otherwise the scanner sees the
     /// outer ``{`` and skips the entire braced region opaquely,
     /// missing every nested ``[cmd]`` inside braced expr args.
+    ///
+    /// A head recorded since `first` is left alone: the substitutions of the
+    /// word have been descended, and only one in an array index is still new.
     fn record_invocations_from_word_token(
         &mut self,
         arg_tok: Token,
         arg_src: &str,
         arg_start: u32,
         scope_path: &[usize],
+        first: usize,
     ) {
+        let descended: Vec<u32> = self.result.command_invocations[first..]
+            .iter()
+            .map(|invocation| invocation.range.start())
+            .collect();
         let (inner_src, inner_base) = if matches!(arg_tok.kind, TokenType::Str) {
             let inner_off = arg_tok.content_offset as usize;
             if inner_off <= arg_src.len() {
@@ -5879,6 +5935,9 @@ impl Analyser {
         };
         for (name, off) in scan_nested_command_heads(inner_src) {
             let abs_start = inner_base + off;
+            if descended.contains(&abs_start) {
+                continue;
+            }
             let abs_end = abs_start
                 + u32::try_from(name.len()).expect("token length fits in u32 for in-memory source");
             let resolved = self.resolve_command_qualified_name(&name, scope_path);
