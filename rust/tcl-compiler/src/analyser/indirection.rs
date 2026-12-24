@@ -639,7 +639,17 @@ fn latest_binding<'a>(result: &'a AnalysisResult, key: &str, as_of: u32) -> Opti
         .into_iter()
         .flatten()
         .filter(|b| in_effect(result, b.at, as_of))
-        .max_by_key(|b| b.at)
+        .max_by_key(|b| execution_rank(result, b.at, as_of))
+}
+
+/// Orders the statements in effect for a point at `as_of`: one in the same
+/// procedure or class body ran in this very call, after every load-level one,
+/// wherever that is written (#3100).
+fn execution_rank(result: &AnalysisResult, at: u32, as_of: u32) -> (bool, u32) {
+    let own_body = result
+        .innermost_definition_body_span(as_of)
+        .is_some_and(|body| body.start() <= at && at < body.end());
+    (own_body, at)
 }
 
 /// Whether a load-level `rename KEY …` or deletion of `key`, after the
@@ -650,7 +660,10 @@ fn slot_emptied_after(result: &AnalysisResult, key: &str, bound_at: u32, as_of: 
         .get(key)
         .into_iter()
         .flatten()
-        .any(|&at| at > bound_at && in_effect(result, at, as_of))
+        .any(|&at| {
+            in_effect(result, at, as_of)
+                && execution_rank(result, at, as_of) > execution_rank(result, bound_at, as_of)
+        })
 }
 
 /// The alias occupying the already-resolved command slot at `call_off`.
@@ -664,12 +677,12 @@ pub fn alias_in_effect<'a>(
 ) -> Option<&'a crate::signature_scan::types::SignatureCommandAlias> {
     let alias = result.command_aliases.get(qualified)?;
     let binding = latest_binding(result, qualified, call_off)?;
-    let took_slot_after_alias = |at| binding.at < at && in_effect(result, at, call_off);
+    let took_slot_after_alias = |at| {
+        in_effect(result, at, call_off)
+            && execution_rank(result, at, call_off) > execution_rank(result, binding.at, call_off)
+    };
     if binding.kind != LastHop::Alias
-        || result
-            .destroyed_commands
-            .get(qualified)
-            .is_some_and(|&at| took_slot_after_alias(at))
+        || slot_emptied_after(result, qualified, binding.at, call_off)
         || result
             .proc_def_in_effect_at(qualified, call_off)
             .is_some_and(|proc_def| took_slot_after_alias(proc_def.name_span.start()))

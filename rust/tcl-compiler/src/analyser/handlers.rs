@@ -2126,30 +2126,6 @@ impl Analyser {
         )
     }
 
-    /// Whether `scope_path` sits in a procedure, method or lambda body.
-    fn scope_path_is_callable(&self, scope_path: &[usize]) -> bool {
-        use super::types::ScopeKind;
-        let mut scope = &self.result.global_scope;
-        scope_path.iter().any(|&index| {
-            let Some(child) = scope.children.get(index) else {
-                return false;
-            };
-            scope = child;
-            matches!(scope.kind, ScopeKind::Proc | ScopeKind::Method)
-        })
-    }
-
-    /// A `proc` run by a callable body takes the name for the rest of it.
-    fn bind_procedure_in_body(&mut self, written: &str, proc: &ProcDef, scope_path: &[usize]) {
-        if self.scope_path_is_callable(scope_path) {
-            self.head_identities.bind_body_procedure(
-                written,
-                &proc.qualified_name,
-                proc.name_span.start(),
-            );
-        }
-    }
-
     /// [`Self::handle_proc_command`] for a definition whose written head
     /// `completion_owner` may own the body's substitution geometry.
     pub(super) fn handle_proc_command_with_completion_owner(
@@ -2248,10 +2224,7 @@ impl Analyser {
         // Doc string: prefer the preceding-comment harvest from
         // the segmenter; fall back to ``extract_body_docstring``
         // (leading comment block at the top of the body).
-        let mut doc = std::mem::take(&mut self.last_comment);
-        if doc.is_empty() {
-            doc = super::utils::extract_body_docstring(&args[words.body]);
-        }
+        let doc = self.take_doc_comment(&args[words.body]);
 
         // When a user defines the *global* unresolved-command handler,
         // inspect the body to determine which commands it can resolve. The
@@ -2290,7 +2263,6 @@ impl Analyser {
         self.register_proc_definition(&qualified, &proc, name_span);
         self.record_proc_replacement(&proc, args, arg_tokens, word_facts, words);
         self.record_two_word_proc_member(&resolved_name, &proc, scope_path);
-        self.bind_procedure_in_body(&resolved_name, &proc, scope_path);
         let simple_key = proc.name.clone();
         let path = scope_path.to_vec();
         if let Some(scope) = super::scope::scope_at_mut(&mut self.result.global_scope, &path) {
@@ -2575,6 +2547,7 @@ impl Analyser {
                 command_trust: None,
                 ensemble_targets: Vec::new(),
                 prefixless_ensembles: Vec::new(),
+                identities: None,
                 oo_defining_class: None,
                 safe_interp_ctx,
             });
@@ -2667,9 +2640,7 @@ impl Analyser {
 
         let (real_params, opt_locals) = Self::opt_proc_params(&args[1], self.word_rules());
 
-        let doc = Some(std::mem::take(&mut self.last_comment))
-            .filter(|doc| !doc.is_empty())
-            .unwrap_or_else(|| super::utils::extract_body_docstring(&args[2]));
+        let doc = self.take_doc_comment(&args[2]);
 
         // Combined list — the real `args` catch-all plus every
         // optlist-derived local — feeds hover/param-trait inference and
@@ -2775,6 +2746,7 @@ impl Analyser {
                     command_trust: None,
                     ensemble_targets: Vec::new(),
                     prefixless_ensembles: Vec::new(),
+                    identities: None,
                     oo_defining_class: None,
                     safe_interp_ctx,
                 });
@@ -3177,6 +3149,7 @@ impl Analyser {
                 command_trust: None,
                 ensemble_targets: Vec::new(),
                 prefixless_ensembles: Vec::new(),
+                identities: None,
                 oo_defining_class: None,
                 safe_interp_ctx,
             });
@@ -5947,6 +5920,11 @@ impl Analyser {
                 self.current_interp_domain_prefix(),
                 crate::naming::normalise_qualified_name(deleted)
             );
+            // A deletion that may never run is no evidence that the alias is
+            // gone, as for `rename`.
+            if self.control_flow_body_depth > 0 {
+                return;
+            }
             self.result
                 .destroyed_commands
                 .insert(deleted.clone(), offset);
@@ -6272,6 +6250,63 @@ impl Analyser {
         !autoloaded && !library_proc && !self.is_package_gated_non_ambient(tail)
     }
 
+    /// The comment written above a definition, else the docstring that opens
+    /// its body.
+    fn take_doc_comment(&mut self, body: &str) -> String {
+        Some(std::mem::take(&mut self.last_comment))
+            .filter(|doc| !doc.is_empty())
+            .unwrap_or_else(|| super::utils::extract_body_docstring(body))
+    }
+
+    /// The qualified name of the command `rename OLD …` takes at `offset`,
+    /// found as a call of `OLD` would find it: the first of the current
+    /// namespace, its `namespace path` and `::` to hold a command the
+    /// document defines or imports. The global name when none does.
+    fn rename_source_name(&mut self, old: &str, scope_path: &[usize], offset: u32) -> String {
+        let global = crate::naming::normalise_qualified_name(old);
+        if old.is_empty() || old.starts_with("::") {
+            return global;
+        }
+        let ns = self.command_resolution_namespace(scope_path);
+        if ns == "::" {
+            return global;
+        }
+        self.rename_source_is_relative = true;
+        let path = self.namespace_paths.get(&ns).map_or(&[][..], Vec::as_slice);
+        crate::naming::command_resolution_candidates(&ns, path, old)
+            .into_iter()
+            .find(|candidate| self.document_command_at(candidate, offset))
+            .unwrap_or(global)
+    }
+
+    /// Whether a definition, alias, rename or import in the document put a
+    /// command at `qualified` that a call at `at` still finds.
+    fn document_command_at(&self, qualified: &str, at: u32) -> bool {
+        let established = [&self.alias_offsets, &self.rename_offsets]
+            .into_iter()
+            .filter_map(|offsets| offsets.get(qualified).copied())
+            .chain(
+                self.result
+                    .all_classes
+                    .get(qualified)
+                    .map(|class| class.name_span.start()),
+            )
+            .any(|from| from < at && self.fact_live_for_call(qualified, from, at));
+        established
+            || self.live_proc_binding(qualified, at)
+            || qualified.rsplit_once("::").is_some_and(|(ns, tail)| {
+                let ns = if ns.is_empty() { "::" } else { ns };
+                self.result.namespace_imports.iter().any(|import| {
+                    import.ns == ns
+                        && import.range.start() < at
+                        && tcl_syntax::glob::string_match(
+                            tcl_syntax::naming::key_tail(&import.pattern),
+                            tail,
+                        )
+                })
+            })
+    }
+
     /// Handle `rename OLD NEW` — record a static rename so calls to
     /// `NEW` resolve to whatever `OLD` denoted (the same proc, unchanged
     /// signature — a rename is a pure name move, never an arity change).
@@ -6326,8 +6361,15 @@ impl Analyser {
         ) else {
             return true;
         };
-        let old = crate::naming::normalise_qualified_name(&old_resolved);
-        let new = crate::naming::normalise_qualified_name(&new_resolved);
+        let old = self.rename_source_name(&old_resolved, scope_path, offset);
+        let new = if new_resolved.is_empty() {
+            String::new()
+        } else {
+            crate::naming::normalise_qualified_name(&crate::naming::qualify(
+                &self.command_resolution_namespace(scope_path),
+                &new_resolved,
+            ))
+        };
         if old.is_empty() {
             return false;
         }
@@ -6335,13 +6377,6 @@ impl Analyser {
         // its own name takes its file-loading out of static view — see
         // [`Self::note_external_unit_command_moved`].
         self.note_external_unit_command_moved(&old);
-        if self.scope_path_is_callable(scope_path) {
-            let namespace = self.command_resolution_namespace(scope_path);
-            for name in [qualify(&namespace, &old_resolved), old.clone()] {
-                self.head_identities
-                    .unbind_body_procedure(&old_resolved, &name, offset);
-            }
-        }
         // `OLD` names an existing command as data — manipulated, not called —
         // the same shape `ArgRole::CommandName` already models for `info body
         // PROC` / `namespace origin NAME`. Recorded as an ordinary command

@@ -539,6 +539,8 @@ pub struct CommandRegistry {
     effective_semantics: OnceLock<Arc<EffectiveRegistrySemantics>>,
     /// Last-registered specs that can classify constructor invocations.
     construction_specs: OnceLock<Vec<&'static CommandSpec>>,
+    /// See [`Self::rebinding_commands`].
+    rebinding_commands: OnceLock<Vec<(&'static str, &'static CommandSpec)>>,
     availability_windows: tcl_dialect::model::AvailabilityWindows,
     /// The workspace pack overlay this registry was built with
     /// ([`crate::registry_for_profile_with_overlay`]), when it was one.
@@ -1668,6 +1670,7 @@ impl CommandRegistry {
             document_grammar: None,
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
+            rebinding_commands: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: None,
             pack_origins: FxHashMap::default(),
@@ -2010,6 +2013,7 @@ impl CommandRegistry {
             document_grammar: overlaid.document_grammar,
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
+            rebinding_commands: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: overlaid.overlay,
             pack_origins: overlaid.pack_origins.clone(),
@@ -2132,6 +2136,19 @@ impl CommandRegistry {
                 .ambient_packages
                 .iter()
                 .any(|(name, _)| *name == package)
+    }
+
+    /// Whether requiring `package` only confirms what the interpreter already
+    /// holds: an ambient package, the core itself, or one compiled into this
+    /// dialect's release (`TclOO` from 8.6). Such a require loads nothing.
+    #[must_use]
+    pub fn interpreter_provides_package(&self, package: &str) -> bool {
+        package == "Tcl"
+            || self.is_ambient_package(package)
+            || self
+                .profile
+                .and_then(tcl_dialect::DialectProfile::runtime_version)
+                .is_some_and(|version| version.interpreter_provides_package(package))
     }
 
     /// The version floor a pack declared for `package` as ambient, if any.
@@ -2879,6 +2896,24 @@ impl CommandRegistry {
             })
     }
 
+    /// Every command with a declared effect on the command table or on a
+    /// namespace, its own or a subcommand's.
+    pub fn rebinding_commands(&self) -> &[(&'static str, &'static CommandSpec)] {
+        self.rebinding_commands.get_or_init(|| {
+            self.by_name
+                .keys()
+                .filter_map(|&name| Some((name, self.get(name)?)))
+                .filter(|(_, spec)| {
+                    spec.states_table_effect()
+                        || spec
+                            .subcommands
+                            .iter()
+                            .any(crate::SubCommand::states_table_effect)
+                })
+                .collect()
+        })
+    }
+
     fn construction_specs(&self) -> &[&'static CommandSpec] {
         self.construction_specs.get_or_init(|| {
             self.by_name
@@ -3190,6 +3225,7 @@ impl CommandRegistry {
     fn invalidate_effective_semantics(&mut self) {
         self.effective_semantics = OnceLock::new();
         self.construction_specs = OnceLock::new();
+        self.rebinding_commands = OnceLock::new();
         self.generation = next_registry_generation();
     }
 
@@ -7253,6 +7289,10 @@ impl std::fmt::Debug for CommandRegistry {
             .field(
                 "construction_specs_cached",
                 &self.construction_specs.get().is_some(),
+            )
+            .field(
+                "rebinding_commands_cached",
+                &self.rebinding_commands.get().is_some(),
             )
             .field("availability_windows", &self.availability_windows)
             .field("overlay", &self.overlay)

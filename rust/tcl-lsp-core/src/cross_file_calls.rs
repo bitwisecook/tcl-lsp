@@ -188,9 +188,13 @@ pub fn settle_cross_file_calls(
         .map(|(span, _)| (span.start(), span.end()))
         .collect();
     let exports = index.export_snapshot();
+    let retired = crate::definition::calls_decided_here(analysis);
     for inv in &analysis.command_invocations {
         let key = (inv.range.start(), inv.range.end());
-        if !unresolved.contains(&key) || inv.resolution_candidates.is_empty() {
+        if !unresolved.contains(&key)
+            || inv.resolution_candidates.is_empty()
+            || retired.contains(&key.0)
+        {
             continue;
         }
         // The analyser has already judged this document's own definitions
@@ -611,6 +615,10 @@ mod tests {
     use super::*;
     use tcl_compiler::analyser::{Diagnostic, DiagnosticSubject, Severity};
 
+    fn analyse(source: &str) -> AnalysisResult {
+        tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6")
+    }
+
     fn w123(start: u32, message: &str, subject: Option<&str>) -> Diagnostic {
         let diagnostic = Diagnostic::new(
             DiagCode::W123,
@@ -623,6 +631,33 @@ mod tests {
                 diagnostic.with_subject(DiagnosticSubject::UnresolvedCommand(name.into()))
             }
             None => diagnostic,
+        }
+    }
+
+    /// #3111: a document that deletes another document's command and then
+    /// calls it raises `invalid command name` (tclsh 8.4.20 to 9.1.0), unless
+    /// something in between may define it again.
+    #[test]
+    fn a_call_after_its_own_deletion_settles_nowhere_3111() {
+        let lib = analyse("proc helper {} {}\nproc setup {} {}\n");
+        let registry = crate::registry_for_dialect("tcl8.6");
+        for (src, settles) in [
+            ("helper\n", true),
+            ("rename helper {}\nhelper\n", false),
+            ("rename helper {}\nputs x\nhelper\n", false),
+            ("rename helper {}\nsetup\nhelper\n", true),
+            ("rename helper {}\nsource other.tcl\nhelper\n", true),
+            ("rename helper {}\nproc go {} {helper}\n", true),
+            ("proc go {} {rename helper {}}\nhelper\n", true),
+        ] {
+            let app = analyse(src);
+            let index = crate::workspace_index::WorkspaceIndex::from_documents([
+                ("file:///lib.tcl", &lib),
+                ("file:///app.tcl", &app),
+            ]);
+            let calls = settle_cross_file_calls(&index, &app, registry, "file:///app.tcl");
+            let call = u32::try_from(src.rfind("helper").unwrap()).unwrap();
+            assert_eq!(calls.resolved.contains(&(call, call + 6)), settles, "{src}");
         }
     }
 

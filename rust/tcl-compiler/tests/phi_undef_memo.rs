@@ -52,6 +52,10 @@ use tcl_registry::model::ingress::static_context_for;
 
 const D: &str = "tcl8.6";
 
+/// An unoptimised build needs about 4 s of CPU here, and a busy runner can
+/// stretch that several times over. Path enumeration never finishes.
+const BUDGET_SECS: u64 = 60;
+
 /// Every diagnostic code the user-facing `tcl diag` path surfaces for `src`:
 /// the analyser pass plus `run_all_checks`, with optimisation codes excluded
 /// (the harness `tests/fp_depth.rs` uses).
@@ -104,10 +108,9 @@ fn nested_if_stages(n: usize) -> String {
 }
 
 /// 60 stages is ~2^60 phi-trace visits without the memo, and a handful with
-/// it. The budget is deliberately generous (the memoised analysis is
-/// milliseconds); anything that reintroduces path enumeration cannot finish
-/// this side of the heat death of the universe, so the test is decisive
-/// without being flaky on a loaded machine.
+/// it. The budget is deliberately generous; anything that reintroduces path
+/// enumeration cannot finish this side of the heat death of the universe, so
+/// the test is decisive without being flaky on a loaded machine.
 #[test]
 fn nested_if_stages_analyse_in_linear_time() {
     let src = nested_if_stages(60);
@@ -121,7 +124,7 @@ fn nested_if_stages_analyse_in_linear_time() {
         "`x` is defined on every path; no W210 expected, got {found:?}"
     );
     assert!(
-        elapsed.as_secs() < 10,
+        elapsed.as_secs() < BUDGET_SECS,
         "phi-from-undef trace must not enumerate paths: 60 stages took {elapsed:?}"
     );
 }
@@ -180,7 +183,7 @@ fn nested_if_stages_in_a_loop_analyse_in_linear_time() {
         "`x` is defined before the loop; no W210 expected, got {found:?}"
     );
     assert!(
-        elapsed.as_secs() < 10,
+        elapsed.as_secs() < BUDGET_SECS,
         "conditional writes inside a loop must not enumerate paths: took {elapsed:?}"
     );
 }
@@ -210,7 +213,7 @@ fn switch_empty_arm_stages_analyse_in_linear_time() {
         "`x` is defined on every path; no W210 expected, got {found:?}"
     );
     assert!(
-        started.elapsed().as_secs() < 10,
+        started.elapsed().as_secs() < BUDGET_SECS,
         "empty-arm switch stages must not enumerate paths"
     );
 }

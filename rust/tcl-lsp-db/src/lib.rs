@@ -2015,6 +2015,8 @@ pub struct ItemBodyKey<'db> {
     ///   Part of the key for the usual reason: a metaclass appearing or
     ///   changing shape elsewhere in the workspace must re-analyse the
     ///   bodies whose creation calls it decides.
+    /// - `.3` — the command identities the body sees, mirroring
+    ///   [`tcl_compiler::analyser::per_item::DeferredBody::identities`].
     #[returns(ref)]
     pub body_env: (
         (
@@ -2029,6 +2031,7 @@ pub struct ItemBodyKey<'db> {
         ),
         Option<(bool, Vec<String>, Vec<String>)>,
         Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+        Option<Arc<tcl_compiler::realm::BodyIdentities>>,
     ),
     #[returns(ref)]
     pub dialect: String,
@@ -2106,6 +2109,7 @@ fn isolated_body_fragment(
         ensemble_targets: key.body_env(db).0.0.clone(),
         prefixless_ensembles: key.body_env(db).0.1.clone(),
         safe_interp_ctx: key.body_env(db).1.clone(),
+        identities: key.body_env(db).3.clone(),
     };
     let disabled: HashSet<String> = key.disabled(db).iter().cloned().collect();
     let no_declarations = tcl_registry::model::DeclaredSurface::new();
@@ -4154,6 +4158,7 @@ pub fn file_analysis_incremental(
                 ),
                 body.safe_interp_ctx.clone(),
                 workspace_class_factories.clone(),
+                body.identities.clone(),
             ),
             dialect.clone(),
             disabled_vec.clone(),
@@ -5150,7 +5155,7 @@ mod tests {
                 false,
                 Vec::new(),
                 None,
-                ((Vec::new(), Vec::new()), None, None),
+                ((Vec::new(), Vec::new()), None, None, None),
                 "tcl8.6".to_owned(),
                 Vec::new(),
                 NonAsciiMode::Default,
@@ -5173,7 +5178,7 @@ mod tests {
             false,
             Vec::new(),
             None,
-            ((Vec::new(), Vec::new()), None, None),
+            ((Vec::new(), Vec::new()), None, None, None),
             "tcl8.6".to_owned(),
             Vec::new(),
             NonAsciiMode::Default,

@@ -1541,6 +1541,38 @@ impl DocumentRecords {
         }
     }
 
+    fn index_invocations(&mut self, uri: &str, analysis: &AnalysisResult) {
+        let bodies = WorkspaceIndex::enclosing_body_spans(
+            analysis,
+            &analysis
+                .command_invocations
+                .iter()
+                .map(|inv| inv.range.start())
+                .collect::<Vec<_>>(),
+        );
+        // A call that this document alone decides settles nowhere else.
+        let decided = crate::definition::calls_decided_here(analysis);
+        for (inv, enclosing_body) in analysis.command_invocations.iter().zip(bodies) {
+            let settles = !decided.contains(&inv.range.start());
+            self.invocations.push(WorkspaceInvocation {
+                uri: uri.to_owned(),
+                name: inv.name.clone(),
+                resolution_candidates: if settles {
+                    inv.resolution_candidates.clone()
+                } else {
+                    Vec::new()
+                },
+                resolved_user_definition: resolved_user_definition(inv).filter(|_| settles),
+                range: inv.range,
+                indirect: inv.indirect,
+                rename_safe: inv.rename_safe,
+                ensemble_dispatch: inv.ensemble_dispatch,
+                dispatch_heads: Vec::new(),
+                enclosing_body,
+            });
+        }
+    }
+
     /// Lift one document's analysis into this record set.
     ///
     /// The caller ([`WorkspaceIndex::add_document`]) has already cleared the
@@ -1577,28 +1609,7 @@ impl DocumentRecords {
         }
         self.index_variables(uri, analysis);
         self.index_namespace_refs(uri, analysis);
-        let bodies = WorkspaceIndex::enclosing_body_spans(
-            analysis,
-            &analysis
-                .command_invocations
-                .iter()
-                .map(|inv| inv.range.start())
-                .collect::<Vec<_>>(),
-        );
-        for (inv, enclosing_body) in analysis.command_invocations.iter().zip(bodies) {
-            self.invocations.push(WorkspaceInvocation {
-                uri: uri.to_owned(),
-                name: inv.name.clone(),
-                resolution_candidates: inv.resolution_candidates.clone(),
-                resolved_user_definition: resolved_user_definition(inv),
-                range: inv.range,
-                indirect: inv.indirect,
-                rename_safe: inv.rename_safe,
-                ensemble_dispatch: inv.ensemble_dispatch,
-                dispatch_heads: Vec::new(),
-                enclosing_body,
-            });
-        }
+        self.index_invocations(uri, analysis);
         self.index_ensembles(uri, analysis);
         self.contributes_auto_path |= !analysis.auto_path_entries.is_empty();
         self.index_sources(uri, analysis);
@@ -1769,6 +1780,35 @@ impl DocumentRecords {
                 at: *at,
             });
         }
+        // Deleting a namespace also deletes every import of its commands.
+        for (namespace, at) in &analysis.deleted_namespaces {
+            let mut names: Vec<&String> = analysis
+                .proc_declaration_sites
+                .iter()
+                .map(|(name, span)| (name, span.start()))
+                .chain(
+                    analysis
+                        .all_classes
+                        .iter()
+                        .map(|(name, class)| (name, class.name_span.start())),
+                )
+                .filter(|&(name, declared)| {
+                    let (holder, _) = tcl_syntax::naming::key_holder_and_tail(name);
+                    declared < *at
+                        && tcl_compiler::realm::namespace_tree_contains(namespace, holder)
+                })
+                .map(|(name, _)| name)
+                .collect();
+            names.sort_unstable();
+            names.dedup();
+            for name in names {
+                self.command_deletions.push(WorkspaceCommandDeletion {
+                    uri: uri.to_owned(),
+                    qualified_name: tcl_syntax::naming::normalise_qualified_name(name),
+                    at: *at,
+                });
+            }
+        }
     }
 
     /// Lift a document's three **variable** tables: the namespace-scoped
@@ -1933,6 +1973,17 @@ impl DocumentRecords {
             };
             let nested = analysis.offset_is_inside_any_definition_body(at);
             let captured = captured_rename_source(analysis, old, at);
+            if let Some(forgotten) = captured
+                .lives_with
+                .as_deref()
+                .and_then(|source| renamed_import_forgotten(analysis, new, source, at))
+            {
+                self.command_retirements.push(WorkspaceCommandRetirement {
+                    uri: uri.to_owned(),
+                    qualified_name: normalise_qualified_name(new),
+                    at: forgotten,
+                });
+            }
             self.command_links.push(WorkspaceCommandLink {
                 uri: uri.to_owned(),
                 linked_qname: normalise_qualified_name(new),
@@ -1958,6 +2009,35 @@ impl DocumentRecords {
             }
         }
     }
+}
+
+/// Where a load-level `namespace forget ::src::name` after `renamed_at` takes
+/// away `new`, an import of `source` that was renamed: a qualified pattern
+/// matches the command an import runs, not the name it now has. A simple
+/// pattern matches the name, so it leaves `new` alone (tclsh 8.4.20 to 9.1.0).
+fn renamed_import_forgotten(
+    analysis: &AnalysisResult,
+    new: &str,
+    source: &str,
+    renamed_at: u32,
+) -> Option<u32> {
+    use tcl_syntax::naming::key_holder_and_tail;
+
+    let (holder, _) = key_holder_and_tail(new);
+    let (source_ns, tail) = key_holder_and_tail(source);
+    analysis
+        .namespace_forgets
+        .iter()
+        .filter(|forget| {
+            forget.ns.trim_start_matches("::") == holder.trim_start_matches("::")
+                && forget.source_ns.as_deref().is_some_and(|ns| {
+                    ns.trim_start_matches("::") == source_ns.trim_start_matches("::")
+                })
+                && tcl_syntax::glob::string_match(&forget.pattern, tail)
+        })
+        .map(|forget| forget.range.start())
+        .filter(|&at| at > renamed_at && !analysis.offset_is_inside_any_definition_body(at))
+        .min()
 }
 
 /// Whether the analyser recorded the `rename old …` at `at` as retiring `old`.
@@ -5379,9 +5459,15 @@ impl WorkspaceIndex {
             && let Some(winner) = inv
                 .resolution_candidates
                 .iter()
-                .find(|c| defined.contains(c.trim_start_matches("::")))
+                .map(|c| c.trim_start_matches("::"))
+                .find_map(|c| {
+                    if defined.contains(c) {
+                        return Some(c);
+                    }
+                    links?;
+                    self.link_retired_after(c, call)
+                })
         {
-            let winner = winner.trim_start_matches("::");
             return Some(
                 links.map_or_else(|| winner.to_owned(), |m| Self::follow_links(m, winner)),
             );
@@ -5397,6 +5483,34 @@ impl WorkspaceIndex {
         links?;
         self.resolve_wildcard_import_indexed(&inv.name, &inv.resolution_candidates, call, wci)
             .map(|resolved| resolved.trim_start_matches("::").to_owned())
+    }
+
+    /// The target of an alias or `rename` onto `name` that `call`'s own
+    /// document made before the call and took away only after it: `interp
+    /// alias {} a {} target; a; rename a {}` runs `target` once (#3100).
+    fn link_retired_after<'a>(&'a self, name: &str, call: CallSite<'_>) -> Option<&'a str> {
+        let doc = &self.docs[*self.slots.get(call.uri)?];
+        if call.enclosing_body.is_some() {
+            return None;
+        }
+        let named = |qualified: &str| qualified.trim_start_matches("::") == name;
+        let link = doc
+            .command_links
+            .iter()
+            .filter(|link| {
+                named(&link.linked_qname)
+                    && link.import_gate.is_none()
+                    && !link.nested
+                    && link.at < call.at
+            })
+            .max_by_key(|link| link.at)?;
+        let mut retired = doc
+            .command_retirements
+            .iter()
+            .filter(|retirement| named(&retirement.qualified_name) && retirement.at > link.at)
+            .peekable();
+        (retired.peek().is_some() && retired.all(|retirement| retirement.at > call.at))
+            .then(|| link.target_qname.trim_start_matches("::"))
     }
 
     /// The command name-link map (`::`-stripped `linked → immediate target`)
@@ -8628,6 +8742,101 @@ mod tests {
         assert_eq!(index.resolve_command_target("::saved"), "::saved");
         let refs = index.linked_invocations_of("::src::helper", "file:///lib.tcl");
         assert!(!refs.iter().any(|r| r.name == "saved"), "{refs:?}");
+    }
+
+    /// tclsh 8.4.20 to 9.1.0: a qualified `namespace forget` finds a renamed
+    /// import by the command it runs, a simple one by its present name.
+    #[test]
+    fn a_renamed_import_dies_with_a_qualified_forget_3100() {
+        for (forget, live) in [
+            ("::src::helper", false),
+            ("::src::h*", false),
+            ("helper", true),
+        ] {
+            let lib = analyse(&format!(
+                "namespace eval src {{proc helper {{}} {{}}; namespace export helper}}\n\
+                 namespace eval dst {{namespace import ::src::helper; rename helper saved\n\
+                 namespace forget {forget}}}\n"
+            ));
+            let app = analyse("::dst::saved\n");
+            let index = WorkspaceIndex::from_documents([
+                ("file:///lib.tcl", &lib),
+                ("file:///app.tcl", &app),
+            ]);
+            let refs = index.linked_invocations_of("::src::helper", "file:///lib.tcl");
+            assert_eq!(
+                refs.iter().any(|r| r.name == "::dst::saved"),
+                live,
+                "{forget}: {refs:?}"
+            );
+        }
+    }
+
+    /// tclsh 8.4.20 to 9.1.0: deleting a namespace takes the imports of its
+    /// commands away too, so the last call runs the builtin.
+    #[test]
+    fn an_import_dies_with_its_source_namespace_3101() {
+        for (delete, live) in [("", true), ("namespace delete lib\n", false)] {
+            for import in ["::lib::format", "::lib::*"] {
+                let src = format!(
+                    "namespace eval lib {{proc format args {{}}; namespace export format}}\n\
+                     namespace eval n {{namespace import {import}}}\n{delete}\
+                     namespace eval n {{format %b 5}}\n"
+                );
+                let lib = analyse(&src);
+                let index = WorkspaceIndex::from_documents([("file:///lib.tcl", &lib)]);
+                let call = u32::try_from(src.rfind("format").unwrap()).unwrap();
+                assert_eq!(
+                    index
+                        .linked_invocations_of("::lib::format", "file:///other.tcl")
+                        .iter()
+                        .any(|r| r.range.start() == call),
+                    live,
+                    "{src}"
+                );
+            }
+        }
+    }
+
+    /// tclsh 8.6.17 to 9.1.0: `m` in `n` is the object, not the global `m`.
+    #[test]
+    fn a_created_object_settles_its_own_calls_3101() {
+        let lib = analyse("proc o {} {}\nrename o m\n");
+        let src = "namespace eval n {oo::object create m; m destroy}\nm\n";
+        let app = analyse(src);
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        let lines = |target: &str| -> Vec<usize> {
+            index
+                .linked_invocations_of(target, "file:///lib.tcl")
+                .iter()
+                .filter(|r| r.uri == "file:///app.tcl")
+                .map(|r| src[..r.range.start() as usize].matches('\n').count())
+                .collect()
+        };
+        assert_eq!(lines("::o"), [1]);
+    }
+
+    /// tclsh 8.4.20 to 9.1.0: the alias runs `target` until its deletion.
+    #[test]
+    fn a_call_before_its_alias_retires_still_settles_3100() {
+        let lib = analyse("proc target {} {}\n");
+        for retire in ["rename a {}", "rename a b", "interp alias {} a {}"] {
+            let src = format!("a\ninterp alias {{}} a {{}} target\na\n{retire}\na\n");
+            let app = analyse(&src);
+            let index = WorkspaceIndex::from_documents([
+                ("file:///lib.tcl", &lib),
+                ("file:///app.tcl", &app),
+            ]);
+            let lines: Vec<usize> = index
+                .linked_invocations_of("::target", "file:///lib.tcl")
+                .iter()
+                .filter(|r| r.name == "a")
+                .map(|r| src[..r.range.start() as usize].matches('\n').count())
+                .filter(|&line| line != 3)
+                .collect();
+            assert_eq!(lines, [2], "{retire}");
+        }
     }
 
     #[test]

@@ -545,6 +545,11 @@ Three rules matter:
   never matches, and abstains to the parent's facts while a longer
   selector is still possible. Unique-prefix matching is the default,
   because Tcl resolves unambiguous abbreviations; `-exact` opts out.
+- **A selector that is one of the command's options counts in any option
+  position** when the argument count is checked. The form's `arity` then says
+  how many words must follow the options: `selector {-dict} -exact` with
+  `arity 1..` accepts `set_property -quiet -dict {A 1} $cells`, where the
+  command itself needs a name, a value and objects.
 - **`arg` refines roles only.** The other `arg` columns (types, values,
   presentation) are properties of the command, shared by every form.
 

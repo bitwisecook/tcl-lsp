@@ -1059,8 +1059,9 @@ impl Analyser {
                     } else {
                         self.establishment_in_effect_at(qualified, call_off, *fact_off)
                     };
-                    qualified_candidates.is_none_or(|candidates| candidates.contains(qualified))
-                        && self.fact_may_be_live_for_call(qualified, fact_off, call_off)
+                    qualified_candidates.is_none_or(|candidates| {
+                        candidates.contains(qualified) || crate::naming::is_dynamic_word(qualified)
+                    }) && self.fact_may_be_live_for_call(qualified, fact_off, call_off)
                 })
                 .map(|(qualified, _)| BindingTarget::document(qualified));
             for target in targets {
@@ -1076,43 +1077,20 @@ impl Analyser {
         }
     }
 
-    /// Whether every definition in `knowledge` is a user-written helper of the
-    /// namespace only an object's member bodies search (`proc
-    /// ::oo::Helpers::callback`), and the call at `call_off` is not in one.
-    fn reaches_only_member_helpers(
-        &self,
-        knowledge: &BindingKnowledge,
-        call_off: u32,
-        candidates: &[String],
-    ) -> bool {
-        let targets = match knowledge {
-            BindingKnowledge::Must(target) => std::slice::from_ref(target),
-            BindingKnowledge::May(targets) => targets,
-            _ => return false,
-        };
-        let nested = self
-            .nested_namespace_scripts
-            .iter()
-            .any(|script| script.start() <= call_off && call_off < script.end());
-        if nested || self.helper_namespace_may_be_on_path() {
-            return false;
-        }
-        // A lambda may name the object's namespace as its own.
-        let in_lambda = self
-            .result
-            .namespace_overrides
-            .iter()
-            .any(|(body, _)| body.start() <= call_off && call_off < body.end());
-        !in_lambda
-            && targets.iter().all(|target| {
-                let BindingTarget::Document(qualified) = target else {
-                    return false;
-                };
-                let (holder, _) = tcl_syntax::naming::key_holder_and_tail(qualified);
-                tcl_registry::definer::TCLOO_MEMBER_BODY_NAMESPACE_PATH.contains(&holder)
-                    && !candidates.iter().any(|name| name.as_str() == &**qualified)
-            })
-            && !crate::analyser::scope::runs_in_unknown_namespace(
+    /// Whether the call at `call_off` may search the namespace of the
+    /// user-written helpers of an object's member bodies (`proc
+    /// ::oo::Helpers::callback`).
+    fn member_helpers_are_reachable(&self, call_off: u32) -> bool {
+        let covers = |span: &Span| span.start() <= call_off && call_off < span.end();
+        self.nested_namespace_scripts.iter().any(covers)
+            || self.helper_namespace_may_be_on_path()
+            // A lambda may name the object's namespace as its own.
+            || self
+                .result
+                .namespace_overrides
+                .iter()
+                .any(|(body, _)| covers(body))
+            || crate::analyser::scope::runs_in_unknown_namespace(
                 &self.result.global_scope,
                 call_off,
             )
@@ -1200,6 +1178,39 @@ impl Analyser {
         BindingKnowledge::Absent
     }
 
+    /// The qualified name of the built-in math function that `name` reaches at
+    /// `offset`, unless it has been renamed or deleted by then.
+    fn live_math_function<'n>(
+        &self,
+        name: &str,
+        offset: u32,
+        resolved_qualified_name: Option<&'n str>,
+        is_mathfunc_call: bool,
+    ) -> Option<&'n str> {
+        resolved_qualified_name.filter(|qualified| {
+            qualified.strip_prefix("::tcl::mathfunc::") == Some(name)
+                && self.expr_mathfunc_name_known(name)
+                && (is_mathfunc_call || self.mathfunc_command_wrappers_available())
+                && !self.qualified_name_deleted_before(qualified, offset)
+        })
+    }
+
+    /// What a definition in the namespaces a `TclOO` member body looks in
+    /// proves about `name` at `offset`.
+    fn member_helper_knowledge(
+        &self,
+        known: &KnownNameTiers,
+        name: &str,
+        offset: u32,
+    ) -> Option<BindingKnowledge> {
+        let helpers: Vec<String> = tcl_registry::definer::TCLOO_MEMBER_BODY_NAMESPACE_PATH
+            .iter()
+            .map(|namespace| format!("{namespace}::{name}"))
+            .collect();
+        self.live_user_definition_knowledge(known, name, offset, Some(&helpers))
+            .filter(|_| self.member_helpers_are_reachable(offset))
+    }
+
     /// The oracle's per-point answer (centralisation R-c): the
     /// [`BindingKnowledge`] for command head `name` invoked at `range`,
     /// resolved through the ordered W123 resolution paths — first match
@@ -1223,10 +1234,7 @@ impl Analyser {
         is_mathfunc_call: bool,
         resolution_candidates: &[String],
     ) -> BindingKnowledge {
-        if oracle.widening.is_some() {
-            return BindingKnowledge::Unknown;
-        }
-        let Some(known) = oracle.known.as_ref() else {
+        let Some(known) = oracle.known.as_ref().filter(|_| oracle.widening.is_none()) else {
             return BindingKnowledge::Unknown;
         };
         if is_mathfunc_call
@@ -1294,15 +1302,13 @@ impl Analyser {
         // exists only where the wrapper mechanism itself does
         // (`mathfunc_command_wrappers_available_in_dialect`). Without this
         // split, an 8.4-based dialect would wrongly resolve the latter.
-        if let Some(resolved) = resolved_qualified_name {
-            let mathfunc_qualified = format!("::tcl::mathfunc::{name}");
-            if resolved == mathfunc_qualified
-                && self.expr_mathfunc_name_known(name)
-                && (is_mathfunc_call || self.mathfunc_command_wrappers_available())
-                && !self.qualified_name_deleted_before(&mathfunc_qualified, range.start())
-            {
-                return BindingKnowledge::Must(spec_target(&mathfunc_qualified));
-            }
+        if let Some(function) = self.live_math_function(
+            name,
+            range.start(),
+            resolved_qualified_name,
+            is_mathfunc_call,
+        ) {
+            return BindingKnowledge::Must(spec_target(function));
         }
         // A bare name resolved relative to the call's *enclosing lexical
         // namespace* (not the global bare name checked above) may name a
@@ -1339,12 +1345,21 @@ impl Analyser {
         // abstention); `$`-interpolated / `[…]`-substituted heads are
         // W307 / W308's domain — neither is provable here.
         if name.contains("::") || name.starts_with('$') || name.starts_with('[') {
-            return self.vacated_absolute_command_knowledge(known, name, range.start());
+            return self.vacated_qualified_command_knowledge(
+                known,
+                name,
+                range.start(),
+                resolution_candidates,
+            );
         }
+        // Only a definition the call's own lookup reaches proves the name.
+        let reachable = (!resolution_candidates.is_empty()).then_some(resolution_candidates);
         if let Some(knowledge) =
-            self.live_user_definition_knowledge(known, name, range.start(), None)
-            && !self.reaches_only_member_helpers(&knowledge, range.start(), resolution_candidates)
+            self.live_user_definition_knowledge(known, name, range.start(), reachable)
         {
+            return knowledge;
+        }
+        if let Some(knowledge) = self.member_helper_knowledge(known, name, range.start()) {
             return knowledge;
         }
         if known.ensemble_cmds.contains(name) || known.stub_names.contains(name) {
@@ -1447,40 +1462,59 @@ impl Analyser {
             })
     }
 
-    /// An absolute head `::ns::name` called at load level after an
-    /// unconditional deletion or rename of that exact name: the call
-    /// reaches it only through a definition, alias or rename target
-    /// re-established in between. tclsh 8.4.20 to 9.1.0 raise `invalid
-    /// command name` at `rename ::saved ::current; ::saved` and at
-    /// `rename ::Sample {}; ::Sample new` before the class is recreated
-    /// (#973). Any other qualified head stays unknown.
-    fn vacated_absolute_command_knowledge(
+    /// A qualified head called at load level after an unconditional deletion
+    /// or rename of a name it could reach: the call finds a command only
+    /// through a definition, alias or rename target re-established in
+    /// between, at any of its `candidates`. tclsh 8.4.20 to 9.1.0 raise
+    /// `invalid command name` at `rename ::saved ::current; ::saved`, at
+    /// `rename n::foo n::bar; n::foo` and at `rename ::Sample {}; ::Sample
+    /// new` before the class is recreated (#973, #3116). A global `::foo` is
+    /// judged after `namespace eval n {rename foo bar}` as well: the `foo` this
+    /// document had was never the global one. Any other qualified head stays
+    /// unknown.
+    fn vacated_qualified_command_knowledge(
         &self,
         known: &KnownNameTiers,
         name: &str,
         call_off: u32,
+        candidates: &[String],
     ) -> BindingKnowledge {
-        if !name.starts_with("::") {
+        if !name.contains("::") || crate::naming::is_dynamic_word(name) {
             return BindingKnowledge::Unknown;
         }
+        let absolute = [name.to_owned()];
+        let candidates = if name.starts_with("::") {
+            &absolute[..]
+        } else {
+            candidates
+        };
         let tail = tcl_syntax::naming::key_tail(name);
-        let retired_before_call = self
-            .result
-            .retired_commands
-            .get(name)
-            .is_some_and(|offsets| {
-                offsets
-                    .iter()
-                    .any(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
-            });
+        let retired = |offsets: &Vec<u32>| {
+            offsets
+                .iter()
+                .any(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
+        };
+        let retired_before_call = candidates.iter().any(|candidate| {
+            self.result
+                .retired_commands
+                .get(candidate)
+                .is_some_and(retired)
+        }) || (name.strip_prefix("::") == Some(tail)
+            && self.result.retired_commands.iter().any(|(gone, offsets)| {
+                tcl_syntax::naming::key_tail(gone) == tail && retired(offsets)
+            }));
         let opaque = !retired_before_call
             || self.offset_is_inside_definition_body(call_off)
             || known.stub_names.contains(name)
-            || self
-                .ensemble_namespaces
-                .iter()
-                .any(|ns| crate::naming::normalise_qualified_name(ns) == name)
             || self.extra_commands.contains(name)
+            || candidates.iter().any(|candidate| {
+                known.stub_names.contains(candidate)
+                    || self.extra_commands.contains(candidate)
+                    || self
+                        .ensemble_namespaces
+                        .iter()
+                        .any(|ns| crate::naming::normalise_qualified_name(ns) == *candidate)
+            })
             || self.result.created_instance_commands.iter().any(|created| {
                 tcl_syntax::naming::key_tail(created) == tail
                     && self.created_command_may_survive(created, call_off)
@@ -1497,7 +1531,7 @@ impl Analyser {
         if opaque {
             return BindingKnowledge::Unknown;
         }
-        self.live_user_definition_knowledge(known, tail, call_off, Some(&[name.to_owned()]))
+        self.live_user_definition_knowledge(known, tail, call_off, Some(candidates))
             .unwrap_or(BindingKnowledge::Absent)
     }
 

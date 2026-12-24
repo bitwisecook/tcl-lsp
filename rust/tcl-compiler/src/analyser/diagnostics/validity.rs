@@ -767,23 +767,27 @@ fn option_keyword_table(
     )
 }
 
-/// The arity of the invocation form whose literal argument prefix the
-/// call spells exactly (`socket -server cmd port`), the longest such prefix
-/// winning. An expanded word in the prefix selects nothing.
+/// The arity of the invocation form the call selects, the longest selector
+/// winning. A selector matches the words the call starts with, or, when it is
+/// one of the command's own options, that option anywhere the command reads
+/// options (`socket -myaddr h -server cmd port`, `set_property -quiet -dict
+/// …`). An expanded word selects nothing.
 fn literal_form_arity(
     sig: &super::dispatch::CommandSig,
     args: &[String],
     arg_expand: &[bool],
+    options: &[SeenOption],
 ) -> Option<Arity> {
     sig.command_forms
         .iter()
         .filter_map(|form| {
             let words = form.literal_argument_prefix?.words;
-            let matches = words.len() <= args.len()
+            let starts = words.len() <= args.len()
                 && words.iter().enumerate().all(|(i, word)| {
                     !arg_expand.get(i).copied().unwrap_or(false) && args[i] == *word
                 });
-            matches.then_some((words.len(), form.arity))
+            let option = matches!(words, [word] if options.iter().any(|seen| seen.name == *word));
+            (starts || option).then_some((words.len(), form.arity))
         })
         .max_by_key(|(len, _)| *len)
         .map(|(_, arity)| arity)
@@ -2370,20 +2374,6 @@ impl Analyser {
         let reserved_trailing_words = spec
             .filter(|spec| spec.case_list.is_none() && spec.subcommands.is_empty())
             .map_or(0, |spec| spec.reserved_trailing_words);
-        let raw_arity = self.raw_command_arity(resolution_name, words);
-        let arity = raw_arity
-            .or_else(|| literal_form_arity(sig, args, arg_expand))
-            .unwrap_or(sig.arity);
-        let positional_start = if raw_arity.is_some()
-            || self.case_list_starts_with_subject(resolution_name, words)
-        {
-            0
-        } else {
-            leading_arity_option_words(sig, args, expanded, case_prefix, reserved_trailing_words)
-        };
-        let (mut nargs_min, positional_any_expand) =
-            count_positionals(args, arg_expand, positional_start);
-
         // The relation checker reads its own walk rather than reusing the
         // arity skip above: the arity question is "where do the positionals
         // start", which stops at the first unclassifiable word, while a
@@ -2399,6 +2389,20 @@ impl Analyser {
             &source,
             cmd_tok.span,
         );
+        let raw_arity = self.raw_command_arity(resolution_name, words);
+        let arity = raw_arity
+            .or_else(|| literal_form_arity(sig, args, arg_expand, &call.options))
+            .unwrap_or(sig.arity);
+        let positional_start = if raw_arity.is_some()
+            || self.case_list_starts_with_subject(resolution_name, words)
+        {
+            0
+        } else {
+            leading_arity_option_words(sig, args, expanded, case_prefix, reserved_trailing_words)
+        };
+        let (mut nargs_min, positional_any_expand) =
+            count_positionals(args, arg_expand, positional_start);
+
         // Options found after a positional word (`interp create a -safe`)
         // are not positionals either; only that walk sees them.
         if sig.option_placement == tcl_registry::OptionPlacement::Anywhere
