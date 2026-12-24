@@ -32,7 +32,11 @@ const DIALECTS: [&str; 2] = ["tcl8.6", "tcl9.0"];
 /// `(code, 1-based line, 1-based column, message)` for every diagnostic of
 /// one of `codes`, checked identical between the whole-file and per-item
 /// paths.
-fn diags(src: &str, dialect: &str, codes: &[&str]) -> Vec<(String, usize, usize, String)> {
+pub(super) fn diags(
+    src: &str,
+    dialect: &str,
+    codes: &[&str],
+) -> Vec<(String, usize, usize, String)> {
     let collect = |result: crate::analyser::AnalysisResult| {
         let mut out: Vec<(String, usize, usize, String)> = result
             .diagnostics

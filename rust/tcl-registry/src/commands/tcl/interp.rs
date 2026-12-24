@@ -708,6 +708,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         pure: true,
         return_type: Some(TclType::Boolean),
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        analyser_hook: Some(crate::hooks::AnalyserHookId::InterpQuery),
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -975,6 +976,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         pure: true,
         return_type: Some(TclType::List),
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        analyser_hook: Some(crate::hooks::AnalyserHookId::InterpQuery),
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -988,6 +990,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         pure: true,
         return_type: Some(TclType::List),
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        analyser_hook: Some(crate::hooks::AnalyserHookId::InterpQuery),
         ..SubCommand::DEFAULT
     },
 ];

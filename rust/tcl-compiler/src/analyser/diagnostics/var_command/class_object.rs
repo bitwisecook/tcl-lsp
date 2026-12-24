@@ -170,7 +170,11 @@ impl Analyser {
             || cd.class_exports.contains(method)
             || cd.class_unexports.contains(method)
             || unknown.is_some_and(|u| cd.class_methods.contains_key(u))
-            || self.method_set_unknowable(class_q, Some(hierarchy))
+            || self.method_set_unknowable(
+                class_q,
+                Some(hierarchy),
+                tcl_registry::definer::MethodReach::SelfDispatch,
+            )
             || self.class_command_constructs_with(class_q, method)
             || self.metaclass_method_set_open(cd, unknown, hierarchy)
     }
@@ -192,8 +196,11 @@ impl Analyser {
             return true;
         };
         let meta_q = meta.qualified_name.as_str();
-        self.method_set_unknowable(meta_q, Some(hierarchy))
-            || unknown.is_some_and(|u| self.metaclass_instance_method(meta_q, u, hierarchy))
+        self.method_set_unknowable(
+            meta_q,
+            Some(hierarchy),
+            tcl_registry::definer::MethodReach::SelfDispatch,
+        ) || unknown.is_some_and(|u| self.metaclass_instance_method(meta_q, u, hierarchy))
     }
 
     /// Whether `method` is an instance method on `meta_q`'s MRO.

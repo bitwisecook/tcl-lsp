@@ -38,7 +38,7 @@
 
 use crate::common::helpers::*;
 use crate::common::{Lsp, scaled_timeout, unique_uri};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// The `newText` values of every edit in the whole workspace edit.
 fn all_texts(result: &Value) -> Vec<String> {
@@ -1452,4 +1452,90 @@ fn rename_and_references_enter_a_pack_commands_body_3263() {
         }
         std::fs::remove_dir_all(&root).ok();
     }
+}
+
+// Each rename comes right after an edit of the other file that moves its
+// sites, before the shared index holds them. tclsh 8.6 and 9.1 print `11`
+// before and after the rename.
+#[test]
+fn rename_through_an_ensemble_right_after_an_edit_elsewhere() {
+    let lib_text = "namespace eval e {\n    namespace export helper w\n    namespace ensemble create\n    proc helper {} {return 1}\n    proc w {} {e helper}\n}\n";
+    let main_text = "puts [e helper][e w]\n";
+    let mut lsp = Lsp::tcl();
+    for (renamed, line, column) in [("lib", 3, 10), ("lib", 4, 18), ("main", 0, 9)] {
+        let lib = unique_uri("tcl");
+        let main = unique_uri("tcl");
+        lsp.open_ready(&lib, lib_text);
+        lsp.open_ready(&main, main_text);
+        for version in 2..12_u8 {
+            let moved = "# moved\n".repeat(version.into());
+            let (mut lib_now, mut main_now) = (lib_text.to_owned(), main_text.to_owned());
+            let cursor = if renamed == "lib" {
+                main_now.insert_str(0, &moved);
+                lsp.change_document(&main, version.into(), json!([{ "text": main_now }]));
+                &lib
+            } else {
+                lib_now.insert_str(0, &moved);
+                lsp.change_document(&lib, version.into(), json!([{ "text": lib_now }]));
+                &main
+            };
+            let result = lsp.rename(cursor, line, column, "fresh");
+            let docs = [(lib.as_str(), &*lib_now), (main.as_str(), &*main_now)];
+            assert_eq!(
+                renamed_files(&result, &docs),
+                docs.map(|(_, text)| text.replace("helper", "fresh")),
+                "{renamed} {line}:{column}, edit {version}: {result}"
+            );
+        }
+        lsp.close_document(&lib);
+        lsp.close_document(&main);
+    }
+}
+
+// The declaration says `$n`, so the list word is what names the command. From
+// another file the rename is refused, since a call alone cannot change.
+#[test]
+fn a_command_a_loop_names_renames_with_its_list_word() {
+    let lib_text = "foreach n {p1 p2} {proc $n {} {return hit}}\nputs [p1][p2]\n";
+    let main_text = "puts [p1][p2]\n";
+    let mut lsp = Lsp::tcl();
+    let (lib, main) = (unique_uri("tcl"), unique_uri("tcl"));
+    lsp.open_ready(&lib, lib_text);
+    lsp.open_ready(&main, main_text);
+    let docs = [(lib.as_str(), lib_text), (main.as_str(), main_text)];
+    let result = lsp.rename(&lib, 1, 7, "fresh");
+    assert_eq!(
+        renamed_files(&result, &docs),
+        docs.map(|(_, text)| text.replace("p1", "fresh")),
+        "{result}"
+    );
+    let refusal = lsp.rename_error(&main, 0, 7, "fresh").to_string();
+    assert!(refusal.contains("computed name"), "{refusal}");
+}
+
+// `$n` is the whole name, so each list word keeps a command of its own even
+// where the names end alike. `${n}::work` gives all of them one last name.
+#[test]
+fn commands_a_loop_names_in_several_namespaces_rename_apart() {
+    let spaces = "namespace eval a {}\nnamespace eval b {}\n";
+    let mut lsp = Lsp::tcl();
+    let listed = format!(
+        "{spaces}foreach n {{a::work b::work}} {{proc $n {{}} {{return hit}}}}\nputs [a::work][b::work]\n"
+    );
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, &listed);
+    let result = lsp.rename(&uri, 3, 10, "fresh");
+    assert_eq!(
+        renamed_files(&result, &[(uri.as_str(), listed.as_str())]),
+        [listed.replace("a::work", "a::fresh")],
+        "{result}"
+    );
+
+    let prefixed = format!(
+        "{spaces}foreach n {{a b}} {{proc ${{n}}::work {{}} {{return hit}}}}\nputs [a::work][b::work]\n"
+    );
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, &prefixed);
+    let refusal = lsp.rename_error(&uri, 3, 10, "fresh").to_string();
+    assert!(refusal.contains("computed name"), "{refusal}");
 }
