@@ -1165,7 +1165,7 @@ impl FunctionUnit {
     /// offset-aware seam for the memoised (offset-0) path.
     #[must_use]
     pub fn abs_span(&self, span: tcl_lexer::Span) -> tcl_lexer::Span {
-        if self.base_offset == 0 {
+        if self.base_offset == 0 || crate::carried::is_carried(span) {
             return span;
         }
         let s = (i64::from(span.start()) + self.base_offset).max(0);
@@ -1181,7 +1181,7 @@ impl FunctionUnit {
     /// [`Self::base_offset`] (see [`Self::abs_span`]).
     #[must_use]
     pub fn abs_pos(&self, pos: u32) -> u32 {
-        if self.base_offset == 0 {
+        if self.base_offset == 0 || crate::carried::is_carried_position(pos) {
             return pos;
         }
         // Clamped to `>= 0`; saturate a degenerate out-of-range offset.
