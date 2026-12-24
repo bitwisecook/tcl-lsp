@@ -83,6 +83,13 @@ pub trait ExprOps {
     fn string(&mut self, inner: &str, substitutes: bool) -> Result<Self::Value, Self::Error>;
     /// Resolve a `$name` reference.
     fn var(&mut self, name: &str) -> Result<Self::Value, Self::Error>;
+
+    /// Read the variable a `$` reference names, given as it is written. An
+    /// evaluator that can meet an array index holding a substitution
+    /// (`$a($i)`) substitutes it here.
+    fn reference(&mut self, written: &str) -> Result<Self::Value, Self::Error> {
+        self.var(crate::naming::var_reference(written))
+    }
     /// Evaluate a `[script]` (brackets already stripped).
     fn command(&mut self, script: &str) -> Result<Self::Value, Self::Error>;
     /// A `func(args…)` math-function call (dispatched through `::tcl::mathfunc`).
@@ -166,7 +173,7 @@ pub fn eval<O: ExprOps>(node: &ExprNode, ops: &mut O) -> Result<O::Value, O::Err
         // Pass the index-preserving reference (`arr(idx)`), not the base name,
         // so an evaluator can read array elements; the base `name` field stays
         // for analysis (`.vars_with_grammar(...)`).
-        ExprNode::Var { text, .. } => ops.var(crate::naming::var_reference(text)),
+        ExprNode::Var { text, .. } => ops.reference(text),
         ExprNode::Command { text, .. } => ops.command(strip_brackets(text)),
         ExprNode::Unary { op, operand } => {
             let v = eval(operand, ops)?;

@@ -1163,22 +1163,37 @@ pub fn scan_var_ref_forms_braced_with_config(
 }
 
 /// Return the inner text of every top-level `[...]` command substitution in
-/// *text* (without the surrounding brackets).  Used by the place bridge to
+/// *text* (without the surrounding brackets), those in the index of a
+/// `$name(index)` included.  Used by the place bridge to
 /// recover the reads of commands nested in an argument word.
 /// `config` is the document's own [`LexerConfig`], so the `[…]` boundaries it
 /// reports are the ones the document's grammar draws.
 #[must_use]
 pub fn command_subst_texts_with_config(text: &str, config: LexerConfig) -> Vec<String> {
     let mut out = Vec::new();
+    collect_command_substs(text, config.nested().normalized(), 0, &mut out);
+    out
+}
+
+fn collect_command_substs(text: &str, config: LexerConfig, depth: u32, out: &mut Vec<String>) {
     if !text.contains('[') {
-        return out;
+        return;
     }
-    let config = config.nested().normalized();
+    if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        // Too deep to split: the whole index stands for whatever it runs.
+        out.push(text.to_owned());
+        return;
+    }
     let source_map = SourceMap::new(text);
     let Ok(tokens) = Lexer::with_config(text, config).tokenise_all() else {
-        return out;
+        return;
     };
     for tok in &tokens {
+        if tok.kind == TokenType::Var
+            && let Some(index) = crate::word_subst::var_index(text, *tok, config)
+        {
+            collect_command_substs(&text[index], config, depth + 1, out);
+        }
         if tok.kind == TokenType::Cmd {
             let inner = source_map.token_text(*tok);
             if !inner.is_empty() {
@@ -1186,7 +1201,6 @@ pub fn command_subst_texts_with_config(text: &str, config: LexerConfig) -> Vec<S
             }
         }
     }
-    out
 }
 
 #[cfg(test)]
@@ -1211,6 +1225,14 @@ mod tests {
 
     fn command_subst_texts_cfg(text: &str) -> Vec<String> {
         command_subst_texts_with_config(text, LexerConfig::default())
+    }
+
+    #[test]
+    fn a_command_in_a_deeply_nested_index_is_still_reported() {
+        let depth = 100_000;
+        let text = format!("{}[incr n]{}", "$a(".repeat(depth), ")".repeat(depth));
+        let texts = command_subst_texts_cfg(&text);
+        assert!(texts.iter().any(|text| text.contains("incr n")));
     }
 
     #[test]
