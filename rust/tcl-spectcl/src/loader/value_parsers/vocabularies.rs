@@ -316,6 +316,7 @@ pub(in super::super) const ANALYSER_HOOKS: &[AnalyserHookId] = &[
     AnalyserHookId::Source,
     AnalyserHookId::RegexPatternCapture,
     AnalyserHookId::Load,
+    AnalyserHookId::ModulePathAdd,
 ];
 
 pub(super) const INTRINSICS: &[IntrinsicId] = &[

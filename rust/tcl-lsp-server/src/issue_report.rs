@@ -46,18 +46,18 @@ use tower_lsp_server::LanguageServer;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{
     CodeLensParams, Diagnostic, DocumentDiagnosticParams, DocumentDiagnosticReport,
-    DocumentDiagnosticReportResult, GotoDefinitionParams, HoverParams, PartialResultParams, Position,
-    ReferenceContext, ReferenceParams, TextDocumentIdentifier, TextDocumentPositionParams, Uri,
-    WorkDoneProgressParams,
+    DocumentDiagnosticReportResult, GotoDefinitionParams, HoverParams, PartialResultParams,
+    Position, ReferenceContext, ReferenceParams, TextDocumentIdentifier,
+    TextDocumentPositionParams, Uri, WorkDoneProgressParams,
 };
 
 pub use markdown::bundle_from_markdown;
 
-use crate::Backend;
-use tcl_lsp_documents::DocumentState;
+use crate::configuration::deepest_folder_containing;
+use crate::{Backend, DocumentState};
+use redact::{Redactor, canonical};
 use tcl_lsp_session::document_path::DocumentPath as _;
 use tcl_session::dialect_choice::SettingSources;
-use redact::{Redactor, canonical};
 
 /// The workspace command every surface calls.
 pub const COMMAND: &str = "tcl-lsp.generateIssueReport";
@@ -231,7 +231,7 @@ impl Backend {
     /// holding the document, else the document's own directory.
     async fn report_root(&self, uri: &Uri) -> PathBuf {
         let folders = self.workspace_folder_urls().await;
-        crate::deepest_folder_containing(uri, &folders)
+        deepest_folder_containing(uri, &folders)
             .and_then(|folder| Uri::from_str(&folder).ok())
             .and_then(|folder| folder.document_path().map(std::borrow::Cow::into_owned))
             .or_else(|| {
@@ -294,11 +294,17 @@ impl Backend {
             &session,
         );
         let layers = self.resolved_policy_layers(uri).await;
-        let session_override = self.session.dialects.session_dialect_override.lock().await.clone();
+        let session_override = self
+            .session
+            .dialects
+            .session_dialect_override
+            .lock()
+            .await
+            .clone();
         let folder_from_initialisation = {
             let named = self.session.dialects.folder_dialects.lock().await;
             let folders: Vec<Uri> = folder_dialects.iter().map(|(f, _)| f.clone()).collect();
-            crate::deepest_folder_containing(uri, &folders)
+            deepest_folder_containing(uri, &folders)
                 .is_some_and(|deepest| named.iter().any(|(f, _)| f.as_str() == deepest))
         };
         let dialect_key = |layer: &Value| {
@@ -441,7 +447,9 @@ impl Backend {
         text: Arc<str>,
     ) -> jsonrpc::Result<Value> {
         let uri = &request.uri;
-        let mut diagnostics = self.report_diagnostics(request, doc, minimized, text).await?;
+        let mut diagnostics = self
+            .report_diagnostics(request, doc, minimized, text)
+            .await?;
         diagnostics.sort_by(|a, b| {
             (a.range.start, a.range.end, &a.message).cmp(&(b.range.start, b.range.end, &b.message))
         });

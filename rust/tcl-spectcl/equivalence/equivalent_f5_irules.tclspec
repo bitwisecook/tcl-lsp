@@ -29946,7 +29946,7 @@ command return {
         -detail {Additional error info, merged into the errorCode global. Only meaningful with -code error; defaults to "NONE" when omitted there.}
     option -errorinfo -takes info \
         -detail {Initial stack trace, merged into the errorInfo global. Only meaningful with -code error; Tcl supplies its own default when omitted there.}
-    option -errorstack -takes list -arity-hook -native return::errorstack::arity -available {tcl 8.6-} \
+    option -errorstack -takes list -arity-hook -native return::-errorstack::options.arity_hook -available {tcl 8.6-} \
         -detail {Initial error stack (must be an even-sized list). Only meaningful with -code error.}
     option -options -takes dict -available {tcl 8.5-} \
         -detail {Dictionary of additional option/value pairs, merged in as if each had been given directly.}

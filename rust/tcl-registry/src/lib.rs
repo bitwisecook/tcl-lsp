@@ -219,8 +219,8 @@ pub use native_selected_worker::{
 pub use native_tcloo_info::info_oo_subcommands;
 pub use native_try::{JimTryDialect, NativeTryClauseArgument, NativeTryClauseFailure};
 mod command_descriptor_key;
-pub mod option_effect;
 pub mod native_ids;
+pub mod option_effect;
 pub mod pack_hooks;
 pub mod pack_origin;
 pub mod patterns;

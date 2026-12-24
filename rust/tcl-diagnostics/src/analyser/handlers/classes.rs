@@ -203,7 +203,10 @@ impl Analyser {
     /// Direct statements only (no nested body flattening), used by the
     /// static provenance evaluator so a non-selected branch cannot leak a
     /// binding into the outer path.
-    pub(super) fn direct_statements_in_span(&self, span: Span) -> Option<Vec<SegmentedCommand>> {
+    pub(in super::super) fn direct_statements_in_span(
+        &self,
+        span: Span,
+    ) -> Option<Vec<SegmentedCommand>> {
         let start = span.start() as usize;
         let end = span.end() as usize;
         let raw = self.source.get(start..end)?;

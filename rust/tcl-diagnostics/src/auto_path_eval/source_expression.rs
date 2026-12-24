@@ -430,7 +430,7 @@ fn original_path_word(
 #[must_use]
 pub fn capture_load_target_path_expression(
     analysis: &AnalysisResult,
-    target: &crate::analyser::LoadTarget,
+    target: &crate::analyser::types::LoadTarget,
 ) -> Option<OriginalSourcePathExpression> {
     let (source, word, _head) = original_path_word(analysis, target.range)?;
     capture_source_path_expression(source, analysis, &word)

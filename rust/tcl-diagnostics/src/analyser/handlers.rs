@@ -58,6 +58,7 @@ mod control_flow;
 mod definition_warnings;
 mod ensembles;
 mod interpreters;
+mod load_time_ensembles;
 mod namespaces;
 mod opt_proc;
 mod procedures;

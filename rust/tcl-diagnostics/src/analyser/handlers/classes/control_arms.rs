@@ -27,8 +27,8 @@ use tcl_lowering::lowering::structured::{braced_word_flags, quoted_word_flags};
 use tcl_source::segment::SegmentedCommand;
 
 #[derive(Default)]
-pub(super) struct ControlArms {
-    pub(super) arms: Vec<ControlArm>,
+pub(in super::super) struct ControlArms {
+    pub(in super::super) arms: Vec<ControlArm>,
     pub(in super::super) complete: bool,
 }
 
@@ -352,7 +352,7 @@ impl Analyser {
         )
     }
 
-    pub(super) fn control_arms_for_segment(&self, seg: &SegmentedCommand) -> ControlArms {
+    pub(in super::super) fn control_arms_for_segment(&self, seg: &SegmentedCommand) -> ControlArms {
         let Some(context) = self.retained_static_source_context() else {
             return ControlArms::default();
         };

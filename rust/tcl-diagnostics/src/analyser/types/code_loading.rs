@@ -18,7 +18,7 @@
 
 //! The library files a script loads.
 
-use tcl_core_types::Span;
+use tcl_lexer::Span;
 
 /// A `load FILE ?PREFIX?` the analyser saw.
 #[derive(Debug, Clone, PartialEq, Eq)]

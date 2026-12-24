@@ -796,8 +796,7 @@ impl<Host: LoaderIndexAnalysis> PackageResolver<Host> {
                         &|p| store.is_file(p),
                         releases,
                     );
-                    let declared =
-                        parse_tcl_index(&content, &dir_owned, &|p| store.is_file(p));
+                    let declared = parse_tcl_index(&content, &dir_owned, &|p| store.is_file(p));
                     for entry_file in &declared {
                         self.tcl_index_of
                             .entry(entry_file.source_file.clone())

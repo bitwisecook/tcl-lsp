@@ -142,7 +142,11 @@ impl PackageInfo {
     /// How the package was declared: a module advertises itself.
     #[must_use]
     pub fn origin(&self) -> PackageOrigin {
-        if self.pkg_index_path.extension().is_some_and(|ext| ext == "tm") {
+        if self
+            .pkg_index_path
+            .extension()
+            .is_some_and(|ext| ext == "tm")
+        {
             PackageOrigin::Module
         } else {
             PackageOrigin::PkgIndex

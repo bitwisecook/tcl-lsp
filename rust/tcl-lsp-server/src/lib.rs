@@ -182,12 +182,12 @@ type SessionAnalysisCache = tcl_lsp_session::fresh_analysis_cache::FreshAnalysis
     DocumentPathAdmission,
     FreshAnalysisSeed,
 >;
-use commands::{sha256_digest_hex, sha256_hex};
 #[cfg(test)]
 use commands::{
     TclInstallationSelectionUnavailable, config_ini_path, non_ascii_mode_str,
     tcl_installation_selection_paths,
 };
+use commands::{sha256_digest_hex, sha256_hex};
 #[cfg(test)]
 use configuration::resolve_ilx_specs;
 #[cfg(test)]

@@ -5239,6 +5239,7 @@ dependencies = [
  "tcl-kcs-help",
  "tcl-lexer",
  "tcl-lowering",
+ "tcl-lsp-server",
  "tcl-model",
  "tcl-native-model",
  "tcl-optimiser",

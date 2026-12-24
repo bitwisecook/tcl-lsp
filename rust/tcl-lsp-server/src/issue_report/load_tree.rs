@@ -38,7 +38,8 @@ use tcl_diagnostics::auto_path_eval::{
     FoldedPathConstants, OriginalSourcePathExpression, PathConstantAssignments,
     capture_load_target_path_expression, capture_source_target_path_expression,
 };
-use tcl_ide_workspace::package_index::{PackageInfo, PackageOrigin, PackagePrefer};
+use tcl_ide_workspace::package_index::{PackageInfo, PackageOrigin};
+use tcl_ide_workspace::package_resolver::PackagePrefer;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::Uri;
 
@@ -199,10 +200,10 @@ impl<'a> Walker<'a> {
         let root = lexically_normalise(&root);
         let store = Arc::clone(&backend.session.store);
         let probe = root.clone();
-        let real_root = crate::rt::spawn_blocking(move || store.canonicalize(&probe))
+        let real_root = crate::rt::spawn_blocking(move || store.canonical_source_path(&probe))
             .await
             .ok()
-            .and_then(Result::ok)
+            .flatten()
             .unwrap_or_else(|| root.clone());
         Self {
             backend,
@@ -223,7 +224,11 @@ impl<'a> Walker<'a> {
 
     /// Walk from the named file, whose `text` and `dialect` are what the
     /// report records for it (the minimised source when there is one).
-    pub(super) async fn walk(mut self, uri: &Uri, text: Arc<str>, dialect: String,
+    pub(super) async fn walk(
+        mut self,
+        uri: &Uri,
+        text: Arc<str>,
+        dialect: String,
     ) -> jsonrpc::Result<Value> {
         let Some(path) = uri.document_path().map(|path| lexically_normalise(&path)) else {
             return Ok(json!({ "nodes": [], "edges": [], "truncated": false }));
@@ -368,7 +373,8 @@ impl<'a> Walker<'a> {
     /// workspace file defines: one edge per command or file, at its first
     /// call.
     async fn command_sites(&self, file: &ReadFile) -> Vec<Site> {
-        let registry = crate::registry_for_dialect(&self.backend.session.packs, &file.dialect).await;
+        let registry =
+            crate::registry_for_dialect(&self.backend.session.packs, &file.dialect).await;
         let resolver = self.backend.session.workspace.package_resolver.read().await;
         let mut auto_loaded: HashSet<&str> = HashSet::new();
         let mut defined_in: HashSet<&str> = HashSet::new();
@@ -627,7 +633,15 @@ impl<'a> Walker<'a> {
         // The interpreter's own package (`Tcl`) needs no search.
         let core = tcl_registry::model::resolve_known_environment(dialect)
             .and_then(|resolved| resolved.definition.core)
-            .filter(|core| core.family.core_package() == Some(name));
+            .filter(|core| {
+                tcl_dialect::model::DialectPoint::tcl_version_of_release(core.default_release)
+                    .is_some_and(|version| {
+                        version.core_provided_packages().iter().any(|package| {
+                            package.role == tcl_dialect::CorePackageRole::InterpreterRelease
+                                && package.name == name
+                        })
+                    })
+            });
         if let Some(core) = core {
             return Some(Provided {
                 version: Some(core.default_release.to_string()),
@@ -945,7 +959,7 @@ impl<'a> Walker<'a> {
             let docs = self.backend.session.documents.lock("issue_report").await;
             docs.contains_key(&uri)
         };
-        let doc = self.backend.read_document(&uri).await?;
+        let doc = self.backend.read_document(&uri).await.ok()??;
         let dialect = if open {
             doc.dialect.clone()
         } else {
@@ -954,7 +968,8 @@ impl<'a> Walker<'a> {
         let analysis = self
             .backend
             .analysis_for(&uri, Arc::clone(&doc.text), dialect.clone())
-            .await;
+            .await
+            .ok()?;
         Some(ReadFile {
             uri: uri.as_str().to_owned(),
             text: doc.text,
@@ -987,10 +1002,10 @@ impl<'a> Walker<'a> {
         }
         let store = Arc::clone(&self.backend.session.store);
         let probe = path.to_path_buf();
-        crate::rt::spawn_blocking(move || store.canonicalize(&probe))
+        crate::rt::spawn_blocking(move || store.canonical_source_path(&probe))
             .await
             .ok()
-            .and_then(Result::ok)
+            .flatten()
             .is_some_and(|real| !real.starts_with(&self.real_root))
     }
 
