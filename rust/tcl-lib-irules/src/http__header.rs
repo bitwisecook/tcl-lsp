@@ -215,6 +215,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "value",
+        traits: Traits::READS_HTTP_HEADER_VALUE,
         arity: Arity::new(1, 2),
         // With two arguments this is the setter, whatever the first word looks like: `value -all <name>` sets a header
         // named `-all` and sends it (BIG-IP 21.1.0.1, `evidence/tcl/bigip-bq-http-header-dash-all-value-dash-all-S.md`).

@@ -32,6 +32,8 @@ regex = "1"
 rustc-hash = "2"
 tcl-names = { path = "../tcl-names" }
 tcl-lowering = { path = "../tcl-lowering" }
+tcl-expr = { path = "../tcl-expr" }
+tcl-ir = { path = "../tcl-ir" }
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
@@ -42,6 +44,7 @@ tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-unit = { path = "../tcl-unit" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
+tcl-regex = { path = "../tcl-regex" }
 tcl-registry = { path = "../tcl-registry" }
 # The Tcl list grammar, for splitting a `switch`/`expect` clause list.
 tcl-syntax = { path = "../tcl-syntax" }

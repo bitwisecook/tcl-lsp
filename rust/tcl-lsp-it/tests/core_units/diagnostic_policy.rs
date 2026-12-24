@@ -784,6 +784,7 @@ fn every_row_holds_in_the_core_report() {
                     pack_overlay: 0,
                     external_call_sites: None,
                     script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+                    defer_file_suppressions: false,
                 },
                 skip,
             );

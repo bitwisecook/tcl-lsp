@@ -19,30 +19,30 @@
 //! Trace flows in a capture through a supplied BIG-IP configuration.
 //!
 //! Covers the always-available built-in walker (static) path end to end: flow
-//! extraction (`tcl_bigip::flow`), session pairing, virtual-server matching,
+//! extraction (`bigip_conf::flow`), session pairing, virtual-server matching,
 //! the matched-session detail (profile chain, iRule event chain, LTM policy
-//! trace via `tcl_bigip::policy_eval`, resolved plan), the reset-cause
+//! trace via `bigip_conf::policy_eval`, resolved plan), the reset-cause
 //! narrative, and both the text and `--json` report renderers. The `--tshark`
 //! / `--keylog` / `--tshark-filter` L7-enrichment paths are wired through
-//! `tcl_bigip::flow::tshark`. The caller supplies any iRule simulator.
+//! `bigip_conf::flow::tshark`. The caller supplies any iRule simulator.
 
 use std::path::Path;
 use std::sync::LazyLock;
 
-use indexmap::IndexMap;
-use regex::Regex;
-use serde_json::{Map, Value};
-use tcl_bigip::flow::{
+use bigip_conf::flow::{
     Connection, Flow, Session, enrich_with_tshark, extract_flows, extract_flows_via_tshark,
     pair_sessions, tshark_available,
 };
-use tcl_bigip::model::{
+use bigip_conf::input::PassphraseOptions;
+use bigip_conf::model::{
     BigipPolicy, BigipProfile, BigipRule, BigipVirtualServer, ModelObject, ProfileType,
 };
-use tcl_bigip::object_names::{ObjectNamePolicy, object_name_candidates};
-use tcl_bigip::parser::BigipConfig;
-use tcl_bigip::policy_eval::{PolicyDecision, evaluate_policy, request_state_from_session};
-use tcl_bigip_io::PassphraseOptions;
+use bigip_conf::object_names::{ObjectNamePolicy, object_name_candidates};
+use bigip_conf::parser::BigipConfig;
+use bigip_conf::policy_eval::{PolicyDecision, evaluate_policy, request_state_from_session};
+use indexmap::IndexMap;
+use regex::Regex;
+use serde_json::{Map, Value};
 use tcl_irules::simulation::{RuleSimulator, SimOutcome, SimRequest, SimulationRule};
 use tcl_registry::events::EventRegistry;
 use tcl_registry::f5::RuleIdentity;
@@ -113,7 +113,7 @@ pub struct ExplainFlowReport {
 
 /// Find a virtual with the destination address, service and route domain.
 fn match_virtual(cfg: &BigipConfig, dst_ip: &str, dst_port: u16) -> Option<String> {
-    let flow_address = tcl_bigip::value::IPAddress::try_parse(dst_ip)?;
+    let flow_address = bigip_conf::value::IPAddress::try_parse(dst_ip)?;
     cfg.objects.iter().find_map(|placed| {
         let ModelObject::VirtualServer(vs) = &placed.object else {
             return None;
@@ -1642,7 +1642,7 @@ pub fn explain_flow(
         .iter()
         .map(|p| p.to_string_lossy().into_owned())
         .collect();
-    let configs: Vec<BigipConfig> = tcl_bigip_io::load_paths(&path_strs, options.passphrase)
+    let configs: Vec<BigipConfig> = bigip_conf::input::load_paths(&path_strs, options.passphrase)
         .map_err(|e| e.to_string())?
         .into_iter()
         .map(|loaded| loaded.config)
@@ -1677,7 +1677,7 @@ mod tests {
             ltm virtual /Tenant/global { destination /Tenant/2001:db8::53%0.http }
             ltm virtual /Common/routed { destination /Common/192.0.2.53%2:443 }
         ";
-        let config = tcl_bigip::parser::parse_bigip_conf(source, "Common");
+        let config = bigip_conf::parser::parse_bigip_conf(source, "Common");
         assert_eq!(
             match_virtual(&config, "2001:db8::53", 80).as_deref(),
             Some("/Tenant/global")
@@ -1694,7 +1694,7 @@ mod tests {
     }
     #[test]
     fn expected_events_follow_registry_tls_and_request_order() {
-        let cfg = tcl_bigip::parser::parse_bigip_conf(
+        let cfg = bigip_conf::parser::parse_bigip_conf(
             r"
 ltm profile server-ssl /Common/serverssl { }
 ltm virtual /Common/web {

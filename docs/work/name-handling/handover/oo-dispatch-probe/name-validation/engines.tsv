@@ -10,8 +10,8 @@ m01-linearisation.tcl	vm8.5	1	invalid command name "oo::class" ¶     while exec
 m01-linearisation.tcl	vm8.6	0	inconsistent: D A B Y X ¶ deep: T R S Q P ¶ explicit-base: N L M K
 m01-linearisation.tcl	vm9.0	0	inconsistent: D A B Y X ¶ deep: T R S Q P ¶ explicit-base: N L M K
 m01-linearisation.tcl	vm9.1	0	inconsistent: D A B Y X ¶ deep: T R S Q P ¶ explicit-base: N L M K
-m01-linearisation.tcl	rt8.4	1	error: extra characters after close-brace
-m01-linearisation.tcl	rt8.5	1	error: invalid command name "oo::class"
+m01-linearisation.tcl	rt8.4	1	extra characters after close-brace ¶     while executing ¶ "mk X {}" ¶     (file "m01-linearisation.tcl" line 10)
+m01-linearisation.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create $name" ¶     (procedure "mk" line 2) ¶     invoked from within ¶ "mk X {}" ¶     (file "m01-linearisation.tcl" line 10)
 m01-linearisation.tcl	rt8.6	0	inconsistent: D A B Y X ¶ deep: T R S Q P ¶ explicit-base: N L M K
 m01-linearisation.tcl	rt9.0	0	inconsistent: D A B Y X ¶ deep: T R S Q P ¶ explicit-base: N L M K
 m01-linearisation.tcl	rt9.1	0	inconsistent: D A B Y X ¶ deep: T R S Q P ¶ explicit-base: N L M K
@@ -26,7 +26,7 @@ p01-relative-path.tcl	vm8.5	0	a-lib
 p01-relative-path.tcl	vm8.6	0	a-lib
 p01-relative-path.tcl	vm9.0	0	a-lib
 p01-relative-path.tcl	vm9.1	0	a-lib
-p01-relative-path.tcl	rt8.4	1	error: bad option "path": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+p01-relative-path.tcl	rt8.4	1	bad option "path": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which ¶     while executing ¶ "namespace path lib" ¶     (in namespace eval "::a" script line 2) ¶     invoked from within ¶ "namespace eval ::a { ¶     namespace path lib ¶     proc p {} { return [helper] } ¶ }" ¶     (file "p01-relative-path.tcl" line 3)
 p01-relative-path.tcl	rt8.5	0	a-lib
 p01-relative-path.tcl	rt8.6	0	a-lib
 p01-relative-path.tcl	rt9.0	0	a-lib
@@ -58,7 +58,7 @@ p03-ensemble-empty.tcl	vm8.5	0	0:only
 p03-ensemble-empty.tcl	vm8.6	0	0:only
 p03-ensemble-empty.tcl	vm9.0	0	0:only
 p03-ensemble-empty.tcl	vm9.1	0	0:only
-p03-ensemble-empty.tcl	rt8.4	1	error: bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+p03-ensemble-empty.tcl	rt8.4	1	bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which ¶     while executing ¶ "namespace ensemble create " ¶     (in namespace eval "::e" script line 1) ¶     invoked from within ¶ "namespace eval ::e { namespace export only; proc only {} { return only }; namespace ensemble create }" ¶     (file "p03-ensemble-empty.tcl" line 1)
 p03-ensemble-empty.tcl	rt8.5	0	0:only
 p03-ensemble-empty.tcl	rt8.6	0	0:only
 p03-ensemble-empty.tcl	rt9.0	0	0:only

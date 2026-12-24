@@ -214,6 +214,10 @@ const BODY_EXECUTION: tcl_registry::body_execution::BodyExecutionSpec =
                     "2.6.0",
                     tcl_registry::body_execution::BodyRepetition::MayRepeat,
                 ),
+                (
+                    "2.6.1",
+                    tcl_registry::body_execution::BodyRepetition::MayRepeat,
+                ),
             ],
             leading_arguments: 2,
             setup_option: "-setup",
@@ -307,6 +311,21 @@ const BODY_EXECUTION: tcl_registry::body_execution::BodyExecutionSpec =
                         "-errorCode",
                     ],
                 ),
+                (
+                    "2.6.1",
+                    &[
+                        "-setup",
+                        "-body",
+                        "-cleanup",
+                        "-constraints",
+                        "-result",
+                        "-output",
+                        "-errorOutput",
+                        "-returnCodes",
+                        "-match",
+                        "-errorCode",
+                    ],
+                ),
             ],
             option_list: true,
             legacy_positional: true,
@@ -334,6 +353,10 @@ const BODY_EXECUTION: tcl_registry::body_execution::BodyExecutionSpec =
                 ),
                 (
                     "2.6.0",
+                    tcl_registry::body_execution::BodyHookPolicy::OptionalOverride,
+                ),
+                (
+                    "2.6.1",
                     tcl_registry::body_execution::BodyHookPolicy::OptionalOverride,
                 ),
             ],

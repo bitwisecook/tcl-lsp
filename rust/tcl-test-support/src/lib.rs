@@ -87,6 +87,16 @@ pub fn reference_patchlevel(version: TclVersion) -> &'static str {
     version.patchlevel()
 }
 
+/// Patchlevel the retained original C observations of one release were
+/// recorded on. They stay evidence for that build when the reference moves.
+#[must_use]
+pub fn recorded_patchlevel(version: TclVersion) -> &'static str {
+    match version {
+        TclVersion::V9_0 => "9.0.4",
+        _ => version.patchlevel(),
+    }
+}
+
 /// Upstream Tcl/Tk source tag pinned for one C Tcl reference release.
 #[must_use]
 pub fn reference_source_tag(version: TclVersion) -> &'static str {
@@ -101,7 +111,8 @@ pub const fn tcltest_reference_package_version(version: TclVersion) -> &'static 
     match version {
         TclVersion::V8_4 => "2.2.11",
         TclVersion::V8_5 => "2.3.8",
-        TclVersion::V8_6 | TclVersion::V9_0 => "2.5.11",
+        TclVersion::V8_6 => "2.5.11",
+        TclVersion::V9_0 => "2.6.1",
         TclVersion::V9_1 => "2.6.0",
     }
 }

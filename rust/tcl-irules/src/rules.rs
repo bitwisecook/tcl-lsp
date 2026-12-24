@@ -18,7 +18,7 @@
 
 use std::sync::{Arc, OnceLock};
 use tcl_core_types::{DiagCode, Severity};
-use tcl_diagnostics::rules::{DeprecatedCommand, ProcedureCall};
+use tcl_diagnostics::rules::{DeprecatedCommand, PatternSite, ProcedureCall};
 use tcl_diagnostics::rules::{RuleSet, RuleSetId, SiteContext, SiteRule, UnitRule, UnitSource};
 use tcl_model::diagnostic::{CodeFix, Diagnostic, Producer};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -38,6 +38,10 @@ impl SiteRule for Irules {
 
     fn check_site(&self, site: &SiteContext<'_>, out: &mut Vec<Diagnostic>) {
         super::irules_event_checks::check(site, out);
+    }
+
+    fn check_pattern(&self, pattern: &PatternSite<'_>, out: &mut Vec<Diagnostic>) {
+        out.extend(super::pattern_advice::check(pattern));
     }
 
     fn check_procedure_call(&self, call: &ProcedureCall<'_>) -> Option<Diagnostic> {

@@ -62,7 +62,7 @@
 | W102 / W309 | `subst` risks | `Traits::PERFORMS_SUBSTITUTION` gates, and the switch rows' option effects (projected by `CommandRegistry::substitutions_performed`) say which kinds this call still runs, so a switch never suppresses by spelling; `EVALUATES_CODE \| TAINT_SINK` for the outer half |
 | W103 / W300 | Pipeline `open` / variable `source` | `OPENS_CHANNEL` (adding `TAINT_SOURCE` suppresses, the socket case) / `SOURCES_FILE` |
 | W302 | `catch` without result variable | Trailing `VarWrite` roles drive the fix; `FIRE_AND_FORGET_TEARDOWN` in the body suppresses |
-| W303 / W306 / T103 | Regex ReDoS / substitution in a pattern / tainted pattern | `pattern_type == Regex` |
+| W303 / W306 / T103 | Ambiguous regex repetition / substitution in a pattern / tainted pattern | `pattern_type == Regex` |
 | W310 | Hardcoded credential | `credential_options`; `SubCommand::credential_arg` + `sensitive_headers` |
 | W312 / T105 | Cross-interp eval risks | `taint_interp_eval_subcommands` |
 | W313 | Destructive op on a variable path | `SubCommand::destructive`; path taint colours soften or suppress |

@@ -1,0 +1,110 @@
+==== 8.4 file ====
+exact 0 2.0 2.0 no
+wrong 1 {version conflict for package "wrong": have 1.0, need 2.0} 1.0 no
+loader 0 2.0 2.0 no
+direct_and_load 0 2.0 2.0 no
+missing 1 {can't find package missing 2.0} {} no
+fail 1 callback-error 2.0 no
+conflict_loader 1 {version conflict for package "conflict_loader": have 1.0, need 2.0} 1.0 no
+bad_result 1 {bad return code: 3} NONE
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2
+==== 8.4 stdin ====
+exact 0 2.0 2.0 no
+wrong 1 {version conflict for package "wrong": have 1.0, need 2.0} 1.0 no
+loader 0 2.0 2.0 no
+direct_and_load 0 2.0 2.0 no
+missing 1 {can't find package missing 2.0} {} no
+fail 1 callback-error 2.0 no
+conflict_loader 1 {version conflict for package "conflict_loader": have 1.0, need 2.0} 1.0 no
+bad_result 1 {bad return code: 3} NONE
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2
+==== 8.5 file ====
+exact 0 2.0 2.0 no
+wrong 1 {version conflict for package "wrong": have 1.0, need 2.0} 1.0 no
+loader 0 2.0 2.0 no
+direct_and_load 0 2.0 2.0 no
+missing 1 {can't find package missing 2.0} {} no
+fail 1 callback-error 2.0 no
+conflict_loader 1 {version conflict for package "conflict_loader": have 1.0, need 2.0} 1.0 no
+bad_result 1 {bad return code: 3} NONE
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2
+==== 8.5 stdin ====
+exact 0 2.0 2.0 no
+wrong 1 {version conflict for package "wrong": have 1.0, need 2.0} 1.0 no
+loader 0 2.0 2.0 no
+direct_and_load 0 2.0 2.0 no
+missing 1 {can't find package missing 2.0} {} no
+fail 1 callback-error 2.0 no
+conflict_loader 1 {version conflict for package "conflict_loader": have 1.0, need 2.0} 1.0 no
+bad_result 1 {bad return code: 3} NONE
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2
+==== 8.6 file ====
+exact 0 2.0 2.0 no
+wrong 1 {version conflict for package "wrong": have 1.0, need 2.0} 1.0 no
+loader 0 2.0 2.0 no
+direct_and_load 0 2.0 2.0 yes
+missing 1 {can't find package missing 2.0} {} yes
+fail 1 callback-error 2.0 yes
+conflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes
+bad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2
+==== 8.6 stdin ====
+exact 0 2.0 2.0 no
+wrong 1 {version conflict for package "wrong": have 1.0, need 2.0} 1.0 no
+loader 0 2.0 2.0 no
+direct_and_load 0 2.0 2.0 yes
+missing 1 {can't find package missing 2.0} {} yes
+fail 1 callback-error 2.0 yes
+conflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes
+bad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2
+==== 9.0 file ====
+exact 0 2.0 2.0 no
+wrong 1 {version conflict for package "wrong": have 1.0, need 2.0} 1.0 no
+loader 0 2.0 2.0 no
+direct_and_load 0 2.0 2.0 yes
+missing 1 {can't find package missing 2.0} {} yes
+fail 1 callback-error 2.0 yes
+conflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes
+bad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2
+==== 9.0 stdin ====
+exact 0 2.0 2.0 no
+wrong 1 {version conflict for package "wrong": have 1.0, need 2.0} 1.0 no
+loader 0 2.0 2.0 no
+direct_and_load 0 2.0 2.0 yes
+missing 1 {can't find package missing 2.0} {} yes
+fail 1 callback-error 2.0 yes
+conflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes
+bad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2
+==== 9.1 file ====
+exact 0 2.0 2.0 no
+wrong 1 {version conflict for package "wrong": have 1.0, need 2.0} 1.0 no
+loader 0 2.0 2.0 no
+direct_and_load 0 2.0 2.0 yes
+missing 1 {can't find package missing 2.0} {} yes
+fail 1 callback-error 2.0 yes
+conflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes
+bad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2
+==== 9.1 stdin ====
+exact 0 2.0 2.0 no
+wrong 1 {version conflict for package "wrong": have 1.0, need 2.0} 1.0 no
+loader 0 2.0 2.0 no
+direct_and_load 0 2.0 2.0 yes
+missing 1 {can't find package missing 2.0} {} yes
+fail 1 callback-error 2.0 yes
+conflict_loader 1 {attempt to provide package conflict_loader 2.0 failed: package conflict_loader 1.0 provided instead} {} yes
+bad_result 1 {bad return code: 3} {TCL PACKAGE BADRESULT}
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 1
+retry 1 {attempt to provide package retry 2.0 failed: no version of package retry provided} {} 2

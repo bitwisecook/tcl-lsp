@@ -54,7 +54,7 @@ use tcl_unit::value_queries::{
 };
 
 /// The codes the pass may report, each at a proven word.
-const PROVEN_CODES: [DiagCode; 10] = [
+const PROVEN_CODES: [DiagCode; 9] = [
     DiagCode::W121,
     DiagCode::W127,
     DiagCode::W137,
@@ -64,7 +64,6 @@ const PROVEN_CODES: [DiagCode; 10] = [
     DiagCode::W146,
     DiagCode::W200,
     DiagCode::W202,
-    DiagCode::W303,
 ];
 
 /// The option-relation codes, reported over the range of words a relation
@@ -579,8 +578,10 @@ impl Analyser {
             return;
         }
         let facts = super::validity::UserResolutionFacts::build(self);
+        let patterns =
+            crate::regex_source::unique_regex_definitions(&self.source, cu, registry.facts());
         for (site, words) in &proven {
-            self.rerun_literal_checks(site, words, &facts);
+            self.rerun_literal_checks(site, words, &facts, &patterns);
         }
     }
 
@@ -612,6 +613,7 @@ impl Analyser {
         site: &ProvenSite,
         words: &ProvenWords,
         facts: &super::validity::UserResolutionFacts,
+        patterns: &std::collections::HashMap<Span, Span>,
     ) {
         let Some(written) = self.original_diagnostic_call_at(site.cmd_tok, &site.arg_tokens) else {
             return;
@@ -625,7 +627,7 @@ impl Analyser {
             return;
         };
         self.refine_original_path_arguments(&written, &original);
-        self.refine_original_pattern_arguments(&written, &original);
+        self.refine_original_pattern_arguments(&written, &original, patterns);
         self.withdraw_w304_settled_by_proof(&original);
         let marks = (
             self.result.diagnostics.len(),

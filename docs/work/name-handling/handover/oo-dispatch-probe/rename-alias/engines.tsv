@@ -186,8 +186,8 @@ r12-tcloo-forward-renamemethod.tcl	vm8.5	1	invalid command name "oo::class" ¶  
 r12-tcloo-forward-renamemethod.tcl	vm8.6	0	target:a b ¶ 1:invalid command name "target" ¶ again:a d ¶ m 1 {unknown method "m": must be destroy, f or n}
 r12-tcloo-forward-renamemethod.tcl	vm9.0	0	target:a b ¶ 1:invalid command name "target" ¶ again:a d ¶ m 1 {unknown method "m": must be destroy, f or n}
 r12-tcloo-forward-renamemethod.tcl	vm9.1	0	target:a b ¶ 1:invalid command name "target" ¶ again:a d ¶ m 1 {unknown method "m": must be destroy, f or n}
-r12-tcloo-forward-renamemethod.tcl	rt8.4	1	error: invalid command name "oo::class"
-r12-tcloo-forward-renamemethod.tcl	rt8.5	1	error: invalid command name "oo::class"
+r12-tcloo-forward-renamemethod.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { forward f target a; method m {} {return m} }" ¶     (file "r12-tcloo-forward-renamemethod.tcl" line 2)
+r12-tcloo-forward-renamemethod.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { forward f target a; method m {} {return m} }" ¶     (file "r12-tcloo-forward-renamemethod.tcl" line 2)
 r12-tcloo-forward-renamemethod.tcl	rt8.6	0	target:a b ¶ 1:invalid command name "target" ¶ again:a d ¶ m 1 {unknown method "m": must be destroy, f or n}
 r12-tcloo-forward-renamemethod.tcl	rt9.0	0	target:a b ¶ 1:invalid command name "target" ¶ again:a d ¶ m 1 {unknown method "m": must be destroy, f or n}
 r12-tcloo-forward-renamemethod.tcl	rt9.1	0	target:a b ¶ 1:invalid command name "target" ¶ again:a d ¶ m 1 {unknown method "m": must be destroy, f or n}
@@ -202,7 +202,7 @@ r13-proc-redefine-capture.tcl	vm8.5	0	two ¶ three
 r13-proc-redefine-capture.tcl	vm8.6	0	two ¶ three
 r13-proc-redefine-capture.tcl	vm9.0	0	two ¶ three
 r13-proc-redefine-capture.tcl	vm9.1	0	two ¶ three
-r13-proc-redefine-capture.tcl	rt8.4	1	error: extra characters after close-brace
+r13-proc-redefine-capture.tcl	rt8.4	1	extra characters after close-brace ¶     while executing ¶ "puts [{*}$cb]" ¶     (file "r13-proc-redefine-capture.tcl" line 4)
 r13-proc-redefine-capture.tcl	rt8.5	0	two ¶ three
 r13-proc-redefine-capture.tcl	rt8.6	0	two ¶ three
 r13-proc-redefine-capture.tcl	rt9.0	0	two ¶ three
@@ -218,8 +218,8 @@ r14-rename-object.tcl	vm8.5	1	invalid command name "oo::class" ¶     while exec
 r14-rename-object.tcl	vm8.6	0	m 1 1
 r14-rename-object.tcl	vm9.0	0	m 1 1
 r14-rename-object.tcl	vm9.1	0	m 1 1
-r14-rename-object.tcl	rt8.4	1	error: invalid command name "oo::class"
-r14-rename-object.tcl	rt8.5	1	error: invalid command name "oo::class"
+r14-rename-object.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {return m} }" ¶     (file "r14-rename-object.tcl" line 1)
+r14-rename-object.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {return m} }" ¶     (file "r14-rename-object.tcl" line 1)
 r14-rename-object.tcl	rt8.6	0	m 1 1
 r14-rename-object.tcl	rt9.0	0	m 1 1
 r14-rename-object.tcl	rt9.1	0	m 1 1

@@ -61,48 +61,42 @@ fn original_pattern_shape_keeps_captured_ordinals_and_list_field_spans() {
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     let input = current_input();
-    for (source, argument, written, path, span) in [
+    for (source, argument, written, path) in [
         (
             "interp alias {} rx {} regexp -nocase {^((é+)+)\\1$}; rx literal",
             1,
             None,
             vec![],
-            "{^((é+)+)\\1$}",
         ),
         (
             "interp alias {} rx {} regexp -nocase; rename rx moved; moved {^((é+)+)\\1$} literal",
             1,
             Some(0),
             vec![],
-            "{^((é+)+)\\1$}",
         ),
         (
             "rename regexp Held; Held \"^((é+)+)\\\\1$\" literal",
             0,
             Some(0),
             vec![],
-            "\"^((é+)+)\\\\1$\"",
         ),
         (
             "interp alias {} choose {} switch -regexp; choose $s {^((é+)+)\\\\1$ {BODY} default {OTHER}}",
             2,
             Some(1),
             vec![0],
-            "^((é+)+)\\\\1$",
         ),
         (
             "interp alias {} choose {} switch -regexp literal {^((é+)+)\\\\1$ {BODY}}; choose",
             2,
             None,
             vec![0],
-            "^((é+)+)\\\\1$",
         ),
         (
             "switch -regexp $s {^((a+)+)\\\\1$ {FIRST} ^((é+)+)\\\\1$ {SECOND} default {OTHER}}",
             2,
             Some(2),
             vec![0],
-            "^((a+)+)\\\\1$",
         ),
     ] {
         let analyser = analyse(source, &input);
@@ -113,7 +107,7 @@ fn original_pattern_shape_keeps_captured_ordinals_and_list_field_spans() {
             "{source}: {:?}",
             analyser.result.diagnostics
         );
-        assert_eq!(&source[found[0].span.as_range()], span);
+        assert_eq!(&source[found[0].span.as_range()], "+)+");
         assert_eq!(found[0].severity, Severity::Warning);
         let Some(DiagnosticSubject::RegistrySource(subject)) = found[0].subject() else {
             panic!("selected pattern subject")
@@ -204,7 +198,7 @@ fn original_pattern_list_geometry_keeps_the_full_selected_grammar() {
     let analyser = analyse(source, &input);
     let found = findings(&analyser.result);
     assert_eq!(found.len(), 1);
-    assert_eq!(&source[found[0].span.as_range()], r"\^((é+)+)\\1$");
+    assert_eq!(&source[found[0].span.as_range()], "+)+");
     let malformed = "switch -regexp $s {^((é+)+)\\\\1$ \"unterminated}";
     assert_eq!(
         findings(&analyse(malformed, &input).result),
@@ -222,7 +216,7 @@ fn original_pattern_list_geometry_keeps_the_full_selected_grammar() {
     assert_eq!(findings(&lenient_result.result).len(), 1);
     assert_eq!(
         &malformed[findings(&lenient_result.result)[0].span.as_range()],
-        "^((é+)+)\\\\1$"
+        "+)+"
     );
 }
 
@@ -277,7 +271,7 @@ fn original_pattern_shape_keeps_a_proven_mode_and_original_literal_clause() {
     let analyser = analyse(source, &input);
     let found = findings(&analyser.result);
     assert_eq!(found.len(), 1);
-    assert_eq!(&source[found[0].span.as_range()], "^((é+)+)\\\\1$");
+    assert_eq!(&source[found[0].span.as_range()], "+)+");
     let Some(DiagnosticSubject::RegistrySource(subject)) = found[0].subject() else {
         panic!("selected clause")
     };

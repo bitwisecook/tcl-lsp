@@ -22,6 +22,25 @@ use std::rc::Rc;
 use tcl_host_native::NativeHost;
 use tcl_runtime::interp::{Code, Interp};
 
+/// A guest reports the current reference release; its recording may have been
+/// taken on an earlier patchlevel of the same release.
+fn assert_selected_release(environment: &str, label: &str, guest: &str, recorded: &str) {
+    let version = tcl_dialect::TclVersion::ALL
+        .into_iter()
+        .find(|version| version.dialect_profile_name() == environment)
+        .expect("a C release environment");
+    assert_eq!(
+        guest,
+        format!("{label} {}", version.patchlevel()),
+        "{environment}: selected C release"
+    );
+    assert_eq!(
+        recorded,
+        format!("{label} {}", tcl_test_support::recorded_patchlevel(version)),
+        "{environment}: recorded C release"
+    );
+}
+
 #[test]
 fn namespace_queries_match_original_source_reports() {
     let source = include_bytes!(
@@ -58,7 +77,7 @@ fn namespace_queries_match_original_source_reports() {
             assert_eq!(guest_identity, "PATCHLEVEL 0.84");
             assert_eq!(oracle_identity, "PATCHLEVEL 0.84-9-g5bac7c9");
         } else {
-            assert_eq!(guest_identity, oracle_identity, "{environment}: selected C release");
+            assert_selected_release(environment, "PATCHLEVEL", guest_identity, oracle_identity);
         }
         assert_eq!(actual_queries.lines().count(), 8, "{environment}");
         assert_eq!(expected_queries.lines().count(), 8, "{environment}");

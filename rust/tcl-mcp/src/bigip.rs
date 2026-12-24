@@ -23,13 +23,13 @@ use std::path::{Path, PathBuf};
 
 use crate::tools::{ToolResult, refused, tool_error};
 
-use f5_explain::explain_flow::{ExplainFlowOptions, explain_flow_value};
-use serde_json::{Value, json};
-use tcl_bigip::irule_context::{
+use bigip_conf::irule_context::{
     build_irule_context, context_bundle_to_json, context_bundle_to_text,
 };
-use tcl_bigip::model::ModelObject;
-use tcl_bigip::parser::{BigipConfig, parse_bigip_conf};
+use bigip_conf::model::ModelObject;
+use bigip_conf::parser::{BigipConfig, parse_bigip_conf};
+use f5_explain::explain_flow::{ExplainFlowOptions, explain_flow_value};
+use serde_json::{Value, json};
 use tcl_registry::events::EventRegistry;
 
 /// Parse inline `config_text` plus any `config_paths` files, keeping each
@@ -71,7 +71,7 @@ fn merge_loaded(configs: &[(String, String, BigipConfig)]) -> BigipConfig {
         .iter()
         .map(|(origin, _text, cfg)| (origin.clone(), cfg))
         .collect();
-    tcl_bigip::lint::merge_configs(&config_refs)
+    bigip_conf::lint::merge_configs(&config_refs)
 }
 
 /// `hud_chain` — the HUD chain of each virtual server: its profiles as HUD
@@ -84,9 +84,9 @@ pub fn hud_chain(args: &Value) -> ToolResult {
     let rule_filter = args.get("rule_path").and_then(Value::as_str).unwrap_or("");
 
     let mut chains = if virtual_name.is_empty() {
-        tcl_bigip::hud_chain::hud_chains(&merged)
+        bigip_conf::hud_chain::hud_chains(&merged)
     } else {
-        match tcl_bigip::hud_chain::hud_chain(&merged, virtual_name) {
+        match bigip_conf::hud_chain::hud_chain(&merged, virtual_name) {
             Some(chain) => vec![chain],
             None => {
                 return Ok(refused(format_args!(
@@ -206,7 +206,7 @@ pub fn explain_flow(args: &Value) -> ToolResult {
         .get("tshark_filter")
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty());
-    let passphrase = tcl_bigip_io::PassphraseOptions {
+    let passphrase = bigip_conf::input::PassphraseOptions {
         allow_prompt: false,
         ..Default::default()
     };

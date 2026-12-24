@@ -17,7 +17,7 @@ authors.workspace = true
 tcl-binding = { path = "../tcl-binding" }
 fluent-uri = { version = "0.4.1", features = ["net"] }
 rustc-hash = { workspace = true }
-tcl-bigip = { path = "../tcl-bigip" }
+bigip-conf = { path = "../.deps/bigip-conf-rs/crates/bigip-conf" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-edit = { path = "../tcl-ide-edit" }

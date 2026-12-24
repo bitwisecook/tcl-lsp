@@ -172,10 +172,12 @@ fn package_hook_contracts_do_not_guess_a_release_boundary() {
 #[test]
 fn package_repetition_is_independent_of_core_and_unknown_versions() {
     assert_eq!(contract().repetition(Some("2.5.11")), BodyRepetition::Once);
-    assert_eq!(
-        contract().repetition(Some("2.6.0")),
-        BodyRepetition::MayRepeat
-    );
+    for version in ["2.6.0", "2.6.1"] {
+        assert_eq!(
+            contract().repetition(Some(version)),
+            BodyRepetition::MayRepeat
+        );
+    }
     assert_eq!(contract().repetition(None), BodyRepetition::MayRepeat);
     assert_eq!(
         contract().repetition(Some("future")),

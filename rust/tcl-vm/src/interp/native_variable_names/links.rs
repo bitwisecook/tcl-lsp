@@ -184,11 +184,8 @@ impl Vm {
         let protocol = self
             .native_c_variable_name_protocol()
             .expect("actual C alias diagnostic");
-        let code = if matches!(
-            cause,
-            super::super::UpvarLinkError::TargetNamespace
-                | super::super::UpvarLinkError::LocalNamespace
-        ) || protocol.alias_rejection_sets_error_code()
+        let code = if matches!(cause, super::super::UpvarLinkError::TargetNamespace)
+            || protocol.alias_rejection_sets_error_code()
         {
             let code = match crate::command::opt_get_checked(self, &failure.options, b"-errorcode")
             {

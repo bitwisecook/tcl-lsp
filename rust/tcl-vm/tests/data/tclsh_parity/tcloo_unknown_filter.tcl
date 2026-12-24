@@ -112,4 +112,46 @@ if {[info commands ::oo::class] eq ""} {
     oo::class create Plain { method m {} { return m } }
     Plain create plain
     try {plain other}
+
+    oo::class create K {
+        variable n
+        method f args { incr n; my helper; next {*}$args }
+        filter f
+        method helper {} { my leaf }
+        method leaf {} { return leaf }
+        method go {} { return go }
+        method count {} { return $n }
+    }
+    K create k
+    try {k go}
+    oo::define K filter -clear
+    try {k count}
+
+    oo::class create EF {
+        method f args { lappend ::eflog [self target]; next {*}$args }
+        filter f
+        method mk {} { my eval {set y 7}; my eval {set y} }
+        method local {} { my eval {set z 1}; set z }
+        method bad {} { my eval {error bad} }
+        method none {} { my eval }
+    }
+    EF create ef
+    try {ef mk}
+    try {ef local}
+    try {ef bad}
+    try {ef none}
+    oo::objdefine ef export eval
+    try {ef eval {set y}}
+    puts "eval filtered: $::eflog"
+
+    oo::class create MetaF {
+        superclass oo::class
+        method f args { lappend ::mlog [self target]; next {*}$args }
+        filter f
+    }
+    MetaF create MC { method hi {} { return hi } }
+    MC new
+    MC create named
+    puts "factory filtered: $::mlog"
+    try {named hi}
 }

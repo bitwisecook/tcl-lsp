@@ -35,8 +35,6 @@
 //!   and callback surface inventory.
 //! - `diag-tables` — generate the `docs/generated/` code tables from the
 //!   `DiagCode` catalogue (`--check` to verify instead of write).
-//! - `f5-query-builtins-doc` — verify `docs/references/f5_query/builtins.md`
-//!   documents exactly the builtins `tcl-bigip-query` registers.
 //! - `bigip-data-schema` — verify the hand-maintained BIG-IP object-spec data
 //!   is internally consistent.
 //! - `file-sizes` — hold every hand-written Rust file to 2,000 lines; the
@@ -94,7 +92,6 @@ mod dialect_drift;
 mod editor_extensions;
 mod environment;
 mod evaluation_contexts;
-mod f5query_builtins_doc;
 mod file_sizes;
 mod fixture_ownership;
 mod fp_sweep;
@@ -141,7 +138,6 @@ mod test_cleanup;
 mod util;
 mod value_transfers;
 mod version;
-mod workflow_sync;
 
 /// Native build/check tasks for the tcl-lsp workspace.
 #[derive(Parser)]
@@ -215,17 +211,6 @@ enum Command {
         check: bool,
     },
 
-    /// Verify `docs/references/f5_query/builtins.md` documents exactly the
-    /// builtins `tcl-bigip-query` registers — no more, no fewer.
-    #[command(name = "f5-query-builtins-doc")]
-    F5QueryBuiltinsDoc {
-        /// Accepted for symmetry with the other gates (the lint always
-        /// verifies; there is no generated form to write — see the module
-        /// doc comment for why).
-        #[arg(long)]
-        check: bool,
-    },
-
     /// Verify the hand-maintained BIG-IP object-spec data
     /// (`rust/tcl-bigip-schema/src/bigip/data/`) is internally consistent.
     #[command(name = "bigip-data-schema")]
@@ -295,11 +280,15 @@ enum Command {
         check: bool,
     },
 
-    /// Render the BIG-IP model, canonical JSON, scalar parsers and typed dispatch.
+    /// Render the BIG-IP schema's model dispatch, and the typed model, canonical
+    /// JSON, scalar parsers and dispatch that bigip-conf-tree-rs keeps.
     GenBigipModel {
         /// Compare the generated modules without rewriting them.
         #[arg(long)]
         check: bool,
+        /// The `src/model/gen` directory of a bigip-conf-tree-rs checkout.
+        #[arg(long)]
+        model_dir: Option<std::path::PathBuf>,
     },
 
     /// Render reference edges from the BIG-IP schema.
@@ -426,14 +415,6 @@ enum Command {
     /// Generate `ai/shared/diagnostics.json` from the `DiagCode` catalogue.
     GenAiDiagnostics {
         /// Verify instead of rewriting; exit non-zero on drift.
-        #[arg(long)]
-        check: bool,
-    },
-
-    /// Verify the installed `.github/workflows/` copies still match their
-    /// canonical sources under `rust/bigip-report-gen/python/deploy/`.
-    WorkflowSync {
-        /// Verify instead of reinstalling; exit non-zero on drift.
         #[arg(long)]
         check: bool,
     },
@@ -775,7 +756,6 @@ fn dispatch(command: Command) -> anyhow::Result<ExitCode> {
         }
         Command::CallbackInventory { check } => callback_inventory::run(check),
         Command::EvaluationContexts { check } => evaluation_contexts::run(check),
-        Command::F5QueryBuiltinsDoc { check } => f5query_builtins_doc::run(check),
         Command::BigipDataSchema { check } => bigip_data_schema::run(check),
         Command::DiagTables { check } => diag_tables::run(check),
         Command::DiagEmissionCheck => Ok(diag_emission::run()),
@@ -784,7 +764,9 @@ fn dispatch(command: Command) -> anyhow::Result<ExitCode> {
         Command::GenBundledEnvironments { check } => gen_bundled_environments::run(check),
         Command::GenBundledManifests { check } => gen_bundled_manifests::run(check),
         Command::GenEquivalencePacks { check } => gen_equivalence_packs::run(check),
-        Command::GenBigipModel { check } => gen_bigip_model::run(check),
+        Command::GenBigipModel { check, model_dir } => {
+            gen_bigip_model::run(check, model_dir.as_deref())
+        }
         Command::GenBigipReferenceEdges { check } => gen_bigip_reference_edges::run(check),
         Command::GenIruleEventCategories { check } => gen_irule_event_categories::run(check),
         Command::ImportProfileDefaults {
@@ -805,7 +787,6 @@ fn dispatch(command: Command) -> anyhow::Result<ExitCode> {
         Command::GenVscodePackage { check } => gen_vscode_package::run(check),
         Command::GenJetbrainsCatalog { check } => gen_jetbrains::run(check),
         Command::GenAiDiagnostics { check } => gen_ai::run(check),
-        Command::WorkflowSync { check } => workflow_sync::run(check),
         Command::DialectDrift { check } => Ok(dialect_drift::run(check)),
         Command::ParserOwnership { report } => parser_ownership::run(report),
         Command::NumberDrift { check } => Ok(number_drift::run(check)),

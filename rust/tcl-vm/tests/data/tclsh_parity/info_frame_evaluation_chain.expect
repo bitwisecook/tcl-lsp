@@ -1,0 +1,76 @@
+==== 8.4 file ====
+legacy
+==== 8.4 stdin ====
+legacy
+==== 8.5 file ====
+4
+eval {info frame -1}
+main p eval eval chain
+main p eval chain
+main p eval foreach chain
+main p chain {main p chain}
+main p chain
+callee {eval {callee}}
+==== 8.5 stdin ====
+4
+eval {info frame -1}
+main p eval eval chain
+main p eval chain
+main p eval foreach chain
+main p chain {main p chain}
+main p chain
+callee {eval {callee}}
+==== 8.6 file ====
+4
+eval {info frame -1}
+main p eval eval chain
+main p eval chain
+main p eval foreach chain
+main p chain {main p chain}
+main p chain
+callee {eval {callee}}
+==== 8.6 stdin ====
+4
+eval {info frame -1}
+main p eval eval chain
+main p eval chain
+main p eval foreach chain
+main p chain {main p chain}
+main p chain
+callee {eval {callee}}
+==== 9.0 file ====
+4
+eval {info frame -1}
+main p eval eval chain
+main p eval chain
+main p eval foreach chain
+main p chain {main p chain}
+main p chain
+callee {eval {callee}}
+==== 9.0 stdin ====
+4
+eval {info frame -1}
+main p eval eval chain
+main p eval chain
+main p eval foreach chain
+main p chain {main p chain}
+main p chain
+callee {eval {callee}}
+==== 9.1 file ====
+4
+eval {info frame -1}
+main p eval eval chain
+main p eval chain
+main p eval foreach chain
+main p chain {main p chain}
+main p chain
+callee {eval {callee}}
+==== 9.1 stdin ====
+4
+eval {info frame -1}
+main p eval eval chain
+main p eval chain
+main p eval foreach chain
+main p chain {main p chain}
+main p chain
+callee {eval {callee}}

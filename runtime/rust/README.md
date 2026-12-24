@@ -45,7 +45,7 @@ library initialisation and from authority to execute a later native operation.
 - `have_tommath` is a `build.rs` cfg, not a Cargo feature: the bignum rung of
   the numeric tower (and therefore `expr` and the math commands) compiles only
   when a libtommath C source tree is found (`$TCL_TOMMATH_DIR`, else
-  `tmp/tcl9.0.4/libtommath`). `make runtime-rust-test` requires that source
+  `tmp/tcl9.0.5/libtommath`). `make runtime-rust-test` requires that source
   tree and runs the full semantic suite with the backend.
   `make runtime-rust-test-no-tommath-capability` checks the original scalar
   cache tests and missing-bignum refusal with the backend absent. Set `TCL_RUNTIME_EXPECT_NO_TOMMATH=1` only when source

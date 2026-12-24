@@ -67,7 +67,10 @@ add_candidate "${TCL_LIBRARY:-}"
 
 # Same source-tree location exported by .claude/hooks/session-start.sh after
 # the SessionStart hook fetches the Tcl sources.
-add_candidate "$REPO_ROOT/tmp/tcl9.0.4/library"
+# shellcheck source=tcl-reference-toolchains.sh
+. "$SCRIPT_DIR/tcl-reference-toolchains.sh"
+tcl_reference_load_toolchains "$REPO_ROOT"
+add_candidate "${TCL_LSP_TCL_SOURCE_PARENT:-$REPO_ROOT/tmp}/tcl$(tcl_reference_patchlevel 9.0)/library"
 
 case "$OS" in
     Darwin)

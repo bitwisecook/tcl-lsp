@@ -78,6 +78,6 @@ macro_rules! query_rows {
 query_rows!(original_variable_queries_c84, "tcl8.4", "84");
 query_rows!(original_variable_queries_c85, "tcl8.5", "85");
 query_rows!(original_variable_queries_c86, "tcl8.6", "86");
-query_rows!(original_variable_queries_c90, "tcl9.0", "90");
+query_rows!(original_variable_queries_c90, "tcl9.0", "9.0.5");
 query_rows!(original_variable_queries_c91, "tcl9.1", "91");
 query_rows!(original_variable_queries_jim, "jim", "jim");

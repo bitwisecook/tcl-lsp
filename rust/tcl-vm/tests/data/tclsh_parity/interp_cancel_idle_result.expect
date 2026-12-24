@@ -1,0 +1,56 @@
+==== 8.4 file ====
+legacy
+==== 8.4 stdin ====
+legacy
+==== 8.5 file ====
+legacy
+==== 8.5 stdin ====
+legacy
+==== 8.6 file ====
+{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}
+{interp cancel -unwind c "two words"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}
+{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}
+{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel c a b} => 1 {wrong # args: should be "interp cancel ?-unwind? ?--? ?path? ?result?"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel nosuch} => 1 {could not find interpreter "nosuch"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel -bogus c} => 1 {bad option "-bogus": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}
+==== 8.6 stdin ====
+{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}
+{interp cancel -unwind c "two words"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}
+{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}
+{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel c a b} => 1 {wrong # args: should be "interp cancel ?-unwind? ?--? ?path? ?result?"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel nosuch} => 1 {could not find interpreter "nosuch"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel -bogus c} => 1 {bad option "-bogus": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}
+==== 9.0 file ====
+{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}
+{interp cancel -unwind c "two words"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}
+{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}
+{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel c a b} => 1 {wrong # args: should be "interp cancel ?-unwind? ?--? ?path? ?result?"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel nosuch} => 1 {could not find interpreter "nosuch"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel -bogus c} => 1 {bad option "-bogus": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}
+==== 9.0 stdin ====
+{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}
+{interp cancel -unwind c "two words"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}
+{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}
+{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel c a b} => 1 {wrong # args: should be "interp cancel ?-unwind? ?--? ?path? ?result?"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel nosuch} => 1 {could not find interpreter "nosuch"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel -bogus c} => 1 {bad option "-bogus": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}
+==== 9.1 file ====
+{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}
+{interp cancel -unwind c "two words"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}
+{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}
+{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel c a b} => 1 {wrong # args: should be "interp cancel ?-unwind? ?--? ?path? ?result?"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel nosuch} => 1 {could not find interpreter "nosuch"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel -bogus c} => 1 {bad option "-bogus": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}
+==== 9.1 stdin ====
+{interp cancel c custom-message} => 0 {} - | 1 custom-message {TCL CANCEL ICANCEL custom-message}
+{interp cancel -unwind c "two words"} => 0 {} {TCL CANCEL ICANCEL custom-message} | 1 {two words} {TCL CANCEL IUNWIND {two words}}
+{interp cancel -- c dashdash} => 0 {} {TCL CANCEL IUNWIND {two words}} | 1 dashdash {TCL CANCEL IUNWIND dashdash}
+{interp cancel -unwind -- c both} => 0 {} {TCL CANCEL IUNWIND dashdash} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel c a b} => 1 {wrong # args: should be "interp cancel ?-unwind? ?--? ?path? ?result?"} {TCL WRONGARGS} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel nosuch} => 1 {could not find interpreter "nosuch"} {TCL LOOKUP INTERP nosuch} | 1 both {TCL CANCEL IUNWIND both}
+{interp cancel -bogus c} => 1 {bad option "-bogus": must be -unwind or --} {TCL LOOKUP INDEX option -bogus} | 1 both {TCL CANCEL IUNWIND both}

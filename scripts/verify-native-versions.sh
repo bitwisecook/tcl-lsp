@@ -33,7 +33,7 @@ bindir="$2"
 shift 2
 runner=("$@")
 
-read -r -a binaries <<<"${TCL_LSP_RELEASE_BINARIES-tcl-lsp-server tcl-mcp tcl f5-query}"
+read -r -a binaries <<<"${TCL_LSP_RELEASE_BINARIES-tcl-lsp-server tcl-mcp tcl}"
 if [[ ${#binaries[@]} -eq 0 ]]; then
 	printf 'error: TCL_LSP_RELEASE_BINARIES selected no binaries\n' >&2
 	exit 2
@@ -52,7 +52,7 @@ native_executable() {
 
 for binary in "${binaries[@]}"; do
 	case "$binary" in
-		tcl-lsp-server | tcl-mcp | tcl | f5-query) ;;
+		tcl-lsp-server | tcl-mcp | tcl) ;;
 		*)
 			printf 'error: unsupported native release binary: %s\n' "$binary" >&2
 			exit 2
@@ -99,7 +99,7 @@ for binary in "${binaries[@]}"; do
 			request='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"release-check","version":"0"}}}'
 			output="$(printf '%s\n' "$request" | run_binary "$executable" 2>/dev/null | head -1 || true)"
 			;;
-		tcl | f5-query)
+		tcl)
 			output="$(run_binary "$executable" --version 2>&1 || true)"
 			;;
 	esac

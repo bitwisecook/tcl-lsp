@@ -1,0 +1,270 @@
+==== 8.4 file ====
+0 0 {{0 0}} 0 Xbc
+-1 0 {{0 0}} 0 Xbc
+0x1 0 {{1 1}} 0 aXc
+1+1 1 {expected integer but got "1+1"} 1 {expected integer but got "1+1"}
+end 1 {expected integer but got "end"} 1 {expected integer but got "end"}
+end-1 1 {expected integer but got "end-1"} 1 {expected integer but got "end-1"}
+end+1 1 {expected integer but got "end+1"} 1 {expected integer but got "end+1"}
+5 0 {} 0 abc
+malformed 1 {expected integer but got "malformed"} 1 {expected integer but got "malformed"}
+empty 4 0 {{4 3}} 0 abcdX
+empty 5 0 {{5 4}} 0 abcd
+empty end 1 {expected integer but got "end"} 1 {expected integer but got "end"}
+empty end+1 1 {expected integer but got "end+1"} 1 {expected integer but got "end+1"}
+invalid-start 1 {expected integer but got "invalid"}
+character-offsets {{5 5}} {{1 1} {2 2} {3 3} {4 4} {5 5}}
+substitution 1 61c3b05ac284c29e62
+whole 1 0 1 0
+bound 1 0
+nocase 1 1
+bytes -1 1 0
+case 0 hit
+case 0 fallback
+case 0 {}
+case 0 first
+case 1 {extra case pattern with no body}
+case 0 {}
+==== 8.4 stdin ====
+0 0 {{0 0}} 0 Xbc
+-1 0 {{0 0}} 0 Xbc
+0x1 0 {{1 1}} 0 aXc
+1+1 1 {expected integer but got "1+1"} 1 {expected integer but got "1+1"}
+end 1 {expected integer but got "end"} 1 {expected integer but got "end"}
+end-1 1 {expected integer but got "end-1"} 1 {expected integer but got "end-1"}
+end+1 1 {expected integer but got "end+1"} 1 {expected integer but got "end+1"}
+5 0 {} 0 abc
+malformed 1 {expected integer but got "malformed"} 1 {expected integer but got "malformed"}
+empty 4 0 {{4 3}} 0 abcdX
+empty 5 0 {{5 4}} 0 abcd
+empty end 1 {expected integer but got "end"} 1 {expected integer but got "end"}
+empty end+1 1 {expected integer but got "end+1"} 1 {expected integer but got "end+1"}
+invalid-start 1 {expected integer but got "invalid"}
+character-offsets {{5 5}} {{1 1} {2 2} {3 3} {4 4} {5 5}}
+substitution 1 61c3b05ac284c29e62
+whole 1 0 1 0
+bound 1 0
+nocase 1 1
+bytes -1 1 0
+case 0 hit
+case 0 fallback
+case 0 {}
+case 0 first
+case 1 {extra case pattern with no body}
+case 0 {}
+==== 8.5 file ====
+0 0 {{0 0}} 0 Xbc
+-1 0 {{0 0}} 0 Xbc
+0x1 0 {{1 1}} 0 aXc
+1+1 0 {{2 2}} 0 abX
+end 0 {} 0 abc
+end-1 0 {{2 2}} 0 abX
+end+1 0 {} 0 abc
+5 0 {} 0 abc
+malformed 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?} 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?}
+empty 4 0 {{4 3}} 0 abcdX
+empty 5 0 {{5 4}} 0 abcd
+empty end 0 {{4 3}} 0 abcdX
+empty end+1 0 {{5 4}} 0 abcd
+invalid-start 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?}
+character-offsets {{5 5}} {{1 1} {2 2} {3 3} {4 4} {5 5}}
+substitution 1 61c3b05ac284c29e62
+whole 1 0 1 0
+bound 1 0
+nocase 1 1
+bytes -1 1 0
+case 0 hit
+case 0 fallback
+case 0 {}
+case 0 first
+case 1 {extra case pattern with no body}
+case 0 {}
+==== 8.5 stdin ====
+0 0 {{0 0}} 0 Xbc
+-1 0 {{0 0}} 0 Xbc
+0x1 0 {{1 1}} 0 aXc
+1+1 0 {{2 2}} 0 abX
+end 0 {} 0 abc
+end-1 0 {{2 2}} 0 abX
+end+1 0 {} 0 abc
+5 0 {} 0 abc
+malformed 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?} 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?}
+empty 4 0 {{4 3}} 0 abcdX
+empty 5 0 {{5 4}} 0 abcd
+empty end 0 {{4 3}} 0 abcdX
+empty end+1 0 {{5 4}} 0 abcd
+invalid-start 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?}
+character-offsets {{5 5}} {{1 1} {2 2} {3 3} {4 4} {5 5}}
+substitution 1 61c3b05ac284c29e62
+whole 1 0 1 0
+bound 1 0
+nocase 1 1
+bytes -1 1 0
+case 0 hit
+case 0 fallback
+case 0 {}
+case 0 first
+case 1 {extra case pattern with no body}
+case 0 {}
+==== 8.6 file ====
+0 0 {{0 0}} 0 Xbc
+-1 0 {{0 0}} 0 Xbc
+0x1 0 {{1 1}} 0 aXc
+1+1 0 {{2 2}} 0 abX
+end 0 {} 0 abc
+end-1 0 {{2 2}} 0 abX
+end+1 0 {} 0 abc
+5 0 {} 0 abc
+malformed 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?} 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?}
+empty 4 0 {{4 3}} 0 abcdX
+empty 5 0 {{5 4}} 0 abcd
+empty end 0 {{4 3}} 0 abcdX
+empty end+1 0 {{5 4}} 0 abcd
+invalid-start 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?}
+character-offsets {{3 3}} {{1 1} {2 2} {3 3}}
+substitution 1 61eda0b45a62
+whole 1 0 1 0
+bound 1 -1
+nocase 1 1
+bytes -1 1 0
+case 0 hit
+case 0 fallback
+case 0 {}
+case 0 first
+case 1 {extra case pattern with no body}
+case 0 {}
+==== 8.6 stdin ====
+0 0 {{0 0}} 0 Xbc
+-1 0 {{0 0}} 0 Xbc
+0x1 0 {{1 1}} 0 aXc
+1+1 0 {{2 2}} 0 abX
+end 0 {} 0 abc
+end-1 0 {{2 2}} 0 abX
+end+1 0 {} 0 abc
+5 0 {} 0 abc
+malformed 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?} 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?}
+empty 4 0 {{4 3}} 0 abcdX
+empty 5 0 {{5 4}} 0 abcd
+empty end 0 {{4 3}} 0 abcdX
+empty end+1 0 {{5 4}} 0 abcd
+invalid-start 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?}
+character-offsets {{3 3}} {{1 1} {2 2} {3 3}}
+substitution 1 61eda0b45a62
+whole 1 0 1 0
+bound 1 -1
+nocase 1 1
+bytes -1 1 0
+case 0 hit
+case 0 fallback
+case 0 {}
+case 0 first
+case 1 {extra case pattern with no body}
+case 0 {}
+==== 9.0 file ====
+0 0 {{0 0}} 0 Xbc
+-1 0 {{0 0}} 0 Xbc
+0x1 0 {{1 1}} 0 aXc
+1+1 0 {{2 2}} 0 abX
+end 0 {} 0 abc
+end-1 0 {{2 2}} 0 abX
+end+1 0 {} 0 abc
+5 0 {} 0 abc
+malformed 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?} 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?}
+empty 4 0 {{4 3}} 0 abcdX
+empty 5 0 {{5 4}} 0 abcd
+empty end 0 {{4 3}} 0 abcdX
+empty end+1 0 {{5 4}} 0 abcd
+invalid-start 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?}
+character-offsets {{2 2}} {{1 1} {2 2}}
+substitution 1 61f09d849e5a
+whole 1 0 1 0
+bound 0 -1
+nocase 1 1
+bytes -1 1 0
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+==== 9.0 stdin ====
+0 0 {{0 0}} 0 Xbc
+-1 0 {{0 0}} 0 Xbc
+0x1 0 {{1 1}} 0 aXc
+1+1 0 {{2 2}} 0 abX
+end 0 {} 0 abc
+end-1 0 {{2 2}} 0 abX
+end+1 0 {} 0 abc
+5 0 {} 0 abc
+malformed 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?} 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?}
+empty 4 0 {{4 3}} 0 abcdX
+empty 5 0 {{5 4}} 0 abcd
+empty end 0 {{4 3}} 0 abcdX
+empty end+1 0 {{5 4}} 0 abcd
+invalid-start 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?}
+character-offsets {{2 2}} {{1 1} {2 2}}
+substitution 1 61f09d849e5a
+whole 1 0 1 0
+bound 0 -1
+nocase 1 1
+bytes -1 1 0
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+==== 9.1 file ====
+0 0 {{0 0}} 0 Xbc
+-1 0 {{0 0}} 0 Xbc
+0x1 0 {{1 1}} 0 aXc
+1+1 0 {{2 2}} 0 abX
+end 0 {} 0 abc
+end-1 0 {{2 2}} 0 abX
+end+1 0 {} 0 abc
+5 0 {} 0 abc
+malformed 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?} 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?}
+empty 4 0 {{4 3}} 0 abcdX
+empty 5 0 {{5 4}} 0 abcd
+empty end 0 {{4 3}} 0 abcdX
+empty end+1 0 {{5 4}} 0 abcd
+invalid-start 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?}
+character-offsets {{2 2}} {{1 1} {2 2}}
+substitution 1 61f09d849e5a
+whole 1 0 1 0
+bound 0 -1
+nocase 1 1
+bytes -1 1 0
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+==== 9.1 stdin ====
+0 0 {{0 0}} 0 Xbc
+-1 0 {{0 0}} 0 Xbc
+0x1 0 {{1 1}} 0 aXc
+1+1 0 {{2 2}} 0 abX
+end 0 {} 0 abc
+end-1 0 {{2 2}} 0 abX
+end+1 0 {} 0 abc
+5 0 {} 0 abc
+malformed 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?} 1 {bad index "malformed": must be integer?[+-]integer? or end?[+-]integer?}
+empty 4 0 {{4 3}} 0 abcdX
+empty 5 0 {{5 4}} 0 abcd
+empty end 0 {{4 3}} 0 abcdX
+empty end+1 0 {{5 4}} 0 abcd
+invalid-start 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?}
+character-offsets {{2 2}} {{1 1} {2 2}}
+substitution 1 61f09d849e5a
+whole 1 0 1 0
+bound 0 -1
+nocase 1 1
+bytes -1 1 0
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}
+case 1 {invalid command name "case"}

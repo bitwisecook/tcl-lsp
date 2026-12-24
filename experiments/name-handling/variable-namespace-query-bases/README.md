@@ -9,3 +9,6 @@ These answers cover the original ASCII source input and reported names. They gra
 Replay `input.tcl` once with each recorded executable and compare its complete stdout/stderr and exit status. The original captured argv used the byte-identical `/tmp/name-variable-query-controls.tcl` source path; the retained source hash identifies the input.
 
 `result-input.tcl` retains the same eight queries and collects their reported rows before printing and returning them. A separate single execution on each of the six original providers matched the first input's complete stdout exactly: a further 48 query comparisons, all exits 0 and empty stderr. `result-record.json` and the separate result streams retain this source and capture. Returning the collected text permits a direct interpreter regression without substituting a scalar read for the namespace query. Neither input establishes object or cell identity.
+
+The `9.0.5` captures were recorded on 24 December 2026 with the pinned Tcl
+9.0.5 build. Only the reported patch level differs from 9.0.4.

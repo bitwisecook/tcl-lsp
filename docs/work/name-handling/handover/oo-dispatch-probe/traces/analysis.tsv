@@ -79,9 +79,9 @@ tr20-builtin-exec-trace.tcl	tcl8.6	analyser	W214@2
 tr20-builtin-exec-trace.tcl	tcl8.6	folder	
 tr20-builtin-exec-trace.tcl	tcl9.0	analyser	W214@2
 tr20-builtin-exec-trace.tcl	tcl9.0	folder	
-tr21-read-error-top-level.tcl	tcl8.6	analyser	W214@2 W214@2 W210@5
+tr21-read-error-top-level.tcl	tcl8.6	analyser	W214@2 W214@2
 tr21-read-error-top-level.tcl	tcl8.6	folder	
-tr21-read-error-top-level.tcl	tcl9.0	analyser	W214@2 W214@2 W210@5
+tr21-read-error-top-level.tcl	tcl9.0	analyser	W214@2 W214@2
 tr21-read-error-top-level.tcl	tcl9.0	folder	
 tr22-exec-trace-writes-variable.optimised.tcl	tcl8.6	analyser	W214@1 W214@1
 tr22-exec-trace-writes-variable.optimised.tcl	tcl8.6	folder	

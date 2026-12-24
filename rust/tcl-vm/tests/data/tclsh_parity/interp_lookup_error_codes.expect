@@ -1,0 +1,200 @@
+==== 8.4 file ====
+1 <could not find interpreter "a z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "a z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "a z"> <NONE>
+1 <could not find interpreter "a z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "a z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "a "b c""> <NONE>
+1 <unmatched open brace in list> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <cannot delete the current interpreter> <NONE>
+==== 8.4 stdin ====
+1 <could not find interpreter "a z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "a z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "a z"> <NONE>
+1 <could not find interpreter "a z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "a z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <could not find interpreter "a "b c""> <NONE>
+1 <unmatched open brace in list> <NONE>
+1 <could not find interpreter "z"> <NONE>
+1 <cannot delete the current interpreter> <NONE>
+==== 8.5 file ====
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a "b c""> <TCL LOOKUP INTERP {a "b c"}>
+1 <unmatched open brace in list> <NONE>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <cannot delete the current interpreter> <NONE>
+==== 8.5 stdin ====
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a "b c""> <TCL LOOKUP INTERP {a "b c"}>
+1 <unmatched open brace in list> <NONE>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <cannot delete the current interpreter> <NONE>
+==== 8.6 file ====
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a "b c""> <TCL LOOKUP INTERP {a "b c"}>
+1 <unmatched open brace in list> <TCL VALUE LIST BRACE>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <cannot delete the current interpreter> <TCL OPERATION INTERP DELETESELF>
+==== 8.6 stdin ====
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a "b c""> <TCL LOOKUP INTERP {a "b c"}>
+1 <unmatched open brace in list> <TCL VALUE LIST BRACE>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <cannot delete the current interpreter> <TCL OPERATION INTERP DELETESELF>
+==== 9.0 file ====
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a "b c""> <TCL LOOKUP INTERP {a "b c"}>
+1 <unmatched open brace in list> <TCL VALUE LIST BRACE>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <cannot delete the current interpreter> <TCL OPERATION INTERP DELETESELF>
+==== 9.0 stdin ====
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a "b c""> <TCL LOOKUP INTERP {a "b c"}>
+1 <unmatched open brace in list> <TCL VALUE LIST BRACE>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <cannot delete the current interpreter> <TCL OPERATION INTERP DELETESELF>
+==== 9.1 file ====
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a "b c""> <TCL LOOKUP INTERP {a "b c"}>
+1 <unmatched open brace in list> <TCL VALUE LIST BRACE>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <cannot delete the current interpreter> <TCL OPERATION INTERP DELETESELF>
+==== 9.1 stdin ====
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a z"> <TCL LOOKUP INTERP {a z}>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <could not find interpreter "a "b c""> <TCL LOOKUP INTERP {a "b c"}>
+1 <unmatched open brace in list> <TCL VALUE LIST BRACE>
+1 <could not find interpreter "z"> <TCL LOOKUP INTERP z>
+1 <cannot delete the current interpreter> <TCL OPERATION INTERP DELETESELF>

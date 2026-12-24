@@ -46,6 +46,29 @@
 //! Unmeasured releases, restricted-role surfaces and APL contexts remain
 //! unknown; nearest-build assistance cannot supply those facts.
 
+/// BIG-IP module owning an embedded iRule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IruleModule {
+    /// Local Traffic Manager.
+    Ltm,
+    /// Global Traffic Manager (BIG-IP DNS).
+    Gtm,
+}
+
+impl IruleModule {
+    /// The module's spelling in a tmsh configuration stanza.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Ltm => "ltm",
+            Self::Gtm => "gtm",
+        }
+    }
+}
+
+pub mod dns_name;
+pub use dns_name::{DnsNameGetterValidity, dns_name_getter};
+
 pub mod evidence;
 pub mod execution_context;
 pub mod naming;

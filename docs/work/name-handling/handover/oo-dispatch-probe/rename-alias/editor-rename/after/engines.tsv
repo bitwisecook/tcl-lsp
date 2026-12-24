@@ -74,7 +74,7 @@ e05-callbacks.tcl	vm8.5	0	3
 e05-callbacks.tcl	vm8.6	0	3
 e05-callbacks.tcl	vm9.0	0	3
 e05-callbacks.tcl	vm9.1	0	3
-e05-callbacks.tcl	rt8.4	1	error: extra characters after close-brace
+e05-callbacks.tcl	rt8.4	1	extra characters after close-brace ¶     while executing ¶ "{*}$cb" ¶     (file "e05-callbacks.tcl" line 4)
 e05-callbacks.tcl	rt8.5	0	3
 e05-callbacks.tcl	rt8.6	0	3
 e05-callbacks.tcl	rt9.0	0	3
@@ -138,8 +138,8 @@ e09-forward.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing 
 e09-forward.tcl	vm8.6	0	fw:x y
 e09-forward.tcl	vm9.0	0	fw:x y
 e09-forward.tcl	vm9.1	0	fw:x y
-e09-forward.tcl	rt8.4	1	error: invalid command name "oo::class"
-e09-forward.tcl	rt8.5	1	error: invalid command name "oo::class"
+e09-forward.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { forward f helper x }" ¶     (file "e09-forward.tcl" line 2)
+e09-forward.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { forward f helper x }" ¶     (file "e09-forward.tcl" line 2)
 e09-forward.tcl	rt8.6	0	fw:x y
 e09-forward.tcl	rt9.0	0	fw:x y
 e09-forward.tcl	rt9.1	0	fw:x y

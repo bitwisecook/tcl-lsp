@@ -1,13 +1,13 @@
-PROBE e01-eval-var.tcl tcl8.6: [W101 L3 eval with substituted arguments risks code injection. Prefer direct in]
-PROBE e01-eval-var.tcl tcl9.0: [W101 L3 eval with substituted arguments risks code injection. Prefer direct in]
+PROBE e01-eval-var.tcl tcl8.6: [W101 L3 eval with substituted arguments risks code injection. Prefer direct in] [W101 L7 eval with substituted arguments risks code injection. Prefer direct in] [W123 L7 Unresolved command 'nosuchcmd' in namespace '::']
+PROBE e01-eval-var.tcl tcl9.0: [W101 L3 eval with substituted arguments risks code injection. Prefer direct in] [W101 L7 eval with substituted arguments risks code injection. Prefer direct in] [W123 L7 Unresolved command 'nosuchcmd' in namespace '::']
 PROBE e02-eval-literal.tcl tcl8.6: [W001 L7 Unknown subcommand 'lenght' for 'string'; did you mean 'length'?]
 PROBE e02-eval-literal.tcl tcl9.0: [W001 L7 Unknown subcommand 'lenght' for 'string'; did you mean 'length'?]
 PROBE e03-uplevel.tcl tcl8.6: [E002 L4 Too few arguments for 'llength': expected at least 1, got 0 — usage: l]
 PROBE e03-uplevel.tcl tcl9.0: [E002 L4 Too few arguments for 'llength': expected at least 1, got 0 — usage: l]
 PROBE e04-upvar.tcl tcl8.6: 
 PROBE e04-upvar.tcl tcl9.0: 
-PROBE e05-global.tcl tcl8.6: 
-PROBE e05-global.tcl tcl9.0: 
+PROBE e05-global.tcl tcl8.6: [W210 L5 Variable 'nope' is read before it is set]
+PROBE e05-global.tcl tcl9.0: [W210 L5 Variable 'nope' is read before it is set]
 PROBE e06-ns-variable.tcl tcl8.6: 
 PROBE e06-ns-variable.tcl tcl9.0: 
 PROBE e07-shadow-builtin.tcl tcl8.6: [E003 L1 Too many arguments for 'string': expected at most 1, got 2] [W113 L3 Procedure 'string' shadows built-in command (tcl8.6)]
@@ -37,13 +37,13 @@ PROBE e18-uplevel-proc-def.tcl tcl9.0:
 PROBE e19-apply-namespace.tcl tcl8.6: [W123 L3 Unresolved command 'helper' at this source point. The call widens the ]
 PROBE e19-apply-namespace.tcl tcl9.0: [W123 L3 Unresolved command 'helper' at this source point. The call widens the ]
 PROBE e20-const-90.tcl tcl8.6: [W002 L1 'const' is disabled in the active dialect profile (available in: Tcl 9]
-PROBE e20-const-90.tcl tcl9.0: 
+PROBE e20-const-90.tcl tcl9.0: [E007 L3 Cannot write to a constant variable]
 PROBE e21-upvar-array-elem.tcl tcl8.6: 
 PROBE e21-upvar-array-elem.tcl tcl9.0: 
 PROBE e22-trace-var.tcl tcl8.6: [W214 L1 Parameter 'n2' of proc '::fix' is unused] [W214 L1 Parameter 'op' of proc '::fix' is unused]
 PROBE e22-trace-var.tcl tcl9.0: [W214 L1 Parameter 'n2' of proc '::fix' is unused] [W214 L1 Parameter 'op' of proc '::fix' is unused]
-PROBE e23-ns-code.tcl tcl8.6: [W101 L3 eval with substituted arguments risks code injection. Prefer direct in]
-PROBE e23-ns-code.tcl tcl9.0: [W101 L3 eval with substituted arguments risks code injection. Prefer direct in]
+PROBE e23-ns-code.tcl tcl8.6: [W101 L3 eval with substituted arguments risks code injection. Prefer direct in] [W101 L6 eval with substituted arguments risks code injection. Prefer direct in] [W123 L6 Unresolved command 'helper' in namespace '::']
+PROBE e23-ns-code.tcl tcl9.0: [W101 L3 eval with substituted arguments risks code injection. Prefer direct in] [W101 L6 eval with substituted arguments risks code injection. Prefer direct in] [W123 L6 Unresolved command 'helper' in namespace '::']
 PROBE e24-variable-in-global-proc.tcl tcl8.6: 
 PROBE e24-variable-in-global-proc.tcl tcl9.0: 
 PROBE e25-interp-alias-ns.tcl tcl8.6: 

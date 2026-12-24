@@ -23,8 +23,8 @@ ev10-vwait-name.tcl	tcl8.6	-	review
 ev10-vwait-name.tcl	tcl9.0	-	review
 ev11-idle-reentry.tcl	tcl8.6	-	review
 ev11-idle-reentry.tcl	tcl9.0	-	review
-ev12-callback-in-proc-local.tcl	tcl8.6	W211@3	review
-ev12-callback-in-proc-local.tcl	tcl9.0	W211@3	review
+ev12-callback-in-proc-local.tcl	tcl8.6	-	review
+ev12-callback-in-proc-local.tcl	tcl9.0	-	review
 ev13-tk-bind.tcl	tcl8.6	-	review
 ev13-tk-bind.tcl	tcl9.0	-	review
 ev14-vwait-idle.tcl	tcl8.6	-	review

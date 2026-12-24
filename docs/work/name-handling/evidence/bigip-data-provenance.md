@@ -139,8 +139,8 @@ language tools can consume them independently of configuration parsing.
 | `f5-xc` | Own XC equivalents, advisories and deliberate conversion losses. Read TMOS event and configuration semantics from their owners. |
 
 Current graph entry points are
-[`tcl-bigip`](../../../../rust/tcl-bigip/src/graph.rs),
-[report generation](../../../../rust/bigip-report-gen/rust/src/graph.rs) and
-[query builtins](../../../../rust/tcl-bigip-query/src/builtins/graph.rs).
+[`tcl-bigip`](https://github.com/bitwisecook/bigip-conf-rs/blob/main/crates/bigip-conf/src/graph.rs),
+[report generation](https://github.com/bitwisecook/bigip-report/blob/main/crates/bigip-report/src/graph.rs) and
+[query builtins](https://github.com/bitwisecook/f5q-rs/blob/main/crates/f5q-query/src/builtins/graph.rs).
 A live configuration with two valid monitor edges is a useful cross-consumer
 fixture because a first-word projection loses one of them.

@@ -199,7 +199,7 @@ fn an_unusable_library_is_reported_as_tcl_main_reports_it() {
     );
 }
 
-/// The pinned Tcl 9.0.4 library — the one the development environment
+/// The pinned Tcl 9.0.5 library — the one the development environment
 /// exports as `TCL_LIBRARY` — gives what `tclsh9.1` prints for both scripts.
 #[test]
 fn the_pinned_tcl_9_library_provides_its_msgcat() {
@@ -207,7 +207,7 @@ fn the_pinned_tcl_9_library_provides_its_msgcat() {
     let Some(tree) = tcl_test_support::locate_source_tree(&repo_root, TclVersion::V9_0, None)
         .expect("Tcl 9.0 source tree discovery")
     else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     let library = tree.library_dir();
@@ -279,7 +279,7 @@ fn each_release_searches_for_its_library_as_its_tclsh_does() {
             .expect("Tcl source tree discovery")
     };
     let Some(foreign) = locate(TclVersion::V9_0) else {
-        eprintln!("skipping: no Tcl 9.0.4 source tree available");
+        eprintln!("skipping: no Tcl 9.0.5 source tree available");
         return;
     };
     let scratch = Scratch::new("search");

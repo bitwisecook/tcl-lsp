@@ -11,8 +11,8 @@ t05-zipfs.tcl	tcl8.6	W002@2 W002@6 W002@7 W002@10 W103@11 W002@13 W002@14 W002@1
 t05-zipfs.tcl	tcl9.0	W103@11	review
 t06-build-info.tcl	tcl8.6	W123@8	review
 t06-build-info.tcl	tcl9.0	-	review
-t07-unsupported.tcl	tcl8.6	W123@6 W123@7	review
-t07-unsupported.tcl	tcl9.0	W123@6 W123@7	review
+t07-unsupported.tcl	tcl8.6	-	review
+t07-unsupported.tcl	tcl9.0	-	review
 t08-timerate.tcl	tcl8.6	W307@4	review
 t08-timerate.tcl	tcl9.0	W307@4	review
 t09-thread-without-require.tcl	tcl8.6	W120@4	review

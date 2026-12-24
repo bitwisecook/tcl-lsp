@@ -140,6 +140,9 @@ enum PayloadDescription {
     HoistableAssignment {
         variable: Vec<u8>,
     },
+    RepeatedDecode {
+        command: Vec<u8>,
+    },
 }
 
 fn bytes(name: &str) -> Vec<u8> {
@@ -258,6 +261,7 @@ impl PayloadDescription {
             Self::RepeatedResponse { .. } => CheckPayloadKind::Library(DiagCode::Irule1202),
             Self::GenericStaticName { .. } => CheckPayloadKind::Library(DiagCode::Irule4002),
             Self::HoistableAssignment { .. } => CheckPayloadKind::Library(DiagCode::Irule4004),
+            Self::RepeatedDecode { .. } => CheckPayloadKind::Library(DiagCode::Irule4006),
         }
     }
 }

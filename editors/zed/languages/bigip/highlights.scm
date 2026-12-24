@@ -1,7 +1,7 @@
 ; BIG-IP configuration highlights for Zed.
 ;
 ; DO NOT EDIT — the keyed-reference list below is generated from the BIG-IP
-; configuration lexer's key table (`tcl_bigip::conf_tokens::KEYED_REFERENCES`)
+; configuration lexer's key table (`bigip_conf::conf_tokens::KEYED_REFERENCES`)
 ; by `cargo xtask gen-bigip-grammars`; the rest is a static template in that
 ; generator. A match is lexical display only: it proves no object exists.
 ;

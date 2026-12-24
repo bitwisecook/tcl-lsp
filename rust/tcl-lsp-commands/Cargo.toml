@@ -31,9 +31,10 @@ authors.workspace = true
 tcl-irules = { path = "../tcl-irules" }
 f5-xc = { path = "../f5-xc" }
 serde_json = "1"
-tcl-bigip = { path = "../tcl-bigip" }
+bigip-conf = { path = "../.deps/bigip-conf-rs/crates/bigip-conf" }
+bigip-object = { path = "../.deps/bigip-conf-tree-rs/crates/bigip-object" }
 # The partition rewrite is offline. Probe builtins pull in sockets and TLS.
-tcl-bigip-query = { path = "../tcl-bigip-query", default-features = false }
+f5q-query = { path = "../.deps/f5q-rs/crates/f5q-query", default-features = false }
 tcl-binding = { path = "../tcl-binding" }
 tcl-unit = { path = "../tcl-unit" }
 tcl-optimiser = { path = "../tcl-optimiser" }

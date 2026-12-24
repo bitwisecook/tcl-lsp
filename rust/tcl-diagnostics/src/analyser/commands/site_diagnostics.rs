@@ -186,7 +186,7 @@ impl Analyser {
         self.emit_w301_uplevel_injection(original);
         self.emit_w105_original_script_words(original);
         self.emit_w312_interp_eval_injection(original);
-        self.emit_w303_redos(original);
+        self.emit_regex_pattern_findings(original);
         self.record_regex_z_anchor_gates(original);
     }
 
@@ -384,6 +384,7 @@ impl Analyser {
         self.emit_source_variable_name_advice(site);
         self.emit_w104_append_list(original.as_ref());
         self.emit_w106_unbraced_switch_body(original.as_ref());
+        self.emit_irule2102_separate_switch_clauses(original.as_ref());
         self.emit_w311_encoding_mismatch(original.as_ref());
         self.emit_binary_field_version_gates(&format_templates);
         self.emit_w121_invalid_subnet_mask(args, arg_tokens, original.as_ref());
@@ -762,6 +763,13 @@ impl Analyser {
             return;
         }
         self.emit_w100_unbraced_expr(&original, &expressions);
+        if let Some(registry) = original.registry() {
+            self.emit_e209_expr_syntax(
+                registry,
+                &expressions.arguments,
+                expressions.concatenates && original.arguments().len() > 1,
+            );
+        }
         if expressions.concatenates && original.arguments().len() > 1 {
             if let Some(registry) = original.registry() {
                 self.dispatch_joined_source_expression(site, registry);
@@ -792,6 +800,7 @@ impl Analyser {
             self.emit_expr_function_dialect_diagnostics(*token);
             self.emit_w114_original_nested_expr(&original, argument);
             self.emit_w154_precedence_hazards(word);
+            self.emit_matches_regex_findings(word);
         }
     }
 

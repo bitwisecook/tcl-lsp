@@ -79,7 +79,7 @@ v12-apply-ns.tcl	tcl9.0	folder
 v12-apply-ns.tcl	tcl9.0	editor	x | def=[] | refs=[] | rename=[] | hover=-
 v13-ns-eval-creative.tcl	tcl8.6	analyser	
 v13-ns-eval-creative.tcl	tcl8.6	folder	
-v13-ns-eval-creative.tcl	tcl8.6	editor	x | def=["L1c4", "L2c25"] | refs=["L1c4", "L2c25", "L3c27", "L5c26"] | rename=[] | hover=**Variable** `x`
+v13-ns-eval-creative.tcl	tcl8.6	editor	x | def=["L1c4", "L2c25"] | refs=["L1c4", "L2c25", "L3c27", "L5c26"] | rename=["L1c4", "L2c25", "L3c27", "L5c26"] | hover=**Variable** `x`
 v13-ns-eval-creative.tcl	tcl9.0	analyser	
 v13-ns-eval-creative.tcl	tcl9.0	folder	
 v13-ns-eval-creative.tcl	tcl9.0	editor	x | def=["L2c25"] | refs=["L2c25", "L3c27", "L5c18"] | rename=["L2c25", "L3c27", "L5c18"] | hover=**Variable** `x`

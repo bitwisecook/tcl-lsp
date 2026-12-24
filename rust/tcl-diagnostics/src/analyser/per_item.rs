@@ -60,6 +60,7 @@ mod isolated_body;
 mod rebase;
 pub use isolated_body::analyse_proc_body_isolated;
 pub(crate) use isolated_body::reconstruct_proc_scope;
+pub(super) use rebase::rebase_diag;
 
 /// Largest proc / method body (in bytes of body text) the per-item
 /// decomposition will take on.  Above this the document falls back to a whole-
@@ -535,15 +536,7 @@ impl Analyser {
         // analysis at all. Without this the two strategies disagree — the
         // whole-file walk sees a declared Tk and the per-item one does not.
         self.directive_provides = super::utils::parse_provides_directives(source);
-        let file_codes = super::utils::parse_file_suppression(source);
-        for code in &file_codes {
-            self.disabled_diagnostics.insert(code.clone());
-        }
-        if !file_codes.is_empty() {
-            self.result
-                .suppressed_lines
-                .insert(-1, file_codes.iter().cloned().collect());
-        }
+        self.record_file_suppressions(source);
 
         let (stub_cmds, stub_exprs, outside) =
             tcl_binding::stubs::scan_source_for_stubs_with_outside(

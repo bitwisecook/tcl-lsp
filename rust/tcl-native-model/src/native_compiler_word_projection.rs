@@ -268,7 +268,7 @@ mod tests {
                         .find_map(|row| {
                             let fields =
                                 tcl_test_support::fixture::tsv_fields(row).collect::<Vec<_>>();
-                            (fields[0] == version.patchlevel()
+                            (fields[0] == tcl_test_support::recorded_patchlevel(version)
                                 && fields[1] == "character-channel-source"
                                 && fields[2] == "plain")
                                 .then_some(fields[3])

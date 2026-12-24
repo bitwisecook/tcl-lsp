@@ -1,0 +1,50 @@
+==== 8.4 file ====
+qualified {}
+compiled-array-for 1
+==== 8.4 stdin ====
+qualified {}
+compiled-array-for 1
+==== 8.5 file ====
+qualified {}
+compiled-array-for 1
+==== 8.5 stdin ====
+qualified {}
+compiled-array-for 1
+==== 8.6 file ====
+qualified {::tcl::array::anymore ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+compiled-array-for 1
+==== 8.6 stdin ====
+qualified {::tcl::array::anymore ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+compiled-array-for 1
+==== 9.0 file ====
+qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+compiled-array-for {0 {k v}}
+default-set 0 {} {}
+qualified-get 0 40 {}
+==== 9.0 stdin ====
+qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+compiled-array-for {0 {k v}}
+default-set 0 {} {}
+qualified-get 0 40 {}
+==== 9.1 file ====
+qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+compiled-array-for {0 {k v}}
+default-set 0 {} {}
+qualified-get 0 40 {}
+==== 9.1 stdin ====
+qualified {::tcl::array::anymore ::tcl::array::default ::tcl::array::donesearch ::tcl::array::exists ::tcl::array::for ::tcl::array::get ::tcl::array::names ::tcl::array::nextelement ::tcl::array::set ::tcl::array::size ::tcl::array::startsearch ::tcl::array::statistics ::tcl::array::unset}
+ambiguous-dynamic 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+ambiguous-literal 1 {unknown or ambiguous subcommand "n": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND n}
+compiled-array-for {0 {k v}}
+default-set 0 {} {}
+qualified-get 0 40 {}

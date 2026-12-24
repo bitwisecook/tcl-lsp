@@ -54,6 +54,7 @@ mod flow_walk;
 mod generic_static_names;
 mod hoistable_sets;
 mod http_flow;
+mod repeated_decode;
 mod source_query;
 mod unnormalised_getters;
 
@@ -68,6 +69,7 @@ pub use generic_static_names::{
 };
 pub use hoistable_sets::find_hoistable_set_warnings;
 pub use http_flow::find_http_flow_warnings;
+pub use repeated_decode::find_repeated_decode_warnings;
 pub use unnormalised_getters::find_unnormalised_getter_warnings;
 pub use unnormalised_getters::{format_message, is_unnormalised_getter};
 
@@ -149,6 +151,11 @@ pub enum IrulesCheckPayload {
         /// Assigned connection variable.
         variable: String,
     },
+    /// IRULE4006: a value decoded twice in one handler.
+    RepeatedDecode {
+        /// Decoding command.
+        command: String,
+    },
 }
 
 /// One iRules-check diagnostic.
@@ -167,6 +174,20 @@ pub struct IrulesCheckWarning {
     /// Suggested fixes whose range is independent of `span` (insertions /
     /// out-of-span replacements).  Empty when the check supplies no fix.
     pub fixes: Vec<CodeFix>,
+}
+
+impl IrulesCheckWarning {
+    /// Severity shared by diagnostic clients and flow views. An unpaired
+    /// collect or release is a hard connection-state error.
+    #[must_use]
+    pub const fn severity(&self) -> tcl_core_types::Severity {
+        use tcl_core_types::Severity;
+        match self.code {
+            DiagCode::Irule1007 | DiagCode::Irule1008 => Severity::Error,
+            DiagCode::Irule4004 | DiagCode::Irule4006 => Severity::Info,
+            _ => Severity::Warning,
+        }
+    }
 }
 
 /// Whether this point stands on the iRules surface.
@@ -579,6 +600,7 @@ impl IrulesCheckPayload {
             Self::RepeatedResponse { .. } => DiagCode::Irule1202,
             Self::GenericStaticName { .. } => DiagCode::Irule4002,
             Self::HoistableAssignment { .. } => DiagCode::Irule4004,
+            Self::RepeatedDecode { .. } => DiagCode::Irule4006,
         }
     }
 

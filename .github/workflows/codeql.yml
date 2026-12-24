@@ -58,6 +58,10 @@ jobs:
           fetch-depth: 1
           fetch-tags: true
 
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
@@ -65,24 +69,12 @@ jobs:
           build-mode: ${{ matrix.build-mode }}
           queries: security-extended,security-and-quality
           # py/ineffectual-statement flags every ``...`` as a statement with no
-          # effect.  ``...`` is the idiomatic stub body (PEP 8 / typeshed) and
-          # the repo uses it in ~220 ``if TYPE_CHECKING:`` mixin forward-decls;
-          # the rule is a recommendation-severity style check that is pure noise
-          # here, so exclude it rather than contort idiomatic stubs into ``pass``.
-          #
-          # `paths-ignore` drops machine-generated and vendored JavaScript.
-          # `frontend/dist/*.js` is esbuild output whose banner says DO NOT
-          # EDIT — every alert there is a duplicate of one in the `src/` .ts it
-          # was bundled from, which IS scanned.  `assets/*.js` is wasm-bindgen
-          # glue plus the vendored ELK bundle: neither is written here, so an
-          # alert in one is unactionable and would never close.
+          # effect.  ``...`` is the idiomatic stub body (PEP 8 / typeshed), so
+          # exclude the rule rather than contort stubs into ``pass``.
           config: |
             query-filters:
               - exclude:
                   id: py/ineffectual-statement
-            paths-ignore:
-              - rust/bigip-report-gen/frontend/dist
-              - rust/bigip-report-gen/assets/*.js
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

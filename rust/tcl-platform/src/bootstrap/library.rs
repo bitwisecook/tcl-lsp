@@ -326,7 +326,7 @@ mod tests {
         for (directory, init) in [
             ("/own", "package require -exact tcl 9.1.0\n"),
             ("/plain", "tcl::InitAutoPath\n"),
-            ("/other", "package require -exact tcl 9.0.4\n"),
+            ("/other", "package require -exact tcl 9.0.5\n"),
             ("/old", "package require -exact Tcl 8.4\n"),
         ] {
             fs.write(&format!("{directory}/init.tcl"), init.as_bytes())
@@ -334,7 +334,7 @@ mod tests {
         }
         assert_eq!(select("9.1.0", Some("/own"), &fs), Selection::Environment);
         assert_eq!(select("9.1.0", Some("/plain"), &fs), Selection::Environment);
-        assert_eq!(select("9.1.0", Some("/other"), &fs), pinned(Some("9.0.4")));
+        assert_eq!(select("9.1.0", Some("/other"), &fs), pinned(Some("9.0.5")));
         assert_eq!(select("8.4.20", Some("/old"), &fs), Selection::Environment);
         assert_eq!(select("8.6.18", Some("/old"), &fs), pinned(Some("8.4")));
     }

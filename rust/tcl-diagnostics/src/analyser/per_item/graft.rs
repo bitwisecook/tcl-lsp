@@ -247,6 +247,9 @@ impl Analyser {
             .command_invocations
             .extend(std::mem::take(&mut r.command_invocations));
         self.result
+            .detached_braced_bodies
+            .extend(std::mem::take(&mut r.detached_braced_bodies));
+        self.result
             .package_requires
             .extend(std::mem::take(&mut r.package_requires));
         self.result

@@ -4,7 +4,7 @@
 
 How are fields with underscores, nested tables and colliding names published as Tcl variables?
 
-`tcl_var_to_apl_name` splits at `__`; a field that itself contains `__` or a table makes the reverse mapping ambiguous, and the code declines some of these (`rust/tcl-bigip/src/apl/variable_names.rs`).
+`tcl_var_to_apl_name` splits at `__`; a field that itself contains `__` or a table makes the reverse mapping ambiguous, and the code declines some of these (`bigip-conf-rs/crates/bigip-conf/src/apl/variable_names.rs`).
 
 Filed under [bigip-name-065](../bigip/questions/bigip-name-065.md).
 

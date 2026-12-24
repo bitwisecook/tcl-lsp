@@ -128,7 +128,7 @@ fn runtime_version_threads_into_the_release_globals() {
     );
     assert_eq!(
         vm.get_var("tcl_patchLevel").map(|v| v.to_str().to_string()),
-        Some("9.0.4".to_owned())
+        Some("9.0.5".to_owned())
     );
     let mut vm = tcl_vm::test_support::native_vm();
     vm.set_runtime_version(tcl_dialect::DialectProfile::irules().vm_runtime_version);

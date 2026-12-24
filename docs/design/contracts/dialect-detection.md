@@ -41,7 +41,7 @@ source.
 
 The BIG-IP config-object tier — recognising an iRule wrapped in a
 `bigip.conf` stanza — sits between content and extension in the project's
-model but is applied by the `tcl-bigip` layer, which wraps this detector; it
+model but is applied by the `bigip-conf` layer, which wraps this detector; it
 is not reachable from the registry crate.
 
 ### Content-signature rules

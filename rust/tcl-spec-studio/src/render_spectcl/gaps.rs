@@ -300,6 +300,11 @@ pub const GAPS: &[Gap] = &[
         kind: GapKind::DraftOpaque,
     },
     Gap {
+        key: "irules_pool_selection",
+        spelling: "irules_pool_selection SelectPool|Reselect|ReadSelected",
+        kind: GapKind::DraftOpaque,
+    },
+    Gap {
         key: "result_stability",
         spelling: "result_stability Unknown|ReferentiallyTransparent|Volatile|{ReadsVersionedWorld {D …}} ?-partial? ?-complete WINDOW?…",
         kind: GapKind::DraftOpaque,

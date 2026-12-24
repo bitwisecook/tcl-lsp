@@ -108,7 +108,7 @@ fn bigip_conf_entries<'a>(
     registry: FactView<'_>,
     analyse: EmbeddedTokenAnalysis,
 ) -> SemanticTokenProjection<'a> {
-    use tcl_bigip::conf_tokens::BigipTokenKind as B;
+    use bigip_conf::conf_tokens::BigipTokenKind as B;
 
     let mut entries = SemanticTokenProjection::with_highlighter(
         source,
@@ -118,7 +118,7 @@ fn bigip_conf_entries<'a>(
     // The Tcl regions are the bodies the shared rule parser recognises, ended
     // by the iRules brace grammar — not the config lexer's colour brackets,
     // which an escaped `\}` in the iRule would truncate.
-    for rule in tcl_bigip::rule_extract::find_embedded_rules(source) {
+    for rule in bigip_conf::rule_extract::find_embedded_rules(source) {
         let (bstart, bend) = (rule.body_start_offset, rule.body_end_offset);
         let Some(body) = source.get(bstart..bend) else {
             continue;
@@ -145,7 +145,7 @@ fn bigip_conf_entries<'a>(
             let _ = entries.push_object(tcl_lexer::Span::new(start, end));
         }
     }
-    for t in tcl_bigip::conf_tokens::tokenise_bigip_conf(source) {
+    for t in bigip_conf::conf_tokens::tokenise_bigip_conf(source) {
         let kind = match t.kind {
             // BIG-IP-specific types.
             B::Partition => TokenKind::Partition,
@@ -185,21 +185,21 @@ fn apl_entries<'a>(
     registry: FactView<'_>,
     analyse: EmbeddedTokenAnalysis,
 ) -> SemanticTokenProjection<'a> {
-    use tcl_bigip::apl::AplTokenKind as A;
+    use bigip_conf::apl::AplTokenKind as A;
 
     let mut entries = SemanticTokenProjection::with_highlighter(
         source,
         TokenHighlighter::new(IRULES_TOKEN_CONTRIBUTORS),
     );
 
-    for (bstart, bend) in tcl_bigip::apl::embedded_tcl_regions(source) {
+    for (bstart, bend) in bigip_conf::apl::embedded_tcl_regions(source) {
         let span = bstart as usize..bend as usize;
         if let Some(body) = source.get(span.clone()) {
             let analysis = analyse(body, profile_for_dialect("f5-iapps"), registry);
             let _ = entries.push_script(span, &analysis);
         }
     }
-    for t in tcl_bigip::apl::tokenise_apl(source) {
+    for t in bigip_conf::apl::tokenise_apl(source) {
         let kind = match t.kind {
             // APL-specific types.
             A::SectionKw => TokenKind::AplSection,

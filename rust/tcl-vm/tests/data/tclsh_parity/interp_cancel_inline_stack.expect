@@ -1,0 +1,50 @@
+==== 8.4 file ====
+legacy
+==== 8.4 stdin ====
+legacy
+==== 8.5 file ====
+legacy
+==== 8.5 stdin ====
+legacy
+==== 8.6 file ====
+inline 1 original {0 0 0 0 0}
+separate-proc 0 1 {0 0 1 1 0}
+separate-eval 0 1 {0 0 1 1 0}
+outer-invoked 0 1 {0 0 1 1 0}
+loop 1 original {0 0 0 0 0}
+nested-try 1 original {0 0 0 0 0}
+==== 8.6 stdin ====
+inline 1 original {0 0 0 0 0}
+separate-proc 0 1 {0 0 1 1 0}
+separate-eval 0 1 {0 0 1 1 0}
+outer-invoked 0 1 {0 0 1 1 0}
+loop 1 original {0 0 0 0 0}
+nested-try 1 original {0 0 0 0 0}
+==== 9.0 file ====
+inline 1 original {0 0 0 0 0}
+separate-proc 0 1 {0 0 1 1 0}
+separate-eval 0 1 {0 0 1 1 0}
+outer-invoked 0 1 {0 0 1 1 0}
+loop 1 original {0 0 0 0 0}
+nested-try 1 original {0 0 0 0 0}
+==== 9.0 stdin ====
+inline 1 original {0 0 0 0 0}
+separate-proc 0 1 {0 0 1 1 0}
+separate-eval 0 1 {0 0 1 1 0}
+outer-invoked 0 1 {0 0 1 1 0}
+loop 1 original {0 0 0 0 0}
+nested-try 1 original {0 0 0 0 0}
+==== 9.1 file ====
+inline 1 original {0 0 0 0 0}
+separate-proc 0 1 {0 0 1 1 0}
+separate-eval 0 1 {0 0 1 1 0}
+outer-invoked 0 1 {0 0 1 1 0}
+loop 1 original {0 0 0 0 0}
+nested-try 1 original {0 0 0 0 0}
+==== 9.1 stdin ====
+inline 1 original {0 0 0 0 0}
+separate-proc 0 1 {0 0 1 1 0}
+separate-eval 0 1 {0 0 1 1 0}
+outer-invoked 0 1 {0 0 1 1 0}
+loop 1 original {0 0 0 0 0}
+nested-try 1 original {0 0 0 0 0}

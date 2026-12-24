@@ -90,6 +90,8 @@ mod tcltest_temporarydirectory;
 mod tcltest_test;
 #[path = "tcltest__testconstraint.rs"]
 mod tcltest_testconstraint;
+#[path = "tcltest__testiterations.rs"]
+mod tcltest_testiterations;
 #[path = "tcltest__testsdirectory.rs"]
 mod tcltest_testsdirectory;
 #[path = "tcltest__threadreap.rs"]
@@ -143,6 +145,7 @@ pub fn command_specs() -> Vec<CommandSpec> {
         tcltest_temporarydirectory::spec(),
         tcltest_test::spec(),
         tcltest_testconstraint::spec(),
+        tcltest_testiterations::spec(),
         tcltest_testsdirectory::spec(),
         tcltest_threadreap::spec(),
         tcltest_verbose::spec(),

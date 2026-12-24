@@ -31,9 +31,9 @@ pub use character_model::{ByteStringEncoding, CharacterUnits, StringCharacterMod
 pub use engine_policies::{
     ConcatPolicy, DirectPackageFile, DirectPackageFileBytes, DirectPackageFileKind,
     FrameLevelPresence, IndexGrammar, IndexIntegerWidth, IndexSyntax, InterpreterProtocol,
-    ListSetBounds, NamespaceImportBinding, NativeProcedureHeaderCompilation, PackageProtocol,
-    ParameterGrammar, ProcessExitConversion, RegexStartGrammar, Ternary, VariableContainerModel,
-    VariableLinkBinding, VariableLookupPolicy,
+    LeaveTraceResult, ListSetBounds, NamespaceImportBinding, NativeProcedureHeaderCompilation,
+    PackageProtocol, ParameterGrammar, ProcessExitConversion, RegexStartGrammar, RegexSubjectStart,
+    Ternary, VariableContainerModel, VariableLinkBinding, VariableLookupPolicy,
 };
 pub use package_versions::{
     PackageDiagnostic, PackagePrefer, RequirementBytesValidationError, RequirementValidationError,

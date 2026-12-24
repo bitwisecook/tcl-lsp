@@ -30,7 +30,7 @@ fn providers() -> Vec<(&'static str, &'static str, InvocationDialect)> {
         .map(|version| {
             (
                 version.dialect_profile_name(),
-                version.patchlevel(),
+                tcl_test_support::recorded_patchlevel(version),
                 InvocationDialect::for_version(version),
             )
         })

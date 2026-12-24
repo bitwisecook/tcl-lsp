@@ -1,0 +1,80 @@
+==== 8.4 file ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::aliasProbe::such original {list second}
+after_retire 1 {list second} current {list second}
+after_replace {}
+reentrant ::aliasProbe::active {list latest} ::aliasProbe::republished {}
+lexical inner::alias 1 0 {nested ok}
+==== 8.4 stdin ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::aliasProbe::such original {list second}
+after_retire 1 {list second} current {list second}
+after_replace {}
+reentrant ::aliasProbe::active {list latest} ::aliasProbe::republished {}
+lexical inner::alias 1 0 {nested ok}
+==== 8.5 file ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire 0 {} current {list second}
+after_replace {}
+reentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active
+lexical inner::alias 1 0 {nested ok}
+==== 8.5 stdin ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire 0 {} current {list second}
+after_replace {}
+reentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active
+lexical inner::alias 1 0 {nested ok}
+==== 8.6 file ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire 0 {} current {list second}
+after_replace {}
+reentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active
+lexical inner::alias 1 0 {nested ok}
+==== 8.6 stdin ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire 0 {} current {list second}
+after_replace {}
+reentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active
+lexical inner::alias 1 0 {nested ok}
+==== 9.0 file ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire 0 {} current {list second}
+after_replace {}
+reentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active
+lexical inner::alias 1 0 {nested ok}
+==== 9.0 stdin ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire 0 {} current {list second}
+after_replace {}
+reentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active
+lexical inner::alias 1 0 {nested ok}
+==== 9.1 file ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire 0 {} current {list second}
+after_replace {}
+reentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active
+lexical inner::alias 1 0 {nested ok}
+==== 9.1 stdin ====
+token ::aliasProbe::such describe {list {a b} {}} relative {}
+after_rename {list {a b} {}} at_new_name {}
+reused ::::aliasProbe::such original {list {a b} {}}
+after_retire 0 {} current {list second}
+after_replace {}
+reentrant ::::aliasProbe::active {list latest} {} ::aliasProbe::active
+lexical inner::alias 1 0 {nested ok}

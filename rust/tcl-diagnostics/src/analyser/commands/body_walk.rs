@@ -134,11 +134,8 @@ impl Analyser {
         // `self.source`, but a runaway `"` / `{` only swallows to the body's
         // own end.
         let region_end = base_offset as usize + body_text.len();
-        let body_commands = tcl_source::segment::segment_commands_with_offset_and_config(
-            body_text,
-            base_offset,
-            self.file_lexer_config().nested(),
-        );
+        let (body_commands, brackets_recovered) =
+            self.segment_body_with_recovery(body_text, base_offset);
         let total = body_commands.len();
         let mut cmd_idx: usize = 0;
         while cmd_idx < total {
@@ -193,13 +190,15 @@ impl Analyser {
             // detector as `emit_syntax_recovery_diagnostics` at the
             // top level (the top-level ghost-recovery doesn't reach
             // into body scripts).
-            let e201 = super::super::syntax_checks::unterminated_bracket_diagnostics(
-                cmd_ref,
-                &self.source,
-                &self.recovery_known_commands,
-                self.lexer_config(),
-            );
-            self.result.diagnostics.extend(e201);
+            if !brackets_recovered {
+                let e201 = super::super::syntax_checks::unterminated_bracket_diagnostics(
+                    cmd_ref,
+                    &self.source,
+                    &self.recovery_known_commands,
+                    self.lexer_config(),
+                );
+                self.result.diagnostics.extend(e201);
+            }
             // E202 (unterminated `"`) / E203 (unterminated `{`) inside a
             // body — `proc p {} { set x "\n puts hi }`.  The brace word the
             // body sits in is balanced, so the body re-segments cleanly and
@@ -209,6 +208,7 @@ impl Analyser {
             // which the top-level ghost-recovery doesn't reach into body
             // scripts.
             self.emit_unterminated_delimiter_diagnostics(cmd_ref, region_end);
+            self.note_detached_braced_body(&body_commands, cmd_idx);
             let mut cmd = cmd_ref.clone();
             // Repair stray ``]`` (missing ``[``) so downstream
             // handlers see the intended argv shape before dispatch.
@@ -242,6 +242,54 @@ impl Analyser {
             cmd_idx += 1 + consumed;
         }
         self.body_depth -= 1;
+    }
+
+    /// The commands of one body, and whether unclosed brackets were closed to
+    /// find them. In an iRule every command is in a body, so a missing `]`
+    /// would otherwise hide the rest of the event.
+    fn segment_body_with_recovery(
+        &mut self,
+        body_text: &str,
+        base_offset: u32,
+    ) -> (Vec<tcl_source::segment::SegmentedCommand>, bool) {
+        let config = self.file_lexer_config().nested();
+        let commands = tcl_source::segment::segment_commands_with_offset_and_config(
+            body_text,
+            base_offset,
+            config,
+        );
+        let region_end = base_offset as usize + body_text.len();
+        let is_unclosed = self.profile.is_irules()
+            && commands.last().is_some_and(|command| {
+                command.all_tokens.iter().any(|token| {
+                    token.kind == TokenType::Cmd
+                        && token.span.end() as usize == region_end
+                        && tcl_lexer::word_closer_offset_at(self.source.as_bytes(), token.span)
+                            .is_none()
+                })
+            });
+        if !is_unclosed {
+            return (commands, false);
+        }
+        let (recovered, mut diagnostics) = super::super::state::segment_with_recovery(
+            body_text,
+            config,
+            &self.recovery_known_commands,
+        );
+        if diagnostics.is_empty() {
+            return (commands, false);
+        }
+        for diagnostic in &mut diagnostics {
+            super::super::per_item::rebase_diag(diagnostic, base_offset);
+        }
+        self.result.diagnostics.extend(diagnostics);
+        let recovered: Vec<_> = recovered
+            .into_iter()
+            .map(|command| command.shifted_by(base_offset))
+            .collect();
+        self.recovered_body_commands
+            .extend(recovered.iter().cloned());
+        (recovered, true)
     }
 
     /// Analyse one registry-declared control-flow body while recording that

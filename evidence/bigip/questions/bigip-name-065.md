@@ -7,7 +7,7 @@
 
 ## Why it is asked
 
-`tcl_var_to_apl_name` splits at `__`; a field that itself contains `__` or a table makes the reverse mapping ambiguous, and the code declines some of these (`rust/tcl-bigip/src/apl/variable_names.rs`).
+`tcl_var_to_apl_name` splits at `__`; a field that itself contains `__` or a table makes the reverse mapping ambiguous, and the code declines some of these (`bigip-conf-rs/crates/bigip-conf/src/apl/variable_names.rs`).
 
 ## What is needed
 
@@ -37,7 +37,7 @@ From `docs/work/name-handling/bigip-name-checks.md` BIGIP-NAME-065:
 #### BIGIP-NAME-065 — `__` section separators, tables and name collisions in APL variables
 
 - **Question.** How are fields with underscores, nested tables and colliding names published as Tcl variables?
-- **Why the toolchain needs it.** `tcl_var_to_apl_name` splits at `__`; a field that itself contains `__` or a table makes the reverse mapping ambiguous, and the code declines some of these (`rust/tcl-bigip/src/apl/variable_names.rs`).
+- **Why the toolchain needs it.** `tcl_var_to_apl_name` splits at `__`; a field that itself contains `__` or a table makes the reverse mapping ambiguous, and the code declines some of these (`bigip-conf-rs/crates/bigip-conf/src/apl/variable_names.rs`).
 - **Environments.** iApp implementation.
 - **Already on record.** Not measured. The question list is in `experiments/name-handling/apl-source-variable-geometry/f5-questions.md`.
 

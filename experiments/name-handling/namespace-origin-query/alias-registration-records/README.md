@@ -11,3 +11,6 @@ The shared registration table records every actual entry insertion and removal i
 `abi.c` is compiled with each original interpreter's configured compiler and flags, matching headers and stub library, and loaded by that interpreter. All five measured `CHAR_MIN`, unsigned-int size and size_t size as `-128 4 8`. Compilation commands, loaded module hashes and original results are retained in each `abi` directory; ELF modules remain external artifacts. The source excerpts and complete-file hashes are indexed in `source-provenance.json`, with original Tcl attribution retained.
 
 The Rust consumer selectors compare all 26 rows against their own provider's real output. These selectors, the shared table changes and the Runtime adapters have not yet been compiled or executed. The results above certify the original interpreters, not Rust conformance.
+
+The `9.0.5` captures were recorded on 24 December 2026 with the pinned Tcl
+9.0.5 build. Only the reported patch level differs from 9.0.4.

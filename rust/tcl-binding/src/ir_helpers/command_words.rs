@@ -49,6 +49,8 @@ pub struct CommandWord {
     /// stays `$x`; original delimiters and expansion markers remain complete.
     /// Missing written geometry is unavailable, never a static literal.
     pub raw: String,
+    /// The word's value where a backslash makes it differ from `text`.
+    pub(super) unescaped: Option<String>,
     pub(super) geometry: WrittenWordGeometry,
     /// Some constituent fragment is a `$` / `[` substitution, so the word's
     /// value is not its source text.
@@ -79,7 +81,7 @@ impl CommandWord {
         } else if self.substituted {
             InvocationWord::Dynamic
         } else {
-            InvocationWord::Literal(&self.text)
+            InvocationWord::Literal(self.unescaped.as_deref().unwrap_or(&self.text))
         }
     }
 
@@ -193,12 +195,25 @@ pub(super) fn command_words(
     let tokens = written
         .as_ref()
         .map(|_| CommandTokens::from_segmented(sm, config, command));
+    // `{…}` and nothing welded to it — the same question
+    // `CommandTokens::arg_is_braced_literal` answers for an IR statement's
+    // arguments, asked here in whole-argv indexing.
+    let is_braced_literal = |idx: usize, token: &tcl_lexer::Token| {
+        written.is_some()
+            && token.kind == TokenType::Str
+            && command.single_token_word.get(idx).copied().unwrap_or(false)
+    };
     command
         .argv
         .iter()
         .enumerate()
         .map(|(idx, token)| CommandWord {
             text: command.texts.get(idx).cloned().unwrap_or_default(),
+            unescaped: command
+                .texts
+                .get(idx)
+                .filter(|text| text.contains('\\') && !is_braced_literal(idx, token))
+                .map(|text| tcl_lexer::backslash_subst_in(text, config.escapes).into_owned()),
             raw: written
                 .as_ref()
                 .and_then(|spans| spans.get(idx))
@@ -219,12 +234,7 @@ pub(super) fn command_words(
                 .and_then(|markers| markers.get(idx))
                 .copied()
                 .unwrap_or(false),
-            // `{…}` and nothing welded to it — the same question
-            // `CommandTokens::arg_is_braced_literal` answers for an IR
-            // statement's arguments, asked here in whole-argv indexing.
-            braced_literal: written.is_some()
-                && token.kind == TokenType::Str
-                && command.single_token_word.get(idx).copied().unwrap_or(false),
+            braced_literal: is_braced_literal(idx, token),
         })
         .collect()
 }

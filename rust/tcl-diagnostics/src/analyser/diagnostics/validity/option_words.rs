@@ -35,6 +35,8 @@ impl Analyser {
         let Some(original) = original else {
             return;
         };
+        let written = original.with_source_literals();
+        let original = written.as_ref().unwrap_or(original);
         let Some(scan) = original
             .with_schema(crate::analyser::diagnostic_registry::source_diagnostic_options)
             .flatten()

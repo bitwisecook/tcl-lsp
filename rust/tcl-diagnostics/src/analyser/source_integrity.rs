@@ -105,3 +105,22 @@ pub fn filtered_bidi_control_diagnostics<S: BuildHasher>(
     let suppressed_lines = super::utils::parse_noqa_line_suppressions_for_dialect(source, dialect);
     bidi_control_diagnostics_with_suppressions(source, &disabled, &suppressed_lines)
 }
+
+/// Flag the first character beyond the conservative iRule size threshold.
+#[must_use]
+pub fn irule_source_size_diagnostic(source: &str) -> Option<Diagnostic> {
+    const MAX_RULE_BYTES: usize = 65_520;
+    if source.len() <= MAX_RULE_BYTES {
+        return None;
+    }
+    let start = source.floor_char_boundary(MAX_RULE_BYTES);
+    let end = start + source[start..].chars().next()?.len_utf8();
+    Some(Diagnostic::new(
+        DiagCode::Irule2201,
+        Span::new(u32::try_from(start).ok()?, u32::try_from(end).ok()?),
+        format!(
+            "iRule source exceeds {MAX_RULE_BYTES} UTF-8 bytes and may exceed the BIG-IP storage limit after loading"
+        ),
+        Severity::Warning,
+    ))
+}

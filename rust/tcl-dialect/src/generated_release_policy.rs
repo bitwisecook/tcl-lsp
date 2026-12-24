@@ -10,6 +10,8 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
         uplevel_level_presence: crate::FrameLevelPresence::DigitOrHash,
         namespace_var_global_fallback: true,
         regex_z_anchor: false,
+        regex_subject: crate::RegexSubjectStart::ResumePoint,
+        leave_trace_result: crate::LeaveTraceResult::Command,
         compiled_locals: CompiledLocalPolicy {
             borrow_frame_slots: false,
             counted_scalar_tokens: false,
@@ -40,6 +42,8 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
         uplevel_level_presence: crate::FrameLevelPresence::DigitOrHash,
         namespace_var_global_fallback: true,
         regex_z_anchor: false,
+        regex_subject: crate::RegexSubjectStart::ResumePoint,
+        leave_trace_result: crate::LeaveTraceResult::PreviousCallback,
         compiled_locals: CompiledLocalPolicy {
             borrow_frame_slots: false,
             counted_scalar_tokens: true,
@@ -70,6 +74,8 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
         uplevel_level_presence: crate::FrameLevelPresence::DigitOrNonNegativeInteger,
         namespace_var_global_fallback: true,
         regex_z_anchor: false,
+        regex_subject: crate::RegexSubjectStart::ResumePoint,
+        leave_trace_result: crate::LeaveTraceResult::PreviousCallback,
         compiled_locals: CompiledLocalPolicy {
             borrow_frame_slots: true,
             counted_scalar_tokens: true,
@@ -100,6 +106,8 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
         uplevel_level_presence: crate::FrameLevelPresence::IntegerOrHash,
         namespace_var_global_fallback: false,
         regex_z_anchor: false,
+        regex_subject: crate::RegexSubjectStart::RequestedStart,
+        leave_trace_result: crate::LeaveTraceResult::Command,
         compiled_locals: CompiledLocalPolicy {
             borrow_frame_slots: true,
             counted_scalar_tokens: true,
@@ -130,6 +138,8 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
         uplevel_level_presence: crate::FrameLevelPresence::IntegerOrHash,
         namespace_var_global_fallback: false,
         regex_z_anchor: true,
+        regex_subject: crate::RegexSubjectStart::ResumePoint,
+        leave_trace_result: crate::LeaveTraceResult::PreviousCallback,
         compiled_locals: CompiledLocalPolicy {
             borrow_frame_slots: true,
             counted_scalar_tokens: true,

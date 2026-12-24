@@ -52,7 +52,7 @@ folding, rather than treating the refused rows as absent.
 5. **BIG-IP overlays stay context-aware.** Semantic tokens add BIG-IP value
    categories on `bigip*.conf` without regressing Tcl tokenisation, and
    definition resolves cross-object references through the shared BIG-IP
-   object model (`rust/tcl-bigip`) rather than a per-provider map. The overlay
+   object model (`bigip-conf`) rather than a per-provider map. The overlay
    must not activate on ordinary Tcl.
 6. **Shared helpers for shared questions.** Proc-reference matching
    (`definition::resolve_called_proc`), iRules enclosing-event context

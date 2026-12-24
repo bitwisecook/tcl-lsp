@@ -22,7 +22,7 @@ use tcl_registry::prelude::*;
 pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "HTTP::retry",
-        traits: Traits::DIAGRAM_ACTION,
+        traits: Traits::DIAGRAM_ACTION.union(Traits::REPLAYS_HTTP_REQUEST),
         surface: Some(SpecSurface::IRULES),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {

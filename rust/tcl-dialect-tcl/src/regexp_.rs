@@ -153,6 +153,17 @@ const INLINE_FORBIDS_MATCH_VARIABLES: OptionRelation = OptionRelation {
     ..Relation::forbids(OptionTerm::Option("-inline"), &[OptionTerm::Argument(2)])
 };
 
+/// BIG-IP 21.1 requires a subject even for `regexp -about`. Stock Tcl
+/// accepts the documented subject-free form.
+const IRULES_ABOUT_REQUIRES_SUBJECT: OptionRelation = OptionRelation {
+    kind: RelationKind::Requires,
+    subject: Some(OptionTerm::Option("-about")),
+    terms: &[OptionTerm::Argument(1)],
+    surface: Some(SpecSurface::IRULES),
+    message: Some("BIG-IP regexp -about requires a subject argument"),
+    ..OptionRelation::DEFAULT
+};
+
 /// A switch whose presence reshapes the operand layout.
 const fn layout_flag(
     name: &'static str,
@@ -243,10 +254,10 @@ const REGEXP_OPTIONS: &[OptionSpec] = &[
         effect: None,
     },
     OptionSpec {
-        surface: Some(tcl_dialect::surface![SpecSurface::core_in(
-            tcl_dialect::model::Family::Tcl,
-            &[("8.4", None)],
-        )]),
+        surface: Some(tcl_dialect::surface![
+            SpecSurface::core_in(tcl_dialect::model::Family::Tcl, &[("8.4", None)]),
+            SpecSurface::core(tcl_dialect::model::Family::F5Irules)
+        ]),
         ..layout_flag(
             "-about",
             "Skip matching and instead return {subexpressionCount propertyList}; needs only exp. Available in C Tcl; Jim 0.84 does not support this switch.",
@@ -333,7 +344,10 @@ pub fn spec() -> CommandSpec {
         }]),
         options: REGEXP_OPTIONS,
         option_effect_families: FAMILIES,
-        option_relations: &[INLINE_FORBIDS_MATCH_VARIABLES],
+        option_relations: &[
+            INLINE_FORBIDS_MATCH_VARIABLES,
+            IRULES_ABOUT_REQUIRES_SUBJECT,
+        ],
         hover: Some(REGEXP_HOVER),
         // `exp` is an ARE pattern — drives regex sub-tokens and
         // pattern validation.

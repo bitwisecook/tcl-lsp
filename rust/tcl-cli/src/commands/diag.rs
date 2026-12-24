@@ -24,9 +24,12 @@
 //! rows are the report's shown findings, and this verb decides nothing.
 
 use std::collections::HashSet;
+use std::path::Path;
 
 use serde::Serialize;
+use tcl_cli_support::baseline::{self, Occurrence};
 use tcl_cli_support::diagnostics::{StandaloneDocument, standalone_findings};
+use tcl_cli_support::sarif::{self, Location, Region, ResultEntry, ResultFix, Suppression};
 use tcl_cli_support::{InputDocument, OutputTarget, registry_for_dialect, write_text_output};
 use tcl_diagnostics::analyser::Severity;
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy, PolicyBuilder, Reason, Report};
@@ -37,7 +40,7 @@ use tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH;
 use tcl_lexer::LineIndex;
 use tcl_unit::unit_scope::CallSiteEvidence;
 
-use crate::cli::{DiagArgs, InputArgs, ReportArgs};
+use crate::cli::{DiagArgs, InputArgs, LintFailureThreshold, ReportArgs, ReportFormat};
 use crate::commands::policy::{ConfigLayers, invocation_layer};
 
 /// One diagnostic in the `diag` report (fields are emitted in a fixed order).
@@ -119,8 +122,14 @@ fn severity_label(severity: Severity) -> &'static str {
     }
 }
 
-fn is_problem(severity: Severity) -> bool {
-    matches!(severity, Severity::Error | Severity::Warning)
+fn reaches_failure_threshold(severity: Severity, threshold: LintFailureThreshold) -> bool {
+    match threshold {
+        LintFailureThreshold::Error => severity == Severity::Error,
+        LintFailureThreshold::Warning => matches!(severity, Severity::Error | Severity::Warning),
+        LintFailureThreshold::Info => severity != Severity::Hint,
+        LintFailureThreshold::Hint => true,
+        LintFailureThreshold::None => false,
+    }
 }
 
 /// Render one diagnostic text line (the
@@ -178,12 +187,12 @@ fn format_not_run_line(file: &str, message: &str, codes: usize, reason: &str) ->
 
 /// One collected diagnostic, pre-resolved to a 1-based line / column.
 struct Row {
-    line: u32,
-    column: u32,
+    region: Region,
     severity: Severity,
     code: String,
     message: String,
     data: Option<serde_json::Value>,
+    fixes: Vec<ResultFix>,
 }
 
 /// One `--show-suppressed` row: a suppressed finding (positioned, the
@@ -191,8 +200,10 @@ struct Row {
 /// severity or message), or a producer the verb did not run (no position or
 /// severity, the producer's sentence as the message, and its codes).
 struct HiddenRow {
-    line: Option<u32>,
-    column: Option<u32>,
+    region: Option<Region>,
+    /// Whether a comment in the document hides the finding, rather than a
+    /// configuration layer.
+    in_source: bool,
     severity: Option<Severity>,
     /// The finding's or the gap's code; `None` for a not-run row.
     code: Option<String>,
@@ -208,6 +219,39 @@ struct DocumentRows {
     analysis_context_unavailable: Option<serde_json::Value>,
     shown: Vec<Row>,
     hidden: Vec<HiddenRow>,
+}
+
+/// What a run asks of [`collect_rows`] beyond the shown findings.
+#[derive(Clone, Copy, Default)]
+struct RowOptions {
+    ignore_source_suppressions: bool,
+    /// Compute the findings a layer or a file directive turns off, so a SARIF
+    /// report can carry them as suppressed results.
+    include_suppressed_findings: bool,
+    include_fixes: bool,
+}
+
+impl RowOptions {
+    fn for_report(report: &ReportArgs) -> Self {
+        let sarif = report.format == Some(ReportFormat::Sarif);
+        Self {
+            ignore_source_suppressions: report.ignore_source_suppressions,
+            include_suppressed_findings: sarif && report.show_suppressed,
+            include_fixes: sarif,
+        }
+    }
+}
+
+/// The one-based UTF-16 region of `span`.
+fn region_of(span: tcl_lexer::Span, source: &str, line_index: &LineIndex) -> Region {
+    let start = line_index.position_at_utf16(span.start(), source);
+    let end = line_index.position_at_utf16(span.end(), source);
+    Region {
+        start_line: start.line + 1,
+        start_column: start.character.get() + 1,
+        end_line: end.line + 1,
+        end_column: end.character.get() + 1,
+    }
 }
 
 /// Cross-file call-site evidence across every input document, plus the
@@ -295,6 +339,7 @@ fn collect_rows(
     dialect: &'static tcl_dialect::DialectProfile,
     layers: &ConfigLayers,
     external_call_sites: Option<&CallSiteEvidence>,
+    options: RowOptions,
 ) -> DocumentRows {
     // The *analysis* form of the document, not the bytes on disk — see
     // `InputDocument::analysis_source`. `LineIndex` is built over it too:
@@ -319,7 +364,12 @@ fn collect_rows(
     // optimiser, each code with the reason the policy gives —
     // `encoding-abstention`, the step that fires first.
     if document.abstains_on_encoding() {
-        let policy = diag_policy(base.directives(Directives::scan(&document.source, dialect)));
+        let directives = if options.ignore_source_suppressions {
+            Directives::none()
+        } else {
+            Directives::scan(&document.source, dialect)
+        };
+        let policy = diag_policy(base.directives(directives));
         let doc = DocumentSource {
             text: &document.source,
             analysis_text: source,
@@ -336,7 +386,7 @@ fn collect_rows(
         );
         report.declare_analyser_skip(&policy);
         report.declare_optimiser_skip(&policy);
-        return document_rows_of(&report, source, &line_index);
+        return document_rows_of(&report, source, &line_index, options);
     }
 
     // The analyser's production-time skip: the codes the policy hides by a
@@ -346,7 +396,11 @@ fn collect_rows(
     // — the same seeded set the editor's `file_analysis` passes. Declared to
     // the report below with the codes the analyser's own file-directive fold
     // skips, so a gap is explained rather than read as clean.
-    let skip = diag_policy(base.clone()).production_skip();
+    let skip = if options.include_suppressed_findings {
+        std::collections::BTreeSet::new()
+    } else {
+        diag_policy(base.clone()).production_skip()
+    };
 
     // The analyser and the compiler checks — the same `run_all_checks` set
     // the server lifts via `compiler_check_diagnostics` — over one unit built
@@ -364,11 +418,17 @@ fn collect_rows(
             pack_overlay: tcl_cli_support::spec_pack_key(dialect.name),
             external_call_sites,
             script_encoding: document.decode.encoding,
+            defer_file_suppressions: options.ignore_source_suppressions
+                || options.include_suppressed_findings,
         },
         &skip,
     );
-    let policy =
-        diag_policy(base.directives(Directives::from_analysis(&standalone.analysis, source)));
+    let directives = if options.ignore_source_suppressions {
+        Directives::none()
+    } else {
+        Directives::from_analysis(&standalone.analysis, source)
+    };
+    let policy = diag_policy(base.directives(directives));
 
     // The style pass reads `document.source` — the bytes as read, not the
     // analysis form — because W118 is the one lint whose subject *is* the
@@ -396,7 +456,7 @@ fn collect_rows(
     // too, so `--show-suppressed` says why a rewrite-only code is absent
     // rather than leaving it to read as clean.
     report.declare_optimiser_skip(&policy);
-    document_rows_of(&report, source, &line_index)
+    document_rows_of(&report, source, &line_index, options)
 }
 
 /// This verb's policy over `builder`: the optimiser off, because the
@@ -414,25 +474,44 @@ fn diag_policy(builder: PolicyBuilder) -> Policy {
 /// The shown findings of `report` as rows — 1-based line and column from
 /// `line_index`, the resolved severity — in the deterministic
 /// `(line, column, code)` order.
-fn rows_of(report: &Report, source: &str, line_index: &LineIndex) -> Vec<Row> {
+fn rows_of(report: &Report, source: &str, line_index: &LineIndex, include_fixes: bool) -> Vec<Row> {
     let mut rows: Vec<Row> = report
         .shown()
-        .map(|shown| {
-            let pos = line_index.position_at_utf16(shown.finding.span.start(), source);
-            Row {
-                line: pos.line + 1,
-                column: pos.character.get() + 1,
-                severity: shown.severity,
-                code: shown.finding.code.to_string(),
-                message: shown.finding.message.clone(),
-                data: shown.finding.structured_data(),
-            }
+        .map(|shown| Row {
+            region: region_of(shown.finding.span, source, line_index),
+            severity: shown.severity,
+            code: shown.finding.code.to_string(),
+            message: shown.finding.message.clone(),
+            data: shown.finding.structured_data(),
+            fixes: if include_fixes {
+                proven_fixes(&shown.finding.fixes, source, line_index)
+            } else {
+                Vec::new()
+            },
         })
         .collect();
     rows.sort_by(|a, b| {
-        (a.line, a.column, a.code.as_str()).cmp(&(b.line, b.column, b.code.as_str()))
+        (a.region.start(), a.code.as_str()).cmp(&(b.region.start(), b.code.as_str()))
     });
     rows
+}
+
+/// The fixes a tool may apply unattended. The others stay editor suggestions.
+fn proven_fixes(
+    fixes: &[tcl_model::diagnostic::CodeFix],
+    source: &str,
+    line_index: &LineIndex,
+) -> Vec<ResultFix> {
+    fixes
+        .iter()
+        .filter(|fix| fix.safety.is_bulk_applicable())
+        .filter(|fix| source.get(fix.span.as_range()).is_some())
+        .map(|fix| ResultFix {
+            description: fix.description.clone(),
+            region: region_of(fix.span, source, line_index),
+            new_text: fix.new_text.clone(),
+        })
+        .collect()
 }
 
 /// `--show-suppressed`'s rows: every suppressed finding (the producer's own
@@ -447,20 +526,20 @@ fn rows_of(report: &Report, source: &str, line_index: &LineIndex) -> Vec<Row> {
 fn hidden_rows_of(report: &Report, source: &str, line_index: &LineIndex) -> Vec<HiddenRow> {
     let mut rows: Vec<HiddenRow> = report
         .suppressed()
-        .map(|(finding, reason)| {
-            let pos = line_index.position_at_utf16(finding.span.start(), source);
-            HiddenRow {
-                line: Some(pos.line + 1),
-                column: Some(pos.character.get() + 1),
-                severity: Some(finding.severity),
-                code: Some(finding.code.to_string()),
-                not_run: None,
-                message: Some(finding.message.clone()),
-                reason: reason.to_string(),
-            }
+        .map(|(finding, reason)| HiddenRow {
+            region: Some(region_of(finding.span, source, line_index)),
+            in_source: matches!(
+                reason,
+                Reason::FileDirective | Reason::InlineDirective { .. }
+            ),
+            severity: Some(finding.severity),
+            code: Some(finding.code.to_string()),
+            not_run: None,
+            message: Some(finding.message.clone()),
+            reason: reason.to_string(),
         })
         .collect();
-    rows.sort_by(|a, b| (a.line, a.column, &a.code).cmp(&(b.line, b.column, &b.code)));
+    rows.sort_by_key(|row| (row.region.as_ref().map(Region::start), row.code.clone()));
 
     // A checks-emitted code can carry both a suppressed finding above (kept)
     // and a declared skip (`Policy::production_skip` declares every
@@ -470,8 +549,8 @@ fn hidden_rows_of(report: &Report, source: &str, line_index: &LineIndex) -> Vec<
         .gaps()
         .filter(|(_, reason)| !matches!(reason, Reason::DefaultOff))
         .map(|(code, reason)| HiddenRow {
-            line: None,
-            column: None,
+            region: None,
+            in_source: false,
             severity: None,
             code: Some(code.to_string()),
             not_run: None,
@@ -482,8 +561,8 @@ fn hidden_rows_of(report: &Report, source: &str, line_index: &LineIndex) -> Vec<
     gaps.sort_by(|a, b| a.code.cmp(&b.code));
     rows.extend(gaps);
     rows.extend(report.not_run().into_iter().map(|row| HiddenRow {
-        line: None,
-        column: None,
+        region: None,
+        in_source: false,
         severity: None,
         code: None,
         message: Some(row.message()),
@@ -497,10 +576,15 @@ fn hidden_rows_of(report: &Report, source: &str, line_index: &LineIndex) -> Vec<
 }
 
 /// [`rows_of`] and [`hidden_rows_of`] together.
-fn document_rows_of(report: &Report, source: &str, line_index: &LineIndex) -> DocumentRows {
+fn document_rows_of(
+    report: &Report,
+    source: &str,
+    line_index: &LineIndex,
+    options: RowOptions,
+) -> DocumentRows {
     DocumentRows {
         analysis_context_unavailable: report.analysis_context_status_data(),
-        shown: rows_of(report, source, line_index),
+        shown: rows_of(report, source, line_index, options.include_fixes),
         hidden: hidden_rows_of(report, source, line_index),
     }
 }
@@ -561,13 +645,196 @@ fn file_text_lines(file: &str, shown: &[DiagItem], hidden: &[SuppressedItem]) ->
     lines
 }
 
+/// One document's rows as its text and JSON report entry.
+fn file_report(document: &InputDocument, rows: DocumentRows, show_suppressed: bool) -> FileReport {
+    let diagnostics = rows
+        .shown
+        .into_iter()
+        .map(|row| DiagItem {
+            line: row.region.start_line,
+            column: row.region.start_column,
+            severity: severity_label(row.severity),
+            code: row.code,
+            message: row.message,
+            data: row.data,
+        })
+        .collect();
+    // `hidden` is always collected (`collect_rows` decides nothing); only
+    // the flag decides whether this run renders it — a gap row no
+    // finding carries is the CLI's answer to "why is this not firing".
+    let suppressed = show_suppressed.then(|| {
+        rows.hidden
+            .into_iter()
+            .map(|row| {
+                let (producer, codes) = row.not_run.unzip();
+                let (line, column) = row
+                    .region
+                    .map(|region| (region.start_line, region.start_column))
+                    .unzip();
+                SuppressedItem {
+                    line,
+                    column,
+                    severity: row.severity.map(severity_label),
+                    code: row.code,
+                    producer,
+                    codes,
+                    message: row.message,
+                    reason: row.reason,
+                }
+            })
+            .collect()
+    });
+    FileReport {
+        analysis_context_unavailable: rows.analysis_context_unavailable,
+        file: document.label.clone(),
+        diagnostics,
+        suppressed,
+    }
+}
+
+/// One document's rows as SARIF results: the shown findings, then under
+/// `--show-suppressed` the suppressed ones. A gap or a producer that did not
+/// run has no location, so it has no SARIF result.
+fn sarif_entries(
+    rows: DocumentRows,
+    document: &InputDocument,
+    report: &ReportArgs,
+    cwd: &Path,
+) -> Vec<ResultEntry> {
+    let artifact = if document.label == "<stdin>" {
+        report
+            .stdin_name
+            .clone()
+            .unwrap_or_else(|| "stdin.tcl".to_owned())
+    } else if document.path.is_some() {
+        sarif::input_path(&document.label, cwd)
+    } else {
+        document.label.clone()
+    };
+    let location = |region| {
+        vec![Location {
+            path: artifact.clone(),
+            region: Some(region),
+        }]
+    };
+    let mut entries: Vec<ResultEntry> = rows
+        .shown
+        .into_iter()
+        .map(|row| ResultEntry {
+            rule_id: row.code,
+            severity: severity_label(row.severity).into(),
+            message: row.message,
+            locations: location(row.region),
+            logical_location: None,
+            suppression: None,
+            fixes: row.fixes,
+        })
+        .collect();
+    if report.show_suppressed {
+        entries.extend(rows.hidden.into_iter().filter_map(|row| {
+            Some(ResultEntry {
+                rule_id: row.code?,
+                severity: severity_label(row.severity?).into(),
+                message: row.message?,
+                locations: location(row.region?),
+                logical_location: None,
+                suppression: Some(Suppression {
+                    in_source: row.in_source,
+                    justification: row.reason,
+                }),
+                fixes: Vec::new(),
+            })
+        }));
+    }
+    entries
+}
+
+fn read_baseline(path: &Path, cwd: &Path, report: &ReportArgs) -> Result<Vec<Occurrence>, String> {
+    let text = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
+    baseline::parse(
+        &text,
+        cwd,
+        report.path_prefix.as_deref(),
+        report.stdin_name.as_deref(),
+    )
+}
+
+/// The rendered comparison, and whether an added or changed finding reaches
+/// the failure threshold.
+fn render_baseline(
+    entries: &[ResultEntry],
+    saved: &[Occurrence],
+    cwd: &Path,
+    report: &ReportArgs,
+    json: bool,
+) -> (String, bool) {
+    let current = baseline::from_entries(
+        entries,
+        report.path_prefix.as_deref(),
+        sarif::repository_root(cwd),
+    );
+    let comparison = baseline::compare(saved, &current);
+    let failed = comparison
+        .added
+        .iter()
+        .chain(comparison.changed.iter().map(|change| &change.new))
+        .any(|row| {
+            [
+                Severity::Error,
+                Severity::Warning,
+                Severity::Info,
+                Severity::Hint,
+            ]
+            .into_iter()
+            .find(|severity| severity_label(*severity) == row.severity)
+            .is_some_and(|severity| reaches_failure_threshold(severity, report.fail_on))
+        });
+    (baseline::render(&comparison, json), failed)
+}
+
+fn render_text(files: &[FileReport]) -> String {
+    let mut lines: Vec<String> = Vec::new();
+    for item in files {
+        if let Some(status) = &item.analysis_context_unavailable {
+            lines.push(format!(
+                "{}: analysis input unavailable: {status}",
+                item.file
+            ));
+        }
+        lines.extend(file_text_lines(
+            &item.file,
+            &item.diagnostics,
+            item.suppressed.as_deref().unwrap_or(&[]),
+        ));
+    }
+    if lines.is_empty() {
+        lines.push("no diagnostics".to_owned());
+    }
+    lines.join("\n")
+}
+
 /// `tcl diag` / `tcl lint` — report every diagnostic across all inputs.
 pub fn run_diag(input: &InputArgs, diag: &DiagArgs, report: &ReportArgs) -> anyhow::Result<u8> {
-    let documents = input.read_documents()?;
+    let sarif_output = report.format == Some(ReportFormat::Sarif);
+    let json = diag.json || report.format == Some(ReportFormat::Json);
+    if sarif_output && report.baseline.is_some() {
+        anyhow::bail!("baseline comparisons use text or JSON output");
+    }
+    let cwd = std::env::current_dir()?;
+    let saved = report
+        .baseline
+        .as_deref()
+        .map(|path| {
+            read_baseline(path, &cwd, report)
+                .map_err(|error| anyhow::anyhow!("invalid baseline {}: {error}", path.display()))
+        })
+        .transpose()?;
+    let documents = input.read_documents_with_extensions(&report.extensions)?;
     let layers = ConfigLayers::new(invocation_layer(&diag.disable, &diag.enable, "diagnostics"));
 
+    let mut entries: Vec<ResultEntry> = Vec::new();
     let mut files: Vec<FileReport> = Vec::with_capacity(documents.len());
-    let mut problem_count = 0usize;
+    let mut failed = false;
     let mut diagnostic_count = 0usize;
     let mut suppressed_count = 0usize;
 
@@ -579,83 +846,54 @@ pub fn run_diag(input: &InputArgs, diag: &DiagArgs, report: &ReportArgs) -> anyh
         let slice = evidence
             .as_ref()
             .map(|all| all.slice_for(declared.iter().map(String::as_str)));
-        let rows = collect_rows(document, dialect, &layers, slice.as_ref());
-        let mut items = Vec::with_capacity(rows.shown.len());
-        for r in rows.shown {
-            diagnostic_count += 1;
-            if is_problem(r.severity) {
-                problem_count += 1;
+        let rows = collect_rows(
+            document,
+            dialect,
+            &layers,
+            slice.as_ref(),
+            RowOptions::for_report(report),
+        );
+        let shown = rows.shown.len();
+        diagnostic_count += shown;
+        failed |= rows
+            .shown
+            .iter()
+            .any(|row| reaches_failure_threshold(row.severity, report.fail_on));
+        if sarif_output || saved.is_some() {
+            // Neither format has a row for a document that was not analysed,
+            // and a report without one would read as clean.
+            if let Some(status) = &rows.analysis_context_unavailable {
+                anyhow::bail!("{}: analysis input unavailable: {status}", document.label);
             }
-            items.push(DiagItem {
-                line: r.line,
-                column: r.column,
-                severity: severity_label(r.severity),
-                code: r.code,
-                message: r.message,
-                data: r.data,
-            });
-        }
-        // `hidden` is always collected (`collect_rows` decides nothing); only
-        // the flag decides whether this run renders it — a gap row no
-        // finding carries is the CLI's answer to "why is this not firing".
-        let suppressed = if report.show_suppressed {
-            suppressed_count += rows.hidden.len();
-            Some(
-                rows.hidden
-                    .into_iter()
-                    .map(|h| {
-                        let (producer, codes) = h.not_run.unzip();
-                        SuppressedItem {
-                            line: h.line,
-                            column: h.column,
-                            severity: h.severity.map(severity_label),
-                            code: h.code,
-                            producer,
-                            codes,
-                            message: h.message,
-                            reason: h.reason,
-                        }
-                    })
-                    .collect(),
-            )
+            let document_entries = sarif_entries(rows, document, report, &cwd);
+            suppressed_count += document_entries.len() - shown;
+            entries.extend(document_entries);
         } else {
-            None
-        };
-        if rows.analysis_context_unavailable.is_some() {
-            problem_count += 1;
+            let file = file_report(document, rows, report.show_suppressed);
+            failed |= file.analysis_context_unavailable.is_some();
+            suppressed_count += file.suppressed.as_ref().map_or(0, Vec::len);
+            files.push(file);
         }
-        files.push(FileReport {
-            analysis_context_unavailable: rows.analysis_context_unavailable,
-            file: document.label.clone(),
-            diagnostics: items,
-            suppressed,
-        });
     }
 
     // Honour the shared `-o/--output FILE` flag (default stdout) like every
     // other verb, rather than always printing to stdout (issue 196).
     let target = OutputTarget::from_arg(input.output.as_deref());
-    let rendered = if diag.json {
+    let rendered = if let Some(saved) = &saved {
+        let (rendered, changes_failed) = render_baseline(&entries, saved, &cwd, report, json);
+        failed = changes_failed;
+        rendered
+    } else if sarif_output {
+        sarif::render(
+            "tcl",
+            &entries,
+            report.path_prefix.as_deref(),
+            sarif::repository_root(&cwd),
+        )
+    } else if json {
         tcl_cli_support::ensure_ascii(&serde_json::to_string_pretty(&files)?)
     } else {
-        let mut lines: Vec<String> = Vec::new();
-        for item in &files {
-            if let Some(status) = &item.analysis_context_unavailable {
-                lines.push(format!(
-                    "{}: analysis input unavailable: {status}",
-                    item.file
-                ));
-            }
-            lines.extend(file_text_lines(
-                &item.file,
-                &item.diagnostics,
-                item.suppressed.as_deref().unwrap_or(&[]),
-            ));
-        }
-        if diagnostic_count == 0 && suppressed_count == 0 && problem_count == 0 {
-            lines.push("no diagnostics".to_owned());
-        }
-        lines.join("\n")
+        render_text(&files)
     };
     write_text_output(&target, &rendered)?;
 
@@ -670,7 +908,7 @@ pub fn run_diag(input: &InputArgs, diag: &DiagArgs, report: &ReportArgs) -> anyh
             documents.len()
         );
     }
-    Ok(u8::from(problem_count > 0))
+    Ok(u8::from(failed))
 }
 
 /// `tcl validate` — error-severity diagnostics only, fail-fast exit code.
@@ -687,7 +925,13 @@ pub fn run_validate(input: &InputArgs, diag: &DiagArgs) -> anyhow::Result<u8> {
         let slice = evidence
             .as_ref()
             .map(|all| all.slice_for(declared.iter().map(String::as_str)));
-        let rows = collect_rows(document, dialect, &layers, slice.as_ref());
+        let rows = collect_rows(
+            document,
+            dialect,
+            &layers,
+            slice.as_ref(),
+            RowOptions::default(),
+        );
         if let Some(status) = rows.analysis_context_unavailable {
             anyhow::bail!("analysis input unavailable: {status}");
         }
@@ -695,8 +939,8 @@ pub fn run_validate(input: &InputArgs, diag: &DiagArgs) -> anyhow::Result<u8> {
             if r.severity == Severity::Error {
                 errors.push(ValidateError {
                     file: document.label.clone(),
-                    line: r.line,
-                    column: r.column,
+                    line: r.region.start_line,
+                    column: r.region.start_column,
                     severity: severity_label(r.severity),
                     code: r.code,
                     message: r.message,
@@ -790,12 +1034,12 @@ mod check_payload_wire_tests {
                 })
                 .collect(),
         );
-        let rows = rows_of(&report, &source, &LineIndex::new_lsp(&source));
+        let rows = rows_of(&report, &source, &LineIndex::new_lsp(&source), false);
         assert_eq!(rows.len(), fixtures.len());
         for row in rows {
             let item = DiagItem {
-                line: row.line,
-                column: row.column,
+                line: row.region.start_line,
+                column: row.region.start_column,
                 severity: severity_label(row.severity),
                 code: row.code,
                 message: "reworded".to_owned(),

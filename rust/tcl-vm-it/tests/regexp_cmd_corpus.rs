@@ -33,14 +33,15 @@
 //! no case separating the **literal empty pattern** from an RE that merely
 //! *can* match empty, which is exactly the pair #2147 got wrong. They are
 //! written in the same TSV shape (name / constraints / returnCodes / result
-//! codepoints / body codepoints) and their `-result` was measured on tclsh
-//! 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1b0, all five agreeing.
+//! codepoints / body codepoints) and their `-result` was measured on tclsh.
 //!
 //! The `regexp-start-anchor.*` rows are ours too: C Tcl matches against the
 //! subject from `-start` on, so `\A` and word-boundary context start there
 //! while `^` honours `REG_NOTBOL`. Row 5 is the shape of tcllib 2.0's
-//! `string::token` lexer, which broke `string::token::shell`. Measured on
-//! tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0, all five agreeing.
+//! `string::token` lexer, which broke `string::token::shell`.
+//!
+//! Every result is tclsh 9.0.5's. That release keeps one subject start for
+//! the whole of an `-all` walk, so 13 rows differ from the other releases.
 
 use std::cell::RefCell;
 use std::io::Write;

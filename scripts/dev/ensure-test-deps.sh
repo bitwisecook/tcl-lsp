@@ -62,7 +62,7 @@
 # Idempotent: each tool is checked first and the installer is only invoked
 # when the binary is missing or, for Rust/Node, older than the workspace
 # requirement. Builds Tcl 9 from the source tree the
-# SessionStart hook has already laid down at ``tmp/tcl9.0.4/`` to avoid
+# SessionStart hook has already laid down under ``tmp/`` to avoid
 # pulling distro packages that may lag the upstream release.
 #
 # Usage:

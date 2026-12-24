@@ -280,6 +280,20 @@ pub fn quoted_word_rewrite_span(source: &str, argv_span: Span, inside: &str) -> 
     (written.as_str() == inside).then_some(span)
 }
 
+/// The whole of the variable word at `argv_span`, whose span may leave out
+/// the brace that closes `${name}`.
+#[must_use]
+pub fn variable_word_span(source: &str, argv_span: Span) -> Option<Span> {
+    let written = source.get(argv_span.as_range())?;
+    if !written.starts_with("${") || written.ends_with('}') {
+        return Some(argv_span);
+    }
+    source
+        .get(argv_span.end() as usize..)?
+        .starts_with('}')
+        .then(|| Span::new(argv_span.start(), argv_span.end() + 1))
+}
+
 /// Exact original quoted-word geometry from the retained lowering source.
 /// This carries no substitution, effect, equivalence or rewrite permission.
 #[must_use]

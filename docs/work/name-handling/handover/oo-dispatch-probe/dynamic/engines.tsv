@@ -90,7 +90,7 @@ e06-ns-variable.tcl	vm8.5	0	77
 e06-ns-variable.tcl	vm8.6	0	77
 e06-ns-variable.tcl	vm9.0	0	77
 e06-ns-variable.tcl	vm9.1	0	77
-e06-ns-variable.tcl	rt8.4	1	error: bad option "upvar": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+e06-ns-variable.tcl	rt8.4	1	bad option "upvar": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which ¶     while executing ¶ "namespace upvar ::n v w" ¶     (procedure "::n::q" line 1) ¶     invoked from within ¶ "::n::q" ¶     invoked from within ¶ "puts [::n::p][::n::q]" ¶     (file "e06-ns-variable.tcl" line 4)
 e06-ns-variable.tcl	rt8.5	0	77
 e06-ns-variable.tcl	rt8.6	0	77
 e06-ns-variable.tcl	rt9.0	0	77
@@ -218,7 +218,7 @@ e14-dict-with.tcl	vm8.5	0	12 ¶ 1:can't read "b": no such variable
 e14-dict-with.tcl	vm8.6	0	12 ¶ 1:can't read "b": no such variable
 e14-dict-with.tcl	vm9.0	0	12 ¶ 1:can't read "b": no such variable
 e14-dict-with.tcl	vm9.1	0	12 ¶ 1:can't read "b": no such variable
-e14-dict-with.tcl	rt8.4	1	error: invalid command name "dict"
+e14-dict-with.tcl	rt8.4	1	invalid command name "dict" ¶     while executing ¶ "dict with d {}" ¶     (procedure "p" line 1) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts [p]" ¶     (file "e14-dict-with.tcl" line 2)
 e14-dict-with.tcl	rt8.5	0	12 ¶ 1:can't read "b": no such variable
 e14-dict-with.tcl	rt8.6	0	12 ¶ 1:can't read "b": no such variable
 e14-dict-with.tcl	rt9.0	0	12 ¶ 1:can't read "b": no such variable
@@ -298,7 +298,7 @@ e19-apply-namespace.tcl	vm8.5	0	h ¶ 1:invalid command name "helper"
 e19-apply-namespace.tcl	vm8.6	0	h ¶ 1:invalid command name "helper"
 e19-apply-namespace.tcl	vm9.0	0	h ¶ 1:invalid command name "helper"
 e19-apply-namespace.tcl	vm9.1	0	h ¶ 1:invalid command name "helper"
-e19-apply-namespace.tcl	rt8.4	1	error: invalid command name "apply"
+e19-apply-namespace.tcl	rt8.4	1	invalid command name "apply" ¶     while executing ¶ "apply {{} {helper} ::lib}" ¶     invoked from within ¶ "puts [apply {{} {helper} ::lib}]" ¶     (file "e19-apply-namespace.tcl" line 2)
 e19-apply-namespace.tcl	rt8.5	0	h ¶ 1:invalid command name "helper"
 e19-apply-namespace.tcl	rt8.6	0	h ¶ 1:invalid command name "helper"
 e19-apply-namespace.tcl	rt9.0	0	h ¶ 1:invalid command name "helper"
@@ -314,9 +314,9 @@ e20-const-90.tcl	vm8.5	1	invalid command name "const" ¶     while executing ¶ 
 e20-const-90.tcl	vm8.6	1	invalid command name "const" ¶     while executing ¶ "const limit 3" ¶     (file "e20-const-90.tcl" line 1)
 e20-const-90.tcl	vm9.0	0	3 ¶ 1:can't set "limit": variable is a constant
 e20-const-90.tcl	vm9.1	0	3 ¶ 1:can't set "limit": variable is a constant
-e20-const-90.tcl	rt8.4	1	error: invalid command name "const"
-e20-const-90.tcl	rt8.5	1	error: invalid command name "const"
-e20-const-90.tcl	rt8.6	1	error: invalid command name "const"
+e20-const-90.tcl	rt8.4	1	invalid command name "const" ¶     while executing ¶ "const limit 3" ¶     (file "e20-const-90.tcl" line 1)
+e20-const-90.tcl	rt8.5	1	invalid command name "const" ¶     while executing ¶ "const limit 3" ¶     (file "e20-const-90.tcl" line 1)
+e20-const-90.tcl	rt8.6	1	invalid command name "const" ¶     while executing ¶ "const limit 3" ¶     (file "e20-const-90.tcl" line 1)
 e20-const-90.tcl	rt9.0	0	3 ¶ 1:can't set "limit": variable is a constant
 e20-const-90.tcl	rt9.1	0	3 ¶ 1:can't set "limit": variable is a constant
 e21-upvar-array-elem.tcl	tclsh8.4	0	y
@@ -442,7 +442,7 @@ e28-foreach-lassign-regexp.tcl	vm8.5	0	12427856
 e28-foreach-lassign-regexp.tcl	vm8.6	0	12427856
 e28-foreach-lassign-regexp.tcl	vm9.0	0	12427856
 e28-foreach-lassign-regexp.tcl	vm9.1	0	12427856
-e28-foreach-lassign-regexp.tcl	rt8.4	1	error: invalid command name "lassign"
+e28-foreach-lassign-regexp.tcl	rt8.4	1	invalid command name "lassign" ¶     while executing ¶ "lassign {1 2} a b" ¶     (procedure "p" line 2) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts [p]" ¶     (file "e28-foreach-lassign-regexp.tcl" line 8)
 e28-foreach-lassign-regexp.tcl	rt8.5	0	12427856
 e28-foreach-lassign-regexp.tcl	rt8.6	0	12427856
 e28-foreach-lassign-regexp.tcl	rt9.0	0	12427856

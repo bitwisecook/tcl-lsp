@@ -40,7 +40,7 @@ Models used so far: Claude Opus 4.6, Gemini 3.1 Pro, GPT-5.3-Codex.
   standalone separator lines; a plain `// Text` line instead.
 - TypeScript formatting is enforced with Prettier (`make lint-ts`); unused
   locals and parameters are `tsc` errors (`make typecheck-ts`).
-- Python style (`f5report`, the repo skills and scripts, the Sublime plugin) is enforced with Ruff. Run `make lint-py` and `make format-py`.
+- Python style (the repo skills and scripts, the Sublime plugin) is enforced with Ruff. Run `make lint-py` and `make format-py`.
 - Use UK spelling in internal names and comments (for example `normalise`, `optimiser`, `analyse`).
 - Keep names explicit; avoid ambiguous one-letter variables outside tiny local loops.
   - Function parameters and return-position variables can be single letters when the type is explicit, the use is local to the function, and the letter means the same thing everywhere in the codebase.
@@ -208,7 +208,7 @@ let cfg = match load_config(path) {
 };
 ```
 
-In Python (`f5report`, the repo skills, the Sublime plugin), a
+In Python (the repo skills and scripts, the Sublime plugin), a
 bare `except Exception:` must carry a `log.debug(..., exc_info=True)`:
 
 ```python
@@ -273,9 +273,9 @@ The product is a Cargo workspace — crate roles in
 list in `[workspace] members` of the top-level `Cargo.toml`. The language
 server, both CLIs, and the MCP server are cargo bins.
 
-Python is limited to `rust/bigip-report-gen/python` (the `f5report` package
-over the native `_engine`), a few repo skills and scripts, and the Sublime Text
-plugin; `make lint-py` / `make typecheck-py` cover `git ls-files '*.py'`.
+Python is limited to a few repo skills (`.claude/skills`) and scripts, the
+Sublime Text plugin, and the sample and experiment scripts; `make lint-py` /
+`make typecheck-py` cover `git ls-files '*.py'`.
 
 - `make package-vsix` stages the VSIX into an isolated packaging directory under
   `build/`, bundling one native `tcl-lsp-server` binary per platform.

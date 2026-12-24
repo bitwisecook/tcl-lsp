@@ -74,7 +74,7 @@ fr05-apply-level.tcl	vm8.5	0	2 ploc ::n
 fr05-apply-level.tcl	vm8.6	0	2 ploc ::n
 fr05-apply-level.tcl	vm9.0	0	2 ploc ::n
 fr05-apply-level.tcl	vm9.1	0	2 ploc ::n
-fr05-apply-level.tcl	rt8.4	1	error: invalid command name "apply"
+fr05-apply-level.tcl	rt8.4	1	invalid command name "apply" ¶     while executing ¶ "apply {{} { list [info level] [uplevel 1 {set loc}] [namespace current] } ::n} " ¶     (procedure "p" line 1) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts [p]" ¶     (file "fr05-apply-level.tcl" line 3)
 fr05-apply-level.tcl	rt8.5	0	2 ploc ::n
 fr05-apply-level.tcl	rt8.6	0	2 ploc ::n
 fr05-apply-level.tcl	rt9.0	0	2 ploc ::n
@@ -90,8 +90,8 @@ fr06-tailcall.tcl	vm8.5	1	invalid command name "tailcall" ¶     while executing
 fr06-tailcall.tcl	vm8.6	0	2 1
 fr06-tailcall.tcl	vm9.0	0	2 1
 fr06-tailcall.tcl	vm9.1	0	2 1
-fr06-tailcall.tcl	rt8.4	1	error: invalid command name "tailcall"
-fr06-tailcall.tcl	rt8.5	1	error: invalid command name "tailcall"
+fr06-tailcall.tcl	rt8.4	1	invalid command name "tailcall" ¶     while executing ¶ "tailcall c " ¶     (procedure "b" line 1) ¶     invoked from within ¶ "b " ¶     (procedure "a" line 1) ¶     invoked from within ¶ "a" ¶     invoked from within ¶ "puts [a]" ¶     (file "fr06-tailcall.tcl" line 4)
+fr06-tailcall.tcl	rt8.5	1	invalid command name "tailcall" ¶     while executing ¶ "tailcall c " ¶     (procedure "b" line 1) ¶     invoked from within ¶ "b " ¶     (procedure "a" line 1) ¶     invoked from within ¶ "a" ¶     invoked from within ¶ "puts [a]" ¶     (file "fr06-tailcall.tcl" line 4)
 fr06-tailcall.tcl	rt8.6	0	2 1
 fr06-tailcall.tcl	rt9.0	0	2 1
 fr06-tailcall.tcl	rt9.1	0	2 1
@@ -106,8 +106,8 @@ fr07-coroutine.tcl	vm8.5	1	invalid command name "coroutine" ¶     while executi
 fr07-coroutine.tcl	vm8.6	0	0:done ¶ 0 1
 fr07-coroutine.tcl	vm9.0	0	0:done ¶ 0 1
 fr07-coroutine.tcl	vm9.1	0	0:done ¶ 0 1
-fr07-coroutine.tcl	rt8.4	1	error: invalid command name "coroutine"
-fr07-coroutine.tcl	rt8.5	1	error: invalid command name "coroutine"
+fr07-coroutine.tcl	rt8.4	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine co gen" ¶     (procedure "driver" line 1) ¶     invoked from within ¶ "driver" ¶     invoked from within ¶ "puts [driver]" ¶     (file "fr07-coroutine.tcl" line 3)
+fr07-coroutine.tcl	rt8.5	1	invalid command name "coroutine" ¶     while executing ¶ "coroutine co gen" ¶     (procedure "driver" line 1) ¶     invoked from within ¶ "driver" ¶     invoked from within ¶ "puts [driver]" ¶     (file "fr07-coroutine.tcl" line 3)
 fr07-coroutine.tcl	rt8.6	0	0:done ¶ 0 1
 fr07-coroutine.tcl	rt9.0	0	0:done ¶ 0 1
 fr07-coroutine.tcl	rt9.1	0	0:done ¶ 0 1
@@ -122,8 +122,8 @@ fr08-tcloo-frames.tcl	vm8.5	1	invalid command name "oo::class" ¶     while exec
 fr08-tcloo-frames.tcl	vm8.6	0	3 0
 fr08-tcloo-frames.tcl	vm9.0	0	3 0
 fr08-tcloo-frames.tcl	vm9.1	0	3 0
-fr08-tcloo-frames.tcl	rt8.4	1	error: invalid command name "oo::class"
-fr08-tcloo-frames.tcl	rt8.5	1	error: invalid command name "oo::class"
+fr08-tcloo-frames.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B { method m {} { return [list [info level] [uplevel 1 {info exists callerv}]] } }" ¶     (file "fr08-tcloo-frames.tcl" line 1)
+fr08-tcloo-frames.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B { method m {} { return [list [info level] [uplevel 1 {info exists callerv}]] } }" ¶     (file "fr08-tcloo-frames.tcl" line 1)
 fr08-tcloo-frames.tcl	rt8.6	0	2 1
 fr08-tcloo-frames.tcl	rt9.0	0	2 1
 fr08-tcloo-frames.tcl	rt9.1	0	2 1
@@ -154,8 +154,8 @@ fr10-errorstack.tcl	vm8.5	1	key "-errorstack" not known in dictionary ¶     whi
 fr10-errorstack.tcl	vm8.6	0	INNER {returnImm boom {}} CALL inner CALL outer ¶ 9
 fr10-errorstack.tcl	vm9.0	0	INNER {returnImm boom {}} CALL inner CALL outer ¶ 9
 fr10-errorstack.tcl	vm9.1	0	INNER {returnImm boom {}} CALL inner CALL outer ¶ 9
-fr10-errorstack.tcl	rt8.4	1	error: wrong # args: should be "catch command ?varName?"
-fr10-errorstack.tcl	rt8.5	1	error: key "-errorstack" not known in dictionary
+fr10-errorstack.tcl	rt8.4	1	wrong # args: should be "catch command ?varName?" ¶     while executing ¶ "catch {outer} m o" ¶     (file "fr10-errorstack.tcl" line 3)
+fr10-errorstack.tcl	rt8.5	1	key "-errorstack" not known in dictionary ¶     while executing ¶ "dict get $o -errorstack" ¶     invoked from within ¶ "puts [dict get $o -errorstack]" ¶     (file "fr10-errorstack.tcl" line 4)
 fr10-errorstack.tcl	rt8.6	0	INNER {returnImm boom {}} CALL inner CALL outer ¶ 9
 fr10-errorstack.tcl	rt9.0	0	INNER {returnImm boom {}} CALL inner CALL outer ¶ 9
 fr10-errorstack.tcl	rt9.1	0	INNER {returnImm boom {}} CALL inner CALL outer ¶ 9
@@ -170,7 +170,7 @@ fr11-return-level.tcl	vm8.5	0	early ¶ 0:1
 fr11-return-level.tcl	vm8.6	0	early ¶ 0:1
 fr11-return-level.tcl	vm9.0	0	early ¶ 0:1
 fr11-return-level.tcl	vm9.1	0	early ¶ 0:1
-fr11-return-level.tcl	rt8.4	1	error: bad option "-level": must be -code, -errorcode, or -errorinfo
+fr11-return-level.tcl	rt8.4	1	bad option "-level": must be -code, -errorcode, or -errorinfo ¶     while executing ¶ "return -level 2 early " ¶     (procedure "b" line 1) ¶     invoked from within ¶ "b" ¶     (procedure "a" line 1) ¶     invoked from within ¶ "a" ¶     invoked from within ¶ "puts [a]" ¶     (file "fr11-return-level.tcl" line 3)
 fr11-return-level.tcl	rt8.5	0	early ¶ 0:1
 fr11-return-level.tcl	rt8.6	0	early ¶ 0:1
 fr11-return-level.tcl	rt9.0	0	early ¶ 0:1
@@ -298,8 +298,8 @@ n1-method-only.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executi
 n1-method-only.tcl	vm8.6	0	2 1
 n1-method-only.tcl	vm9.0	0	2 1
 n1-method-only.tcl	vm9.1	0	2 1
-n1-method-only.tcl	rt8.4	1	error: invalid command name "oo::class"
-n1-method-only.tcl	rt8.5	1	error: invalid command name "oo::class"
+n1-method-only.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} { list [info level] [uplevel 1 {info exists callerv}] } }" ¶     (file "n1-method-only.tcl" line 1)
+n1-method-only.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} { list [info level] [uplevel 1 {info exists callerv}] } }" ¶     (file "n1-method-only.tcl" line 1)
 n1-method-only.tcl	rt8.6	0	2 1
 n1-method-only.tcl	rt9.0	0	2 1
 n1-method-only.tcl	rt9.1	0	2 1
@@ -314,8 +314,8 @@ n2-next.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing ¶ "
 n2-next.tcl	vm8.6	0	3 0 1
 n2-next.tcl	vm9.0	0	3 0 1
 n2-next.tcl	vm9.1	0	3 0 1
-n2-next.tcl	rt8.4	1	error: invalid command name "oo::class"
-n2-next.tcl	rt8.5	1	error: invalid command name "oo::class"
+n2-next.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B { method m {} { list [info level] [uplevel 1 {info exists callerv}] [uplevel 1 {info exists inner}] } }" ¶     (file "n2-next.tcl" line 1)
+n2-next.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B { method m {} { list [info level] [uplevel 1 {info exists callerv}] [uplevel 1 {info exists inner}] } }" ¶     (file "n2-next.tcl" line 1)
 n2-next.tcl	rt8.6	0	2 1 0
 n2-next.tcl	rt9.0	0	2 1 0
 n2-next.tcl	rt9.1	0	2 1 0
@@ -330,8 +330,8 @@ n3-my.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo
 n3-my.tcl	vm8.6	0	3 1
 n3-my.tcl	vm9.0	0	3 1
 n3-my.tcl	vm9.1	0	3 1
-n3-my.tcl	rt8.4	1	error: invalid command name "oo::class"
-n3-my.tcl	rt8.5	1	error: invalid command name "oo::class"
+n3-my.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} { set inner 1; my n }; method n {} { list [info level] [uplevel 1 {info exists inner}] } }" ¶     (file "n3-my.tcl" line 1)
+n3-my.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} { set inner 1; my n }; method n {} { list [info level] [uplevel 1 {info exists inner}] } }" ¶     (file "n3-my.tcl" line 1)
 n3-my.tcl	rt8.6	0	3 1
 n3-my.tcl	rt9.0	0	3 1
 n3-my.tcl	rt9.1	0	3 1
@@ -346,8 +346,8 @@ n4-nextto.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing ¶
 n4-nextto.tcl	vm8.6	0	3
 n4-nextto.tcl	vm9.0	0	3
 n4-nextto.tcl	vm9.1	0	3
-n4-nextto.tcl	rt8.4	1	error: invalid command name "oo::class"
-n4-nextto.tcl	rt8.5	1	error: invalid command name "oo::class"
+n4-nextto.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create A { method m {} { info level } }" ¶     (file "n4-nextto.tcl" line 1)
+n4-nextto.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create A { method m {} { info level } }" ¶     (file "n4-nextto.tcl" line 1)
 n4-nextto.tcl	rt8.6	0	2
 n4-nextto.tcl	rt9.0	0	2
 n4-nextto.tcl	rt9.1	0	2
@@ -359,11 +359,11 @@ n5-filter.tcl	tclsh9.1	0	2
 n5-filter.tcl	jim	1	n5-filter.tcl:1: Error: invalid command name "oo::class" ¶ Traceback (most recent call last): ¶   File "n5-filter.tcl", line 1
 n5-filter.tcl	vm8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} { info level }; method f args { next {*}$args }; filter f }" ¶     (file "n5-filter.tcl" line 1)
 n5-filter.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} { info level }; method f args { next {*}$args }; filter f }" ¶     (file "n5-filter.tcl" line 1)
-n5-filter.tcl	vm8.6	1	invalid command name "filter" ¶     while executing ¶ "filter f " ¶     (in definition script for class "::C" line 1) ¶     invoked from within ¶ "oo::class create C { method m {} { info level }; method f args { next {*}$args }; filter f }" ¶     (file "n5-filter.tcl" line 1)
-n5-filter.tcl	vm9.0	1	invalid command name "filter" ¶     while executing ¶ "filter f " ¶     (in definition script for class "::C" line 1) ¶     invoked from within ¶ "oo::class create C { method m {} { info level }; method f args { next {*}$args }; filter f }" ¶     (file "n5-filter.tcl" line 1)
-n5-filter.tcl	vm9.1	1	invalid command name "filter" ¶     while executing ¶ "filter f " ¶     (in definition script for class "::C" line 1) ¶     invoked from within ¶ "oo::class create C { method m {} { info level }; method f args { next {*}$args }; filter f }" ¶     (file "n5-filter.tcl" line 1)
-n5-filter.tcl	rt8.4	1	error: invalid command name "oo::class"
-n5-filter.tcl	rt8.5	1	error: invalid command name "oo::class"
+n5-filter.tcl	vm8.6	0	3
+n5-filter.tcl	vm9.0	0	3
+n5-filter.tcl	vm9.1	0	3
+n5-filter.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} { info level }; method f args { next {*}$args }; filter f }" ¶     (file "n5-filter.tcl" line 1)
+n5-filter.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} { info level }; method f args { next {*}$args }; filter f }" ¶     (file "n5-filter.tcl" line 1)
 n5-filter.tcl	rt8.6	0	2
 n5-filter.tcl	rt9.0	0	2
 n5-filter.tcl	rt9.1	0	2
@@ -378,8 +378,8 @@ n6-ctor-next.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing
 n6-ctor-next.tcl	vm8.6	0	3
 n6-ctor-next.tcl	vm9.0	0	3
 n6-ctor-next.tcl	vm9.1	0	3
-n6-ctor-next.tcl	rt8.4	1	error: invalid command name "oo::class"
-n6-ctor-next.tcl	rt8.5	1	error: invalid command name "oo::class"
+n6-ctor-next.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B { constructor {} { set ::lv [info level] } }" ¶     (file "n6-ctor-next.tcl" line 1)
+n6-ctor-next.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B { constructor {} { set ::lv [info level] } }" ¶     (file "n6-ctor-next.tcl" line 1)
 n6-ctor-next.tcl	rt8.6	0	2
 n6-ctor-next.tcl	rt9.0	0	2
 n6-ctor-next.tcl	rt9.1	0	2

@@ -24,7 +24,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail, ensure};
-use tcl_bigip::parser::{
+use bigip_conf::parser::{
     ShellTokenKind, extract_blocks, parse_properties, shell_tokens, tokenise_header,
 };
 use tcl_bigip_schema::{BigipRegistry, ValueKind};

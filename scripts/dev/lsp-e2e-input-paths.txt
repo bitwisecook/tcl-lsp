@@ -20,3 +20,8 @@ samples/sslictcl/example.sslictcl
 specs
 scripts/dev/nextest-terminal-capture.py
 scripts/dev/nextest-tool
+rust/bigip-conf-tree-rs.rev
+rust/bigip-archive-rs.rev
+rust/bigip-conf-rs.rev
+rust/f5q-rs.rev
+scripts/dev/sync-bigip-control-rs.sh

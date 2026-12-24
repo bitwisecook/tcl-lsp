@@ -24,7 +24,7 @@ use crate::formatters::range_dict;
 use serde_json::{Value, json};
 use tcl_irules::irules_checks::{
     find_conditional_collection_source_pairing_advice, find_hoistable_set_warnings,
-    find_unnormalised_getter_warnings,
+    find_repeated_decode_warnings, find_unnormalised_getter_warnings,
 };
 use tcl_lexer::{LineIndex, Span};
 
@@ -43,7 +43,7 @@ pub fn serialise_irules_flow(result: &ExplorerResult, li: &LineIndex, source: &s
         .map(|report| match report {
             IrulesFlowReport::Check(w) => json!({
                 "code": w.code.as_str(), "message": w.message,
-                "range": range_dict(w.span, li, source), "severity": "warning",
+                "range": range_dict(w.span, li, source), "severity": w.severity().as_str(),
             }),
             IrulesFlowReport::ConditionalSource {
                 code,
@@ -108,6 +108,11 @@ pub(super) fn irules_flow_warnings(
     }
     warnings.extend(
         find_hoistable_set_warnings(cu, dialect.map(tcl_dialect::DialectProfile::surface_query))
+            .into_iter()
+            .map(IrulesFlowReport::Check),
+    );
+    warnings.extend(
+        find_repeated_decode_warnings(cu, dialect.map(tcl_dialect::DialectProfile::surface_query))
             .into_iter()
             .map(IrulesFlowReport::Check),
     );

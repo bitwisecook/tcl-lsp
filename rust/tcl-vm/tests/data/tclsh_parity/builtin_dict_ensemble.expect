@@ -1,0 +1,156 @@
+==== 8.4 file ====
+legacy
+==== 8.4 stdin ====
+legacy
+==== 8.5 file ====
+user {supplied sample}
+builtin 1
+target ::tcl::dict::size
+members {append create exists filter for get incr info keys lappend merge remove replace set size unset update values with}
+arity 1 {wrong # args: should be "dict size dictionary"}
+qualified 1 {wrong # args: should be "::tcl::dict::size dictionary"}
+{dict set d} 1 {wrong # args: should be "dict set varName key ?key ...? value"} NONE
+{dict unset d} 1 {wrong # args: should be "dict unset varName key ?key ...?"} NONE
+{dict incr d} 1 {wrong # args: should be "dict incr varName key ?increment?"} NONE
+{dict append d} 1 {wrong # args: should be "dict append varName key ?value ...?"} NONE
+{dict lappend d} 1 {wrong # args: should be "dict lappend varName key ?value ...?"} NONE
+{::tcl::dict::set d} 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+{::tcl::dict::unset d} 1 {wrong # args: should be "::tcl::dict::unset varName key ?key ...?"} NONE
+initial 1
+added {supplied sample} remapped {supplied {a 1}}
+restored 1 size 1
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
+==== 8.5 stdin ====
+user {supplied sample}
+builtin 1
+target ::tcl::dict::size
+members {append create exists filter for get incr info keys lappend merge remove replace set size unset update values with}
+arity 1 {wrong # args: should be "dict size dictionary"}
+qualified 1 {wrong # args: should be "::tcl::dict::size dictionary"}
+{dict set d} 1 {wrong # args: should be "dict set varName key ?key ...? value"} NONE
+{dict unset d} 1 {wrong # args: should be "dict unset varName key ?key ...?"} NONE
+{dict incr d} 1 {wrong # args: should be "dict incr varName key ?increment?"} NONE
+{dict append d} 1 {wrong # args: should be "dict append varName key ?value ...?"} NONE
+{dict lappend d} 1 {wrong # args: should be "dict lappend varName key ?value ...?"} NONE
+{::tcl::dict::set d} 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+{::tcl::dict::unset d} 1 {wrong # args: should be "::tcl::dict::unset varName key ?key ...?"} NONE
+initial 1
+added {supplied sample} remapped {supplied {a 1}}
+restored 1 size 1
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
+==== 8.6 file ====
+user {supplied sample}
+builtin 1
+target ::tcl::dict::size
+members {append create exists filter for get incr info keys lappend map merge remove replace set size unset update values with}
+arity 1 {wrong # args: should be "dict size dictionary"}
+qualified 1 {wrong # args: should be "::tcl::dict::size dictionary"}
+{dict set d} 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+{dict unset d} 1 {wrong # args: should be "dict unset dictVarName key ?key ...?"} {TCL WRONGARGS}
+{dict incr d} 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+{dict append d} 1 {wrong # args: should be "dict append dictVarName key ?value ...?"} {TCL WRONGARGS}
+{dict lappend d} 1 {wrong # args: should be "dict lappend dictVarName key ?value ...?"} {TCL WRONGARGS}
+{::tcl::dict::set d} 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+{::tcl::dict::unset d} 1 {wrong # args: should be "::tcl::dict::unset dictVarName key ?key ...?"} {TCL WRONGARGS}
+initial 1
+added {supplied sample} remapped {supplied {a 1}}
+restored 1 size 1
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
+==== 8.6 stdin ====
+user {supplied sample}
+builtin 1
+target ::tcl::dict::size
+members {append create exists filter for get incr info keys lappend map merge remove replace set size unset update values with}
+arity 1 {wrong # args: should be "dict size dictionary"}
+qualified 1 {wrong # args: should be "::tcl::dict::size dictionary"}
+{dict set d} 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+{dict unset d} 1 {wrong # args: should be "dict unset dictVarName key ?key ...?"} {TCL WRONGARGS}
+{dict incr d} 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+{dict append d} 1 {wrong # args: should be "dict append dictVarName key ?value ...?"} {TCL WRONGARGS}
+{dict lappend d} 1 {wrong # args: should be "dict lappend dictVarName key ?value ...?"} {TCL WRONGARGS}
+{::tcl::dict::set d} 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+{::tcl::dict::unset d} 1 {wrong # args: should be "::tcl::dict::unset dictVarName key ?key ...?"} {TCL WRONGARGS}
+initial 1
+added {supplied sample} remapped {supplied {a 1}}
+restored 1 size 1
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
+==== 9.0 file ====
+user {supplied sample}
+builtin 1
+target ::tcl::dict::size
+members {append create exists filter for get getdef getwithdefault incr info keys lappend map merge remove replace set size unset update values with}
+arity 1 {wrong # args: should be "dict size dictionary"}
+qualified 1 {wrong # args: should be "::tcl::dict::size dictionary"}
+{dict set d} 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+{dict unset d} 1 {wrong # args: should be "dict unset dictVarName key ?key ...?"} {TCL WRONGARGS}
+{dict incr d} 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+{dict append d} 1 {wrong # args: should be "dict append dictVarName key ?value ...?"} {TCL WRONGARGS}
+{dict lappend d} 1 {wrong # args: should be "dict lappend dictVarName key ?value ...?"} {TCL WRONGARGS}
+{::tcl::dict::set d} 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+{::tcl::dict::unset d} 1 {wrong # args: should be "::tcl::dict::unset dictVarName key ?key ...?"} {TCL WRONGARGS}
+initial 1
+added {supplied sample} remapped {supplied {a 1}}
+restored 1 size 1
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
+==== 9.0 stdin ====
+user {supplied sample}
+builtin 1
+target ::tcl::dict::size
+members {append create exists filter for get getdef getwithdefault incr info keys lappend map merge remove replace set size unset update values with}
+arity 1 {wrong # args: should be "dict size dictionary"}
+qualified 1 {wrong # args: should be "::tcl::dict::size dictionary"}
+{dict set d} 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+{dict unset d} 1 {wrong # args: should be "dict unset dictVarName key ?key ...?"} {TCL WRONGARGS}
+{dict incr d} 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+{dict append d} 1 {wrong # args: should be "dict append dictVarName key ?value ...?"} {TCL WRONGARGS}
+{dict lappend d} 1 {wrong # args: should be "dict lappend dictVarName key ?value ...?"} {TCL WRONGARGS}
+{::tcl::dict::set d} 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+{::tcl::dict::unset d} 1 {wrong # args: should be "::tcl::dict::unset dictVarName key ?key ...?"} {TCL WRONGARGS}
+initial 1
+added {supplied sample} remapped {supplied {a 1}}
+restored 1 size 1
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
+==== 9.1 file ====
+user {supplied sample}
+builtin 1
+target ::tcl::dict::size
+members {append create exists filter for get getdef getwithdefault incr info keys lappend map merge remove replace set size unset update values with}
+arity 1 {wrong # args: should be "dict size dictionary"}
+qualified 1 {wrong # args: should be "::tcl::dict::size dictionary"}
+{dict set d} 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+{dict unset d} 1 {wrong # args: should be "dict unset dictVarName key ?key ...?"} {TCL WRONGARGS}
+{dict incr d} 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+{dict append d} 1 {wrong # args: should be "dict append dictVarName key ?value ...?"} {TCL WRONGARGS}
+{dict lappend d} 1 {wrong # args: should be "dict lappend dictVarName key ?value ...?"} {TCL WRONGARGS}
+{::tcl::dict::set d} 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+{::tcl::dict::unset d} 1 {wrong # args: should be "::tcl::dict::unset dictVarName key ?key ...?"} {TCL WRONGARGS}
+initial 1
+added {supplied sample} remapped {supplied {a 1}}
+restored 1 size 1
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1
+==== 9.1 stdin ====
+user {supplied sample}
+builtin 1
+target ::tcl::dict::size
+members {append create exists filter for get getdef getwithdefault incr info keys lappend map merge remove replace set size unset update values with}
+arity 1 {wrong # args: should be "dict size dictionary"}
+qualified 1 {wrong # args: should be "::tcl::dict::size dictionary"}
+{dict set d} 1 {wrong # args: should be "dict set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+{dict unset d} 1 {wrong # args: should be "dict unset dictVarName key ?key ...?"} {TCL WRONGARGS}
+{dict incr d} 1 {wrong # args: should be "dict incr dictVarName key ?increment?"} {TCL WRONGARGS}
+{dict append d} 1 {wrong # args: should be "dict append dictVarName key ?value ...?"} {TCL WRONGARGS}
+{dict lappend d} 1 {wrong # args: should be "dict lappend dictVarName key ?value ...?"} {TCL WRONGARGS}
+{::tcl::dict::set d} 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+{::tcl::dict::unset d} 1 {wrong # args: should be "::tcl::dict::unset dictVarName key ?key ...?"} {TCL WRONGARGS}
+initial 1
+added {supplied sample} remapped {supplied {a 1}}
+restored 1 size 1
+only_size 1 {unknown or ambiguous subcommand "get": must be size}
+restored_members {} 1

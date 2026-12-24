@@ -799,6 +799,7 @@ fn command_body(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
     gap_todo(out, ctx, draft, "side_switch_target");
     gap_todo(out, ctx, draft, "event_handler_priority");
     gap_todo(out, ctx, draft, "irules_top_level_effect");
+    gap_todo(out, ctx, draft, "irules_pool_selection");
 
     // Translation.
     out.gap();

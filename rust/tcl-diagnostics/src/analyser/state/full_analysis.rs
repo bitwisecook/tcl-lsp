@@ -464,19 +464,7 @@ impl Analyser {
         // sentinel ``-1`` for file-wide); merging the codes into
         // ``disabled_diagnostics`` gives the directives effect at the
         // analyser-internal level.
-        let file_codes = super::super::utils::parse_file_suppression(source);
-        for code in &file_codes {
-            self.disabled_diagnostics.insert(code.clone());
-        }
-        if !file_codes.is_empty() {
-            // Record the ``result.suppressed_lines[-1]`` sentinel so
-            // downstream consumers (the LSP suppression filter,
-            // code-action UX) see the file-wide directive set in one
-            // place.
-            self.result
-                .suppressed_lines
-                .insert(-1, file_codes.iter().cloned().collect());
-        }
+        self.record_file_suppressions(source);
         // Inline ``# tcl-lsp: stub …`` block scan.  After
         // capturing the parsed records, build the per-document
         // overlay so analyser / compiler queries see the
@@ -548,6 +536,7 @@ impl Analyser {
                 cmd_idx += 1;
                 continue;
             }
+            self.note_detached_braced_body(commands, cmd_idx);
             let mut cmd = cmd_ref.clone();
             // E100 (stray `]`) / E102 (stray `}`) token checks, run on
             // the *original* token stream before recovery mutates the

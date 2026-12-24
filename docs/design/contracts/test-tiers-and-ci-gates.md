@@ -144,12 +144,9 @@ modules and relative `include_*!` paths are written relative to
    and `web-frontends`; the required `pr-gate` status is an `always()` aggregate
    that explicitly requires all four results. `scripts/dev/test-pr-gate-path.sh`
    rejects missing needs, job-level skips, weakened tag gates, and serialising
-   the worker behind a prerequisite. Alongside the workspace default-feature
-   pass, it checks and executes the focused x509-only contract test for
-   `tcl-bigip-query`: report WASM uses that socket-free graph, and the default
-   `probes` build cannot expose feature-gating errors there. `check-all` (lint +
-   typecheck across TypeScript, Rust, Python) is the surface to run alone
-   after touching TypeScript or Python. Failures are fixed, not skipped;
+   the worker behind a prerequisite. `check-all` (lint + typecheck across
+   TypeScript, Rust, Python) is the surface to run alone after touching
+   TypeScript or Python. Failures are fixed, not skipped;
    tooling-missing skips are deliberate (`SKIP_CHECK_RUST=1`, …). Commit
    whatever formatting `prep-pr` applies, then re-run the gate — a
    `cargo fmt` after the commit does not establish that the committed tree
@@ -280,19 +277,9 @@ CI skips only what demonstrably did not change. The rules live in
 - **Docs-only** changes skip the cargo test steps; `python`, `test-ext`, and
   `test-ext-web` run only when their input paths changed (`test-ext-web` on
   `ext_changed` or `lsp_wasm_changed`, since it consumes both).
-- The `python` job's input surface includes every tracked Python/stub file and
-  the native f5report engine's locked local Cargo dependency closure. The
-  classifier and package manifest come from the PR base and fail closed;
-  `make check-python-ci-paths` re-derives the closure from the engine lockfile.
-  The restored venv is keyed and stamped with the compilation inputs from that
-  same native source closure, so a transitive Rust edit both schedules the job
-  and forces maturin to rebuild the extension. The cache keeps that source set
-  broad: production code may include data stored under a `tests/` directory.
-  It excludes only exact Cargo target roots declared solely as integration
-  tests, benches, or examples, plus the Python binding's pytest tree; those
-  are not compiled by maturin. The venv is cache-neutral: it fixes Git
-  provenance rather than embedding its checkout's commit, and is never a
-  report-artifact input.
+- The `python` job's input surface is every tracked Python/stub file and the
+  lint and type-check configuration (`scripts/dev/python-ci-path.sh`). The
+  classifier comes from the PR base and fails closed.
 - The root `rust-tests-shard` matrix produces five binary-aware legs when the
   Rust suite is required, while the concurrent hosted
   `rust-tests-doctest` job runs `cargo test --workspace --all-features --doc

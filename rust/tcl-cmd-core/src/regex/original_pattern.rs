@@ -22,8 +22,9 @@ use super::regexp_command::{
     RegexpExecutionError, RegexpOptions, about_answer, regex_execution_error,
 };
 use super::{
-    NO_MATCH, RegMatch, RegexEngine, RegexError, RegexFlags, RegexpResult, compile_error,
-    completed_matches, decode_utf8, regexp_notbol_at, resolve_start_original,
+    MatchLimits, NO_MATCH, RegMatch, RegexEngine, RegexError, RegexFlags, RegexpResult, SearchFrom,
+    compile_error, completed_matches, decode_utf8, regexp_notbol_at, resolve_start_original,
+    search_is_spent,
 };
 use crate::index::NativeIndexOps;
 use tcl_dialect::TclVersion;
@@ -567,17 +568,21 @@ pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, E
     }
     let mut count = 0_i64;
     let mut items = Vec::new();
+    let start = offset;
     loop {
         let units = ops
             .index_c_unicode_units(&originals[1])
             .map_err(regex_execution_error)?;
         let characters = native_regex_characters(&units, "native regexp character width")
             .map_err(regex_execution_error)?;
-        let matches = E::exec(
+        let from = SearchFrom::resumed(&characters, start, offset, version, |at| {
+            regexp_notbol_at(&characters, at, version)
+        });
+        let matches = E::exec_from(
             &mut compiled.borrow_mut(),
             &characters,
-            offset,
-            regexp_notbol_at(&characters, offset, version),
+            from,
+            MatchLimits::default(),
         );
         let matches = completed_matches(matches).map_err(RegexpExecutionError::Regex)?;
         let Some(matches) = matches else {
@@ -621,7 +626,7 @@ pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, E
         if whole.eo == whole.so {
             offset += 1;
         }
-        if offset >= length {
+        if search_is_spent(offset, length, version) {
             break;
         }
     }

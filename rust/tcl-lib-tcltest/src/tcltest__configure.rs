@@ -228,12 +228,9 @@ const OPTIONS: &[OptionSpec] = &[
         name: "-iterations",
         value: OptionValue::value("count"),
         detail: "number of times to run each test (tcltest 2.6+)",
-        // Added in tcltest 2.6, which ships with Tcl 9.1 — gate by both the
-        // package floor (an explicit `package require tcltest 2.6`) and the
-        // core version (2.6 is bundled only from 9.1), matching how `-errorCode`
-        // gates on 2.5 / 8.6.
+        // Tcl 9.0.5 and 9.1.0 ship 2.6, and older Tcl releases can load it.
         lifecycle: Lifecycle::introduced_in("2.6"),
-        surface: Some(SpecSurface::TCL91),
+        surface: Some(SpecSurface::TCL85_PLUS),
         ..OptionSpec::DEFAULT
     },
 ];

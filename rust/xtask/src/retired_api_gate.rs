@@ -265,7 +265,7 @@ const RETIRED: &[RetiredPattern] = &[
     // whatever name that consumer wants.
     //
     // `ProfileSpec::conflicts` is deliberately NOT here: it is the one axis of
-    // the six with a live consumer (`tcl-bigip`'s BIGIP6039 profile-graph
+    // the six with a live consumer (`bigip-conf`'s BIGIP6039 profile-graph
     // check), so it was kept.
     anywhere("PASSWORD_OPTION"),
     anywhere("PasswordOption"),

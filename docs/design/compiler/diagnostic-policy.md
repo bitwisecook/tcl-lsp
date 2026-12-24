@@ -264,7 +264,7 @@ checks already agree on — `Error`, `Warning`, `Info`, `Hint`, `Suggestion`
 narrower severity enums map into it on conversion:
 `source_style::StyleSeverity` as `Warning` / `Hint`;
 `f5_xc::XcSeverity` as `Hint` / `Info`;
-`tcl_bigip::validator::DiagSeverity` as `Warning` / `Hint`. Naming an LSP
+`bigip_conf::validator::DiagSeverity` as `Warning` / `Hint`. Naming an LSP
 `DiagnosticSeverity` is the LSP adapter's job and happens nowhere else;
 naming `error` / `warning` / `info` / `hint` for a CLI row is the row
 adapter's.
@@ -285,7 +285,7 @@ type, which is why `Producer` and the type are separate axes.
 | `tcl_lsp_core::source_style` encoding findings | `rust/tcl-ide-diagnostics/src/source_style/encoding_integrity.rs` | the same conversion — `encoding_integrity_diagnostics` returns `StyleDiagnostic` with `producer: SourceDecode` |
 | `tcl_sslictcl::dsl::DslDiagnostic` | projected by `rust/tcl-ide-sslictcl/src/lib.rs` | the projection keeps its span and gains `producer: SslicTcl`; it filters nothing |
 | `f5_xc::XcDiagnostic` | `rust/f5-xc/src/diagnostics.rs` | conversion on the XC side: `tcl-lsp-core` does not depend on `f5-xc`, and must not, so `f5-xc` holds the conversion and the shared crate stays below it |
-| `tcl_bigip::validator::ConfigDiagnostic` | `rust/tcl-bigip/src/validator.rs` | conversion in `tcl-lsp-core`, which already depends on `tcl-bigip`; its inclusive range end is normalised here rather than at each lift |
+| `bigip_conf::validator::ConfigDiagnostic` | [`bigip-conf/src/validator.rs`](https://github.com/bitwisecook/bigip-conf-rs/blob/main/crates/bigip-conf/src/validator.rs) | conversion in `tcl-ide-f5`, which already depends on `bigip-conf`; its inclusive range end is normalised here rather than at each lift |
 
 One of those carries a `String` code rather than a `DiagCode`:
 `ConfigDiagnostic::code`, whose `TryFrom` conversion fails on a spelling
@@ -1034,7 +1034,7 @@ row records one.
   `refined_by_workspace`
 - `rust/f5-xc/src/diagnostics.rs` — `XcDiagnostic`, `XcSeverity`,
   `get_xc_diagnostics`
-- `rust/tcl-bigip/src/validator.rs` — `ConfigDiagnostic`, `DiagSeverity`
+- [`bigip-conf/src/validator.rs`](https://github.com/bitwisecook/bigip-conf-rs/blob/main/crates/bigip-conf/src/validator.rs) — `ConfigDiagnostic`, `DiagSeverity`
 
 ## Related
 

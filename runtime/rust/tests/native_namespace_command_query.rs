@@ -23,6 +23,25 @@ use tcl_host_native::NativeHost;
 use tcl_platform::{Capabilities, Clock, Env, Filesystem, Host, Process, StdIo};
 use tcl_runtime::interp::{Code, Interp};
 
+/// A guest reports the current reference release; its recording may have been
+/// taken on an earlier patchlevel of the same release.
+fn assert_selected_release(environment: &str, label: &str, guest: &str, recorded: &str) {
+    let version = tcl_dialect::TclVersion::ALL
+        .into_iter()
+        .find(|version| version.dialect_profile_name() == environment)
+        .expect("a C release environment");
+    assert_eq!(
+        guest,
+        format!("{label} {}", version.patchlevel()),
+        "{environment}: selected C release"
+    );
+    assert_eq!(
+        recorded,
+        format!("{label} {}", tcl_test_support::recorded_patchlevel(version)),
+        "{environment}: recorded C release"
+    );
+}
+
 struct CaptureHost {
     native: NativeHost,
     stdout: RefCell<Vec<u8>>,
@@ -111,7 +130,12 @@ fn namespace_command_queries_match_original_portable_source_reports() {
             assert_eq!(&actual[..actual_split], b"IDENTITY 0.84");
             assert_eq!(&expected[..expected_split], b"IDENTITY 0.84-9-g5bac7c9");
         } else {
-            assert_eq!(&actual[..actual_split], &expected[..expected_split], "{environment}: selected C release");
+            assert_selected_release(
+                environment,
+                "IDENTITY",
+                std::str::from_utf8(&actual[..actual_split]).unwrap(),
+                std::str::from_utf8(&expected[..expected_split]).unwrap(),
+            );
         }
         let actual = &actual[actual_split + 1..];
         let expected = &expected[expected_split + 1..];
@@ -171,10 +195,11 @@ fn compare_reports_with_setup(
         assert_eq!(&actual[..actual_split], b"IDENTITY 0.84");
         assert_eq!(&expected[..expected_split], b"IDENTITY 0.84-9-g5bac7c9");
     } else {
-        assert_eq!(
-            &actual[..actual_split],
-            &expected[..expected_split],
-            "{environment}: selected C release"
+        assert_selected_release(
+            environment,
+            "IDENTITY",
+            std::str::from_utf8(&actual[..actual_split]).unwrap(),
+            std::str::from_utf8(&expected[..expected_split]).unwrap(),
         );
     }
     let actual = &actual[actual_split + 1..];

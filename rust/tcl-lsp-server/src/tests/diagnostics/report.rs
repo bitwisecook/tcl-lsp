@@ -129,7 +129,7 @@ async fn a_disabled_fact_code_is_reported_disabled_but_computed() {
         .expect("config payload");
     assert_eq!(
         effective["disabled_diagnostics"],
-        serde_json::json!(["W100", "W242"]),
+        serde_json::json!(["IRULE2102", "W100", "W242"]),
         "{effective}"
     );
     assert!(backend.render_config_ini().await.contains("W100 = false"));

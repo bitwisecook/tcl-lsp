@@ -298,7 +298,7 @@ pub fn is_safe_command_name(name: &str) -> bool {
 /// The analysis and tooling tiers: the compiler crate, the editor and MCP
 /// tiers, the CLI, the diagram generator, and the dialect-specific crates
 /// that read commands and subcommands by name (`tcl-irules`,
-/// `tcl-irule-test`, `tcl-bigip`, `tcl-sslictcl`, `tcl-syntax`). The registry
+/// `tcl-irule-test`, `tcl-sslictcl`, `tcl-syntax`). The registry
 /// is outside them by construction — it is where the vocabulary and the
 /// dispatch it drives both live. Shared by the two source lints that scan
 /// these same roots for vocabulary the registry should own instead: the
@@ -339,7 +339,6 @@ pub const ANALYSIS_TIER_ROOTS: &[&str] = &[
     "rust/tcl-diagram/src",
     "rust/tcl-irules/src",
     "rust/tcl-irule-test/src",
-    "rust/tcl-bigip/src",
     "rust/tcl-sslictcl/src",
     "rust/tcl-syntax/src",
     "rust/tcl-numeric/src",

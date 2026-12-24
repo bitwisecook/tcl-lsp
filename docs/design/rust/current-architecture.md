@@ -40,14 +40,15 @@ Dependency direction is consumer → provider, and no edge may point back up.
 Below the lexer sit the dependency-free vocabulary crates (`tcl-core-types`,
 `tcl-version`, `tcl-dialect`) and the host seam (`tcl-platform`,
 `tcl-host-native`); beside the compiler sit the execution backends (`tcl-vm`,
-`tcl-bytecode`, `bpf-tcl*`, `runtime/rust`), the F5 stack (`tcl-bigip*`,
-`tcl-irules`, `f5-xc`), and the tooling crates (`tcl-explorer`, `tcl-cli*`,
-`f5-cli`, `tcl-pkg`, `tcl-mcp`, `tcl-fuzz`, `tcl-debugger`, `tcl-irule-test`,
-`xtask`). `Cargo.toml` is the authoritative member list, and its `exclude`
-block records why each excluded crate (wasm32 cdylibs, `runtime/rust`,
-`editors/zed`, the maturin-built `bigip-report-gen/python` sidecar) is out of
-the workspace: each needs `unsafe`, a foreign target, or a foreign toolchain,
-and the workspace lints `unsafe_code = "forbid"`.
+`tcl-bytecode`, `bpf-tcl*`, `runtime/rust`), the F5 stack (`tcl-irules`,
+`f5-xc`), and the tooling crates (`tcl-explorer`, `tcl-cli*`, `tcl-pkg`,
+`tcl-mcp`, `tcl-fuzz`, `tcl-debugger`, `tcl-irule-test`, `xtask`). The BIG-IP
+configuration and query crates are companion projects fetched under
+`rust/.deps/` (see [project-layout.md](../contracts/project-layout.md)).
+`Cargo.toml` is the authoritative member list, and its `exclude` block records
+why each excluded crate (wasm32 cdylibs, `runtime/rust`, `editors/zed`) is out
+of the workspace: each needs `unsafe`, a foreign target, or a foreign
+toolchain, and the workspace lints `unsafe_code = "forbid"`.
 
 ### Ownership rules
 
@@ -140,16 +141,13 @@ is a salsa query database plus a document store.
 
 ## CLI crates
 
-The two native CLIs are thin `clap` + I/O shells over the same pure engines the
+The native CLI is a thin `clap` + I/O shell over the same pure engines the
 server links:
 
 | Crate | Role |
 |---|---|
 | `tcl-cli` | bin `tcl` — command tree + verb dispatch (incl. `tcl explore --serve`) |
-| `f5-cli` | bin `f5-query` — command tree + verb dispatch |
 | `tcl-cli-support` | shared plumbing: input resolution, output writers, per-dialect registry cache, syntax highlighter, `difflib`, and the `chrome` module |
-| `tcl-bigip-io` | F5 input layer: UCS archives (gzip-tar + OpenPGP-symmetric decrypt, pure Rust, all in-memory), the `read_path` / `load_paths` resolver, passphrase resolution |
-| `tcl-bigip-query` | the jq-flavoured `f5 query` DSL: front-end, value model, evaluator, builtins, projection over the typed BIG-IP model, edit plans, renderers |
 
 Where a pure core already exists (`tcl_lsp_core::{minify,formatting}`,
 `tcl_optimiser`, `tcl_registry`), a verb calls it rather than
@@ -166,8 +164,8 @@ and golden tests remain byte-stable.
 (+ `combine_sources`), call the pure engine, format the output (field order and
 separators are part of the contract; JSON via field-ordered structs), write via
 `write_text_output` / `write_highlighted_output`, and add a case to the binary's
-CLI suite — `rust/tcl-cli/tests/` or `rust/f5-cli/tests/`, whose tests run the
-built binary and assert its output.
+CLI suite — `rust/tcl-cli/tests/`, whose tests run the built binary and assert
+its output.
 
 ## Where to add a new fact
 

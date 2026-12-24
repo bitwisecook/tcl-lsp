@@ -195,15 +195,14 @@ for mapping in \
 done
 
 program_count=$(printf '%s\n' "$matrix_without_comments" | grep -c '^          - package:')
-if [ "$program_count" -ne 4 ]; then
-    echo "build-server-matrix must define exactly four independent program rows" >&2
+if [ "$program_count" -ne 3 ]; then
+    echo "build-server-matrix must define exactly three independent program rows" >&2
     exit 1
 fi
 for mapping in \
     'tcl-lsp-server|tcl-lsp-server|server' \
     'tcl-mcp|tcl-mcp|mcp' \
-    'tcl-cli|tcl|tcl' \
-    'f5-cli|f5-query|f5'; do
+    'tcl-cli|tcl|tcl'; do
     package=${mapping%%|*}
     rest=${mapping#*|}
     binary=${rest%%|*}
@@ -224,7 +223,7 @@ done
 # A multi-root Cargo invocation unions dependency features and changes the
 # shipping graph. Each matrix leg must select only its one program root.
 if printf '%s\n' "$matrix_without_comments" |
-    grep -Eq 'cargo build -p (tcl-lsp-server|tcl-mcp|tcl-cli|f5-cli)'; then
+    grep -Eq 'cargo build -p (tcl-lsp-server|tcl-mcp|tcl-cli)'; then
     echo "build-server-matrix must select the matrix package, not hard-code or combine roots" >&2
     exit 1
 fi

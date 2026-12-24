@@ -30,10 +30,14 @@ use std::process::{Command, Output};
 mod cr_terminated_documents;
 #[path = "cli/diag_findings.rs"]
 mod diag_findings;
+#[path = "cli/diag_formats.rs"]
+mod diag_formats;
 #[path = "cli/dialect_flag.rs"]
 mod dialect_flag;
 #[path = "cli/inspection_verbs.rs"]
 mod inspection_verbs;
+#[path = "cli/irules_findings.rs"]
+mod irules_findings;
 #[path = "cli/opt_folds.rs"]
 mod opt_folds;
 #[path = "cli/policy_layers.rs"]
@@ -42,6 +46,8 @@ mod policy_layers;
 mod policy_truth_table;
 #[path = "cli/project_spec_packs.rs"]
 mod project_spec_packs;
+#[path = "cli/regex_correctness.rs"]
+mod regex_correctness;
 #[path = "cli/show_suppressed.rs"]
 mod show_suppressed;
 #[path = "cli/source_transforms.rs"]

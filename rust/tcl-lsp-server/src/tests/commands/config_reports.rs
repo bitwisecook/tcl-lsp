@@ -136,7 +136,11 @@ async fn the_effective_skip_lists_catalogued_codes_only() {
         .lines()
         .take_while(|line| !line.is_empty())
         .collect();
-    assert_eq!(listed, ["W210 = false", "W242 = false"], "{ini}");
+    assert_eq!(
+        listed,
+        ["IRULE2102 = false", "W210 = false", "W242 = false"],
+        "{ini}"
+    );
     let effective = backend
         .get_effective_config_command(&[serde_json::json!("file:///skip.tcl")])
         .await
@@ -144,7 +148,7 @@ async fn the_effective_skip_lists_catalogued_codes_only() {
         .expect("config payload");
     assert_eq!(
         effective["disabled_diagnostics"],
-        serde_json::json!(["W210", "W242"]),
+        serde_json::json!(["IRULE2102", "W210", "W242"]),
         "{effective}"
     );
 }

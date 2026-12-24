@@ -90,7 +90,7 @@ ns06-path.tcl	vm8.5	0	::app::inner ::lib ¶ inner ¶ ::lib:lib
 ns06-path.tcl	vm8.6	0	::app::inner ::lib ¶ inner ¶ ::lib:lib
 ns06-path.tcl	vm9.0	0	::app::inner ::lib ¶ inner ¶ ::lib:lib
 ns06-path.tcl	vm9.1	0	::app::inner ::lib ¶ inner ¶ ::lib:lib
-ns06-path.tcl	rt8.4	1	error: bad option "path": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+ns06-path.tcl	rt8.4	1	bad option "path": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which ¶     while executing ¶ "namespace path {inner ::lib}" ¶     (in namespace eval "::app" script line 1) ¶     invoked from within ¶ "namespace eval ::app { namespace eval inner { proc h {} {return inner} } ; namespace path {inner ::lib}; puts [namespace path]; proc r {} {h}; puts [r..." ¶     (file "ns06-path.tcl" line 2)
 ns06-path.tcl	rt8.5	0	::app::inner ::lib ¶ inner ¶ ::lib:lib
 ns06-path.tcl	rt8.6	0	::app::inner ::lib ¶ inner ¶ ::lib:lib
 ns06-path.tcl	rt9.0	0	::app::inner ::lib ¶ inner ¶ ::lib:lib
@@ -106,7 +106,7 @@ ns07-unknown.tcl	vm8.5	0	apply {{args} {return [list unk {*}$args]}} ¶ unk frob
 ns07-unknown.tcl	vm8.6	0	apply {{args} {return [list unk {*}$args]}} ¶ unk frob 1 ¶ ::unknown
 ns07-unknown.tcl	vm9.0	0	apply {{args} {return [list unk {*}$args]}} ¶ unk frob 1 ¶ ::unknown
 ns07-unknown.tcl	vm9.1	0	apply {{args} {return [list unk {*}$args]}} ¶ unk frob 1 ¶ ::unknown
-ns07-unknown.tcl	rt8.4	1	error: bad option "unknown": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+ns07-unknown.tcl	rt8.4	1	bad option "unknown": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which ¶     while executing ¶ "namespace unknown {apply {{args} {return [list unk {*}$args]}}} " ¶     (in namespace eval "::a" script line 1) ¶     invoked from within ¶ "namespace eval ::a { namespace unknown {apply {{args} {return [list unk {*}$args]}}} ; puts [namespace unknown]; puts [frob 1] }" ¶     (file "ns07-unknown.tcl" line 1)
 ns07-unknown.tcl	rt8.5	0	apply {{args} {return [list unk {*}$args]}} ¶ unk frob 1 ¶ ::unknown
 ns07-unknown.tcl	rt8.6	0	apply {{args} {return [list unk {*}$args]}} ¶ unk frob 1 ¶ ::unknown
 ns07-unknown.tcl	rt9.0	0	apply {{args} {return [list unk {*}$args]}} ¶ unk frob 1 ¶ ::unknown
@@ -138,8 +138,8 @@ ns09-current-contexts.tcl	vm8.5	1	invalid command name "oo::class" ¶     while 
 ns09-current-contexts.tcl	vm8.6	0	::n ::n 1 ::n::deep ::
 ns09-current-contexts.tcl	vm9.0	0	::n ::n 1 ::n::deep ::
 ns09-current-contexts.tcl	vm9.1	0	::n ::n 1 ::n::deep ::
-ns09-current-contexts.tcl	rt8.4	1	error: invalid command name "oo::class"
-ns09-current-contexts.tcl	rt8.5	1	error: invalid command name "oo::class"
+ns09-current-contexts.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} { string match ::oo::Obj* [namespace current] } }" ¶     (in namespace eval "::n" script line 3) ¶     invoked from within ¶ "namespace eval ::n { ¶     proc p {} { namespace current } ¶     oo::class create C { method m {} { string match ::oo::Obj* [namespace current] } } ¶ }" ¶     (file "ns09-current-contexts.tcl" line 1)
+ns09-current-contexts.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} { string match ::oo::Obj* [namespace current] } }" ¶     (in namespace eval "::n" script line 3) ¶     invoked from within ¶ "namespace eval ::n { ¶     proc p {} { namespace current } ¶     oo::class create C { method m {} { string match ::oo::Obj* [namespace current] } } ¶ }" ¶     (file "ns09-current-contexts.tcl" line 1)
 ns09-current-contexts.tcl	rt8.6	0	::n ::n 1 ::n::deep ::
 ns09-current-contexts.tcl	rt9.0	0	::n ::n 1 ::n::deep ::
 ns09-current-contexts.tcl	rt9.1	0	::n ::n 1 ::n::deep ::
@@ -278,11 +278,11 @@ ns18-ensemble.tcl	tclsh9.0	0	6 1 {unknown or ambiguous subcommand "vol": must be
 ns18-ensemble.tcl	tclsh9.1	0	6 1 {unknown or ambiguous subcommand "vol": must be area} 1 area
 ns18-ensemble.tcl	jim	1	nshelper.tcl:158: Error: wrong # args: should be "ensemble command ?-automap prefix?" ¶ Traceback (most recent call last): ¶   File "ns18-ensemble.tcl", line 1 ¶     {namespace ensemble} create -subcommands area ¶   File "nshelper.tcl", line 158, in namespace ensemble ¶     ensemble geo -automap geo:: -subcommands area
 ns18-ensemble.tcl	vm8.4	1	bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which ¶     while executing ¶ "namespace ensemble create -subcommands {area} " ¶     (in namespace eval "::geo" script line 1) ¶     invoked from within ¶ "namespace eval ::geo { namespace export area; proc area {w h} { expr {$w*$h} }; proc vol {} {}; namespace ensemble create -subcommands {area} }" ¶     (file "ns18-ensemble.tcl" line 1)
-ns18-ensemble.tcl	vm8.5	1	invalid command name "area" ¶     while executing ¶ "geo area 2 3" ¶     invoked from within ¶ "list [geo area 2 3] [catch {geo vol} m] $m [namespace ensemble exists ::geo] [dict get [namespace ensemble configure ::geo] -subcommands]" ¶     invoked from within ¶ "puts [list [geo area 2 3] [catch {geo vol} m] $m [namespace ensemble exists ::geo] [dict get [namespace ensemble configure ::geo] -subcommands]]" ¶     (file "ns18-ensemble.tcl" line 2)
+ns18-ensemble.tcl	vm8.5	0	6 1 {unknown or ambiguous subcommand "vol": must be area} 1 area
 ns18-ensemble.tcl	vm8.6	0	6 1 {unknown or ambiguous subcommand "vol": must be area} 1 area
 ns18-ensemble.tcl	vm9.0	0	6 1 {unknown or ambiguous subcommand "vol": must be area} 1 area
 ns18-ensemble.tcl	vm9.1	0	6 1 {unknown or ambiguous subcommand "vol": must be area} 1 area
-ns18-ensemble.tcl	rt8.4	1	error: bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+ns18-ensemble.tcl	rt8.4	1	bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which ¶     while executing ¶ "namespace ensemble create -subcommands {area} " ¶     (in namespace eval "::geo" script line 1) ¶     invoked from within ¶ "namespace eval ::geo { namespace export area; proc area {w h} { expr {$w*$h} }; proc vol {} {}; namespace ensemble create -subcommands {area} }" ¶     (file "ns18-ensemble.tcl" line 1)
 ns18-ensemble.tcl	rt8.5	0	6 1 {unknown or ambiguous subcommand "vol": must be area} 1 area
 ns18-ensemble.tcl	rt8.6	0	6 1 {unknown or ambiguous subcommand "vol": must be area} 1 area
 ns18-ensemble.tcl	rt9.0	0	6 1 {unknown or ambiguous subcommand "vol": must be area} 1 area
@@ -314,7 +314,7 @@ ns20-upvar-missing.tcl	vm8.5	0	0 ¶ 1:namespace "::nons" not found
 ns20-upvar-missing.tcl	vm8.6	0	0 ¶ 1:namespace "::nons" not found
 ns20-upvar-missing.tcl	vm9.0	0	0 ¶ 1:namespace "::nons" not found
 ns20-upvar-missing.tcl	vm9.1	0	0 ¶ 1:namespace "::nons" not found
-ns20-upvar-missing.tcl	rt8.4	1	error: bad option "upvar": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+ns20-upvar-missing.tcl	rt8.4	1	bad option "upvar": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which ¶     while executing ¶ "namespace upvar ::cfg missing l" ¶     (procedure "p" line 1) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts [p]" ¶     (file "ns20-upvar-missing.tcl" line 3)
 ns20-upvar-missing.tcl	rt8.5	0	0 ¶ 1:namespace "::nons" not found
 ns20-upvar-missing.tcl	rt8.6	0	0 ¶ 1:namespace "::nons" not found
 ns20-upvar-missing.tcl	rt9.0	0	0 ¶ 1:namespace "::nons" not found

@@ -3,7 +3,7 @@
 # The native `f5-irules` command surface (1034 commands) as SpecTcl, for
 # like-for-like comparison with the compiled-in specs. Not loaded by any
 # product; see docs/design/registry/spectcl-compiled-surface-plan.md.
-# Fields the renderer cannot carry: 1085.
+# Fields the renderer cannot carry: 1092.
 
 # Rendered from the tcl-lsp command registry by the spec studio's SpecTcl
 #   renderer (rust/tcl-spec-studio/src/render_spectcl.rs).
@@ -11503,6 +11503,7 @@ command HTTP::header {
         arity 1..2
         detail {Read the last header value or set the header. There is no `-all` option: with two arguments this is the setter, so `value -all <name>` sets and sends a header named `-all`.}
         synopsis {HTTP::header value <name> ?value?}
+        traits READS_HTTP_HEADER_VALUE
 
         refine getter {
             arity 1
@@ -11774,7 +11775,7 @@ command HTTP::path {
     #   it `event_requires NAME|{ … }`, but a draft records only that the
     #   field is set, never the expression that set it.
 
-    option -normalized \
+    option -normalized -introduced 12.1.0 \
         -detail {Return the canonicalised path (URL evasion patterns rejected).}
 
     form Getter {HTTP::path ?-normalized?}
@@ -11955,7 +11956,7 @@ command HTTP::query {
     #   it `event_requires NAME|{ … }`, but a draft records only that the
     #   field is set, never the expression that set it.
 
-    option -normalized \
+    option -normalized -introduced 12.1.0 \
         -detail {Return the canonicalised query (URL evasion patterns rejected).}
 
     form Getter {HTTP::query ?-normalized?}
@@ -12070,7 +12071,7 @@ of the TCP::collect and TCP::release commands.}
 
 command HTTP::request {
     available {f5-irules}
-    traits {CSE_CANDIDATE REQUIRES_HTTP_CONTEXT}
+    traits {CSE_CANDIDATE REQUIRES_HTTP_CONTEXT CAPTURES_HTTP_REQUEST}
 
     side_effect HttpHeader -reads -side Both
 
@@ -12187,7 +12188,7 @@ command HTTP::response {
 
 command HTTP::retry {
     available {f5-irules}
-    traits {REQUIRES_HTTP_CONTEXT DIAGRAM_ACTION}
+    traits {REQUIRES_HTTP_CONTEXT DIAGRAM_ACTION REPLAYS_HTTP_REQUEST}
 
     side_effect HttpHeader -writes -side Server
 
@@ -12264,7 +12265,7 @@ command HTTP::uri {
     #   it `event_requires NAME|{ … }`, but a draft records only that the
     #   field is set, never the expression that set it.
 
-    option -normalized \
+    option -normalized -introduced 12.1.0 \
         -detail {Return the canonicalised URI (URL evasion patterns rejected).}
 
     form Getter {HTTP::uri ?-normalized?}
@@ -14064,6 +14065,10 @@ command LB::reselect {
     # TODO(spectcl): `event_requires` is set on the source spec. The DSL spells
     #   it `event_requires NAME|{ … }`, but a draft records only that the
     #   field is set, never the expression that set it.
+    # TODO(spectcl): `irules_pool_selection` is set on the source spec. The DSL
+    #   spells it `irules_pool_selection SelectPool|Reselect|ReadSelected`, but
+    #   a draft records only that the field is set, never the expression that
+    #   set it.
 
     form Default {LB::reselect (clone pool POOL_OBJ (member IP_ADDR)?)?}
 
@@ -14107,6 +14112,10 @@ command LB::server {
     # TODO(spectcl): `event_requires` is set on the source spec. The DSL spells
     #   it `event_requires NAME|{ … }`, but a draft records only that the
     #   field is set, never the expression that set it.
+    # TODO(spectcl): `irules_pool_selection` is set on the source spec. The DSL
+    #   spells it `irules_pool_selection SelectPool|Reselect|ReadSelected`, but
+    #   a draft records only that the field is set, never the expression that
+    #   set it.
 
     form Default {LB::server ?field?}
 
@@ -23306,9 +23315,26 @@ command URI::compare {
 
 command URI::decode {
     available {f5-irules}
-    traits IS_UNESCAPE
+    traits {CSE_CANDIDATE IS_UNESCAPE}
+    arity 1
 
-    side_effect HttpUri -reads -side Global
+    # TODO(spectcl): `dispatch_dependencies` is set on the source spec. — a
+    #   pack may not author this field.
+    # TODO(spectcl): `result_stability` is set on the source spec. The DSL
+    #   spells it `result_stability
+    #   Unknown|ReferentiallyTransparent|Volatile|{ReadsVersionedWorld {D …}}
+    #   ?-partial? ?-complete WINDOW?…`, but a draft records only that the
+    #   field is set, never the expression that set it.
+
+    # TODO(spectcl): `world_effects` is set on the source spec. The DSL spells
+    #   it `world_effects none|NAME|{ … } ?-partial? ?-complete WINDOW?…`,
+    #   but a draft records only that the field is set, never the expression
+    #   that set it.
+    # TODO(spectcl): `state_transitions` is set on the source spec. The DSL
+    #   spells it `state_transitions NAME|{ composition … argument_shape …
+    #   resolver none|from-frame-effect|-native ID|{words ctx} {…} widen …
+    #   covers … commit … } ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     form Default {URI::decode URI_STRING}
 
@@ -29438,6 +29464,10 @@ command pool {
     # TODO(spectcl): `event_requires` is set on the source spec. The DSL spells
     #   it `event_requires NAME|{ … }`, but a draft records only that the
     #   field is set, never the expression that set it.
+    # TODO(spectcl): `irules_pool_selection` is set on the source spec. The DSL
+    #   spells it `irules_pool_selection SelectPool|Reselect|ReadSelected`, but
+    #   a draft records only that the field is set, never the expression that
+    #   set it.
 
     form Default {pool <pool_name> [member <addr> [<port>]]}
     form Default {pool <pool_name> member <addr>:<port>}
@@ -29671,11 +29701,12 @@ command regexp {
         -detail {Store each matchVar/subMatchVar as a {first last} character-index pair into string instead of the matched text.}
     option -start -takes index \
         -detail {Character index into string to start matching at. Tcl 8.4 accepts only a plain non-negative integer; Tcl 8.5 and later accept the fuller index syntax used by string index (e.g. end, end-N). ^ no longer anchors to the string's real start there, though \A still does; -indices results stay relative to the whole string, and index is clamped to the string's bounds.}
-    option -about -available {tcl 8.4-} -effect {reserves-trailing-words 1} -family layout \
+    option -about -available {{tcl 8.4-} {f5-irules}} -effect {reserves-trailing-words 1} -family layout \
         -detail {Skip matching and instead return {subexpressionCount propertyList}; needs only exp. Available in C Tcl; Jim 0.84 does not support this switch.}
     option -- -effect ends-options -family layout \
         -detail {Ends switch parsing; the next word is treated as exp even if it begins with -.}
     option_forbids -inline {{arg 2}} -message {regexp match variables not allowed when using -inline}
+    option_requires -about {{arg 1}} -available {f5-irules} -message {BIG-IP regexp -about requires a subject argument}
     option_effect_family layout {base all-on combine accumulate}
 
     form Default {regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?}

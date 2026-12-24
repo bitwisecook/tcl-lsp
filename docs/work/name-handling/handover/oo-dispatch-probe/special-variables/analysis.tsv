@@ -17,15 +17,15 @@ sv04-platform-keys.tcl	tcl9.0	analyser
 sv04-platform-keys.tcl	tcl9.0	folder	
 sv05-precision.tcl	tcl8.6	analyser	
 sv05-precision.tcl	tcl8.6	folder	
-sv05-precision.tcl	tcl9.0	analyser	W210@9
+sv05-precision.tcl	tcl9.0	analyser	W210@3 W210@9
 sv05-precision.tcl	tcl9.0	folder	
 sv06-errorinfo.tcl	tcl8.6	analyser	W302@3 W233@6 W302@6 W302@8 W302@10 W302@12
 sv06-errorinfo.tcl	tcl8.6	folder	
 sv06-errorinfo.tcl	tcl9.0	analyser	W302@3 W233@6 W302@6 W302@8 W302@10 W302@12
 sv06-errorinfo.tcl	tcl9.0	folder	
-sv07-env.tcl	tcl8.6	analyser	W210@7
+sv07-env.tcl	tcl8.6	analyser	
 sv07-env.tcl	tcl8.6	folder	
-sv07-env.tcl	tcl9.0	analyser	W210@7
+sv07-env.tcl	tcl9.0	analyser	
 sv07-env.tcl	tcl9.0	folder	
 sv08-wordchars.tcl	tcl8.6	analyser	
 sv08-wordchars.tcl	tcl8.6	folder	

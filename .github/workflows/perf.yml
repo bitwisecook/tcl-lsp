@@ -125,6 +125,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -142,15 +146,15 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pytest" -q test_interp_instructions.py
 
       # libtommath: without it the runtime builds without its bignum backend.
-      - name: Fetch the Tcl 9.0.4 source (libtommath)
+      - name: Fetch the Tcl 9.0.5 source (libtommath)
         run: |
           set -euo pipefail
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
 
       - name: Build and measure the base
         env:
-          TCL_TOMMATH_DIR: ${{ github.workspace }}/tmp/tcl9.0.4/libtommath
+          TCL_TOMMATH_DIR: ${{ github.workspace }}/tmp/tcl9.0.5/libtommath
           CARGO_TARGET_DIR: ${{ github.workspace }}/target
         run: |
           set -euo pipefail
@@ -163,7 +167,7 @@ jobs:
 
       - name: Build and measure the head
         env:
-          TCL_TOMMATH_DIR: ${{ github.workspace }}/tmp/tcl9.0.4/libtommath
+          TCL_TOMMATH_DIR: ${{ github.workspace }}/tmp/tcl9.0.5/libtommath
         run: |
           set -euo pipefail
           scripts/perf/build_interp_engines.sh . "$RUNNER_TEMP/head"
@@ -194,6 +198,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -207,13 +215,13 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install --quiet pytest
           "$RUNNER_TEMP/venv/bin/pytest" -q test_scan_budget.py
 
-      - name: Fetch the Tk 9.0.4 source
+      - name: Fetch the Tk 9.0.5 source
         run: .claude/skills/fetch-tcl-source/fetch_tcl_source.sh tk90
 
       - name: Build tcl-lsp-server (ci profile)
         run: cargo build --locked -p tcl-lsp-server --profile ci
 
-      - name: Cold scan of Tk 9.0.4 within budget
+      - name: Cold scan of Tk 9.0.5 within budget
         run: make scan-budget-tk SCAN_BUDGET_SERVER="$GITHUB_WORKSPACE/target/ci/tcl-lsp-server"
 
   split-baseline-build:
@@ -226,6 +234,11 @@ jobs:
         with:
           ref: ${{ inputs.candidate_sha || github.sha }}
           fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
           toolchain: stable
@@ -556,6 +569,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
 
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -912,6 +929,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -960,6 +982,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install Rust
         timeout-minutes: 3
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1043,12 +1070,12 @@ jobs:
           raise SystemExit(0 if receipt["complete"] and receipt["exit_code"] == 0 else 125)
           PROVIDER
           python3 docs/work/name-handling/validation-tools/runtime-c84-provider.py ready --out "$OUT/c84-provider"
-      - name: Fetch the Tcl 9.0.4 source (libtommath)
+      - name: Fetch the Tcl 9.0.5 source (libtommath)
         timeout-minutes: 3
         run: |
           set -euo pipefail
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
       - name: Capture complete isolated original runtime inventory
         timeout-minutes: 50
         env:
@@ -1060,7 +1087,7 @@ jobs:
           if [[ "$RUNTIME_FULLTOM_FOCUSED" == 1 ]]; then
             export TCL_LSP_RUNTIME_CONSTRUCTOR_DIAGNOSTIC=1
           fi
-          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.4/libtommath"
+          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.5/libtommath"
           test ! -e "$CARGO_TARGET_DIR"
           for mount in "$GITHUB_WORKSPACE" "$RUNNER_TEMP"; do
             test "$(df -PB1 "$mount" | awk 'NR==2 {print $4}')" -ge 2147483648
@@ -1335,6 +1362,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install Rust and Clippy
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -1502,6 +1534,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1519,7 +1556,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_WORK_SHA"
           test "$GITHUB_SHA" = "$EXPECTED_WORK_SHA"
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
       - name: Run separate structural autoload Core2 controls
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/lsp-autoload-core2-target
@@ -1528,7 +1565,7 @@ jobs:
         run: |
           set -euo pipefail
           unset TCL_RUNTIME_EXPECT_NO_TOMMATH
-          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.4/libtommath"
+          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.5/libtommath"
           python3 -B docs/work/name-handling/validation-tools/autoload-core2-diagnostics.py --sha "$EXPECTED_WORK_SHA" --out "$OUT"
       - name: Upload separate Core2 diagnostic evidence
         if: always()
@@ -1562,6 +1599,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -1577,7 +1619,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_WORK_SHA"
           test "$GITHUB_SHA" = "$EXPECTED_WORK_SHA"
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
       - name: Run original startup assertions with current coarse observer
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/lsp-startup-target
@@ -1586,7 +1628,7 @@ jobs:
         run: |
           set -euo pipefail
           unset TCL_RUNTIME_EXPECT_NO_TOMMATH
-          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.4/libtommath"
+          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.5/libtommath"
           python3 -B docs/work/name-handling/validation-tools/lsp-startup-diagnostics/run.py --sha "$EXPECTED_WORK_SHA" --out "$OUT"
       - name: Upload bounded diagnostic evidence
         if: always()
@@ -1633,6 +1675,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1657,7 +1704,7 @@ jobs:
           printf 'TCL_LSP_TCLSH90=%s\n' "$tclsh" >> "$GITHUB_ENV"
           printf 'TCL_LSP_TCL_BIN_DIR=%s\n' "$TCL_LSP_TCL_BIN_DIR" >> "$GITHUB_ENV"
           printf 'TCL_LSP_REQUIRE_TCLSH=9.0\n' >> "$GITHUB_ENV"
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
       - name: Run original SpecTcl ALL10 and separate original catch1
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/spectcl-fold-target
@@ -1667,7 +1714,7 @@ jobs:
         run: |
           set -euo pipefail
           unset TCL_RUNTIME_EXPECT_NO_TOMMATH
-          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.4/libtommath"
+          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.5/libtommath"
           python3 -B docs/work/name-handling/validation-tools/spectcl-fold-diagnostics.py --sha "$EXPECTED_WORK_SHA" --out "$OUT"
       - name: Upload bounded original-test diagnostic evidence
         if: always()
@@ -1704,6 +1751,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1738,7 +1790,7 @@ jobs:
           printf 'TCL_LSP_TCL_SOURCE_PARENT=%s\n' "$TCL_LSP_TCL_SOURCE_PARENT" >> "$GITHUB_ENV"
           printf 'TCL_LSP_JIM_ROOT=%s\n' "$TCL_LSP_JIM_ROOT" >> "$GITHUB_ENV"
           printf 'TCL_LSP_JIMSH=%s\n' "$TCL_LSP_JIM_ROOT/jimsh" >> "$GITHUB_ENV"
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
       - name: Run original Jim7 then remaining full-roster tests
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/jim-source-target
@@ -1748,7 +1800,7 @@ jobs:
         run: |
           set -euo pipefail
           unset TCL_RUNTIME_EXPECT_NO_TOMMATH
-          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.4/libtommath"
+          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.5/libtommath"
           python3 -B docs/work/name-handling/validation-tools/jim-source-diagnostics.py --sha "$EXPECTED_WORK_SHA" --out "$OUT" --full-rosters --diagnostic-statics --static-alternatives-control
       - name: Upload bounded original-test diagnostic evidence
         if: always()
@@ -1787,6 +1839,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1821,7 +1878,7 @@ jobs:
           printf 'TCL_LSP_TCL_SOURCE_PARENT=%s\n' "$TCL_LSP_TCL_SOURCE_PARENT" >> "$GITHUB_ENV"
           printf 'TCL_LSP_JIM_ROOT=%s\n' "$TCL_LSP_JIM_ROOT" >> "$GITHUB_ENV"
           printf 'TCL_LSP_JIMSH=%s\n' "$TCL_LSP_JIM_ROOT/jimsh" >> "$GITHUB_ENV"
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
       - name: Run original58 and separate Native35 supplemental3 controls
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/compiler58-target
@@ -1831,7 +1888,7 @@ jobs:
         run: |
           set -euo pipefail
           unset TCL_RUNTIME_EXPECT_NO_TOMMATH
-          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.4/libtommath"
+          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.5/libtommath"
           python3 -B docs/work/name-handling/validation-tools/compiler-original58-diagnostics.py --sha "$EXPECTED_WORK_SHA" --out "$OUT"
       - name: Upload bounded original-test diagnostic evidence
         if: always()
@@ -1870,6 +1927,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1904,7 +1966,7 @@ jobs:
           printf 'TCL_LSP_TCL_SOURCE_PARENT=%s\n' "$TCL_LSP_TCL_SOURCE_PARENT" >> "$GITHUB_ENV"
           printf 'TCL_LSP_JIM_ROOT=%s\n' "$TCL_LSP_JIM_ROOT" >> "$GITHUB_ENV"
           printf 'TCL_LSP_JIMSH=%s\n' "$TCL_LSP_JIM_ROOT/jimsh" >> "$GITHUB_ENV"
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
       - name: Run exact text117 and generated7 corpus controls
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/corpus2-target
@@ -1914,7 +1976,7 @@ jobs:
         run: |
           set -euo pipefail
           unset TCL_RUNTIME_EXPECT_NO_TOMMATH
-          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.4/libtommath"
+          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.5/libtommath"
           python3 -B docs/work/name-handling/validation-tools/compiler-original58-diagnostics.py --source-point-corpus-only --sha "$EXPECTED_WORK_SHA" --out "$OUT"
       - name: Upload bounded dedicated corpus diagnostic evidence
         if: always()
@@ -1953,6 +2015,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1987,7 +2054,7 @@ jobs:
           printf 'TCL_LSP_TCL_SOURCE_PARENT=%s\n' "$TCL_LSP_TCL_SOURCE_PARENT" >> "$GITHUB_ENV"
           printf 'TCL_LSP_JIM_ROOT=%s\n' "$TCL_LSP_JIM_ROOT" >> "$GITHUB_ENV"
           printf 'TCL_LSP_JIMSH=%s\n' "$TCL_LSP_JIM_ROOT/jimsh" >> "$GITHUB_ENV"
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
       - name: Run exact original compiler3 and registry8 Layout controls
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/layout11-target
@@ -1997,7 +2064,7 @@ jobs:
         run: |
           set -euo pipefail
           unset TCL_RUNTIME_EXPECT_NO_TOMMATH
-          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.4/libtommath"
+          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.5/libtommath"
           python3 -B docs/work/name-handling/validation-tools/compiler-original58-diagnostics.py --jim-source-layout-only --sha "$EXPECTED_WORK_SHA" --out "$OUT"
       - name: Upload bounded dedicated Layout11 diagnostic evidence
         if: always()
@@ -2076,6 +2143,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust with original WASI target
         timeout-minutes: 10
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -2104,7 +2176,7 @@ jobs:
           sudo mkdir -p /opt/wasi-sdk
           sudo tar -xzf "$RUNNER_TEMP/wasm25-wasi-sdk.tar.gz" -C /opt/wasi-sdk --strip-components=1
           test -x /opt/wasi-sdk/bin/clang
-      - name: Fetch original Tcl 9.0.4 full TomMath source
+      - name: Fetch original Tcl 9.0.5 full TomMath source
         timeout-minutes: 10
         env:
           EXPECTED_WORK_SHA: ${{ inputs.runtime_sha }}
@@ -2114,7 +2186,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_WORK_SHA"
           test "$GITHUB_SHA" = "$EXPECTED_WORK_SHA"
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
       - name: Run exact original WASM real-link25 with existing WORK witnesses
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/wasm-real-link-target
@@ -2123,7 +2195,7 @@ jobs:
         run: |
           set -euo pipefail
           unset TCL_RUNTIME_EXPECT_NO_TOMMATH
-          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.4/libtommath"
+          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.5/libtommath"
           python3 -B docs/work/name-handling/validation-tools/wasm-real-link-diagnostics.py --sha "$EXPECTED_WORK_SHA" --out "$OUT"
       - name: Upload bounded original-test diagnostic evidence
         if: always()
@@ -2161,6 +2233,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -2185,7 +2262,7 @@ jobs:
           printf 'TCL_LSP_TCLSH90=%s\n' "$tclsh" >> "$GITHUB_ENV"
           printf 'TCL_LSP_TCL_BIN_DIR=%s\n' "$TCL_LSP_TCL_BIN_DIR" >> "$GITHUB_ENV"
           printf 'TCL_LSP_REQUIRE_TCLSH=9.0\n' >> "$GITHUB_ENV"
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
       - name: Run unchanged original bootstrap1 and CLI trace2
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/irules-preflight-target
@@ -2194,7 +2271,7 @@ jobs:
         run: |
           set -euo pipefail
           unset TCL_RUNTIME_EXPECT_NO_TOMMATH
-          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.4/libtommath"
+          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.5/libtommath"
           python3 -B docs/work/name-handling/validation-tools/irules-preflight-diagnostics.py --sha "$EXPECTED_WORK_SHA" --out "$OUT"
       - name: Upload bounded original-test diagnostic evidence
         if: always()
@@ -2228,6 +2305,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Set up uncached original host Rust target
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -2282,6 +2364,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Set up uncached original host Rust target
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -2343,6 +2430,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -2360,7 +2452,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_WORK_SHA"
           test "$GITHUB_SHA" = "$EXPECTED_WORK_SHA"
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
       - name: Run exact public LSP navigation cases
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/lsp-public-navigation-target
@@ -2369,7 +2461,7 @@ jobs:
         run: |
           set -euo pipefail
           unset TCL_RUNTIME_EXPECT_NO_TOMMATH
-          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.4/libtommath"
+          export TCL_TOMMATH_DIR="$GITHUB_WORKSPACE/tmp/tcl9.0.5/libtommath"
           python3 -B docs/work/name-handling/validation-tools/lsp-navigation-unit-diagnostics.py --sha "$EXPECTED_WORK_SHA" --out "$OUT"
       - name: Upload public LSP navigation diagnostics
         if: always()
@@ -2408,6 +2500,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -2436,7 +2533,7 @@ jobs:
           sha256sum "$(rustup which cargo)" "$(rustup which rustc)" "$(rustup which clippy-driver)" "$(rustup which rustfmt)" "$(command -v make)" "$(command -v git)" "$(command -v python3)" "$(command -v bash)" "$(command -v rustup)" > "$OUT/tools.sha256"
           printf '%s\n' '${{ github.run_id }}' '${{ github.run_attempt }}' '${{ runner.os }}' '${{ runner.arch }}' > "$OUT/job.txt"
           printf '%s\n' 'DIAGNOSTIC ONLY: exact CI rust-check command/setup on this WORK source, including its original check-rust-pr and xtask-check prerequisites. No CLEAN CI result, other test roster, editor, performance or release acceptance is implied.' > "$OUT/coverage.txt"
-      - name: Fetch pinned Tcl 9.0.4 TomMath sources
+      - name: Fetch pinned Tcl 9.0.5 TomMath sources
         timeout-minutes: 16
         run: |
           set -euo pipefail
@@ -2445,7 +2542,7 @@ jobs:
             test "$(df -PB1 "$mount" | awk 'NR==2 {print $4}')" -ge 2147483648
           done
           timeout --signal=TERM --kill-after=20s 900s bash .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
           for mount in "$GITHUB_WORKSPACE" "$RUNNER_TEMP"; do
             test "$(df -PB1 "$mount" | awk 'NR==2 {print $4}')" -ge 2147483648
           done
