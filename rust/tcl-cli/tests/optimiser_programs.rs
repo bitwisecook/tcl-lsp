@@ -177,6 +177,23 @@ fn programs_found_by_a_sweep_run_alike() {
     assert_programs_run_alike(include_str!("fixtures/optimiser/found_by_sweep.txt"));
 }
 
+#[test]
+fn procedures_with_several_callers_run_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/shared_procedures.txt"));
+}
+
+/// A body several places call folds what no caller can change, and nothing
+/// that comes from one caller's arguments.
+#[test]
+fn a_body_with_several_callers_folds_its_own_constants() {
+    let source = "proc p {c} {\n    set x 1\n    if {$x} {puts [expr {$x + 2}]$c}\n}\np a\np a\n";
+    for release in RELEASES {
+        let rewritten = optimised(source, &format!("tcl{release}")).expect("a rewrite");
+        assert!(rewritten.contains("puts 3$c"), "{release}: {rewritten}");
+        assert!(!rewritten.contains("set x 1"), "{release}: {rewritten}");
+    }
+}
+
 /// #3256: a store goes only with the reads it feeds, so turning the rewrite of
 /// the reads off keeps it.
 #[test]
