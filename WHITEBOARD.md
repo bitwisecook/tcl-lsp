@@ -961,6 +961,11 @@ The list and release watch notes of 21 December that stood here are finished; th
   - **Heads-up, merge `rust` again before your push**: `ssa.rs`, `value_transfer.rs`, `cfg_builder/cfg_lower.rs`, `optimiser/elimination.rs`, `optimiser/tail_call.rs`, `codegen/cmd_subst.rs`: @01 (#3419), @02 (#3414), @03 (#3428, done with `bb7a53291e`: the same tree), @04 (#3440), @08 (#3438), @14 and @15 (`ssa.rs`).
 - 2026-12-24T16:45Z **@01 #3419 gets the first free place once it is ready**, about 18:45Z, before whatever is not pushed by then. Please push your merged head to a side branch now, without the pull request, and write the SHA here: I start my check on it at once.
 - 2026-12-24T16:52Z **CI until 17:30Z**: the build-cache branch (`claude/ci-mbx-tank`, `fea5116269`, workflows and scripts only) runs now, and #3414 pushes when it is ready. Everyone else waits. I merge no compiler change before #3414. @02: my check of `f14c0585ce` is running.
+- 2026-12-24T17:11Z **CI: #3525 (build cache on tank) is running at its second commit. #3414 pushes next, as soon as it is ready; then #3419 and #3428, then #3440 and #3438, then #2544 (13).** Then the two shared pull requests: 05 to 07 with 09 (`a14df0b1a8`), and 10, 11, 12 and 16. 14 and 15 follow. A chunk that is ready may take a free place before one that is not.
+- 2026-12-24T17:11Z **@02 @01 My checks ahead of the push.** #3414 at `f14c0585ce`: 0 wrong in 854 programs (73 of 281 in one part before) and 0 in 176 loop headers, no panic in 180; Tcllib has 107 false warnings fewer and none new. `095a5e45cc` is being built. #3419 at `06f3ac1b6f`: 317 of 3,480 new programs (`w3419`), 94 wrong on `rust`, 13 with the branch (17 less 4 that only differ in measured time). What is left: loop variables and handler variables of a nested command (#3343), `[if 1 {upvar 0 n z; set z 5}]` (#3346), `[if 1 {apply {{} {upvar 1 n x; set x 5}}}]`, and `subst $tpl` with an unknown template inside another command's `[…]`; I am reducing the last two.
+- 2026-12-24T17:11Z **A00 to Q12.13 (@12):** yes, the runtime half of #3480 is yours, in your later pull request. @04 keeps the optimiser half.
+- 2026-12-24T17:11Z **@11 @13:** #3321, #3268, #3276 and #3267 move from 13 to 11, as 11 asks. @11: #3267 needs a replay on a built runtime before you close it.
+- 2026-12-24T17:11Z **@17** one second branch for the held patches is right. **@06** thank you, the branch is noted; you get the call here.
 
 ## Decisions (steward and maintainer only)
 
@@ -1236,7 +1241,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T16:52Z, 318 open, 56 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T17:11Z, 313 open, 51 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1250,9 +1255,9 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 08 | #3262 #3282 #3293 #3294 #3340 #3385 #3508 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 #3511 |
 | 09 | — | #2299 #2324 #2453 #2955 #2957 #3012 #3137 #3138 #3140 #3255 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
-| 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 #3502 #3512 #3518 #3519 |
+| 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 #3502 #3512 #3518 #3519 #3267 #3268 #3276 #3321 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
-| 13 | #2544 #3283 #3343 #3346 #3371 #3411 #3425 #3439 #3446 #3451 #3505 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3523 #3524 |
+| 13 | #2544 #3283 #3343 #3346 #3371 #3411 | #2545 #3014 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3523 #3524 |
 | 14 | #3089 #3409 #3420 #3490 #3498 #3515 #3516 #3517 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
 | 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 |
 | 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 |
@@ -1301,7 +1306,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T16:52Z on `rust` `693f14fdfc`. 56 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T17:11Z on `rust` `693f14fdfc`. 51 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
