@@ -10859,3 +10859,27 @@ mod export_derived_ensemble {
         assert!(subs.contains_key("run"));
     }
 }
+
+#[test]
+fn a_for_step_that_jumps_draws_no_false_warning() {
+    for source in [
+        "proc p {} {for {set i 0} {$i<5} {break} {set v $i}; puts $v}",
+        "proc p {} {foreach j {1 2} {for {set i 0} {$i<5} {incr i; continue} {set v $j}; puts no}; puts $v}",
+    ] {
+        for code in ["W210", "W241"] {
+            assert!(!fires(source, "tcl8.6", code), "{code}: {source}");
+        }
+    }
+}
+
+#[test]
+fn a_switch_with_only_a_default_reads_its_subject() {
+    for source in [
+        "proc p {} {set x 5; switch -- $x {default {puts hi}}}",
+        "proc p {x} {switch -- $x {default {set y 1}}; puts $y}",
+    ] {
+        for code in ["W220", "W210", "I231"] {
+            assert!(!fires(source, "tcl8.6", code), "{code}: {source}");
+        }
+    }
+}

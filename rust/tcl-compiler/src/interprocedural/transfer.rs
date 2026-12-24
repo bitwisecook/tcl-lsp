@@ -795,6 +795,7 @@ impl<'a> ModuleProcedures<'a> {
                     dynamic_trace: trace.has_dynamic_variable_trace || trace.deferred_writes.any,
                     config: self.config,
                     caller_places: Some(&caller_places),
+                    host_places: None,
                 }),
             },
             folds: Some(BuiltinFoldInputs {
@@ -1610,6 +1611,7 @@ impl<'a> ModuleProcedures<'a> {
                     dynamic_trace: trace.has_dynamic_variable_trace || trace.deferred_writes.any,
                     config: inputs.config,
                     caller_places: Some(&places),
+                    host_places: None,
                 }),
             },
             folds: Some(BuiltinFoldInputs {
@@ -1934,6 +1936,7 @@ fn frame_is_closed(frame: &UpvarInfo, params: &[String]) -> bool {
         && !frame.caller_frame_opaque_writes
         && frame.caller_frame_spelled_writes == SpelledCallerWrites::None
         && !frame.caller_frame_opaque_reads
+        && !frame.runs_computed_command()
         && frame.frame_reach == FrameReach::NoFurtherThanTheCaller
         && frame.literal_targets.is_empty()
         && frame.args_tail_upvar.is_empty()

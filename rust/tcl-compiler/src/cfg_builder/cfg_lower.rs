@@ -27,7 +27,7 @@ use tcl_lexer::{LexerConfig, Span};
 
 use crate::cfg::{LoopNode, Terminator};
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::ir::{CommandBindingSite, Statement};
+use crate::ir::Statement;
 use crate::ir_helpers::expr_has_command;
 use crate::lowering::structured::parse_switch_options;
 use crate::value_transfer::recorded_word_value;
@@ -43,9 +43,39 @@ use super::CfgBuilder;
 /// within the argument limit.
 struct SwitchEscape<'a> {
     can_break: bool,
-    can_continue: bool,
     break_target: &'a str,
-    continue_target: &'a str,
+    continue_target: Option<&'a str>,
+}
+
+/// The command that a `Statement::Foreach` was written with.
+///
+/// `array for {k v} a body` binds the array's keys and values, not the elements
+/// of the list `a` (#2397), and `foreachLine` the lines of a file, not the
+/// elements of its name (#3356).
+fn foreach_command_name(stmt: &Statement) -> &'static str {
+    match stmt {
+        Statement::Foreach {
+            is_array_iteration: true,
+            ..
+        } => "array for",
+        Statement::Foreach {
+            is_file_iteration: true,
+            ..
+        } => "foreachLine",
+        Statement::Foreach {
+            is_dict_iteration: true,
+            is_lmap,
+            ..
+        } => {
+            if *is_lmap {
+                "dict map"
+            } else {
+                "dict for"
+            }
+        }
+        Statement::Foreach { is_lmap: true, .. } => "lmap",
+        _ => "foreach",
+    }
 }
 
 /// Per-word token metadata for the synthetic loop-header call
@@ -417,27 +447,6 @@ impl CfgBuilder<'_> {
             })
     }
 
-    /// Lower a `for`'s step. In analysis builds a `break` in it ends this loop
-    /// and a `continue` is for the loop around it.
-    fn lower_for_step(
-        &mut self,
-        owner: Option<&CommandBindingSite>,
-        next: &crate::ir::Script,
-        step_block: &str,
-        end_block: &str,
-    ) -> Option<String> {
-        if !self.faithful_exceptions {
-            return self.lower_body(owner, next, step_block);
-        }
-        let outer = self.loop_stack.last().map(|(_, next)| next.clone());
-        let continue_target = outer.unwrap_or_else(|| end_block.to_owned());
-        self.loop_stack
-            .push((end_block.to_owned(), continue_target));
-        let tail = self.lower_body(owner, next, step_block);
-        self.loop_stack.pop();
-        tail
-    }
-
     /// Demote the header of a rotated `for` to a guard that always enters.
     fn guard_rotated_entry(
         &mut self,
@@ -519,7 +528,7 @@ impl CfgBuilder<'_> {
         // `break` exits to `end_block`; `continue` runs the step at `step_block`.
         self.record_endless_loop(condition, body, &end_block);
         self.loop_stack
-            .push((end_block.clone(), step_block.clone()));
+            .push((end_block.clone(), Some(step_block.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
         if let Some(tail) = body_tail {
@@ -574,11 +583,13 @@ impl CfgBuilder<'_> {
 
         let entry_block = self.bid(block_name);
         let start = self.bid(&init_tail);
+        let step = Some(self.bid(&step_block));
         self.loop_nodes.insert(
             end_block.clone(),
             LoopNode {
                 entry_block,
                 start,
+                step,
                 span: *span,
                 statement: stmt.clone(),
             },
@@ -587,11 +598,30 @@ impl CfgBuilder<'_> {
         Some(end_block)
     }
 
-    /// State what a rotated `for`'s first test reads. The branch that carries
-    /// the condition is then the step's, which no path reaches when the body
-    /// always leaves (#3311).
-    fn push_entry_condition_reads(&mut self, condition: &ExprNode, span: Span, header: &str) {
-        let reads: Vec<String> = crate::var_refs::VarReferenceScanner::with_config(
+    /// Lower the step script of a `for`. A `break` there ends this loop; a
+    /// `continue` belongs to the loop around it. The code generator resolves
+    /// that one itself, so its loop keeps to its own blocks.
+    fn lower_for_step(
+        &mut self,
+        owner: Option<&crate::ir::CommandBindingSite>,
+        next: &crate::ir::Script,
+        step_block: &str,
+        end_block: &str,
+    ) -> Option<String> {
+        let outer_continue = self
+            .loop_stack
+            .last()
+            .filter(|_| self.faithful_exceptions)
+            .and_then(|(_, continue_target)| continue_target.clone());
+        self.loop_stack.push((end_block.to_owned(), outer_continue));
+        let tail = self.lower_body(owner, next, step_block);
+        self.loop_stack.pop();
+        tail
+    }
+
+    /// A scanner that names a read as the SSA form does.
+    fn read_scanner(&self) -> crate::var_refs::VarReferenceScanner {
+        crate::var_refs::VarReferenceScanner::with_config(
             crate::var_refs::VarScanOptions {
                 include_var_read_roles: true,
                 recurse_cmd_substitutions: true,
@@ -600,9 +630,17 @@ impl CfgBuilder<'_> {
             },
             self.config,
         )
-        .scan_expression(condition, self.registry)
-        .into_iter()
-        .collect();
+    }
+
+    /// State what a rotated `for`'s first test reads. The branch that carries
+    /// the condition is then the step's, which no path reaches when the body
+    /// always leaves (#3311).
+    fn push_entry_condition_reads(&mut self, condition: &ExprNode, span: Span, header: &str) {
+        let reads: Vec<String> = self
+            .read_scanner()
+            .scan_expression(condition, self.registry)
+            .into_iter()
+            .collect();
         if reads.is_empty() {
             return;
         }
@@ -631,6 +669,7 @@ impl CfgBuilder<'_> {
             LoopNode {
                 entry_block,
                 start: entry_block,
+                step: None,
                 span: stmt.span(),
                 statement: stmt.clone(),
             },
@@ -692,7 +731,8 @@ impl CfgBuilder<'_> {
 
         // `break` exits to `end_block`; `continue` re-tests at `header`.
         self.record_endless_loop(condition, body, &end_block);
-        self.loop_stack.push((end_block.clone(), header.clone()));
+        self.loop_stack
+            .push((end_block.clone(), Some(header.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
         if let Some(tail) = body_tail {
@@ -713,9 +753,7 @@ impl CfgBuilder<'_> {
             iterators,
             body,
             body_span,
-            is_lmap,
-            is_dict_iteration,
-            is_array_iteration,
+            raw_args,
             raw_tokens,
             ..
         } = stmt
@@ -740,16 +778,7 @@ impl CfgBuilder<'_> {
         let group_sizes: Vec<usize> = iterators.iter().map(|it| it.vars.len()).collect();
         let list_args: Vec<String> = iterators.iter().map(|it| it.list_arg.clone()).collect();
 
-        // `array for {k v} a body` binds the array's keys and values, not the
-        // elements of the list `a` (#2397).
-        let fe_cmd = match (*is_dict_iteration, *is_lmap) {
-            _ if *is_array_iteration => "array for",
-            (true, false) => "dict for",
-            (true, true) => "dict map",
-            (false, true) => "lmap",
-            (false, false) => "foreach",
-        };
-
+        let fe_cmd = foreach_command_name(stmt);
         let header_tokens =
             foreach_header_tokens(fe_cmd, *span, iterators, &list_args, raw_tokens.as_ref());
         // An empty list binds nothing, so each variable keeps the value it had
@@ -768,7 +797,7 @@ impl CfgBuilder<'_> {
             canonical_command: None,
             args: list_args,
             defs: all_vars,
-            reads: vec![],
+            reads: self.foreach_name_reads(raw_args, raw_tokens.as_ref(), iterators.len()),
             reads_own_defs: self.faithful_exceptions && !runs_at_least_once,
             safe_on_uninit: false,
             tokens: Some(header_tokens),
@@ -803,7 +832,7 @@ impl CfgBuilder<'_> {
             self.block_mut(&body_block).statements.push(var_def);
             // `continue` re-checks via the latch; `break` exits the loop.
             self.loop_stack
-                .push((end_block.clone(), latch_block.clone()));
+                .push((end_block.clone(), Some(latch_block.clone())));
             let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
             self.loop_stack.pop();
             if let Some(tail) = body_tail {
@@ -837,7 +866,8 @@ impl CfgBuilder<'_> {
         });
 
         // `break` exits to `end_block`; `continue` advances at `header`.
-        self.loop_stack.push((end_block.clone(), header.clone()));
+        self.loop_stack
+            .push((end_block.clone(), Some(header.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
         if let Some(tail) = body_tail {
@@ -846,6 +876,29 @@ impl CfgBuilder<'_> {
 
         self.record_loop(stmt, block_name, &end_block);
         end_block
+    }
+
+    /// The variables the variable-list words of a loop substitute: `foreach
+    /// arr($i) $list …` reads `i`.
+    fn foreach_name_reads(
+        &self,
+        raw_args: &[String],
+        raw_tokens: Option<&crate::ir::CommandTokens>,
+        groups: usize,
+    ) -> Vec<String> {
+        if !self.faithful_exceptions {
+            return Vec::new();
+        }
+        let mut scanner = self.read_scanner();
+        let names: std::collections::BTreeSet<String> = (0..groups)
+            .filter_map(|group| {
+                crate::ir::foreach_list_word(raw_args.len(), groups, group)?.checked_sub(1)
+            })
+            .filter(|index| !raw_tokens.is_some_and(|t| t.arg_is_braced_literal(*index)))
+            .filter_map(|index| raw_args.get(index))
+            .flat_map(|word| crate::ssa::substituted_text_reads(word, &mut scanner, self.registry))
+            .collect();
+        names.into_iter().collect()
     }
 
     fn foreach_definitions(&self, iterators: &[crate::ir::ForeachIterator]) -> Vec<String> {
@@ -934,9 +987,8 @@ impl CfgBuilder<'_> {
             if can_break || can_continue {
                 let escape = SwitchEscape {
                     can_break,
-                    can_continue,
+                    continue_target: continue_target.as_deref().filter(|_| can_continue),
                     break_target: &break_target,
-                    continue_target: &continue_target,
                 };
                 return self.wire_opaque_switch_jumps(stmt, block_name, completion, &escape);
             }
@@ -970,8 +1022,8 @@ impl CfgBuilder<'_> {
         if escape.can_break {
             targets.push(escape.break_target.to_owned());
         }
-        if escape.can_continue {
-            targets.push(escape.continue_target.to_owned());
+        if let Some(target) = escape.continue_target {
+            targets.push(target.to_owned());
         }
         self.branch_to_any(block_name, &targets, Some(stmt.span()));
         continuation.unwrap_or_else(|| self.new_block("switch_jump_dead"))
@@ -1021,6 +1073,31 @@ impl CfgBuilder<'_> {
             current = false_target;
         }
         edges
+    }
+
+    /// End `dispatch` with one test of a `switch`: `subject` against
+    /// `pattern`, to the first of `targets` where they are the same string and
+    /// to the second where not.
+    fn test_switch_subject(
+        &mut self,
+        dispatch: &str,
+        subject: ExprNode,
+        pattern: ExprNode,
+        targets: [&str; 2],
+        span: Span,
+    ) {
+        let [true_target, false_target] = targets.map(|target| self.bid(target));
+        self.block_mut(dispatch).terminator = Some(Terminator::Branch {
+            condition: ExprNode::Binary {
+                op: BinOp::StrEq,
+                left: Box::new(subject),
+                right: Box::new(pattern),
+            },
+            true_target,
+            false_target,
+            span: span.into(),
+            condition_base: None,
+        });
     }
 
     pub(super) fn lower_switch(&mut self, stmt: &Statement, block_name: &str) -> String {
@@ -1103,34 +1180,36 @@ impl CfgBuilder<'_> {
             // `lower_opaque_switch` above — and it dispatches on a foldable
             // `STR_EQ(subject, pattern)` so the backend can build a jump
             // table.
-            let cond = ExprNode::Binary {
-                op: BinOp::StrEq,
-                left: Box::new(switch_subject_operand(
-                    subject,
-                    *subject_braced,
-                    &self.config,
-                )),
-                // The pattern is a *word value* too — the arm list's decoded
-                // element — so it takes the same operand shape as the subject.
-                // A `Literal` slot would read its text back as expression
-                // source, costing a pattern that looks braced a layer: `{7}`
-                // compares as `7`.
-                //
-                // Per arm, not per switch: a single braced arm list holds
-                // literal elements, but the multi-word form is a word each,
-                // where `{${x}}` is literal and a bare `$pat` substitutes.
-                right: Box::new(word_operand(&arm.pattern, arm.pattern_braced, &self.config)),
-            };
-            let true_id = self.bid(&final_targets[i]);
-            let false_id = self.bid(&next_dispatch);
-            self.block_mut(&dispatch).terminator = Some(Terminator::Branch {
-                condition: cond,
-                true_target: true_id,
-                false_target: false_id,
-                span: arm.pattern_span.into(),
-                condition_base: None,
-            });
+            //
+            // The pattern is a *word value* too — the arm list's decoded
+            // element — so it takes the same operand shape as the subject.
+            // A `Literal` slot would read its text back as expression
+            // source, costing a pattern that looks braced a layer: `{7}`
+            // compares as `7`.
+            //
+            // Per arm, not per switch: a single braced arm list holds
+            // literal elements, but the multi-word form is a word each,
+            // where `{${x}}` is literal and a bare `$pat` substitutes.
+            self.test_switch_subject(
+                &dispatch,
+                switch_subject_operand(subject, *subject_braced, &self.config),
+                word_operand(&arm.pattern, arm.pattern_braced, &self.config),
+                [&final_targets[i], &next_dispatch],
+                arm.pattern_span,
+            );
             dispatch = next_dispatch;
+        }
+
+        // With no arm to test it, the subject is still evaluated, once.
+        if arms.is_empty() && recorded_word_value(subject, *subject_braced, &self.config).is_none()
+        {
+            self.test_switch_subject(
+                &dispatch,
+                switch_subject_operand(subject, *subject_braced, &self.config),
+                word_operand("", true, &self.config),
+                [&default_block, &default_block],
+                *span,
+            );
         }
 
         // Last dispatch falls through to default.
@@ -2295,7 +2374,11 @@ impl CfgBuilder<'_> {
                 .then_some(super::SplitRegion::Catch),
         );
         let outer_split_points = std::mem::take(&mut self.split_points);
+        // A `break` or `continue` of the body completes in the `catch`: no
+        // enclosing loop takes it.
+        let outer_loops = std::mem::take(&mut self.loop_stack);
         let raw_body_tail = self.lower_body(owner.as_ref(), body, &body_block);
+        self.loop_stack = outer_loops;
         let split_points = std::mem::replace(&mut self.split_points, outer_split_points);
         self.split_region = outer_region;
         let body_terminal = self.last_terminal_block.take();
@@ -2590,6 +2673,7 @@ mod tests {
             raw_args: vec![],
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         }]);
 

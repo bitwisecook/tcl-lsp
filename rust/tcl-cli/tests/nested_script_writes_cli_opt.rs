@@ -171,6 +171,40 @@ fn a_nested_script_keeps_the_taint_a_name_had() {
         ("puts [if 1 {set q $l; set b $q}]; eval $b", vec!["T100"]),
         ("puts \"$l [if 1 {set b 2}]\"; eval $b", vec!["T101"]),
         ("puts [if 1 {set b 2}]; eval $b", vec![]),
+        (
+            "set r [if 1 {gets stdin a; set b [string length $a]}]; eval $b",
+            vec![],
+        ),
+        (
+            "set r [if 1 {set q $l; set b [string length $q]}]; eval $b",
+            vec![],
+        ),
+        (
+            "set r [if 1 {gets stdin a; set b x[string trim $a]}]; eval $b",
+            vec!["T100"],
+        ),
+        ("set r [if 1 {append b $a; gets stdin a}]; eval $b", vec![]),
+        (
+            "set r [if 1 {gets stdin a; set a [string length $a]}]; eval $a",
+            vec![],
+        ),
+        ("set r [if 1 {gets stdin a; set b {$a}}]; eval $b", vec![]),
+        (
+            "set r [if 1 {gets stdin a; append a x}]; eval $a",
+            vec!["T100"],
+        ),
+        (
+            "set r [if $c {gets stdin a} else {set a 1}]; eval $a",
+            vec!["T100"],
+        ),
+        (
+            "set r [foreach i $c {append b $a; gets stdin a}]; eval $b",
+            vec!["T100"],
+        ),
+        (
+            "set r [foreach i $c {set b $q; set q $a; gets stdin a}]; eval $b",
+            vec!["T100"],
+        ),
     ];
     for (body, expected) in cases {
         let source = format!("proc p {{c}} {{gets stdin l; {body}}}\n");
@@ -182,6 +216,283 @@ fn a_nested_script_keeps_the_taint_a_name_had() {
         found.sort_unstable();
         assert_eq!(found, expected, "{source}");
     }
+}
+
+/// The scripts of a substitution are judged as the same statements outside
+/// one: a value they replace taints nothing, however deep the replacement or
+/// the read stands, and one they may keep still does.
+#[test]
+fn a_nested_script_is_tainted_as_its_plain_form() {
+    let scripts = [
+        ("if 1 {set a 1; set b $a}", "b", false),
+        ("if 1 {if {$c} {gets stdin a}; set a 1}", "a", false),
+        ("if 1 {set n [gets stdin a]; set a 1}", "a", false),
+        (
+            "if 1 {if {[gets stdin a] < 0} {return}; set a 1}",
+            "a",
+            false,
+        ),
+        ("if 1 {if {$c} {set a 1} else {set a 2}}", "a", false),
+        ("if 1 {gets stdin a; eval {set a 1}}", "a", false),
+        ("if 1 {gets stdin a; if 1 {set a 1}}", "a", false),
+        ("if 1 {gets stdin a(x); set a(x) 1}", "a(x)", false),
+        ("if 1 {gets stdin a; catch {foo}; set a 1}", "a", false),
+        (
+            "if 1 {gets stdin a; foreach i $c {foo}; set a 1}",
+            "a",
+            false,
+        ),
+        ("if 1 {gets stdin a; try {set a 1} finally {}}", "a", false),
+        ("if 1 {set a 1; return; gets stdin a}", "a", false),
+        ("if {$c} {gets stdin a; return}", "b", false),
+        ("foreach i $c {gets stdin a; set b $a; set b 1}", "b", false),
+        ("if 1 {gets stdin a; set b $a; set a 2}", "b", true),
+        (
+            "if 1 {gets stdin a; if {$c} {set a 1}; set b $a; set a 2}",
+            "b",
+            true,
+        ),
+        ("if 1 {gets stdin a; if {$c} {set a 1}}", "a", true),
+        ("foreach i $c {set b $a; gets stdin a}", "b", true),
+        ("dict for {k v} $c {set b $a; gets stdin a}", "b", true),
+        ("if 1 {set n [if {$c} {gets stdin a}]}", "a", true),
+    ];
+    for (script, name, tainted) in scripts {
+        for held in ["set a 1; set b 1", "gets stdin a; set b 1"] {
+            let [nested, plain] = [format!("set r [{script}]"), script.to_owned()].map(|line| {
+                let source = format!("proc p {{c}} {{\n{held}\n{line}\neval ${name}\n}}\n");
+                diagnostics_at(&source, "tcl8.6", &[])
+                    .iter()
+                    .any(|(_, _, code)| code == "T100")
+            });
+            assert_eq!(nested, plain, "{held}; {script}");
+            if held.starts_with("set") {
+                assert_eq!(nested, tainted, "{script}");
+            }
+        }
+    }
+}
+
+/// The read a warning names is of the value a script stored, not of the one
+/// the name held before the statement.
+#[test]
+fn a_nested_script_that_replaces_a_value_first_reads_no_taint() {
+    for (line, expected) in [
+        ("puts [if 1 {set a 1; set b $a}]", 0),
+        ("puts [if 1 {set b $a; set a 1}]", 0),
+        ("puts $a[if 1 {set a 1}]", 1),
+        ("puts [if 1 {set a 1; list 1}]$a", 0),
+        ("puts \"$a [if 1 {set a 1}]\"", 1),
+    ] {
+        let source = format!("proc p {{c}} {{\ngets stdin a\n{line}\n}}\n");
+        let found = diagnostics_at(&source, "tcl8.6", &[])
+            .iter()
+            .filter(|(_, _, code)| code == "T101")
+            .count();
+        assert_eq!(found, expected, "{source}");
+    }
+}
+
+/// Check the taint warnings of each `(before, line, codes)`.
+fn assert_taints<const N: usize>(cases: [(&str, &str, Vec<&str>); N]) {
+    for (held, line, expected) in cases {
+        let source = format!("proc p {{c}} {{\n{held}\n{line}\n}}\n");
+        let found: Vec<_> = diagnostics_at(&source, "tcl8.6", &[])
+            .into_iter()
+            .map(|(_, _, code)| code)
+            .filter(|code| code.starts_with("T10"))
+            .collect();
+        assert_eq!(found, expected, "{source}");
+    }
+}
+
+/// A script is no evidence of a clean value where the file replaces one of its
+/// commands: `proc eval args {…}` need not run its argument.
+#[test]
+fn a_replaced_builtin_cleans_nothing() {
+    let scripts = [
+        ("eval", "eval {set c 1}"),
+        ("if", "if 1 {set c 1}"),
+        ("while", "while 1 {set c 1; break}"),
+        ("for", "for {set c 1} 0 {} {}"),
+        ("foreach", "foreach c 1 {}"),
+        ("foreach", "foreach x 1 {set c 1}"),
+        ("lmap", "lmap x 1 {set c 1}"),
+        ("switch", "switch a a {set c 1}"),
+        ("switch", "switch a {a {set c 1}}"),
+        ("time", "time {set c 1}"),
+        ("uplevel", "uplevel 0 {set c 1}"),
+        ("subst", "subst {[set c 1]}"),
+        ("set", "if 1 {set c 1}"),
+        ("break", "while 1 {break; set c 1}"),
+    ];
+    for (name, script) in scripts {
+        let definitions = [
+            format!("proc {name} args {{}}"),
+            format!("rename {name} saved\nproc {name} args {{return kept}}"),
+            format!("proc other args {{}}\nrename {name} {{}}\nrename other {name}"),
+            format!("interp alias {{}} {name} {{}} other"),
+            "rename $argv {}".to_owned(),
+        ];
+        for definition in definitions {
+            let source = format!(
+                "{definition}\nproc p {{}} {{\ngets stdin c\nset d [{script}]$c\nputs $d\n}}\np\n"
+            );
+            let found = diagnostics_at(&source, "tcl8.6", &[]);
+            assert!(
+                found.iter().any(|(_, _, code)| code == "T101"),
+                "{source}{found:?}"
+            );
+        }
+    }
+}
+
+/// Each word of a statement is judged by what its place holds when the word is
+/// read, before or after the statement's scripts, and a name keeps what the
+/// scripts and the statement's own command leave in it.
+#[test]
+fn a_statements_own_words_are_judged_beside_its_scripts() {
+    let cases = [
+        // The read is ahead of the script, or behind it.
+        (
+            "gets stdin a",
+            "eval $a [if 1 {set a 1; list 1}]",
+            vec!["T100"],
+        ),
+        (
+            "gets stdin a",
+            "eval [if 1 {set a 1; list list}] $a",
+            vec![],
+        ),
+        (
+            "set a list",
+            "eval $a [if 1 {gets stdin a; list 1}]",
+            vec![],
+        ),
+        (
+            "gets stdin a",
+            "set b $a[if 1 {set a 1}]\neval $b",
+            vec!["T100"],
+        ),
+        ("gets stdin a", "set b [if 1 {set a 1}]$a\neval $b", vec![]),
+        // The command adds to what a script left.
+        (
+            "gets stdin a",
+            "set b [if 1 {lappend a 1}]\neval $a",
+            vec!["T100"],
+        ),
+        (
+            "set b 1; gets stdin a",
+            "read [lindex [if 1 {set b $a; list 1}] 0]\neval $b",
+            vec!["T100"],
+        ),
+        (
+            "set b 1",
+            "dict set b k [if 1 {gets stdin a; set b $a; list 1}]\neval $b",
+            vec!["T100"],
+        ),
+        // An element, and its array.
+        (
+            "gets stdin a(x)",
+            "puts [if 1 {set a(x) 1; list 1}]$a(x)",
+            vec![],
+        ),
+        (
+            "gets stdin x(2)",
+            "puts $x(2)[if 1 {set x(2) 1}]",
+            vec!["T101"],
+        ),
+        (
+            "set x(1) 1; gets stdin a",
+            "list $a [if 1 {set x(2) 1; list 1}]\neval $x(1)",
+            vec![],
+        ),
+        // An element has the taint of its array only where nothing wrote it.
+        ("global env", "set x $env(HOME)\nputs $x", vec!["T101"]),
+        (
+            "global env",
+            "puts [if 1 {set x $env(HOME); list 1}]\nputs $x",
+            vec!["T101"],
+        ),
+        (
+            "set x(1) 1; gets stdin x(2)",
+            "set b $x(1)\neval $b",
+            vec![],
+        ),
+        (
+            "set x(1) 1; gets stdin x(2)",
+            "puts [if 1 {set b $x(2)}]\neval $b",
+            vec!["T100"],
+        ),
+        (
+            "set x(1) 1; gets stdin x(2)",
+            "puts [if 1 {set x(1) $x(1)}]\neval $x(1)",
+            vec![],
+        ),
+    ];
+    assert_taints(cases);
+}
+
+/// The same where the script is inside another, or in the words of a
+/// condition, a loop or a `switch`, and for names with two spellings.
+#[test]
+fn a_script_is_judged_wherever_it_stands() {
+    let cases = [
+        // A script in a script.
+        (
+            "gets stdin a; gets stdin b",
+            "puts [string length [if 1 {set a $b}]]\neval $a",
+            vec!["T100"],
+        ),
+        // The words of a condition, a loop and a `switch`.
+        ("gets stdin a", "if {[if 1 {set a 1}]} {eval $a}", vec![]),
+        (
+            "set a 1",
+            "if {[if 1 {gets stdin a}]} {eval $a}",
+            vec!["T100"],
+        ),
+        (
+            "gets stdin a",
+            "foreach i [if 1 {set a 1; foo}] {eval $a}",
+            vec![],
+        ),
+        (
+            "set a 1",
+            "foreach q [if 1 {string length $a; gets stdin a; list 1}] {}\neval $q",
+            vec![],
+        ),
+        (
+            "gets stdin a",
+            "switch [if 1 {set a 1; foo}] {x {eval $a}}",
+            vec![],
+        ),
+        // Another spelling of the place.
+        (
+            "upvar 0 a al; gets stdin a; set al 1",
+            "puts [if 1 {if {$c} {set a 1}; list 1}]\neval $al",
+            vec![],
+        ),
+        (
+            "upvar 0 a al; set a 1; gets stdin al",
+            "set n [string length $a[if 1 {if {$c} {set al 1}; list 1}]]\neval $a",
+            vec!["T100"],
+        ),
+        // A script that never ends, and a command that reads in one.
+        (
+            "gets stdin b",
+            "puts [if 1 {return 1; set b 1}]\neval $b",
+            vec![],
+        ),
+        (
+            "gets stdin a",
+            "puts [if 1 {string length $a; set d 1; set d}]\neval $d",
+            vec![],
+        ),
+        ("gets stdin a", "puts \"x [time {append a 1}] y\"", vec![]),
+        // A name only a quoted word can spell.
+        (r"gets stdin {b\c}", r"puts [if 1 {set {b\c} 1}]", vec![]),
+    ];
+    assert_taints(cases);
 }
 
 /// A procedure or alias with the builtin's name takes the script as data, and

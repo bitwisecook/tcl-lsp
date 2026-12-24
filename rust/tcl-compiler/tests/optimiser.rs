@@ -603,7 +603,7 @@ fn structure_elimination_if_while_for() {
     assert!(!optimised(wf, TCL).contains("puts looping"));
     assert!(optimised(wf, TCL).contains("puts done"));
     assert!(opt_fires(wf, TCL, "O112"));
-    let ff = "for {set i 0} {0} {incr i} {\n    puts looping\n}";
+    let ff = "for {set i 0} {0} {incr i} {\n    puts looping\n}\nputs done";
     assert!(!optimised(ff, TCL).contains("puts looping"));
     assert!(optimised(ff, TCL).contains("set i 0"));
     assert!(opt_fires(ff, TCL, "O112"));
@@ -611,6 +611,9 @@ fn structure_elimination_if_while_for() {
     assert!(!optimised(ffe, TCL).contains("puts looping"));
     assert!(optimised(ffe, TCL).contains("puts done"));
     assert!(opt_fires(ffe, TCL, "O112"));
+
+    // The last command gives the file its result, which `source` returns.
+    assert!(!opt_fires("set x 5\nif {0} {\n    puts no\n}", TCL, "O112"));
 
     // Runtime condition `if {$x}` is untouched.
     assert!(!opt_fires("if {$x} {\n    set y 1\n}", TCL, "O112"));
@@ -1115,7 +1118,7 @@ fn string_compare_eq_ne_o120() {
     // Two SCCP-constant operands: the compare folds outright (better than the
     // eq rewrite). tclsh: "foo" != "bar" ⇒ condition constant-false ⇒ `if {0}`
     // deleted. Confirm neither == nor a residual `eq` survives.
-    let vv = "set a foo\nset b bar\nif {$a == $b} {}";
+    let vv = "set a foo\nset b bar\nif {$a == $b} {}\nputs done";
     let v = optimised(vv, TCL);
     assert!(!v.contains("=="));
     assert!(!v.contains(" eq "));
@@ -1332,7 +1335,7 @@ fn tail_call_detection_o121_o122() {
         "proc loop {items} {\n    if {[llength $items] == 0} {\n        return\n    }\n    puts [lindex $items 0]\n    loop [lrange $items 1 end]\n}\n",
         "proc gcd {a b} {\n    if {$b == 0} {\n        return $a\n    } else {\n        return [gcd $b [expr {$a % $b}]]\n    }\n}\n",
         "proc walk {tree} {\n    switch [lindex $tree 0] {\n        leaf {\n            return [lindex $tree 1]\n        }\n        node {\n            walk [lindex $tree 2]\n        }\n    }\n}\n",
-        "namespace eval ns {\n    proc f {n} {\n        return [::ns::f [expr {$n - 1}]]\n    }\n}\n",
+        "namespace eval ns {\n    proc f {n} {\n        if {$n <= 0} {\n            return $n\n        }\n        return [::ns::f [expr {$n - 1}]]\n    }\n}\n",
     ];
     for src in pos {
         assert!(
@@ -1399,7 +1402,7 @@ fn tail_call_loop_conversion_o122() {
     }
 
     // Arity mismatch: O121 may fire but O122 (full loop conversion) must not.
-    let arity = "proc f {a b} {\n    return [f $a]\n}\n";
+    let arity = "proc f {a b} {\n    if {$a} { return $b }\n    return [f $a]\n}\n";
     assert!(opt_fires(arity, TCL, "O121"));
     assert!(!opt_fires(arity, TCL, "O122"));
 
@@ -2007,7 +2010,7 @@ fn gvn_offers_under_sccp(src: &str) -> (usize, usize) {
 // so both the original and the O112 rewrite produce no output.
 #[test]
 fn licm_offers_no_hoist_inside_a_block_o112_deletes_issue_1385() {
-    let dead = "set lst $argv\nif {0} {\n    for {set i 0} {$i < 3} {incr i} {\n        lindex $lst 0\n    }\n}\n";
+    let dead = "set lst $argv\nif {0} {\n    for {set i 0} {$i < 3} {incr i} {\n        lindex $lst 0\n    }\n}\nputs done\n";
     assert!(
         opt_fires(dead, TCL, "O112"),
         "the constant-false if must still be offered for deletion"
@@ -2029,7 +2032,7 @@ fn licm_offers_no_hoist_inside_a_block_o112_deletes_issue_1385() {
 // point both sit inside the constant-false `if` O112 deletes.
 #[test]
 fn pre_offers_no_hoist_inside_a_block_o112_deletes_issue_1385() {
-    let dead = "set lst $argv\nif {0} {\n    if {$argc} {\n        lindex $lst 0\n    }\n    lindex $lst 0\n}\n";
+    let dead = "set lst $argv\nif {0} {\n    if {$argc} {\n        lindex $lst 0\n    }\n    lindex $lst 0\n}\nputs done\n";
     assert!(
         opt_fires(dead, TCL, "O112"),
         "the constant-false if must still be offered for deletion"
@@ -2721,7 +2724,7 @@ fn o122_still_converts_past_a_nested_call_to_another_proc() {
         ("an incr amount", "incr acc [weight $n]"),
     ] {
         let src = format!(
-            "proc walk {{n acc}} {{\n    if {{$n <= 0}} {{\n        return $acc\n    }}\n    {nested}\n    return [walk [expr {{$n - 1}}] $acc]\n}}\n"
+            "proc walk {{n acc}} {{\n    if {{$n <= 0}} {{\n        return $acc\n    }}\n    {nested}\n    return [walk [expr {{$n - 1}}] $acc]\n}}\nproc weight {{n}} {{\n    return $n\n}}\n"
         );
         assert!(
             opt_fires(&src, TCL, "O122"),
@@ -4047,6 +4050,19 @@ fn issue_2623_replace_the_whole_braced_variable_reference() {
         "proc p {} {set x 7; puts ${x}}; p",
         "proc p {} {set {a b} 7; puts \"${a b}\"}; p",
         "proc p {} {set {} 7; puts ${}}; p",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+}
+
+#[test]
+fn issue_3362_keep_the_code_after_a_for_step_that_jumps() {
+    for source in [
+        "proc p {} {for {set i 0} {$i<5} {set v 1; break} {}; puts after}; p",
+        "proc p {} {foreach j {1} {set v 0; for {set i 0} {$i<5} {incr i; continue} {}; set v 5}; puts $v}; p",
+        "proc p {} {set v 0; for {set i 0} {$i<5} {incr i; if {$i==2} {set v 7; break}} {set w $i}; puts $v$w}; p",
+        "proc p {} {set v 0; try {for {} 1 {set v 1; continue} {}} on continue {} {if {$v == 0} {puts zero} else {puts one}}}; p",
+        "proc p {} {set r {}; foreach j {1 2} {try {for {set i 0} {$i<5} {continue} {set v $j}} finally {lappend r fin}; lappend r $v}; puts $r}; p",
     ] {
         assert_c_tcl_round_trip(source, &optimised(source, TCL));
     }

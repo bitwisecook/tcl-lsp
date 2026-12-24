@@ -483,7 +483,10 @@ impl BodyJumps<'_> {
     /// Add the jumps of the command `words`, if its name is computed.
     fn run_unnamed(&mut self, words: &[CommandWord], calls: u32) {
         if words.first().is_some_and(|head| head.literal().is_none()) {
-            let args: Vec<_> = words[1..].iter().map(CommandWord::invocation_word).collect();
+            let args: Vec<_> = words[1..]
+                .iter()
+                .map(CommandWord::invocation_word)
+                .collect();
             let args = InvocationArguments::structured(&args);
             self.jumps.own.add(self.classes.unnamed_jumps(args, calls));
         }
@@ -998,7 +1001,7 @@ impl CfgBuilder<'_> {
         self.copy_command_boundary(&block, &next);
         let mut targets = vec![next.clone()];
         targets.extend(jumps.breaks.then_some(break_target));
-        targets.extend(jumps.continues.then_some(continue_target));
+        targets.extend(continue_target.filter(|_| jumps.continues));
         for (from, to) in self.branch_to_any(&block, &targets, Some(span)) {
             if targets[1..].contains(&to) {
                 let edge = (self.bid(&from), self.bid(&to));

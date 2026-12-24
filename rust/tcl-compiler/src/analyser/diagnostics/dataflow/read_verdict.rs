@@ -38,9 +38,10 @@ use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 use super::super::helpers::{PhiUndefCtx, PhiUndefMemo, UndefSuppression, phi_can_undef};
 use super::same_frame_links;
 use super::{
-    ArrayDefaults, array_base_may_be_defined, barrier_body_locally_sets, embedded_cell_update_read,
-    is_existence_query_word, may_define_at, reads_only_array_base, reportable,
-    statement_is_synthetic_effect, unbound_element_base, use_site_safe_initialises,
+    ArrayDefaults, array_base_may_be_defined, barrier_body_locally_sets,
+    computed_command_is_given_the_name, embedded_cell_update_read, is_existence_query_word,
+    may_define_at, reads_only_array_base, reportable, statement_is_synthetic_effect,
+    substituted_before_it_is_set, unbound_element_base, use_site_safe_initialises,
 };
 use crate::analyser::state::Analyser;
 use crate::cfg::{BlockId, Terminator};
@@ -431,8 +432,16 @@ impl Analyser {
         {
             return Verdict::Silent;
         }
+        let set_before_read = || {
+            !substituted_before_it_is_set(
+                read.statement,
+                read.name,
+                self.registry.as_deref(),
+                self.lexer_config(),
+            )
+        };
         // Ahead of the reasons below, which walk the statement's words.
-        if embedded_cell_update_read(read.statement, read.name)
+        if (embedded_cell_update_read(read.statement, read.name) && set_before_read())
             || self.read_point_tolerates(fu, read, fact)
         {
             return Verdict::Silent;
@@ -448,7 +457,9 @@ impl Analyser {
         {
             return Verdict::Silent;
         }
-        if use_site_safe_initialises(read.statement, read.name) || facts.startup.readable {
+        if facts.startup.readable
+            || (use_site_safe_initialises(read.statement, read.name) && set_before_read())
+        {
             return Verdict::Silent;
         }
         fact().map_or(Verdict::Silent, Verdict::ReadBeforeSet)
@@ -643,7 +654,8 @@ impl Analyser {
     /// Whether the statement tolerates the name's absence, or does not read
     /// it at all: a body-local write in an opaque script, a synthesised
     /// effect statement, the existence query's own word, an absent-tolerant
-    /// argument, an `expr` guard, or the region of an `info exists` guard —
+    /// argument, an `expr` guard, a script handed to a computed command with
+    /// the name it binds (#3513), or the region of an `info exists` guard —
     /// unless the rung holds the place unbound there after the guard's test
     /// found it possibly bound, as after an `unset` in the guarded body
     /// (#2371).
@@ -665,6 +677,7 @@ impl Analyser {
             || is_existence_query_word(read.statement, read.name, registry, config)
             || self.tolerates_absent_read(read.statement, read.name, read.span)
             || self.expression_guards_use(read.statement, read.terminator, read.name, read.span)
+            || computed_command_is_given_the_name(read.statement, read.name, registry, config)
             || (fu.sccp.guarded(&fu.ssa, read.name, read.block)
                 && (fact() != Some(Existence::Unbound)
                     || !guard_tested_possibly_bound(fu, read.name, read.block)))

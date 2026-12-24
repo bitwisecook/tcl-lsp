@@ -335,6 +335,10 @@ shares), so the `finally` routing never resumes it, and
 handler met first whose selector cannot be decoded might catch it instead,
 and then the jump keeps its edge.
 
+A `catch` takes every completion code, so `lower_catch` lowers its body with
+no enclosing loop: a `break` or `continue` there has no edge to a loop's
+targets, and the code after the `catch` runs next.
+
 Which handlers run is the registry's to say, not the builder's
 ([value-transfers.md](value-transfers.md) § *`catch`, `try`, and completion*):
 `HandlerChain::live_group` names the handlers whose matches reach a script.  A
@@ -483,10 +487,10 @@ The back-edge creates a cycle that the SSA builder handles with phi nodes.
   through `lower_script` so the `MAX_LOWER_DEPTH` guard bounds it.
 - Any analysis-only shape change must be gated on `faithful_exceptions`,
   or the emitted bytecode stops matching tclsh.
-- `Function::loop_nodes` maps a `for` loop's **exit** block id to a
-  `LoopNode { entry_block, span, for_stmt }`.  It retains the original
-  `Statement::For` so SCCP can statically summarise a bounded loop, and
-  the codegen's bottom-tested loop reordering reads it.
+- `Function::loop_nodes` maps a loop's **exit** block id to a
+  `LoopNode { entry_block, start, step, span, statement }`.  It retains the
+  original statement so SCCP can statically summarise a bounded loop, and
+  the codegen's loop context reads `step`.
 
 ## Related docs
 

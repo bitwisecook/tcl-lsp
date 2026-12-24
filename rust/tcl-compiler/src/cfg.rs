@@ -194,6 +194,9 @@ pub struct LoopNode {
     /// Id of the block whose exit state the loop's passes start from: where
     /// a `for`'s start script ends, the entry block for any other loop.
     pub start: BlockId,
+    /// Id of the block a `for`'s step script starts in; `None` for any other
+    /// loop.
+    pub step: Option<BlockId>,
     /// Source span of the original loop statement.
     pub span: Span,
     /// The original loop statement ([`Statement::For`], [`Statement::While`]
@@ -466,9 +469,10 @@ pub struct Function {
     /// The names an opaque statement's scripts may unset, or that a procedure
     /// they reach may, by the statement's span.
     pub(crate) arm_unbinds: FxHashMap<Span, std::collections::BTreeSet<String>>,
-    /// The names a body inside a control statement's own words may write
-    /// (`if {[f [if $c {set n 1}]]} …`), by the statement's span.
-    pub(crate) condition_body_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The words of each condition or dispatch, by the span of its definition
+    /// point, whose substitutions hold a script that writes a name in a body
+    /// (`if {[if $c {set l 4}] ne ""}`).
+    pub(crate) script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -528,6 +532,8 @@ pub struct Function {
     /// effect here where the catalogue holds no command of that name. Empty
     /// for a CFG built without a module's command table.
     pub declared_frame_effects: std::sync::Arc<crate::ir::DeclaredFrameEffects>,
+    /// The builtins that the module may replace.
+    pub(crate) rebound_builtins: std::sync::Arc<crate::command_binding::ReboundBuiltins>,
     /// Variable stores that aliasing or a flattened `catch` can observe.
     pub alias_observations: AliasObservations,
     /// Block-name interner: names indexed by [`BlockId`]`.0`, in creation order.
@@ -565,7 +571,7 @@ impl Function {
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
-            condition_body_writes: FxHashMap::default(),
+            script_words: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),
@@ -578,6 +584,7 @@ impl Function {
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
             declared_frame_effects: std::sync::Arc::default(),
+            rebound_builtins: std::sync::Arc::default(),
             alias_observations: AliasObservations::default(),
             block_names: Vec::new(),
             name_to_id: FxHashMap::default(),
@@ -1202,6 +1209,7 @@ mod tests {
             LoopNode {
                 entry_block: for_header,
                 start: for_header,
+                step: None,
                 span: Span::new(0, 30),
                 statement: Statement::For {
                     span: Span::new(0, 30),

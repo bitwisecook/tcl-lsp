@@ -325,6 +325,10 @@ pub struct SccpResult {
     /// statement's effect is the raise itself, so no consumer may take it for
     /// a store that evaluated cleanly.
     pub raised: HashSet<(BlockId, usize)>,
+    /// The blocks whose decided condition runs a script that ends in an error
+    /// a command of the condition catches. The error writes `errorInfo` and
+    /// `errorCode`, so the condition is not its value alone.
+    pub conditions_catching_errors: HashSet<BlockId>,
     /// Each executable `subst` call's template-word plan, in source order —
     /// what W102, the template folders, extract-proc and the dynamic-name
     /// barrier read instead of walking the template themselves.
@@ -826,6 +830,10 @@ pub struct ExistenceEntry<'a> {
     /// transfer summary and for a re-run of it under one call
     /// ([`CallerPlaces`]).
     pub caller_places: Option<&'a CallerPlaces>,
+    /// For a script a statement of another function holds, the fact each of
+    /// its names enters with, where one is known: it runs in that function's
+    /// frame. A name without one is linked to a place unknown here.
+    pub host_places: Option<&'a HashMap<String, Existence>>,
 }
 
 impl<'a> ExistenceEntry<'a> {
@@ -846,6 +854,7 @@ impl<'a> ExistenceEntry<'a> {
             dynamic_trace: trace.writes_any_variable(),
             config,
             caller_places: None,
+            host_places: None,
         }
     }
 }
@@ -1276,7 +1285,7 @@ fn settled_result(
         refinements_at,
     } = run;
     let narrowing = Narrowing::new(&refinements, &refinements_at);
-    let mut constant_branches = collect_constant_branches(
+    let (mut constant_branches, conditions_catching_errors) = collect_constant_branches(
         cfg,
         ssa,
         (&mut values, narrowing),
@@ -1310,6 +1319,7 @@ fn settled_result(
         executable_blocks,
         executable_edges,
         constant_branches,
+        conditions_catching_errors,
         existence: rung.versions,
         existence_reads: rung.reads,
         existence_exits: rung.exits,
@@ -3168,6 +3178,9 @@ fn entry_fact(
     registry: &CommandRegistry,
     dialect: Option<tcl_dialect::model::SurfaceQuery<'static>>,
 ) -> Existence {
+    if let Some(&fact) = entry.host_places.and_then(|places| places.get(name)) {
+        return fact;
+    }
     let linked = |name: &str| linked_to_state(name, entry);
     let special = |name: &str| special_at_entry(name, entry, registry, dialect);
     let base = place_base(name);
@@ -3221,6 +3234,9 @@ fn linked_to_state(name: &str, entry: ExistenceEntry<'_>) -> bool {
         || entry
             .connection_scoped
             .is_some_and(|scoped| scoped.holds(name))
+        || entry
+            .host_places
+            .is_some_and(|places| !places.contains_key(name))
 }
 
 /// The registry's special variable `name`, when the body is the document's
@@ -4722,7 +4738,8 @@ fn sccp_process_terminator(
 /// Post-fixpoint sweep that records every reachable branch whose
 /// condition evaluated to a constant lattice value, and the definitions a
 /// condition the shared engine decided left untouched
-/// ([`record_condition_preserves`]). Extracted from [`sccp`].
+/// ([`record_condition_preserves`]), with the blocks of
+/// [`SccpResult::conditions_catching_errors`]. Extracted from [`sccp`].
 fn collect_constant_branches(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
@@ -4731,8 +4748,9 @@ fn collect_constant_branches(
     order: &[BlockId],
     fold: BranchFold<'_>,
     existence_exits: Option<&HashMap<BlockId, Vec<Existence>>>,
-) -> Vec<ConstantBranch> {
+) -> (Vec<ConstantBranch>, HashSet<BlockId>) {
     let mut constant_branches: Vec<ConstantBranch> = Vec::new();
+    let mut catching_errors = HashSet::new();
     for bn in order {
         if !executable_blocks.contains(bn) {
             continue;
@@ -4759,7 +4777,11 @@ fn collect_constant_branches(
             fold.driver.existence_enter(exit.clone());
         }
         let narrowed = narrowing.narrow(values, *bn);
+        fold.driver.take_caught_error();
         let decision = evaluate_branch(ssa_block, condition, values, ssa, fold);
+        if fold.driver.take_caught_error() {
+            catching_errors.insert(*bn);
+        }
         restore_values(values, narrowed);
         fold.driver.existence_leave();
         fold.driver.explaining(None);
@@ -4795,7 +4817,7 @@ fn collect_constant_branches(
             None => {}
         }
     }
-    constant_branches
+    (constant_branches, catching_errors)
 }
 
 /// The post-passes over the settled lattice, block by block under the

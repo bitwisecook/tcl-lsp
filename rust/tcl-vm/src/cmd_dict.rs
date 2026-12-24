@@ -416,7 +416,56 @@ fn mutation_wrong_args(vm: &Vm, invoked: &str, operands: &str) -> Completion<Val
     dict_wrong_args(invoked, &usage)
 }
 
-/// `dict for {keyVar valueVar} dictionary body`.
+/// Store each `(key, variable)` of `bindings` in the dictionary at `path` of
+/// the variable `name`, however the body of a `dict with` or `dict update`
+/// ended: a key whose variable is unset is removed. A dictionary variable the
+/// body unset, or a path it removed, stays that way; a value that is no longer
+/// a dictionary is an error, which replaces the body's outcome.
+///
+/// `snapshot` is the dictionary the compiled `dict with` still holds, which
+/// counts as two handles of its own when the variable still has that object.
+pub(crate) fn write_back(
+    vm: &mut Vm,
+    name: &str,
+    path: &[Value],
+    bindings: &[(String, String)],
+    snapshot: Option<&Value>,
+) -> Result<(), Completion<Value>> {
+    let Some(root) = vm.get_var(name) else {
+        return Ok(());
+    };
+    let owned = if snapshot.is_some_and(|snapshot| root.is_same_object(snapshot)) {
+        4
+    } else {
+        2
+    };
+    let (mut bucket_count, mut copied) = mutation_hash_state(&root, owned, false)?;
+    let mut node = root.clone();
+    let mut entries = pairs(vm, &node)?;
+    for key in path {
+        let Some(next) = lookup(&entries, &key.to_str()).cloned() else {
+            return Ok(());
+        };
+        drop(entries);
+        node = next;
+        (bucket_count, copied) = mutation_hash_state(&node, 2, copied)?;
+        entries = pairs(vm, &node)?;
+    }
+    for (key, var) in bindings {
+        match vm.get_var(var) {
+            Some(value) => upsert(&mut entries, key, value),
+            None => entries.retain(|(k, _)| k != key),
+        }
+    }
+    let leaf = from_pairs_with_hash_bucket_count(&entries, bucket_count);
+    let updated = if path.is_empty() {
+        leaf
+    } else {
+        set_path(vm, &root, path, leaf)?
+    };
+    vm.set_var(name, updated)
+}
+
 /// `dict with dictVarName ?key ...? body` — map the keys of the dict (at the
 /// `key` path) to like-named local variables, run `body`, then reflect the
 /// variables back into the dictionary and store it: an originally-mapped key
@@ -458,37 +507,12 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
     let outcome = vm.eval_source_as(&body.to_str(), evaluation);
 
-    // Reflect the mapped variables back into the dictionary. Re-read the
-    // variable first (the body may have replaced it outright); if the body
-    // unset it, skip the write-back entirely (matching C).
-    if let Some(cur) = vm.get_var(&varname)
-        && let Ok((_, root_was_copied)) = mutation_hash_state(&cur, 2, false)
-        && let Ok(cur_leaf) = get_path(vm, &cur, keys)
-        && let Ok((bucket_count, _)) = mutation_hash_state(
-            &cur_leaf,
-            if keys.is_empty() { 3 } else { 2 },
-            root_was_copied,
-        )
-        && let Ok(mut new_pairs) = pairs(vm, &cur_leaf)
-    {
-        for (k, _) in &leaf_pairs {
-            match vm.get_var(k) {
-                Some(val) => upsert(&mut new_pairs, k, val),
-                None => new_pairs.retain(|(pk, _)| pk != k),
-            }
-        }
-        let new_leaf = from_pairs_with_hash_bucket_count(&new_pairs, bucket_count);
-        let new_dict = if keys.is_empty() {
-            new_leaf
-        } else {
-            match set_path(vm, &cur, keys, new_leaf) {
-                Ok(d) => d,
-                Err(c) => return c,
-            }
-        };
-        if let Err(e) = vm.set_var(&varname, new_dict) {
-            return e;
-        }
+    let bindings: Vec<_> = leaf_pairs
+        .into_iter()
+        .map(|(k, _)| (k.clone(), k))
+        .collect();
+    if let Err(c) = write_back(vm, &varname, keys, &bindings, None) {
+        return c;
     }
 
     match outcome {
@@ -630,7 +654,9 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
         return dict_wrong_args(invoked, ARGUMENTS);
     }
     let dname = dictvar.to_str().to_string();
-    let cur = vm.get_var(&dname).unwrap_or_else(Value::empty);
+    let Some(cur) = vm.get_var(&dname) else {
+        return vm.read_miss(&dname);
+    };
     let ps = match pairs(vm, &cur) {
         Ok(p) => p,
         Err(c) => return c,
@@ -664,27 +690,14 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
         Ok(c) => c,
         Err(e) => return err(e.message),
     };
-    // Write-back (always, even on error): re-read the dict, apply each variable.
-    let cur2 = vm.get_var(&dname).unwrap_or_else(Value::empty);
-    if let Ok((bucket_count, _)) = mutation_hash_state(&cur2, 2, false)
-        && let Ok(mut ps2) = pairs(vm, &cur2)
-    {
-        let mut i = 0;
-        while i + 1 < kv.len() {
-            let key = kv[i].to_str().to_string();
-            let var = kv[i + 1].to_str();
-            match vm.get_var(&var) {
-                Some(v) => upsert(&mut ps2, &key, v),
-                None => ps2.retain(|(k, _)| k != &key),
-            }
-            i += 2;
-        }
-        if let Err(e) = vm.set_var(
-            &dname,
-            from_pairs_with_hash_bucket_count(&ps2, bucket_count),
-        ) {
-            return e;
-        }
+    let bindings: Vec<_> = kv
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|[key, var]| (key.to_str().to_string(), var.to_str().to_string()))
+        .collect();
+    if let Err(c) = write_back(vm, &dname, &[], &bindings, None) {
+        return c;
     }
     comp
 }

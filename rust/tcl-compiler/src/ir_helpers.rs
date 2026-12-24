@@ -668,10 +668,8 @@ fn expr_has_command_at(expr: &ExprNode, depth: u32) -> bool {
         // `set y [expr {"[incr x]"}]` as an unused store, losing the `incr`
         // tclsh 8.6.18 performs (#2227, found in review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text).is_some(),
-        ExprNode::Literal { .. }
-        | ExprNode::CompiledWord { .. }
-        | ExprNode::Var { .. }
-        | ExprNode::Raw { .. } => false,
+        ExprNode::Var { text, .. } => crate::word_subst::indexed_operand(text).is_some(),
+        ExprNode::Literal { .. } | ExprNode::CompiledWord { .. } | ExprNode::Raw { .. } => false,
     }
 }
 
@@ -772,6 +770,7 @@ fn expression_substitution_text(operand: &ExprNode) -> Option<&str> {
             braced: false,
         } => text.contains('[').then_some(text),
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text),
+        ExprNode::Var { text, .. } => crate::word_subst::indexed_operand(text),
         _ => None,
     }
 }
@@ -853,12 +852,19 @@ fn collect_control_command_substitution_surfaces<'a>(
                 push_command_substitution_text(arg, surfaces);
             }
         }
-        Statement::Try { raw_args, .. } => {
-            // `Try` does not retain per-word quoting. Include every raw word;
-            // literal-body substitutions are harmless over-approximation and
-            // the recursively lowered bodies supply the exact coverage.
-            for arg in raw_args {
-                push_command_substitution_text(arg, surfaces);
+        Statement::Try {
+            handlers, raw_args, ..
+        } => {
+            // Every script of a structured `try` is braced: only a handler's
+            // pattern and variable list are substituted.
+            let clauses = raw_args.get(1..).unwrap_or_default().chunks(4);
+            for (handler, words) in handlers.iter().zip(clauses) {
+                if handler.trap_pattern.is_none() {
+                    push_command_substitution_text(&handler.match_arg, surfaces);
+                }
+                if let Some(names) = words.get(2) {
+                    push_command_substitution_text(names, surfaces);
+                }
             }
         }
         Statement::Switch {
@@ -972,6 +978,192 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
         opaque,
         conditional,
         target,
+    }
+}
+
+/// A read or a script among the words Tcl substitutes for a statement.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum WordStep {
+    /// A variable, as `$` spells it: `x`, or `x(key)`.
+    Read(String),
+    /// The script of a `[…]`, which the expression around it may skip.
+    Script { text: String, may_skip: bool },
+}
+
+/// The [`WordStep`]s of `stmt`'s own words, in evaluation order. Empty where
+/// a word cannot be read.
+#[must_use]
+pub(crate) fn statement_word_steps(stmt: &Statement, registry: &CommandRegistry) -> Vec<WordStep> {
+    let mut steps = StepWalk::new(registry);
+    match stmt {
+        Statement::AssignExpr { expr, .. }
+        | Statement::ExprEval { expr, .. }
+        | Statement::Return {
+            expr: Some(expr), ..
+        } => {
+            if let Some(target) = substituted_target_word(stmt) {
+                steps.word(target, false, 0);
+            }
+            steps.expression(expr, registry);
+        }
+        Statement::AssignValue { value, .. } => {
+            if let Some(target) = substituted_target_word(stmt) {
+                steps.word(target, false, 0);
+            }
+            steps.word(value, false, 0);
+        }
+        Statement::Call {
+            command,
+            canonical_command,
+            args,
+            tokens,
+            ..
+        }
+        | Statement::Barrier {
+            command,
+            canonical_command,
+            args,
+            tokens,
+            ..
+        } => {
+            let head = canonical_command.as_deref().unwrap_or(command.as_str());
+            steps.word(command, false, 0);
+            let evaluated: Vec<&str> =
+                invoked_word_surfaces(head, args, tokens.as_ref(), registry).collect();
+            for (index, word) in args.iter().enumerate() {
+                let braced = tokens
+                    .as_ref()
+                    .is_some_and(|tokens| tokens.arg_is_braced_literal(index));
+                if !braced
+                    || evaluated
+                        .iter()
+                        .any(|text| std::ptr::eq(*text, word.as_str()))
+                {
+                    steps.word(word, false, 0);
+                }
+            }
+        }
+        _ => {
+            let surfaces = evaluated_command_substitution_surfaces(stmt, registry);
+            for word in surfaces.words() {
+                steps.word(word, surfaces.conditional, 0);
+            }
+        }
+    }
+    steps.finish()
+}
+
+/// The [`WordStep`]s of a branch condition.
+#[must_use]
+pub(crate) fn expression_word_steps(expr: &ExprNode, registry: &CommandRegistry) -> Vec<WordStep> {
+    let mut steps = StepWalk::new(registry);
+    steps.expression(expr, registry);
+    steps.finish()
+}
+
+/// The [`WordStep`]s of the words of every command of `script`, bar those of
+/// a script or a literal in braces.
+#[must_use]
+pub(crate) fn script_word_steps(script: &str, registry: &CommandRegistry) -> Vec<WordStep> {
+    let mut steps = StepWalk::new(registry);
+    for words in tokenise_command_words(script, steps.config) {
+        let args: Vec<&str> = words
+            .iter()
+            .skip(1)
+            .map(|word| word.text.as_str())
+            .collect();
+        let expressions = words.first().map_or_else(Vec::new, |head| {
+            registry.arg_indices_for_role(&head.text, &args, tcl_registry::ArgRole::Expr)
+        });
+        for (index, word) in words.iter().enumerate() {
+            if !word.braced_literal || expressions.iter().any(|&at| at + 1 == index) {
+                steps.word(&word.text, false, 0);
+            }
+        }
+    }
+    steps.finish()
+}
+
+struct StepWalk {
+    config: LexerConfig,
+    steps: Vec<WordStep>,
+    unreadable: bool,
+}
+
+impl StepWalk {
+    fn new(registry: &CommandRegistry) -> Self {
+        Self {
+            config: LexerConfig::for_profile(registry.profile()),
+            steps: Vec::new(),
+            unreadable: false,
+        }
+    }
+
+    fn finish(self) -> Vec<WordStep> {
+        if self.unreadable {
+            Vec::new()
+        } else {
+            self.steps
+        }
+    }
+
+    fn expression(&mut self, expr: &ExprNode, registry: &CommandRegistry) {
+        let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
+        crate::var_refs::visit_expression_steps(expr, policy, &mut |step| {
+            let crate::var_refs::ExpressionStep::Operand {
+                node, conditional, ..
+            } = step
+            else {
+                return;
+            };
+            match node {
+                ExprNode::Var { text, .. } | ExprNode::Command { text, .. } => {
+                    self.word(text, conditional, 0);
+                }
+                ExprNode::Raw { text } => self.word(text, true, 0),
+                ExprNode::CompiledWord {
+                    text,
+                    braced: false,
+                } => self.word(text, conditional, 0),
+                ExprNode::String { text, .. } => {
+                    if let Some(body) = crate::word_subst::quoted_operand_body(text) {
+                        self.word(body, conditional, 0);
+                    }
+                }
+                _ => {}
+            }
+        });
+    }
+
+    /// Add what substituting `text` reads and runs, an array index before the
+    /// element it names.
+    fn word(&mut self, text: &str, may_skip: bool, depth: u32) {
+        if self.unreadable || !text.contains(['[', '$']) {
+            return;
+        }
+        let config = self.config;
+        let tokens = crate::word_subst::substituted_text_lexer(text, config).tokenise_all();
+        let (Ok(tokens), false) = (tokens, MAX_BRACKET_TEXT_DEPTH.exceeded(depth)) else {
+            self.unreadable = true;
+            return;
+        };
+        let source_map = SourceMap::new(text);
+        for token in &tokens {
+            match token.kind {
+                TokenType::Var => {
+                    if let Some(index) = crate::word_subst::var_index(text, *token, config) {
+                        self.word(&text[index], may_skip, depth + 1);
+                    }
+                    self.steps
+                        .push(WordStep::Read(source_map.token_text(*token).to_owned()));
+                }
+                TokenType::Cmd => self.steps.push(WordStep::Script {
+                    text: source_map.token_text(*token).to_owned(),
+                    may_skip,
+                }),
+                _ => {}
+            }
+        }
     }
 }
 
@@ -1453,6 +1645,17 @@ pub(crate) struct EvaluatedCommandSubstitutions {
 }
 
 impl EvaluatedCommandSubstitutions {
+    /// Mark the commands recovered from position `first` on as ones Tcl may skip.
+    fn protect_from(&mut self, first: usize) {
+        for index in &self.evaluation_order[first..] {
+            let words = match *index {
+                CommandSubstitutionIndex::Ordinary(at) => &self.commands[at],
+                CommandSubstitutionIndex::InFrame(at) => &self.in_frame_commands[at],
+            };
+            self.protected_commands.push(words.clone());
+        }
+    }
+
     /// Record `words`, reached as `reach` says, after every command the walk
     /// met before it.
     fn record(
@@ -1507,6 +1710,17 @@ impl EvaluatedCommandSubstitutions {
             .enumerate()
             .filter(|(position, _)| !self.jump_held.contains(position))
             .map(|(_, words)| words)
+    }
+
+    /// Whether a command inside a body writes a name.
+    pub(crate) fn writes_in_body(&self, registry: &CommandRegistry) -> bool {
+        let commands = self.all_commands().enumerate();
+        !variable_write_effects_from_commands(
+            commands.filter_map(|(at, words)| self.is_in_body(at).then_some(words)),
+            registry,
+        )
+        .names
+        .is_empty()
     }
 
     /// [`Self::all_commands`], each flagged when it is reached only through a
@@ -1735,6 +1949,8 @@ enum Reach {
     Protected,
 }
 
+/// Recovers the commands `text`'s substitutions run, in evaluation order,
+/// the ones in the index of a `$name(index)` included (#3295).
 fn walk_text(
     text: &str,
     context: &SubstitutionWalkContext<'_>,
@@ -1748,11 +1964,26 @@ fn walk_text(
         return;
     }
     let source_map = SourceMap::new(text);
-    let Ok(tokens) = tcl_lexer::Lexer::with_config(text, context.config).tokenise_all() else {
+    let Ok(tokens) = crate::word_subst::substituted_text_lexer(text, context.config).tokenise_all()
+    else {
         out.opaque = true;
         return;
     };
-    for token in tokens.iter().filter(|token| token.kind == TokenType::Cmd) {
+    for token in &tokens {
+        if token.kind == TokenType::Var
+            && let Some(index) = crate::word_subst::var_index(text, *token, context.config)
+        {
+            let start = u32::try_from(index.start).ok();
+            let base = start.and_then(|start| base?.checked_add(start));
+            let first = out.evaluation_order.len();
+            walk_text(&text[index], context, depth + 1, reach, base, out);
+            if context.conditional && reach != Reach::Protected {
+                out.protect_from(first);
+            }
+        }
+        if token.kind != TokenType::Cmd {
+            continue;
+        }
         let inner = source_map.token_text(*token);
         let origin = base.filter(|_| !context.conditional && reach == Reach::Statement);
         let observed = context
@@ -2366,7 +2597,8 @@ fn unbraced_words<'a>(
 ///
 /// A `Plain` body — `catch`, `eval`, a loop — shares this frame and stays,
 /// exactly where [`crate::ssa::structural_body_indices`] draws the line for
-/// `ssa::scan_command_words`. A braced regular expression is literal data.
+/// `ssa::scan_command_words`. Any other braced word is literal data, save
+/// a template `subst` reads: `puts {[set i 7]}` prints the brackets.
 fn invoked_word_surfaces<'a>(
     lookup: &str,
     args: &'a [String],
@@ -2374,11 +2606,38 @@ fn invoked_word_surfaces<'a>(
     registry: &CommandRegistry,
 ) -> impl Iterator<Item = &'a str> {
     let structural = crate::ssa::structural_body_indices(lookup, args, tokens, registry);
-    let regex = braced_regex_arguments(lookup, args, tokens, registry);
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let evaluated = registry.arg_indices_evaluated_in_frame(lookup, &words);
+    let braced: std::collections::HashSet<usize> = (0..args.len())
+        .filter(|&idx| tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(idx)))
+        .collect();
+    let templates = registry
+        .get(lookup)
+        .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION))
+        && template_runs_commands(lookup, &words, &braced, registry);
     args.iter()
         .enumerate()
-        .filter(move |(idx, _)| !structural.contains(idx) && !regex.contains(idx))
+        .filter(move |(idx, _)| {
+            !structural.contains(idx)
+                && (templates || !braced.contains(idx) || evaluated.contains(idx))
+        })
         .map(|(_, arg)| arg.as_str())
+}
+
+/// Whether a `subst` call may run a `[…]` of its template: `-nocommands` leaves
+/// only those in the index of a `$a(…)`. A call whose switches or template are
+/// not plain runs them.
+fn template_runs_commands(
+    lookup: &str,
+    words: &[&str],
+    braced: &std::collections::HashSet<usize>,
+    registry: &CommandRegistry,
+) -> bool {
+    let source = |idx: usize| {
+        crate::value_transfer::SourceWord::of(words.get(idx).copied(), braced.contains(&idx))
+    };
+    crate::value_transfer::literal_template_plan(registry, lookup, words, source)
+        .is_none_or(|plan| plan.dynamic || plan.kinds.commands || !plan.script_regions.is_empty())
 }
 
 /// Positions that the registry identifies as regex operands and the source
@@ -3069,6 +3328,7 @@ mod tests {
             raw_args: vec![],
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         }]);
         assert_eq!(defs_from_ir_script(&script), vec!["k", "v"]);

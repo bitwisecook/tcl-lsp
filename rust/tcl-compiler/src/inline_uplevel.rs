@@ -72,6 +72,19 @@ pub fn detect_passthrough_candidates(
     out
 }
 
+/// The commands of `module` whose text stands for a statement in every caller
+/// of its procedure: what holds in one caller may not hold in another, so no
+/// rewrite may change them.
+#[must_use]
+pub fn shared_body_spans(module: &Module, registry: &CommandRegistry) -> Vec<tcl_lexer::Span> {
+    module
+        .procedures
+        .values()
+        .filter(|procedure| static_passthrough_body(procedure, registry).is_some())
+        .filter_map(|procedure| procedure.body.statements.first().map(Statement::span))
+        .collect()
+}
+
 /// Convenience: only the static (zero-param) shape, used by tests.
 #[must_use]
 pub fn detect_static_passthrough(
@@ -119,7 +132,11 @@ fn static_passthrough_body(proc: &Procedure, registry: &CommandRegistry) -> Opti
             body,
             ..
         } if !*absolute && *frame_shift == 1 => {
-            if body_has_frame_reach(body, registry) || body_has_completion_escape(body, registry) {
+            // A copy would share the positions of a carried script in it.
+            if crate::carried::contains_carried(body)
+                || body_has_frame_reach(body, registry)
+                || body_has_completion_escape(body, registry)
+            {
                 None
             } else {
                 Some(body.clone())
@@ -270,10 +287,27 @@ fn statement_has_frame_reach(stmt: &Statement, registry: &CommandRegistry) -> bo
 /// so over-approximating across environments is the conservative
 /// direction, never a specialisation on an unproved binding.
 fn invocation_reaches_frame(stmt: &Statement, registry: &CommandRegistry) -> bool {
-    let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = stmt else {
+    let (Statement::Call { args, tokens, .. } | Statement::Barrier { args, tokens, .. }) = stmt
+    else {
         return false;
     };
+    // A computed command may be any of them.
+    if tokens
+        .as_ref()
+        .and_then(|tokens| tokens.argv_kinds.first())
+        .is_some_and(|kind| matches!(kind, tcl_lexer::TokenType::Var | tcl_lexer::TokenType::Cmd))
+    {
+        return true;
+    }
     let command = stmt.canonical_command_or_source();
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    command_reaches_frame(command, &words, registry)
+}
+
+/// Whether running `command` with `words` reaches a frame other than the one
+/// it is written in, or asks that frame about itself.
+#[must_use]
+pub fn command_reaches_frame(command: &str, words: &[&str], registry: &CommandRegistry) -> bool {
     if command.is_empty() {
         return false;
     }
@@ -283,10 +317,29 @@ fn invocation_reaches_frame(stmt: &Statement, registry: &CommandRegistry) -> boo
     {
         return true;
     }
-    let words: Vec<&str> = args.iter().map(String::as_str).collect();
-    registry
-        .invocation_traits(command, &words, None)
-        .intersects(FRAME_REACH_TRAITS)
+    possible_traits(command, words, registry).intersects(FRAME_REACH_TRAITS)
+}
+
+/// The traits of a call, with those of every subcommand its first word may
+/// abbreviate (`info lev`) or, where it is computed, name.
+#[must_use]
+pub fn possible_traits(
+    command: &str,
+    words: &[&str],
+    registry: &CommandRegistry,
+) -> tcl_registry::Traits {
+    let traits = registry.invocation_traits(command, words, None);
+    let (Some(spec), Some(first)) = (registry.get(command), words.first()) else {
+        return traits;
+    };
+    if spec.subcommand(first).is_some() {
+        return traits;
+    }
+    let computed = first.contains(['$', '[']);
+    spec.subcommands
+        .iter()
+        .filter(|sub| computed || (!first.is_empty() && sub.name.starts_with(first)))
+        .fold(traits, |traits, sub| traits | sub.traits)
 }
 
 /// True if *script* can complete with a `return` / `break` / `continue`
@@ -308,7 +361,13 @@ fn invocation_reaches_frame(stmt: &Statement, registry: &CommandRegistry) -> boo
 /// can never contribute an escape.
 #[must_use]
 pub fn body_has_completion_escape(script: &Script, registry: &CommandRegistry) -> bool {
-    let mut escapes = body_iter_escape(script, false);
+    let mut escapes = body_iter_escape(
+        script,
+        Escape {
+            returns: true,
+            in_loop: false,
+        },
+    );
     crate::ir::for_each_statement(script, &mut |stmt| {
         escapes = escapes || substitution_escapes(stmt, registry);
     });
@@ -328,48 +387,82 @@ fn substitution_escapes(stmt: &Statement, registry: &CommandRegistry) -> bool {
         })
 }
 
-fn statement_has_completion_escape(stmt: &Statement, in_loop: bool) -> bool {
+/// True if a `break` or `continue` leaves *script* itself. A procedure turns
+/// one into an error; the loop written around its body would obey it.
+#[must_use]
+pub fn body_has_loop_escape(script: &Script) -> bool {
+    body_iter_escape(
+        script,
+        Escape {
+            returns: false,
+            in_loop: false,
+        },
+    )
+}
+
+/// Which completions count as leaving a script, at one point of its walk.
+#[derive(Clone, Copy)]
+struct Escape {
+    returns: bool,
+    /// A loop of the script's own takes a `break` or `continue` here.
+    in_loop: bool,
+}
+
+impl Escape {
+    const fn within_loop(self) -> Self {
+        Self {
+            in_loop: true,
+            ..self
+        }
+    }
+}
+
+fn statement_has_completion_escape(stmt: &Statement, escape: Escape) -> bool {
     match stmt {
         // `return` propagates to the proc boundary regardless of any
         // enclosing loop, so it always escapes the body.
-        Statement::Return { .. } => true,
-        Statement::Barrier { .. } if stmt.is_return_barrier() => true,
+        Statement::Return { .. } => escape.returns,
+        Statement::Barrier { .. } if stmt.is_return_barrier() => escape.returns,
         // A bare `break`/`continue` escapes unless a loop *inside the
         // body* absorbs it.
-        Statement::Call { command, .. } | Statement::Barrier { command, .. }
-            if matches!(command.as_str(), "break" | "continue") =>
+        Statement::Call { .. } | Statement::Barrier { .. }
+            if matches!(
+                stmt.canonical_command_or_source().trim_start_matches("::"),
+                "break" | "continue"
+            ) =>
         {
-            !in_loop
+            !escape.in_loop
         }
         // Loop bodies absorb `break`/`continue`; their init/next scripts
         // (for `for`) run in the enclosing context and do not.
         Statement::For {
             init, next, body, ..
-        } => statement_scripts_escape(&[init, next], in_loop) || body_iter_escape(body, true),
+        } => {
+            statement_scripts_escape(&[init, next], escape)
+                || body_iter_escape(body, escape.within_loop())
+        }
         Statement::While { body, .. } | Statement::Foreach { body, .. } => {
-            body_iter_escape(body, true)
+            body_iter_escape(body, escape.within_loop())
         }
         Statement::If {
             clauses, else_body, ..
         } => {
-            clauses.iter().any(|c| body_iter_escape(&c.body, in_loop))
+            clauses.iter().any(|c| body_iter_escape(&c.body, escape))
                 || else_body
                     .as_ref()
-                    .is_some_and(|b| body_iter_escape(b, in_loop))
+                    .is_some_and(|b| body_iter_escape(b, escape))
         }
         Statement::Switch {
             arms, default_body, ..
         } => {
-            arms.iter().any(|a| {
-                a.body
+            arms.iter()
+                .any(|a| a.body.as_ref().is_some_and(|b| body_iter_escape(b, escape)))
+                || default_body
                     .as_ref()
-                    .is_some_and(|b| body_iter_escape(b, in_loop))
-            }) || default_body
-                .as_ref()
-                .is_some_and(|b| body_iter_escape(b, in_loop))
+                    .is_some_and(|b| body_iter_escape(b, escape))
         }
         Statement::Block { body, .. } | Statement::UpFrame { body, .. } => {
-            body_iter_escape(body, in_loop)
+            body_iter_escape(body, escape)
         }
         // `try` may re-raise a `return`/`break`/`continue` from its body,
         // handlers, or finally clause; conservatively treat any as an escape.
@@ -379,11 +472,11 @@ fn statement_has_completion_escape(stmt: &Statement, in_loop: bool) -> bool {
             finally_body,
             ..
         } => {
-            body_iter_escape(body, in_loop)
-                || handlers.iter().any(|h| body_iter_escape(&h.body, in_loop))
+            body_iter_escape(body, escape)
+                || handlers.iter().any(|h| body_iter_escape(&h.body, escape))
                 || finally_body
                     .as_ref()
-                    .is_some_and(|b| body_iter_escape(b, in_loop))
+                    .is_some_and(|b| body_iter_escape(b, escape))
         }
         // Everything else — including `catch`, which intercepts every non-`OK`
         // completion code and turns it into a value so nothing inside it can
@@ -393,15 +486,15 @@ fn statement_has_completion_escape(stmt: &Statement, in_loop: bool) -> bool {
     }
 }
 
-fn body_iter_escape(script: &Script, in_loop: bool) -> bool {
+fn body_iter_escape(script: &Script, escape: Escape) -> bool {
     script
         .statements
         .iter()
-        .any(|s| statement_has_completion_escape(s, in_loop))
+        .any(|s| statement_has_completion_escape(s, escape))
 }
 
-fn statement_scripts_escape(scripts: &[&Script], in_loop: bool) -> bool {
-    scripts.iter().any(|s| body_iter_escape(s, in_loop))
+fn statement_scripts_escape(scripts: &[&Script], escape: Escape) -> bool {
+    scripts.iter().any(|s| body_iter_escape(s, escape))
 }
 
 /// Rewrite every passthrough callsite in *module* to splice the
@@ -426,15 +519,16 @@ pub fn inline_uplevel_passthrough(module: &mut Module, registry: &CommandRegistr
         returning: ProcedureReturns::of(module, registry),
         registry,
     };
+    let mut next = crate::carried::next_free(module);
     let mut top = std::mem::take(&mut module.top_level);
-    rewrite_script_in_place(&mut top, &inlining, "::");
+    rewrite_script_in_place(&mut top, &inlining, "::", &mut next);
     module.top_level = top;
     let proc_qnames: Vec<String> = module.procedures.keys().cloned().collect();
     for qname in proc_qnames {
         let caller_ns = namespace_of(&qname);
         if let Some(proc) = module.procedures.get_mut(&qname) {
             let mut body = std::mem::take(&mut proc.body);
-            rewrite_script_in_place(&mut body, &inlining, &caller_ns);
+            rewrite_script_in_place(&mut body, &inlining, &caller_ns, &mut next);
             proc.body = body;
         }
     }
@@ -538,26 +632,36 @@ fn namespace_of(qname: &str) -> String {
     "::".to_string()
 }
 
-fn rewrite_script_in_place(script: &mut Script, inlining: &Inlining<'_>, namespace: &str) {
+fn rewrite_script_in_place(
+    script: &mut Script,
+    inlining: &Inlining<'_>,
+    namespace: &str,
+    next: &mut u32,
+) {
     for stmt in &mut script.statements {
-        rewrite_statement_in_place(stmt, inlining, namespace);
+        rewrite_statement_in_place(stmt, inlining, namespace, next);
     }
 }
 
-fn rewrite_statement_in_place(stmt: &mut Statement, inlining: &Inlining<'_>, namespace: &str) {
+fn rewrite_statement_in_place(
+    stmt: &mut Statement,
+    inlining: &Inlining<'_>,
+    namespace: &str,
+    next: &mut u32,
+) {
     // First recurse into nested scripts so the inner-most rewrites
     // happen before the outer one.
     walk_nested_scripts(
         stmt,
         |body, ns| {
-            rewrite_script_in_place(body, inlining, ns);
+            rewrite_script_in_place(body, inlining, ns, next);
         },
         namespace,
     );
 
     // Then attempt to rewrite this statement itself if it's a
     // matching callsite.
-    let replacement = try_inline_callsite(stmt, inlining, namespace);
+    let replacement = try_inline_callsite(stmt, inlining, namespace, next);
     if let Some(new_stmt) = replacement {
         *stmt = new_stmt;
     }
@@ -567,6 +671,7 @@ fn try_inline_callsite(
     stmt: &Statement,
     inlining: &Inlining<'_>,
     namespace: &str,
+    next: &mut u32,
 ) -> Option<Statement> {
     let Inlining {
         candidates,
@@ -606,7 +711,7 @@ fn try_inline_callsite(
             }
             Some(Statement::Block {
                 span,
-                body: body.clone(),
+                body: carried_copy(body, next),
                 namespace: namespace.to_string(),
                 tokens: tokens.clone(),
                 error_context: None,
@@ -645,8 +750,8 @@ fn try_inline_callsite(
             if (word.end() - word.start()) as usize != literal.len() + 1 {
                 return None;
             }
-            let mut inlined = lower_literal_script(literal, namespace, registry);
-            crate::lattice_rebase::rebase_script(&mut inlined, i64::from(word.start()) + 1);
+            let inlined =
+                lower_literal_script(literal, word.start() + 1, namespace, registry, next);
             if body_has_frame_reach(&inlined, registry)
                 || body_has_completion_escape(&inlined, registry)
                 || !returning.all_complete(&inlined, namespace, registry)
@@ -737,13 +842,38 @@ where
 
 /// Lower a brace-literal script into a [`Script`] for the inline
 /// rewriter. Used by the `ParamBody` rewrite path to materialise
-/// the callsite's brace-literal body before splicing.
-fn lower_literal_script(literal: &str, namespace: &str, registry: &CommandRegistry) -> Script {
+/// the callsite's brace-literal body before splicing. A carried script inside
+/// it goes at `next`.
+fn lower_literal_script(
+    literal: &str,
+    offset: u32,
+    namespace: &str,
+    registry: &CommandRegistry,
+    next: &mut u32,
+) -> Script {
     let mut lowerer = Lowerer::with_config(
         registry,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     );
-    lowerer.lower_into_script(literal, namespace)
+    let (script, free) = lowerer.lower_into_script_at(literal, offset, *next, namespace);
+    *next = free;
+    script
+}
+
+/// A copy of a passthrough procedure's body at positions of its own: one
+/// caller's facts must not edit text every caller runs (#3289).
+fn carried_copy(body: &Script, next: &mut u32) -> Script {
+    let mut copy = body.clone();
+    let spans = || body.statements.iter().map(Statement::span);
+    let (Some(start), Some(end)) = (
+        spans().map(tcl_lexer::Span::start).min(),
+        spans().map(tcl_lexer::Span::end).max(),
+    ) else {
+        return copy;
+    };
+    crate::lattice_rebase::rebase_script(&mut copy, i64::from(*next) - i64::from(start));
+    *next = crate::carried::after(*next, (end - start) as usize);
+    copy
 }
 
 #[cfg(test)]

@@ -24,6 +24,7 @@ use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Output, Stdio};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use anyhow::{Context, Result, anyhow, bail};
@@ -141,9 +142,19 @@ struct LexedToken {
 #[derive(Clone, Debug)]
 struct CargoRuntime {
     target: String,
+    configured_target: Option<String>,
     target_directory: PathBuf,
     runner: Option<PathAndArgs>,
     rustc: PathAndArgs,
+}
+
+impl CargoRuntime {
+    fn target_after_overlap(&self) -> Result<&str> {
+        if let Some(target) = &self.configured_target {
+            bail!("build-script environments are ambiguous for configured Cargo target {target}");
+        }
+        Ok(&self.target)
+    }
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -243,11 +254,16 @@ fn cargo_runtime(root: &Path) -> Result<CargoRuntime> {
         bail!("the smoke fallback requires one Cargo build target, found {targets:?}");
     }
     let target = targets.pop().context("Cargo resolved no build target")?;
+    let configured_target = config
+        .build_target_for_cli(std::iter::empty::<&str>())
+        .context("resolving configured Cargo build target")?
+        .pop();
     let runner = config
         .runner(&target)
         .context("resolving Cargo target runner")?;
     Ok(CargoRuntime {
         target: target.triple().to_owned(),
+        configured_target,
         target_directory: config
             .build
             .target_dir
@@ -907,62 +923,159 @@ fn collect_module_paths(meta: &syn::Meta, paths: &mut Vec<String>) {
     }
 }
 
-fn module_sources(module: &syn::ItemMod, directory: &Path) -> Vec<(PathBuf, PathBuf)> {
-    let mut configured = Vec::new();
-    for attribute in &module.attrs {
-        collect_module_paths(&attribute.meta, &mut configured);
-    }
-    let has_direct_path = module
-        .attrs
-        .iter()
-        .any(|attribute| attribute.path().is_ident("path"));
-    let mut sources: Vec<(PathBuf, PathBuf)> = configured
-        .into_iter()
-        .map(|path| {
-            let source = lexically_normalise(&directory.join(path));
-            let child_directory = source
-                .parent()
-                .map_or_else(|| directory.to_path_buf(), Path::to_path_buf);
-            (source, child_directory)
-        })
-        .filter(|(path, _)| path.is_file())
-        .collect();
-    if !has_direct_path {
-        let name = module.ident.unraw().to_string();
-        sources.extend(
-            [
-                directory.join(format!("{name}.rs")),
-                directory.join(&name).join("mod.rs"),
-            ]
-            .into_iter()
-            .filter(|path| path.is_file())
-            .map(|path| (path, directory.join(&name))),
-        );
-    }
-    sources.sort();
-    sources.dedup();
-    sources
+/// The source-written parts of a module declaration. Its paths are resolved
+/// later, relative to the directory of the current traversal.
+struct SmokeModule {
+    name: String,
+    configured: Vec<String>,
+    has_direct_path: bool,
+    inline: Option<SmokeItems>,
 }
 
-fn inline_module_directories(module: &syn::ItemMod, directory: &Path) -> Vec<PathBuf> {
-    let mut configured = Vec::new();
-    for attribute in &module.attrs {
-        collect_module_paths(&attribute.meta, &mut configured);
+impl SmokeModule {
+    fn from_item(module: &syn::ItemMod) -> Self {
+        let mut configured = Vec::new();
+        for attribute in &module.attrs {
+            collect_module_paths(&attribute.meta, &mut configured);
+        }
+        Self {
+            name: module.ident.unraw().to_string(),
+            configured,
+            has_direct_path: module
+                .attrs
+                .iter()
+                .any(|attribute| attribute.path().is_ident("path")),
+            inline: module
+                .content
+                .as_ref()
+                .map(|(_, items)| SmokeItems::from_items(items)),
+        }
     }
-    let has_direct_path = module
-        .attrs
-        .iter()
-        .any(|attribute| attribute.path().is_ident("path"));
-    let mut directories: Vec<PathBuf> = configured
-        .into_iter()
-        .map(|path| lexically_normalise(&directory.join(path)))
-        .collect();
-    if !has_direct_path {
-        directories.push(directory.join(module.ident.unraw().to_string()));
+
+    fn sources(&self, directory: &Path) -> Vec<(PathBuf, PathBuf)> {
+        let mut sources: Vec<_> = self
+            .configured
+            .iter()
+            .map(|path| {
+                let source = lexically_normalise(&directory.join(path));
+                let child_directory = source
+                    .parent()
+                    .map_or_else(|| directory.to_path_buf(), Path::to_path_buf);
+                (source, child_directory)
+            })
+            .filter(|(path, _)| path.is_file())
+            .collect();
+        if !self.has_direct_path {
+            sources.extend(
+                [
+                    directory.join(format!("{}.rs", self.name)),
+                    directory.join(&self.name).join("mod.rs"),
+                ]
+                .into_iter()
+                .filter(|path| path.is_file())
+                .map(|path| (path, directory.join(&self.name))),
+            );
+        }
+        sources.sort();
+        sources.dedup();
+        sources
     }
-    directories.sort();
-    directories.dedup();
-    directories
+
+    fn inline_directories(&self, directory: &Path) -> Vec<PathBuf> {
+        let mut directories: Vec<_> = self
+            .configured
+            .iter()
+            .map(|path| lexically_normalise(&directory.join(path)))
+            .collect();
+        if !self.has_direct_path {
+            directories.push(directory.join(&self.name));
+        }
+        directories.sort();
+        directories.dedup();
+        directories
+    }
+}
+
+#[derive(Default)]
+struct SmokeItems {
+    has_test: bool,
+    has_named_test: bool,
+    children: Vec<SmokeChild>,
+}
+
+enum SmokeChild {
+    Module(SmokeModule),
+    Include(String),
+}
+
+impl SmokeItems {
+    fn from_items(items: &[syn::Item]) -> Self {
+        let mut result = Self::default();
+        for item in items {
+            match item {
+                syn::Item::Fn(function) if has_test_attribute(&function.attrs) => {
+                    result.has_test = true;
+                    result.has_named_test |=
+                        function.sig.ident.unraw().to_string().starts_with("smoke");
+                }
+                syn::Item::Mod(module) => {
+                    result
+                        .children
+                        .push(SmokeChild::Module(SmokeModule::from_item(module)));
+                }
+                syn::Item::Macro(item) if is_builtin_include_macro(&item.mac.path) => {
+                    if let Ok(literal) = syn::parse2::<syn::LitStr>(item.mac.tokens.clone()) {
+                        result.children.push(SmokeChild::Include(literal.value()));
+                    }
+                }
+                _ => {}
+            }
+        }
+        result
+    }
+}
+
+/// Context-free facts for one physical source spelling. Keep neither its
+/// source text nor its full syntax tree after checking the include contract.
+struct SmokeSource {
+    items: std::result::Result<SmokeItems, syn::Error>,
+    markers: Result<SmokeMarkers>,
+}
+
+impl SmokeSource {
+    fn markers(&self) -> Result<SmokeMarkers> {
+        self.markers
+            .as_ref()
+            .copied()
+            .map_err(|error| anyhow!("{error:#}"))
+    }
+}
+
+#[derive(Default)]
+struct SmokeSourceCache {
+    sources: HashMap<PathBuf, Rc<SmokeSource>>,
+    #[cfg(test)]
+    parses: usize,
+}
+
+impl SmokeSourceCache {
+    fn read(&mut self, source: &Path) -> Result<Rc<SmokeSource>> {
+        if let Some(found) = self.sources.get(source) {
+            return Ok(Rc::clone(found));
+        }
+        let text = fs::read_to_string(source)?;
+        #[cfg(test)]
+        {
+            self.parses += 1;
+        }
+        let parsed = syn::parse_file(&text);
+        let markers = source_smoke_contract(source, &text, parsed.as_ref().ok());
+        let items = parsed.map(|file| SmokeItems::from_items(&file.items));
+        let result = Rc::new(SmokeSource { items, markers });
+        self.sources
+            .insert(source.to_path_buf(), Rc::clone(&result));
+        Ok(result)
+    }
 }
 
 fn is_builtin_include_macro(path: &syn::Path) -> bool {
@@ -1037,59 +1150,47 @@ fn is_builtin_include_invocation(tokens: &[LexedToken], text: &str, index: usize
 fn collect_smoke_test_sources(
     source: &Path,
     directory: &Path,
-    items: &[syn::Item],
+    items: &SmokeItems,
     inside_smoke_module: bool,
     visited: &mut HashSet<(PathBuf, PathBuf, bool)>,
     found: &mut BTreeSet<PathBuf>,
+    cache: &mut SmokeSourceCache,
 ) -> Result<()> {
-    for item in items {
-        match item {
-            syn::Item::Fn(function) => {
-                if has_test_attribute(&function.attrs)
-                    && (inside_smoke_module
-                        || function.sig.ident.unraw().to_string().starts_with("smoke"))
-                {
-                    found.insert(source.to_path_buf());
-                }
-            }
-            syn::Item::Mod(module) => {
-                let module_is_smoke =
-                    inside_smoke_module || module.ident.unraw().to_string().starts_with("smoke");
-                if let Some((_, items)) = &module.content {
-                    for child_directory in inline_module_directories(module, directory) {
+    if items.has_named_test || (inside_smoke_module && items.has_test) {
+        found.insert(source.to_path_buf());
+    }
+    for child in &items.children {
+        match child {
+            SmokeChild::Module(module) => {
+                let module_is_smoke = inside_smoke_module || module.name.starts_with("smoke");
+                if let Some(items) = &module.inline {
+                    for directory in module.inline_directories(directory) {
                         collect_smoke_test_sources(
                             source,
-                            &child_directory,
+                            &directory,
                             items,
                             module_is_smoke,
                             visited,
                             found,
+                            cache,
                         )?;
                     }
                 } else {
-                    for (child, child_directory) in module_sources(module, directory) {
+                    for (child, directory) in module.sources(directory) {
                         collect_source_smoke_tests_at(
                             &child,
-                            &child_directory,
+                            &directory,
                             module_is_smoke,
                             visited,
                             found,
+                            cache,
                         )?;
                     }
                 }
             }
-            syn::Item::Macro(item_macro) if is_builtin_include_macro(&item_macro.mac.path) => {
-                if let Ok(literal) = syn::parse2::<syn::LitStr>(item_macro.mac.tokens.clone()) {
-                    collect_literal_include(
-                        source,
-                        &literal.value(),
-                        inside_smoke_module,
-                        visited,
-                        found,
-                    )?;
-                }
+            SmokeChild::Include(path) => {
+                collect_literal_include(source, path, inside_smoke_module, visited, found, cache)?;
             }
-            _ => {}
         }
     }
     Ok(())
@@ -1101,6 +1202,7 @@ fn collect_literal_include(
     inside_smoke_module: bool,
     visited: &mut HashSet<(PathBuf, PathBuf, bool)>,
     found: &mut BTreeSet<PathBuf>,
+    cache: &mut SmokeSourceCache,
 ) -> Result<()> {
     let parent = source
         .parent()
@@ -1109,9 +1211,10 @@ fn collect_literal_include(
     if !included_path.is_file() {
         return Ok(());
     }
-    let included_text = fs::read_to_string(&included_path)
+    let file = cache
+        .read(&included_path)
         .with_context(|| format!("reading Rust include {}", included_path.display()))?;
-    if syn::parse_file(&included_text).is_err() {
+    if file.items.is_err() {
         // An expression- or statement-only include cannot add a top-level
         // libtest item.
         return Ok(());
@@ -1125,6 +1228,7 @@ fn collect_literal_include(
         inside_smoke_module,
         visited,
         found,
+        cache,
     )
 }
 
@@ -1140,6 +1244,7 @@ fn collect_source_smoke_tests(
         inside_smoke_module,
         visited,
         found,
+        &mut SmokeSourceCache::default(),
     )
 }
 
@@ -1149,6 +1254,7 @@ fn collect_source_smoke_tests_at(
     inside_smoke_module: bool,
     visited: &mut HashSet<(PathBuf, PathBuf, bool)>,
     found: &mut BTreeSet<PathBuf>,
+    cache: &mut SmokeSourceCache,
 ) -> Result<()> {
     if !visited.insert((
         source.to_path_buf(),
@@ -1157,30 +1263,38 @@ fn collect_source_smoke_tests_at(
     )) {
         return Ok(());
     }
-    let text = fs::read_to_string(source)
+    let file = cache
+        .read(source)
         .with_context(|| format!("reading Rust module {}", source.display()))?;
-    let parsed = syn::parse_file(&text)
+    let items = file
+        .items
+        .as_ref()
+        .map_err(|error| anyhow!("{error}"))
         .with_context(|| format!("parsing Rust module {}", source.display()))?;
-    let (markers, _source_includes) = source_smoke_contract(source, &text)
-        .with_context(|| format!("checking smoke markers in {}", source.display()))?;
-    if markers.target {
+    if file
+        .markers()
+        .with_context(|| format!("checking smoke markers in {}", source.display()))?
+        .target
+    {
         found.insert(source.to_path_buf());
     }
+    // Opaque macro-body includes are not edges: a macro can be defined here
+    // and invoked from a different namespace.
     collect_smoke_test_sources(
         source,
         directory,
-        &parsed.items,
+        items,
         inside_smoke_module,
         visited,
         found,
-    )?;
-    // Direct includes are handled by the AST walk above. Opaque macro-body
-    // includes are intentionally not traversed: a macro can be defined here
-    // and invoked from a different namespace.
-    Ok(())
+        cache,
+    )
 }
 
 fn source_smoke_markers(text: &str) -> Result<SmokeMarkers> {
+    if !text.contains("tcl-lsp-") {
+        return Ok(SmokeMarkers::default());
+    }
     let mut offset = 0;
     let mut line_start = 0;
     let mut line_number = 1;
@@ -1332,10 +1446,18 @@ fn count_opaque_literal_includes(source: &Path, items: &[syn::Item]) -> Result<u
     Ok(count)
 }
 
-fn source_smoke_contract(source: &Path, text: &str) -> Result<(SmokeMarkers, SourceIncludes)> {
+fn source_smoke_contract(
+    source: &Path,
+    text: &str,
+    parsed: Option<&syn::File>,
+) -> Result<SmokeMarkers> {
     let markers = source_smoke_markers(text)?;
+    // Lexing dominates the scan, and few sources name `include!` at all.
+    if !markers.no_smoke_include && !text.contains("include") {
+        return Ok(markers);
+    }
     let mut includes = source_include_macros(text)?;
-    if let Ok(parsed) = syn::parse_file(text) {
+    if let Some(parsed) = parsed {
         includes.ambiguous_literal_count = count_opaque_literal_includes(source, &parsed.items)?;
     }
     let parent = source
@@ -1358,7 +1480,7 @@ fn source_smoke_contract(source: &Path, text: &str) -> Result<(SmokeMarkers, Sou
             "{unresolved_count} unresolved include! invocation(s) require an exact standalone '// tcl-lsp-smoke-target' or '// tcl-lsp-no-smoke-include' comment"
         );
     }
-    Ok((markers, includes))
+    Ok(markers)
 }
 
 fn relative_source(root: &Path, source: &Path) -> Result<String> {
@@ -1391,6 +1513,7 @@ fn scan_target_smoke_sources(
     root: &Path,
     target: &Target,
     inventory: &mut SmokeInventory,
+    cache: &mut SmokeSourceCache,
 ) -> Result<()> {
     let smoke_named = is_smoke_named_target(target);
     if smoke_named {
@@ -1410,6 +1533,7 @@ fn scan_target_smoke_sources(
         smoke_named,
         &mut visited,
         &mut found,
+        cache,
     )?;
     for (source, _, _) in visited {
         if source.starts_with(root) {
@@ -1423,20 +1547,36 @@ fn scan_target_smoke_sources(
 }
 
 fn scan_smoke_sources(root: &Path, targets: &[Target]) -> Result<SmokeInventory> {
+    scan_smoke_inventory(
+        root,
+        targets,
+        tracked_rust_sources(root)?,
+        &mut SmokeSourceCache::default(),
+    )
+}
+
+fn scan_smoke_inventory(
+    root: &Path,
+    targets: &[Target],
+    tracked_sources: impl IntoIterator<Item = String>,
+    cache: &mut SmokeSourceCache,
+) -> Result<SmokeInventory> {
     let mut inventory = SmokeInventory::default();
-    for relative in tracked_rust_sources(root)? {
+    for relative in tracked_sources {
         let source = root.join(&relative);
-        let text = fs::read_to_string(&source).with_context(|| format!("reading {relative}"))?;
-        if source_smoke_contract(&source, &text)
+        let file = cache
+            .read(&source)
+            .with_context(|| format!("reading {relative}"))?;
+        if file
+            .markers()
             .with_context(|| format!("checking {relative}"))?
-            .0
             .target
         {
             inventory.sources.insert(relative);
         }
     }
     for target in targets.iter().filter(|target| target.testable) {
-        scan_target_smoke_sources(root, target, &mut inventory)?;
+        scan_target_smoke_sources(root, target, &mut inventory, cache)?;
     }
     Ok(inventory)
 }
@@ -1911,11 +2051,13 @@ fn cargo_test_artifacts(
     let target_directory = lexically_normalise(&target_directory);
     let mut artifacts = cargo_test_executables(root, args, None, extra_env)?;
     artifacts.target_directory.clone_from(&target_directory);
+    artifacts.explicit_target_context = runtime.configured_target.is_some();
     if !artifacts.needs_explicit_target(targets)? {
         return Ok(artifacts);
     }
+    let retry_target = runtime.target_after_overlap()?;
     println!("==> Cargo build-script contexts overlap; rebuilding for the resolved target");
-    let mut rebuilt = cargo_test_executables(root, args, Some(&runtime.target), extra_env)?;
+    let mut rebuilt = cargo_test_executables(root, args, Some(retry_target), extra_env)?;
     rebuilt.target_directory = target_directory;
     if rebuilt.needs_explicit_target(targets)? {
         bail!("build-script environments remain ambiguous under explicit target selection");
@@ -2497,7 +2639,7 @@ host_only = []
         "e/src/lib.rs",
         concat!(
             "#[test]\nfn ",
-            "smoke_dependency() { assert!(f::normal_is_enabled()); assert_eq!(std::env::var(\"CARGO_PKG_NAME\").as_deref(), Ok(\"e\")); assert_eq!(std::env::var(\"CARGO_PKG_VERSION\").as_deref(), Ok(\"0.1.0\")); assert_eq!(std::env::var(\"CARGO_PKG_DESCRIPTION\").as_deref(), Ok(\"\")); assert_eq!(std::env::var(\"CARGO_MANIFEST_LINKS\").as_deref(), Ok(\"inherited\")); assert!(std::path::Path::new(&std::env::var(\"CARGO_MANIFEST_DIR\").unwrap()).ends_with(\"e\")); assert!(std::path::Path::new(&std::env::var(\"CARGO_MANIFEST_PATH\").unwrap()).ends_with(std::path::Path::new(\"e/Cargo.toml\"))); assert_eq!(std::env::var(\"TCL_LSP_BUILD_ENV\").as_deref(), Ok(\"owned\")); let out_dir = std::env::var(\"OUT_DIR\").unwrap(); assert!((out_dir.replace(char::from(92), \"/\").contains(\"/build/e-\") || out_dir.replace(char::from(92), \"/\").contains(\"/build/e/\"))); let variable = if cfg!(windows) { \"PATH\" } else if cfg!(target_os = \"macos\") { \"DYLD_FALLBACK_LIBRARY_PATH\" } else { \"LD_LIBRARY_PATH\" }; let paths = std::env::split_paths(&std::env::var_os(variable).unwrap()).collect::<Vec<_>>(); assert!(paths.iter().any(|path| path == &std::path::Path::new(&out_dir).join(\"native\"))); assert!(paths.iter().any(|path| path.ends_with(\"shared-native\"))); assert!(!paths.iter().any(|path| path.ends_with(\"outside-native\"))); assert!(paths.iter().any(|path| { let path = path.to_string_lossy().replace(char::from(92), \"/\"); (path.contains(\"/build/f-\") || path.contains(\"/build/f/\")) && path.ends_with(\"/out/native\") })); assert!(paths.iter().any(|path| { let path = path.to_string_lossy().replace(char::from(92), \"/\"); (path.contains(\"/build/r-\") || path.contains(\"/build/r/\")) && path.ends_with(\"/out/build-only-native\") })); assert!(paths.iter().any(|path| path == std::path::Path::new(&std::env::var(\"TCL_LSP_EXPECTED_SYSROOT_LIB\").unwrap()))); if let Some(record) = std::env::var_os(\"TCL_LSP_RECORD_CARGO_PATH\") { let text = paths.iter().map(|path| path.to_string_lossy()).collect::<Vec<_>>().join(\"\\n\"); std::fs::write(record, text).unwrap(); } if !cfg!(windows) && !cfg!(target_os = \"macos\") { assert_eq!(std::env::var(\"TCL_LSP_SMOKE_RUNNER\").as_deref(), Ok(\"used\")); } }\n\n",
+            "smoke_dependency() { assert!(f::normal_is_enabled()); assert_eq!(std::env::var(\"CARGO_PKG_NAME\").as_deref(), Ok(\"e\")); assert_eq!(std::env::var(\"CARGO_PKG_VERSION\").as_deref(), Ok(\"0.1.0\")); assert_eq!(std::env::var(\"CARGO_PKG_DESCRIPTION\").as_deref(), Ok(\"\")); assert_eq!(std::env::var(\"CARGO_MANIFEST_LINKS\").as_deref(), Ok(\"inherited\")); assert!(std::path::Path::new(&std::env::var(\"CARGO_MANIFEST_DIR\").unwrap()).ends_with(\"e\")); assert!(std::path::Path::new(&std::env::var(\"CARGO_MANIFEST_PATH\").unwrap()).ends_with(std::path::Path::new(\"e/Cargo.toml\"))); assert_eq!(std::env::var(\"TCL_LSP_BUILD_ENV\").as_deref(), Ok(\"owned\")); let out_dir = env!(\"OUT_DIR\"); assert!((out_dir.replace(char::from(92), \"/\").contains(\"/build/e-\") || out_dir.replace(char::from(92), \"/\").contains(\"/build/e/\"))); let variable = if cfg!(windows) { \"PATH\" } else if cfg!(target_os = \"macos\") { \"DYLD_FALLBACK_LIBRARY_PATH\" } else { \"LD_LIBRARY_PATH\" }; let paths = std::env::split_paths(&std::env::var_os(variable).unwrap()).collect::<Vec<_>>(); assert!(paths.iter().any(|path| path == &std::path::Path::new(&out_dir).join(\"native\"))); assert!(paths.iter().any(|path| path.ends_with(\"shared-native\"))); assert!(!paths.iter().any(|path| path.ends_with(\"outside-native\"))); assert!(paths.iter().any(|path| { let path = path.to_string_lossy().replace(char::from(92), \"/\"); (path.contains(\"/build/f-\") || path.contains(\"/build/f/\")) && path.ends_with(\"/out/native\") })); assert!(paths.iter().any(|path| { let path = path.to_string_lossy().replace(char::from(92), \"/\"); (path.contains(\"/build/r-\") || path.contains(\"/build/r/\")) && path.ends_with(\"/out/build-only-native\") })); assert!(paths.iter().any(|path| path == std::path::Path::new(&std::env::var(\"TCL_LSP_EXPECTED_SYSROOT_LIB\").unwrap()))); if let Some(record) = std::env::var_os(\"TCL_LSP_RECORD_CARGO_PATH\") { let text = paths.iter().map(|path| path.to_string_lossy()).collect::<Vec<_>>().join(\"\\n\"); std::fs::write(record, text).unwrap(); } if !cfg!(windows) && !cfg!(target_os = \"macos\") { assert_eq!(std::env::var(\"TCL_LSP_SMOKE_RUNNER\").as_deref(), Ok(\"used\")); } }\n\n",
             "#[test]\nfn long_smoke_dependency() { panic!(\"deep test must not run\"); }\n\n",
             "#[test]\nfn deep() { panic!(\"deep test must not run\"); }\n",
         ),
@@ -2714,7 +2856,7 @@ edition = "2024"
     ),
     (
         "q/src/lib.rs",
-        "#[test]\nfn smoke_dynamic_override() { assert_eq!(std::env::var(\"CARGO_MANIFEST_LINKS\").as_deref(), Ok(\"emitted\")); let out = std::path::PathBuf::from(std::env::var_os(\"OUT_DIR\").unwrap()); let variable = if cfg!(windows) { \"PATH\" } else if cfg!(target_os = \"macos\") { \"DYLD_FALLBACK_LIBRARY_PATH\" } else { \"LD_LIBRARY_PATH\" }; let paths = std::env::split_paths(&std::env::var_os(variable).unwrap()).collect::<Vec<_>>(); assert_eq!(paths.first(), Some(&out.join(\"custom\"))); assert!(!paths.contains(&out.join(\"linked\"))); if let Some(record) = std::env::var_os(\"TCL_LSP_RECORD_OVERRIDE_PATH\") { let text = paths.iter().map(|path| path.to_string_lossy()).collect::<Vec<_>>().join(\"\\n\"); std::fs::write(record, text).unwrap(); } }\n",
+        "#[test]\nfn smoke_dynamic_override() { assert_eq!(std::env::var(\"CARGO_MANIFEST_LINKS\").as_deref(), Ok(\"emitted\")); let out = std::path::PathBuf::from(env!(\"OUT_DIR\")); let variable = if cfg!(windows) { \"PATH\" } else if cfg!(target_os = \"macos\") { \"DYLD_FALLBACK_LIBRARY_PATH\" } else { \"LD_LIBRARY_PATH\" }; let paths = std::env::split_paths(&std::env::var_os(variable).unwrap()).collect::<Vec<_>>(); assert_eq!(paths.first(), Some(&out.join(\"custom\"))); assert!(!paths.contains(&out.join(\"linked\"))); if let Some(record) = std::env::var_os(\"TCL_LSP_RECORD_OVERRIDE_PATH\") { let text = paths.iter().map(|path| path.to_string_lossy()).collect::<Vec<_>>().join(\"\\n\"); std::fs::write(record, text).unwrap(); } }\n",
     ),
     (
         "q/build.rs",
@@ -2861,7 +3003,12 @@ fn verify_fixture_metadata(fixture: &Fixture, targets: &[Target]) -> Result<()> 
         bail!("Cargo library-kind canonicalisation self-test failed");
     }
     let mut inventory = SmokeInventory::default();
-    scan_target_smoke_sources(&fixture.root, build_smoke, &mut inventory)?;
+    scan_target_smoke_sources(
+        &fixture.root,
+        build_smoke,
+        &mut inventory,
+        &mut SmokeSourceCache::default(),
+    )?;
     let build_source = "a/src/build.rs".to_owned();
     if !inventory.sources.contains(&build_source)
         || !inventory
@@ -3429,12 +3576,43 @@ fn verify_fixture_binary_environment(
     Ok(())
 }
 
+fn verify_cargo_target_retry(host: &str) -> Result<()> {
+    let fixture = Fixture::new()?;
+    let runtime = cargo_runtime(&fixture.root)?;
+    if runtime.target_after_overlap()? != host {
+        bail!("an implicit host build should retry with the resolved host triple");
+    }
+
+    // Only configuration resolution is under test. The custom target does not
+    // need a sysroot or to be accepted by rustc.
+    let spec = fixture.root.join("specs/smoke-custom.json");
+    for configured in [host, spec.to_str().context("encoding fixture target spec")?] {
+        fixture.write(
+            ".cargo/config.toml",
+            &format!("[build]\ntarget = {}\n", serde_json::to_string(configured)?),
+        )?;
+        let runtime = cargo_runtime(&fixture.root)?;
+        let error = runtime
+            .target_after_overlap()
+            .expect_err("configured target cannot retry");
+        if error.to_string()
+            != format!(
+                "build-script environments are ambiguous for configured Cargo target {configured}"
+            )
+        {
+            bail!("configured target retry self-test failed: {error}");
+        }
+    }
+    Ok(())
+}
+
 fn cargo_fixture_self_test_inner() -> Result<()> {
     let fixture = Fixture::new()?;
     for &(relative, contents) in CARGO_FIXTURE_FILES {
         fixture.write(relative, contents)?;
     }
     let host = rustc_host(&fixture.root)?;
+    verify_cargo_target_retry(&host)?;
     // macOS purges every DYLD_* variable when it execs an Apple-signed binary,
     // and a Cargo runner is always one, so the harness could never hand the
     // dynamic library path through a runner to the test on this platform. Run
@@ -3796,8 +3974,9 @@ fn literal_include_scanner_self_test() -> Result<()> {
     inventory
         .sources
         .insert("src/sub/generated_tests.rs".to_owned());
+    let mut cache = SmokeSourceCache::default();
     for target in &targets {
-        scan_target_smoke_sources(&fixture.root, target, &mut inventory)?;
+        scan_target_smoke_sources(&fixture.root, target, &mut inventory, &mut cache)?;
     }
     let included = inventory_entries(&fixture.root, &inventory, &targets);
     let expected = BTreeSet::from([
@@ -3905,10 +4084,11 @@ fn smoke_scanner_self_test() -> Result<()> {
         collect_smoke_test_sources(
             fake_source,
             Path::new("/repo/src"),
-            &parsed.items,
+            &SmokeItems::from_items(&parsed.items),
             false,
             &mut HashSet::new(),
             &mut found,
+            &mut SmokeSourceCache::default(),
         )?;
         if found != BTreeSet::from([fake_source.to_path_buf()]) {
             bail!("smoke declaration scanner missed: {source}");
@@ -3924,10 +4104,11 @@ fn smoke_scanner_self_test() -> Result<()> {
         collect_smoke_test_sources(
             Path::new("/repo/src/lib.rs"),
             Path::new("/repo/src"),
-            &parsed.items,
+            &SmokeItems::from_items(&parsed.items),
             false,
             &mut HashSet::new(),
             &mut found,
+            &mut SmokeSourceCache::default(),
         )?;
         if !found.is_empty() {
             bail!("smoke declaration scanner false positive: {source}");
@@ -4342,6 +4523,59 @@ mod tests {
     #[test]
     fn target_helpers_cover_static_edge_cases() {
         self_test().expect("smoke target helper self-test");
+    }
+
+    #[test]
+    fn source_cache_reuses_parses_across_target_contexts() -> Result<()> {
+        let fixture = Fixture::new()?;
+        let root = &fixture.root;
+        let sources = [
+            ("plain.rs", "mod shared;"),
+            (
+                "suite.rs",
+                r#"include!("shared.rs"); include!("fragment.rs");"#,
+            ),
+            ("shared.rs", "mod inner; #[test] fn ordinary() {}"),
+            ("shared/inner.rs", "#[test] fn ordinary() {}"),
+            ("inner.rs", "#[test] fn ordinary() {}"),
+            ("fragment.rs", "42"),
+        ];
+        for (path, text) in sources {
+            fixture.write(path, text)?;
+        }
+        let targets =
+            [("plain", "plain.rs"), ("suite_smoke", "suite.rs")].map(|(name, path)| Target {
+                package_id: name.to_owned(),
+                package: name.to_owned(),
+                kind: "lib".to_owned(),
+                name: name.to_owned(),
+                source: root.join(path),
+                available: true,
+                testable: true,
+                link_path_packages: BTreeSet::new(),
+            });
+        let mut cache = SmokeSourceCache::default();
+        let inventory = scan_smoke_inventory(
+            root,
+            &targets,
+            sources.map(|(path, _)| path.to_owned()),
+            &mut cache,
+        )?;
+        let plain = target_identity(&targets[0]);
+        let smoke = target_identity(&targets[1]);
+        assert_eq!(cache.parses, sources.len());
+        assert_eq!(
+            inventory.sources,
+            BTreeSet::from(["inner.rs".into(), "shared.rs".into(), "suite.rs".into()])
+        );
+        assert_eq!(
+            inventory.owners["shared.rs"],
+            BTreeSet::from([plain.clone(), smoke.clone()])
+        );
+        assert_eq!(inventory.owners["shared/inner.rs"], BTreeSet::from([plain]));
+        assert_eq!(inventory.owners["inner.rs"], BTreeSet::from([smoke]));
+        assert!(!inventory.owners.contains_key("fragment.rs"));
+        Ok(())
     }
 
     #[test]

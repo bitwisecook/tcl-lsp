@@ -140,7 +140,7 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
     if fu.dynamic_names.destroys {
         return out;
     }
-    for symbol in read_without_a_value(fu) {
+    for (symbol, _) in read_without_a_value(fu) {
         acc.remove(&symbol);
     }
     for (sym, (is_num, is_int)) in acc {
@@ -155,9 +155,11 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
     out
 }
 
-/// The variables an executed read may find with no typed value: what `unset`
-/// leaves, or the version at entry, directly or through a phi.
-fn read_without_a_value(fu: &FunctionUnit) -> HashSet<crate::ssa::Symbol> {
+/// The versions an executed read may find with no typed value: what `unset`
+/// leaves, or version 0, the one at entry, directly or through a phi.
+pub(in crate::optimiser) fn read_without_a_value(
+    fu: &FunctionUnit,
+) -> HashSet<crate::ssa::ValueKey> {
     use crate::def_use::UseKind;
 
     let phis: std::collections::HashMap<_, _> = fu
@@ -175,10 +177,13 @@ fn read_without_a_value(fu: &FunctionUnit) -> HashSet<crate::ssa::Symbol> {
         .chains
         .values()
         .filter(|chain| {
-            chain
-                .uses
-                .iter()
-                .any(|site| matches!(site.kind, UseKind::Operand | UseKind::Terminator))
+            chain.uses.iter().any(|site| {
+                matches!(site.kind, UseKind::Operand | UseKind::Terminator)
+                    && fu
+                        .cfg
+                        .block_id(&site.block)
+                        .is_none_or(|block| fu.sccp.executable_blocks.contains(&block))
+            })
         })
         .filter_map(|chain| Some((fu.ssa.var_symbol(&chain.key.0)?, chain.key.1)))
         .collect();
@@ -200,7 +205,7 @@ fn read_without_a_value(fu: &FunctionUnit) -> HashSet<crate::ssa::Symbol> {
             .get(&key)
             .is_none_or(|t| t.kind() == TypeKind::Unknown)
         {
-            missing.insert(key.0);
+            missing.insert(key);
         }
     }
     missing
@@ -1898,8 +1903,8 @@ fn expr_has_command_subst_at(node: &ExprNode, depth: u32) -> bool {
         // `expr {"[incr x]" && 0}` to `0`, losing the `incr` (#2227, found in
         // review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text).is_some(),
+        ExprNode::Var { text, .. } => crate::word_subst::indexed_operand(text).is_some(),
         ExprNode::Literal { .. }
-        | ExprNode::Var { .. }
         | ExprNode::Raw { .. }
         // A word, not an expression: it holds no command substitution.
         | ExprNode::CompiledWord { .. } => false,

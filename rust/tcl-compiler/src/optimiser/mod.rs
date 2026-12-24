@@ -514,6 +514,7 @@ pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[Pas
     }
     drop_non_ascii_folds(ctx);
     drop_shared_script_edits(ctx, &cu.ir_module);
+    drop_rewrites_outside_the_source(&mut ctx.optimisations, cu.source.len());
 }
 
 /// Drop each rewrite inside a script the inliner copied from a procedure
@@ -538,7 +539,7 @@ fn drop_shared_script_edits(ctx: &mut PassContext<'_>, module: &IrModule) {
     if shared.is_empty() {
         return;
     }
-    drop_rewrites(ctx, |opt| {
+    drop_rewrites(&mut ctx.optimisations, |opt| {
         !opt.hint_only
             && shared
                 .iter()
@@ -546,15 +547,21 @@ fn drop_shared_script_edits(ctx: &mut PassContext<'_>, module: &IrModule) {
     });
 }
 
+/// Drop each rewrite of text that is not in the source: a pass found it in a
+/// carried script ([`crate::carried`]), whose text the document does not hold
+/// where it runs (#3289). A group goes as one.
+pub(super) fn drop_rewrites_outside_the_source(optimisations: &mut Vec<Optimisation>, len: usize) {
+    drop_rewrites(optimisations, |opt| opt.span.end() as usize > len);
+}
+
 /// Drop the rewrites `unwanted` picks, each with its whole group.
-fn drop_rewrites(ctx: &mut PassContext<'_>, unwanted: impl Fn(&Optimisation) -> bool) {
-    let groups: HashSet<u32> = ctx
-        .optimisations
+fn drop_rewrites(optimisations: &mut Vec<Optimisation>, unwanted: impl Fn(&Optimisation) -> bool) {
+    let groups: HashSet<u32> = optimisations
         .iter()
         .filter(|opt| unwanted(opt))
         .filter_map(|opt| opt.group)
         .collect();
-    ctx.optimisations
+    optimisations
         .retain(|opt| !unwanted(opt) && opt.group.is_none_or(|group| !groups.contains(&group)));
 }
 
@@ -567,7 +574,7 @@ fn drop_rewrites(ctx: &mut PassContext<'_>, unwanted: impl Fn(&Optimisation) -> 
 /// group goes as one.
 fn drop_non_ascii_folds(ctx: &mut PassContext<'_>) {
     let source = tcl_registry::value_transfer::TargetSemantics::of(ctx.dialect).source;
-    drop_rewrites(ctx, |opt| {
+    drop_rewrites(&mut ctx.optimisations, |opt| {
         opt.code.opt_category() == Some(tcl_core_types::OptCategory::ConstantFolding)
             && !source.round_trips(&opt.replacement)
     });
