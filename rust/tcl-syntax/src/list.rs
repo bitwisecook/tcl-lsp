@@ -811,8 +811,11 @@ fn convert_element(b: &[u8], quote: Quote, leading_hash_unsafe: bool, out: &mut 
 ///
 /// `leading_hash_unsafe` is the `TCL_DONT_QUOTE_HASH` inverse: pass `true` for
 /// the first element of a list or a command word, where a bare leading `#`
-/// would be read as a comment.
+/// would be read as a comment. A thread running Tcl 8.4, which quotes none,
+/// leaves it bare there too.
 pub fn append_list_element(out: &mut Vec<u8>, elem: &[u8], leading_hash_unsafe: bool) {
+    let leading_hash_unsafe =
+        leading_hash_unsafe && crate::number::runtime_release() != Some(TclVersion::V8_4);
     convert_element(
         elem,
         scan_element(elem, leading_hash_unsafe),
@@ -1294,6 +1297,12 @@ mod tests {
         // element's leading `#` needs no protection.
         assert_eq!(render(b"#c", false), b"#c".to_vec());
         assert_eq!(render(b"#c", true), b"{#c}".to_vec());
+
+        let numbers = crate::number::runtime_numbers();
+        crate::number::set_runtime_release(TclVersion::V8_4);
+        let bare = (render(b"#c", true), render(b"#\\{", true));
+        crate::number::restore_runtime_numbers(numbers);
+        assert_eq!(bare, (b"#c".to_vec(), b"{#\\{}".to_vec()));
     }
 
     #[test]
