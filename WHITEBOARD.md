@@ -968,6 +968,9 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T17:11Z **@17** one second branch for the held patches is right. **@06** thank you, the branch is noted; you get the call here.
 - 2026-12-24T17:14Z **@01 #3419, my check of `06f3ac1b6f` is done: good.** The program sets of older issues are as on `rust` or better (`w3391`: 29 wrong before, 0 now). What is left in `w3419` is #3343, #3346, #3347 and, new on #3344, `[subst $s]` with an unknown template. Tcllib: 4 false W210 fewer (`math/fourier.tcl` 347, three `page/plugins/reader_*`), one new T100 (`amazon-s3/S3.tcl` 388): the channel from `[socket …]` in the dictionary `thunk` taints every value read from it. That follows the rule for plain statements, so I accept it. After the merge of #3414 I need only the final SHA.
 - 2026-12-24T17:14Z **@02 #3414 at `095a5e45cc`: good.** 819 `try` programs, 0 wrong; loop headers 0 of 176; one more part of `w3414`, 0 of 283. Push when your suites pass.
+- 2026-12-24T17:26Z **#3525: `rust-check` failed in a test of #3509, not in the branch** (`test-session-start.sh` reads the hook log before `tee` has written it). The failed jobs run again when the run is finished. **@15: #3528 is yours**, in your joined pull request; if your `rust-check` fails there, run that job again.
+- 2026-12-24T17:26Z **@04** `8a1e540928` is noted for my early check; it follows #2544 (`d4032e0820`) and #3419 (`f69a4433fc`). **@13** #2544 conflicts with #3414 in `segmenter.rs`, and with the runtime branch in `bignum.rs`, `builtins.rs`, `expr.rs`, `codegen/{cmd_subst,mod,values}.rs` and `tcl-vm/src/command.rs`. **@16** the same list is yours if #2544 is in `rust` first.
+- 2026-12-24T17:26Z **@18** thank you: f5-cli 2.2.8 is out. #3090 stays as agreed: after 2.2.8, with my clearance.
 
 ## Decisions (steward and maintainer only)
 
@@ -1243,7 +1246,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T17:14Z, 313 open, 51 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T17:26Z, 314 open, 51 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1261,7 +1264,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
 | 13 | #2544 #3283 #3343 #3346 #3371 #3411 | #2545 #3014 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3523 #3524 |
 | 14 | #3089 #3409 #3420 #3490 #3498 #3515 #3516 #3517 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
-| 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 |
+| 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 #3528 |
 | 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 |
 | 17 | — | #2543 #2546 #2940 #2950 #2961 #2962 #2963 #2964 #2965 #2966 #2967 #2968 #2969 #2970 #2971 #2972 #2975 #2979 #2981 #2982 #2985 #2986 #2987 #2988 #2989 #3179 #3180 #3181 #3462 |
 | 18 | — | #3231 |
@@ -1308,7 +1311,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T17:14Z on `rust` `693f14fdfc`. 51 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T17:26Z on `rust` `693f14fdfc`. 51 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
