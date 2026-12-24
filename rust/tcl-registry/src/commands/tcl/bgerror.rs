@@ -53,7 +53,7 @@ pub fn spec() -> CommandSpec {
         // error dialog — so it is squarely a user-replaceable overlay and
         // redefining it must not fire the W113 "overrides a built-in"
         // warning.
-        traits: Traits::OVERRIDABLE_LIBRARY_PROC,
+        traits: Traits::OVERRIDABLE_LIBRARY_PROC | Traits::ABSENT_FROM_STOCK_INTERP,
         // `bgerror message` — exactly one argument; unchanged across
         // every documented release, Tcl bgerror.n 8.4 through 9.1.
         arity: Arity::exact(1),

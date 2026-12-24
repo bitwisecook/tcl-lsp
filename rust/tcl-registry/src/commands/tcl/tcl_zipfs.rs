@@ -371,5 +371,8 @@ pub fn spec() -> CommandSpec {
 
 /// Command spec for the fully-qualified ensemble form `::tcl::zipfs`.
 pub fn spec_qualified() -> CommandSpec {
-    make_spec("::tcl::zipfs")
+    let mut spec = make_spec("::tcl::zipfs");
+    // The namespace holds the ensemble's commands; nothing has its name.
+    spec.traits = spec.traits | Traits::ABSENT_FROM_STOCK_INTERP;
+    spec
 }

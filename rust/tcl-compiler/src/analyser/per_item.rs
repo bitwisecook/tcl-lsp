@@ -1026,6 +1026,11 @@ impl Analyser {
         self.merge_body_variables(r.all_variables, shell_var_keys);
         self.result.command_aliases.extend(r.command_aliases);
         self.result.alias_offsets.extend(r.alias_offsets);
+        for (name, offsets) in r.alias_history {
+            let history = self.result.alias_history.entry(name).or_default();
+            history.extend(offsets);
+            history.sort_unstable();
+        }
         self.result.renamed_commands.extend(r.renamed_commands);
         self.result.rename_offsets.extend(r.rename_offsets);
         for (name, offsets) in r.command_replacements {
@@ -1858,7 +1863,12 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     for binding in &mut r.instance_command_bindings {
         binding.creation_offset += d;
     }
-    for offset in r.command_replacements.values_mut().flatten() {
+    for offset in r
+        .command_replacements
+        .values_mut()
+        .chain(r.alias_history.values_mut())
+        .flatten()
+    {
         *offset += d;
     }
     for records in r.object_methods.values_mut() {
@@ -2097,6 +2107,7 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
         fix(&mut a.target);
     }
     fix_string_keys(&mut r.alias_offsets, fix);
+    fix_string_keys(&mut r.alias_history, fix);
     fix_string_keys(&mut r.renamed_commands, fix);
     for target in r.renamed_commands.values_mut() {
         fix(target);

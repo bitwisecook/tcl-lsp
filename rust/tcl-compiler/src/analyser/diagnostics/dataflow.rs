@@ -390,6 +390,12 @@ impl Analyser {
                 {
                     continue;
                 }
+                // Tcl refused the rename, so the command is still there.
+                if !self.result.retired_commands.contains_key(&qualified)
+                    && self.refused_renames.contains(&qualified)
+                {
+                    continue;
+                }
                 if self.retired_name_may_be_back(&qualified, span.start()) {
                     continue;
                 }

@@ -7188,9 +7188,8 @@ mod class_factories {
         // `apply` and `inscope` refuse a missing namespace, and a declaration
         // elsewhere in the document is no proof it exists here (tclsh 8.5.19
         // and 9.1.0: `::Missing`, declared only in the never-called `setup`,
-        // is `not found`). This walk has no path-sensitive namespace-existence
-        // fact, so a namespace other than `::` that the command does not
-        // itself create abstains, even where Tcl completes (`::T`, `::Empty`).
+        // is `not found`). An earlier `namespace eval` creates a namespace and
+        // its ancestors, before its own body runs.
         for (prefix_name, body, reaches_factory) in [
             ("::T::prefix", "apply {{} {return done} ::Missing}", false),
             ("::T::prefix", "foreach x {1} {set y [helper]}", true),
@@ -7199,8 +7198,8 @@ mod class_factories {
             ("::T::prefix", "foreach x {1} {set y [stopper]}", false),
             ("::T::prefix", "apply {{x y} {set q 1}} 1 2", true),
             ("::T::prefix", "apply {{{x y z}} {set q 1}} 1", false),
-            ("::T::prefix", "apply {{} {set q [helper]} ::T}", false),
-            ("::T::prefix", "apply {{} {set q [helper]} T}", false),
+            ("::T::prefix", "apply {{} {set q [helper]} ::T}", true),
+            ("::T::prefix", "apply {{} {set q [helper]} T}", true),
             ("::T::prefix", "apply {{} {set q [helper]}}", false),
             ("::T::prefix", "apply {{} {set q 1} ::Nope}", false),
             ("::prefix", "namespace eval ::T {set q [helper]}", true),
@@ -7209,13 +7208,31 @@ mod class_factories {
             (
                 "::T::prefix",
                 "namespace inscope ::T {set q [helper]}",
-                false,
+                true,
             ),
             ("::prefix", "namespace inscope ::Nope {set q 1}", false),
             ("::T::prefix", "uplevel #0 {set q [helper2]}", true),
             ("::T::prefix", "uplevel #0 {set q [helper]}", false),
-            ("::T::prefix", "apply {{} {set q 1} ::Empty}", false),
-            ("::T::prefix", "namespace inscope ::Empty {set q 1}", false),
+            ("::T::prefix", "apply {{} {set q 1} ::Empty}", true),
+            ("::T::prefix", "namespace inscope ::Empty {set q 1}", true),
+            ("::T::prefix", "namespace inscope Empty {set q 1}", false),
+            (
+                "::T::prefix",
+                "namespace eval Nest {namespace inscope ::T::Nest {set q 1}}",
+                true,
+            ),
+            (
+                "::T::prefix",
+                "foreach x {} {namespace eval ::Maybe {}}; apply {{} {return done} ::Maybe}",
+                false,
+            ),
+            (
+                "::T::prefix",
+                "namespace eval ::Gone {}; namespace delete ::Gone; apply {{} {return done} ::Gone}",
+                false,
+            ),
+            ("::T::prefix", "set x", false),
+            ("::T::prefix", "set x 1; set x", true),
             (
                 "::T::prefix",
                 "namespace inscope :: {set q [helper2]}",

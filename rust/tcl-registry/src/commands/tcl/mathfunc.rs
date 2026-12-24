@@ -22,7 +22,7 @@ use tcl_dialect::model::SpecSurface;
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "tcl::mathfunc",
-        traits: Traits::PURE,
+        traits: Traits::PURE | Traits::ABSENT_FROM_STOCK_INTERP,
         // TIP 232 added the namespace (and this command-table mechanism)
         // in Tcl 8.5 — see mathfunc_generated.rs's module docs for why
         // that's the floor for every function regardless of when its own

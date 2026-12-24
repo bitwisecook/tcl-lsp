@@ -17518,6 +17518,63 @@ fn w123_spares_the_source_of_a_rename_onto_an_existing_command_issue_3110() {
     }
 }
 
+/// The codes of `src` on `dialect` that say its last command is gone.
+fn gone_codes(src: &str, dialect: &str) -> Vec<DiagCode> {
+    Analyser::new()
+        .analyse(src, dialect)
+        .diagnostics
+        .into_iter()
+        .map(|d| d.code)
+        .filter(|code| matches!(code, DiagCode::W123 | DiagCode::W128))
+        .collect()
+}
+
+#[test]
+fn a_rename_onto_a_stock_command_keeps_its_source_issue_3204() {
+    // tclsh 8.4.20 to 9.1.0, where the command is in that release: `can't
+    // rename to "…": command already exists`, and `src` still runs.
+    for (destination, dialect) in [
+        ("tclLog", "tcl8.4"),
+        ("auto_load", "tcl8.6"),
+        ("unknown", "tcl9.1"),
+        ("::tcl::mathop::+", "tcl8.5"),
+        ("tcl::mathfunc::sin", "tcl8.6"),
+        ("::oo::define", "tcl8.6"),
+        ("set", "tcl9.0"),
+    ] {
+        let src =
+            format!("proc src {{}} {{}}\ncatch {{rename src {destination}}}\nputs [src]\nsrc\n");
+        assert_eq!(gone_codes(&src, dialect), [], "{destination} on {dialect}");
+    }
+}
+
+#[test]
+fn a_rename_onto_a_command_that_may_be_gone_moves_its_source_issue_3204() {
+    // tclsh: the rename succeeds and the last `src` is `invalid command
+    // name`. `parray` is autoloaded, `bgerror` is the application's to define,
+    // and `tcl::chan::cat` needs its package.
+    for (before, destination, dialect) in [
+        ("", "parray", "tcl8.6"),
+        ("", "bgerror", "tcl8.6"),
+        ("", "history", "tcl9.0"),
+        ("", "::tcl::mathop", "tcl8.6"),
+        ("", "::tcl::chan::cat", "tcl8.6"),
+        ("", "::tcl::mathop::+", "tcl8.4"),
+        ("rename ::oo::define {}\n", "::oo::define", "tcl8.6"),
+        (
+            "namespace delete ::tcl::mathop\nnamespace eval ::tcl::mathop {}\n",
+            "::tcl::mathop::+",
+            "tcl8.6",
+        ),
+    ] {
+        let src = format!("{before}proc src {{}} {{}}\nrename src {destination}\nsrc\n");
+        assert!(
+            gone_codes(&src, dialect).contains(&DiagCode::W123),
+            "{before}{destination} on {dialect}"
+        );
+    }
+}
+
 #[test]
 fn w123_fires_after_a_rename_onto_a_free_name_issue_3110() {
     // tclsh 8.4.20 to 9.1.0: the rename succeeds, so the caught `a` is

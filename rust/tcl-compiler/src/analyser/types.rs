@@ -2507,6 +2507,9 @@ pub struct AnalysisResult {
     /// enclosing definition is running) apart from a top-level one
     /// (unconditional).
     pub alias_offsets: HashMap<String, u32>,
+    /// Every `interp alias` that made each name, in source order;
+    /// [`Self::alias_offsets`] has only the last (#3196).
+    pub alias_history: HashMap<String, Vec<u32>>,
     /// Static `rename OLD NEW` records: `new_qname → old_qname`. `NEW`
     /// resolves to whatever `OLD` denoted (unchanged) — see
     /// [`super::state::Analyser::renamed_commands`] for why a dynamic

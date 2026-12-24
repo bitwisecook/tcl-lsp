@@ -6109,6 +6109,11 @@ impl Analyser {
                 .push(offset);
         }
         self.result.alias_offsets.insert(qualified.clone(), offset);
+        self.result
+            .alias_history
+            .entry(qualified.clone())
+            .or_default()
+            .push(offset);
         self.result.command_aliases.insert(
             qualified.clone(),
             SignatureCommandAlias {
@@ -6257,15 +6262,16 @@ impl Analyser {
         {
             return true;
         }
-        // Only `::` outlives every `namespace delete`, which the walk does
-        // not model: `n::b` may be gone with its namespace.
-        if absolute.trim_start_matches("::").contains("::") {
-            return false;
-        }
         // Any other word naming `NEW` as data (`interp create NEW`,
         // `coroutine NEW`, `oo::class create NEW`, an alias or import) may
         // have replaced the command and since taken it away.
         let tail = absolute.trim_start_matches("::");
+        // Only `::` outlives every `namespace delete`, which the walk does
+        // not model: `n::b` may be gone with its namespace. One of the
+        // interpreter's own is, unless an earlier word names it or a parent.
+        if tail.contains("::") {
+            return self.stock_namespace_command_exists(&absolute, offset);
+        }
         let in_dialect = self.builtin_command_names().contains(tail);
         let named_as_data = |except: Option<u32>| {
             tail.contains(char::is_whitespace)
@@ -6311,25 +6317,58 @@ impl Analyser {
         if !never_retired || named_as_data(None) || !fresh {
             return false;
         }
-        // Only a command a fresh interpreter holds: an autoloaded library
-        // procedure (`parray`), an application-defined callback (`bgerror`)
-        // or a package's command is not there yet. Library procedures are
-        // never proof, since the registry does not say which ones Tcl defines
-        // at startup.
-        let context = self.analysis_context();
-        let autoloaded = context
+        !self.is_autoloaded(&absolute) && !self.is_package_gated_non_ambient(tail)
+    }
+
+    /// An autoloaded library procedure (`parray`) is not in a fresh
+    /// interpreter's command table until its first use.
+    fn is_autoloaded(&self, absolute: &str) -> bool {
+        self.analysis_context()
             .commands()
             .effective_semantics()
             .autoloaded_library_commands()
-            .contains(&absolute);
-        let library_proc = context
-            .context()
-            .resolve_spec(context.commands(), tail)
-            .is_some_and(|spec| {
-                spec.traits
-                    .contains(tcl_registry::Traits::OVERRIDABLE_LIBRARY_PROC)
+            .contains(absolute)
+    }
+
+    /// Whether `absolute` (`::tcl::mathop::+`, `::oo::define`) is a command
+    /// the interpreter ships in a namespace of its own, and nothing written
+    /// before `offset` may have removed it or a namespace around it (#3204).
+    fn stock_namespace_command_exists(&mut self, absolute: &str, offset: u32) -> bool {
+        let tail = absolute.trim_start_matches("::");
+        let Some((namespace, _)) = absolute.rsplit_once("::") else {
+            return false;
+        };
+        let names = self.builtin_command_names();
+        let in_dialect = names.contains(tail) || names.contains(absolute);
+        let shipped = in_dialect
+            && self.registry.as_deref().is_some_and(|registry| {
+                registry.declares_command_at(absolute)
+                    && registry
+                        .effective_semantics()
+                        .interpreter_namespaces()
+                        .contains(namespace)
             });
-        !autoloaded && !library_proc && !self.is_package_gated_non_ambient(tail)
+        let named_before = |name: &str| {
+            self.data_word_offsets
+                .get(name)
+                .is_some_and(|offsets| offsets.iter().any(|&at| at < offset))
+                || self
+                    .data_strings
+                    .iter()
+                    .any(|(at, text)| *at < offset && text.contains(name))
+        };
+        shipped
+            && !self.is_autoloaded(absolute)
+            && !self.is_package_gated_non_ambient(tail)
+            && self
+                .first_unresolved_data_word
+                .is_none_or(|at| at >= offset)
+            && self
+                .result
+                .retired_commands
+                .get(absolute)
+                .is_none_or(|offsets| offsets.iter().all(|&at| at > offset))
+            && !tail.split("::").any(named_before)
     }
 
     /// Handle `rename OLD NEW` — record a static rename so calls to
@@ -6433,6 +6472,7 @@ impl Analyser {
         if self.rename_destination_exists(&old_resolved, &new_resolved, scope_path, offset) {
             // tclsh 8.4.20 to 9.1.0: `can't rename to "NEW": command already
             // exists`, and `OLD` keeps its command (#3110).
+            self.refused_renames.insert(old);
             return false;
         }
         let deletion_offset = arg_tokens.first().map_or(offset, |t| t.span.end());
@@ -8243,6 +8283,65 @@ impl Analyser {
         self.static_proc_body_completion(qname, value.span?, depth + 1, stack, formals)
     }
 
+    /// Whether `seg`, a statement of the script at `script`, certainly raises
+    /// `can't read "x": no such variable`: `x` is a plain local that is no
+    /// formal, and neither the procedure, the script so far, nor a procedure
+    /// the body calls (which may use `upvar`) names it anywhere else.
+    fn reads_an_unset_local(
+        &self,
+        qname: &str,
+        seg: &SegmentedCommand,
+        script: Span,
+        formals: &FormalValues,
+    ) -> bool {
+        let (Some(registry), Some(procedure)) =
+            (self.registry.as_deref(), self.result.all_procs.get(qname))
+        else {
+            return false;
+        };
+        let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+        let body = procedure.body_span;
+        let text = |from: u32, to: u32| self.source.get(from as usize..to.max(from) as usize);
+        let named_in = |part: Option<&str>, name: &str| part.is_none_or(|part| part.contains(name));
+        registry
+            .arg_indices_for_role(seg.name(), &args, tcl_registry::ArgRole::VarRead)
+            .into_iter()
+            .filter_map(|index| args.get(index).copied())
+            .filter(|name| {
+                !name.is_empty()
+                    && name
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+            })
+            .any(|name| {
+                let elsewhere = if body.start() <= seg.span.start() && seg.span.end() <= body.end()
+                {
+                    named_in(text(body.start(), seg.span.start()), name)
+                        || named_in(text(seg.span.end(), body.end()), name)
+                } else {
+                    named_in(text(body.start(), body.end()), name)
+                        || named_in(text(script.start(), seg.span.start()), name)
+                };
+                let callee_names_it = || {
+                    self.result
+                        .command_invocations
+                        .iter()
+                        .filter(|inv| {
+                            body.start() <= inv.range.start() && inv.range.end() <= body.end()
+                        })
+                        .filter_map(|inv| {
+                            self.result
+                                .all_procs
+                                .get(inv.resolved_qualified_name.as_deref()?)
+                        })
+                        .any(|callee| {
+                            named_in(text(callee.body_span.start(), callee.body_span.end()), name)
+                        })
+                };
+                !formals.contains_key(name) && !elsewhere && !callee_names_it()
+            })
+    }
+
     fn static_proc_body_completion(
         &mut self,
         qname: &str,
@@ -8277,6 +8376,9 @@ impl Analyser {
                     return Some(completion);
                 }
                 continue;
+            }
+            if self.reads_an_unset_local(qname, &seg, body_span, formals) {
+                return None;
             }
             self.forget_written_formals(&seg, formals);
             let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
@@ -8627,6 +8729,16 @@ impl Analyser {
         use tcl_registry::{NamespaceTransition, NamespaceTransitionTarget};
 
         match transition {
+            NamespaceTransition::Ensure {
+                namespace: NamespaceTransitionTarget::Named(subject),
+            } => {
+                let created = crate::alias::subject_word(subject, args)
+                    .filter(|word| !crate::naming::is_dynamic_word(word))
+                    .filter(|word| word.starts_with("::") || !unknown_frame);
+                if let Some(word) = created {
+                    walk.create_namespace(&crate::naming::qualify(namespace, word));
+                }
+            }
             NamespaceTransition::SetPath {
                 namespace: NamespaceTransitionTarget::Current,
                 ..
@@ -9229,7 +9341,7 @@ impl Analyser {
     /// is proved to reach the body: the lambda is a two- or three-element
     /// list, the parameter list parses as `apply` parses it, the arguments
     /// bind to it (no `{*}`), and the namespace element (relative to `::`)
-    /// is `::` or absent; see [`Self::body_arm_caller`].
+    /// exists or is absent; see [`Self::body_arm_caller`].
     fn lambda_arm_caller(&self, arm: &ControlArm) -> Option<String> {
         let index = self.control_arm_body_index(arm)?;
         // The segment records `{*}` per word; a representative argument token
@@ -9265,17 +9377,28 @@ impl Analyser {
             .namespace
             .as_deref()
             .map_or_else(|| "::".to_owned(), |ns| crate::naming::qualify("", ns));
-        (namespace == "::").then(String::new)
+        self.prefix_namespace_exists(&namespace)
+            .then(|| namespace_caller(&namespace))
+    }
+
+    /// Whether `namespace` exists wherever the prefix walk has got to: one the
+    /// interpreter ships, or one a statement already passed has created.
+    fn prefix_namespace_exists(&self, namespace: &str) -> bool {
+        namespace == "::"
+            || self
+                .prefix_walk_commands
+                .as_ref()
+                .is_some_and(|walk| walk.namespace_exists(namespace))
     }
 
     /// The caller a control arm's body resolves its calls under. A lambda
     /// runs in its namespace element; a body beside a namespace-name word runs
     /// in that namespace, relative to the caller's; `uplevel #0` runs in `::`
     /// and `uplevel 0` in place. Any other body inherits `caller`. `apply` and
-    /// `namespace inscope` refuse a missing namespace, and this walk has no
-    /// path-sensitive existence fact, so only `::` or a namespace the command
-    /// itself creates (`DECLARES_NAMESPACE`) is known.
-    fn body_arm_caller(&self, caller: &str, arm: &ControlArm) -> BodyCaller {
+    /// `namespace inscope` refuse a missing namespace, so only one the command
+    /// itself creates (`DECLARES_NAMESPACE`), before its body runs, or one that
+    /// exists already is known.
+    fn body_arm_caller(&mut self, caller: &str, arm: &ControlArm) -> BodyCaller {
         if self.arm_is_a_lambda_body(arm) {
             return self
                 .lambda_arm_caller(arm)
@@ -9307,7 +9430,10 @@ impl Analyser {
                 };
             };
             let namespace = crate::naming::qualify(caller_namespace(caller), text);
-            return if declared || namespace == "::" {
+            if declared && let Some(walk) = self.prefix_walk_commands.as_mut() {
+                walk.create_namespace(&namespace);
+            }
+            return if declared || self.prefix_namespace_exists(&namespace) {
                 BodyCaller::Known(namespace_caller(&namespace))
             } else {
                 BodyCaller::Unproven
