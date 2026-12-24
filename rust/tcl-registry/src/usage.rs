@@ -227,6 +227,8 @@ const OPERANDS: &[(&str, &[(TclVersion, &str)])] = &[
             (TclVersion::V8_6, "subcommand ?arg ...?"),
         ],
     ),
+    // C declares an empty argument name.
+    ("encoding user", &[(TclVersion::V9_0, " ")]),
     (
         "eof",
         &[
