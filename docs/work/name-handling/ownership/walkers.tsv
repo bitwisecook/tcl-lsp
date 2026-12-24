@@ -423,3 +423,9 @@ rust/tcl-source/src/segment.rs	source-reader	segment_commands_with_recovery_and_
 rust/tcl-source/src/segment.rs	source-reader	segment_commands_with_recovery_and_config:segment_commands_with_offset_and_config	-	1
 rust/tcl-source/src/spectcl.rs	source-reader	pack_word_source_matches:native_script_words_in	-	1
 rust/tcl-source/src/spectcl/spec_notice.rs	source-reader	collect_loader_notice_sites:native_script_words_in	-	1
+rust/tcl-binding/src/dynamic_names/authored_writes.rs	source-reader	spells_only_shipped_commands:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/constraint_guards.rs	source-reader	commands:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/read_before_set.rs	source-reader	declares_static:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/spelled_reads.rs	source-reader	commands:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/helpers/hidden_writes.rs	source-reader	known_commands:segment_commands_with_offset_and_config	-	1
+rust/tcl-lowering/src/cfg_builder/upvar_info/spelled_frame_body.rs	source-reader	commands:segment_commands_with_offset_and_config	-	1

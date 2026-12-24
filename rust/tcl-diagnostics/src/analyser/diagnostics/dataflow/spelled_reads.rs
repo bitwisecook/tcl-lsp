@@ -33,12 +33,14 @@ use tcl_registry::hover::ScriptTiming;
 use tcl_registry::{ArgRole, Traits};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
+use tcl_syntax::naming::{is_qualified, key_tail, without_leading_colons};
+use tcl_syntax::word_rules::WordValueRules;
 
 use super::super::helpers::bound_atoms;
 
 /// The variable `name` is of, without its element or a leading `::`.
 fn variable_base(name: &str) -> &str {
-    tcl_syntax::naming::split_array_name_braced(name.trim_start_matches(':'), true).0
+    tcl_syntax::naming::split_array_name_braced(without_leading_colons(name), true).0
 }
 
 fn authored_span(base: u32, start: usize, len: usize) -> Span {
@@ -67,6 +69,10 @@ pub(super) fn unset_names(text: &str, registry: Registry<'_>, config: LexerConfi
     names
 }
 
+fn commands(script: &str, config: LexerConfig) -> Vec<SegmentedCommand> {
+    segment_commands_with_offset_and_config(script, 0, config)
+}
+
 fn collect_unset_names(
     text: &str,
     registry: Registry<'_>,
@@ -77,7 +83,7 @@ fn collect_unset_names(
     if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
         return;
     }
-    for command in segment_commands_with_offset_and_config(text, 0, config) {
+    for command in commands(text, config) {
         let Some((head, args)) = command.texts.split_first() else {
             continue;
         };
@@ -200,7 +206,7 @@ impl<'a> SpelledReads<'a> {
 
     /// Runs `script` to its end, for what it leaves set.
     pub(super) fn run(&mut self, script: &str) {
-        for command in segment_commands_with_offset_and_config(script, 0, self.config) {
+        for command in commands(script, self.config) {
             self.in_command(&command, script, 0, 0);
         }
     }
@@ -230,7 +236,7 @@ impl<'a> SpelledReads<'a> {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             return None;
         }
-        for command in segment_commands_with_offset_and_config(script, 0, self.config) {
+        for command in commands(script, self.config) {
             self.exit.command = false;
             let read = self.in_command(&command, script, at, depth);
             if self.bound {
@@ -261,8 +267,13 @@ impl<'a> SpelledReads<'a> {
         let timings: Vec<_> = clauses()
             .filter_map(|clause| Some((clause.operand(ArgRole::Body)?, clause.timing)))
             .collect();
+        let rules = WordValueRules::from_config(&self.config);
         let lists = |names: &str| {
-            names.split_whitespace().any(|name| name == self.base) || names.starts_with(['$', '['])
+            names.starts_with(['$', '['])
+                || rules
+                    .split_list_tolerant(names)
+                    .iter()
+                    .any(|name| name == self.base)
         };
         CallShape {
             next: timings
@@ -283,7 +294,7 @@ impl<'a> SpelledReads<'a> {
             iterates: clauses()
                 .filter(|clause| clause.operand(ArgRole::LoopVarList).is_some())
                 .filter_map(|clause| words.get(clause.operand(ArgRole::Value)?))
-                .any(|list| !list.trim().is_empty()),
+                .any(|list| !rules.split_list_tolerant(list).is_empty()),
             scripts: self.scripts_in_frame(head, words),
             expressions: self
                 .registry
@@ -446,8 +457,7 @@ impl<'a> SpelledReads<'a> {
         self.bound |= traits.contains(Traits::CREATES_SCOPE_ALIAS)
             && words
                 .iter()
-                .filter_map(|word| word.rsplit_once("::"))
-                .any(|(_, tail)| tail == self.base);
+                .any(|word| is_qualified(word.as_bytes()) && key_tail(word) == self.base);
         let named: Vec<usize> = (0..words.len())
             .filter(|index| variable_base(words[*index]) == self.base)
             .collect();
@@ -475,7 +485,7 @@ impl<'a> SpelledReads<'a> {
             .into_iter()
             .any(|index| named.contains(&index));
         let bound = self.bound;
-        let shipped = self.registry.get(head.trim_start_matches("::")).is_some();
+        let shipped = self.registry.get(without_leading_colons(head)).is_some();
         self.bound |= writes
             || traits.contains(Traits::CREATES_SCOPE_ALIAS)
             || !shipped && self.sets_by_name.is_some_and(|sets| sets(head));

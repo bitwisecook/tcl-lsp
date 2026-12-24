@@ -745,7 +745,11 @@ impl CapturedLifecycleSpec {
         };
         arguments
             .literal_at(argument)
-            .is_none_or(|value| !value.trim().is_empty())
+            .is_none_or(|value| {
+                !tcl_syntax::word_rules::WordValueRules::TCL
+                    .split_list_tolerant(value)
+                    .is_empty()
+            })
             .then_some(argument)
     }
 

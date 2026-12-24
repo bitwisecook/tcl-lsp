@@ -141,7 +141,7 @@ rust/tcl-analysis/src/interval_bounds.rs	scripts	length_for_list:trim	-	1
 rust/tcl-analysis/src/intervals.rs	scripts	const_int_from_value:trim	-	1
 rust/tcl-analysis/src/intervals.rs	scripts	literal_int:trim	-	1
 rust/tcl-lowering/src/lowering/execution_regions.rs	lists	selected_body_provider:split_whitespace	-	1
-rust/tcl-lowering/src/lowering/execution_regions.rs	lists	stock_body_provider_loader:split_whitespace	-	2
+rust/tcl-binding/src/command_binding/trusted_packages.rs	lists	stock_body_provider_loader:split_whitespace	-	2
 rust/tcl-lowering/src/lowering/mod.rs	scripts	static_bool:trim	-	1
 rust/tcl-lowering/src/lowering/script_bodies/const_map.rs	elements	assigned_local_body_literal:contains	-	1
 rust/tcl-lowering/src/lowering_hooks.rs	scripts	parse_decimal_int:trim	-	1
@@ -451,3 +451,4 @@ rust/tcl-vm/src/expr/comparison.rs	scripts	cmp_num_of:trim	-	1
 rust/tcl-vm/src/interp/closed_native_execution/owned_application.rs	elements	slots_are_plain_scalars:contains	-	1
 rust/tcl-vm/src/interp/native_jim_increment.rs	elements	is_original_jim_dictionary_name:contains	-	1
 rust/tcl-vm/src/value_scalar_tests.rs	lists	field:split_ascii_whitespace	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/helpers/hidden_writes.rs	scripts	may_fail_to_bind:trim	Tells a body with no command in it from an empty one, by its blanks.	1

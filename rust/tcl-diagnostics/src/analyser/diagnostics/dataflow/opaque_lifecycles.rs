@@ -26,6 +26,7 @@ use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::realm::RealmBindingFact;
 use tcl_lexer::Span;
+use tcl_lexer::variable_names::split_element_ref;
 use tcl_registry::InvocationArguments;
 use tcl_registry::body_execution::{BodyExecutionSelection, BodyExecutionSpec};
 use tcl_registry::facts::FactView as Registry;
@@ -222,7 +223,7 @@ impl Analyser {
         let dialect = Some(dialect.context().authoring_query());
         for name in names {
             let variable = base(&name);
-            let plain = variable.trim_start_matches("::");
+            let plain = tcl_syntax::naming::without_leading_colons(variable);
             if (!ctx.initial_global && (plain != variable || ctx.scope_aliases.contains(variable)))
                 || params.iter().any(|param| param == variable)
                 || [name.as_str(), variable, plain].iter().any(|name| {
@@ -236,7 +237,8 @@ impl Analyser {
             let mut walk = SpelledReads::new(&name, registry, config, false);
             for call in &calls {
                 let known = exists_guards.iter().any(|(guarded, dominator)| {
-                    guarded.compatibility_name().trim_start_matches("::") == plain
+                    tcl_syntax::naming::without_leading_colons(&guarded.compatibility_name())
+                        == plain
                         && block_dominated_by(&fu.ssa, call.block, *dominator)
                 }) || condition_writes.covers(plain, &fu.ssa, call.block, true)
                     || ctx.supp.unseen_call_before(
@@ -263,7 +265,8 @@ impl Analyser {
                 };
                 let spelled = text(read).is_some_and(|read| {
                     let read = read.trim_start_matches('$').trim_matches(['{', '}']);
-                    read.trim_start_matches("::") == name.trim_start_matches("::")
+                    tcl_syntax::naming::without_leading_colons(read)
+                        == tcl_syntax::naming::without_leading_colons(&name)
                 });
                 if !spelled {
                     break;
@@ -282,7 +285,7 @@ impl Analyser {
 
 /// Whether a statement of `fu` may set the variable or element `name`.
 fn sets(fu: &tcl_unit::api::FunctionUnit, name: &str) -> bool {
-    let name = name.trim_start_matches("::");
+    let name = tcl_syntax::naming::without_leading_colons(name);
     let variable = base(name);
     fu.ssa.blocks.values().any(|block| {
         block
@@ -290,11 +293,11 @@ fn sets(fu: &tcl_unit::api::FunctionUnit, name: &str) -> bool {
             .iter()
             .flat_map(|statement| statement.defs.keys())
             .any(|&symbol| {
-                let set = fu.ssa.var_name(symbol).trim_start_matches("::");
+                let set = tcl_syntax::naming::without_leading_colons(fu.ssa.var_name(symbol));
                 base(set) == variable
                     && (set == name
-                        || !name.contains('(')
-                        || !set.contains('(')
+                        || split_element_ref(name).is_none()
+                        || split_element_ref(set).is_none()
                         || set.contains('$'))
             })
     })

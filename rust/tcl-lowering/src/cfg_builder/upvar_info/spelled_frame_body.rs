@@ -40,7 +40,7 @@ pub(super) fn settle_spelled_frame_body(
     info: &mut UpvarInfo,
 ) {
     let Some(spec) = registry
-        .frame_effect(command.trim_start_matches("::"))
+        .frame_effect(tcl_syntax::naming::without_leading_colons(command))
         .filter(|spec| spec.layout == FrameArgLayout::ScriptInSelectedFrame)
     else {
         return;
@@ -63,6 +63,13 @@ pub(super) fn settle_spelled_frame_body(
         .extend(names.unwrap_or_default());
 }
 
+fn commands(
+    script: &str,
+    config: tcl_lexer::LexerConfig,
+) -> Vec<tcl_source::segment::SegmentedCommand> {
+    tcl_source::segment::segment_commands_with_offset_and_config(script, 0, config)
+}
+
 /// The script the words make: a list constructor's elements, or literal words.
 fn spelled_script(
     words: &[String],
@@ -77,7 +84,7 @@ fn spelled_script(
     };
     let inner = word.strip_prefix('[')?.strip_suffix(']')?;
     let config = bindings.input.lexer_config().nested();
-    let commands = tcl_source::segment::segment_commands_with_offset_and_config(inner, 0, config);
+    let commands = commands(inner, config);
     let [constructor] = commands.as_slice() else {
         return None;
     };
@@ -103,14 +110,13 @@ fn spelled_names(
     namespace: &tcl_names::namespace::SourceNamespaceKey,
 ) -> Option<std::collections::BTreeSet<String>> {
     let config = bindings.input.lexer_config();
-    let shipped = tcl_source::segment::segment_commands_with_offset_and_config(script, 0, config)
-        .iter()
-        .all(|command| {
-            command
-                .texts
-                .first()
-                .is_some_and(|head| registry.get(head.trim_start_matches("::")).is_some())
-        });
+    let shipped = commands(script, config).iter().all(|command| {
+        command.texts.first().is_some_and(|head| {
+            registry
+                .get(tcl_syntax::naming::without_leading_colons(head))
+                .is_some()
+        })
+    });
     if !shipped {
         return None;
     }

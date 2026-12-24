@@ -1,0 +1,7 @@
+# The facade keeps the barriers a transform relies on.
+file = "rust/tcl-binding/src/dynamic_names.rs"
+
+[[module]]
+name = "authored_writes"
+doc = "Computed-name writes read as the source spells them, for advice only."
+items = ["struct:AuthoredNameWrites..fn:spells_only_shipped_commands"]

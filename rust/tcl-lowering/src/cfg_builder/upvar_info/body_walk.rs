@@ -287,7 +287,10 @@ fn walk_stmt(
                 // effect (or arbitrary caller-frame Tcl), so preserve the
                 // known alternatives above and widen for the unknown one.
                 if bindings.target_resolution_may_be_unknown(command, namespace) {
-                    if registry.get(command.trim_start_matches("::")).is_some() {
+                    if registry
+                        .get(tcl_syntax::naming::without_leading_colons(command))
+                        .is_some()
+                    {
                         info.widen_head_dependent_writes();
                     } else {
                         info.widen_caller_writes();

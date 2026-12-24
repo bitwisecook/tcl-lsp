@@ -23,6 +23,9 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_lexer::variable_names::split_element_ref;
+use tcl_syntax::glob::string_match;
+use tcl_syntax::naming::is_qualified;
 
 /// Each `(block, statement)` in the blocks `considered` where code the module
 /// cannot see runs that may set any name the function reads: at the top level
@@ -121,17 +124,19 @@ fn may_fail_to_bind(
         return false;
     };
     let tail = tcl_syntax::naming::key_holder_and_tail(command).1;
+    // drift-ok: any procedure of this tail may be the one called, so each is asked
     semantics.analysis.all_procs.values().any(|procedure| {
         procedure.name == tail
             && procedure
                 .params
                 .iter()
-                .any(|formal| formal.name.contains('('))
+                .any(|formal| split_element_ref(&formal.name).is_some())
             && semantics
                 .source
                 .get(procedure.body_span.as_range())
                 .map(|word| word.trim_start_matches('{').trim_end_matches('}'))
                 .is_some_and(|body| {
+                    // grammar-bypass-ok: scripts — Tells a body with no command in it from an empty one, by its blanks.
                     body.trim().is_empty()
                         && (!body.is_empty() || args.len() != procedure.params.len())
                 })
@@ -168,7 +173,7 @@ fn spells_only_known_commands(
                     && mutations.observed_proc_binding(name)
                     && (!top_level || procedure.name_span.start() < span.end())
                     // Jim: such a call can fail while it binds its arguments.
-                    && !procedure.params.iter().any(|formal| formal.name.contains('('))
+                    && !procedure.params.iter().any(|formal| split_element_ref(&formal.name).is_some())
                 })
     };
     known_commands(text, semantics, &known, 0)
@@ -226,7 +231,7 @@ impl<'a> ShippedCommands<'a> {
     ) -> Option<&'static tcl_registry::spec::CommandSpec> {
         self.unmoved(head).or_else(|| {
             self.imports.iter().find_map(|(namespace, pattern)| {
-                (!head.contains("::") && (pattern == "*" || pattern == head))
+                (!is_qualified(head.as_bytes()) && string_match(pattern, head))
                     .then(|| self.unmoved(&tcl_syntax::naming::qualify(namespace, head)))
                     .flatten()
             })
@@ -234,7 +239,7 @@ impl<'a> ShippedCommands<'a> {
     }
 
     fn unmoved(&self, head: &str) -> Option<&'static tcl_registry::spec::CommandSpec> {
-        let written = head.trim_start_matches("::");
+        let written = tcl_syntax::naming::without_leading_colons(head);
         let name = tcl_syntax::naming::normalise_qualified_name(written);
         let surface = self.registry.own_surface_query();
         self.registry

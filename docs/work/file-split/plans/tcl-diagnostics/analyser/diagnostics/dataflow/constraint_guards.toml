@@ -1,0 +1,28 @@
+# The facade keeps the shared types, the `Guards` entry points and the readers
+# of one word or command that every module uses.
+file = "rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/constraint_guards.rs"
+
+[[module]]
+name = "conditions"
+doc = "What a guard's condition says of a variable: constraint lists, expressions and the registrations they name."
+items = ["impl:<'a> Guards<'a>::admits..impl:<'a> Guards<'a>::proves_unset", "enum:Reached..impl:<'e> Operands<'e>", "const:CONSTRAINT_VALUES..fn:constraint_of", "fn:is_constraint_name..fn:is_constraint_char"]
+
+[[module]]
+name = "registrations"
+doc = "Which commands register a constraint, and which calls may run them."
+items = ["impl:<'a> Guards<'a>::is_deferred..impl:<'a> Guards<'a>::constraints_in"]
+
+[[module]]
+name = "uses"
+doc = "The variables and commands a definer's value uses, directly and through what it calls."
+items = ["impl:<'a> Guards<'a>::definer_rests_on..impl:<'a> Guards<'a>::link_uses", "impl:<'a> Guards<'a>::defined_variables..impl:<'a> Guards<'a>::brackets", "impl:<'a> Guards<'a>::lambda_uses..impl:<'a> Guards<'a>::text_uses", "impl:<'a> Guards<'a>::body_uses"]
+
+[[module]]
+name = "script_index"
+doc = "The document's index: its scopes, procedures and definers in the order they run."
+items = ["impl:<'a> Guards<'a>::index..impl:<'a> Guards<'a>::define", "impl:Index", "impl:Scope", "impl:Definer", "fn:constraint_read"]
+
+[[module]]
+name = "command_scripts"
+doc = "The scripts one command runs or substitutes, and how certain each is to run."
+items = ["impl:<'a> Guards<'a>::never_run..impl:<'a> Guards<'a>::evaluated", "impl:<'a> Guards<'a>::stopping..impl:<'a> Guards<'a>::template_end", "impl:<'a> Guards<'a>::protected..impl:<'a> Guards<'a>::case_list"]
