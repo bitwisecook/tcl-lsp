@@ -1945,7 +1945,7 @@ pub struct ItemBodyKey<'db> {
     /// instance variables pre-bound); `false` for a `proc`.
     #[returns(copy)]
     pub is_method: bool,
-    /// Mirrors `Scope::oo_global_resolution`: `true` for a TclOO method
+    /// Mirrors `Scope::oo_global_resolution`: `true` for a `TclOO` method
     /// body (bare commands resolve globally — object-namespace semantics),
     /// `false` for procs and snit / itcl members.
     #[returns(copy)]
