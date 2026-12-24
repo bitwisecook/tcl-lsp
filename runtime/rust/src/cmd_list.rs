@@ -517,7 +517,7 @@ fn lsearch(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Code::Ok
         }
         Err(e) => match e.code {
-            Some(code) => interp.error_with_code(&e.message, code),
+            Some(code) => interp.error_with_code(&e.message, &code),
             None => interp.set_error(&e.message),
         },
     }

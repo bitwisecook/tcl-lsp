@@ -834,20 +834,33 @@ fn wrong_args(usage: &[u8]) -> RegexError {
     RegexError::new(m)
 }
 
-/// Wrap a provider compile-error detail in `version`'s standard prefix, with
-/// `TclRegError`'s `REGEXP <name> <detail>` code when the detail is one of
-/// `regerror`'s.
+/// The text `version`'s `regerrs.h` has for the error `name`, when it is not
+/// Tcl 9's.
+fn legacy_error_text(version: TclVersion, name: &str) -> Option<&'static str> {
+    match name {
+        "REG_BADRPT" if version < TclVersion::V9_0 => Some("quantifier operand invalid"),
+        "REG_ASSERT" if version < TclVersion::V9_0 => Some("\"can't happen\" -- you found a bug"),
+        "REG_ETOOBIG" if version < TclVersion::V8_6 => Some("nfa has too many states"),
+        _ => None,
+    }
+}
+
+/// Wrap a provider compile-error detail in `version`'s standard prefix. A
+/// detail that is one of `regerror`'s takes the release's wording and
+/// `TclRegError`'s `REGEXP <name> <detail>` code.
 #[must_use]
 pub fn compile_error(version: TclVersion, detail: &[u8]) -> RegexError {
     let mut m = version.regex_compile_error_prefix().as_bytes().to_vec();
-    m.extend_from_slice(detail);
-    let text = String::from_utf8_lossy(detail);
-    match REG_ERROR_NAMES.iter().find(|(message, _)| *message == text) {
-        Some((_, name)) => {
-            RegexError::coded(m, tcl_syntax::list::join_list(["REGEXP", name, &text]))
-        }
-        None => RegexError::new(m),
-    }
+    let known = REG_ERROR_NAMES
+        .iter()
+        .find(|(message, _)| message.as_bytes() == detail);
+    let Some(&(message, name)) = known else {
+        m.extend_from_slice(detail);
+        return RegexError::new(m);
+    };
+    let text = legacy_error_text(version, name).unwrap_or(message);
+    m.extend_from_slice(text.as_bytes());
+    RegexError::coded(m, tcl_syntax::list::join_list(["REGEXP", name, text]))
 }
 
 const REGEXP_USAGE: &[u8] = b"regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?";

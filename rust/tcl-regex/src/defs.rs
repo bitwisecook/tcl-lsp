@@ -223,14 +223,15 @@ impl Err {
         }
     }
 
-    /// The human-readable message (`regerror.c` / `regerrs.h`), used as the
-    /// detail in `cannot compile regular expression pattern: <msg>`.
+    /// The human-readable message in Tcl 9's `regerrs.h`, used as the detail
+    /// in `cannot compile regular expression pattern: <msg>`. The command
+    /// adapter restores an older release's wording.
     #[must_use]
     pub fn message(self) -> &'static str {
         match self {
             Err::Okay => "no errors detected",
             Err::Nomatch => "failed to match",
-            Err::Badpat => "invalid regular expression",
+            Err::Badpat => "invalid regexp (reg version 0.8)",
             Err::Ecollate => "invalid collating element",
             Err::Ectype => "invalid character class",
             Err::Eescape => "invalid escape \\ sequence",
@@ -242,11 +243,11 @@ impl Err {
             Err::Erange => "invalid character range",
             Err::Espace => "out of memory",
             Err::Badrpt => "invalid quantifier operand",
-            Err::Assert => "\"can't happen\" -- you found a bug",
-            Err::Invarg => "invalid argument to regex routine",
+            Err::Assert => "\"cannot happen\" -- you found a bug",
+            Err::Invarg => "invalid argument to regex function",
             Err::Mixed => "character widths of regex and string differ",
             Err::Badopt => "invalid embedded option",
-            Err::Etoobig => "nfa has too many states",
+            Err::Etoobig => "regular expression is too complex",
             Err::Ecolors => "too many colors",
         }
     }
