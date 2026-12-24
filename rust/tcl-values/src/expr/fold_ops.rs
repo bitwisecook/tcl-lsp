@@ -18,7 +18,7 @@
 
 //! The constant folder's `ExprOps`: fold values, the numeric tower, operand classification and the operator callbacks.
 
-use super::arithmetic::{apply_binary, apply_irules_string_op, numeric_cmp, split_tcl_list};
+use super::arithmetic::{apply_binary, apply_irules_string_op, numeric_cmp};
 use super::fold_policy::{FoldPolicy, math_func_ceiling_for_dialect, widens_past_a_wide};
 use super::numerals::{
     format_with_double_format, parse_literal_in, strict_number, strict_number_for_dialect,
@@ -402,6 +402,14 @@ impl FoldOps<'_> {
         op == BinOp::Mod && wide(left) == Some(i64::MIN) && wide(right) == Some(-1)
     }
 
+    /// Whether an iRule may have no function `name`, though its expression
+    /// grammar does.
+    fn can_fail_on_big_ip(&self, name: &str) -> bool {
+        self.invocation_dialect
+            .is_some_and(|dialect| dialect.family() == Some(tcl_dialect::model::Family::F5Irules))
+            && tcl_registry::f5::measured_calls::ltm_expression_function_can_fail(name)
+    }
+
     /// Run the math function `name` — spelled as the program calls it —
     /// over `args` through the shared dispatcher, the one the runtime
     /// evaluates with; `Err` when it declines.
@@ -410,6 +418,9 @@ impl FoldOps<'_> {
             IntWidth, NativeMathProtocol, Num, accepts_boolean_operand, dispatch_under,
             try_dispatch_with_backend_protocol,
         };
+        if self.can_fail_on_big_ip(name) {
+            return Err(());
+        }
         // Map `TclValue` → `Num` → result. Every function except `bool`
         // reads its operand as a strict number — `Tcl_GetBoolean` coercion
         // (`true`→1) would let the folder turn an error (`abs(true)`) into
@@ -607,6 +618,9 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
         }
         if matches!(name.as_str(), "rand" | "srand") {
             return Err(()); // non-deterministic
+        }
+        if self.can_fail_on_big_ip(&name) {
+            return Err(());
         }
         // A function newer than the dialect provides has no `::tcl::mathfunc`
         // command to run — folding it would invent a value the real
@@ -882,7 +896,9 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
             .and_then(tcl_dialect::DoubleStringPolicy::constant_format);
         let n = self.text_of(needle, format).ok_or(())?;
         let list = self.text_of(list, format).ok_or(())?;
-        Ok(split_tcl_list(&list, self.word_rules).contains(&n))
+        // A malformed list raises in every release, whatever its head holds.
+        let elements = self.word_rules.split_list(&list).map_err(|_| ())?;
+        Ok(elements.iter().any(|element| *element == n))
     }
 
     fn to_bool(&mut self, value: &FoldValue) -> Result<bool, ()> {

@@ -144,3 +144,100 @@ fn cross_file_class_lens_matches_references_2600() {
     assert_eq!(title, "3 references");
     assert_eq!(lens_sites, refs);
 }
+
+// #2595 — member words in a document that only extends the class.
+
+const SHAPE_SRC: &str = "oo::class create Shape {\n    method Area {} { return 0 }\n}\n";
+
+const EXTENDER_SRC: &str = "oo::define Shape export Area\nset s [Shape new]\n$s Area\n";
+
+/// The #2595 repro. Renaming `Area` without `export Area` leaves `Size`
+/// unexported (uppercase), so `$s Size` fails with `unknown method "Size":
+/// must be destroy`; with it, `cat a.tcl b.tcl | tclsh` runs.
+#[test]
+fn method_rename_rewrites_cross_file_export_word_2595() {
+    let mut lsp = Lsp::tcl();
+    let a = unique_uri("tcl");
+    let b = unique_uri("tcl");
+    lsp.open_ready(&a, SHAPE_SRC);
+    lsp.open_ready(&b, EXTENDER_SRC);
+
+    let refs = sites(&lsp.references(&a, 1, 12, true));
+    assert!(refs.contains(&(b.clone(), 0, 24)), "{refs:?}");
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &a, 1));
+    assert_eq!(title.trim_start_matches("at least "), "2 references");
+    assert!(lens_sites.contains(&(b.clone(), 0, 24)), "{lens_sites:?}");
+
+    let edits = rename_edits(&lsp.rename(&a, 1, 12, "Size"));
+    assert_eq!(
+        apply_edits(SHAPE_SRC, &edits, &a),
+        "oo::class create Shape {\n    method Size {} { return 0 }\n}\n",
+    );
+    assert_eq!(
+        apply_edits(EXTENDER_SRC, &edits, &b),
+        "oo::define Shape export Size\nset s [Shape new]\n$s Size\n",
+    );
+}
+
+/// Negative guard: `oo::define Other export Area` names another class's
+/// method and is neither a reference nor a rename target.
+#[test]
+fn cross_file_export_of_an_unrelated_class_is_not_a_reference_2595() {
+    let mut lsp = Lsp::tcl();
+    let a = unique_uri("tcl");
+    let b = unique_uri("tcl");
+    lsp.open_ready(
+        &a,
+        "oo::class create Shape {\n    method Area {} { return 0 }\n}\noo::class create Other {\n    method Area {} { return 1 }\n}\n",
+    );
+    lsp.open_ready(&b, "oo::define Other export Area\n");
+    let refs = sites(&lsp.references(&a, 1, 12, true));
+    assert!(!refs.iter().any(|(u, _, _)| *u == b), "{refs:?}");
+    let edits = rename_edits(&lsp.rename(&a, 1, 12, "Size"));
+    assert!(!edits.contains_key(&b), "{edits:?}");
+}
+
+/// The #2600 repro 1 rows, renamed together. tclsh: the renamed program runs
+/// and prints `1 m 1` — the object's class changed, the introspection names
+/// the renamed class, and the membership test holds.
+#[test]
+fn class_rename_rewrites_introspection_and_objdefine_class_words_2600() {
+    let src = "oo::class create Widget {\n    method m {} { return m }\n}\nset o [oo::object new]\noo::objdefine $o class Widget\nset p [Widget new]\nputs \"[info object isa typeof $p Widget] [info class methods Widget] [info object class $o Widget]\"\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    let edits = rename_edits(&lsp.rename(&uri, 0, 18, "Gadget"));
+    assert_eq!(
+        apply_edits(src, &edits, &uri),
+        src.replace("Widget", "Gadget")
+    );
+}
+
+// #2584 — a class created under a substituted name.
+
+const DYNAMIC_CLASS_SRC: &str = "foreach n {A B C} {\n    oo::class create $n {\n        method start {} { return 0 }\n    }\n}\nset a [A new]\n$a start\n";
+
+/// The #2584 repro with a call. The `$n` word is a read of the loop
+/// variable, so it carries no class lens, References there answers for `n`,
+/// and the class the call names is not `n`. tclsh 8.6.18 and 9.0.5 run the
+/// program.
+#[test]
+fn substituted_class_name_has_no_class_lens_2584() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, DYNAMIC_CLASS_SRC);
+
+    let on_the_name = |lens: &Value| lens["range"]["start"]["line"] == 1;
+    if let Value::Array(lenses) = lsp.code_lens(&uri) {
+        assert!(!lenses.iter().any(on_the_name), "{lenses:?}");
+    }
+
+    let variable: std::collections::BTreeSet<(String, i64, i64)> = [(0, 8), (1, 21)]
+        .into_iter()
+        .map(|(l, c)| (uri.clone(), l, c))
+        .collect();
+    assert_eq!(sites(&lsp.references(&uri, 1, 22, true)), variable);
+
+    let class = sites(&lsp.references(&uri, 5, 7, true));
+    assert!(class.is_disjoint(&variable), "{class:?}");
+}

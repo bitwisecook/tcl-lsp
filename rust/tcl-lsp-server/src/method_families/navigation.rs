@@ -138,7 +138,8 @@ impl Backend {
     /// pure-consumer cursor whose `$obj`'s class lives in another file still
     /// identifies it), then gathers its sites across the override family in
     /// sibling documents plus pure-consumer documents the family pass can't
-    /// see.  Empty when the cursor names no method.
+    /// see, and drops the sites that reach another class or command there.
+    /// Adds nothing when the cursor names no method.
     pub(in super::super) async fn cross_file_method_and_consumer_references(
         &self,
         uri: &Uri,
@@ -146,8 +147,8 @@ impl Backend {
         analysis: &AnalysisResult,
         pos: Position,
         include_decl: bool,
-    ) -> DocumentSourceResult<Vec<Location>> {
-        let mut locations = Vec::new();
+        locations: &mut Vec<Location>,
+    ) -> DocumentSourceResult<()> {
         if let Some((seed_class, method, is_classmethod, _access)) = self
             .resolve_method_target(
                 uri,
@@ -172,8 +173,8 @@ impl Backend {
             // Pure-consumer documents (including this one) whose `$obj method`
             // sites neither the single-document provider nor the family pass
             // sees without the workspace class oracle.
-            locations.extend(
-                self.cross_file_consumer_method_references(
+            let consumers = self
+                .cross_file_consumer_method_references(
                     uri,
                     &doc.text,
                     tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
@@ -181,10 +182,16 @@ impl Backend {
                     &method,
                     is_classmethod,
                 )
-                .await?,
-            );
+                .await?;
+            locations.retain(|site| !consumers.is_foreign(&site.uri, &site.range));
+            locations.extend(consumers.calls.into_iter().flat_map(|(uri, ranges)| {
+                ranges.into_iter().map(move |range| Location {
+                    uri: uri.clone(),
+                    range,
+                })
+            }));
         }
-        Ok(locations)
+        Ok(())
     }
 
     /// Cross-file go-to-definition for a `TclOO` method: the declaration

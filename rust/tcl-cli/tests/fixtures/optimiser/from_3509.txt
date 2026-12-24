@@ -1,0 +1,150 @@
+=== #3514
+package require cmdline
+proc p {} {
+    set args {-v file}
+    cmdline::getopt args {v} opt val
+    puts $opt
+}
+p
+=== #3514
+package require asn
+proc p {} {set d [::asn::asnBitString 101]; set b 1; ::asn::asnGetBitString d b; puts $b}
+p
+=== #3516
+proc p {n} {upvar 1 $n x; puts $x}
+proc f {a} {set d $a; set e $a; foreach nm {d e} {p $nm}; return x}
+puts [catch {f 7} m]$m
+=== #3516
+proc p {n} {upvar 1 $n x; puts $x}
+proc f {a} {if {$a} {set d 1} else {set d 2}; set nm d; p $nm; return x}
+puts [catch {f 7} m]$m
+=== #3517
+oo::class create A {
+    method show {v} {upvar 1 $v z; puts $z}
+    method f {n} {if {$n} {set k 7} else {set k 8}; my show k; return x}
+}
+puts [catch {[A new] f 1} m]$m
+=== #3517
+oo::class create A {
+    method show {v} {upvar 1 $v z; puts $z}
+    method f {n} {set k 6; if {$n} {set k 7}; my show k; return x}
+}
+puts [catch {[A new] f 1} m]$m
+puts [catch {[A new] f 0} m]$m
+=== #3517
+proc g {} {set c uplevel; $c 1 {puts $k}}
+proc f {n} {if {$n} {set k 7} else {set k 8}; g; return x}
+puts [catch {f 1} m]$m
+=== #3520
+namespace eval w {proc set {a b} {return $b$b}}
+proc w::p {} {::set n 41; set n 5; puts $n}
+puts [catch {w::p} m]$m
+=== #3520
+namespace eval w {proc set {a b} {return $b$b}}
+proc w::p {} {::set n 41; set n 5; if {$n == 5} {puts y}}
+puts [catch {w::p} m]$m
+=== #3521
+proc p {} {set k 1; catch {error x} k(1); return x}
+puts [catch {p} m]$m
+=== #3523
+proc p {} {set z 0; try {append z q} finally {puts [set z 9]}}
+puts <[p]>
+=== #3523
+proc p {} {set z 0; try {append z q} finally {set m [set z 9]}}
+puts <[p]>
+=== #3523
+proc p {} {set z 0; try {append z q} finally {puts [lassign {7 8} z]}}
+puts <[p]>
+=== #3523
+proc p {} {set z 0; try {lappend z q} finally {puts [set z 9]}}
+puts <[p]>
+=== #3523
+proc p {} {set z 0; try {lappend z q} finally {set m [set z 9]}}
+puts <[p]>
+=== #3523
+proc p {} {set z 0; try {lappend z q} finally {puts [lassign {7 8} z]}}
+puts <[p]>
+=== #3523
+proc p {} {set z 0; try {set y $z} finally {puts [set z 9]}}
+puts <[p]>
+=== #3523
+proc p {} {set z 0; try {set y $z} finally {set m [set z 9]}}
+puts <[p]>
+=== #3523
+proc p {} {set z 0; try {set y $z} finally {puts [lassign {7 8} z]}}
+puts <[p]>
+=== #3523
+proc p {} {set z 0; try {set y $z} on ok {} {puts [set z 9]}}
+puts <[p]>
+=== #3524
+proc p {} {set i 1; try {error x} on error a($i) {}; set i 2; return $i}
+puts [p]
+=== #3524
+proc p {} {set i 1; try {set x 1} on ok a($i) {}; set i 2; return $i}
+puts [p]
+=== #3524
+proc a1 {i} {upvar 0 a($i) z; set z 1; if {[array exists a]} {puts yes} else {puts no}}
+a1 1
+=== #3524
+proc a1 {i} {upvar 0 a($i) z; set z 1; if {[info exists a]} {puts yes} else {puts no}}
+a1 1
+=== #3529
+proc id {x} {return $x}
+proc r {} {
+    if {[catch {lappend out [id [list {} b]]; foreach v {1 2} {break}}]} {}
+    puts one
+    catch {id c}
+    puts two
+}
+r
+=== #3531
+switch "a\nputs INJ" {"a\nputs INJ" {puts same}}
+=== #3531
+switch "a\r\nputs INJ" {"a\r\nputs INJ" {puts same}}
+=== #3532
+proc p {} {set z 4; catch {error [set z 9]}; puts $z}
+p
+=== #3532
+proc p {} {set z 4; catch {error "a[set z 9]"}; puts $z}
+p
+=== #3532
+proc p {} {set z 4; foreach q {1 2} {if {[catch {error [set z $q]}]} continue}; puts $z}
+p
+=== #3532
+proc p {} {set z 4; catch {error [set z 9]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {error "a[set z 9]"}; puts $z}; p
+=== #3532
+proc p {} {set z 4; foreach q {1 2} {if {[catch {error [set z $q]}]} continue}; puts $z}; p
+=== #3532
+proc f {x} {error x}; proc p {} {set z 4; catch {f [set z 9]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {nosuch [set z 9]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {error [set z 9][expr {1/0}]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {puts [set z 9][expr {1/0}]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {incr z [set z x]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; set y 1; catch {incr y [set z x]}; puts $z$y}; p
+=== #3532
+proc p {} {set z 4; catch {lindex [set z 9] a b c}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {error [unset z]}; puts [info exists z]}; p
+=== #3532
+proc p {} {set z 4; catch {error [append z 9]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {error $z}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {error [string length abc]}; puts $z}; p
+=== #3532
+proc p {} {catch {error [set z 9]}; puts [info exists z]}; p
+=== #3532
+proc p {} {set z 4; catch {return [set z 9]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {set q [error [set z 9]]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; try {error [set z 9]} on error {} {puts $z}; puts $z}; p
+=== #3532
+proc p {} {set z 4; if {[catch {error [set z 9]}]} {puts $z}}; p

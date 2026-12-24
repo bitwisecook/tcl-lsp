@@ -1,0 +1,99 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! What the modules share: the built `tcl` binary, isolated from the machine's
+//! configuration, and the tclsh oracle of each release.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+/// An `XDG_CONFIG_HOME` that names no directory, so the machine's own
+/// `tcl-lsp/config.ini` changes nothing these tests see. One path for every
+/// spawn lets them share a reused `tcl` process.
+pub fn absent_config_home() -> PathBuf {
+    PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("optimiser-programs-absent-config")
+}
+
+/// Run `command` through a reused `tcl` process.
+pub fn output_of(command: &mut Command) -> std::process::Output {
+    tcl_cli_support::worker::output(command, env!("CARGO_TARGET_TMPDIR"))
+        .expect("failed to spawn tcl binary")
+}
+
+/// The built `tcl` binary, isolated from the machine's global configuration.
+pub fn tcl() -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_tcl"));
+    command.env("XDG_CONFIG_HOME", absent_config_home());
+    command
+}
+
+/// Run the built `tcl` binary with `args`, returning captured stdout text.
+pub fn run_tcl(args: &[&str]) -> String {
+    let output = output_of(tcl().args(args));
+    assert!(
+        output.status.success(),
+        "tcl {args:?} exited {:?}\nstderr: {}",
+        output.status.code(),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).expect("utf-8 stdout")
+}
+
+/// The releases the oracle runs, oldest first.
+pub const RELEASES: [&str; 5] = ["8.4", "8.5", "8.6", "9.0", "9.1"];
+
+/// Run `script` from a file under `tclsh`. A script run from a file exits
+/// non-zero on an error, where one read from stdin does not.
+pub fn run_tclsh_file(tclsh: &Path, script: &str) -> Option<tcl_test_support::ScriptOutcome> {
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let path = std::env::temp_dir().join(format!(
+        "value-transfers-cli-{}-{}.tcl",
+        std::process::id(),
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    std::fs::write(&path, script).ok()?;
+    // Tcl reads a script in the system encoding, which follows the locale.
+    let output = Command::new(tclsh)
+        .arg(&path)
+        .env("LC_ALL", "C.UTF-8")
+        .output();
+    let _ = std::fs::remove_file(&path);
+    let output = output.ok()?;
+    Some(tcl_test_support::ScriptOutcome {
+        exit_code: output.status.code(),
+        stdout: output.stdout,
+        stderr: output.stderr,
+    })
+}
+
+/// Every release from `first` on with its reference interpreter, oldest
+/// first, as the shared oracle lookup finds it
+/// ([`tcl_test_support::witness_tclsh`]): a release with none fails the test
+/// where `TCL_LSP_REQUIRE_TCLSH` requires it, and is reported as skipped
+/// otherwise.
+pub fn tclshs_from(first: &str) -> Vec<(&'static str, String)> {
+    RELEASES
+        .iter()
+        .filter(|&&series| series >= first)
+        .filter_map(|&series| {
+            let version = tcl_dialect::TclVersion::from_version_string(series)?;
+            let tclsh = tcl_test_support::witness_tclsh(version)?;
+            Some((series, tclsh.path.to_string_lossy().into_owned()))
+        })
+        .collect()
+}

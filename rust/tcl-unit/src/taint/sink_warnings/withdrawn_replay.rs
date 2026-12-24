@@ -19,6 +19,7 @@
 //! Sink warnings inside the scripts that opaque statements hold.
 
 use super::super::withdrawn_scripts::WithdrawnScript;
+use super::super::withdrawn_writes::MAX_SCRIPT_DEPTH;
 use super::super::*;
 use super::isolated_scripts::{
     ambient_command_setup, build_isolated_taint_unit, fresh_nested_name, replayed_warnings,
@@ -51,6 +52,9 @@ pub(super) fn emit_withdrawn_script_warnings<
     let Some(writes) = context.withdrawn_writes else {
         return;
     };
+    if context.source.script_depth() >= MAX_SCRIPT_DEPTH {
+        return;
+    }
     let held = held_values(writes, taints, function.ssa);
     let statements = cfg_order(function.cfg)
         .into_iter()

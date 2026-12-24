@@ -21,7 +21,7 @@
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy};
 use tcl_ide_diagnostics::diagnostic_report::admit_optimisations;
 use tcl_model::input::ResolvedAnalysisInput;
-use tcl_optimiser::{Optimisation, optimise_source_multipass_admitting_standalone_at};
+use tcl_optimiser::{Optimisation, optimise_source_multipass_admitting_at};
 use tcl_registry::facts::FactView;
 
 /// What [`optimise_under_policy`] produced.
@@ -88,7 +88,7 @@ pub fn optimise_under_policy_at(
             iterations: 0,
         };
     };
-    let (text, applied, iterations) = optimise_source_multipass_admitting_standalone_at(
+    let (text, applied, iterations) = optimise_source_multipass_admitting_at(
         source,
         file_path,
         (registry, Some(input)),

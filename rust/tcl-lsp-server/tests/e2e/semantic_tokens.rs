@@ -120,3 +120,28 @@ fn modifier_bit(mods: &[String], name: &str) -> i64 {
         .expect("modifier in legend");
     1i64 << idx
 }
+
+/// A stub may describe a procedure that the same file defines. Its `body`
+/// argument is coloured and read as a script (#3227).
+#[test]
+fn a_stub_body_of_a_procedure_in_the_same_file_is_a_script_3227() {
+    let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub ::fwk::test_step {description command:body}\n# tcl-lsp: stubs-end\nproc helper {} {}\nproc ::fwk::test_step {description command} {\n    uplevel 1 $command\n}\n::fwk::test_step \"Example\" {\n    helper\n    set value 10\n}\n";
+    let mut lsp = Lsp::tcl();
+    let legend = legend(&lsp);
+    let uri = open_doc(&mut lsp, source);
+    let tokens = typed(&mut lsp, &legend, &uri);
+    let kind = |line: i64| {
+        tokens
+            .iter()
+            .find(|token| token.line == line)
+            .map(|token| (covered(source, token), token.ttype.as_str()))
+    };
+    let (word, colour) = kind(8).expect("a token on the call");
+    assert_eq!(word, "helper");
+    assert_ne!(colour, "string", "{tokens:?}");
+    let (word, colour) = kind(9).expect("a token on `set`");
+    assert_eq!(word, "set");
+    assert_ne!(colour, "string", "{tokens:?}");
+    let uses = starts(&lsp.references(&uri, 3, 6, false));
+    assert_eq!(uses, [(8, 4)].into_iter().collect(), "{uses:?}");
+}

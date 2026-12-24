@@ -254,8 +254,9 @@ impl LatticeDriver<'_> {
 
     /// Whether a statement with no definitions certainly raises, where a
     /// throw leaves from: the answer is `Some` only for a statement the
-    /// registry's routes prove an error. A call to a command with no
-    /// semantics records nothing, as the solver evaluates no statement
+    /// registry's routes prove an error. One they prove completes normally
+    /// is recorded so ([`Self::take_completed_normally`]). A call to a
+    /// command with no semantics records nothing, as the solver evaluates no statement
     /// that has no definition anywhere else.
     pub(crate) fn probe_completion<S: std::hash::BuildHasher>(
         &self,
@@ -290,19 +291,31 @@ impl LatticeDriver<'_> {
                 ..
             } => {
                 let original = self.original_expression_parent(&stmt_ssa.statement);
-                Some(self.evaluate_expr_eval(
+                let ordered = self.ordered_expression(
                     expr,
-                    command_binding,
+                    Some(command_binding),
                     original.as_ref().zip(*expr_base),
-                    &stmt_ssa.uses,
-                    values,
-                    ssa,
-                ))
+                    (&stmt_ssa.uses, values, ssa),
+                );
+                self.explaining(None);
+                let answer = &ordered?.answer;
+                if Self::normal_expression(answer) {
+                    self.record_completed_normally();
+                }
+                return Self::raised_expression(answer)
+                    .map(|raised| DefValues::Raised(Box::new(raised)));
             }
             _ => None,
         };
         self.explaining(None);
         answer.filter(|answer| matches!(answer, DefValues::Raised(_)))
+    }
+
+    /// Whether every outcome of an expression's answer completes normally.
+    fn normal_expression(answer: &LiftedAnswer) -> bool {
+        matches!(answer, LiftedAnswer::Evaluated(outcomes)
+            if !outcomes.is_empty()
+                && outcomes.iter().all(|outcome| matches!(outcome.completion, CompletionOutcome::Normal)))
     }
 
     /// An `expr` statement's expression run by the engine, which has no

@@ -30,6 +30,7 @@ pub struct OriginalAnalyserSourceSettings {
     pub extra_commands: Arc<HashSet<String>>,
     pub pack_overlay: u64,
     pub library_versions: tcl_dialect::LibraryVersionOverrides,
+    pub irule_module: Option<tcl_registry::f5::IruleModule>,
     pub declared_targets: Vec<(String, String)>,
     pub package_provides: Vec<(String, Vec<String>)>,
     pub deep_param_traits: bool,

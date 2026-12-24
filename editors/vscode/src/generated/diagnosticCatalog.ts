@@ -497,7 +497,7 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
   {
     code: "W316",
     section: "warning",
-    description: "Wildcard separator or bracket expression in an address regex.",
+    description: "Wildcard separator or bracket expression in an address or hostname regex.",
     defaultEnabled: true,
   },
   {

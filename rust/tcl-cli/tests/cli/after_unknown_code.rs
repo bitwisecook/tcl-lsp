@@ -23,7 +23,8 @@
 //! stands in. tclsh 8.6 and 9.0 raise "wrong # args" for every bare `lindex`
 //! here.
 
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 /// The `line` of each finding with `code`.
 fn lines(source: &str, dialect: &str, code: &str) -> Vec<u64> {
@@ -153,4 +154,54 @@ fn input_in_a_body_after_unknown_code_is_followed() {
     ] {
         check(&format!("gets stdin a\neval $a; {clean}\n"), "T100", &[2]);
     }
+}
+
+fn assert_finishes(source: &str) {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_tcl"))
+        .args(["diag", "--json", "--dialect", "tcl9.0", "--source", source])
+        .stdout(Stdio::null())
+        .spawn()
+        .expect("run tcl diag");
+    let start = Instant::now();
+    while child.try_wait().expect("wait for tcl diag").is_none() {
+        if start.elapsed() > Duration::from_secs(60) {
+            child.kill().expect("stop tcl diag");
+            child.wait().expect("wait for tcl diag");
+            panic!("tcl diag took over 60 s on:\n{source}");
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// Each pass declares and traces a command whose name is not known.
+const TRACED_LOOP: &str = "namespace eval N {}
+for {set i 0} {$i < 3} {incr i} {
+    proc ::N::c$i {} {}
+    trace add command ::N::c$i delete rec
+    if {[pid]} {lindex}
+}
+";
+
+#[test]
+fn a_loop_that_traces_computed_commands_is_checked_in_time() {
+    assert_finishes(TRACED_LOOP);
+    check(TRACED_LOOP, "E002", &[5]);
+}
+
+#[test]
+fn deeply_nested_bodies_after_unknown_code_are_checked_in_time() {
+    let heads = [
+        "if {[pid]} {",
+        "while {[pid]} {",
+        "foreach x $argv {",
+        "catch {",
+    ];
+    let open: String = heads
+        .iter()
+        .cycle()
+        .take(80)
+        .copied()
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert_finishes(&format!("eval $argv\n{open}\n{}", "}\n".repeat(80)));
 }

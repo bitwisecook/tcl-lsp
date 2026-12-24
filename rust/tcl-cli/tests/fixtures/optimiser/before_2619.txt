@@ -1,0 +1,278 @@
+=== #2118
+proc p {} {proc walk {n acc} { if {$n <= 0} { return $acc }; set acc [expr {$acc + [walk [expr {$n - 2}] 0]}]; return [walk [expr {$n - 1}] $acc] }}
+puts [p]
+=== #2134
+proc bump {name} {
+  upvar 1 $name v
+  incr v
+}
+set n 1
+bump n
+puts $n
+=== #2134
+proc bump {name} {
+  upvar 1 n v
+  incr v
+}
+set n 1
+bump n
+puts $n
+# O100  Propagate constant into command argument
+=== #2134
+proc p {} {namespace import}
+puts [p]
+=== #2142
+proc p {} {
+  set f 0
+  try {error boom} finally {set f 1}
+  return $f
+}
+catch {p} m
+puts $m
+=== #2142
+proc p {} {return $f}
+puts [p]
+=== #2142
+proc p {} {set f 1}
+puts [p]
+=== #2234
+proc p {} { return [expr {10000000000000002.0}] }
+puts [p]
+=== #2248
+set s [string range "héllo" 0 1]
+puts $s
+=== #2262
+proc p {} { set n 1; foreach v [incr n] {}; puts $n }
+p
+=== #2262
+proc q {} { set x 1; foreach v [unset x] {}; puts [info exists x] }
+q
+=== #2262
+proc p {} {puts $n}
+puts [p]
+=== #2262
+proc p {} {set x 1}
+puts [p]
+=== #2262
+proc p {} {foreach v [incr n] {}}
+puts [p]
+=== #2263
+proc p {} { set x 1; puts [unset x]; puts $x }
+p
+=== #2263
+proc p {} {puts $x}
+puts [p]
+=== #2263
+proc p {} {unset x}
+puts [p]
+=== #2263
+proc p {} {set x 1; puts [unset x]; puts $x}
+puts [p]
+=== #2264
+proc p {} { set y 5; set y }
+puts [p]
+=== #2264
+proc p {} {set y 5}
+puts [p]
+=== #2264
+proc p {} {proc p {} { set y }}
+puts [p]
+=== #2264
+proc p {} {proc q {} { set y 5; string length $y }}
+puts [p]
+=== #2264
+proc p {} {set y}
+puts [p]
+=== #2264
+proc p {} {incr y}
+puts [p]
+=== #2264
+proc p {} {append y}
+puts [p]
+=== #2264
+proc p {} {set $n}
+puts [p]
+=== #2264
+proc p {} {return [set y]}
+puts [p]
+=== #2264
+proc p {} {set y 5; set y}
+puts [p]
+=== #2305
+set go 1
+if {[gets stdin] eq "q"} { set ::go 0 }
+if {$go} {puts a} else {puts b}
+=== #2307
+proc p {} {incr go}
+puts [p]
+=== #2327
+set a 1
+switch -glob -- $argv x { } default {
+    set a 2
+    if {$a == 1} {puts one} else {puts two}
+}
+=== #2327
+proc p {} {set a 1}
+puts [p]
+=== #2327
+proc p {} {set a 2}
+puts [p]
+=== #2339
+proc p {} {
+    set i 0
+    set a([incr i]) 5
+    if {$i == 0} {return zero} else {return nonzero}
+}
+puts [p]
+=== #2339
+proc p {} {set a([incr i]) 5}
+puts [p]
+=== #2339
+proc p {} {incr i}
+puts [p]
+=== #2339
+proc p {} {set a([incr i]) [incr j]}
+puts [p]
+=== #2370
+set z a
+set ::z c
+set w $z
+puts $w
+=== #2370
+set z a; set ::z c; puts a
+=== #2370
+proc p {} {set w}
+puts [p]
+=== #2382
+for {set i 0} {$i < 1} {incr i} { set r q }
+puts $r
+=== #2382
+for {set i 0} {0} {incr i} { set r q }
+puts $r
+=== #2382
+proc p {} {proc p {} {for {set i 0} {$i < 1} {incr i} {set r q}; return $r}}
+puts [p]
+=== #2382
+proc p {} {puts [p]}
+puts [p]
+=== #2386
+proc p {l} { set t 0; foreach x $l { incr t $x }; return $t }
+puts [p {1 2 3}]
+=== #2386
+proc p {l} { return $l }; puts [p {1 2 3}]
+=== #2386
+proc p {} {return {{1 2 3}}}
+puts [p]
+=== #2386
+proc p {l} { while {[llength $l]} { set l [lrange $l 1 end] }; return $l }; puts [p {1 2 3}]
+=== #2386
+proc p {} {set l {}}
+puts [p]
+=== #2390
+proc p {} {proc p {} {set y $undefined; return foo}; puts [p]}
+puts [p]
+=== #2390
+proc p {} {proc p {} {expr {1/0}; return foo}; puts [p]}
+puts [p]
+=== #2390
+proc p {} {proc p {a} {expr {1/0}; return [expr {$a + 1}]}; puts [p 5]}
+puts [p]
+=== #2390
+proc f {n} {set t 0; for {set i 0} {$i < $n} {incr i} {incr t 2}; return $t}
+puts [f 3]
+=== #2390
+puts [string length [string replace {} -1 0 X]]
+puts [catch {expr {-9223372036854775807 - 1}} m]
+puts $m
+=== #2394
+proc p {} {set x [expr {[return 7] + 1}]; return 2}
+puts [p]
+=== #2398
+proc p {} { set x [string range foobar 0 2]; return $x }
+puts [p]
+proc string {args} { return SHADOW }
+puts [p]
+=== #2398
+proc p {} {set x SHADOW; return $x}
+puts [p]
+=== #2398
+proc p {} {return SHADOW}
+puts [p]
+=== #2410
+proc bump {name {by 1}} {upvar 1 $name v; incr v $by}
+set g 1
+proc c {} {bump ::g; return $::g}
+puts [c]
+puts $g
+=== #2410
+proc p {} {set g 1}
+puts [p]
+=== #2410
+proc p {} {proc twice {name} {upvar 1 $name w; bump w; bump w}}
+puts [p]
+=== #2410
+proc p {} {proc c {} {upvar #0 g x; bump x}}
+puts [p]
+=== #2415
+proc bump {name {by 1}} {upvar 1 $name v; incr v $by}
+set n 1
+if {[bump n] == 2} {puts yes} else {puts no}
+puts $n
+=== #2415
+proc p {} {set n 1}
+puts [p]
+=== #2415
+set n foo; if {[catch {bump n} msg]} {puts err}; puts $n
+=== #2415
+proc p {} {upvar 1 $name v}
+puts [p]
+=== #2423
+proc ::tcl::dict::size {d} {return 7}
+puts [::tcl::dict::size {a 1}]
+=== #2423
+puts [dict size {a 1}]
+=== #2425
+puts "x[string length {a]b}]y"
+=== #2425
+puts "x1b}]y"
+=== #2425
+puts [string match -nocase {a]€} {€a}]
+=== #2425
+proc p {} {puts "0€} {€a}]"]}
+puts [p]
+=== #2425
+puts [string length {a]€}]
+=== #2430
+puts [string cat a b c]
+=== #2430
+proc p {} {string cat}
+puts [p]
+=== #2431
+puts [expr {0o17 + 1_000}]
+=== #2431
+proc p {} {dict create}
+puts [p]
+=== #2437
+set l [lrange {a b c d e} 0 2]
+lindex $l 9
+puts [lindex $l 9]
+=== #2437
+proc p {} {set l [list a b c]}
+puts [p]
+=== #2437
+proc p {} {set l [split a,b,c ,]}
+puts [p]
+=== #2437
+proc p {} {set l {a b c}}
+puts [p]
+=== #2522
+source [lindex $argv 0]
+set a 0
+up a 3
+puts $a
+=== #2607
+namespace eval a {proc h {} {return near}}
+proc h {} {return far}
+namespace eval a {proc p {} {puts [h]}; p}
+=== #2618
+if {1} then "puts YES" else "puts NO"

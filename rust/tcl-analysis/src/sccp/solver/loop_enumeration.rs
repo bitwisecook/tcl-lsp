@@ -127,6 +127,7 @@ pub(super) fn enumerate_loops(
             iterations: run.iterations,
             exit: run.exit,
             published: left,
+            completes: run.completion.is_normal(),
         });
     }
     (records, published)

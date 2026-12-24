@@ -18,14 +18,14 @@ PROBE m01-my-uncalled.tcl tcl8.6:
 PROBE m01-my-uncalled.tcl tcl9.0: 
 PROBE m02-my-created.tcl tcl8.6: 
 PROBE m02-my-created.tcl tcl9.0: 
-PROBE m03-my-called.tcl tcl8.6: [W123 L1 Unresolved command 'my' at this source point. The call widens the vari]
-PROBE m03-my-called.tcl tcl9.0: [W123 L1 Unresolved command 'my' at this source point. The call widens the vari]
-PROBE m04-my-ctor.tcl tcl8.6: [W123 L1 Unresolved command 'my' at this source point. The call widens the vari]
-PROBE m04-my-ctor.tcl tcl9.0: [W123 L1 Unresolved command 'my' at this source point. The call widens the vari]
-PROBE m05-self-called.tcl tcl8.6: [W123 L1 Unresolved command 'self' at this source point. The call widens the va]
-PROBE m05-self-called.tcl tcl9.0: [W123 L1 Unresolved command 'self' at this source point. The call widens the va]
-PROBE m06-next-called.tcl tcl8.6: [W123 L2 Unresolved command 'next' at this source point. The call widens the va]
-PROBE m06-next-called.tcl tcl9.0: [W123 L2 Unresolved command 'next' at this source point. The call widens the va]
+PROBE m03-my-called.tcl tcl8.6: 
+PROBE m03-my-called.tcl tcl9.0: 
+PROBE m04-my-ctor.tcl tcl8.6: 
+PROBE m04-my-ctor.tcl tcl9.0: 
+PROBE m05-self-called.tcl tcl8.6: 
+PROBE m05-self-called.tcl tcl9.0: 
+PROBE m06-next-called.tcl tcl8.6: 
+PROBE m06-next-called.tcl tcl9.0: 
 PROBE n01-create-named.tcl tcl8.6: [E002 L3 Too few arguments for 'o m': expected at least 1, got 0]
 PROBE n01-create-named.tcl tcl9.0: [E002 L3 Too few arguments for 'o m': expected at least 1, got 0]
 PROBE n02-create-qualified.tcl tcl8.6: [E002 L3 Too few arguments for '::o m': expected at least 1, got 0]
@@ -46,8 +46,8 @@ PROBE p03-define-after.tcl tcl8.6:
 PROBE p03-define-after.tcl tcl9.0: 
 PROBE p04-define-after-var.tcl tcl8.6: 
 PROBE p04-define-after-var.tcl tcl9.0: 
-PROBE p05-filter.tcl tcl8.6: [W307 L2 Non-literal command name — cannot statically analyse]
-PROBE p05-filter.tcl tcl9.0: [W307 L2 Non-literal command name — cannot statically analyse]
+PROBE p05-filter.tcl tcl8.6: 
+PROBE p05-filter.tcl tcl9.0: 
 PROBE q01-nested-superclass.tcl tcl8.6: 
 PROBE q01-nested-superclass.tcl tcl9.0: 
 PROBE q02-nested-define.tcl tcl8.6: 

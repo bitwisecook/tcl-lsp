@@ -70,13 +70,12 @@ use super::helpers::expr_simplify::{NumericCtx, operand_types};
 use super::helpers::literals::is_safe_word;
 use super::{Optimisation, PassContext};
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-#[cfg(test)]
-use tcl_syntax::naming::whole_scalar_variable_reference_name;
 
 mod declared_body;
 
 mod command_substitution_folds;
 mod constant_substitution;
+mod increment_dispatch;
 mod load_forwarding;
 mod oo_method_folds;
 mod proc_folds;
@@ -85,8 +84,6 @@ mod store_to_load_forwarding;
 
 use command_substitution_folds::{fold_retained_builtin, visit_call_cmd_subst_folds};
 pub(crate) use command_substitution_folds::{retained_call_at, retained_substitution_calls};
-#[cfg(test)]
-use constant_substitution::substitute_dollar_refs;
 use constant_substitution::{try_substitute_assign_expr, visit_call_tokens};
 use load_forwarding::run_load_forwarding;
 use oo_method_folds::run_oo_method_folds;
@@ -153,7 +150,15 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             continue;
         };
 
-        run_function(ctx, cu, fu, &proc.body, &namespace, &no_extra_escaping);
+        // A called procedure's retained body carries the words its callers in
+        // this file evaluated. The rewritten body serves every later caller,
+        // so it folds from the body read in its own declared frame.
+        let body = cu
+            .ir_module
+            .declared_frame_bodies
+            .get(qname)
+            .map_or(&proc.body, |declared| &declared.body);
+        run_function(ctx, cu, fu, body, &namespace, &no_extra_escaping);
     }
     declared_body::run(ctx, cu);
     // Load-forwarding runs a separate per-function pass on top

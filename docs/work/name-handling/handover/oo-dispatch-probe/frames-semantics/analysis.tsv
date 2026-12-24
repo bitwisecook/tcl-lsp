@@ -27,9 +27,9 @@ fr07-coroutine.tcl	tcl8.6	analyser	W302@4
 fr07-coroutine.tcl	tcl8.6	folder	
 fr07-coroutine.tcl	tcl9.0	analyser	W302@4
 fr07-coroutine.tcl	tcl9.0	folder	
-fr08-tcloo-frames.tcl	tcl8.6	analyser	W123@2
+fr08-tcloo-frames.tcl	tcl8.6	analyser	
 fr08-tcloo-frames.tcl	tcl8.6	folder	
-fr08-tcloo-frames.tcl	tcl9.0	analyser	W123@2
+fr08-tcloo-frames.tcl	tcl9.0	analyser	
 fr08-tcloo-frames.tcl	tcl9.0	folder	
 fr09-alias-frame.tcl	tcl8.6	analyser	
 fr09-alias-frame.tcl	tcl8.6	folder	
@@ -77,23 +77,23 @@ n1-method-only.tcl	tcl8.6	analyser
 n1-method-only.tcl	tcl8.6	folder	
 n1-method-only.tcl	tcl9.0	analyser	
 n1-method-only.tcl	tcl9.0	folder	
-n2-next.tcl	tcl8.6	analyser	W123@2
+n2-next.tcl	tcl8.6	analyser	
 n2-next.tcl	tcl8.6	folder	
-n2-next.tcl	tcl9.0	analyser	W123@2
+n2-next.tcl	tcl9.0	analyser	
 n2-next.tcl	tcl9.0	folder	
-n3-my.tcl	tcl8.6	analyser	W123@1
+n3-my.tcl	tcl8.6	analyser	
 n3-my.tcl	tcl8.6	folder	
-n3-my.tcl	tcl9.0	analyser	W123@1
+n3-my.tcl	tcl9.0	analyser	
 n3-my.tcl	tcl9.0	folder	
-n4-nextto.tcl	tcl8.6	analyser	W123@2
+n4-nextto.tcl	tcl8.6	analyser	
 n4-nextto.tcl	tcl8.6	folder	
-n4-nextto.tcl	tcl9.0	analyser	W123@2
+n4-nextto.tcl	tcl9.0	analyser	
 n4-nextto.tcl	tcl9.0	folder	
-n5-filter.tcl	tcl8.6	analyser	W307@2
+n5-filter.tcl	tcl8.6	analyser	
 n5-filter.tcl	tcl8.6	folder	
-n5-filter.tcl	tcl9.0	analyser	W307@2
+n5-filter.tcl	tcl9.0	analyser	
 n5-filter.tcl	tcl9.0	folder	
-n6-ctor-next.tcl	tcl8.6	analyser	W123@2
+n6-ctor-next.tcl	tcl8.6	analyser	
 n6-ctor-next.tcl	tcl8.6	folder	
-n6-ctor-next.tcl	tcl9.0	analyser	W123@2
+n6-ctor-next.tcl	tcl9.0	analyser	
 n6-ctor-next.tcl	tcl9.0	folder	

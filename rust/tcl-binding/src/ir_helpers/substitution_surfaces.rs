@@ -63,10 +63,8 @@ fn expr_has_command_at(expr: &ExprNode, depth: u32) -> bool {
         // `set y [expr {"[incr x]"}]` as an unused store, losing the `incr`
         // tclsh 8.6.18 performs (#2227, found in review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text).is_some(),
-        ExprNode::Literal { .. }
-        | ExprNode::CompiledWord { .. }
-        | ExprNode::Var { .. }
-        | ExprNode::Raw { .. } => false,
+        ExprNode::Var { text, .. } => crate::word_subst::operand_index(text).is_some(),
+        ExprNode::Literal { .. } | ExprNode::CompiledWord { .. } | ExprNode::Raw { .. } => false,
     }
 }
 
@@ -193,7 +191,8 @@ pub(super) fn collect_expr_command_surface_refs<'a>(
                 out.push(inner);
             }
         }
-        ExprNode::Literal { .. } | ExprNode::Var { .. } => {}
+        ExprNode::Var { text, .. } => out.extend(crate::word_subst::operand_index(text)),
+        ExprNode::Literal { .. } => {}
     }
 }
 

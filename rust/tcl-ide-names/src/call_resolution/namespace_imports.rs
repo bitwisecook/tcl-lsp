@@ -54,9 +54,10 @@ pub(super) fn proc_visible_via_wildcard_import<'a>(
     call_off: u32,
 ) -> Option<&'a tcl_binding::declarations::ProcDef> {
     let source_ns = wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)?;
+    let (_, tail) = tcl_syntax::naming::key_holder_and_tail(word);
     analysis
         .all_procs
-        .get(&tcl_syntax::naming::qualify(&source_ns, word))
+        .get(&tcl_syntax::naming::qualify(&source_ns, tail))
 }
 
 /// Whether a live `namespace import -force` covering `word` has taken the
@@ -361,17 +362,16 @@ fn original_export_command<'a>(
 /// when the call at `call_off` reaches it through one or more import edges,
 /// or `None`.
 ///
-/// The caller joins the result with `word` ([`tcl_syntax::naming::qualify`])
+/// The caller joins the result with the tail of `word`
+/// ([`tcl_syntax::naming::qualify`])
 /// and looks the qualified name up in whichever map (`all_procs` /
 /// `all_classes`) applies — which is also the map this walk consults to
 /// decide whether a chain has terminated.
 ///
-/// Restricted to a genuine bareword `word` (no embedded `::`) — `namespace
-/// import` / `namespace export` patterns only ever name simple command
-/// tails; a qualified call
-/// (`inner::p`) never goes through an imported alias in real Tcl, so this
-/// abstains rather than risk mismatching a namespace-path segment against
-/// an unrelated import.
+/// A qualified call (`inner::p`) runs the alias an import left in `inner`:
+/// tclsh 8.4.20 to 9.1.0 run `::src::p` for `dst::p` after `namespace eval dst
+/// {namespace import ::src::p}`. The chain then starts in that namespace,
+/// unless a nearer candidate is a command of its own.
 ///
 /// # Import chains
 ///
@@ -396,11 +396,15 @@ pub(super) fn wildcard_import_source_namespace(
     word: &str,
     call_off: u32,
 ) -> Option<String> {
-    if tcl_syntax::naming::is_qualified(word.as_bytes()) {
-        return None;
-    }
-    let mut current = namespace.to_owned();
-    let mut first_hop = true;
+    let qualified = tcl_syntax::naming::is_qualified(word.as_bytes());
+    let (_, tail) = tcl_syntax::naming::key_holder_and_tail(word);
+    let mut current = if qualified {
+        qualified_call_namespace(analysis, ctx, namespace, word, call_off)?
+    } else {
+        namespace.to_owned()
+    };
+    let word = if qualified { tail } else { word };
+    let mut first_hop = !qualified;
     for _ in 0..indirection::MAX_COMMAND_NAME_HOPS {
         let path = if first_hop {
             analysis
@@ -433,6 +437,37 @@ pub(super) fn wildcard_import_source_namespace(
         }
         current = hop;
         first_hop = false;
+    }
+    None
+}
+
+/// The namespace whose live import a qualified `word` names, when no candidate
+/// before it is a command of its own.
+fn qualified_call_namespace(
+    analysis: &AnalysisResult,
+    ctx: CallResolution<'_>,
+    namespace: &str,
+    word: &str,
+    call_off: u32,
+) -> Option<String> {
+    let path = analysis
+        .namespace_paths
+        .get(namespace)
+        .map_or(&[][..], Vec::as_slice);
+    for candidate in
+        tcl_syntax::naming::command_resolution_candidates_from_namespace_keys(namespace, path, word)
+    {
+        let (holder, tail) = tcl_syntax::naming::key_holder_and_tail(&candidate);
+        let holder = if holder.is_empty() { "::" } else { holder };
+        if live_import_at(analysis, ctx, holder, tail, call_off, ImportQuery::Resolve).is_some() {
+            return Some(holder.to_owned());
+        }
+        if analysis.all_procs.contains_key(&candidate)
+            || analysis.all_classes.contains_key(&candidate)
+            || super::command_indirection(analysis, &candidate, call_off).is_some()
+        {
+            return None;
+        }
     }
     None
 }

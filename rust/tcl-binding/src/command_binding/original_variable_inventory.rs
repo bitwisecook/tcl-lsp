@@ -44,7 +44,10 @@ impl SourceCommandBindings {
             })
             .and_modify(|previous| {
                 if previous.as_deref() != Some(operands) {
-                    *previous = None;
+                    *previous = previous
+                        .as_deref()
+                        .and_then(|previous| previous.join(operands))
+                        .map(Arc::new);
                 }
             })
             .or_insert_with(|| Some(Arc::new(operands.clone())));

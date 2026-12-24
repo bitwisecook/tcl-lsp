@@ -159,6 +159,7 @@ impl Backend {
         let layers = self.resolved_policy_layers(&uri).await;
         let text = analysis_text.into_owned();
         let dialect = doc.dialect.clone();
+        let file_path = tcl_lsp_session::document_path::document_file_path(&uri).ok();
         let worker = document_transform::TransformWorkerSource::for_document(
             &doc.text,
             &analysis,
@@ -177,7 +178,12 @@ impl Backend {
                     tcl_ide_sslictcl::FINDING_SOURCES,
                 )
                 .build();
-            source_transforms::optimise_document(&text, &analysis, &policy)
+            source_transforms::optimise_document(
+                &text,
+                file_path.as_deref().and_then(std::path::Path::to_str),
+                &analysis,
+                &policy,
+            )
         })
         .await
         .map_err(|err| jsonrpc::Error {

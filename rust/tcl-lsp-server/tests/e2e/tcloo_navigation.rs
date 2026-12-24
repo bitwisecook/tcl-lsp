@@ -67,7 +67,7 @@ pub(crate) fn location_lines(result: &Value, uri: &str) -> std::collections::BTr
 }
 
 /// Every `(uri, start line)` pair in a references / lens-resolve payload.
-fn all_location_lines(result: &Value) -> std::collections::BTreeSet<(String, i64)> {
+pub(crate) fn all_location_lines(result: &Value) -> std::collections::BTreeSet<(String, i64)> {
     locations(result)
         .iter()
         .filter_map(|l| {

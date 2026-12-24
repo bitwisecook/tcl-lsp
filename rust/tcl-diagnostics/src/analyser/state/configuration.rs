@@ -75,6 +75,7 @@ impl Analyser {
             pending_gated_arity: Vec::new(),
             pending_gated_bare_ensemble: Vec::new(),
             library_versions: tcl_dialect::LibraryVersionOverrides::default(),
+            irule_module: None,
             declared_targets: Vec::new(),
             package_provides: Vec::new(),
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
@@ -249,6 +250,14 @@ impl Analyser {
     #[must_use]
     pub fn with_bigip_version(mut self, version: Option<String>) -> Self {
         self.library_versions.bigip_version = version;
+        self
+    }
+
+    /// Name the BIG-IP module that owns the iRule. Source text alone does not
+    /// say whether a rule is `ltm` or `gtm`.
+    #[must_use]
+    pub fn with_irule_module(mut self, module: Option<tcl_registry::f5::IruleModule>) -> Self {
+        self.irule_module = module;
         self
     }
 

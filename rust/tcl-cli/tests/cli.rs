@@ -36,6 +36,8 @@ mod diag_findings;
 mod diag_formats;
 #[path = "cli/dialect_flag.rs"]
 mod dialect_flag;
+#[path = "cli/hostname_regex.rs"]
+mod hostname_regex;
 #[path = "cli/inspection_verbs.rs"]
 mod inspection_verbs;
 #[path = "cli/irules_findings.rs"]

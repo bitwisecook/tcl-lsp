@@ -684,6 +684,27 @@ fn references_reach_a_namespace_code_list_wrapped_callback() {
     );
 }
 
+/// The same wrapper in a *script* slot — `after` and `fileevent` evaluate
+/// their argument as a script, which runs `::namespace inscope ::demo
+/// Tracer` (tclsh 8.6.18 / 9.0.4 both dispatch `::demo::Tracer`) (#2610).
+#[test]
+fn references_reach_a_namespace_code_callback_in_a_script_slot_2610() {
+    for slot in ["after 10", "fileevent stdin readable"] {
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri("tcl");
+        lsp.open_ready(
+            &uri,
+            &format!(
+                "namespace eval ::demo {{\n    proc Tracer {{args}} {{ }}\n    proc Setup {{}} {{\n        {slot} [namespace code [list Tracer]]\n        {slot} [namespace code Tracer]\n    }}\n}}\n"
+            ),
+        );
+        let lines: Vec<i64> = start_lines(&lsp.references(&uri, 1, 10, true))
+            .into_iter()
+            .collect();
+        assert_eq!(lines, vec![1, 3, 4], "{slot}");
+    }
+}
+
 /// A `my
 /// methodName` call written inside a `switch` arm body is a genuine,
 /// statically-known call site (tclsh 9.0/8.6-verified) — the real corpus
@@ -1103,4 +1124,59 @@ fn references_wait_for_the_first_workspace_scan() {
     lsp.open_document(&uri, declaring);
     let found = lsp.references(&uri, 0, 29, false);
     assert_eq!(locations(&found).len(), 20, "{found:?}");
+}
+
+/// A file sourced into two namespaces declares one `helper` that both
+/// `::x::helper` and `::y::helper` name, so a rename from either caller is the
+/// rename of the declaration (#3264).
+#[test]
+fn rename_from_a_caller_of_a_file_sourced_into_two_namespaces_3264() {
+    let root = ScratchDir::at(
+        std::env::temp_dir().join(format!("tcl-lsp-e2e-two-ns-{}", std::process::id())),
+    );
+    std::fs::create_dir_all(&root).expect("mk workspace root");
+    let library = "proc helper {} {return 1}\n";
+    let main = "namespace eval ::x {source lib.tcl}\nnamespace eval ::y {source lib.tcl}\n\
+                puts [::x::helper]\nputs [::y::helper]\n";
+    std::fs::write(root.join("lib.tcl"), library).expect("write lib.tcl");
+    std::fs::write(root.join("main.tcl"), main).expect("write main.tcl");
+    let mut lsp = Lsp::with_config_at_root(serde_json::json!({}), &root);
+    let uri_of = |name: &str| {
+        tcl_lsp_server::canonical_file_uri(root.join(name))
+            .expect("a file URI")
+            .to_string()
+    };
+    let (library_uri, main_uri) = (uri_of("lib.tcl"), uri_of("main.tcl"));
+    lsp.open_document(&library_uri, library);
+    lsp.open_document(&main_uri, main);
+    let from_declaration = rename_edits(&lsp.rename(&library_uri, 0, 6, "aid"));
+    assert_eq!(from_declaration[&library_uri].len(), 1);
+    assert_eq!(from_declaration[&main_uri].len(), 2);
+    for line in [2, 3] {
+        assert_eq!(
+            rename_edits(&lsp.rename(&main_uri, line, 13, "aid")),
+            from_declaration
+        );
+    }
+}
+
+/// After a call on an object nothing proves which command a word runs, and
+/// the calls inside later script arguments still count (#2600, #3263).
+#[test]
+fn references_reach_script_arguments_after_an_object_call_3263() {
+    let src = "oo::class create Widget {method m {} {}}\nproc helper {} {}\n\
+               set o [oo::object new]\noo::objdefine $o class Widget\nset p [Widget new]\n\
+               if {1} { helper }\nforeach x {1} { helper }\nafter 10 { helper }\n\
+               after 10 [list helper]\nputs [info class methods Widget]\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    let lines: Vec<i64> = start_lines(&lsp.references(&uri, 1, 6, false))
+        .into_iter()
+        .collect();
+    assert_eq!(lines, [5, 6, 7, 8]);
+    let lines: Vec<i64> = start_lines(&lsp.references(&uri, 0, 18, false))
+        .into_iter()
+        .collect();
+    assert_eq!(lines, [3, 4, 9]);
 }

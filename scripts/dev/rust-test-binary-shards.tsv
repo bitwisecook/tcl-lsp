@@ -450,6 +450,7 @@
 5	bpf-tcl::socket_filter	test	bpf-tcl	socket_filter
 5	bpf-tcl::xdp	test	bpf-tcl	xdp
 5	tcl-cli::it_5	test	tcl-cli	it_5
+5	tcl-cli::optimiser_programs	test	tcl-cli	optimiser_programs
 5	tcl-cli::value_transfers_cli	test	tcl-cli	value_transfers_cli
 5	tcl-codegen-it::codegen_integration	test	tcl-codegen-it	codegen_integration
 5	tcl-codegen-it::it_2	test	tcl-codegen-it	it_2

@@ -116,6 +116,10 @@ pub(super) fn emit_dead_stores_and_unused(
     if dead_store_observation_unbounded(ctx, fu) {
         return HashSet::new();
     }
+    // A file the module sources may replace `set` and then call this procedure.
+    if !is_top_level && ctx.command_mutations.has_dynamic_mutation() {
+        return HashSet::new();
+    }
     let module_traced = ctx.ir_module.map(|m| &m.traced_variables);
     let unreachable = unreachable_blocks(&fu.cfg, &fu.sccp);
     // Alias recognition is registry-driven; a registry-less context (unit

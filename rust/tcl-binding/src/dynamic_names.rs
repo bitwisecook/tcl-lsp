@@ -1149,6 +1149,18 @@ fn scan_original_substitutions(
         }
         if let Some(invocation) = &invocation {
             scan_retained_name_effects(invocation, barrier);
+            // `[dict with d {…}]` binds the dictionary's keys, which only the
+            // run time knows (#3343). As a statement it is lowered with its
+            // own scope entry.
+            if invocation.facts.body_execution
+                == Some(
+                    tcl_registry::body_execution::BodyExecutionSpec::DictionaryScope(
+                        tcl_registry::dictionary_scope::DictionaryScopeSpec::With,
+                    ),
+                )
+            {
+                barrier.writes = true;
+            }
             if !commands.standalone
                 && invocation
                     .facts
@@ -1715,8 +1727,37 @@ fn scan_partial_arguments(
             }
         }
     }
+    if evaluates_substituted_text(invocation) {
+        *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
+    }
     // Template name uncertainty belongs to its selected TemplateWordPlan;
     // disabled variable/command substitution cannot donate a read barrier.
+}
+
+/// Whether an expression operand's known value holds a substitution of its
+/// own. The command line substitutes `$c` before `expr $c` evaluates what it
+/// held, so `set c {[incr n] < 3}` makes that `expr` write `n` (#3345). A
+/// braced or literal operand is source, whose substitutions are scanned there.
+fn evaluates_substituted_text(
+    invocation: &crate::registry_invocation::ResolvedStatementInvocation,
+) -> bool {
+    let facts = &invocation.facts;
+    facts.arg_roles.iter().any(|(index, role)| {
+        let index = facts.argument_offset + usize::from(*index);
+        *role == ArgRole::Expr
+            && !matches!(
+                invocation.effective.words.get(index + 1),
+                Some(
+                    tcl_source::words::WordExpr::Literal { .. }
+                        | tcl_source::words::WordExpr::BracedLiteral { .. }
+                )
+            )
+            && matches!(
+                invocation.argument_word(index),
+                crate::registry_invocation::EffectiveInvocationWord::Literal(value)
+                    if value.contains(['$', '['])
+            )
+    })
 }
 
 /// Apply the registry's name-role answers for one `command args…` call.

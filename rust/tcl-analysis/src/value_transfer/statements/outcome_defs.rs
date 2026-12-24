@@ -158,6 +158,7 @@ impl LatticeDriver<'_> {
                     .collect(),
             });
         }
+        self.record_completed_normally();
         DefValues::PerDef(joined.unwrap_or_else(|| widened(defs)))
     }
 
@@ -446,6 +447,11 @@ impl LatticeDriver<'_> {
         !self.may_be_traced(place)
             && !self.is_escaping(place)
             && !self.is_escaping(&PlaceRef::scalar(place.base()))
+    }
+
+    /// Whether a trace may observe the scalar `name` of the frame.
+    pub(crate) fn local_may_be_traced(&self, name: &str) -> bool {
+        self.may_be_traced(&PlaceRef::scalar(name))
     }
 
     /// Whether the trace owner says a trace may observe `place` or its base.
