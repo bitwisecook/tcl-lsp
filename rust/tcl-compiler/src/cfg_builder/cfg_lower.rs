@@ -417,6 +417,45 @@ impl CfgBuilder<'_> {
             })
     }
 
+    /// Lower a `for`'s step. In analysis builds a `break` in it ends this loop
+    /// and a `continue` is for the loop around it.
+    fn lower_for_step(
+        &mut self,
+        owner: Option<&CommandBindingSite>,
+        next: &crate::ir::Script,
+        step_block: &str,
+        end_block: &str,
+    ) -> Option<String> {
+        if !self.faithful_exceptions {
+            return self.lower_body(owner, next, step_block);
+        }
+        let outer = self.loop_stack.last().map(|(_, next)| next.clone());
+        let continue_target = outer.unwrap_or_else(|| end_block.to_owned());
+        self.loop_stack
+            .push((end_block.to_owned(), continue_target));
+        let tail = self.lower_body(owner, next, step_block);
+        self.loop_stack.pop();
+        tail
+    }
+
+    /// Demote the header of a rotated `for` to a guard that always enters.
+    fn guard_rotated_entry(
+        &mut self,
+        condition: &ExprNode,
+        condition_span: Span,
+        header: &str,
+        [body, end]: [crate::cfg::BlockId; 2],
+    ) {
+        self.push_entry_condition_reads(condition, condition_span, header);
+        self.block_mut(header).terminator = Some(Terminator::Branch {
+            condition: literal_true_expr(),
+            true_target: body,
+            false_target: end,
+            span: None,
+            condition_base: None,
+        });
+    }
+
     pub(super) fn lower_for(&mut self, stmt: &Statement, block_name: &str) -> Option<String> {
         let Statement::For {
             span,
@@ -504,17 +543,7 @@ impl CfgBuilder<'_> {
         // exits remain sound); `loop_nodes` + the init exit versions are
         // unchanged, so the solver enumerates the loop from the same state.
         let rotate = self.faithful_exceptions && self.for_runs_at_least_once(stmt);
-        // A `break` in the step ends this loop; a `continue` is for the loop
-        // around it.
-        if self.faithful_exceptions {
-            let outer = self.loop_stack.last().map(|(_, next)| next.clone());
-            let continue_target = outer.unwrap_or_else(|| end_block.clone());
-            self.loop_stack.push((end_block.clone(), continue_target));
-        }
-        let step_tail = self.lower_body(owner.as_ref(), next, &step_block);
-        if self.faithful_exceptions {
-            self.loop_stack.pop();
-        }
+        let step_tail = self.lower_for_step(owner.as_ref(), next, &step_block, &end_block);
         // A step that ends in a jump never tests the condition again.
         let rotated = rotate
             && step_tail
@@ -530,14 +559,7 @@ impl CfgBuilder<'_> {
         );
         if let Some(step_tail) = step_tail {
             if rotated {
-                self.push_entry_condition_reads(condition, *condition_span, &header);
-                self.block_mut(&header).terminator = Some(Terminator::Branch {
-                    condition: literal_true_expr(),
-                    true_target: body_id,
-                    false_target: end_id,
-                    span: None,
-                    condition_base: None,
-                });
+                self.guard_rotated_entry(condition, *condition_span, &header, [body_id, end_id]);
                 self.block_mut(&step_tail).terminator = Some(Terminator::Branch {
                     condition: condition.clone(),
                     true_target: body_id,
@@ -1618,6 +1640,45 @@ impl CfgBuilder<'_> {
             }
         }
         drop(resolve_head);
+        jumps.sort();
+        let mut targets = self.reroute_jumps(&jumps, end_id, leaves);
+        // A jump a nested `try … finally` resumes after its own clause is
+        // still a jump out of this body, and must pass this clause too.
+        let (nested, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.finally_jump_edges)
+            .into_iter()
+            .partition(|(from, to)| {
+                self.block_ids.get(from).is_some_and(|id| in_body(*id))
+                    && self.block_ids.get(to).is_some_and(|id| leaves(*id))
+            });
+        self.finally_jump_edges = kept;
+        let unwinds = !sources.is_empty();
+        for edge in nested {
+            self.exception_edges.retain(|e| *e != edge);
+            let ids = (self.bid(&edge.0), self.bid(&edge.1));
+            let possible = self.possible_jumps.contains(&ids);
+            sources.push(edge.0);
+            targets.push((edge.1, possible));
+        }
+        sources.sort();
+        sources.dedup();
+        for src in sources {
+            self.exception_edges.push((src, end_block.to_owned()));
+        }
+        // One jump sure to be made to a target makes the resumption sure.
+        targets.sort();
+        targets.dedup_by(|next, kept| next.0 == kept.0);
+        (targets, unwinds)
+    }
+
+    /// Send each edge of the blocks `jumps` whose target `leaves` a `try` to
+    /// `end` instead, returning the targets with whether each was only a
+    /// possible jump.
+    fn reroute_jumps(
+        &mut self,
+        jumps: &[String],
+        end: crate::cfg::BlockId,
+        leaves: impl Fn(crate::cfg::BlockId) -> bool,
+    ) -> Vec<(String, bool)> {
         let names: rustc_hash::FxHashMap<crate::cfg::BlockId, String> = self
             .block_ids
             .iter()
@@ -1625,16 +1686,15 @@ impl CfgBuilder<'_> {
             .collect();
         let mut targets: Vec<(String, bool)> = Vec::new();
         let mut possible_jumps = std::mem::take(&mut self.possible_jumps);
-        jumps.sort();
-        for name in &jumps {
+        for name in jumps {
             let from = self.bid(name);
             let mut resume = |t: &mut crate::cfg::BlockId| {
                 if leaves(*t) {
                     let possible = possible_jumps.contains(&(from, *t));
                     targets.push((names[t].clone(), possible));
-                    *t = end_id;
+                    *t = end;
                     if possible {
-                        possible_jumps.insert((from, end_id));
+                        possible_jumps.insert((from, end));
                     }
                 }
             };
@@ -1651,32 +1711,8 @@ impl CfgBuilder<'_> {
                 _ => {}
             }
         }
-        // A jump a nested `try … finally` resumes after its own clause is
-        // still a jump out of this body, and must pass this clause too.
-        let (nested, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.finally_jump_edges)
-            .into_iter()
-            .partition(|(from, to)| {
-                self.block_ids.get(from).is_some_and(|id| in_body(*id))
-                    && self.block_ids.get(to).is_some_and(|id| leaves(*id))
-            });
-        self.finally_jump_edges = kept;
-        let unwinds = !sources.is_empty();
-        for edge in nested {
-            self.exception_edges.retain(|e| *e != edge);
-            let possible = possible_jumps.contains(&(self.bid(&edge.0), self.bid(&edge.1)));
-            sources.push(edge.0);
-            targets.push((edge.1, possible));
-        }
-        sources.sort();
-        sources.dedup();
-        for src in sources {
-            self.exception_edges.push((src, end_block.to_owned()));
-        }
         self.possible_jumps = possible_jumps;
-        // One jump sure to be made to a target makes the resumption sure.
-        targets.sort();
-        targets.dedup_by(|next, kept| next.0 == kept.0);
-        (targets, unwinds)
+        targets
     }
 
     /// Lower the body of the `try` `stmt` from `body_block` and send a body that

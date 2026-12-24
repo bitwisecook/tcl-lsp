@@ -2106,6 +2106,17 @@ impl FrameExpressionWalk<'_> {
     }
 }
 
+/// The arguments of a command that are scripts it protects.
+fn protected_scripts(registry: &CommandRegistry, lookup: &str, args: &[&str]) -> Vec<usize> {
+    registry.clause_plan(lookup, args).map_or_default(|plan| {
+        plan.clauses
+            .iter()
+            .filter(|clause| clause.timing == tcl_registry::ClauseTiming::Protected)
+            .flat_map(|clause| clause.operands(tcl_registry::ArgRole::Body))
+            .collect()
+    })
+}
+
 /// Descend the scripts a recovered command runs in this frame: a protected
 /// script, any other plain body (`if`, `foreach`, `time`), the words `eval`
 /// and `uplevel 0` join, and the command regions of a `subst` template. Any
@@ -2123,13 +2134,7 @@ fn walk_frame_scripts(
     out: &mut EvaluatedCommandSubstitutions,
 ) {
     let registry = context.registry;
-    let protected: Vec<usize> = registry.clause_plan(lookup, args).map_or_default(|plan| {
-        plan.clauses
-            .iter()
-            .filter(|clause| clause.timing == tcl_registry::ClauseTiming::Protected)
-            .flat_map(|clause| clause.operands(tcl_registry::ArgRole::Body))
-            .collect()
-    });
+    let protected = protected_scripts(registry, lookup, args);
     let written = |index: usize| words.get(index.checked_sub(shift)? + 1);
     // The script is the text of a brace-quoted word, or what a quoted or bare
     // word that substitutes no variable or command evaluates to.

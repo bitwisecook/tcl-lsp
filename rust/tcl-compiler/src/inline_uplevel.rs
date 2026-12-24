@@ -513,7 +513,11 @@ fn command_heads(stmt: &Statement, registry: &CommandRegistry) -> Vec<Option<Str
     let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
     words
         .iter()
-        .chain(scripts.iter().flat_map(|scripts| scripts.all_commands()))
+        .chain(
+            scripts
+                .iter()
+                .flat_map(crate::ir_helpers::EvaluatedCommandSubstitutions::all_commands),
+        )
         .chain(embedded.all_commands())
         .map(|words| Some(words.first()?.literal()?.to_owned()))
         .collect()

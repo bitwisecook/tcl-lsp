@@ -1020,12 +1020,10 @@ fn accumulate_state(
                 command_namespace,
             );
         }
-        let scripts = crate::ir_helpers::statement_command_words(stmt)
-            .map(|words| {
-                let resolve = |head: &str| aliases.resolved_embedded_head(head, namespace);
-                crate::ir_helpers::commands_of_scripts(&words, registry, Some(&resolve))
-            })
-            .unwrap_or_default();
+        let scripts = crate::ir_helpers::statement_command_words(stmt).map_or_default(|words| {
+            let resolve = |head: &str| aliases.resolved_embedded_head(head, namespace);
+            crate::ir_helpers::commands_of_scripts(&words, registry, Some(&resolve))
+        });
         let embedded = substitutions.get(stmt);
         for words in embedded.all_commands().chain(scripts.all_commands()) {
             let Some(head) = words
