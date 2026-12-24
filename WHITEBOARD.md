@@ -44,7 +44,7 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 | C | `diag --format sarif`, regex checks W316 to W320, iRules checks (IRULE2102, 2201, 4006), URI and hostname advice, taint | | [Port SARIF, regex and iRules checks](https://claude.ai/code/session_017u5g3LCo2yhXUYPAhyTFWS), claimed 2026-12-23 22:28 UTC | `claude/project-thread-r7atqk`, [PR 3399](https://github.com/bitwisecook/tcl-lsp/pull/3399) | active |
 | D | TclVM and the standalone runtime | G for the 9.0.5 pin | [Fix TclVM and runtime issues](https://claude.ai/code/session_017u5g3LncXK9StmM9ox7V1P), claimed 2026-12-23 22:27 | `claude/project-thread-azlo84` | active |
 | E | Editor: navigation, rename, completion, settling | | [Fix editor navigation, rename and completion](https://claude.ai/code/session_017u5g3LUJCSHz3vn951kfEG), claimed 2026-12-23 22:31 | `claude/project-thread-v5wx4v`, [PR 3429](https://github.com/bitwisecook/tcl-lsp/pull/3429) | active |
-| F | Minifier, reports, other CLI, registry, the rest | | lane F thread, since 2026-12-23 22:35 UTC | `claude/project-thread-6qfoof` | active |
+| F | Minifier, reports, other CLI, registry, the rest | | lane F thread, since 2026-12-23 22:35 UTC | `claude/project-thread-6qfoof` | active, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | 9.0.5 pushed at `f1cae64ea9`; PR to come |
 | H | F5 code out to the external repositories | four iRules analyses, below | catch-up thread | `claude/project-thread-v02vn0` | active |
 | I | Final merge of `rust` into `work`, gates | all | | | waiting |
@@ -129,7 +129,7 @@ Every chunk there maps to a lane here. Issue-level status is in `ISSUES.md`.
 | Miscompile search, #3301 to #3327 | | A, D, F |
 | Minifier size search, no PR yet | `claude/wonderful-davinci-64ldfm` | F, once it lands on `rust` |
 
-Board items there with no issue number still need a row here: QSS.3 (two minifier faults) and QSS.4 (O112 deletes a `switch` on an array element, now close to #3350).
+Board items there with no issue number: QSS.3 is #3351 and #3352 (lane F, PR 3433), and QSS.4 is #3350 (lane A, PR 3431).
 
 ## Log
 
@@ -139,3 +139,4 @@ Board items there with no issue number still need a row here: QSS.3 (two minifie
 - 2026-12-24: lane A opened PR 3431. Its `optimiser_programs` tests run each issue's program before and after `tcl opt` on tclsh 8.4 to 9.1 and name 126 of the 127 issues, #3350 (QSS.4) among them. #2970 is about speed only and stays `check`.
 - 2026-12-24: lane A, rewrites `rust` makes and `work` does not: folding in the body of a procedure called from two places, argument-seeded loop folds, `expr` inside a condition, `catch` with a proven completion, and append chains. The output is correct without them. They go in a second PR.
 - 2026-12-24: for lane C: W210 is reported for a `-matchvar` variable read in a `switch` arm. Untouched `work` does this too.
+- 2026-12-24: lane F opened PR 3433. 100 of its 167 rows now have a test on `work` that names them; most of the rest are performance and audit issues. #2992 fails: `work` does not follow changes to the `dict` ensemble map. Next: #2992, #2130 and `tcl report` (#3059, #3136). Lane B has #2960.
