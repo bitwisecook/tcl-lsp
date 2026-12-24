@@ -30,6 +30,7 @@ use tcl_registry::definer::{
     MemberRow,
 };
 use tcl_registry::events::{IrulesCommandPlacement, IrulesExecutionContext};
+use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{ArgRole, CommandRegistry, InvocationArguments, InvocationWord};
 
@@ -4260,6 +4261,16 @@ impl<'r> Lowerer<'r> {
             frame,
         } = ex;
         let args = &seg.texts[base..];
+        if let MemberEffect::Forward { prefix_slot, .. } = member.effect {
+            let word = base + usize::from(prefix_slot);
+            let target = seg.texts.get(word).map_or("", String::as_str);
+            let spec = self.registry.get(target.trim_start_matches(':'));
+            self.module.oo_evidence.forwards_a_jump |= spec.is_none_or(|spec| {
+                spec.traits
+                    .intersects(tcl_registry::Traits::BREAKS_LOOP | tcl_registry::Traits::CONTINUES_LOOP)
+                    || spec.lowering_hook == Some(LoweringHookId::Return)
+            });
+        }
         // Argument layout comes from the grammar: which relative index (0-
         // based after the keyword) is the body / name / parameter list.
         let Some(body_rel) = member
@@ -5332,8 +5343,34 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
         .chain(module.methods.values().map(|m| m.body.clone()))
         .collect();
     for body in &bodies {
+        let others = std::mem::take(&mut module.traced_variables);
         walk_for_trace(body, module, registry, 0);
+        // A trace on a link is one on the variable it stands for, which some
+        // other frame knows by another name.
+        module.has_dynamic_variable_trace |= links_a_name_of(body, &module.traced_variables, registry);
+        module.traced_variables.extend(others);
     }
+}
+
+/// Whether `body` links one of `names` to a variable of another frame.
+fn links_a_name_of(
+    body: &Script,
+    names: &std::collections::BTreeSet<String>,
+    registry: &CommandRegistry,
+) -> bool {
+    let mut links = false;
+    if names.is_empty() {
+        return links;
+    }
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        if let Statement::Call { args, .. } | Statement::Barrier { args, .. } = stmt {
+            links |= registry
+                .frame_effect(stmt.canonical_command_or_source())
+                .is_some_and(|effect| effect.layout == FrameArgLayout::AliasPairs)
+                && args.iter().any(|arg| names.contains(arg));
+        }
+    });
+    links
 }
 
 /// Resolve a `trace add|remove` type word (`variable`/`command`/

@@ -83,9 +83,145 @@ pub(super) struct ProcedureJumps {
     pub(super) beyond: LoopJumps,
     /// The procedures it leaves for by `tailcall`, whose completion is its own.
     pub(super) tail_calls: BTreeSet<String>,
+    pub(super) script_params: ScriptParams,
+}
+
+/// Which parameters of a procedure it runs as a script (`uplevel 1 $body`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+pub struct ScriptParams {
+    /// Their positions.
+    at: BTreeSet<usize>,
+    /// The position of a trailing `args` it runs.
+    rest: Option<usize>,
+}
+
+impl ScriptParams {
+    pub(super) fn is_empty(&self) -> bool {
+        self.at.is_empty() && self.rest.is_none()
+    }
+
+    /// Whether `args` gives one of them a text that is not known.
+    fn takes_computed(&self, args: InvocationArguments<'_>) -> bool {
+        if self.is_empty() || args.are_all_literals() {
+            return false;
+        }
+        !args.has_exact_argv_len()
+            || (0..args.len()).any(|index| {
+                args.literal_at(index).is_none()
+                    && (self.at.contains(&index) || self.rest.is_some_and(|rest| rest <= index))
+            })
+    }
+}
+
+/// The loop jumps of a module's commands that a call does not name.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+pub struct ModuleJumps {
+    /// Those of any of its methods.
+    methods: LoopJumps,
+    /// Those of any of its procedures.
+    procedures: LoopJumps,
+    /// The commands with an execution trace, whose handler's jump is the
+    /// command's.
+    traced: BTreeSet<String>,
+    /// An execution trace is set on a command whose name is computed.
+    any_traced: bool,
+}
+
+impl ModuleJumps {
+    pub(super) fn of(
+        module: &crate::ir::Module,
+        registry: &CommandRegistry,
+        bindings: &ModuleCommandBindings,
+        procedures: &HashMap<String, UpvarInfo>,
+    ) -> Self {
+        let mut any = LoopJumps::default();
+        for info in procedures.values() {
+            any.add(info.loop_jumps);
+        }
+        Self {
+            methods: method_jumps(module, registry, bindings, procedures),
+            procedures: any,
+            traced: module
+                .traced_commands
+                .iter()
+                .map(|name| name.trim_start_matches(':').to_owned())
+                .collect(),
+            any_traced: module.has_dynamic_trace,
+        }
+    }
+
+    /// The jumps the handler of an execution trace on `command` may make.
+    fn of_trace(&self, command: &str) -> LoopJumps {
+        if self.any_traced || self.traced.contains(command.trim_start_matches(':')) {
+            self.procedures
+        } else {
+            LoopJumps::default()
+        }
+    }
 }
 
 impl CfgCommandClasses {
+    /// The jumps a command whose name is computed makes if it is a `return`
+    /// counting `level` frames out, or where it stands a `break`: with no
+    /// words, or with those of a `return` that names its code.
+    fn unnamed_jumps(&self, args: InvocationArguments<'_>, level: u32) -> LoopJumps {
+        if args.is_empty() {
+            return if level == 0 {
+                LoopJumps::EITHER
+            } else {
+                LoopJumps::default()
+            };
+        }
+        match self.decode_return(args) {
+            ReturnDecoding::Completes(completion) if completion.level == level => {
+                LoopJumps::of_code(completion.code)
+            }
+            ReturnDecoding::Unknown(_)
+                if (0..args.len()).any(|at| {
+                    args.literal_at(at)
+                        .is_some_and(|word| matches!(word, "-code" | "-options"))
+                }) =>
+            {
+                LoopJumps::EITHER
+            }
+            _ => LoopJumps::default(),
+        }
+    }
+
+    /// Whether `command` runs, as part of this call, a script that is not
+    /// known text and whose jumps leave it: `eval $script`, but no loop body,
+    /// and not the script of a `catch`.
+    fn runs_computed_script(
+        &self,
+        command: &str,
+        args: InvocationArguments<'_>,
+        registry: &CommandRegistry,
+    ) -> bool {
+        let takes_jumps = self
+            .semantics
+            .command(command.trim_start_matches(':'))
+            .is_none_or(|facts| {
+                facts.has_traits(Traits::HAS_LOOP_BODY)
+                    || facts.lowering_hook() == Some(LoweringHookId::Catch)
+            });
+        if takes_jumps || args.are_all_literals() {
+            return false;
+        }
+        let texts: Vec<&str> = (0..args.len())
+            .map(|index| args.literal_at(index).unwrap_or_default())
+            .collect();
+        let surface = registry.own_surface_query();
+        registry
+            .plain_body_arg_indices(command, &texts)
+            .into_iter()
+            .any(|index| {
+                args.literal_at(index).is_none()
+                    && registry
+                        .script_timing(command, &texts, index, surface)
+                        .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
+            })
+    }
+
     /// The jumps the registry command `command` makes when it completes, from
     /// a `return` counting `level` frames out: 0 where it stands, 1 for the
     /// call of the procedure that runs it.
@@ -258,6 +394,7 @@ fn script_namespace(named: Option<&str>, around: Option<&str>) -> Option<String>
 /// The jumps a call may make to a procedure or method of `body`.
 pub(super) fn body_jumps(
     body: &Script,
+    params: &[String],
     namespace: &str,
     classes: &CfgCommandClasses,
     bindings: &ModuleCommandBindings,
@@ -270,21 +407,28 @@ pub(super) fn body_jumps(
         bindings,
         registry,
         namespace,
+        params,
+        computed: false,
         jumps: ProcedureJumps::default(),
     };
     crate::ir::for_each_statement(body, &mut |stmt| {
         bindings.for_each_resolved_invocation(stmt, namespace, |target, words| {
             found.run(target, words.arguments(), None, 1, 0);
         });
+        let computed = std::mem::take(&mut found.computed);
         if let Some(words) = crate::ir_helpers::statement_command_words(stmt) {
+            found.settle_computed(computed, &words);
+            found.run_unnamed(&words, 1);
             let resolve = |head: &str| bindings.resolved_embedded_head(head, &execution_namespace);
             let scripts = crate::ir_helpers::commands_of_scripts(&words, registry, Some(&resolve));
             for words in scripts.all_commands() {
-                found.run_words(words, None, 1, 0);
+                found.run_command(words);
             }
+        } else if computed {
+            found.jumps.own = LoopJumps::EITHER;
         }
         for words in substitutions.get(stmt).all_commands() {
-            found.run_words(words, None, 1, 0);
+            found.run_command(words);
         }
     });
     found.jumps
@@ -296,10 +440,55 @@ struct BodyJumps<'a> {
     bindings: &'a ModuleCommandBindings,
     registry: &'a CommandRegistry,
     namespace: &'a str,
+    params: &'a [String],
+    /// A command just run evaluates a script that is not known text.
+    computed: bool,
     jumps: ProcedureJumps,
 }
 
 impl BodyJumps<'_> {
+    /// Add the jumps of a command the body runs.
+    fn run_command(&mut self, words: &[CommandWord]) {
+        self.run_words(words, None, 1, 0);
+        let computed = std::mem::take(&mut self.computed);
+        self.settle_computed(computed, words);
+        self.run_unnamed(words, 1);
+    }
+
+    /// Where the command `words` runs a `computed` script, note the parameters
+    /// it is made of, or else that it may make any jump.
+    fn settle_computed(&mut self, computed: bool, words: &[CommandWord]) {
+        if !computed {
+            return;
+        }
+        for word in words.iter().filter(|word| word.literal().is_none()) {
+            let name = word.text.strip_prefix('$').map(|name| {
+                name.strip_prefix('{')
+                    .and_then(|name| name.strip_suffix('}'))
+                    .unwrap_or(name)
+            });
+            let at = name.and_then(|name| self.params.iter().position(|param| param == name));
+            match at {
+                Some(at) if at + 1 == self.params.len() && self.params[at] == "args" => {
+                    self.jumps.script_params.rest = Some(at);
+                }
+                Some(at) if !word.expanded => {
+                    self.jumps.script_params.at.insert(at);
+                }
+                _ => self.jumps.own = LoopJumps::EITHER,
+            }
+        }
+    }
+
+    /// Add the jumps of the command `words`, if its name is computed.
+    fn run_unnamed(&mut self, words: &[CommandWord], calls: u32) {
+        if words.first().is_some_and(|head| head.literal().is_none()) {
+            let args: Vec<_> = words[1..].iter().map(CommandWord::invocation_word).collect();
+            let args = InvocationArguments::structured(&args);
+            self.jumps.own.add(self.classes.unnamed_jumps(args, calls));
+        }
+    }
+
     /// Add the jumps of the command `words`, whose name is looked up in
     /// `within`, or else in the body's namespace.
     fn run_words(&mut self, words: &[CommandWord], within: Option<&str>, calls: u32, depth: u32) {
@@ -337,6 +526,9 @@ impl BodyJumps<'_> {
             self.jumps.own = LoopJumps::EITHER;
             return;
         }
+        self.computed |= self
+            .classes
+            .runs_computed_script(command, args, self.registry);
         if let Some(calls) = self.classes.tailcall_depth(command, calls) {
             let (bindings, namespace) = (self.bindings, within.unwrap_or(self.namespace));
             bindings.for_each_resolved_command_in_arguments(args, namespace, |target, words| {
@@ -345,6 +537,7 @@ impl BodyJumps<'_> {
         }
         for script in other_frame_scripts(command, args, self.registry) {
             let Some(text) = script.text else {
+                self.computed = true;
                 continue;
             };
             let commands = crate::ir_helpers::commands_of_script(&text, self.registry, None);
@@ -377,12 +570,15 @@ impl BodyJumps<'_> {
 }
 
 /// The jumps a call may make to one of the methods of `module`.
-pub(super) fn method_jumps(
+fn method_jumps(
     module: &crate::ir::Module,
     registry: &CommandRegistry,
     bindings: &ModuleCommandBindings,
     procedures: &HashMap<String, UpvarInfo>,
 ) -> LoopJumps {
+    if module.oo_evidence.forwards_a_jump {
+        return LoopJumps::EITHER;
+    }
     let mut jumps = LoopJumps::default();
     let methods = module
         .methods
@@ -394,12 +590,16 @@ pub(super) fn method_jumps(
         let namespace = method.execution_namespace.for_head("").unwrap_or("::");
         let own = body_jumps(
             &method.body,
+            &method.params,
             namespace,
             &classes,
             bindings,
             &mut substitutions,
         );
         jumps.add(own.own);
+        if !own.script_params.is_empty() {
+            return LoopJumps::EITHER;
+        }
         for callee in &own.tail_calls {
             jumps.add(
                 procedures
@@ -423,21 +623,33 @@ impl CfgBuilder<'_> {
         depth: u32,
     ) -> LoopJumps {
         let command = target.command.as_str();
+        let mut jumps = LoopJumps::default();
+        if calls == 0 {
+            jumps = self.command_bindings.jumps().of_trace(command);
+        }
         if !target.registry_backed {
-            let mut jumps = LoopJumps::default();
             if calls == 0 {
-                jumps = self
-                    .upvar_procs
-                    .get(command)
-                    .map_or_default(|info| info.loop_jumps);
+                if let Some(info) = self.upvar_procs.get(command) {
+                    if info.script_params.takes_computed(args) {
+                        return LoopJumps::EITHER;
+                    }
+                    jumps.add(info.loop_jumps);
+                }
                 jumps.add(self.passed_script_jumps(args));
             }
             return jumps;
         }
-        if depth > MAX_SCRIPT_DEPTH || self.runs_computed_script(command, args) {
+        if depth > MAX_SCRIPT_DEPTH
+            || self
+                .command_classes
+                .runs_computed_script(command, args, self.registry)
+        {
             return LoopJumps::EITHER;
         }
-        let mut jumps = self.command_classes.completion_jumps(command, args, calls);
+        jumps.add(self.command_classes.completion_jumps(command, args, calls));
+        if calls == 0 {
+            jumps.add(self.callback_jumps(command, args, within));
+        }
         if let Some(calls) = self.command_classes.tailcall_depth(command, calls)
             && let Some(namespace) = within.or_else(|| self.invocation_namespace.for_head(""))
         {
@@ -458,6 +670,51 @@ impl CfgBuilder<'_> {
             let inner = script_namespace(script.namespace.as_deref(), around);
             let calls = calls + script.calls;
             jumps.add(self.script_text_jumps(&text, inner.as_deref(), calls, depth + 1));
+        }
+        jumps
+    }
+
+    /// The jumps the command prefixes that `command` calls as part of this
+    /// call may make (`lsort -command cmp`).
+    fn callback_jumps(
+        &self,
+        command: &str,
+        args: InvocationArguments<'_>,
+        within: Option<&str>,
+    ) -> LoopJumps {
+        let mut jumps = LoopJumps::default();
+        let any = self.command_bindings.jumps().procedures;
+        if !any.any() {
+            return jumps;
+        }
+        let texts: Vec<&str> = (0..args.len())
+            .map(|at| args.literal_at(at).unwrap_or_default())
+            .collect();
+        let surface = self.registry.own_surface_query();
+        let rules = tcl_syntax::word_rules::WordValueRules::of_profile(self.registry.profile());
+        for at in self
+            .registry
+            .arg_indices_for_role(command, &texts, ArgRole::CommandPrefix)
+        {
+            if self
+                .registry
+                .script_timing(command, &texts, at, surface)
+                .is_some_and(|timing| timing != tcl_registry::ScriptTiming::SameInvocation)
+            {
+                continue;
+            }
+            let head = args
+                .literal_at(at)
+                .and_then(|prefix| Some(rules.split_list(prefix).ok()?.first()?.to_string()));
+            let namespace = within.or_else(|| self.invocation_namespace.for_head(""));
+            let (Some(head), Some(namespace)) = (head, namespace) else {
+                return any;
+            };
+            for target in self.command_bindings.targets(&head, namespace) {
+                if let Some(info) = self.upvar_procs.get(&target.command) {
+                    jumps.add(info.loop_jumps);
+                }
+            }
         }
         jumps
     }
@@ -521,7 +778,7 @@ impl CfgBuilder<'_> {
     /// Whether `words` may dispatch a method, in a module where a method
     /// makes a jump: which one it runs is not known.
     fn method_jumps(&self, words: &[CommandWord]) -> LoopJumps {
-        let jumps = self.command_bindings.method_jumps();
+        let jumps = self.command_bindings.jumps().methods;
         let dispatches = jumps.any()
             && words
                 .first()
@@ -537,35 +794,22 @@ impl CfgBuilder<'_> {
         }
     }
 
-    /// Whether `command` runs, as part of this call, a script that is not
-    /// known text and whose jumps leave it: `eval $script`, but no loop body,
-    /// and not the script of a `catch`.
-    fn runs_computed_script(&self, command: &str, args: InvocationArguments<'_>) -> bool {
-        let takes_jumps = self
-            .command_classes
-            .semantics
-            .command(command.trim_start_matches(':'))
-            .is_none_or(|facts| {
-                facts.has_traits(Traits::HAS_LOOP_BODY)
-                    || facts.lowering_hook() == Some(LoweringHookId::Catch)
-            });
-        if takes_jumps || args.are_all_literals() {
-            return false;
+    /// The jumps of the command `words`, if its name is computed: those of any
+    /// procedure, and those of a `break` or `return` it may be.
+    fn unnamed_jumps(&self, words: &[CommandWord]) -> LoopJumps {
+        if words.first().is_none_or(|head| head.literal().is_some()) {
+            return LoopJumps::default();
         }
-        let texts: Vec<&str> = (0..args.len())
-            .map(|index| args.literal_at(index).unwrap_or_default())
+        let args: Vec<_> = words[1..]
+            .iter()
+            .map(CommandWord::invocation_word)
             .collect();
-        let surface = self.registry.own_surface_query();
-        self.registry
-            .plain_body_arg_indices(command, &texts)
-            .into_iter()
-            .any(|index| {
-                args.literal_at(index).is_none()
-                    && self
-                        .registry
-                        .script_timing(command, &texts, index, surface)
-                        .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
-            })
+        let mut jumps = self.command_bindings.jumps().procedures;
+        jumps.add(
+            self.command_classes
+                .unnamed_jumps(InvocationArguments::structured(&args), 0),
+        );
+        jumps
     }
 
     /// Whether `words` runs code the module cannot see, which is taken to
@@ -604,6 +848,7 @@ impl CfgBuilder<'_> {
         for words in commands {
             jumps.breaks |= self.may_end_an_endless_loop(words);
             jumps.add(self.method_jumps(words));
+            jumps.add(self.unnamed_jumps(words));
             self.for_each_target(words, None, |target, args| {
                 jumps.add(self.target_jumps(target, args, None, 0, 0));
             });

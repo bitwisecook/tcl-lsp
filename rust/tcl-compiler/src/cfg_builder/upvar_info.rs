@@ -245,6 +245,9 @@ pub struct UpvarInfo {
     /// The jumps of the loop around a call the call may make (`return -code
     /// break`).
     pub loop_jumps: super::jumps::LoopJumps,
+    /// The parameters it runs as a script, whose `return -code break` is the
+    /// call's own completion.
+    pub script_params: super::jumps::ScriptParams,
     /// The procedures this one leaves for by `tailcall`. Structural
     /// bookkeeping, as [`Self::plain_calls`] is.
     pub tail_calls: BTreeSet<String>,
@@ -363,6 +366,7 @@ impl UpvarInfo {
             && self.caller_frame_spelled_writes == SpelledCallerWrites::None
             && !self.caller_frame_opaque_reads
             && !self.loop_jumps.any()
+            && self.script_params.is_empty()
     }
 
     /// The caller-frame barrier a call to this proc imposes on the calling

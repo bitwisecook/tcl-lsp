@@ -114,6 +114,12 @@ none.  Code the module cannot see is taken to jump only where a loop whose
 condition always holds shows no other way out, so the code after it stays
 reachable.
 
+A jump may also be computed.  A parameter a procedure runs as a script
+(`UpvarInfo::script_params`), a command name held in a variable, a callback
+(`ArgRole::CommandPrefix`), a trace handler and a `TclOO` forward, filter or
+`unknown` take any jump the module's own code could hand them
+(`cfg_builder::jumps::ModuleJumps`).
+
 **Links a statement makes in its words (analysis builds only).**  `global`,
 `variable`, `upvar` and a variable trace act on the frame wherever they run in
 it.  One that a substitution, a condition or a script runs, or that has

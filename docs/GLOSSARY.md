@@ -1040,7 +1040,9 @@ equivalent to its last literal assignment. Lowering records two
 whole-module facts — `Module::traced_variables`, the literal names a
 trace targets anywhere in the module, and
 `Module::has_dynamic_variable_trace`, set when the target name is
-itself computed, which forces every variable to be treated as traced.
+itself computed or a link to another frame's variable (`upvar 1 $n v;
+trace add variable v …`), which forces every variable to be treated as
+traced.
 SCCP, the propagation optimiser, and taint all consult them before
 forwarding a value or dropping a store. Membership is registry-driven
 (`Traits::ESTABLISHES_VARIABLE_TRACE`), never a hardcoded command

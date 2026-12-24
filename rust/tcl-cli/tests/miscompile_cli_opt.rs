@@ -981,3 +981,81 @@ fn a_script_a_procedure_ends_is_not_spliced() {
         ],
     );
 }
+
+/// A store before a jump that computed code, a callback, a trace or a
+/// forwarded method makes is kept (#3415).
+#[test]
+fn a_store_before_a_jump_that_takes_running_code_to_see_is_kept() {
+    let mut cases = Vec::new();
+    for (setup, jump) in [
+        ("proc stop {c} {eval \"return -code $c\"}", "stop break"),
+        ("proc stop {} {set r return; $r -code break}", "stop"),
+        ("proc wrap {c} {$c -code break}", "wrap return"),
+        (
+            "proc wrap {s} {return [uplevel 1 $s]}",
+            "wrap [list return -code break]",
+        ),
+        (
+            "proc wrap {n args} {uplevel 1 $args}",
+            "set b break; wrap 1 return -code $b",
+        ),
+        ("proc cmp {a b} {return -code break}", "lsort -command cmp {b a}"),
+        (
+            "proc h {} {}; proc t args {return -code break}; trace add execution h enter t",
+            "h",
+        ),
+        ("", "set b break; $b"),
+        ("proc stop {} {return -code break}", "set s stop; $s"),
+    ] {
+        let body = format!("set n 0; foreach i {{1 2 3}} {{set n $i; {jump}; set n 9}}; puts $n");
+        cases.push(format!("{setup}\nproc q {{}} {{{body}}}\nq\n"));
+    }
+    let cases: Vec<_> = cases.iter().map(|s| (s.as_str(), "1\n", "")).collect();
+    assert_rewrites("8.4", &cases);
+    let forwarded = "oo::class create C {forward f break\n\
+                     method m {} {foreach i {1 2 3} {set v $i; my f; set v 9}; return $v}}\n\
+                     puts [[C new] m]\n";
+    assert_rewrites("8.6", &[(forwarded, "1\n", "")]);
+}
+
+/// The code after a call of a procedure named `return` is kept (#3415).
+#[test]
+fn the_code_after_a_procedure_named_return_is_kept() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "namespace eval A {proc return {args} {}}\n\
+                 proc A::q {} {set g 0; return 5; set g 1; puts $g}\nA::q\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc q {} {set g 0; return 5; set g 1; puts $g}\n\
+                 rename return rr\nproc return args {}\nq\n",
+                "1\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// A write trace that a helper puts on its caller's variable is seen (#3416).
+#[test]
+fn a_read_after_a_helper_traced_the_variable_is_kept() {
+    let mut cases = Vec::new();
+    for helper in [
+        "proc tw {n} {upvar 1 $n v; trace add variable v write t}",
+        "proc tw {n} {upvar $n v; trace add variable v {read write} t}",
+        "proc tw {n} {uplevel 1 [list trace add variable $n write t]}",
+        "proc tx {n} {upvar 1 $n w; trace add variable w write t}; proc tw {n} {upvar 1 $n v; tx v}",
+    ] {
+        for body in ["tw n; set n 1; puts $n", "set n 0; tw n; set n 1; set m $n; puts $m"] {
+            cases.push(format!(
+                "proc t {{n1 n2 op}} {{upvar 1 $n1 v; set v 42}}\n{helper}\nproc p {{}} {{{body}}}\np\n"
+            ));
+        }
+    }
+    let cases: Vec<_> = cases.iter().map(|s| (s.as_str(), "42\n", "")).collect();
+    assert_rewrites("8.4", &cases);
+}

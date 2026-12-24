@@ -1932,6 +1932,9 @@ pub struct OoDefinitionEvidence {
     /// object's namespace current and create a command there that shadows a
     /// relative head in that object's method bodies (#2607).
     pub receiver_namespace_script_reachable: bool,
+    /// A member forwards a method to a command that may make a loop jump:
+    /// `break` itself, or one the registry does not know.
+    pub forwards_a_jump: bool,
 }
 
 /// What a [`Module`]'s top level holds.

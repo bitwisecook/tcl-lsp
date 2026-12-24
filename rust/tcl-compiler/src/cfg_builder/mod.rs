@@ -3466,6 +3466,19 @@ impl<'a> CfgBuilder<'a> {
             Statement::Catch { .. } => Some(self.lower_catch_dispatch(stmt, current)),
             Statement::Try { .. } => Some(self.lower_try_dispatch(stmt, current)),
             Statement::Switch { .. } => Some(self.lower_switch(stmt, current)),
+            // A procedure of the module may answer to the name, and return here.
+            Statement::Return { .. }
+                if self.faithful_exceptions && !self.is_its_builtin("return") =>
+            {
+                let returns = self.new_block("return_builtin");
+                let next = self.new_block("return_procedure");
+                self.branch_to_any(current, &[returns.clone(), next.clone()], Some(stmt.span()));
+                self.lower_return_statement(stmt, &returns);
+                self.block_mut(&next)
+                    .statements
+                    .push(Statement::unseen_call_marker(stmt.span()));
+                Some(next)
+            }
             Statement::Return { .. } => Some(self.lower_return_statement(stmt, current)),
             // Inline block: flatten the body's statements into the current
             // control-flow stream so SSA / codegen see them as plain inline
@@ -4175,12 +4188,14 @@ fn collect_procedure_upvars(
     let classes = CfgCommandClasses::from_registry(registry);
     let jumps = jumps::body_jumps(
         &body.body,
+        &procedure.params,
         procedure.execution_namespace.as_str(),
         &classes,
         bindings,
         substitutions,
     );
     info.loop_jumps = jumps.own;
+    info.script_params = jumps.script_params;
     info.tail_calls = jumps.tail_calls;
     info.outer_jumps = jumps.beyond;
     // The appended scripts run before the exit, not after the body.
@@ -4474,8 +4489,8 @@ pub(crate) fn prepare_cfg_context_bundle(
             |_, _| {},
         )
     };
-    let method_jumps = jumps::method_jumps(module, registry, &command_bindings, &upvar_procs);
-    command_bindings.set_method_jumps(method_jumps);
+    let jumps = jumps::ModuleJumps::of(module, registry, &command_bindings, &upvar_procs);
+    command_bindings.set_jumps(jumps);
     PreparedCfgContext {
         context: (
             upvar_procs,
