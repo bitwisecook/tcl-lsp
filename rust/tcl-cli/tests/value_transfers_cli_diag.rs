@@ -3166,7 +3166,7 @@ fn w210_an_imported_test_constraint_in_a_block_guards_the_body_3468() {
         }
         cases.push((
             program(import, "if {1} { testConstraint hasX 1 }"),
-            vec![(4, 43)],
+            vec![(4, 41)],
         ));
     }
     check_w210(&cases);

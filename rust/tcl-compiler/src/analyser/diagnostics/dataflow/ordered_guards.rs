@@ -430,9 +430,34 @@ impl<'a> Guards<'a> {
                 && !index.is_deferred(writer.scope)
         }) || uses.reaches_frame
             || uses.commands.iter().any(|call| self.reaches_caller(call))
-            || self
-                .closure(vec![(uses, command.start())], None)
-                .concern(&[global])
+            || self.calls_a_writer(&uses, &global)
+    }
+
+    /// Whether a procedure `uses` calls, at any depth, has a command that
+    /// writes the global `name`.
+    fn calls_a_writer(&self, uses: &Uses, name: &str) -> bool {
+        let index = self.index();
+        let writers: Vec<u32> = index
+            .writers(name)
+            .map(|id| index.definers[id].start())
+            .collect();
+        let mut seen = uses.commands.clone();
+        let mut calls: Vec<Call> = seen.iter().cloned().collect();
+        while let Some(call) = calls.pop() {
+            for id in index.called(&call) {
+                let definer = &index.definers[id];
+                let body = definer.command.as_range();
+                if writers.iter().any(|&at| body.contains(&(at as usize))) {
+                    return true;
+                }
+                let uses = self.span_uses(definer.command, Skip::Defined, true, &definer.namespace);
+                let new = uses.commands.iter().filter(|call| !seen.contains(*call));
+                let new: Vec<Call> = new.cloned().collect();
+                seen.extend(new.iter().cloned());
+                calls.extend(new);
+            }
+        }
+        false
     }
 
     /// Whether `name` is the procedure's own, which no guard registered

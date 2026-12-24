@@ -137,6 +137,12 @@ frame runs in a frame of its own and may still set the root's variables
 script and for any other read of the root frame. A script that cannot set the
 name leaves the read's fact alone.
 
+A script that runs before a read, in an earlier test, may have bound the name
+it reads (`Replays::may_have_bound`): where it bound that name, or may write any
+name because it sources a file, evaluates computed text or names a variable by
+a computed word. One that writes `a(k)` says nothing of `a(z)`. A later `unset`
+of the name, in either spelling, or of its array ends that.
+
 A write through one spelling answers for the other only where every path makes
 it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
 

@@ -1335,7 +1335,13 @@ file; this call falls through to the 'unknown' handler."
                         let at = (read.block, read.index);
                         if replays.projected.contains(&at)
                             || self.registry.as_deref().is_some_and(|registry| {
-                                replays.may_have_bound(fu, registry, at, (read.name, read.version))
+                                replays.may_have_bound(
+                                    fu,
+                                    registry,
+                                    &frame.supp.killed,
+                                    at,
+                                    (read.name, read.version),
+                                )
                             })
                         {
                             continue;

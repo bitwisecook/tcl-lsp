@@ -63,7 +63,8 @@ fn names(text: &str, before: &str, after: char) -> Vec<String> {
 fn check(cases: &[Case]) {
     for release in RELEASES {
         let dialect = format!("tcl{release}");
-        let mut args = vec!["diag", "--json", "--dialect", &dialect, "--enable", "W210"];
+        let mut args = vec!["diag", "--json", "--fail-on", "none", "--enable", "W210"];
+        args.extend(["--dialect", &dialect]);
         for case in cases {
             args.extend(["--source", case.script]);
         }
@@ -572,6 +573,73 @@ unset -nocomplain zz
 #[test]
 fn a_script_run_in_another_frame_3253() {
     check(&[
+        right(
+            r"package require tcltest
+set i z
+::tcltest::test s d -body {set $i 1}
+::tcltest::test t d -body {puts $z}",
+            &[],
+        ),
+        right(
+            r"package require tcltest
+set s {set z 1}
+::tcltest::test s d -body {eval $s}
+::tcltest::test t d -body {puts $z}",
+            &[],
+        ),
+        missed(
+            r"package require tcltest
+::tcltest::test s d -body {source /dev/null}
+::tcltest::test t d -body {puts $z}",
+            &["z"],
+        ),
+        missed(
+            r"package require tcltest
+::tcltest::test t d -body {if {$argc} {set ::x 1}; puts $::y}",
+            &["y"],
+        ),
+        right(
+            r"package require tcltest
+proc w {} {set ::x 1}
+namespace eval q {::w}
+::tcltest::test t d -body {puts $x}",
+            &[],
+        ),
+        right(
+            r"package require tcltest
+proc v {} {set ::x 1}
+proc w {} {v}
+namespace eval q {::w}
+::tcltest::test t d -body {puts $x}",
+            &[],
+        ),
+        right(
+            r"package require tcltest
+proc w {} {info exists ::x}
+namespace eval q {::w}
+::tcltest::test t d -body {puts $x}",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+namespace eval q {info exists ::x}
+::tcltest::test t d -body {puts $x}",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+set i z
+::tcltest::test s d -body {set a($i) 1}
+::tcltest::test t d -body {puts $a(z)}",
+            &[],
+        ),
+        right(
+            r"package require tcltest
+::tcltest::test s d -body {set a(k) 1}
+unset ::a
+::tcltest::test t d -body {puts $a(k)}",
+            &["a(k)"],
+        ),
         right(
             r"package require tcltest
 puts [info exists x]

@@ -42,7 +42,7 @@ use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
-use crate::naming::{bareword_resolution_candidates, qualify};
+use crate::naming::{bareword_resolution_candidates, is_dynamic_word, qualify};
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
 use crate::segmenter::segment_commands_with_offset_and_config;
@@ -135,7 +135,17 @@ impl Facts {
             .into_iter()
             .flatten()
             .any(|name| self.unbound.contains(globalless(name)));
-        let fact = exact.or_else(|| base.and_then(place));
+        // A script that wrote only elements it names leaves the others.
+        let only_named = exact.is_none()
+            && base.is_some_and(|array| {
+                !self.written.iter().any(|name| {
+                    globalless(name) == globalless(array)
+                        || crate::naming::split_element_ref(name).is_some_and(|(of, element)| {
+                            globalless(of) == globalless(array) && is_dynamic_word(element)
+                        })
+                })
+            });
+        let fact = exact.or_else(|| base.filter(|_| !only_named).and_then(place));
         match fact {
             _ if unbound && !guarded => EarlierScript::Unbinds,
             Some(Existence::Unbound | Existence::MayBound) if !guarded => EarlierScript::Unbinds,
@@ -437,8 +447,10 @@ impl Reads<'_> {
         let place = facts.place(name).into_owned();
         // Code the module cannot see is taken to set a global by its full name,
         // unless the script itself unset it on some path.
-        let shared =
-            tcl_syntax::naming::is_qualified(place.as_bytes()) && !facts.unset_on_some_path(name);
+        let shared = [name, &place]
+            .iter()
+            .any(|name| tcl_syntax::naming::is_qualified(name.as_bytes()))
+            && !facts.unset_on_some_path(name);
         if facts.conditional && (self.rebinds)(&place) {
             // The path that goes on found it bound.
             if matches!(fact, Existence::Unbound | Existence::MayBound) {
@@ -1867,7 +1879,7 @@ impl Reads<'_> {
         }
         facts.dispatch_uncertain |=
             transitions.command_resolution_impact() != tcl_registry::CommandResolutionImpact::None;
-        if writes.opaque_variable_frame {
+        if writes.opaque_variable_frame || traits.contains(Traits::SOURCES_FILE) {
             facts.widen_places();
         }
         for alias in transitions
@@ -2478,6 +2490,7 @@ impl Replays {
         &self,
         fu: &FunctionUnit,
         registry: &CommandRegistry,
+        killed: &FxHashSet<(String, Version)>,
         (block, index): (BlockId, i32),
         (name, version): (&str, Version),
     ) -> bool {
@@ -2488,23 +2501,45 @@ impl Replays {
         {
             return true;
         }
+        let written = |name: &str, version: Version| {
+            let symbol = fu.ssa.var_symbol(name);
+            symbol.is_some_and(|symbol| fu.ssa.binding_version(symbol, version) != 0)
+        };
+        let version_there = |name: &str| version_before(fu, (block, index), name);
+        // The other spelling of a root variable.
+        let twin = |name: &str| {
+            let other = name.strip_prefix("::").map(str::to_owned);
+            other.unwrap_or_else(|| format!("::{name}"))
+        };
+        let array_unset = crate::naming::split_element_ref(name).is_some_and(|(array, _)| {
+            [array.to_owned(), twin(array)].into_iter().any(|array| {
+                let version = version_there(&array);
+                killed.contains(&(array, version))
+            })
+        });
+        let twin = twin(name);
         if !fu.cfg.root_frame
             || self.completed.is_empty()
-            || fu
-                .ssa
-                .var_symbol(name)
-                .is_some_and(|symbol| fu.ssa.binding_version(symbol, version) != 0)
+            || written(name, version)
+            || written(&twin, version_there(&twin))
+            || array_unset
         {
             return false;
         }
-        let ends = |leaves: EarlierScript| {
+        let ends = |leaves: fn(EarlierScript, &Facts) -> bool| {
             self.completed
                 .iter()
-                .filter(move |(_, facts)| facts.leave(name, false) == leaves)
+                .filter(move |(_, facts)| leaves(facts.leave(name, false), facts))
                 .map(|(at, _)| *at)
         };
-        ends(EarlierScript::Unbinds).next().is_none()
-            && ends(EarlierScript::Binds).any(|(from, at)| {
+        // A script that may write any name may have bound this one.
+        let binds = |leaves, facts: &Facts| {
+            leaves == EarlierScript::Binds || (leaves == EarlierScript::Unknown && facts.opaque)
+        };
+        ends(|leaves, _| leaves == EarlierScript::Unbinds)
+            .next()
+            .is_none()
+            && ends(binds).any(|(from, at)| {
                 if from == block {
                     index < 0 || at < index
                 } else {
@@ -2842,7 +2877,7 @@ impl Hosts<'_> {
                 let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
                 let bound_elsewhere = || {
                     let version = version_before(fu, at, name);
-                    projected.may_have_bound(fu, registry, at, (name, version))
+                    projected.may_have_bound(fu, registry, &frame.supp.killed, at, (name, version))
                         || (version == 0 && guards.script_elsewhere_may_set(fu, at, name))
                 };
                 if fact == Existence::Unbound
