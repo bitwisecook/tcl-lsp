@@ -63,6 +63,7 @@ use crate::ir_helpers::{
     nested_execution_bodies,
 };
 use crate::naming::normalise_var_name;
+use crate::signature_scan::arity::is_variadic_formal_name;
 use crate::var_observability::{State, stmt_gen};
 
 // One cache per immutable body. Statement addresses distinguish statements
@@ -665,7 +666,7 @@ impl AppliedLambdas {
             if !info.script_params.contains(param) {
                 continue;
             }
-            let script = if param == "args" && index + 1 == params.len() {
+            let script = if is_variadic_formal_name(param) && index + 1 == params.len() {
                 (index..arguments.len())
                     .map(|index| {
                         arguments
