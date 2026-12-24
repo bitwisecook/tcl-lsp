@@ -110,7 +110,7 @@ pub(super) fn in_list(vm: &mut Vm, needle: &Value, list: &Value) -> Result<bool,
             if actual.native_string_protocol() != Some(protocol)
                 || actual.characters != Some(model)
                 || selected.lexer_grammar.list_parse != native_parse
-                || selected.lexer_grammar.escapes != protocol.escape_syntax()
+                || !protocol.reads_escapes(selected.lexer_grammar.escapes)
             {
                 return Err(ValueError::CommandProtocolUnavailable(
                     "foreign expression List or character grammar",

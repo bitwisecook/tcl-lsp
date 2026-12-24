@@ -363,6 +363,24 @@ word-form `expr` operators are **not** an iRules-only extension — they are
 present in the tmsh and iApp interpreters too. Numeral handling is 8.4
 throughout (`0b101` fails everywhere except host 8.5).
 
+### `\x` takes two digits
+
+Tcl 8.4 and 8.5 read every hex digit after `\x` and keep the low byte. BIG-IP
+reads two, as 8.6 does, and has nothing else of 8.6's escapes. Measured on
+BIG-IP VE 21.1.0.4 in an iRule and in a `cli script`, with the same answers
+([#3497](https://github.com/bitwisecook/tcl-lsp/issues/3497)):
+
+| Text | BIG-IP | tclsh 8.4.20 |
+| --- | --- | --- |
+| `"a\x20b"`, unquoted, in `subst`, in a list element | `61 20 62` | `61 0b` |
+| `"\x414243z"` | `41 34 32 34 33 7a` | `43 7a` |
+| `"\x4z"`, `"\u00411"`, `"\1012"` | as 8.4.20 | |
+| `regexp {^\x61b$} ab` | `0` | `0` |
+| `regexp "^\x61b$" ab` | `1` | `0` |
+
+The regular expression engine reads its own escapes and still takes every
+digit. iApps and iCall were not measured; they share the `f5-tcl` grammar.
+
 ### Where the contexts genuinely differ
 
 Not in the parser — in identity, environment, and command surface:

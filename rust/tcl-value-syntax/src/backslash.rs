@@ -59,7 +59,7 @@ pub fn native_source_escape_in(
     protocol: crate::native_string::NativeStringProtocol,
 ) -> Result<NativeSourceEscape, NativeSourceUnavailable> {
     use tcl_lexer::{BackslashFragmentValue, SourceChannel, source_backslash_fragment_in};
-    if escapes != protocol.escape_syntax() {
+    if !protocol.reads_escapes(escapes) {
         return Err(NativeSourceUnavailable::GrammarProtocolMismatch);
     }
     let channel = SourceChannel::NativeValue;
@@ -109,7 +109,7 @@ pub fn native_source_string_bytes_in(
     escapes: EscapeSyntax,
     protocol: crate::native_string::NativeStringProtocol,
 ) -> Result<Cow<'_, [u8]>, NativeSourceUnavailable> {
-    if escapes != protocol.escape_syntax() {
+    if !protocol.reads_escapes(escapes) {
         return Err(NativeSourceUnavailable::GrammarProtocolMismatch);
     }
     if !raw.contains(&b'\\') {
