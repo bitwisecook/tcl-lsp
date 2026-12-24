@@ -260,6 +260,11 @@ fn native_variable_failure_code(
             {
                 &[b"TCL", b"LOOKUP", b"VARNAME"]
             }
+            // An indexed local has no name object, so its lookup code ends
+            // before the name.
+            (IndexedNameLookup, NoSuchVariable | NotArray) if element.is_some() => {
+                &[b"TCL", b"LOOKUP", b"VARNAME"]
+            }
             (NameLookup, RetiredNamespace)
                 if operation == NativeVariableDiagnosticOperation::Write && element.is_some() =>
             {
@@ -353,8 +358,9 @@ pub fn report_native_variable_diagnostic_at(
     let (reason, site) = retired_namespace_failure(protocol, operation, reason, site);
     if site == IndexedNameLookup
         && !(matches!(protocol, NativeNameProtocol::C(_))
-            && operation == Write
-            && reason == NativeVariableDiagnosticReason::RetiredNamespace)
+            && (matches!(reason, NoSuchVariable | NotArray)
+                || (operation == Write
+                    && reason == NativeVariableDiagnosticReason::RetiredNamespace)))
     {
         return Err(NameProjectionUnavailable::PurposeNotModelled);
     }

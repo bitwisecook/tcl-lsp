@@ -272,8 +272,20 @@ pub(crate) fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 return interp.report_cmd_error(error);
             }
             if let Err(code) = assigned {
-                if !jim || interp.host_refusal_pending() {
+                if interp.host_refusal_pending() {
                     return code;
+                }
+                if !jim {
+                    if interp.runtime_version() >= tcl_dialect::TclVersion::V8_6 {
+                        return code;
+                    }
+                    // Before 8.6 `catch` words its own failed store.
+                    interp.forget_error();
+                    return interp.set_error(if Some(index) == selected.options_var_at {
+                        b"couldn't save return options in variable"
+                    } else {
+                        b"couldn't save command result in variable"
+                    });
                 }
                 break;
             }

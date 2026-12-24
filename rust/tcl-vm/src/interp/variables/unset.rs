@@ -473,15 +473,7 @@ impl Vm {
         }
         let reason = resolved.as_ref().map_or("no such variable", |resolved| {
             if resolved.elem.is_some() {
-                match resolved
-                    .base_id
-                    .and_then(|id| self.var_arena.get(id))
-                    .map(crate::vars::VarCell::state)
-                {
-                    Some(Local::Array(_)) => "no such element in array",
-                    Some(Local::Scalar(_)) => "variable isn't array",
-                    _ => "no such variable",
-                }
+                self.var_arena.missing_element_reason(resolved.base_id)
             } else {
                 "no such variable"
             }

@@ -264,6 +264,11 @@ impl Interp {
     /// Like [`error`](Self::error) but with an explicit `-errorcode` (the trace
     /// still builds up as the error unwinds). For commands that mirror C's
     /// richer error codes (`TCL LOOKUP INDEX …`, `TCL OO …`).
+    /// Drop the error in flight, as a command that replaces it with its own.
+    pub(crate) fn forget_error(&mut self) {
+        drop(self.exc.replace(ExceptionState::default()));
+    }
+
     pub(crate) fn error_with_code(&mut self, msg: &[u8], code: &[u8]) -> Code {
         self.error_with_code_using(msg, code, None)
     }

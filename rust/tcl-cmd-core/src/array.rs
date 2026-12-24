@@ -111,6 +111,17 @@ impl<V> ArrayCommandResult<V> {
     }
 }
 
+/// `array set NAME(ELEMENT) …`: the error carries the whole operand, from
+/// `TclArraySet`'s own check rather than the failed lookup's.
+#[must_use]
+pub fn element_target_error(name: &[u8]) -> CmdError {
+    let name = tcl_core_types::c_string_extent(name);
+    let mut message = b"can't set \"".to_vec();
+    message.extend_from_slice(name);
+    message.extend_from_slice(b"\": variable isn't array");
+    CmdError::lookup(message, "VARNAME", name)
+}
+
 /// Dispatch an `array` subcommand handled by the shared core. `rest` is the
 /// arguments after the subcommand (`rest[0]` is the array name). Returns `None`
 /// for `set`/`default`/`for` and any unknown subcommand, letting the adapter

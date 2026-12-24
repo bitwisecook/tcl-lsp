@@ -64,6 +64,18 @@ struct UnsetReport {
     combined: bool,
 }
 
+impl UnsetReport {
+    /// Where a failed element lookup reports from: an indexed local has no
+    /// name object.
+    fn lookup_site(&self) -> Site {
+        if self.original.is_none() && self.element.is_some() {
+            Site::IndexedNameLookup
+        } else {
+            Site::NameLookup
+        }
+    }
+}
+
 impl Interp {
     pub(crate) fn unset_original_c_variable(
         &mut self,
@@ -435,11 +447,16 @@ impl Interp {
                 element: report.element.as_deref(),
             }
         };
+        let site = if error == crate::frame::VarError::IsScalar {
+            report.lookup_site()
+        } else {
+            Site::NameLookup
+        };
         Err(self.original_c_variable_receiver_error(
             input,
             unset_purpose(true),
             error,
-            Some(Site::NameLookup),
+            Some(site),
         ))
     }
 
@@ -453,6 +470,11 @@ impl Interp {
         if !complain {
             return Ok(());
         }
+        let site = if site == Site::NameLookup && reason != Reason::NoSuchElement {
+            report.lookup_site()
+        } else {
+            site
+        };
         let bytes = match report.original {
             Some(original) => self
                 .native_string_bytes(&original)

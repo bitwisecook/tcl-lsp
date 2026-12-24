@@ -402,10 +402,7 @@ fn read_list_var(
         Some(k) => interp.var_get_elem(base, k),
         None => interp.var_get(base),
     };
-    cur.ok_or_else(|| {
-        let msg = interp.read_miss_msg(base, elem);
-        interp.set_error(&msg)
-    })
+    cur.ok_or_else(|| interp.no_such_variable(base, elem))
 }
 
 /// `lset listVar ?index ...? value` — set the element at the index path in the

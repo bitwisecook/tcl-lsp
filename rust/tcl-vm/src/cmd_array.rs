@@ -516,16 +516,16 @@ fn array_set_c_after_trace(
         .element()
         .is_some()
     {
-        return match vm.ensure_array_bytes(name) {
-            Err(error) => error,
-            Ok(()) => completion_from_cmd_error(
-                vm,
-                tcl_syntax::value::ValueError::CommandProtocolUnavailable(
-                    "array element cannot own an array",
-                )
-                .into(),
-            ),
-        };
+        // 8.4 refuses the element form before it looks for the namespace.
+        if vm.runtime_version() > tcl_dialect::TclVersion::V8_4
+            && let Err(error) = vm.require_array_set_root(name)
+        {
+            return error;
+        }
+        return completion_from_cmd_error(vm, tcl_cmd_core::array::element_target_error(name));
+    }
+    if let Err(error) = vm.require_array_set_root(name) {
+        return error;
     }
     let items = match original_list(vm, list, strings, currency) {
         Ok(items) => items,

@@ -135,7 +135,10 @@ fn apply_scan_outcome(interp: &mut Interp, vars: &[*mut TclObj], outcome: &ScanO
         interp.set_result(new_wide_int_obj(-1));
         return Code::Ok;
     }
+    // A store that fails does not stop the later ones.
     let mut assigned = 0;
+    let mut first = None;
+    let mut failed = Vec::new();
     for (v, &var) in outcome.values.iter().zip(vars.iter()) {
         let Some(value) = v else { break };
         let name = obj_bytes(var);
@@ -151,11 +154,19 @@ fn apply_scan_outcome(interp: &mut Interp, vars: &[*mut TclObj], outcome: &ScanO
         };
         if let Err(e) = stored {
             drop_fresh(o);
-            // Surface the real variable error (`: variable is array`, …) the way
-            // the VM and the other writers do (scan-8.12..8.16).
-            return crate::builtins::var_error(interp, &name, e);
+            if interp.host_refusal_pending() {
+                return Code::Error;
+            }
+            first.get_or_insert(e);
+            failed.push(name);
         }
         assigned += 1;
+    }
+    if let Some(error) = first {
+        if interp.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+            return interp.report_cmd_error(tcl_cmd_core::scan::failed_stores_error(&failed));
+        }
+        return crate::builtins::var_error(interp, &failed[0], error);
     }
     interp.set_result(new_wide_int_obj(assigned as i64));
     Code::Ok

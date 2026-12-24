@@ -56,6 +56,19 @@ impl Vm {
         self.ensure_array_selected(name, &resolved)
     }
 
+    /// The lookup `array set` makes before it reads its list: a missing
+    /// namespace is reported under the whole name.
+    pub(crate) fn require_array_set_root(&mut self, name: &[u8]) -> Result<(), Completion<Value>> {
+        if self.observed_names.is_some()
+            || self
+                .resolve_var_from_bytes(name, self.current_level())
+                .is_some()
+        {
+            return Ok(());
+        }
+        Err(self.variable_access_error_bytes("set", name, "parent namespace doesn't exist"))
+    }
+
     pub(in super::super) fn ensure_array_selected(
         &mut self,
         name: &[u8],
@@ -66,7 +79,10 @@ impl Vm {
         // reports with `set`): tclsh 8.4-9.1 `array set z(k) {}` and
         // `array set z(k) {a 1}` both say `can't set "z(k)": variable isn't array`.
         if resolved.elem.is_some() {
-            return Err(self.variable_access_error_input("set", input, "variable isn't array"));
+            return Err(crate::command::completion_from_cmd_error(
+                self,
+                tcl_cmd_core::array::element_target_error(name),
+            ));
         }
         if self.dictionary_variable_containers() {
             if let Some(value) = self.read_variable_contents(resolved) {
@@ -84,6 +100,9 @@ impl Vm {
             .ok_or_else(|| {
                 self.variable_access_error_input("array set", input, "variable isn't array")
             })?;
+        if self.var_arena.refuses_elements(id) {
+            return Err(self.array_make_error(name));
+        }
         match self.var_arena.get(id).map(crate::vars::VarCell::state) {
             Some(Local::Array(_)) => {}
             Some(Local::Undefined) => {
@@ -91,14 +110,7 @@ impl Vm {
                     .var_arena
                     .replace_state(id, Local::Array(VarTable::new()));
             }
-            Some(Local::Scalar(_)) => {
-                return Err(self.variable_access_error_input(
-                    "array set",
-                    input,
-                    "variable isn't array",
-                ));
-            }
-            Some(Local::Link(_) | Local::NameLink(_)) | None => {
+            Some(Local::Scalar(_) | Local::Link(_) | Local::NameLink(_)) | None => {
                 let _ = self.bind_new_var(&resolved.binding, Local::Array(VarTable::new()));
             }
         }
@@ -227,19 +239,19 @@ impl Vm {
                 "can't set \"{name}({key})\": no such variable"
             )));
         };
+        if self.var_arena.refuses_elements(base_id) {
+            return Err(err(format!(
+                "can't set \"{name}({key})\": variable isn't array"
+            )));
+        }
         match self.var_arena.get(base_id).map(crate::vars::VarCell::state) {
-            Some(Local::Scalar(_)) => {
-                return Err(err(format!(
-                    "can't set \"{name}({key})\": variable isn't array"
-                )));
-            }
             Some(Local::Undefined) => {
                 let _ = self
                     .var_arena
                     .replace_state(base_id, Local::Array(VarTable::new()));
             }
             Some(Local::Array(_)) => {}
-            Some(Local::Link(_) | Local::NameLink(_)) | None => return Ok(()),
+            Some(Local::Scalar(_) | Local::Link(_) | Local::NameLink(_)) | None => return Ok(()),
         }
         let existing = match self.var_arena.get(base_id).map(crate::vars::VarCell::state) {
             Some(Local::Array(elements)) => elements.get(key).copied(),

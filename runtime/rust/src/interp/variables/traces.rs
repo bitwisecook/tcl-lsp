@@ -789,6 +789,9 @@ impl Interp {
             b"array" => (b"trace array", None),
             _ => (b"set", Some(b"WRITE")),
         };
+        // 8.5 keeps the callback's code; the access sets one of its own from
+        // 8.6.
+        let word = word.filter(|_| self.runtime_version() >= tcl_dialect::TclVersion::V8_6);
         let mut msg = b"can't ".to_vec();
         msg.extend_from_slice(verb);
         msg.extend_from_slice(b" \"");

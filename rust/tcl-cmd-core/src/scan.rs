@@ -971,6 +971,19 @@ pub fn scan_literal(input: &str, format: &str) -> Option<String> {
     String::from_utf8(tcl_syntax::list_result::portable_list_result(&elements)?).ok()
 }
 
+/// What `scan` reports, before 8.6, after assigning the variables it could:
+/// one message for each failed store, run together.
+#[must_use]
+pub fn failed_stores_error(names: &[Vec<u8>]) -> crate::error::CmdError {
+    let mut message = Vec::new();
+    for name in names {
+        message.extend_from_slice(b"couldn't set variable \"");
+        message.extend_from_slice(tcl_core_types::c_string_extent(name));
+        message.push(b'"');
+    }
+    crate::error::CmdError::new_bytes(message)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

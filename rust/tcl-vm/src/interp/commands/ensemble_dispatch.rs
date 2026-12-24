@@ -199,7 +199,9 @@ impl Vm {
                     .iter()
                     .map(|word| word.native_lifetime_lease().into_value()),
             );
-            original_prefix.push(argv[layout.subcommand].native_lifetime_lease().into_value());
+            // The usage names the resolved subcommand, not an abbreviation of it
+            // (`tclEnsembleCmdType`'s full name).
+            original_prefix.push(Value::from_native_string_bytes(resolved.as_bytes()));
             usage.push(crate::command::NativeArgumentUsageRewrite {
                 original_prefix,
                 removed_words: prefix_len + params.len(),

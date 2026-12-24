@@ -630,10 +630,7 @@ impl Interp {
                         self.set_result(value);
                         Code::Ok
                     }
-                    None => {
-                        let message = self.read_miss_msg(&base, element.as_deref());
-                        self.set_error(&message)
-                    }
+                    None => self.no_such_variable(&base, element.as_deref()),
                 };
                 original
                     .check()

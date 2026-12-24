@@ -146,8 +146,7 @@ impl Vm {
         if resolved.elem.is_some()
             && resolved
                 .base_id
-                .and_then(|id| self.var_arena.get(id))
-                .is_some_and(|cell| matches!(cell.state(), Local::Scalar(_)))
+                .is_some_and(|id| self.var_arena.refuses_elements(id))
         {
             return Err(self.increment_lookup_error(framed, input, "variable isn't array"));
         }

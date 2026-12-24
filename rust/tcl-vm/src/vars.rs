@@ -795,6 +795,27 @@ impl VarArena {
             .map(|(parent, key)| (*parent, key))
     }
 
+    /// Whether a root cell cannot hold elements: a scalar, or a cell that is
+    /// itself an array element (C's `TclLookupArrayElement`).
+    pub(crate) fn refuses_elements(&self, id: VarId) -> bool {
+        self.cells.get(&id).is_some_and(|cell| match cell.state() {
+            VarState::Scalar(_) => true,
+            VarState::Undefined => cell.parent.is_some(),
+            _ => false,
+        })
+    }
+
+    /// Why a lookup in root cell `id` finds no element.
+    pub(crate) fn missing_element_reason(&self, id: Option<VarId>) -> &'static str {
+        match id {
+            Some(id) if self.refuses_elements(id) => "variable isn't array",
+            Some(id) if matches!(self.get(id).map(VarCell::state), Some(VarState::Array(_))) => {
+                "no such element in array"
+            }
+            _ => "no such variable",
+        }
+    }
+
     pub(crate) fn begin_element_destruction(&mut self, ids: impl Iterator<Item = VarId>) {
         for id in ids {
             if let Some(cell) = self.cells.get_mut(&id) {

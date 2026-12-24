@@ -127,10 +127,7 @@ fn append_logical(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 interp.set_result(o);
                 Code::Ok
             }
-            None => {
-                let msg = interp.read_miss_msg(&base, elem.as_deref());
-                interp.set_error(&msg)
-            }
+            None => interp.no_such_variable(&base, elem.as_deref()),
         };
     }
 

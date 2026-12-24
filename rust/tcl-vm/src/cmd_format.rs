@@ -83,15 +83,29 @@ fn cmd_scan(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if outcome.nconv == 0 && outcome.eof_before_conv {
         return ok(Value::int(-1));
     }
+    // A store that fails does not stop the later ones.
     let mut count = 0;
+    let mut first = None;
+    let mut failed = Vec::new();
     for (v, var) in outcome.values.iter().zip(vars.iter()) {
         let Some(value) = v else { break };
-        if let Err(c) = vm.set_var_bytes(&var.string_bytes(), scanned_value(value, dialect)) {
-            return c;
+        let name = var.string_bytes();
+        if let Err(error) = vm.set_var_bytes(&name, scanned_value(value, dialect)) {
+            if let Some(refused) = vm.refused_completion() {
+                return refused;
+            }
+            first.get_or_insert(error);
+            failed.push(name.to_vec());
         }
         count += 1;
     }
-    ok(Value::int(count))
+    match first {
+        Some(_) if version < tcl_dialect::TclVersion::V8_6 => {
+            vm.cmd_error(tcl_cmd_core::scan::failed_stores_error(&failed))
+        }
+        Some(error) => error,
+        None => ok(Value::int(count)),
+    }
 }
 
 /// Build the VM value for a scanned conversion (`%d`/`%x`/`%c`→int,

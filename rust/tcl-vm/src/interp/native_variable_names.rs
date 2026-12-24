@@ -316,6 +316,7 @@ impl Vm {
                 self.var_arena.get(base).map(crate::vars::VarCell::state),
                 Some(super::Local::Undefined)
             )
+            && !self.var_arena.refuses_elements(base)
         {
             self.var_arena
                 .replace_state(base, super::Local::Array(super::VarTable::new()));

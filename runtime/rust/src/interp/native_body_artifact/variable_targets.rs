@@ -151,6 +151,11 @@ impl Interp {
             Purpose::Read
         };
         let root = evaluated.root.as_slice();
+        let missed = match (slot, &evaluated.element) {
+            (None, _) => Site::NameLookup,
+            (Some(_), Some(_)) => Site::IndexedNameLookup,
+            (Some(_), None) => Site::ValueRead,
+        };
         if let Some(slot) = slot {
             // The original PUSH operands are materialised only when the
             // variable instruction executes, after later value/amount words.
@@ -189,6 +194,8 @@ impl Interp {
                         } else {
                             Site::ValueWrite
                         }
+                    } else if element.is_some() && error == crate::frame::VarError::IsScalar {
+                        Site::IndexedNameLookup
                     } else {
                         Site::NameLookup
                     };
@@ -198,7 +205,7 @@ impl Interp {
                     if creates {
                     self.refuse_native_access(tcl_syntax::raw_string::NativeValueAccessRefusal::CommandProtocolUnavailable("compiled created variable receiver"))
                 } else {
-                    self.body_variable_missing_value_with_check(evaluated, Reason::NoSuchVariable, stage)
+                    self.body_variable_missing_value_with_check(evaluated, Reason::NoSuchVariable, missed, stage)
                 }
                 })?;
             if creates
@@ -238,7 +245,7 @@ impl Interp {
                         if creates {
                     self.refuse_native_access(tcl_syntax::raw_string::NativeValueAccessRefusal::CommandProtocolUnavailable("compiled created variable receiver"))
                 } else {
-                    self.body_variable_missing_value_with_check(evaluated, Reason::NoSuchVariable, stage)
+                    self.body_variable_missing_value_with_check(evaluated, Reason::NoSuchVariable, missed, stage)
                 }
                     });
             }
@@ -258,7 +265,7 @@ impl Interp {
             .ok_or_else(|| if creates {
                     self.refuse_native_access(tcl_syntax::raw_string::NativeValueAccessRefusal::CommandProtocolUnavailable("compiled created variable receiver"))
                 } else {
-                    self.body_variable_missing_value_with_check(evaluated, Reason::NoSuchVariable, stage)
+                    self.body_variable_missing_value_with_check(evaluated, Reason::NoSuchVariable, missed, stage)
                 })
         }
     }
@@ -311,6 +318,7 @@ impl Interp {
         &mut self,
         evaluated: &EvaluatedTarget,
         reason: tcl_syntax::naming::NativeVariableDiagnosticReason,
+        site: tcl_syntax::naming::NativeVariableFailureSite,
         stage: super::super::native_variable_names::OriginalCNameStage<'_>,
     ) -> Code {
         if let Err(code) = self.check_body_variable_stage(stage) {
@@ -327,7 +335,7 @@ impl Interp {
             input.input(),
             tcl_syntax::native_variable_name::NativeVariableNameLookupPurpose::Read,
             reason,
-            tcl_syntax::naming::NativeVariableFailureSite::ValueRead,
+            site,
             stage,
         )
     }
@@ -397,6 +405,7 @@ impl Interp {
                         } else {
                             Reason::NoSuchVariable
                         },
+                        Site::ValueRead,
                         stage,
                     )
                 })?;

@@ -270,7 +270,10 @@ pub(crate) fn var_error_using(
     let mut msg = b"can't set \"".to_vec();
     msg.extend_from_slice(name);
     msg.extend_from_slice(verb);
-    interp.error_using(&msg, stage)
+    match interp.variable_write_error_code(name, e) {
+        Some(code) => interp.error_with_code_using(&msg, &code, stage),
+        None => interp.error_using(&msg, stage),
+    }
 }
 
 /// `can't incr "name": variable is a constant` when `incr` targets a `const`
@@ -336,7 +339,7 @@ fn make_constant_error(interp: &mut Interp, name: &[u8], reason: &[u8]) -> Code 
     msg.extend_from_slice(name);
     msg.extend_from_slice(b"\": ");
     msg.extend_from_slice(reason);
-    interp.set_error(&msg)
+    interp.error_with_code(&msg, b"TCL LOOKUP CONST")
 }
 
 // set
@@ -393,8 +396,7 @@ fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     // array ("variable is array"), missing element of an existing
                     // array ("no such element in array"), or wholly missing
                     // variable ("no such variable").
-                    let msg = interp.read_miss_msg(&base, elem.as_deref());
-                    interp.set_error(&msg)
+                    interp.no_such_variable(&base, elem.as_deref())
                 }
             }
         }
@@ -1044,8 +1046,11 @@ impl InterpExprCtx<'_> {
         match obj {
             Some(o) => Ok(crate::obj::Owned::retain(o)),
             None => {
-                let m = self.interp.read_miss_msg(base, elem.as_deref());
-                Err(crate::expr_error::ExprError::from_bytes(m))
+                let (message, code) = self.interp.read_miss_error(base, elem.as_deref());
+                Err(crate::expr_error::ExprError::from_parts(
+                    message,
+                    code.unwrap_or_default(),
+                ))
             }
         }
     }

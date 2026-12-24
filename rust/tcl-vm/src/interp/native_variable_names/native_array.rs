@@ -90,7 +90,7 @@ impl Vm {
                         "no such element in array",
                     ));
                 }
-                return Err(self.array_make_opcode_error(&original_bytes));
+                return Err(self.array_make_error(&original_bytes));
             }
             self.ensure_array_original_selected_opcode(&name, &resolved)
         })();
@@ -129,18 +129,18 @@ impl Vm {
     ) -> Result<(), Completion<Value>> {
         if resolved
             .id
-            .and_then(|id| self.var_arena.get(id))
-            .is_some_and(|cell| matches!(cell.state(), super::super::Local::Scalar(_)))
+            .is_some_and(|id| self.var_arena.refuses_elements(id))
         {
-            return Err(self.array_make_opcode_error(name));
+            return Err(self.array_make_error(name));
         }
         self.ensure_array_selected(name, resolved)
     }
 
-    fn array_make_opcode_error(&mut self, name: &[u8]) -> Completion<Value> {
-        let protocol = self
+    /// `can't array set "NAME"`: C's failure to turn a cell into an array.
+    pub(in crate::interp) fn array_make_error(&mut self, name: &[u8]) -> Completion<Value> {
+        let string_result = self
             .native_c_variable_name_protocol()
-            .expect("actual ARRAY_MAKE issuer");
+            .and_then(tcl_syntax::native_variable_name::NativeVariableNameProtocol::diagnostic_string_protocol);
         let mut message = b"can't array set \"".to_vec();
         message.extend_from_slice(name);
         message.extend_from_slice(b"\": variable isn't array");
@@ -148,7 +148,7 @@ impl Vm {
             self,
             tcl_cmd_core::CmdError::from_byte_details(tcl_cmd_core::CmdErrorDetails {
                 message,
-                string_result: protocol.diagnostic_string_protocol(),
+                string_result,
                 error_code: tcl_cmd_core::CmdErrorCodeUpdate::Set(b"TCL WRITE ARRAY".to_vec()),
                 error_info: None,
                 error_line: None,
