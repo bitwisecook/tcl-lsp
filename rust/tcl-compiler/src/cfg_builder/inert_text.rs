@@ -36,6 +36,7 @@ use tcl_registry::{ArgRole, CommandSpec, Traits, VariableAliasTarget};
 use tcl_syntax::expr::ast::ExprNode;
 
 use super::CfgBuilder;
+use super::global_write_info::GlobalWriteInfo;
 use crate::ir::{Script, Statement};
 use crate::ir_helpers::{CommandWord, statement_command_words};
 use crate::naming::normalise_var_name;
@@ -398,10 +399,12 @@ impl CfgBuilder<'_> {
         values.lose(&called.defs);
         let global = self.global_effects_from_commands(&commands);
         values.lose(&global.names);
+        values.lose(&global.observed);
         !(writes.opaque
             || called.opaque_arguments
             || called.frame_barrier.writes
-            || global.opaque_global_frame)
+            || global.opaque_global_frame
+            || self.may_trace_any_global(&global))
             && commands.iter().all(|words| {
                 !self.may_run_events(words)
                     && words
@@ -427,6 +430,8 @@ impl CfgBuilder<'_> {
             written.retain(|name| own.contains(name) || !counted.contains(name.as_str()));
         }
         values.lose(&written);
+        let called = self.direct_global_effects(stmt);
+        values.lose(called.into_iter().flat_map(|info| &info.observed));
         // The link's own name writes the variable it names.
         for alias in crate::interprocedural::alias_facts(stmt, self.registry) {
             if let VariableAliasTarget::CallerSelectedFrame { variable, .. } = &alias.target {
@@ -434,7 +439,14 @@ impl CfgBuilder<'_> {
             }
         }
         !(self.call_is_unseen(stmt)
+            || called.is_some_and(|info| self.may_trace_any_global(info))
             || statement_command_words(stmt).is_some_and(|words| self.may_run_events(&words)))
+    }
+
+    /// Whether a callee may put a trace on a variable of this global frame it
+    /// does not name, whose handler can give it another value.
+    fn may_trace_any_global(&self, callee: &GlobalWriteInfo) -> bool {
+        !self.is_proc_body && callee.observes_computed
     }
 
     /// The name the command `words` gives a number (`incr n`).
@@ -516,7 +528,7 @@ impl CfgBuilder<'_> {
         };
         let spellings: Vec<&str> = args
             .iter()
-            .map(|word| word.literal().unwrap_or_default())
+            .map(|word| word.literal().unwrap_or("$"))
             .collect();
         if matches!(
             spec.return_type_for_call(&spellings),
@@ -609,7 +621,7 @@ fn every_dollar_names(text: &str) -> bool {
 }
 
 /// The conditions `stmt` tests.
-fn conditions_of(stmt: &Statement) -> impl Iterator<Item = &ExprNode> {
+pub(super) fn conditions_of(stmt: &Statement) -> impl Iterator<Item = &ExprNode> {
     let (own, clauses) = match stmt {
         Statement::While { condition, .. } | Statement::For { condition, .. } => {
             (Some(condition), &[][..])

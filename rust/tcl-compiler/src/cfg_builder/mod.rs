@@ -657,7 +657,9 @@ impl<'a> CfgBuilder<'a> {
     ) -> Self {
         let global_observers = global_write_procs
             .values()
-            .any(|info| !info.names.is_empty() || !info.observed.is_empty());
+            .any(|info| {
+                !info.names.is_empty() || !info.observed.is_empty() || info.observes_computed
+            });
         Self {
             counter: 0,
             blocks: HashMap::new(),
@@ -1174,8 +1176,10 @@ impl<'a> CfgBuilder<'a> {
         self.record_local_alias_observers(embedded_effects);
         if self.global_observers {
             let embedded_effects = self.global_effects_from_commands(&embedded.commands);
-            let observed: Vec<_> = self
-                .direct_global_effects(stmt)
+            let direct_effects = self.direct_global_effects(stmt);
+            let computed = embedded_effects.observes_computed
+                || direct_effects.is_some_and(|info| info.observes_computed);
+            let observed: Vec<_> = direct_effects
                 .into_iter()
                 .flat_map(|info| info.names.iter().chain(&info.observed))
                 .cloned()
@@ -1183,6 +1187,7 @@ impl<'a> CfgBuilder<'a> {
                 .chain(embedded_effects.observed)
                 .collect();
             self.alias_observations.names.extend(observed);
+            self.record_computed_global_read(computed);
         }
         self.alias_observations
             .names
@@ -1190,6 +1195,13 @@ impl<'a> CfgBuilder<'a> {
         self.alias_observations
             .names
             .extend(embedded_effects.defs.iter().cloned());
+    }
+
+    /// Record that a callee may read a global only a value spells, which may
+    /// be any variable of a global frame. A procedure's own globals are
+    /// observed as links already.
+    fn record_computed_global_read(&mut self, observes_computed: bool) {
+        self.caller_frame_barrier.reads |= observes_computed && !self.is_proc_body;
     }
 
     /// Whether the call statement `stmt` itself runs code the module cannot
@@ -2462,6 +2474,7 @@ impl<'a> CfgBuilder<'a> {
             }
         }
         let global = self.global_effects_from_commands(&embedded.commands);
+        self.record_computed_global_read(global.observes_computed);
         self.alias_observations.names.extend(global.observed);
         let mut opaque_global = global.opaque_global_frame || embedded.opaque || opaque_upvar;
         let writes = crate::ir_helpers::variable_write_effects_from_commands(

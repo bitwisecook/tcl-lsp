@@ -144,6 +144,49 @@ fn text_that_becomes_active_may_touch_any_name() {
     }
 }
 
+/// #3408: an option only a variable spells makes the result a value's text.
+#[test]
+fn a_result_an_unread_option_selects_is_no_number() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for call in ["lsearch $o {a $n} {$*}", "regexp $o {.+} {$n}"] {
+            let source = format!(
+                "proc p {{o}} {{set n 5; set c [{call}]; set r [expr $c]; set n 8; return $r,$n}}\n\
+                 puts [p -inline]\n"
+            );
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
+/// #3408: a read trace a procedure sets on a global gives it other text.
+#[test]
+fn a_trace_a_procedure_sets_changes_the_text() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (init, call) in [
+            ("proc init {} {trace add variable ::c read cb}", "init"),
+            (
+                "proc init {} {global c; trace add variable c read cb}",
+                "init",
+            ),
+            (
+                "proc init {} {upvar #0 c x; trace add variable x read cb}",
+                "init",
+            ),
+            ("proc init {v} {trace add variable $v read cb}", "init ::c"),
+            (
+                "proc init {} {trace add variable ::c read cb}",
+                "set r [init]",
+            ),
+        ] {
+            let source = format!(
+                "proc cb args {{set ::c {{$n}}}}\n{init}\nset n 5\nset c 1\n{call}\n\
+                 puts [expr $c]\nset n 8\nputs $n\n"
+            );
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
 /// A word that escapes its `$` and `[` is known text the expression evaluates.
 #[test]
 fn an_escaped_command_touches_the_names_it_spells() {
