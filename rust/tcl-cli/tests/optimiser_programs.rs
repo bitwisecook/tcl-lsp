@@ -177,6 +177,16 @@ fn programs_found_by_a_sweep_run_alike() {
     assert_programs_run_alike(include_str!("fixtures/optimiser/found_by_sweep.txt"));
 }
 
+/// A store that a loop makes with a value it changes, one program to a line.
+#[test]
+fn stores_in_loops_keep_their_programs_alike() {
+    let programs: String = include_str!("fixtures/optimiser/loop_stores.txt")
+        .lines()
+        .flat_map(|program| ["\n=== ", program, "\n", program])
+        .collect();
+    assert_programs_run_alike(programs.trim_start());
+}
+
 #[test]
 fn procedures_with_several_callers_run_alike() {
     assert_programs_run_alike(include_str!("fixtures/optimiser/shared_procedures.txt"));
@@ -238,6 +248,17 @@ fn a_loop_that_never_runs_keeps_the_values_after_it() {
     }
 }
 
+/// A variable the file never sets may come from another file, so what follows
+/// a read of it still runs.
+#[test]
+fn a_read_of_a_variable_the_file_never_sets_keeps_the_values_after_it() {
+    let source = "puts [expr {$requests + 1}]; set x 1; puts $x\n";
+    for release in RELEASES {
+        let rewritten = optimised(source, &format!("tcl{release}")).expect("a rewrite");
+        assert!(rewritten.contains("; puts 1\n"), "{release}: {rewritten}");
+    }
+}
+
 #[test]
 fn loops_that_test_a_command_keep_their_programs_alike() {
     assert_programs_run_alike(include_str!("fixtures/optimiser/command_conditions.txt"));
@@ -273,6 +294,34 @@ fn folded_expression_results_keep_their_programs_alike() {
 #[test]
 fn folded_append_chains_keep_their_programs_alike() {
     assert_programs_run_alike(include_str!("fixtures/optimiser/append_chains.txt"));
+}
+
+#[test]
+fn decided_conditions_keep_their_programs_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/decided_conditions.txt"));
+}
+
+#[test]
+fn a_decided_condition_leaves_only_its_body() {
+    for (source, body) in [
+        ("if {$a == 1} {puts yes} else {puts no}", "puts yes"),
+        ("if {$a > 1} {puts yes} else {puts no}", "puts no"),
+        (
+            "set a 2; if {$a == 2} {puts yes} else {puts no}",
+            "puts yes",
+        ),
+        (
+            "foreach i {1 2} {set b 1; if {$b == 1} {puts yes}}",
+            "puts yes",
+        ),
+    ] {
+        let source = format!("set a 1; puts $a; {source}\nputs end\n");
+        for release in RELEASES {
+            let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
+            assert!(rewritten.contains(body), "{release}: {rewritten}");
+            assert!(!rewritten.contains("if {"), "{release}: {rewritten}");
+        }
+    }
 }
 
 /// Every kind of expression result folds, and one converted operand keeps the

@@ -814,7 +814,12 @@ impl SourceInvocationBinding {
             self.original_logical_source_advice = None;
         }
         if self.original_variable_operands != other.original_variable_operands {
-            self.original_variable_operands = None;
+            self.original_variable_operands = self
+                .original_variable_operands
+                .as_deref()
+                .zip(other.original_variable_operands.as_deref())
+                .and_then(|(left, right)| left.join(right))
+                .map(std::sync::Arc::new);
         }
         if other.entered_execution_observer.observed() {
             self.entered_execution_observer = SourceObserverExecution::MayObserved;

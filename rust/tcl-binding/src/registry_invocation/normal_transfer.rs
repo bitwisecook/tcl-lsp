@@ -501,7 +501,18 @@ impl NormalTransferInvocation {
                 .as_deref()
                 .filter(|operands| operands.argument_count() == self.argument_count())
             else {
-                return Vec::new();
+                // The store still happens; nothing states which variable.
+                return self
+                    .variable_roles()
+                    .into_iter()
+                    .filter(|&(_, role)| {
+                        role == tcl_registry::ArgRole::VarWrite
+                            && !self
+                                .variable_traits()
+                                .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+                    })
+                    .map(|(index, _)| (index, tcl_names::place::unknown_top()))
+                    .collect();
             };
             return self.with_arguments(|arguments| {
                 crate::variable_bindings::source_variable_definitions_with_original_operands(
