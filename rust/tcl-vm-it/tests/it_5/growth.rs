@@ -86,6 +86,20 @@ fn procedure_compilation_grows_with_the_returns() {
     );
 }
 
+/// #2978: compiling a scanner such as the SCF loader's, one loop over nested
+/// tests and inner loops, costs each statement once.
+#[test]
+fn scanner_compilation_grows_with_its_body() {
+    assert_grows_with(
+        8,
+        "set b \"set i 0; set d 0; set out {}\\nwhile {\\$i < \\$n} {\\n set c \\[string index \\$s \\$i\\]\\n\"
+for {set k 0} {$k < $n} {incr k} {append b \"if {\\$c eq {$k}} {\\n incr d\\n foreach w \\[split \\$s ,\\] \\
+{if {\\$w eq {$k}} {lappend out \\[string range \\$w 1 end\\]; break}}\\n} elseif {\\$d == $k} {set d 0}\\n\"}
+append b \"incr i\\n}\\nreturn \\$out\"",
+        "proc scan$n {s n} $b\nscan$n a,b 1",
+    );
+}
+
 /// #2985: a sourced file already in the release's own form is not converted
 /// character by character, and one that is not still is.
 #[test]

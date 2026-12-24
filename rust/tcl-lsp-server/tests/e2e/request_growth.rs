@@ -155,13 +155,7 @@ fn highlighting_grows_with_the_wildcard_imports() {
             format!("namespace eval n{index} {{namespace import ::tcl::mathop::*\n + 1 2}}\n")
         })
     };
-    assert_grows_with(
-        &mut Lsp::tcl9(),
-        5,
-        source,
-        |_, _| {},
-        |lsp, uri| lsp.semantic_tokens(uri),
-    );
+    assert_grows_with(&mut Lsp::tcl9(), 5, source, |_, _| {}, Lsp::semantic_tokens);
 }
 
 /// #2968: the checks behind code actions run once for each version of a

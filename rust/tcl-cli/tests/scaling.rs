@@ -141,9 +141,11 @@ fn channel_write_arity_grows_with_the_words() {
 #[test]
 fn substitution_folds_grow_with_the_word() {
     assert_grows_with_the_input(&["opt"], 50, |count| {
-        let word: String = (0..count)
-            .map(|index| format!("\\\\[string length ab]{index}"))
-            .collect();
+        let mut word = String::new();
+        for index in 0..count {
+            word.push_str("\\\\[string length ab]");
+            word.push_str(&index.to_string());
+        }
         format!("proc p {{}} {{puts \"{word}\"}}\np\n")
     });
 }
