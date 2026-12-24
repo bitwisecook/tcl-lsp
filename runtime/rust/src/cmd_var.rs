@@ -305,7 +305,11 @@ fn global(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `variable ?name value ...? name ?value?` — declare/link namespace variables,
 /// initialising those given a value. The trailing name may omit its value.
 pub(crate) fn variable(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    // `variable` with no names is a no-op (TIP 323).
+    // Without a name it does nothing from 8.6 (TIP 323).
+    if argv.len() < 2 && interp.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+        return interp
+            .set_error(b"wrong # args: should be \"variable ?name value...? name ?value?\"");
+    }
     let current = interp.current_ns();
     let mut i = 1;
     while i < argv.len() {

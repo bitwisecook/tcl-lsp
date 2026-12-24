@@ -9526,6 +9526,14 @@ impl Interp {
         keep
     }
 
+    /// Whether `argv` is a compiled call that names its command by a literal
+    /// word.
+    pub(crate) fn calls_by_compiled_literal(&self, argv: &[*mut TclObj]) -> bool {
+        self.compiled_literals
+            .borrow()
+            .contains(&(argv.as_ptr() as usize, 0))
+    }
+
     fn dispatch_with_literals(
         &mut self,
         argv: &[*mut TclObj],

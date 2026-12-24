@@ -21,7 +21,9 @@
 //! ensembles and forwards the call went through can word it for their caller.
 
 use tcl_dialect::TclVersion;
-use tcl_registry::usage::{procedure_rest, subcommand_operands, ArityError};
+use tcl_registry::usage::{
+    compiler_words_arity_error, procedure_rest, subcommand_operands, ArityError,
+};
 
 use crate::interp::{obj_bytes, Code, Interp, Param};
 use crate::obj::TclObj;
@@ -62,14 +64,18 @@ impl Interp {
         if !message.starts_with(b"wrong # args: should be \"") {
             return code;
         }
-        let words: Vec<String> = argv.iter().map(|&word| text(&obj_bytes(word))).collect();
+        let mut words: Vec<String> = argv.iter().map(|&word| text(&obj_bytes(word))).collect();
         let Some(canonical) = self.registered_builtin_name(&obj_bytes(argv[0])) else {
             return code;
         };
+        let canonical = text(&canonical);
         let release = self.runtime_version();
-        if let Some(error) =
-            ArityError::of_builtin(&text(&message), &text(&canonical), &words, release)
+        if self.calls_by_compiled_literal(argv)
+            && compiler_words_arity_error(&canonical, release, self.compiles_locals())
         {
+            words[0] = canonical.trim_start_matches("::").to_owned();
+        }
+        if let Some(error) = ArityError::of_builtin(&text(&message), &canonical, &words, release) {
             self.set_result_bytes(error.message(release).as_bytes());
             self.keep_arity_error(error);
         }

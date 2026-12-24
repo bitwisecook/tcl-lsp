@@ -37,6 +37,7 @@ use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, FatalTail, ScriptCompileTarget};
 use tcl_syntax::expr::{BinOp, UnaryOp};
 
+use crate::arity::LiteralCall;
 use crate::cmd_control::ControlStep;
 use crate::cmd_frames::{CommandFrame, FrameOwner, ScriptFrame};
 use crate::command::{Command, ProcDef, command_lookup_error};
@@ -2640,6 +2641,25 @@ impl Vm {
             .map(|instruction| frame.asm.error_info(instruction))
     }
 
+    /// How the call `frame` made, which failed with `answer`, names its command
+    /// `name`, where that is by a literal word in code the release compiled.
+    fn literal_call(frame: &Frame, name: &str, answer: &Completion<Value>) -> Option<LiteralCall> {
+        if answer.code != Code::Error {
+            return None;
+        }
+        let instruction = frame.asm.instructions.get(frame.pc.saturating_sub(1))?;
+        if instruction.evaluation == tcl_runtime_api::CommandEvaluation::Direct {
+            return None;
+        }
+        let rest = instruction.error_info_text().0.strip_prefix(name)?;
+        rest.chars()
+            .next()
+            .is_none_or(|next| next.is_whitespace() || next == ';')
+            .then_some(LiteralCall {
+                in_procedure: frame.is_proc || frame.part_of_procedure,
+            })
+    }
+
     /// Log an instruction's command and, when that logs it, the commands
     /// enclosing it ([`Self::log_enclosing_commands`]).
     fn log_command_with_enclosing(
@@ -3415,7 +3435,16 @@ impl Vm {
 
     /// [`Self::slot_element_lookup`] for `incr`, which before 8.5 fails on an
     /// absent array too, with no word about reading the value.
-    fn incr_element_lookup(&self, name: &str, key: &str) -> Result<(), Completion<Value>> {
+    /// It reads the increment first there, so a bad one is left to `incr_by`.
+    fn incr_element_lookup(
+        &self,
+        name: &str,
+        key: &str,
+        amount: &Value,
+    ) -> Result<(), Completion<Value>> {
+        if self.runtime_version().incr_reads_increment_first() && amount.as_int().is_err() {
+            return Ok(());
+        }
         self.slot_element_lookup(name, key, VarOp::Read)?;
         if self.incr_creates_absent() || self.has_var(name) {
             return Ok(());
@@ -4180,15 +4209,15 @@ impl Vm {
                 let name = lvt_name(imm0(instr));
                 let amount = pop(f);
                 let key = pop(f).to_str();
-                try_op!(self.incr_element_lookup(&name, &key));
+                try_op!(self.incr_element_lookup(&name, &key, &amount));
                 try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr));
             }
             Op::INCR_ARRAY1_IMM => {
                 // Operands [slot, increment]; the element key is on the stack.
                 let name = lvt_name(imm0(instr));
                 let key = pop(f).to_str();
-                try_op!(self.incr_element_lookup(&name, &key));
                 let amount = Value::int(i64::from(imm_at(instr, 1)));
+                try_op!(self.incr_element_lookup(&name, &key, &amount));
                 try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr));
             }
             Op::EXIST_SCALAR => {
@@ -6895,13 +6924,15 @@ impl Vm {
             Some(Command::Builtin(bf)) => {
                 self.set_invoked_name(&name);
                 let res = bf(self, &words[1..]);
-                let res = self.builtin_answer(&name, &words[1..], res);
+                let literally = Self::literal_call(f, &name, &res);
+                let res = self.builtin_answer(&name, &words[1..], literally, res);
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Native(cmd)) => {
                 self.set_invoked_name(&name);
                 let res = cmd.invoke(self, &words[1..]);
-                let res = self.builtin_answer(&name, &words[1..], res);
+                let literally = Self::literal_call(f, &name, &res);
+                let res = self.builtin_answer(&name, &words[1..], literally, res);
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Alias(target)) => self.dispatch_alias(f, &target, words),
@@ -7367,7 +7398,7 @@ impl Vm {
                 let saved = std::mem::replace(&mut self.invoked_sidecar, sidecar);
                 let res = bf(self, argv);
                 self.invoked_sidecar = saved;
-                let res = self.builtin_answer(name, argv, res);
+                let res = self.builtin_answer(name, argv, None, res);
                 self.settle_native_invoke(res)
             }
             Command::Native(cmd) => {
@@ -7375,7 +7406,7 @@ impl Vm {
                 let saved = std::mem::replace(&mut self.invoked_sidecar, sidecar);
                 let res = cmd.invoke(self, argv);
                 self.invoked_sidecar = saved;
-                let res = self.builtin_answer(name, argv, res);
+                let res = self.builtin_answer(name, argv, None, res);
                 self.settle_native_invoke(res)
             }
             Command::Proc(p) => {

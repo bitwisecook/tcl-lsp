@@ -19,12 +19,19 @@
 //! is kept beside its completion until a command logs it, so that the aliases,
 //! ensembles and forwards the call went through can word it for their caller.
 
-use tcl_registry::usage::{ArityError, procedure_rest};
+use tcl_registry::usage::{ArityError, compiler_words_arity_error, procedure_rest};
 use tcl_runtime_api::{Code, Completion};
 
 use crate::command::{ProcDef, opt_get};
 use crate::interp::{Vm, err};
 use crate::value::Value;
+
+/// A compiled call that names its command by a literal word.
+#[derive(Clone, Copy)]
+pub(crate) struct LiteralCall {
+    /// The call is part of a procedure's own code.
+    pub(crate) in_procedure: bool,
+}
 
 pub(crate) fn texts(words: &[Value]) -> Vec<String> {
     words.iter().map(|word| word.to_str().to_string()).collect()
@@ -39,11 +46,13 @@ impl Vm {
     }
 
     /// What the builtin `name` answered. Its own argument-count error names
-    /// the command as it was called.
+    /// the command as it was called, `literally` where the release compiled a
+    /// call by a literal word.
     pub(crate) fn builtin_answer(
         &mut self,
         name: &str,
         args: &[Value],
+        literally: Option<LiteralCall>,
         mut completion: Completion<Value>,
     ) -> Completion<Value> {
         // An error with a trace is of a command this one evaluated.
@@ -72,7 +81,14 @@ impl Vm {
         {
             return completion;
         }
-        let mut words = vec![name.to_owned()];
+        let compiler_words_it = literally
+            .is_some_and(|call| compiler_words_arity_error(&canonical, release, call.in_procedure));
+        let called = if compiler_words_it {
+            canonical.trim_start_matches("::")
+        } else {
+            name
+        };
+        let mut words = vec![called.to_owned()];
         words.extend(texts(args));
         if let Some(error) = ArityError::of_builtin(&message, &canonical, &words, release) {
             completion.result = Value::string(error.message(release));
