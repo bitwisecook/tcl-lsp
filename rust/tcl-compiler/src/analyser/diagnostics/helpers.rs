@@ -1699,6 +1699,25 @@ pub(super) struct UndefSuppressionSemantics<'a> {
     pub module: Option<&'a crate::interprocedural::ModuleProcedures<'a>>,
 }
 
+/// Names with a concrete (version > 0) statement or phi definition: a
+/// `dict with` scope never suppresses these, because they are genuinely set.
+fn concretely_defined(
+    fu: &crate::compilation_unit::FunctionUnit,
+    considered: &HashSet<BlockId>,
+) -> HashSet<String> {
+    let mut names = HashSet::default();
+    for block in considered.iter().filter_map(|bn| fu.ssa.blocks.get(bn)) {
+        let defs = block.statements.iter().flat_map(|st| &st.defs);
+        for (&name, _) in defs.filter(|(_, version)| **version > 0) {
+            names.insert(fu.ssa.var_name(name).to_owned());
+        }
+        for phi in block.phis.iter().filter(|phi| phi.version > 0) {
+            names.insert(fu.ssa.var_name(phi.name).to_owned());
+        }
+    }
+    names
+}
+
 pub(super) fn build_undef_suppression(
     fu: &crate::compilation_unit::FunctionUnit,
     considered: &HashSet<BlockId>,
@@ -1782,7 +1801,9 @@ pub(super) fn build_undef_suppression(
     let mut s = UndefSuppression {
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, commands),
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
-        root_frame_peers: crate::optimiser::store_observers::root_frame_peers(&fu.cfg, &fu.ssa),
+        root_frame_peers: crate::optimiser::store_observers::root_frame_peers(
+            &fu.cfg, &fu.ssa, commands,
+        ),
         killed,
         phi_def,
         phi_block,
@@ -1797,27 +1818,8 @@ pub(super) fn build_undef_suppression(
         harvest_dict_with_suppression(fu, considered, &mut s, registry);
     }
 
-    // Names with a concrete (version > 0) statement or phi definition — a
-    // dict-with scope never suppresses these (they are genuinely set).
     if s.has_dict_with {
-        for &bn in considered {
-            let Some(sb) = fu.ssa.blocks.get(&bn) else {
-                continue;
-            };
-            for st in &sb.statements {
-                for (&n, v) in &st.defs {
-                    if *v > 0 {
-                        s.explicitly_defined.insert(fu.ssa.var_name(n).to_owned());
-                    }
-                }
-            }
-            for phi in &sb.phis {
-                if phi.version > 0 {
-                    s.explicitly_defined
-                        .insert(fu.ssa.var_name(phi.name).to_owned());
-                }
-            }
-        }
+        s.explicitly_defined = concretely_defined(fu, considered);
     }
 
     s.alias_tails = collect_qualified_variable_alias_tails(fu, considered, commands);

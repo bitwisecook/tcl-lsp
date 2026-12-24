@@ -99,7 +99,7 @@
 //! [`Traits::TAINT_SINK`] / [`Traits::EVALUATES_CODE`] plus each spec's
 //! declared output/log sink code) rather than matching command names.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use tcl_core_types::{DiagCode, DiagFamily};
 
@@ -1793,6 +1793,7 @@ pub(crate) fn propagate_taints(
         (registry, dialect),
     );
 
+    let mut bodies = BodyWritesCache::default();
     let mut changed = true;
     while changed {
         changed = false;
@@ -1804,8 +1805,14 @@ pub(crate) fn propagate_taints(
                 continue;
             };
             changed |= propagate_phi_taints(&mut taints, ssa_block, *bn, preds, sccp);
-            changed |=
-                propagate_statement_taints(&mut taints, ssa_block, *bn, ctx, ssa, rendered_props);
+            changed |= propagate_statement_taints(
+                &mut taints,
+                ssa_block,
+                *bn,
+                ctx,
+                (&mut bodies, &cfg.condition_body_writes),
+                rendered_props,
+            );
             for versions in ssa
                 .value_clobbers
                 .get(bn)
@@ -1974,6 +1981,147 @@ fn propagate_phi_taints(
     changed
 }
 
+/// The [`BodyWrites`] of each statement the solve has met.
+type BodyWritesCache = FxHashMap<(BlockId, usize), Option<BodyWrites>>;
+
+/// What the bodies inside a statement's substitutions write
+/// (`puts [if $c {set l 4}]`).
+struct BodyWrites {
+    /// The commands in the bodies that write a name, in order.
+    writers: Vec<BodyWriter>,
+    names: BTreeSet<String>,
+    /// The names the statement also writes, or passes by name, elsewhere.
+    elsewhere: BTreeSet<String>,
+}
+
+struct BodyWriter {
+    names: Vec<String>,
+    head: String,
+    args: Vec<String>,
+    /// The names of [`BodyWrites::names`] its words substitute.
+    reads: Vec<String>,
+}
+
+impl BodyWrites {
+    fn of(stmt: &Statement, registry: &CommandRegistry) -> Option<Self> {
+        let words: &[String] = match stmt {
+            Statement::Call { args, .. } | Statement::Barrier { args, .. } => args,
+            Statement::AssignValue { value, .. } => std::slice::from_ref(value),
+            Statement::AssignExpr { .. } => &[],
+            _ => return None,
+        };
+        if !matches!(stmt, Statement::AssignExpr { .. })
+            && !words.iter().any(|word| word.contains('['))
+        {
+            return None;
+        }
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+        let mut elsewhere: BTreeSet<String> = match stmt {
+            Statement::AssignValue { name, .. } | Statement::AssignExpr { name, .. } => {
+                std::iter::once(normalise_var_name(name).to_owned()).collect()
+            }
+            _ => words.iter().cloned().collect(),
+        };
+        let mut writers = Vec::new();
+        for (position, command) in embedded.all_commands().enumerate() {
+            let names =
+                crate::ir_helpers::variable_write_effects_from_commands([command], registry).names;
+            if !embedded.is_in_body(position) {
+                elsewhere.extend(names);
+            } else if let (false, Some((head, args))) = (names.is_empty(), command.split_first()) {
+                writers.push(BodyWriter {
+                    names,
+                    head: head.text.clone(),
+                    args: args.iter().map(|word| word.text.clone()).collect(),
+                    reads: args
+                        .iter()
+                        .filter(|word| !word.braced_literal)
+                        .flat_map(|word| arg_var_names(&word.text, config))
+                        .collect(),
+                });
+            }
+        }
+        let names: BTreeSet<String> = writers
+            .iter()
+            .flat_map(|writer| writer.names.iter().cloned())
+            .collect();
+        for writer in &mut writers {
+            writer.reads.retain(|name| names.contains(name));
+        }
+        (!writers.is_empty()).then_some(Self {
+            writers,
+            names,
+            elsewhere,
+        })
+    }
+
+    /// Whether only a body writes `name`, so the statement's own words say
+    /// nothing of its value.
+    fn only_writer_of(&self, name: &str) -> bool {
+        self.names.contains(name) && !self.elsewhere.contains(name)
+    }
+
+    /// The taint the bodies may leave in each name: what each writer stores,
+    /// and what the place held where none runs.
+    fn taints<S: std::hash::BuildHasher>(
+        &self,
+        uses: &HashMap<Symbol, u32>,
+        taints: &HashMap<ValueKey, TaintLattice, S>,
+        ctx: TaintCtx<'_>,
+    ) -> FxHashMap<&str, TaintLattice> {
+        let mut found: FxHashMap<&str, TaintLattice> = self
+            .names
+            .iter()
+            .map(|name| (name.as_str(), var_taint(name, uses, taints, ctx.ssa)))
+            .collect();
+        let point = dialect_to_point(ctx.dialect);
+        for writer in &self.writers {
+            let refs: Vec<&str> = writer.args.iter().map(String::as_str).collect();
+            let result = call_result_taint((&writer.head, &writer.args, &refs), uses, taints, ctx);
+            for name in &writer.names {
+                let source = tcl_registry::taint::taints_var_write(
+                    ctx.registry,
+                    &writer.head,
+                    &refs,
+                    point,
+                    name,
+                );
+                let stored = if source {
+                    TaintLattice::tainted()
+                } else {
+                    result
+                };
+                let place = found.entry(name).or_insert(stored);
+                *place = place.join(stored);
+            }
+        }
+        // A loop may run the writers again, so what one stores reaches each
+        // that reads it whatever their order.
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for writer in self
+                .writers
+                .iter()
+                .filter(|writer| !writer.reads.is_empty())
+            {
+                let read = writer
+                    .reads
+                    .iter()
+                    .fold(TaintLattice::clean(), |taint, name| {
+                        taint.join(found[name.as_str()])
+                    });
+                for name in &writer.names {
+                    let joined = found[name.as_str()].join(read);
+                    changed |= found.insert(name, joined) != Some(joined);
+                }
+            }
+        }
+        found
+    }
+}
+
 /// Apply the per-statement taint transfer for one block's statements,
 /// merging results into `taints`. Returns `true` if any value changed.
 fn propagate_statement_taints(
@@ -1981,9 +2129,10 @@ fn propagate_statement_taints(
     ssa_block: &crate::ssa::SsaBlock,
     bn: BlockId,
     ctx: TaintCtx<'_>,
-    ssa: &SsaFunction,
+    (bodies, condition_body_writes): (&mut BodyWritesCache, &FxHashMap<Span, BTreeSet<String>>),
     rendered_props: Option<&HashMap<ValueKey, RenderedValueProps>>,
 ) -> bool {
+    let ssa = ctx.ssa;
     let mut changed = false;
     for (index, ssa_stmt) in ssa_block.statements.iter().enumerate() {
         changed |= propagate_cell_read_taints(taints, ssa, bn, index);
@@ -1991,9 +2140,36 @@ fn propagate_statement_taints(
         let stmt = &ssa_stmt.statement;
         // A statement may write thousands of places; its words are read once.
         let mut shared = None;
+        let host = crate::ssa::word_effects_host(&ssa_block.statements, index);
+        let body_taints = bodies
+            .entry((bn, index))
+            .or_insert_with(|| {
+                let words = host.map_or(stmt, |at| &ssa_block.statements[at].statement);
+                BodyWrites::of(words, ctx.registry)
+            })
+            .as_ref()
+            .map(|bodies| (bodies, bodies.taints(&ssa_stmt.uses, taints, ctx)));
         for (&var, &ver) in &ssa_stmt.defs {
-            let mut inferred =
-                evaluate_taint_def(stmt, var, &ssa_stmt.uses, &*taints, ctx, ssa, &mut shared);
+            let mut own =
+                || evaluate_taint_def(stmt, var, &ssa_stmt.uses, taints, ctx, ssa, &mut shared);
+            let name = ssa.var_name(var);
+            let written = body_taints
+                .as_ref()
+                .and_then(|(bodies, found)| Some((bodies, *found.get(name)?)));
+            let mut inferred = match written {
+                Some((bodies, written)) if bodies.only_writer_of(name) => written,
+                Some((_, written)) => written.join(own()),
+                None => own(),
+            };
+            // A body in a control statement's words may not run either.
+            if host.is_none()
+                && stmt.synthetic_marker().is_some()
+                && condition_body_writes
+                    .get(&stmt.span())
+                    .is_some_and(|names| names.contains(name))
+            {
+                inferred = inferred.join(var_taint(name, &ssa_stmt.uses, taints, ssa));
+            }
             // A name an opaque `switch`'s arms may write keeps the taint it had
             // when no arm runs.
             if crate::ssa::has_arm_may_defs(stmt)
@@ -4814,12 +4990,14 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
     // The document's grammar, carried into every name scan below so they
     // read the same references the lexer did.
     let lexer = tcl_lexer::LexerConfig::for_profile(dialect);
+    let bodies = BodyWrites::of(stmt, registry);
     let env = TaintScan {
         uses,
         taints,
         ssa,
         lexer,
         quoted_uses: Some(&ssa_stmt.quoted_uses),
+        bodies: bodies.as_ref(),
     };
 
     // T103: tainted data in a regexp/regsub pattern position.
@@ -4902,6 +5080,7 @@ struct TaintScan<'a, S> {
     lexer: tcl_lexer::LexerConfig,
     /// Uses mentioned only in brace-quoted words at this statement.
     quoted_uses: Option<&'a HashSet<Symbol>>,
+    bodies: Option<&'a BodyWrites>,
 }
 
 /// Emit `T103` (regex injection / `ReDoS`) for a tainted variable sitting in
@@ -5397,6 +5576,7 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
             ssa: ctx.ssa,
             lexer,
             quoted_uses: None,
+            bodies: None,
         };
         let sink_call = SinkCall {
             command: &command,
@@ -5841,6 +6021,16 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
         }
         if env.quoted_uses.is_some_and(|quoted| quoted.contains(&sym))
             && !quoted_sink_use_is_evaluated(call, name)
+        {
+            continue;
+        }
+        // A name only a body writes is a use for what it held, which no word
+        // of the sink names.
+        if env.bodies.is_some_and(|bodies| bodies.only_writer_of(name))
+            && !call
+                .args
+                .iter()
+                .any(|arg| arg_var_names(arg, call.lexer).contains(name))
         {
             continue;
         }

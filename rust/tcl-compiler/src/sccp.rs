@@ -3693,7 +3693,9 @@ pub(crate) fn is_externally_mutable(
     escaping: &HashSet<String>,
     has_dynamic_variable_trace: bool,
 ) -> bool {
-    has_dynamic_variable_trace || name.starts_with("::") || escaping.contains(name)
+    has_dynamic_variable_trace
+        || crate::naming::names_namespace_variable(name)
+        || escaping.contains(name)
 }
 
 /// Join phi values from edge-executable predecessors for one block. Returns

@@ -58,15 +58,25 @@ struct SwitchEscape<'a> {
 /// lower to the same `list_arg` *text*, so without this the read harvest saw a
 /// substitution in the braced word and draw a false `W210`.
 ///
-/// Every span is the whole-command `span`: the iterator carries no per-word
-/// span, and the command span is exactly what the span-less consumers
-/// (`shimmer::use_site`'s `fallback_span`) already used.
+/// Each value word has the span of its source word, found in `source_words`
+/// from the end of the command: `… varlist list body`. A rewrite of the word
+/// replaces that span and nothing else (#3305).
 fn foreach_header_tokens(
     fe_cmd: &str,
     span: Span,
     iterators: &[crate::ir::ForeachIterator],
     list_args: &[String],
+    source_words: Option<&crate::ir::CommandTokens>,
 ) -> crate::ir::CommandTokens {
+    let mut argv = vec![span];
+    argv.extend((0..iterators.len()).map(|index| {
+        source_words
+            .and_then(|words| {
+                let word = crate::ir::foreach_list_word(words.argv.len(), iterators.len(), index)?;
+                words.argv.get(word).copied()
+            })
+            .unwrap_or(span)
+    }));
     let mut argv_kinds = vec![tcl_lexer::TokenType::Esc];
     argv_kinds.extend(iterators.iter().map(|it| {
         if it.list_braced {
@@ -78,7 +88,7 @@ fn foreach_header_tokens(
     let mut argv_texts = vec![fe_cmd.to_owned()];
     argv_texts.extend(list_args.iter().cloned());
     crate::ir::CommandTokens::from_lossy_parts(
-        vec![span; iterators.len() + 1],
+        argv,
         argv_texts,
         argv_kinds,
         vec![true; iterators.len() + 1],
@@ -520,6 +530,7 @@ impl CfgBuilder<'_> {
         );
         if let Some(step_tail) = step_tail {
             if rotated {
+                self.push_entry_condition_reads(condition, *condition_span, &header);
                 self.block_mut(&header).terminator = Some(Terminator::Branch {
                     condition: literal_true_expr(),
                     true_target: body_id,
@@ -552,6 +563,41 @@ impl CfgBuilder<'_> {
         );
 
         Some(end_block)
+    }
+
+    /// State what a rotated `for`'s first test reads. The branch that carries
+    /// the condition is then the step's, which no path reaches when the body
+    /// always leaves (#3311).
+    fn push_entry_condition_reads(&mut self, condition: &ExprNode, span: Span, header: &str) {
+        let reads: Vec<String> = crate::var_refs::VarReferenceScanner::with_config(
+            crate::var_refs::VarScanOptions {
+                include_var_read_roles: true,
+                recurse_cmd_substitutions: true,
+                include_reads_before_write: false,
+                element_qualified: true,
+            },
+            self.config,
+        )
+        .scan_expression(condition, self.registry)
+        .into_iter()
+        .collect();
+        if reads.is_empty() {
+            return;
+        }
+        self.block_mut(header).statements.push(Statement::Call {
+            span,
+            command: "<cond>".into(),
+            canonical_command: None,
+            args: Vec::new(),
+            defs: Vec::new(),
+            reads,
+            reads_own_defs: false,
+            safe_on_uninit: false,
+            tokens: Some(crate::ir::CommandTokens::marker(
+                crate::ir::SyntheticMarker::Condition,
+            )),
+            foreach_groups: None,
+        });
     }
 
     /// Record the loop `stmt`, which starts in `block_name` and leaves to
@@ -648,6 +694,7 @@ impl CfgBuilder<'_> {
             is_lmap,
             is_dict_iteration,
             is_array_iteration,
+            raw_tokens,
             ..
         } = stmt
         else {
@@ -681,7 +728,15 @@ impl CfgBuilder<'_> {
             (false, false) => "foreach",
         };
 
-        let header_tokens = foreach_header_tokens(fe_cmd, *span, iterators, &list_args);
+        let header_tokens =
+            foreach_header_tokens(fe_cmd, *span, iterators, &list_args, raw_tokens.as_ref());
+        // An empty list binds nothing, so each variable keeps the value it had
+        // (#3314).
+        let runs_at_least_once = self.faithful_exceptions
+            && crate::cfg_builder::foreach_runs_at_least_once(
+                stmt,
+                tcl_syntax::word_rules::WordValueRules::from_config(&self.config),
+            );
 
         // Synthetic def node for iteration variables (placed at the header for
         // the normal shape, or at the top of the body when rotated).
@@ -692,7 +747,7 @@ impl CfgBuilder<'_> {
             args: list_args,
             defs: all_vars,
             reads: vec![],
-            reads_own_defs: false,
+            reads_own_defs: self.faithful_exceptions && !runs_at_least_once,
             safe_on_uninit: false,
             tokens: Some(header_tokens),
             foreach_groups: Some(group_sizes),
@@ -708,12 +763,7 @@ impl CfgBuilder<'_> {
         // stay real edges, so partial-def exits remain sound.
         let body_id = self.bid(&body_block);
         let end_id = self.bid(&end_block);
-        if self.faithful_exceptions
-            && crate::cfg_builder::foreach_runs_at_least_once(
-                stmt,
-                tcl_syntax::word_rules::WordValueRules::from_config(&self.config),
-            )
-        {
+        if runs_at_least_once {
             let latch_block = self.new_block("foreach_latch");
             // Entry guard: the list is a non-empty literal, so the body always
             // runs at least once. A statically-true condition SCCP folds, so the
@@ -740,7 +790,7 @@ impl CfgBuilder<'_> {
             // Back-edge re-check: another element → body, else → exit.
             self.block_mut(&latch_block).terminator = Some(Terminator::Branch {
                 condition: ExprNode::Raw {
-                    text: "<foreach_has_next>".into(),
+                    text: crate::cfg::FOREACH_HAS_NEXT.into(),
                 },
                 true_target: body_id,
                 false_target: end_id,
@@ -756,7 +806,7 @@ impl CfgBuilder<'_> {
         // Opaque condition: non-deterministic branch.
         self.block_mut(&header).terminator = Some(Terminator::Branch {
             condition: ExprNode::Raw {
-                text: "<foreach_has_next>".into(),
+                text: crate::cfg::FOREACH_HAS_NEXT.into(),
             },
             true_target: body_id,
             false_target: end_id,

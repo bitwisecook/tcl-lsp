@@ -64,6 +64,10 @@ pub struct BlockId(pub u32);
 
 // Terminators
 
+/// The condition text of a `foreach` header or latch: whether an element is
+/// left. It is no Tcl expression, and its span is the whole command.
+pub(crate) const FOREACH_HAS_NEXT: &str = "<foreach_has_next>";
+
 /// How control leaves a basic block.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Terminator {
@@ -462,6 +466,9 @@ pub struct Function {
     /// The names an opaque statement's scripts may unset, or that a procedure
     /// they reach may, by the statement's span.
     pub(crate) arm_unbinds: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The names a body inside a control statement's own words may write
+    /// (`if {[f [if $c {set n 1}]]} …`), by the statement's span.
+    pub(crate) condition_body_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -558,6 +565,7 @@ impl Function {
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
+            condition_body_writes: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),
