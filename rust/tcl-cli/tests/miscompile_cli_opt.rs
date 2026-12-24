@@ -566,7 +566,7 @@ fn a_number_in_parentheses_keeps_its_spelling() {
             (
                 "proc p {} {return [expr {(1.50) + 0}]}; proc q {} {return [expr {(16)}]}; puts [p],[q]\n",
                 "1.5,16\n",
-                "return 1.5",
+                "return [expr {1.50}]",
             ),
         ],
     );
