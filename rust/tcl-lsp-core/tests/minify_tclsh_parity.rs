@@ -732,6 +732,19 @@ fn an_expression_can_continue_on_the_next_line() {
     );
 }
 
+/// #3380: a quote after a bare `$` is ordinary text of its word.
+#[test]
+fn a_bare_dollar_before_a_quote_stays_one_word() {
+    use TclVersion::V8_4;
+    assert_same_behaviour(
+        EVERY,
+        &[(
+            V8_4,
+            "proc lb args {return $args}\nproc m {} {expr {\"[lb $\"a b\"]\"}}\nputs [m]\n",
+        )],
+    );
+}
+
 /// #3374: a bracket or quote inside a command does not end the operand.
 #[test]
 fn an_expression_operand_ends_where_tcl_ends_it() {
