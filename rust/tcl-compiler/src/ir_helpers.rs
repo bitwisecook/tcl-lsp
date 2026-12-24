@@ -2415,6 +2415,19 @@ fn walk_frame_scripts(
             .script_timing(lookup, args, index, registry.own_surface_query())
             .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
     });
+    // `interp eval child` runs it over the variables of another interpreter.
+    let elsewhere = registry
+        .resolve_call(lookup, args, None)
+        .is_some_and(|call| {
+            let interpreter = call
+                .sub
+                .map_or(call.spec.body_interpreter, |sub| sub.body_interpreter)
+                .resolve_with(|index| written(index)?.literal());
+            matches!(interpreter, tcl_registry::InterpreterScope::Named(_))
+        });
+    if elsewhere {
+        bodies.clear();
+    }
     bodies.extend(&protected);
     // A clause list is recognised by its shape, so it is asked about the value
     // the word has; one that is not known is taken to be a well-formed list.
