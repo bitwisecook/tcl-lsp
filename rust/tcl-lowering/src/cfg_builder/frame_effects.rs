@@ -378,7 +378,7 @@ fn close_beyond_caller_reach(edges: &CallEdges, summaries: &mut HashMap<Procedur
                 continue;
             };
             if caller_frame {
-                summary.caller_frame_opaque_writes = true;
+                summary.widen_caller_writes();
                 summary.caller_frame_opaque_reads = true;
             }
             summary.beyond_caller.extend(further);

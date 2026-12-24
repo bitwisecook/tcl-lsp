@@ -80,7 +80,7 @@ fn record_logical_alias_pairs(
         // frame binds two of the caller's names; which ones its later
         // writes reach is not projected here.
         FrameContext::DirectCaller if context.current != FrameContext::Own => {
-            info.caller_frame_opaque_writes = true;
+            info.widen_caller_writes();
             return;
         }
         FrameContext::DirectCaller => {}
@@ -162,13 +162,13 @@ fn record_logical_frame_script(
         .flatten();
     let Some(body) = body else {
         if selected == FrameContext::DirectCaller {
-            info.caller_frame_opaque_writes = true;
+            info.widen_caller_writes();
             info.caller_frame_opaque_reads = true;
         }
         return;
     };
     if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(context.depth) {
-        info.caller_frame_opaque_writes = true;
+        info.widen_caller_writes();
         info.caller_frame_opaque_reads = true;
         return;
     }
@@ -184,7 +184,6 @@ fn record_logical_frame_script(
     } else {
         record_upframe_body_at_depth(
             &body,
-            true,
             context.registry,
             Some(context.bindings),
             context.namespace,
@@ -232,7 +231,7 @@ pub(super) fn record_logical_frame_statement(
             info,
         );
     } else {
-        info.caller_frame_opaque_writes = true;
+        info.widen_caller_writes();
         info.caller_frame_opaque_reads = true;
     }
     true

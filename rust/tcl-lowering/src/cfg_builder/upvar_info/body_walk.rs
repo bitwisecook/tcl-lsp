@@ -21,7 +21,7 @@
 use super::super::frame_effects::FrameContext;
 use super::frame_commands::{
     record_frame_effect, record_plain_call, record_resolved_alias_pairs, record_upframe_body,
-    upframe_body_is_braced, widen_level_beyond_caller,
+    widen_level_beyond_caller,
 };
 use super::logical_frame_invocations::record_logical_frame_invocation;
 use super::selected_frame_bodies::record_resolved_frame_body;
@@ -85,7 +85,7 @@ fn record_original_child_frame_effects(
     let mut seen = BTreeSet::new();
     while let Some((parent, depth)) = pending.pop() {
         if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
-            info.caller_frame_opaque_writes = true;
+            info.widen_caller_writes();
             info.caller_frame_opaque_reads = true;
             continue;
         }
@@ -93,7 +93,7 @@ fn record_original_child_frame_effects(
             .source_binding()
             .and_then(|binding| binding.invocation_site())
         else {
-            info.caller_frame_opaque_writes = true;
+            info.widen_caller_writes();
             info.caller_frame_opaque_reads = true;
             continue;
         };
@@ -107,7 +107,7 @@ fn record_original_child_frame_effects(
                 &parent,
             );
         let Some(selected) = selected else {
-            info.caller_frame_opaque_writes = true;
+            info.widen_caller_writes();
             info.caller_frame_opaque_reads = true;
             continue;
         };
@@ -132,7 +132,7 @@ fn record_original_child_frame_effects(
             ) {
                 pending.extend(children.into_iter().map(|child| (child, depth + 1)));
             } else {
-                info.caller_frame_opaque_writes = true;
+                info.widen_caller_writes();
                 info.caller_frame_opaque_reads = true;
             }
         }
@@ -148,12 +148,12 @@ fn record_original_child_frame_effects(
                 if let Some(child) = child.tokens {
                     pending.push((child, depth + 1));
                 } else {
-                    info.caller_frame_opaque_writes = true;
+                    info.widen_caller_writes();
                     info.caller_frame_opaque_reads = true;
                 }
             }
         } else {
-            info.caller_frame_opaque_writes = true;
+            info.widen_caller_writes();
             info.caller_frame_opaque_reads = true;
         }
     }
@@ -196,7 +196,7 @@ fn walk_stmt(
                 info,
             );
         } else {
-            info.caller_frame_opaque_writes = true;
+            info.widen_caller_writes();
             info.caller_frame_opaque_reads = true;
         }
         return;
@@ -226,7 +226,7 @@ fn walk_stmt(
         if let Some(candidates) = candidates {
             info.uplevel_literal_writes.extend(candidates.bindings);
         }
-        info.caller_frame_opaque_writes = true;
+        info.widen_caller_writes();
         info.caller_frame_opaque_reads = true;
         return;
     }
@@ -285,7 +285,11 @@ fn walk_stmt(
                 // effect (or arbitrary caller-frame Tcl), so preserve the
                 // known alternatives above and widen for the unknown one.
                 if bindings.target_resolution_may_be_unknown(command, namespace) {
-                    info.caller_frame_opaque_writes = true;
+                    if registry.get(command.trim_start_matches("::")).is_some() {
+                        info.widen_head_dependent_writes();
+                    } else {
+                        info.widen_caller_writes();
+                    }
                     info.caller_frame_opaque_reads = true;
                 }
                 return;
@@ -322,18 +326,10 @@ fn walk_stmt(
             frame_shift,
             absolute,
             body,
-            tokens,
             ..
         } => match (*absolute, *frame_shift) {
             (false, 1) => {
-                record_upframe_body(
-                    body,
-                    upframe_body_is_braced(tokens.as_ref()),
-                    registry,
-                    bindings,
-                    namespace,
-                    info,
-                );
+                record_upframe_body(body, registry, bindings, namespace, info);
             }
             // `uplevel 0` preserves the callee frame. Its direct writes stay
             // local, but a nested `uplevel 1` still reaches this procedure's
@@ -392,7 +388,7 @@ fn walk_stmt(
                     info,
                 );
             } else {
-                info.caller_frame_opaque_writes = true;
+                info.widen_caller_writes();
                 info.caller_frame_opaque_reads = true;
             }
         }

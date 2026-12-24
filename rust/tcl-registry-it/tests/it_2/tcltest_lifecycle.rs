@@ -85,6 +85,10 @@ fn wrapper_pre_phase_effects_are_shared_by_all_execution_consumers() {
         &["name", "desc", "-body", "script", "-setup", "setup"][..],
         &["name", "desc", "script", "result"][..],
         &["name", "desc", "-result", "-constraints"][..],
+        &["name", "desc", "-constraints", "{a} b", "-body", "script"][..],
+        &["name", "desc", "-output", "expected", "-body", "script"][..],
+        &["name", "desc", "-match", "glob", "-body", "script"][..],
+        &["name", "desc", "constraints", "script", "result"][..],
     ] {
         assert!(
             !contract().has_unmodelled_pre_phase_effects(InvocationArguments::literals(arguments))
@@ -95,12 +99,12 @@ fn wrapper_pre_phase_effects_are_shared_by_all_execution_consumers() {
             "name",
             "desc",
             "-constraints",
-            "{callback}",
+            "[callback]",
             "-body",
             "script",
         ][..],
-        &["name", "desc", "-output", "expected", "-body", "script"][..],
-        &["name", "desc", "constraints", "script", "result"][..],
+        &["name", "desc", "-match", "mine", "-body", "script"][..],
+        &["name", "desc", "[callback]", "script", "result"][..],
         &["name", "desc", "-body script -setup setup"][..],
     ] {
         assert!(

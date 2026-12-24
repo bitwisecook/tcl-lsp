@@ -136,7 +136,7 @@ pub(super) fn record_plain_call(command: &str, info: &mut UpvarInfo) {
 /// included, so it widens that too.
 pub(super) fn widen_beyond_caller(info: &mut UpvarInfo, target: FrameTarget) {
     if target == FrameTarget::Unknown {
-        info.caller_frame_opaque_writes = true;
+        info.widen_caller_writes();
         info.caller_frame_opaque_reads = true;
     }
     info.beyond_caller.insert(target);
@@ -351,7 +351,7 @@ fn record_uplevel_call(
     {
         return;
     }
-    info.caller_frame_opaque_writes = true;
+    info.widen_caller_writes();
     info.caller_frame_opaque_reads = true;
 }
 
@@ -363,38 +363,12 @@ fn record_uplevel_call(
 /// direction the constructed-list path takes.
 pub(super) fn record_upframe_body(
     body: &Script,
-    source_body_is_braced: bool,
     registry: FactView<'_>,
     bindings: Option<UpvarBindings<'_>>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,
 ) {
-    record_upframe_body_at_depth(
-        body,
-        source_body_is_braced,
-        registry,
-        bindings,
-        namespace,
-        info,
-        0,
-    );
-}
-
-/// Whether the original `uplevel` body was an unsubstituted brace word.
-///
-/// A body recovered from `$tmp` after lowering a `[list ...]` constructor is
-/// readable, but its relative command heads still resolve in the selected
-/// caller namespace. The original token snapshot is the source-of-truth for
-/// that distinction; the lowered body alone cannot recover it after `set`
-/// becomes `AssignConst`.
-pub(super) fn upframe_body_is_braced(tokens: Option<&CommandTokens>) -> bool {
-    let Some(tokens) = tokens else {
-        return false;
-    };
-    let Some(argument_index) = tokens.words().len().checked_sub(2) else {
-        return false;
-    };
-    tokens.arg_is_braced_literal(argument_index)
+    record_upframe_body_at_depth(body, registry, bindings, namespace, info, 0);
 }
 
 /// Read a `[list CMD ARG…]` body word, recording the caller-frame names the
@@ -435,7 +409,7 @@ fn record_constructed_body(
     // write or read arbitrary variables. Preserve exact handling only for an
     // explicitly absolute command spelling.
     if !tcl_syntax::naming::is_absolute(command) {
-        info.caller_frame_opaque_writes = true;
+        info.widen_caller_writes();
         info.caller_frame_opaque_reads = true;
         return true;
     }
@@ -451,7 +425,9 @@ fn record_constructed_body(
                 &invocation,
             );
         info.uplevel_literal_writes.extend(projection.literal_names);
-        info.caller_frame_opaque_writes |= projection.opaque_variable_frame;
+        if projection.opaque_variable_frame {
+            info.widen_caller_writes();
+        }
         return true;
     }
     // Not a registry command — a candidate user proc. Its own `upvar 1`

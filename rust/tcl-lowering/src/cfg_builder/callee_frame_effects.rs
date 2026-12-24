@@ -100,6 +100,7 @@ impl CfgBuilder<'_> {
                 })
         {
             combined.has_unresolvable_target = true;
+            combined.authored_writes = true;
             combined.frame_barrier =
                 combined
                     .frame_barrier
@@ -132,7 +133,6 @@ impl CfgBuilder<'_> {
                 tcl_registry::InvocationArguments::structured(&arguments),
             );
         }
-        combined.authored_writes = combined.frame_barrier.writes || combined.opaque_arguments;
         combined
     }
 
@@ -148,7 +148,7 @@ impl CfgBuilder<'_> {
                         && self
                             .upvar_procs
                             .get(id)
-                            .is_none_or(|info| info.caller_frame_barrier().writes)
+                            .is_none_or(super::UpvarInfo::writes_unspelled_caller_names)
                 })
             })
     }
@@ -166,6 +166,7 @@ impl CfgBuilder<'_> {
         else {
             combined.has_unresolvable_target = true;
             combined.opaque_arguments = true;
+            combined.authored_writes = true;
             combined.frame_barrier = combined
                 .frame_barrier
                 .union(tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
@@ -173,6 +174,7 @@ impl CfgBuilder<'_> {
         };
         let effects = info.caller_side_effects(arguments, params);
         combined.opaque_arguments |= effects.opaque;
+        combined.authored_writes |= effects.opaque || info.writes_unspelled_caller_names();
         combined.has_unresolvable_target |= info.has_unresolvable_caller_target;
         combined.frame_barrier = combined.frame_barrier.union(info.caller_frame_barrier());
         for name in effects.defs {
