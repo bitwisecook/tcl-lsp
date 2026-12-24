@@ -133,12 +133,12 @@ impl<'a> Redactor<'a> {
         };
         for name in NUMBERED_FIRST {
             if let Some(section) = sections.get_mut(*name) {
-                self.apply(section);
+                self.member(name, section);
             }
         }
         for (name, section) in sections.iter_mut() {
             if !NUMBERED_FIRST.contains(&name.as_str()) {
-                self.apply(section);
+                self.member(name, section);
             }
         }
     }
@@ -151,14 +151,19 @@ impl<'a> Redactor<'a> {
             Value::Array(items) => items.iter_mut().for_each(|item| self.apply(item)),
             Value::Object(map) => {
                 for (key, item) in map.iter_mut() {
-                    if is_secret_key(key) {
-                        *item = Value::String(REDACTED.to_owned());
-                    } else if !VERBATIM_KEYS.contains(&key.as_str()) {
-                        self.apply(item);
-                    }
+                    self.member(key, item);
                 }
             }
             Value::Null | Value::Bool(_) | Value::Number(_) => {}
+        }
+    }
+
+    /// Rewrite the value an object holds under `key`.
+    fn member(&mut self, key: &str, item: &mut Value) {
+        if is_secret_key(key) {
+            *item = Value::String(REDACTED.to_owned());
+        } else if !VERBATIM_KEYS.contains(&key) {
+            self.apply(item);
         }
     }
 

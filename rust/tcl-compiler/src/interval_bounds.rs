@@ -445,18 +445,18 @@ fn parse_index_sub(text: &str, grammar: tcl_dialect::LexerGrammar) -> Option<Can
 
 /// The whole-word `[lindex …]` / `[string index …]` substitutions among a
 /// command's argument words, each with where its word starts when the words
-/// are recorded: a braced word is literal text, never substituted, except the
-/// `template` a command substitutes itself ([`template_argument`]).
+/// are recorded: a braced word is literal text, never substituted, except one
+/// of those the command `substitutes` itself ([`substituted_arguments`]).
 fn argument_candidates(
     args: &[String],
     tokens: Option<&crate::ir::CommandTokens>,
     grammar: tcl_dialect::LexerGrammar,
-    template: Option<usize>,
+    substitutes: &[usize],
 ) -> Vec<(Candidate, Option<u32>)> {
     args.iter()
         .enumerate()
         .filter(|&(index, _)| {
-            template == Some(index)
+            substitutes.contains(&index)
                 || !tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(index))
         })
         .filter_map(|(index, word)| {
@@ -468,14 +468,20 @@ fn argument_candidates(
         .collect()
 }
 
-/// The argument in which `command` itself runs the `[…]` and reads the
-/// variables (`subst {[lindex $l $i]}`).
-fn template_argument(command: &str, args: &[String], registry: &CommandRegistry) -> Option<usize> {
+/// The arguments in which `command` itself runs the `[…]` and reads the
+/// variables: a template (`subst {[lindex $l $i]}`) and the first expression
+/// (`while {[lindex $l $i]} …`), the one that is always evaluated.
+fn substituted_arguments(command: &str, args: &[String], registry: &CommandRegistry) -> Vec<usize> {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
-    let kinds = registry.substitutions_performed(command, &words)?;
-    (kinds.commands && kinds.variables)
-        .then(|| args.len().checked_sub(1))
-        .flatten()
+    let template = registry
+        .substitutions_performed(command, &words)
+        .filter(|kinds| kinds.commands && kinds.variables)
+        .and_then(|_| args.len().checked_sub(1));
+    let expression = registry
+        .arg_indices_for_role(command, &words, tcl_registry::ArgRole::Expr)
+        .into_iter()
+        .min();
+    template.into_iter().chain(expression).collect()
 }
 
 /// Index accesses embedded as `[…]` command substitutions inside an expression,
@@ -628,12 +634,12 @@ fn statement_candidates(
                     None,
                 ));
             }
-            let template = template_argument(command, args, registry);
+            let substituted = substituted_arguments(command, args, registry);
             out.extend(argument_candidates(
                 args,
                 tokens.as_ref(),
                 grammar,
-                template,
+                &substituted,
             ));
         }
         Statement::AssignValue { value, .. } => {
@@ -655,7 +661,7 @@ fn statement_candidates(
                     args,
                     tokens,
                     grammar,
-                    template_argument(command, args, registry),
+                    &substituted_arguments(command, args, registry),
                 )
                 .into_iter()
                 .map(|(candidate, _)| (candidate, None)),
@@ -801,25 +807,10 @@ where
                 continue;
             };
             let candidates = statement_candidates(&s.statement, grammar, registry);
-            // A word reads the statement's versions less the names a
-            // substitution in an earlier word of the same command may have
-            // written.
             let host = candidates
                 .iter()
                 .any(|(_, start)| start.is_some())
-                .then(|| {
-                    crate::value_transfer::HostSubstitutions::of(
-                        (cfg.blocks.get(bid), sb),
-                        crate::value_transfer::SubstitutionHost::Statement(
-                            crate::value_transfer::StatementId {
-                                block: bn,
-                                index: idx,
-                            },
-                        ),
-                        tcl_lexer::LexerConfig::from_grammar(grammar),
-                        None,
-                    )
-                })
+                .then(|| statement_substitutions((cfg.blocks.get(bid), sb), (bn, idx), grammar))
                 .flatten();
             for (cand, start) in candidates {
                 let names = [&cand.list_arg, &cand.index_arg]
@@ -867,6 +858,24 @@ where
         ctx.process_terminator(block, sb, bn, &mut findings);
     }
     findings
+}
+
+/// The substitutions of a statement: a word reads the statement's versions
+/// less the names one in an earlier word of the command may have written.
+fn statement_substitutions(
+    blocks: (Option<&crate::cfg::Block>, &crate::ssa::SsaBlock),
+    (block, index): (BlockId, usize),
+    grammar: tcl_dialect::LexerGrammar,
+) -> Option<crate::value_transfer::HostSubstitutions> {
+    crate::value_transfer::HostSubstitutions::of(
+        blocks,
+        crate::value_transfer::SubstitutionHost::Statement(crate::value_transfer::StatementId {
+            block,
+            index,
+        }),
+        tcl_lexer::LexerConfig::from_grammar(grammar),
+        None,
+    )
 }
 
 /// The integer `call` stores in the variable that `cand` reads as its index,
