@@ -511,7 +511,7 @@ impl Analyser {
             // walk followed sets the name or ends the function ahead of it.
             || spelled.knows_nothing()
                 && super::super::helpers::source_slice(&self.source, read)
-                    .is_some_and(|text| !text.contains("${") || text.contains('}'))
+                    .is_some_and(|text| !is_unclosed_reference(&text, self.lexer_config()))
                 && spelled.left_after().is_none_or(|end| read.start() < end)
     }
 
@@ -1507,4 +1507,11 @@ fn rbs_trace_entry(
             ir_proc.map(|procedure| procedure.body_kind)
         );
     }
+}
+
+/// Whether `text` stops at a reference with no closer, which Tcl refuses before
+/// it reads anything.
+fn is_unclosed_reference(text: &str, config: tcl_lexer::LexerConfig) -> bool {
+    text.match_indices('$')
+        .any(|(at, _)| tcl_lexer::scan_var_ref(text.as_bytes(), at, config).is_err())
 }

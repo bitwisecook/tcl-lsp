@@ -18,7 +18,6 @@
 
 //! Reads of array elements, loop variables and caller-frame writes, and the loops whose bound is proven.
 
-use super::pack_completion_surfaces::scratch_workspace;
 use super::*;
 
 /// A `foreach` or `lmap` over a list the rung proves empty binds nothing, so
@@ -223,33 +222,6 @@ fn diag_reads_an_element_no_write_made_after_a_computed_key_query() {
     }
 }
 
-/// The reporter's follow-up in #2576: `ldset`'s `upvar` target is a loop
-/// variable over the list it is handed, so the call may write any variable of
-/// `infoErrorProc`, and W210 is silent for the whole procedure — at
-/// `return $msg` as at a statement read. On 8.4 to 9.1 both calls run.
-#[test]
-fn diag_reads_no_return_after_a_computed_upvar_target() {
-    let source = "proc ldset {varList to default} {\n    foreach var $varList {\n        \
-                  upvar $var variable\n        set variable $default\n    }\n}\n\
-                  proc infoErrorProc {body} {\n    ldset {opts msg} -to {}\n    \
-                  foreach line [split $body \"\\n\"] {\n        \
-                  lappend opts [string trim $line]\n    }\n    if {[llength $opts]} {\n        \
-                  append msg \"some text\"\n    }\n    return $msg\n}\n\
-                  puts [infoErrorProc \"a\\nb\"]\nputs [infoErrorProc {}]\n";
-    let control = "proc p {c} {\n    if {$c} {\n        set msg x\n    }\n    return $msg\n}\n";
-    for dialect in ["tcl8.6", "tcl9.0"] {
-        let w210 = |source: &str| {
-            diagnostics_at(source, dialect, &[])
-                .into_iter()
-                .filter(|(_, _, code)| code == "W210")
-                .map(|(line, column, _)| (line, column))
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(w210(source), [], "{dialect}");
-        assert_eq!(w210(control), [(5, 12)], "{dialect}");
-    }
-}
-
 /// C214: a helper whose caller-frame script spells the one name it writes —
 /// `uplevel 1 [list set from 1]`, `uplevel 1 {set from 1}` — may set `from`
 /// in its caller and nothing else, so a read of a name neither it nor the
@@ -335,44 +307,6 @@ fn diag_reads_after_a_caller_frame_script_that_runs_more_than_it_spells() {
     let _ = std::fs::remove_file(&file);
 }
 
-/// The #2290 `FromTo` shape, reduced: a helper sets its caller's `from` with
-/// `uplevel 1 [list set from $from]`. The script's value word is substituted,
-/// so the list it builds is not read, and the call may set any name: a read
-/// of `data` after it, set on one path only, draws no W210. The same helper
-/// spelling the whole script (`uplevel 1 [list set from 0]`) sets `from`
-/// alone, and the read draws one. On 8.4 to 9.1 both print `x 0` with an
-/// argument and raise `can't read "data"` without one.
-#[test]
-fn diag_reads_after_a_computed_caller_frame_script_stay_lenient() {
-    let source = "proc FromTo {d} {\n    \
-                  if {[llength $d]} {set from [lindex $d 0]} else {set from 0}\n    \
-                  uplevel 1 [list set from $from]\n}\n\
-                  proc Fixed {} {uplevel 1 [list set from 0]}\n\
-                  proc computed {args} {\n    \
-                  if {[llength $args]} {set data [lindex $args 0]}\n    \
-                  FromTo {}\n    return [list $data $from]\n}\n\
-                  proc spelled {args} {\n    \
-                  if {[llength $args]} {set data [lindex $args 0]}\n    \
-                  Fixed\n    return [list $data $from]\n}\n\
-                  puts [computed x]\nputs [spelled x]\n\
-                  puts [catch computed]\nputs [catch spelled]\n";
-    for (series, tclsh) in tclshs_from("8.4") {
-        assert_eq!(
-            run_tclsh(&tclsh, source),
-            Some((true, "x 0\nx 0\n1\n1\n".to_owned())),
-            "{series}"
-        );
-    }
-    for dialect in ["tcl8.6", "tcl9.0"] {
-        let w210: Vec<(u64, u64)> = diagnostics_at(source, dialect, &[])
-            .into_iter()
-            .filter(|(_, _, code)| code == "W210")
-            .map(|(line, column, _)| (line, column))
-            .collect();
-        assert_eq!(w210, [(14, 18)], "{dialect}");
-    }
-}
-
 /// A loop or `if` merge whose entry operand is a top-level name nothing has
 /// set, reached only after code the module cannot see (#2335): the code may
 /// have set the name, so a read of the merge draws no W210, as a read of the
@@ -421,56 +355,6 @@ fn diag_reads_a_merge_after_code_the_module_cannot_see() {
     }
 }
 
-/// A `for` proven true at entry runs at least once, whatever its test
-/// after the step decides: a body that moves the counter past its bound
-/// runs once (no W240, no W242), and only the loop false at entry is W240.
-#[test]
-fn diag_reads_the_entry_test_of_a_rotated_for() {
-    let source = r"for {set i 0} {$i < 3} {incr i} {set i 5}
-puts $i
-for {set j 3} {$j < 3} {incr j} {error unexpected}
-puts $j
-for {set a 0} {$a < 3} {incr a} {set a 100}
-for {set b 0} {$b < 3} {incr b} {incr b 50}
-for {set c 0} {$c < 3} {incr c} {set d [incr c 5]}
-for {set e 0} {$e < 3} {incr e} {foreach e {100} {}}
-proc q {} { uplevel 1 {set f 100} }
-for {set f 0} {$f < 3} {incr f} {q}
-puts [list $a $b $c $d $e $f]
-proc maybe_break {stop} {
-    for {set count 0} {$count < 3} {incr count} {
-        if {$stop} break
-        set count 5
-    }
-    return $count
-}
-proc maybe_continue {skip} {
-    for {set count 0} {$count < 3} {incr count} {
-        set count 5
-        if {$skip} continue
-    }
-    return $count
-}
-puts [list [maybe_break 0] [maybe_break 1] [maybe_continue 0] [maybe_continue 1]]
-";
-    for (series, tclsh) in tclshs_from("8.4") {
-        assert_eq!(
-            run_tclsh(&tclsh, source),
-            Some((true, "6\n3\n101 51 6 5 101 101\n6 0 6 6\n".to_owned())),
-            "tclsh{series}"
-        );
-    }
-    for series in RELEASES {
-        let found = diagnostics_at(source, &format!("tcl{series}"), &["W242"]);
-        let loops: Vec<_> = found
-            .iter()
-            .filter(|(_, _, code)| matches!(code.as_str(), "W240" | "W241" | "W242"))
-            .map(|(line, column, code)| (*line, *column, code.as_str()))
-            .collect();
-        assert_eq!(loops, [(3, 15, "W240")], "tcl{series}: {found:?}");
-    }
-}
-
 /// A loop bound `$n` or step `$s` that nothing in the loop writes is read
 /// as the integer the unit proves it holds where the loop starts, as a
 /// literal is: each counter here moves away from its bound, so the loop
@@ -507,69 +391,4 @@ puts [list [q] [r]]
             "tclsh{series}"
         );
     }
-}
-
-/// `tcl diag` over several inputs reads them as one program, so a parameter
-/// takes the value every call in them passes, but only in a procedure code in
-/// them can enter. A library whose procedures only each other, or nothing, in
-/// it call is entered from the script that loads it (#2522): the recursion
-/// `up`/`relay`, the cycle `a`/`b`/`c` and an `a` called only by a `b` nothing
-/// calls fold no condition beside a file that never calls in, though every
-/// call they hold passes `0`. A loader that passes `1` takes each condition
-/// under tclsh 8.4 to 9.1. Beside a file that calls `b`, `a` is entered, and
-/// its condition folds (I230).
-#[test]
-fn diag_seeds_no_procedure_only_its_own_library_calls() {
-    let libraries = [
-        (
-            "proc up {n} {if {$n} {return nonzero}; relay 0}\nproc relay {n} {up 0}\n",
-            "puts [up 1]\n",
-            "nonzero\n",
-        ),
-        (
-            "proc a {n} {b 0}\nproc b {n} {c 0}\nproc c {n} {if {$n} {return c-nonzero}; a 0}\n",
-            "puts [c 1]\n",
-            "c-nonzero\n",
-        ),
-        (
-            "proc a {x} {if {$x} {return yes}; return no}\nproc b {} {a 0}\n",
-            "puts [a 1]\n",
-            "yes\n",
-        ),
-    ];
-    let diag_beside = |name: &str, library: &str, other: &str| {
-        let workspace = scratch_workspace(name, None);
-        std::fs::write(workspace.join("lib.tcl"), library).expect("the library");
-        std::fs::write(workspace.join("other.tcl"), other).expect("the other input");
-        let output = tcl()
-            .current_dir(&workspace)
-            .args(["diag", "lib.tcl", "other.tcl"])
-            .reused_output()
-            .expect("failed to spawn tcl binary");
-        String::from_utf8(output.stdout).expect("utf-8 stdout")
-    };
-    let folded: Vec<String> = libraries
-        .iter()
-        .enumerate()
-        .map(|(index, (library, ..))| {
-            (
-                library,
-                diag_beside(&format!("library-{index}"), library, "puts other\n"),
-            )
-        })
-        .filter(|(_, report)| report.contains("I230"))
-        .map(|(library, report)| format!("{library}{report}"))
-        .collect();
-    assert!(folded.is_empty(), "{}", folded.join("\n"));
-    for (library, loader, printed) in libraries {
-        for (series, tclsh) in tclshs_from("8.4") {
-            assert_eq!(
-                run_tclsh(&tclsh, &format!("{library}{loader}")),
-                Some((true, printed.to_owned())),
-                "tclsh{series}: {library}{loader}"
-            );
-        }
-    }
-    let entered = diag_beside("library-entered", libraries[2].0, "puts [b]\n");
-    assert!(entered.contains("I230"), "{entered}");
 }

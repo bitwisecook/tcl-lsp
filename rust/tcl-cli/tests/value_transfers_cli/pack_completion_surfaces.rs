@@ -32,7 +32,7 @@ const TENANT_SPELLINGS: [&str; 3] = ["tenant::label", "tenant::tag", "tenant lab
 /// A scratch workspace named `name` whose `.tcl-lsp/` directory holds
 /// `pack`, the one pack the CLI then discovers from its working directory,
 /// or nothing.
-pub(super) fn scratch_workspace(name: &str, pack: Option<&str>) -> PathBuf {
+fn scratch_workspace(name: &str, pack: Option<&str>) -> PathBuf {
     let root =
         std::env::temp_dir().join(format!("value-transfers-cli-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
