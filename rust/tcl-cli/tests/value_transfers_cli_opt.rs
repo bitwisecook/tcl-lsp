@@ -3624,8 +3624,6 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
     }
 }
 
-/// #3240: packing `set`s keeps the value the script returns and, on Tcl 8.4,
-/// the kind of number an `incr` reached at run time sees.
 /// O125 keeps a store whose value may raise where it is (#3386).
 #[test]
 fn a_store_that_may_raise_does_not_sink() {
@@ -3647,6 +3645,29 @@ fn a_store_that_may_raise_does_not_sink() {
     }
 }
 
+/// An arm's value counts only where the `if` or `switch` ends the script.
+#[test]
+fn a_pack_in_an_arm_depends_on_what_follows() {
+    let arm = "set a x; set b y; set c z";
+    for (body, packs) in [
+        (format!("if {{$k}} {{{arm}}}; list $k"), true),
+        (format!("switch $k {{1 {{{arm}}}}}; list $k"), true),
+        (format!("if {{$k}} {{{arm}}}"), false),
+        (format!("switch $k {{1 {{{arm}}}}}"), false),
+        (format!("catch {{{arm}}} m; list $m"), false),
+        (format!("if {{$k}} {{if {{$k}} {{{arm}}}}}"), false),
+    ] {
+        // The global alias keeps the stores.
+        let source = format!("proc p {{k}} {{global a b c; {body}}}\nputs [p 1]$a$b$c");
+        for (series, optimised) in rewrites_that_behave_alike(&source, &["--profile", "full"]) {
+            assert!(
+                series == "9.0" || optimised.contains("{x y z}") == packs,
+                "tclsh{series}:\n{optimised}"
+            );
+        }
+    }
+}
+
 /// A pack whose last `set` O109 removes goes as a whole (#3370).
 #[test]
 fn a_pack_is_applied_whole_or_not_at_all() {
@@ -3660,6 +3681,8 @@ fn a_pack_is_applied_whole_or_not_at_all() {
     }
 }
 
+/// #3240: packing `set`s keeps the value the script returns and, on Tcl 8.4,
+/// the kind of number an `incr` reached at run time sees.
 #[test]
 fn packed_sets_keep_their_value_and_their_numbers() {
     for program in [
@@ -3738,5 +3761,58 @@ puts [::apply#0 [lindex $argv 0]]
             !statements_of(&collision).contains("set unused"),
             "the live procedure's definition reach must survive the synthetic body label: {collision}"
         );
+    }
+}
+
+/// #3382: two elements of one array are two variables. A comparison of one
+/// variable with itself still folds.
+#[test]
+fn two_elements_of_an_array_are_not_one_operand() {
+    let programs = [
+        (
+            "proc f {} {array set d {a 1 b 2}; return [expr {$d(a) < $d(b)}]}\nputs [f]\n",
+            "",
+        ),
+        (
+            "proc f {} {array set d {a 1 b 2}; return [expr {$d(a) == $d(b)}]}\nputs [f]\n",
+            "",
+        ),
+        (
+            "proc f {x} {array set d {a 1 b 2}; set y [expr {$d(a) & $d(b)}]; set z [expr {$d(a) | $d(b)}]; puts $y$z; while {$d(a) < $d(b)} {incr d(a)}; puts $d(a)}\nf 1\n",
+            "",
+        ),
+        (
+            "proc f {n} {set d(b) 9; set d(a) [expr {$n % 7}]; if {$d(a) < $d(b)} {return less}; return more}\nputs [f 3]\n",
+            "if {$d(a) < $d(b)}",
+        ),
+        (
+            "proc g {n} {upvar 1 $n d; if {$d(x) < $d(y)} {return less}; return more}\nset q(x) 1; set q(y) 2; puts [g q]\n",
+            "if {$d(x) < $d(y)}",
+        ),
+        (
+            "proc f {i} {set d(1) 5; set d(2) 6; puts [expr {$d([incr i]) - $d([incr i])}]; puts [expr {$d($i) - $d($i)}]}\nf 0\n",
+            "{$d([incr i]) - $d([incr i])}",
+        ),
+        (
+            "proc f {n} {set d(b) 9; set d(a) [expr {$n % 7}]; return [expr {!($d(a) < $d(b))}][expr {$d(a) <= $d(b)}][expr {$d(a) - $d(b)}][expr {$d(a) / $d(b)}][expr {$d(a) % $d(b)}][expr {$d(a) ^ $d(b)}][expr {$d(a) & $d(b)}][expr {$d(a) | $d(b)}][expr {$d(a) == $d(b) ? 1 : 2}]}\nputs [f 3]\n",
+            "",
+        ),
+        (
+            "proc f {n} {set a 1; set d(b) 2; set d(c) 3; set r [expr {$d(b) * $d(b)}]; return $r[expr {$d(b) != $d(c)}][expr {$d(c) >= $d(c)}]}\nputs [f 3]\n",
+            "",
+        ),
+        (
+            "proc f {x} {return [expr {$x < $x}]}\nputs [f 3]\n",
+            "return 0",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, written) in programs {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                optimised.contains(written),
+                "tcl{series}: expected {written}\n{source}\n---\n{optimised}"
+            );
+        }
     }
 }
