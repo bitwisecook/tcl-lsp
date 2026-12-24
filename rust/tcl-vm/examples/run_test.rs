@@ -21,7 +21,8 @@
 //! pass/fail/skip performance between the two runtimes.
 //!
 //! Usage: `TCL_LIBRARY=.../library cargo run -p tcl-vm --example run_test --
-//! <file.test> [--match <test-glob-list>] [--skip <test-glob-list>]`
+//! <file.test> [--tcl-version <x.y>] [--match <test-glob-list>] [--skip
+//! <test-glob-list>]`
 //!
 //! The VM sources the selected library's real `init.tcl`, then obtains tcltest
 //! through normal `package require` discovery. Runs on a large-stack worker
@@ -73,7 +74,7 @@ fn run(command_line: impl Iterator<Item = String>) -> i32 {
         Ok(arguments) => arguments,
         Err(message) => {
             eprintln!(
-                "{message}\nusage: run_test <file.test> [--match <test-glob-list>] [--skip <test-glob-list>]"
+                "{message}\nusage: run_test <file.test> [--tcl-version <x.y>] [--match <test-glob-list>] [--skip <test-glob-list>]"
             );
             return 2;
         }
@@ -95,13 +96,14 @@ fn run(command_line: impl Iterator<Item = String>) -> i32 {
     let filter_config = if arguments.tcl_args.is_empty() {
         ""
     } else {
-        "::tcltest::configure {*}$::argv\n"
+        "eval ::tcltest::configure $::argv\n"
     };
     let src = format!(
         "package require tcltest\nnamespace import -force ::tcltest::*\n{verbose}{filter_config}{overlay}source {}\n",
         tcl_syntax::list::list_element(&arguments.testfile)
     );
-    let profile = DialectProfile::find("tcl9.0").expect("Tcl 9.0 profile exists");
+    let release = arguments.release;
+    let profile = DialectProfile::find(release.dialect_profile_name()).expect("a release profile");
     let compiler = Svc::for_profile(profile);
     let asm = match compiler.compile(&src) {
         Ok(module) => module,
@@ -112,7 +114,7 @@ fn run(command_line: impl Iterator<Item = String>) -> i32 {
     };
 
     let mut vm = Vm::with_output(Box::new(Stdout));
-    vm.set_runtime_version(TclVersion::V9_0);
+    vm.set_runtime_version(release);
     vm.set_compiler(Box::new(Svc::for_profile(profile)));
     let argument_count =
         i64::try_from(arguments.tcl_args.len()).expect("at most two filter options");
@@ -141,14 +143,23 @@ fn run(command_line: impl Iterator<Item = String>) -> i32 {
 
 struct Arguments {
     testfile: String,
+    release: TclVersion,
     tcl_args: Vec<String>,
 }
 
 impl Arguments {
     fn parse(mut args: impl Iterator<Item = String>) -> Result<Self, String> {
         let testfile = args.next().ok_or_else(|| "missing test file".to_owned())?;
+        let mut release = TclVersion::V9_0;
         let mut tcl_args = Vec::<String>::new();
         while let Some(option) = args.next() {
+            if option == "--tcl-version" {
+                release = args
+                    .next()
+                    .and_then(|version| TclVersion::from_version_string(&version))
+                    .ok_or_else(|| "--tcl-version requires a release".to_owned())?;
+                continue;
+            }
             let flag = match option.as_str() {
                 "--match" | "-match" => "-match",
                 "--skip" | "-skip" => "-skip",
@@ -162,6 +173,10 @@ impl Arguments {
                 .ok_or_else(|| format!("-{flag} requires a value"))?;
             tcl_args.extend([flag.to_owned(), value]);
         }
-        Ok(Self { testfile, tcl_args })
+        Ok(Self {
+            testfile,
+            release,
+            tcl_args,
+        })
     }
 }
