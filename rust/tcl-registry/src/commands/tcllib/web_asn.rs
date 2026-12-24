@@ -37,12 +37,32 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
         .map(|&(name, arity, synopsis, summary)| CommandSpec {
             name,
             arity,
+            arg_roles: written_names(name),
             hover: Some(HoverSnippet::brief(summary, synopsis, "tcllib package")),
             tcllib_package: Some(pkg),
             required_package: Some(pkg),
             ..CommandSpec::DEFAULT
         })
         .collect()
+}
+
+/// The variables an `asn` decoder writes by name: the data it consumes, then
+/// its results. `asnGetApplication` and `asnGetContext` take two more names.
+fn written_names(name: &str) -> &'static [(u8, ArgRole)] {
+    const NAMES: &[(u8, ArgRole)] = &[
+        (0, ArgRole::VarWrite),
+        (1, ArgRole::VarWrite),
+        (2, ArgRole::VarWrite),
+        (3, ArgRole::VarWrite),
+    ];
+    match name {
+        "asn::asnGetNull" | "asn::asnRetag" => &NAMES[..1],
+        "asn::asnGetResponse" => &NAMES[1..2],
+        "asn::asnPeekByte" | "asn::asnPeekTag" => &NAMES[1..],
+        "asn::asnGetApplication" | "asn::asnGetContext" => NAMES,
+        name if name.starts_with("asn::asnGet") => &NAMES[..2],
+        _ => &[],
+    }
 }
 
 /// The `asn` package (BER/DER encode + decode primitives).
@@ -199,7 +219,7 @@ const ASN_CMDS: &[Row] = &[
     ),
     (
         "asn::asnPeekByte",
-        Arity::exact(2),
+        Arity::new(2, 3),
         &["asn::asnPeekByte data_var byte_var"],
         "Retrieve the first byte of the data, without modifing data_var.",
     ),
