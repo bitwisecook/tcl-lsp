@@ -2769,6 +2769,18 @@ impl Analyser {
         self.original_event_bodies = self.event_body_spans(&segments, &self.head_identities);
         if let Some(command) = segments.last() {
             self.capture_unfinished_event(command);
+            if self.capture_event_substitutions
+                && !self.profile.is_irules()
+                && self.seed_namespace_key.is_none()
+            {
+                super::scope::capture_open_root_substitution(
+                    source,
+                    command,
+                    self.registry.as_deref().expect("registry just stashed"),
+                    file_config,
+                    &mut self.result.event_substitution_commands,
+                );
+            }
         }
         segments
     }

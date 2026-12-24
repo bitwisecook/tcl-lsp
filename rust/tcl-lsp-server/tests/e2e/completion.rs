@@ -1136,6 +1136,57 @@ fn completion_3458_inside_a_procedure_defined_in_a_method() {
 }
 
 #[test]
+fn completion_3278_inside_a_quoted_word_still_being_written() {
+    assert_string_length_offered(
+        true,
+        &[
+            "puts \"x [string le\"\n",
+            "puts \"x [string le\nset y 1\n",
+            "puts \"x [string le\"\nset y 1\n",
+            "puts [string le\nset y 1\n",
+            "puts \"$a([string le\"\n",
+            "puts \"$a([string le)\"\n",
+            "expr {\"$b [string le\"}\n",
+            "if {\"$b [string le\" eq \"q\"} {puts 1}\n",
+            "proc p {} {\n  puts \"x [string le\"\n  puts \"y\"\n}\n",
+            "puts \"x [format \"a b\" [string le\"\n",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "puts \"x \\[string le\"\nset y 1\n",
+            "puts {x [string le\"}\nset y 1\n",
+            "# x [string le\"\nset y 1\n",
+            "expr {{$b [string le\"}}\n",
+            "proc string {a b} {return local}\nputs \"x [string le\"\nset y 1\n",
+        ],
+    );
+}
+
+#[test]
+fn completion_3278_inside_a_bracketed_namespace_script() {
+    assert_string_length_offered(
+        true,
+        &[
+            "puts [namespace eval n {set c [string le abc]}]\n",
+            "puts [namespace eval n {namespace eval m {set c [string le abc]}}]\n",
+            "proc p {} {return [namespace eval n {set c [string le abc]}]}\n",
+        ],
+    );
+    // `n::string` answers `local` on Tcl 8.4 to 9.1, wherever it is defined.
+    assert_string_length_offered(
+        false,
+        &[
+            "namespace eval n {proc string {a b} {return local}}\nputs [namespace eval n {set c [string le abc]}]\n",
+            "puts [namespace eval n {proc string {a b} {return local}; set c [string le abc]}]\n",
+            "namespace eval m {puts [namespace eval n {set c [string le abc]}]}\nproc ::m::n::string {a b} {return local}\n",
+            "puts [namespace eval n [set c {[string le abc]}]]\n",
+        ],
+    );
+}
+
+#[test]
 fn completion_3019_inside_apply_bodies() {
     assert_string_length_offered(
         true,

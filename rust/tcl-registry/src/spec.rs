@@ -3474,6 +3474,14 @@ impl CommandSpec {
                 .any(|role| *role == ArgRole::LambdaLiteral)
     }
 
+    /// Whether a subcommand runs a script in the namespace it names.
+    #[must_use]
+    pub fn runs_script_in_named_namespace(&self) -> bool {
+        self.subcommands
+            .iter()
+            .any(|sub| sub.lowering_hook == Some(LoweringHookId::NamespaceEval))
+    }
+
     /// Whether this command concatenates its words into a script it runs at
     /// once in the calling frame, as `eval` does. One braced word is then a
     /// script whose text is known.

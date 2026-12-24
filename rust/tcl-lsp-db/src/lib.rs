@@ -4206,6 +4206,11 @@ fn accumulate_event_substitutions(
             .get(head)
             .is_some_and(tcl_registry::CommandSpec::runs_script_in_foreign_frame)
     };
+    let enters_namespace = |head: &str| {
+        registry
+            .get(head)
+            .is_some_and(tcl_registry::CommandSpec::runs_script_in_named_namespace)
+    };
     // Text the binding scan could not place matters only where a computed
     // command may run it.
     let written = std::cell::OnceCell::new();
@@ -4275,7 +4280,9 @@ fn accumulate_event_substitutions(
             if !trusted {
                 return false;
             }
-            named_frame &= !runs_in_foreign_frame(head);
+            named_frame &= !runs_in_foreign_frame(head)
+                && (!enters_namespace(head)
+                    || in_namespace_scope_from(&analysis.global_scope, owner.end(), offset));
         }
         text.get(site.head.as_range()).is_some_and(|head| {
             if written_elsewhere(head) {
@@ -4294,9 +4301,30 @@ fn accumulate_event_substitutions(
     });
     if !sites.is_empty() {
         use salsa::Accumulator as _;
-        sites.sort_unstable_by_key(|site| site.head.start());
+        // An open bracket is read both to the end of its region and to the end
+        // of its line.
+        sites.sort_by_key(|site| site.head.start());
+        sites.dedup_by_key(|site| site.head);
         EventSubstitutionSites(registry.generation(), sites.into()).accumulate(db);
     }
+}
+
+/// Whether the scope tree holds the namespace script written at `from` or
+/// after it that contains `offset`. It has no scope for a bracketed one.
+fn in_namespace_scope_from(
+    scope: &tcl_compiler::analyser::types::Scope,
+    from: u32,
+    offset: u32,
+) -> bool {
+    scope.children.iter().any(|child| {
+        let holds = child
+            .body_span
+            .is_some_and(|body| body.start() <= offset && offset < body.end());
+        holds
+            && (child.kind == tcl_compiler::analyser::types::ScopeKind::Namespace
+                && child.body_span.is_some_and(|body| body.start() >= from)
+                || in_namespace_scope_from(child, from, offset))
+    })
 }
 
 /// A written head can use the global registry grammar only while closer

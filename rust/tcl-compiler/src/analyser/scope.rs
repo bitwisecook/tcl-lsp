@@ -942,6 +942,16 @@ impl Analyser {
                         event_sites,
                         &mut runtime_eval,
                     );
+                    if let Some(capture) = &mut capture {
+                        capture_open_quoted_substitution(
+                            &self.source,
+                            *tok,
+                            registry,
+                            lexer_config,
+                            capture.reborrow(),
+                            runtime_eval,
+                        );
+                    }
                 } else if let Some(capture) = event_sites {
                     capture_array_index_substitutions(
                         &self.source,
@@ -2448,7 +2458,15 @@ pub(super) fn array_index_substitutions(
         .map_or(region_end, |width| {
             open + width - usize::from(region[open + width - 1] == b'\r')
         });
-    let (scan, mut substitutions) = scan_to(line_end);
+    let (mut scan, mut substitutions) = scan_to(line_end);
+    let mut line_end = line_end;
+    if let Some(quote) = scan
+        .open_command
+        .and_then(|open| outer_quote_after(source, open, line_end))
+    {
+        line_end = quote;
+        (scan, substitutions) = scan_to(line_end);
+    }
     if scan.invalid.is_some() {
         return none;
     }
@@ -2462,6 +2480,143 @@ pub(super) fn array_index_substitutions(
         ));
     }
     (substitutions, line_end)
+}
+
+/// Where the text of the bracket open at `open` stops when a quote on its line
+/// belongs to the word around it (`"x [string le"`).
+///
+/// A quote at the start of a word opens that word, so only one inside a word,
+/// or one with no partner, can be the outer word's.
+fn outer_quote_after(source: &str, open: usize, end: usize) -> Option<usize> {
+    let line = source.get(open + 1..end)?.split(['\r', '\n']).next()?;
+    let bytes = line.as_bytes();
+    let mut at = 0;
+    let mut starts_word = true;
+    while let Some(&byte) = bytes.get(at) {
+        match byte {
+            b'\\' => at += 1,
+            b'"' if !starts_word => return Some(open + 1 + at),
+            b'"' | b'{' if starts_word => {
+                let close = if byte == b'"' { b'"' } else { b'}' };
+                let partner = matching_delimiter(&bytes[at..], byte, close);
+                match partner {
+                    Some(width) => at += width,
+                    None if byte == b'"' => return Some(open + 1 + at),
+                    None => {}
+                }
+            }
+            _ => {}
+        }
+        starts_word = matches!(byte, b' ' | b'\t' | b'[' | b';');
+        at += 1;
+    }
+    None
+}
+
+/// The offset in `text`, which starts with `open`, of its `close`.
+fn matching_delimiter(text: &[u8], open: u8, close: u8) -> Option<usize> {
+    let mut depth = 1;
+    let mut at = 1;
+    while let Some(&byte) = text.get(at) {
+        if byte == b'\\' {
+            at += 1;
+        } else if byte == close {
+            depth -= 1;
+            if depth == 0 {
+                return Some(at);
+            }
+        } else if byte == open {
+            depth += 1;
+        }
+        at += 1;
+    }
+    None
+}
+
+/// The substitution open in `token`, cut before the quote that closes the word
+/// around it; `None` when it is closed or no such quote follows.
+fn open_quoted_substitution(source: &str, token: Token, region_end: usize) -> Option<Token> {
+    let open = token.span.start() as usize;
+    if token.kind != TokenType::Cmd
+        || token.content_offset != 1
+        || token.span.end() as usize != region_end
+        || tcl_lexer::word_closer_offset_at(source, token.span).is_some()
+    {
+        return None;
+    }
+    let end = u32::try_from(outer_quote_after(source, open, region_end)?).ok()?;
+    Some(Token {
+        span: Span::new(token.span.start(), end),
+        ..token
+    })
+}
+
+/// Capture the bracket left open on the first line of `command`, the last one
+/// in the document, which has swallowed every line below it. Recovery splits
+/// those off, and the split commands are not the written ones.
+pub(super) fn capture_open_root_substitution(
+    source: &str,
+    command: &crate::segmenter::SegmentedCommand,
+    registry: &tcl_registry::CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+    sites: &mut Vec<super::types::EventSubstitutionCommand>,
+) {
+    let end = source.len();
+    let Some(token) = command
+        .all_tokens
+        .iter()
+        .rfind(|token| !matches!(token.kind, TokenType::Eol | TokenType::Eof))
+        .filter(|token| token.span.end() as usize == end)
+    else {
+        return;
+    };
+    let open = token.span.start() as usize;
+    let (substitutions, region_end) = match token.kind {
+        TokenType::Cmd if tcl_lexer::word_closer_offset_at(source, token.span).is_none() => {
+            let line = source[open..]
+                .split(['\r', '\n'])
+                .next()
+                .unwrap_or_default();
+            let line_end = open + line.len();
+            let cut = outer_quote_after(source, open, line_end).unwrap_or(line_end);
+            let Ok(cut) = u32::try_from(cut) else { return };
+            let span = Span::new(token.span.start(), cut);
+            (vec![Token { span, ..*token }], cut as usize)
+        }
+        TokenType::Var => array_index_substitutions(source, end, *token, lexer_config),
+        _ => return,
+    };
+    let capture = EventSubstitutionCapture {
+        region_end,
+        remaining_depth: crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.0,
+        owners: None,
+        sites,
+        revoked: &mut false,
+    };
+    capture_substitutions(source, substitutions, registry, lexer_config, capture, None);
+}
+
+/// Capture what [`open_quoted_substitution`] finds. The walk reads the same
+/// bracket to the end of its region, where the quote spoils the word it is in.
+fn capture_open_quoted_substitution(
+    source: &str,
+    token: Token,
+    registry: &tcl_registry::CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+    mut capture: EventSubstitutionCapture<'_>,
+    runtime_eval: Option<bool>,
+) {
+    if let Some(open) = open_quoted_substitution(source, token, capture.region_end) {
+        capture.region_end = open.span.end() as usize;
+        capture_substitutions(
+            source,
+            vec![open],
+            registry,
+            lexer_config,
+            capture,
+            runtime_eval,
+        );
+    }
 }
 
 /// Capture substitutions the ordinary walk does not reach in this position.
@@ -2524,28 +2679,34 @@ fn capture_array_index_substitutions(
     );
 }
 
-/// The `$name(index` still being written at the end of an expression.
+/// The `$name(index` or, in a quoted operand, the `[command` still being
+/// written at the end of an expression.
 ///
 /// The text before it must read as an expression once a variable and the
 /// closers it still needs replace it, so a braced operand or a stray word
 /// yields nothing.
-fn open_expression_index(
+fn open_expression_operand(
     inner: &str,
     base: u32,
     lexer_config: tcl_lexer::LexerConfig,
     accepts: impl Fn(&str) -> bool,
 ) -> Option<Token> {
-    let var = tcl_lexer::Lexer::with_config(inner, lexer_config)
+    let open = tcl_lexer::Lexer::with_config(inner, lexer_config)
         .tokenise_all()
         .ok()?
         .into_iter()
         .rfind(|token| !matches!(token.kind, TokenType::Eol | TokenType::Eof))
-        .filter(|token| token.kind == TokenType::Var && token.span.end() as usize == inner.len())?;
-    let before = inner.get(..var.span.start() as usize)?;
+        .filter(|token| token.span.end() as usize == inner.len())?;
+    let open = match open.kind {
+        TokenType::Var => open,
+        TokenType::Cmd => open_quoted_substitution(inner, open, inner.len())?,
+        _ => return None,
+    };
+    let before = inner.get(..open.span.start() as usize)?;
     let closers = expression_closers(before)?;
     accepts(&format!("{before}$x{closers}")).then(|| Token {
-        span: Span::new(var.span.start() + base, var.span.end() + base),
-        ..var
+        span: Span::new(open.span.start() + base, open.span.end() + base),
+        ..open
     })
 }
 
@@ -2637,14 +2798,26 @@ fn capture_expr_substitutions(
         accepted.then_some(spans)
     };
     let Some(spans) = accepted(inner) else {
-        if let Some(var) =
-            open_expression_index(inner, base, lexer_config, |text| accepted(text).is_some())
+        if let Some(open) =
+            open_expression_operand(inner, base, lexer_config, |text| accepted(text).is_some())
         {
             let mut capture = capture;
             capture.region_end = capture.region_end.min(base as usize + inner.len());
+            if open.kind == TokenType::Cmd {
+                capture.region_end = open.span.end() as usize;
+                capture_substitutions(
+                    source,
+                    vec![open],
+                    registry,
+                    lexer_config,
+                    capture,
+                    runtime_eval,
+                );
+                return;
+            }
             capture_array_index_substitutions(
                 source,
-                var,
+                open,
                 registry,
                 lexer_config,
                 capture,
@@ -2673,8 +2846,25 @@ fn capture_expr_substitutions(
     );
 }
 
+/// The argument index of the script of `namespace eval NAME {script}`.
+fn namespace_script(
+    registry: &tcl_registry::CommandRegistry,
+    name: &str,
+    args: &[&str],
+) -> Option<usize> {
+    let dialect = registry
+        .profile()
+        .map(tcl_dialect::DialectProfile::surface_query);
+    let call = registry.resolve_call(name, args, dialect)?;
+    let enters = Some(tcl_registry::hooks::LoweringHookId::NamespaceEval);
+    call.sub
+        .filter(|sub| sub.lowering_hook == enters && args.len() == 3)
+        .map(|_| 2)
+}
+
 /// Capture the substitutions of a bracketed command's script that runs in
-/// another frame (an `uplevel` body or an `apply` lambda body).
+/// another frame (an `uplevel` body, an `apply` lambda body or a namespace
+/// script).
 fn capture_foreign_frame_body(
     source: &str,
     command: &crate::segmenter::SegmentedCommand,
@@ -2694,6 +2884,7 @@ fn capture_foreign_frame_body(
             .filter(|token| is_closed_braced_word(source, *token))
     };
     let body = shifted_frame_script(registry, command.name(), args)
+        .or_else(|| namespace_script(registry, command.name(), args))
         .and_then(word)
         .or_else(|| {
             let index = lambda_word(registry, command.name(), args)?;
