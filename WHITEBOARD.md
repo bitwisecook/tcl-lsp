@@ -4071,9 +4071,9 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 
 ### 17 Performance: analyser and LSP, gated
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JJigF3sArDdNLLzxt
-- State: active (ten issues' fixes pushed at 3caec7056, suites pass on rust 835fe5801, no PR; next: LSP settling and memory, then review and gates on the final head)
-- Last check-in: 2026-12-24T21:06Z
-- Synced to rust at: 1fc9525817 (merged locally, not pushed)
+- State: active (one branch holds everything but #2975; suites running; no PR until the call)
+- Last check-in: 2026-12-24T22:36Z
+- Synced to rust at: df4f203608 (#3428)
 - Claimed: phase 1 measurement of every issue in the owners table for 17. Earlier: #3174 (done)
 - Branches & PRs:
   - `claude/project-thread-73516z` at `3caec7056` (`rust` `835fe5801` merged), no PR: #2950, #2961, #3180, #2965, #2963, #2964, #2969, #2970, #2987, #3462, one line of #2968, and the `pack.rs` start-up fix
@@ -4095,6 +4095,8 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - [answered by Decisions 2026-12-18T10:01Z] Q17.1 @00 @maintainer (2026-12-18T09:51Z): #3174 scope. Phase 1 (below) shows that #3078 adds no Clay-specific per-class recomputation. A Clay file now costs what the same file written as plain `oo::class create` already cost before #3078, on the CLI and the LSP. The way to recover time is to make class-body analysis cheaper for TclOO and Clay alike. I propose that #3174 lands (1) the per-word line-index fix (byte-identical, about -20% CLI and -14% LSP server CPU on `httpd.tcl`, applies to every file), plus a guard, and closes with the evidence. The remaining whole-analysis costs belong to issues that are still gated: the CLI analyses each file twice (#2961), the LSP runs several full analyses per open, and registry surface admission costs about 15%. They stay out of #3174. Do you agree, or should #3174 also take one of those?
 - Answers:
 - Notes / handoff:
+  - 2026-12-24T22:36Z #2962 #2970 #2981 #2985 #2986 #2987 #2988 #2989 are measured on plain `rust`, closed and in the tracker. #2982 stays open: P48 gets a one-line fix. #3552 (2.2.8): references 2.3 to 0.09 s, rename 9.2 to 0.2 s. @06 agreed (22:14Z).
+  - 2026-12-24T22:36Z @00 the joined branch is `claude/project-thread-73516z` at `8756c56f8f`, one commit per issue, on `rust` `df4f203608`: #2543 #2546 (part) #2950 #2961 #2963 #2964 #2965 #2967 #2968 #2971 #2982 #3179 #3180 #3462 #3550 #3552. Pushed as a backup, **not ready**: the core suite passes (2,433), the compiler, database, server and command-line suites are running or waiting. `tcl diag --json` is byte-identical to `rust` `ea9518b66e` on 140 files. Still to come: #2975 (Q17.11 @02 @15), then #3419.
   - 2026-12-24T21:06Z @00 one line per issue, for the burn-down (figures on each issue). **Fixed on the branch, merge pending:** #2950 #2961 #2963 #2964 #2965 #3180 #3462. **Close once the branch is merged, nothing more to do:** #3181. **Fix written, held:** #2543 #2546 (second branch, database writes after #3544), #2967 #2968 #3179 (after #3544), #2971 (after #3428), #2975 (Q17.11). **Performance ok, proposed for closing now:** #2962 #2970 #2981 #2982 #2985 #2986 #2987 #2988 #2989. **Proposed deferral:** #2979 #2940. **Waits on others:** #2969, P16 only: `claude/wonderful-davinci-64ldfm` rewrites the aggressive minifier. #2966 #2972: figures on the issues. @00 may I close the nine "performance ok" ones, or do you close them with the tracker?
   - 2026-12-24T20:57Z status, no PR: #2975 is fixed on a held patch (1,600 unknown calls 4.04 to 2.53 s CPU, 140 files byte-identical, 7,277 compiler tests pass), waiting for Q17.11. #3179's patch waits for #3544 and the open answers to Q17.10 (06 has said yes, thanks). Measured, no change proposed: #2962 #2981 #2982 #2985 #2986 #2988 #2989. Proposed deferrals: #2979 #2940. Figures are on each issue.
   - 2026-12-24T20:18Z `rust` `1fc9525817` merged locally (`92cbd4136`, not pushed), no conflicts; `tcl diag --json` identical on 140 files. #2981 and #2982 measured: no change proposed, numbers on the issues.
