@@ -33,6 +33,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::clause_grammar::{ClauseTiming, LoopPhase};
 use tcl_registry::completion::CompletionCode;
+use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::invocation_words::InvocationArguments;
 use tcl_registry::registry::ExactInvocationCompletion;
 use tcl_registry::spec::{CaseListSpec, CommandSpec};
@@ -59,7 +60,8 @@ use crate::segmenter::{
     SegmentedCommand, flatten_case_list_clauses, segment_commands_with_offset_and_config,
 };
 use crate::tcl_expr_eval::{
-    ConditionReading, FoldPolicy, PlaceFact, condition_edge_facts, constant_condition,
+    ConditionReading, Env, FoldPolicy, PlaceFact, TclValue, condition_edge_facts,
+    constant_condition, eval_tcl_expr_with_policy,
 };
 use crate::unseen_effects::site_precedes;
 use crate::var_refs::{command_subst_texts_with_config, scan_var_ref_forms_braced_with_config};
@@ -168,6 +170,9 @@ struct Index {
     qualified: FxHashSet<usize>,
     /// The variables a namespace has as its own, and from where.
     declared: FxHashMap<String, u32>,
+    /// The document's own calls of its procedures without arguments that are
+    /// certain to be made, each with where it ends.
+    calls: Vec<(Call, u32)>,
     /// The registrations of a computed name, with its spelling.
     dynamic: Vec<(String, usize)>,
 }
@@ -620,6 +625,30 @@ impl<'a> Guards<'a> {
                     says.map(|says| Says::all(&says))
                 };
             }
+            ExprNode::Binary {
+                op: op @ (BinOp::Eq | BinOp::StrEq | BinOp::Ne | BinOp::StrNe),
+                left,
+                right,
+            } => {
+                let truth = |expr: &ExprNode| {
+                    expr.is_constant()
+                        .then(|| eval_tcl_expr_with_policy(expr, &Env::new(), policy))
+                        .flatten()
+                        .and_then(|value| match value {
+                            TclValue::Int(0) => Some(false),
+                            TclValue::Int(1) => Some(true),
+                            _ => None,
+                        })
+                };
+                let equal = matches!(op, BinOp::Eq | BinOp::StrEq) == holds;
+                for (tested, constant) in [(left, right), (right, left)] {
+                    if let Some(truth) = truth(constant)
+                        && self.is_boolean(tested)
+                    {
+                        return part(tested, truth == equal);
+                    }
+                }
+            }
             ExprNode::Ternary {
                 condition,
                 true_branch,
@@ -636,6 +665,92 @@ impl<'a> Guards<'a> {
             _ => {}
         }
         (constant_condition(expr, policy) != Some(!holds)).then(|| operand(expr, holds))
+    }
+
+    /// Whether `expr` has no value but 0 and 1.
+    fn is_boolean(&self, expr: &ExprNode) -> bool {
+        match expr {
+            ExprNode::Unary {
+                op: UnaryOp::Not | UnaryOp::WordNot,
+                ..
+            }
+            | ExprNode::Binary {
+                op:
+                    BinOp::And
+                    | BinOp::WordAnd
+                    | BinOp::Or
+                    | BinOp::WordOr
+                    | BinOp::Eq
+                    | BinOp::Ne
+                    | BinOp::StrEq
+                    | BinOp::StrNe
+                    | BinOp::Lt
+                    | BinOp::Le
+                    | BinOp::Gt
+                    | BinOp::Ge,
+                ..
+            } => true,
+            ExprNode::Command { text, .. } => {
+                let config = self.analyser.lexer_config();
+                crate::existence_query::in_text(text, self.registry, config).is_some()
+            }
+            _ => false,
+        }
+    }
+
+    /// What the value `definer` gives a constraint being `holds` says, where
+    /// the parts of it decide that: a constant can outweigh what it asks of
+    /// the read, or turn it round, and an error in a caught script discards
+    /// it.
+    fn value_admits(&self, value: &str, holds: bool, read: &Read, definer: &Definer) -> Says {
+        let at = definer.start();
+        let commands = value
+            .strip_prefix('[')
+            .and_then(|text| text.strip_suffix(']'))
+            .map(|script| self.commands(script, 0));
+        let Some([command]) = commands.as_deref() else {
+            return Says::MayBeSet;
+        };
+        let (Some(spec), [head, body]) = (
+            self.builtin(&command.texts[0], at),
+            command.texts.as_slice(),
+        ) else {
+            return Says::MayBeSet;
+        };
+        if !self.is_verbatim(command, 1) {
+            return Says::MayBeSet;
+        }
+        if spec.lowering_hook == Some(LoweringHookId::Catch) {
+            let raises = matches!(
+                self.script_leaves(body, at, 0),
+                Some(ExactInvocationCompletion::Tcl(_))
+            );
+            return if raises && holds {
+                Says::Nothing
+            } else {
+                Says::MayBeSet
+            };
+        }
+        if !self
+            .registry
+            .call_traits(head, &[body])
+            .contains(Traits::EXPR_CONCATENATES_ARGS)
+        {
+            return Says::MayBeSet;
+        }
+        let expr = crate::parse_expr_for_profile(body, self.registry.profile());
+        self.condition(&expr, holds, 0, &|expr, holds| {
+            let policy = FoldPolicy::from_registry(self.registry);
+            if constant_condition(expr, policy) == Some(holds) {
+                return Says::Nothing;
+            }
+            let text = expr_text(expr);
+            match self.proves_unset(&text, holds, &read.names, at, &definer.namespace) {
+                Some(true) => Says::Unset,
+                _ => Says::MayBeSet,
+            }
+        })
+        .unwrap_or(Says::MayBeSet)
     }
 
     /// What `expr`, over constraints' values, being `holds` says of `read`.
@@ -771,6 +886,12 @@ impl<'a> Guards<'a> {
                         && !index.dynamic.iter().any(|&(_, computed)| computed == id)
                     {
                         return Says::Unset;
+                    }
+                    if !read.local && definer.is_sure() {
+                        let says = self.value_admits(value, holds, read, definer);
+                        if says != Says::MayBeSet {
+                            return says;
+                        }
                     }
                 }
                 let concerned = if read.local {
@@ -921,6 +1042,19 @@ impl<'a> Guards<'a> {
                 });
             }
         }
+        if !deferred && let Some((last, replaced)) = self.last_called(&found, &unsure, at) {
+            let after = |id: usize| {
+                let (made, last) = (&index.definers[id], &index.definers[last]);
+                if index.is_deferred(made.scope) {
+                    let same = index.procedure_of(made.scope) == index.procedure_of(last.scope);
+                    (same && made.order >= last.order)
+                        || self.may_be_called(made.scope, replaced, at)
+                } else {
+                    made.command.start() >= replaced
+                }
+            };
+            found.retain(|&(id, _)| after(id));
+        }
         if !deferred
             && let Some(last) = found.iter().rposition(|&(id, value)| {
                 index.definers[id].is_sure() && value.is_some() && !unsure.contains(&id)
@@ -938,6 +1072,30 @@ impl<'a> Guards<'a> {
             });
         }
         found
+    }
+
+    /// The last registration of `found` that a procedure makes whenever it is
+    /// called, by the last call certain to be made, and where that ends.
+    fn last_called(
+        &self,
+        found: &[Registration<'_>],
+        unsure: &FxHashSet<usize>,
+        at: u32,
+    ) -> Option<(usize, u32)> {
+        let index = self.index();
+        found
+            .iter()
+            .filter(|(id, value)| {
+                value.is_some() && !unsure.contains(id) && index.definers[*id].is_sure_there()
+            })
+            .filter_map(|&(id, _)| {
+                let procedure = index.procedure_of(index.definers[id].scope)?;
+                let ends = index.calls.iter().filter(|(call, end)| {
+                    *end <= at && index.called(call).into_iter().eq([procedure])
+                });
+                Some((id, ends.map(|&(_, end)| end).max()?))
+            })
+            .max_by_key(|&(id, end)| (end, index.definers[id].order))
     }
 
     /// Whether `scope` is in a procedure, method or lambda the document may run
@@ -1015,6 +1173,11 @@ impl<'a> Guards<'a> {
     fn spells(&self, word: &str, id: usize, constraint: &str) -> Option<bool> {
         let index = self.index();
         let definer = &index.definers[id];
+        if !index.is_deferred(definer.scope)
+            && let Some(name) = self.folded(word, definer)
+        {
+            return (name == constraint).then_some(true);
+        }
         let literal = word.find(['$', '[', '\\']).unwrap_or(word.len());
         let (prefix, computed) = word.split_at(literal);
         let rest = constraint.strip_prefix(prefix)?;
@@ -1039,6 +1202,22 @@ impl<'a> Guards<'a> {
             }
         }
         (values.is_empty() || values.contains(rest)).then_some(values.len() == 1)
+    }
+
+    /// What the word `word`, one command in brackets, is where no variable
+    /// decides it.
+    fn folded(&self, word: &str, definer: &Definer) -> Option<String> {
+        let script = word.strip_prefix('[')?.strip_suffix(']')?;
+        crate::const_subst::ConstSubstCtx {
+            registry: self.registry,
+            resolution_namespace: &definer.namespace,
+            version: self.analyser.profile.const_fold_version(),
+            defining_class: None,
+            trusts: &|name| self.builtin(name, definer.start()).is_some(),
+            lookup_var: &|_| None,
+            availability: None,
+        }
+        .fold_cmd_subst(script)
     }
 
     /// The arguments of `definer` other than its scripts and what it writes,
@@ -2184,6 +2363,10 @@ impl<'a> Guards<'a> {
                 self.define(spec, &command, definer, out);
             }
             let own = id..out.definers.len();
+            if !stopped && certain && args.is_empty() && spec.is_none() {
+                let call = (Rc::clone(namespace), spelled.to_owned());
+                out.calls.push((call, end));
+            }
             let count = scripts.len();
             // How many of the scripts run before the command itself.
             let before = scripts
@@ -2239,8 +2422,68 @@ impl<'a> Guards<'a> {
             if before == count {
                 out.order(own);
             }
+            if !stopped && scope.is_none() {
+                self.index_ordered_scripts(spec, &command, &words, out);
+            }
             if stopped || self.leaves(&command, head.start(), depth).is_some() {
                 break;
+            }
+        }
+    }
+
+    /// Index the constraints the ordered scripts of the document's `command`
+    /// register. What else they do is the replay's.
+    fn index_ordered_scripts(
+        &self,
+        spec: Option<&CommandSpec>,
+        command: &SegmentedCommand,
+        words: &[Span],
+        out: &mut Index,
+    ) {
+        let arguments = segmented_command_arguments(command);
+        let Some(phases) = spec
+            .and_then(|spec| spec.ordered_caller_scripts)
+            .and_then(|select| select(InvocationArguments::structured(&arguments)))
+        else {
+            return;
+        };
+        let namespace: Rc<str> = Rc::from("::");
+        let mut set_up = phases.guard.is_none();
+        for phase in [phases.setup, phases.body, phases.cleanup] {
+            let Some(index) = phase.map(|index| index + 1) else {
+                continue;
+            };
+            let (true, Some(&word)) = (is_braced(command, index), words.get(index)) else {
+                set_up = false;
+                continue;
+            };
+            // A failed setup skips the body, and nothing skips the cleanup.
+            let mut runs = set_up || (phase == phases.cleanup && phases.guard.is_none());
+            for inner in self.commands(unbraced(self.slice(word)), word.start() + 1) {
+                let spans = word_spans(&inner, inner.span.end().min(word.end()));
+                let [head, args @ ..] = spans.as_slice() else {
+                    continue;
+                };
+                let spelled = inner.texts[0].as_str();
+                let spec = self.builtin(spelled, head.start());
+                let texts: Vec<&str> = inner.args().iter().map(String::as_str).collect();
+                let role = self.role(spec, spelled, args, &texts);
+                if matches!(role, Role::Constraint(_)) {
+                    let mut definer = self.definer(spec, &inner, &namespace);
+                    definer.command = Span::new(head.start(), inner.span.end().min(word.end()));
+                    definer.role = role;
+                    definer.outer = command.span.start();
+                    definer.sure = if runs { Sure::Always } else { Sure::No };
+                    let id = out.definers.len();
+                    self.define(spec, &inner, definer, out);
+                    out.order(id..out.definers.len());
+                }
+                if self.leaves(&inner, head.start(), 0).is_some() {
+                    runs = false;
+                }
+            }
+            if phase == phases.setup {
+                set_up = runs;
             }
         }
     }
