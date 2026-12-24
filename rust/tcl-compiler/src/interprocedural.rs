@@ -35,6 +35,7 @@ use crate::side_effects::EffectRegion;
 mod completion;
 mod eager;
 mod transfer;
+pub(crate) use transfer::alias_facts;
 
 pub(crate) use completion::CompletionWalk;
 pub(crate) use eager::{DefinitionReach, EagerInvocations, Reach, RunWindow};

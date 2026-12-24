@@ -233,6 +233,7 @@ pub(crate) fn release_compiles_switch(
 pub(crate) mod called_bodies;
 mod cfg_lower;
 pub mod global_write_info;
+mod inert_text;
 mod rebound;
 pub mod upvar_info;
 
@@ -422,6 +423,9 @@ pub(crate) struct CfgBuilder<'a> {
     /// the top level, or when a runtime-selected local name may be any of
     /// them. A callee's outer write of a plain spelling reaches only these.
     linked_locals: Option<std::collections::BTreeSet<String>>,
+    /// The names of the function being built that hold only text an expression
+    /// can substitute without running anything ([`inert_text`]).
+    inert_names: std::collections::HashSet<String>,
     /// Closed module command state used to resolve direct and parsed embedded
     /// spellings to effective user-procedure targets, including alias chains.
     command_bindings: ModuleCommandBindings,
@@ -651,9 +655,9 @@ impl<'a> CfgBuilder<'a> {
         registry: &'a CommandRegistry,
         command_classes: CfgCommandClasses,
     ) -> Self {
-        let global_observers = global_write_procs
-            .values()
-            .any(|info| !info.names.is_empty() || !info.observed.is_empty());
+        let global_observers = global_write_procs.values().any(|info| {
+            !info.names.is_empty() || !info.observed.is_empty() || info.observes_computed
+        });
         Self {
             counter: 0,
             blocks: HashMap::new(),
@@ -668,6 +672,7 @@ impl<'a> CfgBuilder<'a> {
             global_write_procs,
             global_observers,
             linked_locals: None,
+            inert_names: std::collections::HashSet::new(),
             command_bindings,
             source_binding_timeline: None,
             invocation_namespace: crate::ir::ExecutionNamespace::exact("::"),
@@ -1166,8 +1171,10 @@ impl<'a> CfgBuilder<'a> {
         self.record_local_alias_observers(embedded_effects);
         if self.global_observers {
             let embedded_effects = self.global_effects_from_commands(&embedded.commands);
-            let observed: Vec<_> = self
-                .direct_global_effects(stmt)
+            let direct_effects = self.direct_global_effects(stmt);
+            let computed = embedded_effects.observes_computed
+                || direct_effects.is_some_and(|info| info.observes_computed);
+            let observed: Vec<_> = direct_effects
                 .into_iter()
                 .flat_map(|info| info.names.iter().chain(&info.observed))
                 .cloned()
@@ -1175,6 +1182,7 @@ impl<'a> CfgBuilder<'a> {
                 .chain(embedded_effects.observed)
                 .collect();
             self.alias_observations.names.extend(observed);
+            self.record_computed_global_read(computed);
         }
         self.alias_observations
             .names
@@ -1182,6 +1190,13 @@ impl<'a> CfgBuilder<'a> {
         self.alias_observations
             .names
             .extend(embedded_effects.defs.iter().cloned());
+    }
+
+    /// Record that a callee may read a global only a value spells, which may
+    /// be any variable of a global frame. A procedure's own globals are
+    /// observed as links already.
+    fn record_computed_global_read(&mut self, observes_computed: bool) {
+        self.caller_frame_barrier.reads |= observes_computed && !self.is_proc_body;
     }
 
     /// Whether the call statement `stmt` itself runs code the module cannot
@@ -1218,6 +1233,11 @@ impl<'a> CfgBuilder<'a> {
             return false;
         }
         if !statement_has_literal_head(stmt) {
+            return true;
+        }
+        if crate::ir_helpers::statement_command_words(stmt)
+            .is_some_and(|words| self.evaluates_unread_text(&words))
+        {
             return true;
         }
         let spellings: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -1316,6 +1336,9 @@ impl<'a> CfgBuilder<'a> {
             .registry
             .get(head)
             .is_some_and(|spec| spec.traits.contains(Traits::EXPR_CONCATENATES_ARGS));
+        if self.evaluates_unread_text(words) {
+            return true;
+        }
         let expressions = role_indices(tcl_registry::ArgRole::Expr);
         (0..spellings.len())
             .filter(|index| substitutes || concatenates || expressions.contains(index))
@@ -1327,6 +1350,29 @@ impl<'a> CfgBuilder<'a> {
                 }
                 _ => false,
             })
+    }
+
+    /// Whether the command `words` evaluates an expression whose text Tcl
+    /// substitutes from a value this function does not show to be inert: the
+    /// value can name any variable and run any command (`expr $c`).
+    fn evaluates_unread_text(&self, words: &[crate::ir_helpers::CommandWord]) -> bool {
+        let words = self.expression_words(words);
+        words.iter().any(|word| {
+            if !word.expanded
+                && !word.braced_literal
+                && let Some(text) = self.escaped_text(&word.text)
+            {
+                // `expr \[incr n\]` spells one command in two words.
+                return (words.len() > 1 && text.contains('['))
+                    || !self.runs_no_variable_command(&text);
+            }
+            word.expanded
+                || (word.substituted
+                    && !self.word_is_inert(&word.text, &|name| {
+                        self.inert_names
+                            .contains(crate::naming::normalise_var_name(name))
+                    }))
+        })
     }
 
     /// What the commands the arms of the opaque `switch` `stmt` run do to this
@@ -2452,6 +2498,7 @@ impl<'a> CfgBuilder<'a> {
             }
         }
         let global = self.global_effects_from_commands(&embedded.commands);
+        self.record_computed_global_read(global.observes_computed);
         self.alias_observations.names.extend(global.observed);
         let mut opaque_global = global.opaque_global_frame || embedded.opaque || opaque_upvar;
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
@@ -2896,6 +2943,7 @@ impl<'a> CfgBuilder<'a> {
             })
             .flatten()
             .filter(|_| self.runs_only_known_bodies(script));
+        self.inert_names = self.inert_names_of(name, script);
         let entry = self.new_block("entry");
         let tail = self.lower_script(script, &entry);
         if let Some(tail) = tail {

@@ -249,6 +249,7 @@
 4	tcl-cli::miscompile_cli_structure	test	tcl-cli	miscompile_cli_structure
 4	tcl-cli::miscompile_cli_opt	test	tcl-cli	miscompile_cli_opt
 4	tcl-cli::regex_correctness	test	tcl-cli	regex_correctness
+1	tcl-cli::computed_expressions_cli_opt	test	tcl-cli	computed_expressions_cli_opt
 1	tcl-cli::global_readers_cli_opt	test	tcl-cli	global_readers_cli_opt
 1	tcl-cli::loop_headers_cli_opt	test	tcl-cli	loop_headers_cli_opt
 4	tcl-cli::script_reads_cli_opt	test	tcl-cli	script_reads_cli_opt

@@ -63,7 +63,7 @@ use crate::ir_helpers::{
     nested_execution_bodies,
 };
 use crate::naming::normalise_var_name;
-use crate::var_observability::{State, stmt_gen};
+use crate::var_observability::{EscapeFlag, State, stmt_gen};
 
 // One cache per immutable body. Statement addresses distinguish statements
 // that share a span. Namespace and alias resolution remain in each pass.
@@ -191,6 +191,10 @@ pub struct GlobalWriteInfo {
     pub names: BTreeSet<String>,
     /// Outer-scope names the procedure may observe without writing.
     pub observed: BTreeSet<String>,
+    /// The procedure may read an outer name only a value spells: `if $c`,
+    /// `eval $c` or `set $v`, where the value holds `$::n` or `::n`. Or it
+    /// may trace such a name, whose handler then runs at an access of it.
+    pub observes_computed: bool,
     /// The proc runs a script at the **global frame** that this analysis
     /// cannot read — `uplevel #0 $body`, `uplevel #0 [list set $v 1]` with
     /// an unresolvable target, or a global-frame script whose write target
@@ -212,10 +216,15 @@ impl GlobalWriteInfo {
         self.names.is_empty() && !self.opaque_global_frame
     }
 
+    /// Whether the summary states nothing at all, neither a write nor a read.
+    fn is_silent(&self) -> bool {
+        self.is_empty() && self.observed.is_empty() && !self.observes_computed
+    }
+
     pub(super) fn union_from(&mut self, other: &Self) -> bool {
         let old_len = self.names.len();
         let old_observed_len = self.observed.len();
-        let old_opaque = self.opaque_global_frame;
+        let old_flags = (self.opaque_global_frame, self.observes_computed);
         // A name stays linked only while no side writes it of its own.
         let own =
             |info: &Self, name: &String| info.names.contains(name) && !info.linked.contains(name);
@@ -230,9 +239,10 @@ impl GlobalWriteInfo {
         self.names.extend(other.names.iter().cloned());
         self.observed.extend(other.observed.iter().cloned());
         self.opaque_global_frame |= other.opaque_global_frame;
+        self.observes_computed |= other.observes_computed;
         self.names.len() != old_len
             || self.observed.len() != old_observed_len
-            || self.opaque_global_frame != old_opaque
+            || (self.opaque_global_frame, self.observes_computed) != old_flags
     }
 }
 
@@ -354,7 +364,7 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
         }
         projected.opaque_global_frame |=
             aliases.target_resolution_may_be_unknown(&binding_key, "::");
-        if projected.is_empty() && projected.observed.is_empty() {
+        if projected.is_silent() {
             continue;
         }
         for key in registered_keys(&binding_key) {
@@ -390,10 +400,7 @@ fn propagate_global_effects(
     let mut work: VecDeque<&str> = callers_by_callee
         .keys()
         .copied()
-        .filter(|name| {
-            let summary = &summaries[*name];
-            !summary.is_empty() || !summary.observed.is_empty()
-        })
+        .filter(|name| !summaries[*name].is_silent())
         .collect();
     let mut queued: FxHashSet<&str> = work.iter().copied().collect();
     while let Some(callee) = work.pop_front() {
@@ -683,7 +690,14 @@ fn own_body_global_writes(
     {
         insert_outer_name(&mut info.observed, outer);
     }
+    // A trace runs its handler at an access of the cell, which may write it.
+    for (name, flag) in &state {
+        if flag.contains(EscapeFlag::TRACED) && (name.contains("::") || flag.writes_outer_scope()) {
+            insert_outer_name(&mut info.observed, name);
+        }
+    }
     collect_qualified_reads(body, substitutions, &mut info.observed);
+    info.observes_computed = reads_a_computed_name(body, substitutions, aliases, namespace);
     collect_global_frame_effects(
         body,
         registry,
@@ -724,6 +738,72 @@ fn collect_qualified_reads(
             insert_outer_name(observed, &name);
         }
     });
+}
+
+/// Whether `body` reads or traces a variable, or evaluates an expression, that
+/// a value spells.
+fn reads_a_computed_name(
+    body: &Script,
+    substitutions: &mut BodySubstitutions<'_>,
+    aliases: &ModuleCommandBindings,
+    namespace: &str,
+) -> bool {
+    let registry = substitutions.registry;
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    let declared = aliases.declared_frame_effects();
+    let mut found = body.statements.iter().any(|stmt| {
+        crate::dynamic_names::statement_barrier(stmt, registry, &declared, config).reads
+    });
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        if found {
+            return;
+        }
+        let mut visit = |target: &crate::command_binding::ResolvedCommandTarget,
+                         words: tcl_registry::InvocationWords<'_>| {
+            found |= target.registry_backed
+                && (evaluates_a_computed_expression(&target.command, words.arguments(), registry)
+                    || traces_a_computed_name(&target.command, words.arguments(), registry));
+        };
+        aliases.for_each_resolved_invocation(stmt, namespace, &mut visit);
+        for words in substitutions.get(stmt).all_commands() {
+            aliases.for_each_resolved_command_words(words, namespace, &mut visit);
+        }
+        found |= super::inert_text::conditions_of(stmt)
+            .any(|condition| condition.substituted_word_source().is_some());
+    });
+    found
+}
+
+fn evaluates_a_computed_expression(
+    head: &str,
+    arguments: tcl_registry::InvocationArguments<'_>,
+    registry: &tcl_registry::CommandRegistry,
+) -> bool {
+    let computed = |index| arguments.literal_at(index).is_none();
+    if registry.get(head).is_some_and(|spec| {
+        spec.traits
+            .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
+    }) {
+        return (0..arguments.len()).any(computed);
+    }
+    registry
+        .arg_indices_for_role(head, &spellings(arguments), tcl_registry::ArgRole::Expr)
+        .into_iter()
+        .any(|index| index < arguments.len() && computed(index))
+}
+
+fn traces_a_computed_name(
+    head: &str,
+    arguments: tcl_registry::InvocationArguments<'_>,
+    registry: &tcl_registry::CommandRegistry,
+) -> bool {
+    let words: Vec<String> = spellings(arguments)
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    crate::lowering::variable_trace_write_indices(registry, head, &words)
+        .into_iter()
+        .any(|index| index < arguments.len() && arguments.literal_at(index).is_none())
 }
 
 fn script_invokes_unknown_binding(

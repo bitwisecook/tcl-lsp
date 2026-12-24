@@ -273,9 +273,15 @@ impl Analyser {
             .unresolved_command_sites
             .iter()
             .filter(|(site, _)| {
-                markers
+                // A stub names a command, not a math function.
+                !self
+                    .result
+                    .command_invocations
                     .iter()
-                    .any(|marker| marker.start() <= site.start() && site.end() <= marker.end())
+                    .any(|call| call.range == *site && call.is_mathfunc_call)
+                    && markers
+                        .iter()
+                        .any(|marker| marker.start() <= site.start() && site.end() <= marker.end())
             })
             .cloned()
             .collect();

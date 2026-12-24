@@ -172,3 +172,38 @@ fn a_global_a_namespace_body_reads_is_not_reported_unread() {
         "{reported:?}"
     );
 }
+
+/// #3406
+#[test]
+fn a_procedure_reads_a_global_its_argument_spells() {
+    for (procedures, text) in [
+        ("proc q {c} {if $c {return 1}; return 0}", "{$::g > 2}"),
+        ("proc q {c} {return [expr $c]}", "{$::g > 2}"),
+        ("proc q {c} {eval $c}", "{expr {$::g > 2}}"),
+        ("proc q {v} {set $v}", "::g"),
+        (
+            "proc r {c} {return [expr $c]}; proc q {c} {r $c}",
+            "{$::g > 2}",
+        ),
+        ("interp alias {} = {} expr; proc q {c} {= $c}", "{$::g > 2}"),
+    ] {
+        keeps_what_it_reads(
+            "8.4",
+            &format!("{procedures}\n"),
+            &[
+                &format!("puts [q {text}]"),
+                &format!("if {{[q {text}]}} {{puts y}}"),
+                &format!("proc p {{}} {{return [q {text}]}}; puts [p]"),
+            ],
+        );
+    }
+}
+
+/// #3406
+#[test]
+fn a_procedure_that_spells_its_reads_keeps_no_other_global() {
+    let source = "proc q {c} {if {$c} {return 1}; return [expr {$c + 1}]}\n\
+                  set g 3\nputs [q 0]\nset g 4\nputs $g\n";
+    let optimised = statements_of(&opt_under(source, "8.6"));
+    assert!(!optimised.contains("set g 3"), "{optimised}");
+}
