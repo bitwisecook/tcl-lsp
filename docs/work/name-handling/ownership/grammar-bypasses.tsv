@@ -284,6 +284,7 @@ rust/tcl-analysis/src/condition_facts.rs	elements	variable_name:contains	-	1
 rust/tcl-source/src/text.rs	encodings	edit_distance:chars	Sizes strsim work rows by Rust scalar count.	2
 rust/tcl-source/src/text.rs	encodings	scaled_max_distance:chars	-	1
 rust/tcl-source/src/text.rs	encodings	scaled_max_distance_strict:chars	-	1
+rust/tcl-source/src/text.rs	encodings	suggest_similar:chars	Compares scalar counts, the unit edit distance is measured in.	1
 rust/tcl-analysis/src/type_infer/caller_safe_factories.rs	scripts	empty_source_class:trim	-	1
 rust/tcl-analysis/src/type_infer/container_elements.rs	scripts	build_exact_elements:trim	-	1
 rust/tcl-analysis/src/type_infer/container_elements.rs	scripts	constant_index:trim	-	1
