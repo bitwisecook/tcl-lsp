@@ -699,10 +699,7 @@ impl Word {
                 WordPart::Command(script) => {
                     has_command = true;
                     let offset = script.as_ptr() as usize - bytes.as_ptr() as usize;
-                    let lines = bytes[..offset]
-                        .iter()
-                        .filter(|byte| **byte == b'\n')
-                        .count();
+                    let lines = word[..offset].matches('\n').count();
                     let line = word_line.map(|line| line + u32::try_from(lines).unwrap_or(0));
                     WordPiece::Command(String::from_utf8_lossy(script).into_owned(), line)
                 }
