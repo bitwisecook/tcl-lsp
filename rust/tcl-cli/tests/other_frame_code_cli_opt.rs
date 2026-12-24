@@ -18,8 +18,8 @@
 
 //! `tcl opt` around code that runs in another frame and touches the names of
 //! this one: a procedure or a lambda a nested script calls, a `-command`
-//! prefix, an `uplevel #N` body (#3347), and a lambda no summary covers
-//! (#3297).
+//! prefix, an `uplevel #N` body (#3347), a lambda no summary covers
+//! (#3297), and a link to a global (#3436).
 
 mod common;
 #[path = "common/reports.rs"]
@@ -40,6 +40,7 @@ proc drop {} {uplevel 1 {unset n}; return 1}
 proc cmp {a b} {upvar 1 n x; incr x; string compare $a $b}
 proc show {a b} {upvar 1 n x; puts $x; string compare $a $b}
 proc pure {a b} {string compare $a $b}
+proc relink {} {set a 1; upvar 0 a b; set b 2; puts $a}
 ";
 
 /// The store before `used`, the read after it and the later store.
@@ -123,6 +124,38 @@ fn an_applied_lambda_may_read_a_name_no_summary_states() {
     }
 }
 
+/// #3436
+#[test]
+fn a_global_written_through_any_link_is_seen() {
+    for (series, tclsh) in tclshs_from("8.5") {
+        for link in [
+            "upvar 0 ::n m",
+            "upvar 0 $t m",
+            "upvar 0 a b; upvar 0 ::n m",
+            "variable n; upvar 0 n m",
+            "upvar #0 n k; upvar 0 k m",
+            "upvar #0 n m",
+            "namespace upvar :: n m",
+        ] {
+            for call in [
+                "f ::n",
+                "g",
+                "set z [f ::n]",
+                "if {[f ::n] > 3} {puts y}",
+                "if {[catch {f ::n}]} {puts c}",
+                "set rc [catch {g} e]",
+                "puts [eval {f ::n}]",
+            ] {
+                let source = format!(
+                    "proc f {{t}} {{{link}; set m 77}}\nproc g {{}} {{f ::n}}\n\
+                     set n 41\n{call}\nputs $n\nset n 3\nputs $n\n"
+                );
+                rewrite_behaves_alike(&source, series, &tclsh);
+            }
+        }
+    }
+}
+
 /// Code that touches no name of this frame keeps no store.
 #[test]
 fn harmless_code_in_another_frame_keeps_no_store() {
@@ -132,6 +165,7 @@ fn harmless_code_in_another_frame_keeps_no_store() {
         "puts [eval {pure a b}]",
         "puts [uplevel #0 {set other 1}]",
         "apply {{a} {puts $a}} 2",
+        "relink",
     ] {
         let source = format!("{PROCEDURES}proc p {{}} {{set n 1; {used}; set n 5; puts $n}}\np\n");
         let optimised = statements_of(&opt_under(&source, "8.6"));

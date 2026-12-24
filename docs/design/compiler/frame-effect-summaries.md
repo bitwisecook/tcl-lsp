@@ -58,6 +58,7 @@ doc for transcripts):
 |---|---|---|
 | `upvar 1 x y` / `upvar x y` | the caller | `UpvarInfo` named binding |
 | `upvar #0 g l` / `uplevel #0 {…}` | the global frame | `GlobalWriteInfo` |
+| `upvar 0 ::g l`, `upvar 0 $t l`, `global g; upvar 0 g l` | the global frame, as the linked name is qualified, may be, or is itself a link (#3436) | `GlobalWriteInfo` |
 | `upvar 0 x y` / `uplevel 0 {…}` | the callee's own frame | neither (no cross-frame effect) |
 | `upvar 2 …` / `upvar $lvl …` / `uplevel 2 …` | further out / unknown | `UpvarInfo` opaque widening |
 
