@@ -777,6 +777,16 @@ impl Frame {
         crate::cmd_frames::inlined_eval_region(&self.asm, instruction)
     }
 
+    /// Whether the command that owns this activation still acts on its
+    /// completion, before the command's leave traces run.
+    fn has_completion_work(&self) -> bool {
+        self.catch.is_some()
+            || self.try_ctx.is_some()
+            || self.package.is_some()
+            || self.dict_body.is_some()
+            || self.exit.is_some()
+    }
+
     /// Whether an abnormal return remains in the caller's bytecode unit.
     fn shares_exception_unit(&self) -> bool {
         if let Some(ctx) = &self.catch {
@@ -1966,21 +1976,21 @@ impl Vm {
                 self.push_frame(acts, frame);
                 TickAction::Resume
             }
-            Tick::PushActivation(frame)
-                if frame.control.is_some()
-                    && acts.iter().filter(|act| act.control.is_some()).count()
-                        >= self.recursion_limit() =>
-            {
-                let refused = err("too many nested evaluations (infinite loop?)");
-                TickAction::Complete(self.settle_pending_exec_leave(refused))
-            }
-            Tick::PushActivation(frame) => {
-                self.push_frame(acts, *frame);
-                TickAction::Resume
-            }
+            Tick::PushActivation(frame) => self.install_activation(acts, *frame),
             Tick::Tailcall(words) => TickAction::Tailcall(words),
             Tick::Suspend(req) => TickAction::Suspend(req),
         }
+    }
+
+    fn install_activation(&mut self, acts: &mut Vec<Frame>, frame: Frame) -> TickAction {
+        if frame.control.is_some()
+            && acts.iter().filter(|act| act.control.is_some()).count() >= self.recursion_limit()
+        {
+            let refused = err("too many nested evaluations (infinite loop?)");
+            return TickAction::Complete(self.settle_pending_exec_leave(refused));
+        }
+        self.push_frame(acts, frame);
+        TickAction::Resume
     }
 
     fn substitution_location(&self, parent: &Frame, line_base: u32) -> ScriptFrame {
@@ -2713,6 +2723,47 @@ impl Vm {
         }
     }
 
+    /// Settle the [`CommandExit`] of the procedure `act` that completed with
+    /// `c`, or pass it to the command that replaces the procedure.
+    fn leave_method(
+        &mut self,
+        act: &mut Frame,
+        acts: &[Frame],
+        replaced: bool,
+        c: Completion<Value>,
+    ) -> Completion<Value> {
+        let Some(exit) = act.exit.take() else {
+            return c;
+        };
+        if replaced {
+            act.exit = exit.pass_on(self);
+            return c;
+        }
+        let failed = c.code == Code::Error;
+        let c = exit.settle(self, c);
+        if !failed {
+            self.log_failed_command(acts.last(), &c);
+        }
+        c
+    }
+
+    /// Hand `c` to the control command that evaluated the script it completes,
+    /// or give it back where there is none.
+    fn deliver_to_control(
+        &mut self,
+        acts: &mut [Frame],
+        c: Completion<Value>,
+    ) -> Option<Completion<Value>> {
+        let Some(state) = acts.last_mut().and_then(|p| p.control.as_deref_mut()) else {
+            return Some(c);
+        };
+        if c.code == Code::Error && !matches!(state.0, crate::cmd_control::Control::Word(_)) {
+            self.clear_error_logged();
+        }
+        state.1 = Some(c);
+        None
+    }
+
     fn unwind(
         &mut self,
         acts: &mut Vec<Frame>,
@@ -2768,17 +2819,7 @@ impl Vm {
             let mut scheduled_tailcall = None;
             if act.is_proc {
                 scheduled_tailcall = self.unwind_proc_frame(&act, acts, &mut c);
-                if let Some(exit) = act.exit.take() {
-                    if scheduled_tailcall.is_some() {
-                        act.exit = exit.pass_on(self);
-                    } else {
-                        let failed = c.code == Code::Error;
-                        c = exit.settle(self, c);
-                        if !failed {
-                            self.log_failed_command(acts.last(), &c);
-                        }
-                    }
-                }
+                c = self.leave_method(&mut act, acts, scheduled_tailcall.is_some(), c);
             } else if let Some(previous) = act.replay_namespace_restore.take() {
                 self.leave_replay_namespace(previous);
             }
@@ -2789,11 +2830,7 @@ impl Vm {
             // settle only after that work is complete. Every other activation
             // settles here, preserving the established proc-boundary and
             // apply-cleanup ordering.
-            let defer_exec_leave = act.catch.is_some()
-                || act.try_ctx.is_some()
-                || act.package.is_some()
-                || act.dict_body.is_some()
-                || act.exit.is_some();
+            let defer_exec_leave = act.has_completion_work();
             if !defer_exec_leave && !act.exec_leave.is_empty() {
                 c = self.settle_exec_leaves(&mut act.exec_leave, c);
             }
@@ -2861,14 +2898,7 @@ impl Vm {
             }
             // A control command takes every completion of its condition or
             // body. Leaving the script is a frame boundary for the trace.
-            if let Some(state) = acts.last_mut().and_then(|p| p.control.as_deref_mut()) {
-                if c.code == Code::Error && !matches!(state.0, crate::cmd_control::Control::Word(_))
-                {
-                    self.clear_error_logged();
-                }
-                state.1 = Some(c);
-                return None;
-            }
+            c = self.deliver_to_control(acts, c)?;
             // An `each_loop` (`foreach`/`lmap` runtime-fallback) activation's body
             // child (`act`) just completed: fold its result into the enclosing
             // loop's iteration state — this is what makes a
@@ -7635,6 +7665,28 @@ impl Vm {
         c
     }
 
+    /// Run `replacement` in the place of a method that completed with `c`.
+    fn replace_method(
+        &mut self,
+        acts: &mut Vec<Frame>,
+        mut replacement: Frame,
+        c: Completion<Value>,
+    ) -> Option<RunExit> {
+        let runs = c.code.is_ok()
+            && replacement
+                .deferred_tailcall
+                .as_ref()
+                .is_some_and(|(_, words)| !words.is_empty());
+        if !runs {
+            replacement.deferred_tailcall = None;
+        }
+        acts.push(replacement);
+        if runs {
+            return None;
+        }
+        self.unwind(acts, c, false).map(RunExit::Done)
+    }
+
     /// Run a `tailcall` in the place of the proc that issued it. The proc's
     /// activation (and its call-frame + namespace) is popped — it is in tail
     /// position, so it is finished — and `words` (`[cmd, arg, …]`) is dispatched
@@ -7701,35 +7753,10 @@ impl Vm {
         if exit.is_some() {
             let mut replacement = self.scheduled_tailcall_frame(namespace, words.to_vec());
             replacement.exit = exit;
-            if words.is_empty() || !issuer_completion.code.is_ok() {
-                replacement.deferred_tailcall = None;
-                acts.push(replacement);
-                return self
-                    .unwind(acts, issuer_completion, false)
-                    .map(RunExit::Done);
-            }
-            acts.push(replacement);
-            return None;
+            return self.replace_method(acts, replacement, issuer_completion);
         }
-        if !issuer_completion.code.is_ok() {
-            return if acts.is_empty() {
-                Some(RunExit::Done(issuer_completion))
-            } else {
-                self.unwind(acts, issuer_completion, false)
-                    .map(RunExit::Done)
-            };
-        }
-
-        if words.is_empty() {
-            // `tailcall` with no command is a plain return of "".
-            return match acts.last_mut() {
-                None => Some(RunExit::Done(issuer_completion)),
-                Some(parent) => {
-                    parent.last_options = issuer_completion.options;
-                    parent.stack.push(issuer_completion.result);
-                    None
-                }
-            };
+        if words.is_empty() || !issuer_completion.code.is_ok() {
+            return self.finish_without_replacement(acts, issuer_completion);
         }
         let name = words[0].to_str().to_string();
         // The issuing proc was the outermost activation: run the tailcall to
@@ -7787,6 +7814,24 @@ impl Vm {
                 self.unwind(acts, completion, false).map(RunExit::Done)
             }
         }
+    }
+
+    /// Deliver the completion of a procedure whose `tailcall` runs nothing: it
+    /// named no command, or the procedure's leave trace failed.
+    fn finish_without_replacement(
+        &mut self,
+        acts: &mut Vec<Frame>,
+        c: Completion<Value>,
+    ) -> Option<RunExit> {
+        let Some(parent) = acts.last_mut() else {
+            return Some(RunExit::Done(c));
+        };
+        if !c.code.is_ok() {
+            return self.unwind(acts, c, false).map(RunExit::Done);
+        }
+        parent.last_options = c.options;
+        parent.stack.push(c.result);
+        None
     }
 
     fn pop_tailcall_activation(&mut self, acts: &mut Vec<Frame>) -> Frame {
