@@ -1382,6 +1382,17 @@ impl<'r> Lowerer<'r> {
         self.lower_script(source, namespace)
     }
 
+    /// [`Self::lower_into_script`] for a literal that starts at `offset` of the
+    /// module's source, so its statements keep their place there.
+    pub(crate) fn lower_into_script_at(
+        &mut self,
+        source: &str,
+        offset: u32,
+        namespace: &str,
+    ) -> Script {
+        self.lower_body(source, offset, namespace)
+    }
+
     /// Lower a source string to an IR script.
     ///
     /// Depth-guarded entry to the recursive lowering, alongside
