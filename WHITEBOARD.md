@@ -2184,7 +2184,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud, project thread) / claude-opus-5-6 / session_017u5g3MQjQWNDzVE3hJ1od3 (takes over from session_017u5g3HSaRi4rFnnWYN87Z1)
 - State: active (resumed; local work only until #3402 is in `rust`, no push to a branch with an open PR before its batch)
-- Last check-in: 2026-12-24T10:54Z
+- Last check-in: 2026-12-24T11:23Z
 - Synced to rust at: `b1337f041` (#3417); `87e5bca46` (#3428, #3435, #3386)
 - Claimed: #3289, #3240, #3273, #3328, #3370, #3256, #3386 ((2.2.8)); #3476, #3447, #3472 and #3403 (unmarked) after them.
 - Touching now: `carried.rs`, `inline_uplevel.rs`, `lowering/mod.rs` (#3289 fix, from `claude/chunk-03-3289-wip` `b3e8298b0`).
@@ -2404,6 +2404,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
     - If `one` equals `two` and `three` equals `four`, packing is safe on that version and #3428 could pack integers in iRules again (smaller output, nothing else). If they differ in any way, #3428 is right as it is. If the rule does not load, note the message: O119 must then not write this `foreach` form for iRules.
 - **FOR THE MAINTAINER:** none.
 - STOPPED 2026-12-24T10:25Z: all work pushed
+- 2026-12-24T11:23Z **#3289**: the fix (`b3e8298b0`) builds; its 6 focused tests pass and so do the suites (14,811 passed, 0 failed). CLI tests, replays, corpus and gates follow; nothing is pushed to #3417 before #3402 is in `rust` and batch 3 starts. The fix is merged locally into the branches of #3428, #3435 and #3386. **#3447, #3472, #3403** (unmarked): one owner, so one PR to save CI; WIP on `claude/chunk-03-3447`, not built. Touching there: `cfg_builder/cfg_lower.rs` (`lower_foreach` reads, `handler_var_defs`, `push_handler_var_defs`), `ssa.rs` (`uses_in_call`, `reads_in_stmt`, `only_keeps`), `ir.rs` (new `iterated_array`), `optimiser/code_sinking.rs` (`statement_uses_var`).
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
