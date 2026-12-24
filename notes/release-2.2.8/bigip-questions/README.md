@@ -2,6 +2,8 @@
 
 **All fifteen questions were answered on 24 December 2026** on lab3 (BIG-IP VE 21.1.0.4 build 0.0.3), by chunk 00. The twelve files here hold their answers. The answers to the three questions on the register (`evidence/bigip/questions/` on `bigip-21-question-answers`) are in [register-answers-2026-12-24.md](register-answers-2026-12-24.md), until they may be copied there.
 
+The later test of 154 shortened command forms is in [irule-abbreviations/](irule-abbreviations/README.md) (#3490).
+
 Two answers differ from what was expected:
 
 - **The rule loader refuses every shortened `lsearch` option** (`-e`, `-ex`, `-g`, ...): `invalid switch: "-e"`. A minified iRule that has one does not load.
