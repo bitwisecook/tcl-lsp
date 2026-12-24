@@ -45,7 +45,8 @@ dominance "ends" — but only for **non-local** names, the semi-pruned rule
 no block reads before redefining it gets no phi at all, because such a phi
 would have no reader. In a function with a call that may read any name of the
 frame (the unseen-call and caller-frame-opaque markers), every name counts as
-non-local.
+non-local. The global-frame-opaque marker, for a callee that may write any
+global, widens values but reads none of the frame's names.
 
 For `set x 1; if {$c} { set x 10 }; puts $x`:
 
