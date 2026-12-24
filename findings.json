@@ -2959,9 +2959,9 @@
   {
     "key": "C361",
     "github_issue": 3240,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O119 foreach packing changes incr overflow on Tcl 8.4",
-    "evidence": "Reproduced on `rust` `1f5eb3ea6` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3240)"
+    "evidence": "PR #3428 merged at `rust` `df4f203608`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-df4f20360/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3240#issuecomment-8048277694). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C362",
@@ -3064,9 +3064,9 @@
   {
     "key": "C376",
     "github_issue": 3256,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O109 deletes a store whose $name reads remain when O100 and O102 are disabled",
-    "evidence": "Reproduced on `rust` `2b439dc6f` and shipped v2.2.7 with pinned Tcl; unmarked, outside 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3256)"
+    "evidence": "PR #3428 merged at `rust` `df4f203608`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-df4f20360/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3256#issuecomment-8048278437). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C377",
@@ -3120,9 +3120,9 @@
   {
     "key": "C384",
     "github_issue": 3328,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: O119 loses the value of a script that ends in packed `set` statements",
-    "evidence": "Filed by chunk 03. Also on `rust` `c70ddb11b`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3328)"
+    "evidence": "PR #3428 merged at `rust` `df4f203608`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-df4f20360/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3328#issuecomment-8048279943). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C385",
@@ -3634,5 +3634,40 @@
     "status": "verified complete",
     "title": "Miscompile: in an iRule, `\\x0a` before a hex letter is read with the Tcl 8.4 rule, but BIG-IP takes two digits (2.2.8)",
     "evidence": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: every program is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3497#issuecomment-8044337517). Issue closed."
+  },
+  {
+    "key": "C458",
+    "github_issue": 3273,
+    "status": "verified complete",
+    "title": "Miscompile: O102 forwards the literal of a `set` that no longer runs the builtin",
+    "evidence": "PR #3428 merged at `rust` `df4f203608`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-df4f20360/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3273#issuecomment-8048279250). Confirmed by the steward. Issue closed."
+  },
+  {
+    "key": "C459",
+    "github_issue": 3370,
+    "status": "verified complete",
+    "title": "Miscompile: O119 packs top-level `set`s into an `lassign` that O109 and O102 then remove",
+    "evidence": "PR #3428 merged at `rust` `df4f203608`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-df4f20360/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3370#issuecomment-8048280647). Confirmed by the steward. Issue closed."
+  },
+  {
+    "key": "C460",
+    "github_issue": 3386,
+    "status": "verified complete",
+    "title": "Miscompile: O125 moves a `set` whose value can raise into a branch, so the error is lost",
+    "evidence": "PR #3428 merged at `rust` `df4f203608`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-df4f20360/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3386#issuecomment-8048281410). Confirmed by the steward. Issue closed."
+  },
+  {
+    "key": "C461",
+    "github_issue": 3447,
+    "status": "verified complete",
+    "title": "Miscompile: O126 deletes an array that only `array for` reads (Tcl 9.0)",
+    "evidence": "PR #3428 merged at `rust` `df4f203608`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-df4f20360/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3447#issuecomment-8048282133). Confirmed by the steward. Issue closed."
+  },
+  {
+    "key": "C462",
+    "github_issue": 3472,
+    "status": "verified complete",
+    "title": "Miscompile and false W220: O109 deletes a store before a `try` with a `-` handler that names the variable",
+    "evidence": "PR #3428 merged at `rust` `df4f203608`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-df4f20360/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3472#issuecomment-8048282910). Confirmed by the steward. Issue closed."
   }
 ]
