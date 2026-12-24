@@ -51,7 +51,7 @@ pub mod worker;
 pub use highlight::{highlight_ansi, highlight_html};
 pub use input::{
     CliError, InputDocument, combine_sources, combine_texts, combined_effective_dialect,
-    parse_source_extension, read_input_documents, read_input_documents_as,
+    discover_files, parse_source_extension, read_input_documents, read_input_documents_as,
     read_input_documents_with_extensions, resolve_dialect,
 };
 pub use output::{

@@ -285,6 +285,19 @@ fn has_extension(path: &Path, extensions: &[String]) -> bool {
         })
 }
 
+/// The files of a directory that `accept` takes: each directory's files in
+/// sorted order, then its child directories. Hidden and skipped directories
+/// stay out.
+pub fn discover_files(
+    directory: &Path,
+    recursive: bool,
+    accept: impl Fn(&Path) -> bool,
+) -> Result<Vec<PathBuf>, CliError> {
+    let mut files = Vec::new();
+    walk_recursive(directory, recursive, &accept, &mut files)?;
+    Ok(files)
+}
+
 /// Collect the files under `dir` that `accept` takes: each directory's files in
 /// sorted order, then its child directories in sorted order, honouring the
 /// skip-directory set and the leading-dot rule.
@@ -653,5 +666,24 @@ mod tests {
                 "message omits `.{ext}`: {message}"
             );
         }
+    }
+
+    #[test]
+    fn discovery_lists_files_before_child_directories() {
+        let root = std::env::temp_dir().join(format!("tcl-discover-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("a")).unwrap();
+        std::fs::create_dir_all(root.join(".hidden")).unwrap();
+        for file in ["a/x.irul", "b.irul", "c.txt", ".hidden/y.irul"] {
+            std::fs::write(root.join(file), "").unwrap();
+        }
+        let is_rule = |path: &std::path::Path| path.extension().is_some_and(|e| e == "irul");
+        let names = |recursive| -> Vec<_> {
+            let found = super::discover_files(&root, recursive, is_rule).unwrap();
+            let name = |path: &std::path::PathBuf| path.file_name().unwrap().to_owned();
+            found.iter().map(name).collect()
+        };
+        assert_eq!(names(true), ["b.irul", "x.irul"]);
+        assert_eq!(names(false), ["b.irul"]);
+        std::fs::remove_dir_all(root).unwrap();
     }
 }
