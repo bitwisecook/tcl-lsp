@@ -3074,7 +3074,7 @@ impl<'r> Lowerer<'r> {
             let literal = self.const_map_lookup(&args[body_tok_idx])?;
             self.lower_carried_script(&literal, body_namespace)
         } else {
-            return None;
+            self.lower_constant_word_script(seg, body_tok_idx, body_namespace)?
         };
         Some(Statement::UpFrame {
             span: seg.span,
@@ -3245,7 +3245,7 @@ impl<'r> Lowerer<'r> {
             }
             self.lower_carried_script(&synthesised, namespace)
         } else {
-            return None;
+            self.lower_constant_word_script(seg, start, namespace)?
         };
         Some(Statement::Block {
             span: seg.span,
@@ -3254,6 +3254,28 @@ impl<'r> Lowerer<'r> {
             tokens: Some(self.cmd_tokens(seg)),
             error_context,
         })
+    }
+
+    /// The script in argument `index`, a quoted or bare word that substitutes
+    /// nothing, for analysis: the bytecode still hands the word to the command
+    /// (#3148).
+    fn lower_constant_word_script(
+        &mut self,
+        seg: &SegmentedCommand,
+        index: usize,
+        namespace: &str,
+    ) -> Option<Script> {
+        let text = seg.args().get(index)?;
+        if self.target.is_bytecode()
+            || seg.arg_tokens().get(index)?.kind != tcl_lexer::TokenType::Esc
+            || seg.arg_single_token().get(index) != Some(&true)
+            || text.contains(['$', '[', '\\'])
+            || body_has_dynamic_barrier(text, self.registry, self.config)
+            || tcl_lexer::first_parse_cut(text, self.config).is_some()
+        {
+            return None;
+        }
+        Some(self.lower_carried_script(text, namespace))
     }
 
     /// Register a lowered script body with its execution namespace.

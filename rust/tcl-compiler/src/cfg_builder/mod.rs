@@ -1588,6 +1588,13 @@ impl<'a> CfgBuilder<'a> {
                 *reached = true;
                 steps.push(CaughtStep::Call(Box::new(stmt.clone()), writes.clone()));
             }
+            if let Some(name) = carried_assignment(stmt) {
+                *reached = true;
+                steps.push(CaughtStep::Call(
+                    Box::new(stmt.clone()),
+                    BTreeSet::from([name]),
+                ));
+            }
             steps.extend(self.caught_nested_steps(stmt, reached));
             if steps.last() == Some(&CaughtStep::Leave) {
                 break;
@@ -4060,6 +4067,29 @@ impl<'a> CfgBuilder<'a> {
 
         self.lower_try(stmt, current)
     }
+}
+
+/// The variable `stmt`, an assignment of a carried script, writes. The words
+/// of the statement that runs the script do not show it.
+fn carried_assignment(stmt: &Statement) -> Option<String> {
+    let (Statement::AssignConst {
+        name, name_braced, ..
+    }
+    | Statement::AssignExpr {
+        name, name_braced, ..
+    }
+    | Statement::AssignValue {
+        name, name_braced, ..
+    }
+    | Statement::Incr {
+        name, name_braced, ..
+    }) = stmt
+    else {
+        return None;
+    };
+    (crate::carried::is_carried(stmt.span())
+        && !crate::ssa::is_dynamic_write_target(name, *name_braced))
+    .then(|| normalise_var_name(name).to_owned())
 }
 
 /// The names a statement that destroys variables names, `None` for any other.

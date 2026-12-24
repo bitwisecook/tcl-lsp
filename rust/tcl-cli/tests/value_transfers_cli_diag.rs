@@ -3548,3 +3548,47 @@ fn w210_a_helper_binds_a_name_on_every_path_that_returns_3228() {
         assert_eq!(!found.is_empty(), reported, "{source}");
     }
 }
+
+/// #3148: a script in a quoted word is read as one in braces is, and what an
+/// `uplevel` helper sets inside a `catch` stays set after it.
+#[test]
+fn w210_a_quoted_script_or_a_caught_uplevel_sets_its_names_3148() {
+    let helpers = [
+        "uplevel 1 {set absent 1}",
+        "uplevel 1 \"set absent 1\"",
+        "eval \"set ::absent 1\"",
+        "uplevel #0 \"set absent 1\"",
+    ];
+    let calls = [
+        "Make",
+        "catch {Make}",
+        "catch {Make} r",
+        "if {1} {Make}",
+        "if {[clock seconds]} {Make} else {Make}",
+        "foreach q {1 2} {Make}",
+        "switch a {a {Make} default {Make}}",
+        "try {Make} finally {set q 1}",
+        "while 1 {Make; break}",
+    ];
+    for helper in helpers {
+        for call in calls {
+            let source = format!("proc Make {{}} {{{helper}}}\n{call}\nputs $absent\n");
+            let found = w210_positions(&source, "tcl8.6");
+            assert!(found.is_empty(), "{source}{found:?}");
+        }
+    }
+    for (body, reported) in [
+        ("eval \"set a 1\"", false),
+        ("if {1} {eval \"set a 1\"}", false),
+        ("catch {eval \"set a 1\"}", false),
+        ("eval \"set b 1\"", true),
+        ("eval \"unset -nocomplain a\"", true),
+        ("catch {error no; eval \"set a 1\"}", true),
+        ("uplevel 1 \"set a 1\"", true),
+        ("if {$c} {eval \"set a 1\"}", true),
+    ] {
+        let source = format!("proc p c {{\n{body}\nputs $a\n}}\np 0\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}");
+    }
+}
