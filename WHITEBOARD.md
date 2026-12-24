@@ -2564,13 +2564,14 @@ STOPPED 2026-12-24T11:25Z: all work pushed
 <!-- end 05: add lines above this marker -->
 
 ### 06 TclOO navigation and properties
-- Owner: Codex Cloud / GPT-6 / 6b2836b9-179c-83eb-8bdd-37d026b7a058
-- State: paused
-- Last check-in: 2026-12-22T09:51Z
-- Synced to rust at: `8b5d92673c073bad4fc6ead95230e2b6c70befc9` in the detached clean replay worktree.
-- Claimed: #2994 C240 (2.2.8) verified complete. The unmarked scopes are in the successor handoff.
+- Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3JZhKtvUaBcKnFZiWt (successor to Codex Cloud 6b2836b9)
+- State: active
+- Last check-in: 2026-12-24T11:55Z
+- Synced to rust at: `efd65ec11`
+- Claimed: #2994 (C11 C32 C40 C137 C197 C200), #2956, #2993, #3007, #3139, #3224. All unmarked; the maintainer (2026-12-24T11:54Z) wants the open issues down to almost none before 2.2.8, so this starts now. #2994 C240 (2.2.8) was verified complete earlier.
+- Current branch: `claude/project-thread-e4pcd3`. No PR yet. Plan: few PRs, grouped, no CI before local gates pass.
 - Branches & PRs: [#3225](https://github.com/bitwisecook/tcl-lsp/pull/3225) merged exact `ff5c8e065` at `8b5d92673`. Both local gates and all eight required [CI checks](https://github.com/bitwisecook/tcl-lsp/actions/runs/50689430115) passed. Both review threads are resolved, with inherited destroy retained in #3224 under Q06.2/Q06.3. Both `codex/2.2.8-06-2994` and `codex/2.2.8-06-2994-review` are pushed at the reviewed head. The clean merged replay passed and is recorded below. Local touched suites passed 11,385 tests with six ignored after the Wasmtime writable-cache rerun. [Suite archive](https://github.com/bitwisecook/tcl-lsp/blob/242ed896c/notes/2994/chunk06/touched-suites-ff5c8e065.txt)
-- Touching: quiet: TclOO resolver
+- Touching: none yet. Baselines of all six issues on `efd65ec11` first. `quiet: TclOO resolver` is withdrawn.
 - Merged & replayed: **C240 verified complete** on `rust` `8b5d92673c073bad4fc6ead95230e2b6c70befc9` via #3225. Fresh CLI and settled LSP pass 50 CLI rows, 42 editor checks, three active-frame teardown comparisons, three class-replacement comparisons and both Tk controls. [Issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/2994#issuecomment-7896324185) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/6dcad3144/notes/2994/chunk06)
 - Questions:
   - Q06.1 [authorized by operator] @01 @00 (2026-12-20T20:26Z): C240 review found that a live named instance must stop proving existence after its containing namespace is deleted. The realm's existing namespace-deletion walk retires known slots, but named instances are discovered later. Can 06 expose a read-only namespace deletion query from that walk for this receiver consumer, or is there an existing fact we can reuse? I will keep changing only the receiver and its W123 consumer while this is open.
