@@ -207,7 +207,7 @@ pub struct UpvarInfo {
     /// procedure it calls. The command may be `uplevel` or `upvar`, so it may
     /// read, write or unset any variable of any frame below. A rewrite must
     /// assume that; a diagnostic does not.
-    pub runs_computed_command: bool,
+    pub computed_command: ComputedCommand,
     /// Caller-side source words of alias pairs whose **local** side is
     /// dynamic (`upvar 1 x $dst` records `x`), as written — so a
     /// wholly-dynamic pair records its source word verbatim.
@@ -247,6 +247,17 @@ pub struct UpvarInfo {
     /// default, or `None` where the parameter list cannot be read. A
     /// parameter with no default has no entry: a call omitting it raises.
     pub param_defaults: BTreeMap<String, Option<String>>,
+}
+
+/// Whether a procedure runs a command whose name is computed
+/// ([`UpvarInfo::computed_command`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum ComputedCommand {
+    /// It runs none.
+    #[default]
+    None,
+    /// It runs one.
+    Runs,
 }
 
 /// Whether a procedure runs, in its caller's frame, a script whose spelled
@@ -339,6 +350,19 @@ pub enum FrameReach {
 }
 
 impl UpvarInfo {
+    /// Whether it runs a command whose name is computed.
+    #[must_use]
+    pub fn runs_computed_command(&self) -> bool {
+        self.computed_command == ComputedCommand::Runs
+    }
+
+    /// Record that it runs one, where `found`.
+    pub(super) const fn note_computed_command(&mut self, found: bool) {
+        if found {
+            self.computed_command = ComputedCommand::Runs;
+        }
+    }
+
     /// True if every bucket is empty — no `upvar` declarations in
     /// the proc body.  Callers with no upvar info can skip the
     /// per-call resolution path.
@@ -358,7 +382,7 @@ impl UpvarInfo {
             && !self.caller_frame_opaque_writes
             && self.caller_frame_spelled_writes == SpelledCallerWrites::None
             && !self.caller_frame_opaque_reads
-            && !self.runs_computed_command
+            && !self.runs_computed_command()
     }
 
     /// The caller-frame barrier a call to this proc imposes on the calling
@@ -601,10 +625,10 @@ fn resolve_frame_args<'a>(
 #[must_use]
 pub fn reaches_caller_frame(body: &Script, params: &[String]) -> CallerFrameReach {
     let mut info = collect_upvar_targets(body, params);
-    let runs_computed_command = std::mem::take(&mut info.runs_computed_command);
+    let computed_command = std::mem::take(&mut info.computed_command);
     if !info.is_empty() || !info.unnameable_local_aliases.is_empty() {
         CallerFrameReach::Reaches
-    } else if runs_computed_command {
+    } else if computed_command == ComputedCommand::Runs {
         CallerFrameReach::MayReach
     } else {
         CallerFrameReach::None
@@ -1012,7 +1036,7 @@ fn walk_stmt(
     info: &mut UpvarInfo,
     substitutions: &mut BodySubstitutions<'_>,
 ) {
-    info.runs_computed_command |= head_is_computed(stmt);
+    info.note_computed_command(head_is_computed(stmt));
     record_embedded_frame_effects(
         substitutions.get(stmt),
         params,
@@ -1118,7 +1142,7 @@ fn walk_stmt(
             ..
         } => match (*absolute, *frame_shift) {
             (false, 1) => {
-                info.runs_computed_command |= body_runs_computed_command(body, registry);
+                info.note_computed_command(body_runs_computed_command(body, registry));
                 record_upframe_body(
                     body,
                     upframe_body_is_braced(tokens.as_ref()),
@@ -1315,7 +1339,7 @@ fn record_embedded_frame_effects(
             continue;
         };
         let Some(command) = head.literal() else {
-            info.runs_computed_command = true;
+            info.note_computed_command(true);
             continue;
         };
         if let Some(bindings) = bindings {
@@ -1573,8 +1597,7 @@ fn record_readable_frame_body(
                     &mut substitutions,
                 );
             } else {
-                info.runs_computed_command |=
-                    body_runs_computed_command(&module.top_level, registry);
+                info.note_computed_command(body_runs_computed_command(&module.top_level, registry));
                 record_upframe_body_at_depth(
                     &module.top_level,
                     false,
@@ -2371,7 +2394,7 @@ pub(super) fn compose_forwarded(
     if callee.caller_frame_opaque_reads {
         info.caller_frame_opaque_reads = true;
     }
-    info.runs_computed_command |= callee.runs_computed_command;
+    info.note_computed_command(callee.runs_computed_command());
     for name in callee
         .literal_targets
         .values()

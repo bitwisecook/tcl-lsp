@@ -1703,7 +1703,7 @@ impl<'a> CfgBuilder<'a> {
         let runs_computed_command = |target: &ResolvedCommandTarget| {
             self.upvar_procs
                 .get(&target.command)
-                .is_some_and(|info| info.runs_computed_command)
+                .is_some_and(|info| info.runs_computed_command())
         };
         bindings.targets(head, namespace).iter().any(|target| {
             if !target.registry_backed {
@@ -4107,7 +4107,7 @@ fn compose_procedure_upvars(
     }
     let has_deep_effects = own
         .iter()
-        .any(|(_, _, info)| !info.beyond_caller.is_empty() || info.runs_computed_command);
+        .any(|(_, _, info)| !info.beyond_caller.is_empty() || info.runs_computed_command());
     let mut calls = HashMap::new();
     let mut composed = HashMap::new();
     for (qname, _, own_info) in own {
@@ -4191,9 +4191,9 @@ fn compose_plain_frame_calls(
                 .collect();
             let computed = calls[caller]
                 .iter()
-                .any(|callee| summaries[callee.as_str()].runs_computed_command);
+                .any(|callee| summaries[callee.as_str()].runs_computed_command());
             let info = summaries.get_mut(*caller).expect("caller summary");
-            info.runs_computed_command |= computed;
+            info.note_computed_command(computed);
             for level in carried {
                 let remaining = match level {
                     FrameLevel::Relative(distance) => FrameLevel::Relative(distance - 1),
@@ -4210,13 +4210,13 @@ fn compose_plain_frame_calls(
         if recursive
             && component
                 .iter()
-                .any(|name| summaries[name].runs_computed_command)
+                .any(|name| summaries[name].runs_computed_command())
         {
             for name in &component {
                 let info = summaries
                     .get_mut(*name)
                     .expect("recursive procedure summary");
-                info.runs_computed_command = true;
+                info.note_computed_command(true);
             }
         }
         if recursive
