@@ -31,6 +31,7 @@ use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey};
 use tcl_registry::value_transfer::Existence;
 use tcl_values::lattice::LatticeValue;
@@ -120,6 +121,29 @@ fn path_ending_answer(
     }
 }
 
+/// `answer` for a call, keeping what the commands in its words stored if the
+/// call itself then raises.
+fn with_word_stores(
+    statement: &Statement,
+    answer: crate::sccp::evaluation::DefValues,
+) -> crate::sccp::evaluation::DefValues {
+    match statement {
+        Statement::Call {
+            tokens: Some(tokens),
+            ..
+        } if !tokens.nested_bindings().is_empty() => answer.after_word_commands(),
+        _ => answer,
+    }
+}
+
+/// Whether the statement may write any variable of the frame.
+fn is_frame_barrier(statement: &Statement) -> bool {
+    matches!(
+        statement,
+        Statement::Barrier { .. } | Statement::UpFrame { .. }
+    )
+}
+
 /// Evaluate each statement's defs for one block, widening across barriers.
 /// Returns `true` if any lattice value changed. Extracted from [`sccp`].
 ///
@@ -170,10 +194,7 @@ pub(in super::super) fn sccp_process_statements(
         if tcl_lowering::ssa::is_arm_writes_marker(&stmt_ssa.statement) {
             before_marker = driver.existence_state();
         }
-        if matches!(
-            stmt_ssa.statement,
-            Statement::Barrier { .. } | Statement::UpFrame { .. }
-        ) {
+        if is_frame_barrier(&stmt_ssa.statement) {
             changed |= widen_at_barrier(
                 values,
                 (index, stmt_ssa),
@@ -218,7 +239,8 @@ pub(in super::super) fn sccp_process_statements(
             })
             .or_else(|| pair_answer(&mut prepared, (ssa_block, index), values, (ssa, driver)))
             .or_else(|| driver.procedure_answer((ssa_block, index), values, ssa))
-            .or_else(|| path_ending_answer(stmt_ssa, values, ssa, driver));
+            .or_else(|| path_ending_answer(stmt_ssa, values, ssa, driver))
+            .map(|answer| with_word_stores(&stmt_ssa.statement, answer));
         let raised = raised_writes(evaluated.as_ref());
         driver.record_raised((block, index), raised.is_some());
         let site = StatementSite {

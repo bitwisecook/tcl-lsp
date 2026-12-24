@@ -362,6 +362,13 @@ impl<'w> ResolvedInvocation<'_, 'w> {
         let fallthrough = self.semantics.options.case_list?.fallthrough_body;
         let (invocation, clauses) = self.case_invocation()?;
         let arguments = self.words.arguments();
+        // A computed list may hold any clauses.
+        if invocation
+            .clause_list_index
+            .is_some_and(|at| arguments.literal_at(at).is_none())
+        {
+            return None;
+        }
         invocation
             .clause_list_index
             .into_iter()

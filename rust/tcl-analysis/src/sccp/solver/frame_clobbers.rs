@@ -236,10 +236,18 @@ impl BodyTouch {
         }
         // A script with no braced or quoted word holds no body, and one with
         // no bracket nests no substitution.
-        let may_destroy = script
-            .split([';', '\n'])
-            .any(|command| destroys_a_variable(command.split_whitespace().next(), registry));
-        if !may_destroy && !script.contains(['{', '"', '[']) {
+        if !script.contains(['{', '"', '['])
+            && !tcl_binding::ir_helpers::tokenise_command_words(script, config)
+                .iter()
+                .any(|words| {
+                    destroys_a_variable(
+                        words
+                            .first()
+                            .and_then(tcl_binding::ir_helpers::CommandWord::literal),
+                        registry,
+                    )
+                })
+        {
             return;
         }
         let touched = substitution_touch_memo(script, registry, config, depth, || {

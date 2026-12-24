@@ -5,7 +5,6 @@ runtime/rust/src/cmd_string.rs	encodings	compiled_string_replace:chars	-	1
 runtime/rust/src/interp.rs	scripts	parse_completion_int:trim	-	1
 runtime/rust/src/interp/native_jim_increment.rs	elements	is_native_jim_dictionary_name:contains	-	1
 runtime/rust/src/typed_value.rs	scripts	scalar_number_impl:trim	-	1
-rust/tcl-analysis/src/sccp/solver/frame_clobbers.rs	lists	substitution:split_whitespace	-	1
 rust/tcl-analysis/src/value_transfer/procedure_calls.rs	elements	link_completes:contains	-	1
 rust/tcl-bytecode/src/lib.rs	scripts	parse_tcl_index:trim	-	1
 rust/tcl-cli-support/src/secret_input.rs	scripts	norm:trim	-	1
