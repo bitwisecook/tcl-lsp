@@ -785,6 +785,7 @@ impl Analyser {
             && (original_event_body || control_body_owners.is_some())
             && self.source.get(base_offset as usize..region_end) == Some(body_text);
         let enclosing = self.interpreter_execution;
+        let body_bindings = self.head_identities.begin_body();
         let total = body_commands.len();
         let mut cmd_idx: usize = 0;
         while cmd_idx < total {
@@ -869,6 +870,7 @@ impl Analyser {
             self.interpreter_execution = self.interpreter_execution.after_predecessor();
             cmd_idx += 1 + consumed;
         }
+        self.head_identities.end_body(body_bindings);
         self.interpreter_execution = enclosing;
         self.body_depth -= 1;
     }
@@ -1501,6 +1503,7 @@ impl Analyser {
         // dispatch resolves its class without paying for a full analysis.
         let creation_ns = self.command_resolution_namespace(scope_path);
         self.record_instance_creation(cmd_name, args, &creation_ns, cmd_tok.span.start());
+        self.note_object_teardown(cmd_name, args, &creation_ns, cmd_tok.span.start());
         // Structure-only mode (item-tree extraction) skips every diagnostic /
         // cross-feature recording pass below — they don't affect the declared
         // proc / class / alias / ensemble structure and are the bulk of the
@@ -1656,9 +1659,9 @@ impl Analyser {
             arg_tokens,
             arg_single,
             arg_expand_in,
+            cmd_tok,
             scope_path,
             presubstituted_args,
-            ..
         } = *site;
         // Walk every argument's source slice for ``[cmd ...]``
         // substitutions and record each nested head as its own
@@ -1703,7 +1706,7 @@ impl Analyser {
                 &nested_syntax,
             );
             self.run_nested_expr_diagnostics(
-                cmd_name,
+                (cmd_name, &cmd_tok),
                 args,
                 arg_tokens,
                 scope_path,
@@ -3324,7 +3327,13 @@ impl Analyser {
         // to guard once here for every EXPR-role emitter at once, rather
         // than duplicating the check per diagnostic.
         let qualified = crate::naming::normalise_qualified_name(cmd_name);
-        if super::utils::proc_shadows_call(&self.result.all_procs, &qualified, cmd_tok.span.start())
+        let at = cmd_tok.span.start();
+        if super::utils::proc_shadows_call(&self.result.all_procs, &qualified, at)
+            || self
+                .head_identities
+                .head_words(cmd_name, at)
+                .resolved
+                .is_empty()
         {
             return;
         }
@@ -4845,6 +4854,27 @@ impl Analyser {
         }
     }
 
+    /// The words the command at `head` evaluates as expressions, read from the
+    /// command its name resolves to there: a head a user definition rebound
+    /// (`proc if …`) receives a braced condition as plain text.
+    fn expression_word_indices(
+        &self,
+        cmd_name: &str,
+        args: &[String],
+        head: Option<&Token>,
+    ) -> Vec<usize> {
+        let Some(registry) = self.registry.as_deref() else {
+            return Vec::new();
+        };
+        let resolved = head.map_or(cmd_name, |head| {
+            self.head_identities
+                .head_words(cmd_name, head.span.start())
+                .resolved
+        });
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        registry.arg_indices_for_role(resolved, &words, ArgRole::Expr)
+    }
+
     /// Walk every argument's source slice for ``[cmd ...]``
     /// substitutions and record each nested head as its own
     /// ``CommandInvocation``.  Extracted from
@@ -4867,10 +4897,7 @@ impl Analyser {
         // inside a braced *data* word is literal (`set x {[noeval]}`) — so
         // a braced word is scanned only when it is an `Expr` arg.  A braced
         // *body* arg is covered separately by `analyse_body`.
-        let expr_indices: Vec<usize> = self.registry.as_ref().map_or_default(|r| {
-            let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-            r.arg_indices_for_role(cmd_name, &arg_strs, ArgRole::Expr)
-        });
+        let expr_indices = self.expression_word_indices(cmd_name, args, arg_tokens_in.first());
         // A command whose *name* is itself a substitution (`[x] hi`):
         // descend a `Cmd` head too, since every token including the
         // head can hold a nested invocation (the head's *name* is
@@ -5263,19 +5290,13 @@ impl Analyser {
     /// are live commands the main walk never reaches.
     fn run_nested_expr_diagnostics(
         &mut self,
-        cmd_name: &str,
+        (cmd_name, cmd_tok): (&str, &Token),
         args: &[String],
         arg_tokens: &[Token],
         scope_path: &[usize],
         syntax: &NestedSyntax,
     ) {
-        let expr_indices: Vec<usize> = match self.registry.as_deref() {
-            Some(r) => {
-                let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-                r.arg_indices_for_role(cmd_name, &arg_strs, ArgRole::Expr)
-            }
-            None => return,
-        };
+        let expr_indices = self.expression_word_indices(cmd_name, args, Some(cmd_tok));
         if expr_indices.is_empty() {
             return;
         }

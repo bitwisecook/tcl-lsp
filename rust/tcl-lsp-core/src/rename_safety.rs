@@ -196,10 +196,43 @@ pub fn method_rename_hazard(
     target: MethodRenameTarget<'_>,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
-    unlocatable_member_reference(source, dialect, analysis, target, line_index)
+    computed_member_declaration(source, analysis, target, line_index)
+        .or_else(|| unlocatable_member_reference(source, dialect, analysis, target, line_index))
         .or_else(|| renamed_member_would_abort(source, analysis, target, line_index))
         .or_else(|| dispatch_hazard(source, dialect, analysis, target, line_index))
         .or_else(|| ambiguous_object_command(source, analysis, target, line_index))
+}
+
+/// A declaration whose name word is computed (`method $m …` in a loop over
+/// `{start stop}`): rewriting that word would rename every method it declares.
+fn computed_member_declaration(
+    source: &str,
+    analysis: &AnalysisResult,
+    target: MethodRenameTarget<'_>,
+    line_index: &LineIndex,
+) -> Option<RenameRefusal> {
+    let span = target.family.iter().find_map(|class_q| {
+        let class = analysis.all_classes.get(class_q)?;
+        let table = if target.is_classmethod {
+            &class.class_methods
+        } else {
+            &class.methods
+        };
+        table
+            .get(target.method)
+            .map(|m| m.name_span)
+            .filter(|span| crate::loop_names::is_computed_word(source, *span))
+    })?;
+    Some(RenameRefusal::new(
+        format!(
+            "cannot rename `{method}`: its declaration takes the name from a value computed at \
+             run time, so there is no written name to change.",
+            method = target.method,
+        ),
+        source,
+        line_index,
+        Some(span),
+    ))
 }
 
 /// The requested new name would turn a `renamemethod` in this document into one

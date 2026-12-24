@@ -1570,6 +1570,8 @@ pub struct Analyser {
     /// DFS had at that walk point.  `None` on the whole-file path
     /// (instances resolve inline).
     pub(super) pending_instances: Option<Vec<PendingInstanceCreation>>,
+    /// `NAME destroy` calls awaiting [`Self::retire_destroyed_objects`].
+    pub(super) object_teardowns: Vec<super::object_teardown::ObjectTeardown>,
     /// Constructor bindings from the walk or per-item replay, keyed by
     /// source offset so the diagnostic tail can assign synthetic body scopes.
     pub(super) positioned_variable_constructors: std::collections::BTreeMap<u32, (String, String)>,
@@ -2128,6 +2130,7 @@ impl Analyser {
             pending_w143: Vec::new(),
             pending_var_literal_checks: Vec::new(),
             pending_instances: None,
+            object_teardowns: Vec::new(),
             positioned_variable_constructors: std::collections::BTreeMap::new(),
             subcommand_instance_creations: Vec::new(),
             deferred_instance_replays: Vec::new(),
@@ -3788,6 +3791,7 @@ impl Analyser {
         // existence-checked two-step rule now that the walk has recorded
         // every definition in the file (a local candidate defined later in
         // the file still wins; an absent one falls back to global).
+        self.retire_destroyed_objects();
         self.finalise_invocation_resolutions();
         self.publish_load_level_destructions();
         // Attach every namespace-qualified occurrence to the cell it names,
@@ -3969,6 +3973,7 @@ impl Analyser {
         self.recovery_known_commands.clear();
         self.minted_synthetic_names.clear();
         self.pending_instances = None;
+        self.object_teardowns.clear();
         self.positioned_variable_constructors.clear();
         self.subcommand_instance_creations.clear();
         self.namespace_path_writes.clear();

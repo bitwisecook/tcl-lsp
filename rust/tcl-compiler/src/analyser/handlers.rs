@@ -2126,6 +2126,19 @@ impl Analyser {
         )
     }
 
+    /// Whether `scope_path` sits in a procedure, method or lambda body.
+    fn scope_path_is_callable(&self, scope_path: &[usize]) -> bool {
+        use super::types::ScopeKind;
+        let mut scope = &self.result.global_scope;
+        scope_path.iter().any(|&index| {
+            let Some(child) = scope.children.get(index) else {
+                return false;
+            };
+            scope = child;
+            matches!(scope.kind, ScopeKind::Proc | ScopeKind::Method)
+        })
+    }
+
     /// [`Self::handle_proc_command`] for a definition whose written head
     /// `completion_owner` may own the body's substitution geometry.
     pub(super) fn handle_proc_command_with_completion_owner(
@@ -2267,6 +2280,10 @@ impl Analyser {
         self.register_proc_definition(&qualified, &proc, name_span);
         self.record_proc_replacement(&proc, args, arg_tokens, word_facts, words);
         self.record_two_word_proc_member(&resolved_name, &proc, scope_path);
+        if self.scope_path_is_callable(scope_path) {
+            self.head_identities
+                .bind_body_procedure(&resolved_name, &qualified, name_span.start());
+        }
         let simple_key = proc.name.clone();
         let path = scope_path.to_vec();
         if let Some(scope) = super::scope::scope_at_mut(&mut self.result.global_scope, &path) {
@@ -6265,6 +6282,13 @@ impl Analyser {
         // its own name takes its file-loading out of static view — see
         // [`Self::note_external_unit_command_moved`].
         self.note_external_unit_command_moved(&old);
+        if self.scope_path_is_callable(scope_path) {
+            let namespace = self.command_resolution_namespace(scope_path);
+            for name in [qualify(&namespace, &old_resolved), old.clone()] {
+                self.head_identities
+                    .unbind_body_procedure(&old_resolved, &name, offset);
+            }
+        }
         // `OLD` names an existing command as data — manipulated, not called —
         // the same shape `ArgRole::CommandName` already models for `info body
         // PROC` / `namespace origin NAME`. Recorded as an ordinary command

@@ -1362,7 +1362,12 @@ impl MixinSlot {
     /// `-prepend` puts the new one ahead of it, `-remove` takes away only
     /// what it names, and `-set`, a bare list and `-clear` drop it.
     #[must_use]
-    pub fn after(self, slot: tcl_registry::definer::SlotSpec, args: &[String], mixins: &[String]) -> Self {
+    pub fn after(
+        self,
+        slot: tcl_registry::definer::SlotSpec,
+        args: &[String],
+        mixins: &[String],
+    ) -> Self {
         use tcl_registry::definer::SlotOp;
         let Some((op, values)) = slot.split_call(args) else {
             return self;
@@ -2960,7 +2965,11 @@ impl AnalysisResult {
     /// Whether `test` holds for `start` (with `true`) or any class in its
     /// recorded superclass chain (with `false`). Bounded by the recorded
     /// class count: every class is visited once.
-    fn class_chain_any(&self, start: &ClassDef, test: impl Fn(&ClassDef, bool) -> bool) -> bool {
+    pub(super) fn class_chain_any(
+        &self,
+        start: &ClassDef,
+        test: impl Fn(&ClassDef, bool) -> bool,
+    ) -> bool {
         let tail_index = super::class_hierarchy::build_tail_index(self.all_classes.keys());
         let mut visited: HashSet<&str> = HashSet::new();
         let mut queue: Vec<&ClassDef> = vec![start];

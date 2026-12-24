@@ -647,6 +647,23 @@ impl Analyser {
         }
     }
 
+    /// Whether a body may call a script- or expression-taking command whose
+    /// name the load level gave to something else (`proc ::a::if …`). An
+    /// isolated body does not see that, and would read its words as code.
+    fn bodies_call_a_rebound_keyword(&self, deferred: &[DeferredBody]) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        self.head_identities.rebound_heads().any(|head| {
+            let tail = crate::naming::key_tail(head);
+            let words = ["x"; 4];
+            [tcl_registry::ArgRole::Expr, tcl_registry::ArgRole::Body]
+                .into_iter()
+                .any(|role| !registry.arg_indices_for_role(tail, &words, role).is_empty())
+                && deferred.iter().any(|db| db.body_text.contains(tail))
+        })
+    }
+
     fn fill_deferred_bodies(
         &mut self,
         source: &str,
@@ -691,7 +708,8 @@ impl Analyser {
             && deferred.iter().any(|db| {
                 body_needs_enclosing_context(&db.body_text)
                     || body_sources_dynamic_path(&db.body_text)
-            });
+            })
+            || !self.probe_skip_enclosing_fallback && self.bodies_call_a_rebound_keyword(&deferred);
         if duplicate_method || enclosing_fallback {
             self.per_item_fallback = Some(if duplicate_method {
                 PerItemFallback::DuplicateMethod

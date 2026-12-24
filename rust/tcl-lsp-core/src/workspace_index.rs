@@ -161,9 +161,8 @@ pub struct WorkspaceClass {
     /// each entry carries its receiver kind and its
     /// **effective export state** at the end of this record's body, so
     /// cross-file dispatch can honour `TclOO` visibility instead of treating
-    /// every name as callable.  Spans aren't stored — the server
-    /// re-analyses each family member's document to collect the precise
-    /// decl / call sites.
+    /// every name as callable.  The server re-analyses each family member's
+    /// document to collect the precise decl / call sites.
     pub methods: Vec<WorkspaceMethod>,
     /// Methods this record explicitly `export`s **on the instance side** (an
     /// `oo::define` extension stub can flip visibility on a class defined
@@ -4665,6 +4664,25 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// Whether one source declaration gives both classes their `method` — a
+    /// class created once per `foreach` element repeats each of its methods.
+    #[must_use]
+    pub fn shares_method_declaration(&self, a: &str, b: &str, method: &str) -> bool {
+        let sites = |qname: &str| -> Vec<(&str, &str, Span)> {
+            self.classes()
+                .filter(|c| c.qualified_name == qname)
+                .flat_map(|c| {
+                    c.methods
+                        .iter()
+                        .filter(|m| m.name == method && !m.name_span.is_empty())
+                        .map(|m| (c.uri.as_str(), m.kind.as_str(), m.name_span))
+                })
+                .collect()
+        };
+        let there = sites(b);
+        !there.is_empty() && sites(a).iter().any(|site| there.contains(site))
+    }
+
     /// The qualified names of the override family of `(seed_class, method)`:
     /// every indexed class that directly defines `method` and sits in the
     /// same subtype-connected component as `seed_class` (or the ancestor that
@@ -4692,7 +4710,12 @@ impl WorkspaceIndex {
             }
             false
         };
-        let connected = |a: &str, b: &str| a == b || is_ancestor(a, b) || is_ancestor(b, a);
+        let connected = |a: &str, b: &str| {
+            a == b
+                || is_ancestor(a, b)
+                || is_ancestor(b, a)
+                || self.shares_method_declaration(a, b, method)
+        };
         // A member that *arrived* through a cross-file `renamemethod` counts
         // as defined for family purposes: the class really has it, the
         // declaring record just spells it under the source name.
