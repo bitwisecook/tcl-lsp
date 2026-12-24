@@ -1134,7 +1134,8 @@ impl<'a> CfgBuilder<'a> {
         let embedded = self.substitutions_of(&stmt);
         let direct_effects = self.direct_upvar_effects(&stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
-        self.record_caller_frame_barrier(&direct_effects, &embedded_effects, embedded.opaque);
+        let opaque = embedded.opaque || self.evaluates_unlocated_script(&stmt);
+        self.record_caller_frame_barrier(&direct_effects, &embedded_effects, opaque);
         self.record_alias_observed(&stmt, &embedded, &direct_effects, &embedded_effects);
         let mut reached = direct_effects
             .reached_defs
@@ -2181,6 +2182,37 @@ impl<'a> CfgBuilder<'a> {
         }
     }
 
+    /// Whether `stmt`'s own command evaluates a script, a template or an
+    /// expression in this frame that no word written here shows as one
+    /// (#3344): a word an expansion or an alias supplies, or the text a
+    /// template command or `expr` puts together.
+    fn evaluates_unlocated_script(&self, stmt: &Statement) -> bool {
+        let Some(words) = crate::ir_helpers::statement_command_words(stmt) else {
+            return false;
+        };
+        let Some(head) = words.first().and_then(|word| word.literal()) else {
+            return false;
+        };
+        let bindings = self.bindings_before_call(stmt.span());
+        let resolver =
+            |head: &str| bindings.resolved_embedded_head(head, &self.invocation_namespace);
+        let resolved = resolver(head);
+        let supplied = words.iter().any(|word| word.expanded)
+            || resolved
+                .as_ref()
+                .is_some_and(|target| !target.prepended.is_empty());
+        let lookup = resolved.as_ref().map_or(head, |target| &target.command);
+        let assembles = self.registry.get(lookup).is_some_and(|spec| {
+            spec.traits
+                .intersects(Traits::PERFORMS_SUBSTITUTION | Traits::EXPR_CONCATENATES_ARGS)
+        });
+        if !supplied && !assembles {
+            return false;
+        }
+        let own = crate::ir_helpers::own_script_commands(stmt, self.registry, Some(&resolver));
+        own.opaque || own.all_commands().next().is_some()
+    }
+
     /// The embedded-substitution half of [`Self::upvar_invalidated`]: the
     /// caller-side defs contributed by `[…]` substitutions in the
     /// statement's argument words (or an assignment's value), the subset of
@@ -2193,7 +2225,8 @@ impl<'a> CfgBuilder<'a> {
         upvar: &ResolvedUpvarEffects,
     ) -> EmbeddedSubstExtras {
         let mut embedded_extras = upvar.defs.clone();
-        let mut embedded_opaque_global = embedded.opaque || upvar.opaque_arguments;
+        let mut embedded_opaque_global =
+            embedded.opaque || upvar.opaque_arguments || self.evaluates_unlocated_script(stmt);
         let global = self.global_effects_from_commands(&embedded.commands);
         embedded_opaque_global |= global.opaque_global_frame;
         for d in global
@@ -2234,6 +2267,7 @@ impl<'a> CfgBuilder<'a> {
             written.iter().map(|(words, _)| *words),
             self.registry,
         );
+        embedded_opaque_global |= replayed.as_ref().is_some_and(|walk| walk.opaque);
         embedded_opaque_global |= rebound.opaque;
         embedded_opaque_global |= writes.opaque;
         for d in writes.names.into_iter().chain(rebound.defs) {

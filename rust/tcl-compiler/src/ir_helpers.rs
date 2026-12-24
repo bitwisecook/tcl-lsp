@@ -2621,6 +2621,7 @@ pub(crate) fn expression_command_substitutions_with_replay(
 pub(crate) fn own_script_commands(
     stmt: &Statement,
     registry: &CommandRegistry,
+    heads: Option<EmbeddedHeadResolver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
     let mut out = EvaluatedCommandSubstitutions::default();
     if let Some(words) = statement_command_words(stmt) {
@@ -2632,7 +2633,7 @@ pub(crate) fn own_script_commands(
         let context = SubstitutionWalkContext {
             config,
             registry,
-            heads: None,
+            heads,
             observe: None,
             observe_source: None,
             conditional: false,

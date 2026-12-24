@@ -746,7 +746,7 @@ fn scan_statement(
     // stand: an `incr` amount, a quoted operand of an expression.
     let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, commands.registry);
     scan_commands(&embedded, commands, barrier, config);
-    let own = crate::ir_helpers::own_script_commands(stmt, commands.registry);
+    let own = crate::ir_helpers::own_script_commands(stmt, commands.registry, None);
     scan_commands(&own, commands, barrier, config);
 }
 
