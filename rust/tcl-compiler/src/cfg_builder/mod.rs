@@ -3808,8 +3808,13 @@ impl<'a> CfgBuilder<'a> {
             | Statement::Switch { .. }
             | Statement::Block { .. }
             | Statement::UpFrame { .. }
-            | Statement::Barrier { .. }
             | Statement::Return { .. } => false,
+            // The bytecode target keeps a `try` whole, one statement that
+            // leaves one value.
+            Statement::Barrier { command, .. } => self
+                .registry
+                .get(command)
+                .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Try)),
             Statement::Call { command, .. } => !self
                 .registry
                 .get(command)

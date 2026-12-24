@@ -3218,3 +3218,50 @@ fn a_return_of_return_counts_a_level() {
     let releases = ["8.5", "8.6", "9.0", "9.1"];
     assert_releases(&releases, script, false, ("2 1 4\nr\n", "", 0));
 }
+
+/// Nothing inside `${…}` substitutes, the index of an element included.
+#[test]
+fn a_braced_element_keeps_its_index_as_written() {
+    let script = r#"proc t {body} {
+    proc p {} "set i b; set a(b) 3; set {a(\$i)} 7; set {a(\\t)} 8; set {a(\[x])} 9; set c(7) seven; $body"
+    if {[catch p r]} {set r "error $r"}
+    puts $r
+}
+t {set r ${a($i)}}
+t {list ${a($i)} $a($i) $a(b)}
+t {return "<${a($i)}|${a([x])}|${a(\t)}>"}
+t {expr {${a($i)} + $a($i)}}
+t {set n 1; incr n ${a($i)}}
+t {return $c(${a($i)})}
+t {string length "[list ${a($i)} z]$i"}
+t {if {${a($i)} > 5} {list big} else {list small}}
+t {unset {a($i)}; set r ${a($i)}}
+t {set a(\t) tab; return $a(\t)}
+set i b; set a(b) 3; set {a($i)} 7
+puts ${a($i)}$a($i)
+"#;
+    let expected = "\
+7
+7 3 3
+<7|9|8>
+10
+8
+seven
+4
+big
+error can't read \"a($i)\": no such element in array
+tab
+73
+";
+    let releases = ["8.4", "8.5", "8.6", "9.0", "9.1"];
+    assert_releases(&releases, script, false, (expected, "", 0));
+}
+
+/// A `return` in the body still writes the dictionary back.
+#[test]
+fn a_dict_update_body_may_return_before_its_end() {
+    let script = "proc p {} {global d; dict update d k k {set k 35; return z; set k 6}}\n\
+                  set d {k 1 o 2}\nputs [catch p m]:$m:$d\n";
+    let expected = ("0:z:k 35 o 2\n", "", 0);
+    assert_releases(&["8.5", "8.6", "9.0", "9.1"], script, false, expected);
+}

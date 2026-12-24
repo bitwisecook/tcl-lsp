@@ -226,6 +226,7 @@ impl CodegenCtx<'_> {
                 SubstPart::Lit(t) => self.push_lit_exact(t),
                 SubstPart::EscapedLit(t) => self.push_escaped_word(t),
                 SubstPart::Var(name) => self.load_var(name),
+                SubstPart::BracedElement(name) => self.load_braced_var(name),
                 SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
             }
         }
@@ -480,9 +481,15 @@ impl CodegenCtx<'_> {
             }
 
             ExprNode::Var { text, name, .. } => {
-                let var_ref = tcl_lexer::whole_var_ref(text, self.lexer_config())
+                let extent = tcl_lexer::whole_var_ref(text, self.lexer_config());
+                let var_ref = extent
+                    .as_ref()
                     .map_or(name.as_str(), |extent| extent.variable_in(text));
-                self.load_var(var_ref);
+                if extent.as_ref().is_some_and(|extent| extent.braced) {
+                    self.load_braced_var(var_ref);
+                } else {
+                    self.load_var(var_ref);
+                }
                 false
             }
 
@@ -520,7 +527,7 @@ impl CodegenCtx<'_> {
 
             ExprNode::Raw { text } => {
                 if let Some(var_name) = parse_simple_var_ref(text, self.braced_var) {
-                    self.load_var(var_name);
+                    self.load_braced_var(var_name);
                 } else {
                     self.push_lit(text);
                     self.emit(Op::EXPR_STK, vec![]);

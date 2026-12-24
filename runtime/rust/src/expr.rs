@@ -439,6 +439,10 @@ impl ExprOps for TowerOps<'_> {
 
     fn arith(&mut self, op: BinOp, left: Owned, right: Owned) -> Result<Owned, ExprError> {
         let (lp, rp) = (left.as_ptr(), right.as_ptr());
+        // "Anything to the one power is itself" (`tclExecute.c`), as it is spelt.
+        if op == BinOp::Pow && bignum::is_integer_to_the_first(lp, rp) {
+            return Ok(left);
+        }
         let res = match op {
             BinOp::Add => bignum::add(lp, rp),
             BinOp::Sub => bignum::sub(lp, rp),

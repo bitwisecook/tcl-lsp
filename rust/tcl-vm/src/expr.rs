@@ -657,6 +657,10 @@ pub fn arith(op: BinOp, a: &Value, b: &Value) -> Result<Value, TclError> {
     }
     let x = to_num_operand(a, errors::OperandSide::Left, op)?;
     let y = to_num_operand(b, errors::OperandSide::Right, op)?;
+    // "Anything to the one power is itself" (`tclExecute.c`), as it is spelt.
+    if op == BinOp::Pow && num_i128(&y) == Some(1) && !matches!(x, Num::Dbl(_)) {
+        return Ok(a.clone());
+    }
     // Fast integer path: both operands fit `i128` (promotes to bignum on overflow).
     if let (Some(xi), Some(yi)) = (num_i128(&x), num_i128(&y)) {
         return int_arith(op, xi, yi);
