@@ -177,6 +177,32 @@ fn programs_found_by_a_sweep_run_alike() {
     assert_programs_run_alike(include_str!("fixtures/optimiser/found_by_sweep.txt"));
 }
 
+/// tclsh 8.4 to 8.6 read a script in the locale's encoding, so an escape
+/// written out as the character it stands for is another value there.
+#[test]
+fn an_escape_stays_an_escape_before_9_0() {
+    for program in [
+        "set x \\xc0; puts $x",
+        "set x \\xc0; puts \"a $x\"",
+        "set x \"\\u4e2d b\"; puts $x",
+        "set r {}; append r \\xc0; append r b; puts $r",
+        "puts [subst \"a\\xc0\"]",
+        "puts [join [list a \\xc0] ,]",
+        "proc p {} {return \\xc0}; puts [p]",
+        "set a \\xe9; proc p {v} {puts $v}; p $a",
+    ] {
+        for release in ["8.4", "8.5", "8.6"] {
+            let rewritten = optimised(program, &format!("tcl{release}"));
+            assert!(
+                rewritten.as_deref().is_none_or(str::is_ascii),
+                "{release}: {rewritten:?}"
+            );
+        }
+    }
+    let raw = optimised("set x À; puts $x\n", "tcl8.6").expect("a rewrite");
+    assert!(raw.contains("puts À"), "{raw}");
+}
+
 /// A store that a loop makes with a value it changes, one program to a line.
 #[test]
 fn stores_in_loops_keep_their_programs_alike() {
