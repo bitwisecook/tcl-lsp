@@ -2690,15 +2690,24 @@ fn fp_rbs_21b_braced_var_list_binds_a_literal_dollar_name() {
     );
 }
 
+// FP-RBS-21c — a var-list word that substitutes may bind any name (#3272).
+//
+// Oracle (tclsh 8.5.19, 8.6.18, 9.0.5 and 9.1.0 all print `1`): the first
+// program below.
 #[test]
-fn fp_rbs_21b_tp_a_substituted_var_list_still_harvests_nothing() {
-    // TP control: a var-list word that genuinely substitutes names nothing
-    // statically, so a body read of the bound name still reports.
+fn fp_rbs_21c_a_substituted_var_list_may_bind_any_name() {
     let src = "set spec {{1}}\nset names {x}\nforeach $names {*}$spec {puts $x}\n";
     assert!(
-        fires(src, D, "W210"),
-        "FP-RBS-21b TP: a substituted var-list contributes no def; emitted: {:?}",
+        !fires(src, D, "W210"),
+        "FP-RBS-21c: the loop may bind `x`; emitted: {:?}",
         codes(src, D)
+    );
+    // TP control: a computed *list* binds nothing but the names spelled.
+    let loud = "set spec {{1}}\nset names {x}\nforeach y {*}$spec {puts $x}\n";
+    assert!(
+        fires(loud, D, "W210"),
+        "FP-RBS-21c TP: only `y` is bound; emitted: {:?}",
+        codes(loud, D)
     );
 }
 

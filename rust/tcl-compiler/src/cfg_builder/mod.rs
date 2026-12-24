@@ -868,8 +868,11 @@ impl<'a> CfgBuilder<'a> {
         effects.add(
             &command,
             false,
-            self.registry,
-            &self.command_bindings.declared_frame_effects(),
+            crate::dynamic_names::Commands {
+                registry: self.registry,
+                declared: &self.command_bindings.declared_frame_effects(),
+                global_frame: !self.is_proc_body,
+            },
             self.config,
         );
         if let Statement::Call {
@@ -924,8 +927,11 @@ impl<'a> CfgBuilder<'a> {
             replay.rebound.borrow_mut().add(
                 &command,
                 reach.may_skip,
-                self.registry,
-                &self.command_bindings.declared_frame_effects(),
+                crate::dynamic_names::Commands {
+                    registry: self.registry,
+                    declared: &self.command_bindings.declared_frame_effects(),
+                    global_frame: !self.is_proc_body,
+                },
                 self.config,
             );
         }
