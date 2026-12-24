@@ -19,7 +19,8 @@
 //! Where the server's *closed* files come from — see [`tcl_lsp_core::vfs`],
 //! which owns the seam and documents it.
 //!
-//! [`Backend`] holds one [`SourceStore`]: [`NativeStore`] natively, a
+//! [`Backend`] holds one [`SourceStore`], a [`DeclaringStore`] over what the host
+//! gives it: [`NativeStore`] natively, a
 //! host-filled [`MemoryStore`] in a browser worker. The trait lives one crate
 //! down because two of the paths routed through it do too — the package
 //! database in [`tcl_lsp_core::package_resolver`] and `.tclspec` discovery in
@@ -28,7 +29,9 @@
 //!
 //! [`Backend`]: crate::Backend
 
-pub use tcl_lsp_core::vfs::{DirEntry, MemoryStore, Metadata, NativeStore, SourceStore};
+pub use tcl_lsp_core::vfs::{
+    DeclaringStore, DirEntry, MemoryStore, Metadata, NativeStore, SourceStore,
+};
 
 /// The store path a host puts its own `.tclspec` packs under, re-exported here
 /// because it is part of *this* crate's contract with a host: a browser worker

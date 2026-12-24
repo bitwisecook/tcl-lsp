@@ -106,6 +106,8 @@ pub struct ConstSubstCtx<'a> {
     /// so it never folds (#2430). `None` asks only the registry's own
     /// release, which a profile-less registry does not have.
     pub availability: Option<&'a tcl_registry::model::ResolvedContext>,
+    /// The encoding the user declared for the document.
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
 }
 
 /// A registry-resolved constant command substitution.
@@ -268,7 +270,7 @@ impl ConstSubstCtx<'_> {
         }
         let folded = if spec.subcommands.is_empty() {
             match registry_route(spec, None) {
-                Some(route) => route_literal(route, spec.name, None, &arg_refs, self.version)?,
+                Some(route) => self.route_literal(route, spec.name, None, &arg_refs)?,
                 None => spec.run_const_fold(&arg_refs, self.version)?,
             }
         } else {
@@ -279,9 +281,7 @@ impl ConstSubstCtx<'_> {
             let (_, sub_rest) = rest.split_first()?;
             let arg_refs: Vec<&str> = sub_rest.iter().map(String::as_str).collect();
             match registry_route(spec, Some(sub)) {
-                Some(route) => {
-                    route_literal(route, spec.name, Some(sub.name), &arg_refs, self.version)?
-                }
+                Some(route) => self.route_literal(route, spec.name, Some(sub.name), &arg_refs)?,
                 None => sub.run_const_fold(&arg_refs, self.version)?,
             }
         };
@@ -412,6 +412,51 @@ impl ConstSubstCtx<'_> {
         }
         Some((words, invocations, site_claims))
     }
+
+    /// What `route` answers for `command ?sub? args…` over literal words under
+    /// the target release — with none, the answer every release gives — as a literal the
+    /// engine may write back into a script: the exact result of a normal
+    /// completion with no store, never a byte array, which has no lossless
+    /// spelling in a script, and never text the target does not read back as
+    /// itself ([`tcl_dialect::SourceReading::round_trips`]): beyond ASCII where
+    /// some release reads the script in the system encoding. A `return`,
+    /// `break`, `continue` or error completion
+    /// leaves the script it runs in rather than giving a value (#2394).
+    fn route_literal(
+        &self,
+        route: ResolvedSemantics,
+        command: &str,
+        sub: Option<&str>,
+        args: &[&str],
+    ) -> Option<String> {
+        let profile = self
+            .version
+            .and_then(|v| tcl_dialect::DialectProfile::find(v.dialect_profile_name()));
+        let inputs = LiteralInputs::new(command, sub, args, profile)
+            .with_source_encoding(self.source_encoding);
+        let EvalAnswer::Evaluated(outcome) = route
+            .semantics()?
+            .evaluate(&inputs, &mut Budget::evaluation())
+        else {
+            return None;
+        };
+        if !outcome.completion.is_normal() {
+            return None;
+        }
+        let ExactValueOrUnavailable::Exact(value) = &outcome.result else {
+            return None;
+        };
+        let byte_array = outcome.types.result == Some(TclType::ByteArray)
+            || value.representation == RepresentationEvidence::Constructed(TclType::ByteArray);
+        if outcome.has_stores() || byte_array {
+            return None;
+        }
+        String::from_utf8(value.bytes.clone()).ok().filter(|text| {
+            tcl_dialect::SourceReading::of(profile)
+                .declaring(self.source_encoding)
+                .round_trips(text)
+        })
+    }
 }
 
 /// The registry-owned direct route `spec` (or its subcommand `sub`) declares,
@@ -424,46 +469,6 @@ fn registry_route(spec: &CommandSpec, sub: Option<&SubCommand>) -> Option<Resolv
         EvalRoute::Direct { id } if id.owner() == EvaluatorOwner::Registry => Some(resolved),
         _ => None,
     }
-}
-
-/// What `route` answers for `command ?sub? args…` over literal words under
-/// `version` — with none, the answer every release gives — as a literal the
-/// engine may write back into a script: the exact result of a normal
-/// completion with no store, never a byte array, which has no lossless
-/// spelling in a script, and never text the target does not read back as
-/// itself ([`tcl_dialect::SourceReading::round_trips`]): beyond ASCII where
-/// some release reads the script in the system encoding. A `return`,
-/// `break`, `continue` or error completion
-/// leaves the script it runs in rather than giving a value (#2394).
-fn route_literal(
-    route: ResolvedSemantics,
-    command: &str,
-    sub: Option<&str>,
-    args: &[&str],
-    version: Option<TclVersion>,
-) -> Option<String> {
-    let profile = version.and_then(|v| tcl_dialect::DialectProfile::find(v.dialect_profile_name()));
-    let inputs = LiteralInputs::new(command, sub, args, profile);
-    let EvalAnswer::Evaluated(outcome) = route
-        .semantics()?
-        .evaluate(&inputs, &mut Budget::evaluation())
-    else {
-        return None;
-    };
-    if !outcome.completion.is_normal() {
-        return None;
-    }
-    let ExactValueOrUnavailable::Exact(value) = &outcome.result else {
-        return None;
-    };
-    let byte_array = outcome.types.result == Some(TclType::ByteArray)
-        || value.representation == RepresentationEvidence::Constructed(TclType::ByteArray);
-    if outcome.has_stores() || byte_array {
-        return None;
-    }
-    String::from_utf8(value.bytes.clone())
-        .ok()
-        .filter(|text| tcl_dialect::SourceReading::of(profile).round_trips(text))
 }
 
 /// Answer a command substitution from the enclosing method frame, when the
@@ -568,6 +573,7 @@ mod tests {
             trusts,
             lookup_var: lookup,
             availability: None,
+            source_encoding: None,
         }
     }
 

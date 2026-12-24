@@ -25,8 +25,7 @@ use std::path::Path;
 use anyhow::Context;
 use tcl_cli_support::{
     OutputTarget, combine_sources, combine_texts, combined_effective_dialect,
-    combined_rewrite_dialect, read_input_documents, registry_for_dialect, write_highlighted_output,
-    write_text_output,
+    combined_rewrite_dialect, registry_for_dialect, write_source_output, write_text_output,
 };
 use tcl_lsp_core::formatting::{FormatterConfig, IndentStyle, formatting_with};
 use tcl_lsp_core::minify::{
@@ -92,7 +91,7 @@ pub fn run_format(
     max_line_length: Option<usize>,
     colour: &ColourArgs,
 ) -> anyhow::Result<u8> {
-    let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
+    let documents = input.read_documents()?;
     let dialect = combined_effective_dialect(&documents, input.dialect_profile()?);
     let source = combine_sources(&documents);
     let registry = registry_for_dialect(dialect.name);
@@ -109,7 +108,14 @@ pub fn run_format(
 
     let target = OutputTarget::from_arg(input.output.as_deref());
     let use_colour = tcl_cli_support::resolve_use_colour(colour.colour, colour.no_colour, &target);
-    write_highlighted_output(&target, &formatted, use_colour, DEFAULT_TAB_WIDTH, dialect)?;
+    write_source_output(
+        &target,
+        &formatted,
+        use_colour,
+        DEFAULT_TAB_WIDTH,
+        dialect,
+        input.declared_encoding(),
+    )?;
     Ok(0)
 }
 
@@ -153,7 +159,7 @@ pub fn run_opt(
     enable: &[String],
     colour: &ColourArgs,
 ) -> anyhow::Result<u8> {
-    let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
+    let documents = input.read_documents()?;
     let explicit_dialect = input.dialect_profile()?;
 
     let requested = profile.map(OptimisationProfile::parse);
@@ -200,6 +206,7 @@ pub fn run_opt(
             &sidecar,
             &registry,
             Some(dialect),
+            document.decode.declared,
             policy.optimiser.profile.max_iterations(),
             &policy,
         );
@@ -251,7 +258,14 @@ pub fn run_opt(
     // fine even when the inputs' own dialects differ.
     let dialect = combined_effective_dialect(&documents, explicit_dialect);
     let use_colour = tcl_cli_support::resolve_use_colour(colour.colour, colour.no_colour, &target);
-    write_highlighted_output(&target, &rendered, use_colour, DEFAULT_TAB_WIDTH, dialect)?;
+    write_source_output(
+        &target,
+        &rendered,
+        use_colour,
+        DEFAULT_TAB_WIDTH,
+        dialect,
+        input.declared_encoding(),
+    )?;
 
     if !target.is_stdout() {
         eprintln!(
@@ -327,7 +341,7 @@ pub fn run_minify(
         abbreviations,
         isolated,
     } = options;
-    let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
+    let documents = input.read_documents()?;
     let dialect = combined_rewrite_dialect(&documents, input.dialect_profile()?);
     let source = combine_sources(&documents);
     let registry = registry_for_dialect(dialect.name);
@@ -348,7 +362,14 @@ pub fn run_minify(
         MinifyTier::Default => (minify_tcl(&source, dialect, &registry), None),
     };
 
-    write_highlighted_output(&target, &rendered, use_colour, DEFAULT_TAB_WIDTH, dialect)?;
+    write_source_output(
+        &target,
+        &rendered,
+        use_colour,
+        DEFAULT_TAB_WIDTH,
+        dialect,
+        input.declared_encoding(),
+    )?;
 
     if let Some(path) = symbol_map {
         // Always honour `--symbol-map FILE`, even for plain minify (which does

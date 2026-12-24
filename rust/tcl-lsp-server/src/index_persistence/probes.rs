@@ -204,6 +204,10 @@ impl SourceStore for ProbeStore<'_> {
         result
     }
 
+    fn source_encoding(&self) -> Option<tcl_dialect::DeclaredEncoding> {
+        self.source.source_encoding()
+    }
+
     fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
         let result = self.source.read_dir(path);
         if self.bytes_only {

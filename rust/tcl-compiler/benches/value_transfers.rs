@@ -149,6 +149,7 @@ fn large_literals(sizes: &[usize]) {
             trusts: &trusts,
             lookup_var: &lookup,
             availability: None,
+            source_encoding: None,
         };
         let (folded, fold) = timed(|| engine.fold_cmd_subst(&interior));
         let spec = registry.get("list").expect("list");

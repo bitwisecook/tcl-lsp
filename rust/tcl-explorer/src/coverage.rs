@@ -44,6 +44,14 @@ pub const ARTIFACT_COVERAGE: &[ArtifactCoverage] = &[
         exclusion: None,
     },
     ArtifactCoverage {
+        artifact: "CompilationUnit::source_encoding",
+        view: None,
+        exclusion: Some(
+            "an input: the encoding the user declared the source text to be in; \
+             its effect is visible wherever non-ASCII text folded",
+        ),
+    },
+    ArtifactCoverage {
         artifact: "CompilationUnit::ir_module",
         view: Some("ir"),
         exclusion: None,
@@ -267,6 +275,7 @@ durable_inventory!(
     COMPILATION_UNIT_FIELDS,
     CompilationUnit,
     source,
+    source_encoding,
     ir_module,
     cfg_module,
     command_mutations,

@@ -64,7 +64,7 @@ pub use grammar::{
 };
 pub use library::{LibraryPin, LibraryVersion, LibraryVersionOverrides, VersionKey};
 pub use profile::{DialectFileExtension, DialectProfile, EvaluationEvidence};
-pub use source_reading::{SourceEncoding, SourceReading};
+pub use source_reading::{DeclaredEncoding, SourceEncoding, SourceReading};
 pub use version::{
     ByteStringEncoding, CharacterUnits, CorePackage, PackageDiagnostic, PackagePrefer,
     RegexEscapes, RequirementValidationError, StringCharacterModel, TclVersion, Ternary, UnitRun,

@@ -1395,6 +1395,9 @@ pub struct CompilationUnit {
     /// Each procedure's transfer summary: what a call to it does to its
     /// caller's places.
     pub transfers: crate::interprocedural::TransferSummaries,
+    /// The encoding the user declared for the document
+    /// ([`tcl_lexer::LexerConfig::declaring`]).
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
 }
 
 /// The unit-scope facts a build resolved, kept on the finished
@@ -2208,6 +2211,7 @@ impl CompilationUnit {
         let connection_scope = Self::build_connection_scope(&procedures, &ir_module, registry);
         Self {
             transfers: module_procedures.into_summaries(),
+            source_encoding: options.config.source.declared(),
             source: source.to_owned(),
             ir_module,
             cfg_module,

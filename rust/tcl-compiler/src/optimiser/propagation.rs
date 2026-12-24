@@ -1299,14 +1299,7 @@ fn visit_oo_frame_folds(
         let Some(inner) = text.strip_prefix('[').and_then(|s| s.strip_suffix(']')) else {
             continue;
         };
-        if let Some(folded) = try_o129_fold(
-            registry,
-            &ctx.command_mutations,
-            constants,
-            inner,
-            ctx.dialect,
-            Some(frame),
-        ) {
+        if let Some(folded) = try_o129_fold(ctx, registry, constants, inner, Some(frame)) {
             rewrites.push((*argv_span, folded));
         }
     }
@@ -1342,14 +1335,7 @@ fn try_oo_frame_return_fold(
     else {
         return;
     };
-    let Some(folded) = try_o129_fold(
-        registry,
-        &ctx.command_mutations,
-        constants,
-        inner,
-        ctx.dialect,
-        Some(frame),
-    ) else {
+    let Some(folded) = try_o129_fold(ctx, registry, constants, inner, Some(frame)) else {
         return;
     };
     ctx.report(Optimisation::new(
@@ -1811,14 +1797,7 @@ fn parse_static_call_args(
     constants: &std::collections::HashMap<String, String>,
 ) -> Option<Vec<ConstValue>> {
     let registry = ctx.registry?;
-    let words = literal_words(
-        inner,
-        constants,
-        registry,
-        &ctx.command_mutations,
-        ctx.dialect,
-        None,
-    )?;
+    let words = literal_words(ctx, registry, constants, inner, None)?;
     Some(
         words
             .into_iter()
@@ -2259,14 +2238,7 @@ fn visit_call_cmd_subst_folds(
         // needed). Checked before the O103 interproc bail so it fires
         // even when no interprocedural summary is available.
         if let Some(reg) = ctx.registry
-            && let Some(folded) = try_o129_fold(
-                reg,
-                &ctx.command_mutations,
-                constants,
-                inner,
-                ctx.dialect,
-                None,
-            )
+            && let Some(folded) = try_o129_fold(ctx, reg, constants, inner, None)
         {
             // `list` / `lindex` report their own diagnostic codes
             // (O116 / O118) for editor granularity; everything else reports
@@ -2429,14 +2401,13 @@ fn parse_cmd_subst_head(inner: &str) -> Option<&str> {
 /// renamed / redefined anywhere in the module, it is no longer its
 /// original builtin and must not be folded with the builtin's semantics.
 fn try_o129_fold(
+    ctx: &PassContext<'_>,
     registry: &tcl_registry::CommandRegistry,
-    mutations: &crate::command_binding::ModuleCommandMutations,
     constants: &std::collections::HashMap<String, String>,
     inner: &str,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
     oo: Option<&OoFrame>,
 ) -> Option<String> {
-    let folded = fold_builtin_cmd_subst_raw(registry, mutations, constants, inner, dialect, oo)?;
+    let folded = fold_builtin_cmd_subst_raw(ctx, registry, constants, inner, oo)?;
     Some(render_propagation_word(&folded))
 }
 
@@ -2462,14 +2433,14 @@ fn try_o129_fold(
 /// its braced literal compiles. A profile that names no release asks every
 /// release.
 fn fold_builtin_cmd_subst_raw(
+    ctx: &PassContext<'_>,
     registry: &tcl_registry::CommandRegistry,
-    mutations: &crate::command_binding::ModuleCommandMutations,
     constants: &std::collections::HashMap<String, String>,
     inner: &str,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
     oo: Option<&OoFrame>,
 ) -> Option<String> {
-    let trusts = |name: &str| mutations.trusts(name);
+    let dialect = ctx.dialect;
+    let trusts = |name: &str| ctx.command_mutations.trusts(name);
     let lookup = |name: &str| constants.get(name).cloned();
     crate::const_subst::ConstSubstCtx {
         registry,
@@ -2481,6 +2452,7 @@ fn fold_builtin_cmd_subst_raw(
         availability: dialect.map(|profile| {
             tcl_registry::model::ingress::static_context_for_profile(profile).context()
         }),
+        source_encoding: ctx.source_encoding,
     }
     .fold_cmd_subst(inner)
     .filter(|value| {
@@ -2507,14 +2479,14 @@ fn fold_builtin_cmd_subst_raw(
 /// contract (this is the same engine, parameterised with the optimiser's
 /// constants map and whole-module trust table).
 fn literal_words(
-    inner: &str,
-    constants: &std::collections::HashMap<String, String>,
+    ctx: &PassContext<'_>,
     registry: &tcl_registry::CommandRegistry,
-    mutations: &crate::command_binding::ModuleCommandMutations,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    constants: &std::collections::HashMap<String, String>,
+    inner: &str,
     oo: Option<&OoFrame>,
 ) -> Option<Vec<String>> {
-    let trusts = |name: &str| mutations.trusts(name);
+    let dialect = ctx.dialect;
+    let trusts = |name: &str| ctx.command_mutations.trusts(name);
     let lookup = |name: &str| constants.get(name).cloned();
     crate::const_subst::ConstSubstCtx {
         registry,
@@ -2526,6 +2498,7 @@ fn literal_words(
         availability: dialect.map(|profile| {
             tcl_registry::model::ingress::static_context_for_profile(profile).context()
         }),
+        source_encoding: ctx.source_encoding,
     }
     .literal_words(inner)
 }
@@ -2678,14 +2651,7 @@ fn visit_string_interpolation_cmd_subs(
         ) {
             continue;
         }
-        let Some(result) = fold_builtin_cmd_subst_raw(
-            registry,
-            &ctx.command_mutations,
-            constants,
-            cmd,
-            ctx.dialect,
-            None,
-        ) else {
+        let Some(result) = fold_builtin_cmd_subst_raw(ctx, registry, constants, cmd, None) else {
             continue;
         };
         if result.is_empty()

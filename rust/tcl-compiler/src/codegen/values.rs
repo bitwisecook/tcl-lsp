@@ -77,6 +77,7 @@ impl CodegenCtx<'_> {
                     trusts: &trusts,
                     lookup_var: &lookup,
                     availability: None,
+                    source_encoding: None,
                 }
                 .fold_cmd_subst_resolved(inner)
             })
@@ -1393,8 +1394,8 @@ mod tests {
         let registry = CommandRegistry::build_default();
         let mut ctx = CodegenCtx::new(false, &[], &registry);
         ctx.emit_incr("x", true, Some("999"), false);
-        // Large → invokeStk fallback
-        assert!(ctx.instructions.iter().any(|i| i.op == Op::INVOKE_STK1));
+        // Past the immediate range the amount is pushed, as tclsh does.
+        assert!(ctx.instructions.iter().any(|i| i.op == Op::INCR_STK));
     }
 
     #[test]

@@ -29,6 +29,53 @@ pub enum SourceEncoding {
     /// (8.4–8.6), or the profile names no release that says otherwise: the
     /// UTF-8 bytes of `é` are two characters under `iso8859-1` (#2129).
     System,
+    /// The user named the encoding (`tclLsp.sourceEncoding`,
+    /// `--source-encoding`) and the source was decoded with it, so every
+    /// release reads the characters the front end holds.
+    Declared(DeclaredEncoding),
+}
+
+/// An encoding declared for a script file: its Tcl name, and which characters
+/// it can write. The codec owner (`tcl_cmd_core::encoding`) constructs it.
+#[derive(Debug, Clone, Copy)]
+pub struct DeclaredEncoding {
+    name: &'static str,
+    holds: fn(&'static str, char) -> bool,
+}
+
+impl DeclaredEncoding {
+    /// The encoding `name`; `holds(name, ch)` is whether it can write `ch`.
+    #[must_use]
+    pub const fn new(name: &'static str, holds: fn(&'static str, char) -> bool) -> Self {
+        Self { name, holds }
+    }
+
+    /// The Tcl name.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        self.name
+    }
+
+    /// Whether the encoding can write `ch`.
+    #[must_use]
+    pub fn holds(self, ch: char) -> bool {
+        (self.holds)(self.name, ch)
+    }
+}
+
+/// The name alone identifies the encoding.
+impl PartialEq for DeclaredEncoding {
+    fn eq(&self, other: &Self) -> bool {
+        self.name == other.name
+    }
+}
+
+impl Eq for DeclaredEncoding {}
+
+impl core::hash::Hash for DeclaredEncoding {
+    fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+        self.name.hash(state);
+    }
 }
 
 /// The release-set view of a [`DialectProfile`] that answers how its target
@@ -81,6 +128,25 @@ impl SourceReading {
         reading
     }
 
+    /// This reading of a file whose encoding the user declared; unchanged
+    /// where nothing was.
+    #[must_use]
+    pub const fn declaring(mut self, declared: Option<DeclaredEncoding>) -> Self {
+        if let Some(declared) = declared {
+            self.encoding = SourceEncoding::Declared(declared);
+        }
+        self
+    }
+
+    /// The encoding the user declared for the file.
+    #[must_use]
+    pub const fn declared(self) -> Option<DeclaredEncoding> {
+        match self.encoding {
+            SourceEncoding::Declared(declared) => Some(declared),
+            SourceEncoding::Utf8 | SourceEncoding::System => None,
+        }
+    }
+
     /// The encoding the target reads a script file in.
     #[must_use]
     pub const fn encoding(self) -> SourceEncoding {
@@ -88,15 +154,20 @@ impl SourceReading {
     }
 
     /// Whether `text`, spelled in source, reads as itself under every release
-    /// the file may run under: ASCII, or any text where they all read source
-    /// as UTF-8. It answers both whether a non-ASCII literal holds the value
+    /// the file may run under: ASCII, any text where they all read source as
+    /// UTF-8, or the characters a declared encoding can write. It answers both whether a non-ASCII literal holds the value
     /// the front end decoded and whether a value may be written into
     /// rewritten source: one computed from code points (`format %c 233`)
     /// reads back as its UTF-8 bytes where the script reader follows
     /// `encoding system` (#2129, #2248).
     #[must_use]
     pub fn round_trips(self, text: &str) -> bool {
-        self.encoding == SourceEncoding::Utf8 || text.is_ascii()
+        text.is_ascii()
+            || match self.encoding {
+                SourceEncoding::Utf8 => true,
+                SourceEncoding::System => false,
+                SourceEncoding::Declared(declared) => text.chars().all(|ch| declared.holds(ch)),
+            }
     }
 
     /// The escape grammar the document is lexed with.
@@ -182,6 +253,25 @@ mod tests {
         );
         assert!(tcl.escapes_may_read_apart());
         assert_eq!(SourceReading::of(None), tcl);
+    }
+
+    /// A declared encoding answers for every release, and only for the
+    /// characters it can write.
+    #[test]
+    fn a_declared_encoding_reads_alike_under_every_release() {
+        let latin1 = DeclaredEncoding::new("iso8859-1", |_, ch| u32::from(ch) < 0x100);
+        let releases = ["tcl8.4", "tcl8.6", "tcl9.0"].map(|name| (name, reading(name)));
+        for (name, reading) in releases
+            .into_iter()
+            .chain([("tcl", SourceReading::of(None))])
+        {
+            let declared = reading.declaring(Some(latin1));
+            assert_eq!(declared.declared(), Some(latin1), "{name}");
+            assert!(declared.round_trips("\u{e9}"), "{name}");
+            assert!(!declared.round_trips("\u{20ac}"), "{name}");
+            assert_eq!(declared.escapes(), reading.escapes(), "{name}");
+        }
+        assert_eq!(reading("tcl8.6").declaring(None), reading("tcl8.6"));
     }
 
     /// A vendor profile reads as the release it runs on: iRules on its

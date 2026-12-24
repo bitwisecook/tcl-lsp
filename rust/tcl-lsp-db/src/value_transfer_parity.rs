@@ -34,7 +34,7 @@ use super::*;
 /// both from one database.
 fn both_paths(db: &TclDatabase, file: SourceFile) -> (Arc<CompilationUnit>, CompilationUnit) {
     let dialect = file.dialect(db).clone();
-    let cfg_key = lexer_cfg_key(db, &dialect);
+    let cfg_key = lexer_cfg_key(db, &dialect, None);
     let memoised = compilation_unit(db, file, cfg_key, 0).expect("no overlay always builds");
     let direct = CompilationUnit::build_with_options(
         file.text(db),
@@ -887,7 +887,7 @@ fn only_a_call_a_summary_may_answer_reads_the_module() {
     let db = TclDatabase::default();
     let file = SourceFile::new(&db, source.to_owned(), "tcl8.6".to_owned(), None);
     let dialect = file.dialect(&db).clone();
-    let cfg_key = lexer_cfg_key(&db, &dialect);
+    let cfg_key = lexer_cfg_key(&db, &dialect, None);
     let surface = declared_command_surface(&db, file);
     let registry = db.registry(&dialect);
     let options = unit_build_options(&db, file, cfg_key, registry, None, &surface, None);

@@ -569,10 +569,12 @@ impl<'ctx> ConstOps<'ctx> {
             }
         }
         budget.charge_work(ADMISSION_CHARGE)?;
+        let target = TargetSemantics::of(ctx.profile);
         Ok(Self {
             target: TargetSemantics {
                 precision_written: ctx.precision_written,
-                ..TargetSemantics::of(ctx.profile)
+                source: target.source.declaring(ctx.source_encoding),
+                ..target
             },
             admitted: needs,
             budget,

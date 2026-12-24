@@ -895,6 +895,34 @@ mod tests {
         );
     }
 
+    /// Every editor offers the encodings `tclLsp.sourceEncoding` accepts.
+    #[test]
+    fn source_encodings_match_the_declarable_ones() {
+        let names: Vec<_> = std::iter::once("auto")
+            .chain(tcl_lsp_core::source_decode::declarable())
+            .collect();
+        let read = |path: &str| std::fs::read_to_string(repo_root().join(path)).expect(path);
+        let package: serde_json::Value = serde_json::from_str(&read(PACKAGE_JSON)).expect("JSON");
+        let sections = package["contributes"]["configuration"].as_array();
+        let setting = sections
+            .expect("settings sections")
+            .iter()
+            .find_map(|section| section["properties"].get("tclLsp.sourceEncoding"))
+            .expect("tclLsp.sourceEncoding");
+        assert_eq!(setting["enum"], serde_json::json!(names));
+
+        let kotlin = read(
+            "editors/jetbrains/src/main/kotlin/com/tcllsp/jetbrains/settings/TclLspSettings.kt",
+        );
+        let list = kotlin
+            .split_once("SOURCE_ENCODINGS = listOf(")
+            .and_then(|(_, rest)| rest.split_once(')'))
+            .expect("SOURCE_ENCODINGS")
+            .0;
+        let offered: Vec<_> = list.split('"').skip(1).step_by(2).collect();
+        assert_eq!(offered, names);
+    }
+
     #[test]
     fn committed_feature_defaults_match_generated() {
         let path = repo_root().join(FEATURE_DEFAULTS_TS);

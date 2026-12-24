@@ -317,8 +317,8 @@ pub fn run_diff(
     let right_paths: Vec<PathBuf> = right.map(Path::to_path_buf).into_iter().collect();
     let left_inline: Vec<String> = left_source.map_or_default(|s| vec![s.to_owned()]);
     let right_inline: Vec<String> = right_source.map_or_default(|s| vec![s.to_owned()]);
-    let left_docs = read_input_documents(&left_paths, &left_inline, true)?;
-    let right_docs = read_input_documents(&right_paths, &right_inline, true)?;
+    let left_docs = read_input_documents(&left_paths, &left_inline, true, None)?;
+    let right_docs = read_input_documents(&right_paths, &right_inline, true, None)?;
     let left_src = combine_sources(&left_docs);
     let right_src = combine_sources(&right_docs);
 

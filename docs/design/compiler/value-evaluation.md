@@ -424,11 +424,20 @@ under `LC_ALL=C.UTF-8`, and **1** on `tclsh9.0` and `tclsh9.1` under
 either locale: the script encoding follows `encoding system` up to 8.6 and
 is UTF-8 from 9.0. Our front end decodes every source file as UTF-8, which
 is the 9.x answer, so an operand whose source spelling carries a non-ASCII
-byte is admissible only when the target names 9.0 or newer, or the
-workspace declares the source encoding; otherwise the releases disagree on
+byte is admissible only when the target names 9.0 or newer, or the user
+declares the source encoding; otherwise the releases disagree on
 that operand and the operation declines with
 `ReleaseAmbiguous(SourceEncoding)`. `TclVersion::reads_source_as_utf8`
 owns the release answer.
+
+A declared encoding (`tclLsp.sourceEncoding`, the CLI's `--source-encoding`)
+is the one the file was decoded with (`source_decode::decode_source_as`), so
+the analysed text is the text the target reads, under every release.
+`tcl_cmd_core::encoding::declared` owns the encodings that can be declared
+and the characters each holds. `DeclaredEncoding` travels in
+`LexerConfig::source`, so it is part of each unit's memo key; in the language
+server it is one salsa input (`SessionSourceEncoding`) and one property of the
+closed-file store (`vfs::DeclaringStore`).
 
 The axis binds what a rewrite writes as well as what it reads: under
 `iso8859-1`, `set s [format %c 233]; puts $s` prints the byte E9 on 8.x,

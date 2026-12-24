@@ -38,6 +38,7 @@ use crate::CmdError;
 use crate::channel::{EncodingProfile, resolve_profile};
 use crate::prefix::OptionTable;
 
+pub mod declared;
 pub mod table;
 mod table_index;
 
