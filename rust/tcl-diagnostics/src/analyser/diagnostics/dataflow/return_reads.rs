@@ -213,9 +213,13 @@ impl Analyser {
         fu: &tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
         ctx: &super::ReadBeforeSetCtx<'_>,
+        exists_guards: &[super::super::helpers::ExistenceGuard],
         missing: &mut std::collections::HashMap<String, tcl_lexer::Span>,
     ) {
         use tcl_binding::command_binding::cfg::Terminator;
+        if !exists_guards.is_empty() {
+            return;
+        }
         let grammar = self.lexer_config().braced_var;
         for &block in fu.diagnostic_value_facts().executable_blocks() {
             let returns =

@@ -203,11 +203,6 @@ impl Analyser {
             declaration_advice.as_ref(),
             &mut w210_min,
         );
-        if let Some(procedure) = ir_proc
-            && exists_guards.is_empty()
-        {
-            self.collect_unplaced_return_reads(fu, procedure, ctx, &mut w210_min);
-        }
         if fu.dynamic_names.writes || ctx.initial_global {
             w210_min.retain(|name, read| {
                 physical.contains(name) || self.text_leaves_unset(fu, ir_proc, ctx, name, *read)
@@ -216,6 +211,7 @@ impl Analyser {
 
         if let Some(procedure) = ir_proc {
             self.collect_failed_helper_reads(fu, procedure, ctx, &mut w210_min);
+            self.collect_unplaced_return_reads(fu, procedure, ctx, &exists_guards, &mut w210_min);
         }
 
         self.collect_opaque_loop_unset_reads(fu, &mut w210_min);
@@ -1538,7 +1534,7 @@ fn is_opaque_loop(stmt: &Statement, registry: tcl_registry::facts::FactView<'_>)
 fn writes_ahead_of_its_arms(
     stmt: &Statement,
     var: &str,
-    cell: &tcl_names::variable::VariableCellKey,
+    storage: &tcl_names::variable::VariableCellKey,
     tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
@@ -1546,17 +1542,18 @@ fn writes_ahead_of_its_arms(
         return false;
     };
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
-    let Some((case, call)) =
+    let Some((case, layout)) =
         registry.case_invocation(command, &words, registry.own_surface_query())
     else {
         return false;
     };
-    words[..call.subject_index.unwrap_or(0)]
+    words[..layout.subject_index.unwrap_or(0)]
         .windows(2)
         .any(|pair| case.value_options_require_regex.contains(&pair[0]) && pair[1] == var)
         && tokens.is_some_and(|tokens| {
             !tokens.facts.variable_accesses.iter().any(|access| {
-                super::super::helpers::original_read_cell(access, registry).as_ref() == Some(cell)
+                super::super::helpers::original_read_cell(access, registry).as_ref()
+                    == Some(storage)
             })
         })
 }

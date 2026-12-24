@@ -62,7 +62,6 @@ pub use native_constant::NativeConstantResult;
 pub use native_constant::eval_native_constant;
 
 mod arithmetic;
-mod constant_condition;
 mod fold_ops;
 mod fold_policy;
 mod numerals;
@@ -70,7 +69,6 @@ mod outcome;
 mod services;
 
 pub use arithmetic::split_tcl_list;
-pub use constant_condition::constant_condition;
 pub use fold_ops::{ComparisonOperand, classify_comparison_literal};
 use fold_ops::{FoldPurpose, FoldValue, Tower, make_fold_ops};
 pub use fold_policy::fold_math_ceiling;
