@@ -186,6 +186,10 @@ const FORMS: &[FormSpec] = &[FormSpec {
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "lsort",
+        // tclsh 8.4 to 9.1: `lsort -command` lets a comparator's `break` out.
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR.unless_command_prefix(),
+        ),
         evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec::CALLER),
         script_lookup_scope: Some(tcl_registry::ScriptLookupScope::InvokingFrame),
         // Native compileProc registration: pinned C Tcl 8.4.20–9.1.0 tclBasic.c.

@@ -269,12 +269,12 @@ pub(super) fn unobserved_read_result(
     access: &Place,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> SourceOutcomes {
+    use tcl_registry::completion::CompletionCode;
+    use tcl_registry::completion_route::InvocationCompletionRoute as Route;
     if state
         .source_variables
         .read_is_definitely_missing(access, registry)
     {
-        use tcl_registry::completion::CompletionCode;
-        use tcl_registry::completion_route::InvocationCompletionRoute as Route;
         // A script that sources this file may have set a namespace variable
         // the file itself never writes.
         let set_elsewhere = state.baseline.native_entry.is_none()
@@ -310,9 +310,10 @@ pub(super) fn unobserved_read_result(
     } else if state.source_variables.read_produces_value(access, registry) {
         SourceOutcomes::normal(state)
     } else {
+        // A trace that ends with any other code makes the read an error.
         SourceOutcomes::invocation(
             state,
-            tcl_registry::completion_route::InvocationCompletionRoute::Unknown,
+            Route::TclAlternatives(&[CompletionCode::Ok, CompletionCode::Error]),
         )
     };
     if state.source_variables.read_produces_value(access, registry) {

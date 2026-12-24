@@ -213,6 +213,23 @@ fn stores_in_loops_keep_their_programs_alike() {
     assert_programs_run_alike(programs.trim_start());
 }
 
+/// One program to a line. Each file ends its load after a command that leaves
+/// `string` alone, or after one that replaces it; only the first kind may
+/// rewrite the procedure's `string length`.
+#[test]
+fn a_procedure_is_rewritten_when_loading_the_file_leaves_its_commands_alone() {
+    let programs: String = include_str!("fixtures/optimiser/loaded_procedures.txt")
+        .lines()
+        .flat_map(|program| ["\n=== ", program, "\n", program])
+        .collect();
+    assert_programs_run_alike(programs.trim_start());
+    for program in include_str!("fixtures/optimiser/loaded_procedures.txt").lines() {
+        let replaces_string = program.contains("::string {}") || program.contains("::string ::s2");
+        let rewritten = optimised(program, "tcl8.6").is_some_and(|out| out.contains("# O117"));
+        assert_eq!(rewritten, !replaces_string, "{program}");
+    }
+}
+
 #[test]
 fn procedures_with_several_callers_run_alike() {
     assert_programs_run_alike(include_str!("fixtures/optimiser/shared_procedures.txt"));

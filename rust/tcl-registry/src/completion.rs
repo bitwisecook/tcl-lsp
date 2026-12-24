@@ -220,6 +220,9 @@ pub enum CompletionValueSemantics {
     /// terminal traits, so invalid `exit` values never become false process
     /// exits in diagram or control-flow consumers.
     ProcessExitStatus,
+    /// The declared codes hold only for a call that names none of the
+    /// command's command-prefix options.
+    UnlessCommandPrefix,
 }
 
 /// The data-flow obligation for one completion payload.
@@ -382,6 +385,19 @@ impl CompletionDescriptor {
         value_semantics: CompletionValueSemantics::None,
         body_boundary: None,
     };
+
+    /// The command finishes normally or raises an error. No other code gets
+    /// out of it: a variable trace or channel handler that ends with `break`
+    /// is reported as an error.
+    pub const NORMAL_OR_ERROR: Self = Self::exact(&[CompletionCode::Ok, CompletionCode::Error]);
+
+    /// Declared codes hold until a call names a command-prefix option.
+    /// `lsort -command` passes its comparator's `break` on to the caller.
+    #[must_use]
+    pub const fn unless_command_prefix(mut self) -> Self {
+        self.value_semantics = CompletionValueSemantics::UnlessCommandPrefix;
+        self
+    }
 
     /// Attach nested completion semantics without changing the invocation's own code domain.
     #[must_use]

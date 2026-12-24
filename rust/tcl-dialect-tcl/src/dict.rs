@@ -173,6 +173,9 @@ const FILTER_TYPE_VALUES: &[ArgValue] = &[
 static SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
         name: "append",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Append.spec(true),
         ),
@@ -252,6 +255,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "exists",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Exists.spec(true),
         ),
@@ -338,6 +344,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "get",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Get.spec(true),
         ),
@@ -372,6 +381,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "incr",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Incr.spec(true),
         ),
@@ -404,6 +416,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "keys",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_result: Some(tcl_registry::native_result::NativeResultContract::StockResult),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Keys.spec(true),
@@ -428,6 +443,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "lappend",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Lappend.spec(true),
         ),
@@ -493,6 +511,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "merge",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Merge.spec(true),
         ),
@@ -509,6 +530,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "remove",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Remove.spec(true),
         ),
@@ -531,6 +555,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "replace",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Replace.spec(true),
         ),
@@ -556,6 +583,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "set",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Set.spec(true),
         ),
@@ -589,6 +619,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "size",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         // Pinned Tcl_DictObjSize/Jim_DictSize on normal ordinary containers.
         representation_effect: Some(RepresentationEffect::CoerceOrdinaryDictionary { operand: 0 }),
         native_compilation: Some(
@@ -614,6 +647,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "unset",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Unset.spec(true),
         ),
@@ -713,6 +749,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "values",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_result: Some(tcl_registry::native_result::NativeResultContract::StockResult),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Values.spec(true),
@@ -773,6 +812,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "info",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::Info.spec(true),
         ),
@@ -795,6 +837,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "getd",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         arity: Arity::at_least(3),
         // `dict getdef`/`getwithdefault` (and their unambiguous prefix `getd`)
         // were added by TIP 342 in Tcl 9.0 — absent in the 8.6.x series.
@@ -821,6 +866,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "getdef",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::GetDefault.spec(true),
         ),
@@ -849,6 +897,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "getwithdefault",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(
             tcl_registry::native_dictionary::NativeDictionaryCommand::GetWithDefault.spec(true),
         ),
