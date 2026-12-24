@@ -28,7 +28,10 @@ use std::collections::BTreeSet;
 
 use tcl_cmd_core::list::concat_strings;
 use tcl_lexer::{LexerConfig, SourceMap, Span, TokenType};
-use tcl_registry::{ArgRole, CommandRegistry, InvocationWord, InvocationWords, Traits};
+use tcl_registry::hooks::LoweringHookId;
+use tcl_registry::{
+    ArgRole, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords, Traits,
+};
 
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
 use crate::expr_ast::ExprNode;
@@ -1322,6 +1325,18 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
                 out.names.push(name);
             }
         }
+        // A loop over nothing, a handler not taken and a key not found leave
+        // the variable as it was, so the store before the command is read.
+        let bound = bound_variables(words, registry);
+        out.opaque |= bound.is_none();
+        for name in bound.unwrap_or_default() {
+            if !out.read_names.contains(&name) {
+                out.read_names.push(name.clone());
+            }
+            if !out.names.contains(&name) {
+                out.names.push(name);
+            }
+        }
         // An unbind ends the value its target held, so it defines the place
         // as the statement form does, after reading its existence: `set x 1;
         // puts [unset x]; puts $x` raises, and the store stays. A computed
@@ -1336,6 +1351,63 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
         }
     }
     out
+}
+
+/// The variables a recovered command binds around the script it runs: a
+/// loop's, a `try` handler's, those `dict update` names. `None` where the
+/// words do not say: a list that substitutes, or the keys of `dict with`.
+fn bound_variables(words: &[CommandWord], registry: &CommandRegistry) -> Option<Vec<String>> {
+    let Some(head) = words.first().and_then(CommandWord::literal) else {
+        return Some(Vec::new());
+    };
+    // A handler's names are its clause's, not a loop's.
+    if registry
+        .get(head)
+        .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Try))
+    {
+        let texts: Vec<&str> = words[1..]
+            .iter()
+            .map(CommandWord::literal)
+            .collect::<Option<_>>()?;
+        let invocation =
+            registry.try_control_invocation(head, &texts, registry.own_surface_query())?;
+        return Some(
+            invocation
+                .clauses
+                .into_iter()
+                .flat_map(|clause| clause.variable_names)
+                .map(std::borrow::Cow::into_owned)
+                .filter(|name| !name.is_empty())
+                .collect(),
+        );
+    }
+    let args: Vec<InvocationWord<'_>> = words[1..]
+        .iter()
+        .map(CommandWord::invocation_word)
+        .collect();
+    let role = ArgRole::LoopVarList;
+    let Some(lists) =
+        registry.arg_indices_for_role_words(head, InvocationArguments::structured(&args), role)
+    else {
+        return (!registry.may_have_arg_role(head, role)).then(Vec::new);
+    };
+    if lists.is_empty() {
+        let texts: Vec<String> = words[1..].iter().map(|word| word.text.clone()).collect();
+        return crate::value_transfer::dict_body_operand(registry, head, &texts)
+            .is_none()
+            .then(Vec::new);
+    }
+    let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
+    let mut names = Vec::new();
+    for index in lists {
+        let list = rules.split_list(words.get(index + 1)?.literal()?).ok()?;
+        names.extend(
+            list.iter()
+                .filter(|name| !name.is_empty())
+                .map(ToString::to_string),
+        );
+    }
+    Some(names)
 }
 
 /// Whether the recovered command `words` names a conditional writer: the

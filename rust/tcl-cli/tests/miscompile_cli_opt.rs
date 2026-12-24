@@ -527,3 +527,95 @@ fn an_operand_that_is_nan_keeps_its_error() {
         ],
     );
 }
+
+/// A nested loop, handler or dictionary command writes the variables it binds
+/// itself, and may leave them alone (#3343).
+#[test]
+fn a_variable_a_nested_command_binds_is_written() {
+    let program = |body: &str| format!("proc p {{}} {{{body}}}\np\n");
+    let run = |since: &str, cases: &[(&str, &str)]| {
+        let sources: Vec<String> = cases.iter().map(|(body, _)| program(body)).collect();
+        let cases: Vec<(&str, &str, &str)> = sources
+            .iter()
+            .zip(cases)
+            .map(|(source, (_, expected))| (source.as_str(), *expected, ""))
+            .collect();
+        assert_rewrites(since, &cases);
+    };
+    run(
+        "8.4",
+        &[
+            ("set n 41; puts [foreach n {1 2} {}]; puts $n", "\n2\n"),
+            ("set n 41; set r [foreach n {} {}]; puts $n", "41\n"),
+            (
+                "set n 41; set r x[foreach {m n} {1 2} {}]; puts $n$m",
+                "21\n",
+            ),
+            (
+                "set v n; set n 41; set r [foreach $v {1 2} {}]; puts $n",
+                "2\n",
+            ),
+            (
+                "set n 41; set r [foreach n {1 2} {break}]; incr n 2; puts $n",
+                "3\n",
+            ),
+            (
+                "set i 1; set r [foreach a($i) {1 2} {}]; if {[array exists a]} {puts y}",
+                "y\n",
+            ),
+            (
+                "set r [foreach a(1) {1 2} {}]; if {[info exists a(1)]} {puts y}",
+                "y\n",
+            ),
+            (
+                "set n 41; if {[string length [foreach n {1 2} {}]]} {puts x}; puts $n",
+                "2\n",
+            ),
+        ],
+    );
+    run(
+        "8.5",
+        &[
+            ("set k z; puts [dict for {k v} {a 1} {}]; puts $k", "\na\n"),
+            (
+                "set n 41; set d {n 5}; puts [dict with d {string length x}]; puts $n",
+                "1\n5\n",
+            ),
+            (
+                "set n 41; set d {x 5}; set r [dict update d x n {}]; puts $n",
+                "5\n",
+            ),
+            (
+                "set d {}; set r [dict update d x n {}]; if {[info exists n]} {puts y} else {puts n}",
+                "n\n",
+            ),
+        ],
+    );
+    run(
+        "8.6",
+        &[
+            ("set v 0; set r [lmap v {1 2} {list $v}]; puts $v", "2\n"),
+            ("set v 0; set r [lmap v {} {list $v}]; puts $v", "0\n"),
+            (
+                "set r [lmap v {1 2} {list $v}]; if {[info exists v]} {puts y}",
+                "y\n",
+            ),
+            (
+                "set v 0; set r [dict map {k v} {a 1} {set v}]; puts $k$v",
+                "a1\n",
+            ),
+            (
+                "set m 41; puts [try {error boo} on error {m} {string length q}]; puts $m",
+                "1\nboo\n",
+            ),
+            (
+                "set m 41; set r [try {list} on error {m} {}]; puts $m",
+                "41\n",
+            ),
+            (
+                "set o 41; set r [try {throw {A B} x} trap A {m o} {}]; puts $m[dict get $o -code]",
+                "x1\n",
+            ),
+        ],
+    );
+}
