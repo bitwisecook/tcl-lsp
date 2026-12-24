@@ -405,3 +405,81 @@ set b 1; namespace eval n {proc f {} {return 3}; f}; set b foo; puts $b
 set b 1; apply {{x} {return $x}} 3; set b foo; puts $b
 === tcl8.6
 proc each {v l s} {upvar 1 $v x; foreach x $l {uplevel 1 $s}}; set b 5; each i {1 2} {puts $i}; puts $b
+=== tcl8.6
+set x 42; puts "a${x}b"
+=== tcl8.6
+set x 5; puts "b:[list {$x}]"
+=== tcl8.6
+set x 5; puts "b:[list {a $x b}]"
+=== tcl8.6
+set x 5; puts "b:[list [list {$x}]]"
+=== tcl8.6
+set x 5; puts "s:[set y 1;list {$x}]"
+=== tcl8.6
+set x 5; puts "c:[list {a]b} $x]"
+=== tcl8.6
+set x 5; puts "b:[list {a\}b $x}]"
+=== tcl8.6
+set x 5; puts "m:[list a{$x}]"
+=== tcl8.6
+set x 5; puts "w:{$x} [list {$x}] $x"
+=== tcl8.6
+set x 5; puts "q:[list "foo {$x}"]"
+=== tcl8.6
+set x 5; puts "q:[list "a]b" $x]"
+=== tcl8.6
+set {} 5; puts "a=${}b"
+=== tcl8.6
+set {} 5; puts "${}${}"
+=== tcl8.6
+set {} 5; puts "v:[list ${}]c"
+=== tcl8.6
+set lst {a b c}; puts "x=$lst"
+=== tcl8.6
+set lst {a b c}; puts "r: [lsearch $lst x]"
+=== tcl8.6
+set n 5; puts "r: [expr $n + 1]"
+=== tcl8.6
+set idx k; set a(k) DYNAMIC; set {a($idx)} ELEMENT; set {a($idx} SCALAR; puts "v=$a($idx)"
+=== tcl8.6
+set idx k; set a(k) DYNAMIC; set {a($idx)} ELEMENT; puts "v=${a($idx)}"
+=== tcl8.6
+set {a($idx} SCALAR; puts "v=${a($idx}"
+=== tcl8.6
+set {a{b}c} NESTED; set a\{b FIRST; puts "v=${a{b}c}"
+=== tcl8.6
+set {a{b}c} NESTED; puts "v=${a{b}c}"
+=== tcl8.6
+set x 42; puts $x
+=== tcl8.6
+set x foo_bar; puts $x
+=== tcl8.6
+set x {has space}; puts $x
+=== tcl8.6
+set x {}; puts $x
+=== tcl8.6
+set x {$literal [data]}; puts $x
+=== tcl8.6
+set x "brace\}tail"; puts $x
+=== tcl8.6
+set x "line\nnext"; puts $x
+=== tcl8.6
+set x {trailing\\}; puts $x
+=== tcl8.6
+proc p {} {set x 1; puts [un\set x]; puts $x}; puts [catch p m]:$m
+=== tcl8.6
+proc p {} {set x 1; set y [un\set x]; return $x}; puts [catch p m]:$m
+=== tcl8.6
+proc p {} {set x 1; puts [unset x]; puts $x}; puts [catch p m]:$m
+=== tcl8.6
+proc p {} {array set a {k 1}; puts [array un\set a]; puts $a(k)}; puts [catch p m]:$m
+=== tcl8.6
+proc p {} {set x 1; puts [::un\x73et x]; puts "v=$x"}; puts [catch p m]:$m
+=== tcl8.6
+proc p {} {set x 1; puts [set y 2;\unset x]; puts $x}; puts [catch p m]:$m
+=== tcl8.6
+proc p {} {set x 1; puts <[un\set x]>; expr {$x + 1}}; puts [catch p m]:$m
+=== tcl8.6
+proc p {} {set x 1; expr {[un\set x] eq "" ? $x : 2}}; puts [catch p m]:$m
+=== tcl9.0
+set {a{b}c} NESTED; set a\{b FIRST; puts "v=${a{b}c}"

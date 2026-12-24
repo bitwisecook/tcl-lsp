@@ -306,7 +306,11 @@ pub fn run_opt(
 /// followed by a full stop.
 fn one_comment_line(message: &str) -> String {
     let mut line = message.replace('\r', "\\r").replace('\n', "\\n");
-    if line.ends_with('\\') {
+    line.push('\n');
+    let last = line.len().saturating_sub(2);
+    let continues = tcl_lexer::backslash_continuation_end(line.as_bytes(), last).is_some();
+    line.pop();
+    if continues {
         line.push('.');
     }
     line
