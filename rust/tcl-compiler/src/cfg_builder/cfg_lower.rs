@@ -733,7 +733,6 @@ impl CfgBuilder<'_> {
             iterators,
             body,
             body_span,
-            raw_args,
             raw_tokens,
             ..
         } = stmt
@@ -777,7 +776,7 @@ impl CfgBuilder<'_> {
             canonical_command: None,
             args: list_args,
             defs: all_vars,
-            reads: self.foreach_name_reads(raw_args, raw_tokens.as_ref(), iterators.len()),
+            reads: self.foreach_header_reads(stmt),
             reads_own_defs: self.faithful_exceptions && !runs_at_least_once,
             safe_on_uninit: false,
             tokens: Some(header_tokens),
@@ -858,25 +857,37 @@ impl CfgBuilder<'_> {
         end_block
     }
 
-    /// The variables the variable-list words of a loop substitute: `foreach
-    /// arr($i) $list …` reads `i`.
-    fn foreach_name_reads(
-        &self,
-        raw_args: &[String],
-        raw_tokens: Option<&crate::ir::CommandTokens>,
-        groups: usize,
-    ) -> Vec<String> {
-        if !self.faithful_exceptions {
+    /// What a loop reads that its list words do not show: the array an
+    /// `array for` names, and the variables the variable-list words substitute
+    /// (`foreach arr($i) $list …` reads `i`).
+    fn foreach_header_reads(&self, stmt: &Statement) -> Vec<String> {
+        let array = stmt.iterated_array().map(str::to_owned);
+        let Statement::Foreach {
+            iterators,
+            raw_args,
+            raw_tokens,
+            ..
+        } = stmt
+        else {
             return Vec::new();
+        };
+        if !self.faithful_exceptions {
+            return array.into_iter().collect();
         }
+        let groups = iterators.len();
         let mut scanner = self.read_scanner();
         let names: std::collections::BTreeSet<String> = (0..groups)
             .filter_map(|group| {
                 crate::ir::foreach_list_word(raw_args.len(), groups, group)?.checked_sub(1)
             })
-            .filter(|index| !raw_tokens.is_some_and(|t| t.arg_is_braced_literal(*index)))
+            .filter(|index| {
+                !raw_tokens
+                    .as_ref()
+                    .is_some_and(|t| t.arg_is_braced_literal(*index))
+            })
             .filter_map(|index| raw_args.get(index))
             .flat_map(|word| crate::ssa::substituted_text_reads(word, &mut scanner, self.registry))
+            .chain(array)
             .collect();
         names.into_iter().collect()
     }
@@ -1852,15 +1863,6 @@ impl CfgBuilder<'_> {
             split_points,
         } = self.lower_try_body(stmt, &body_block, &post_body);
 
-        // A `-` (fallthrough) handler shares the next non-`-` handler's body.
-        // Tcl binds the *matching* handler's variables when running that shared
-        // body in the byte-compiled form, but the *target* handler's variables
-        // in the interpreted form (the two diverge).
-        // Statically we can't know which handler matched, so the shared body is
-        // analysed with the whole group's variables treated as defined: the
-        // precise over-approximation that avoids a read-before-set false
-        // positive under either binding rule.
-        let mut pending_fallthrough_defs: Vec<String> = Vec::new();
         let first_handler_id = self.block_ids.len();
         let mut handler_blocks: Vec<String> = Vec::new();
         let outer_entry = self.try_entry.replace(body_block.clone());
@@ -1883,8 +1885,9 @@ impl CfgBuilder<'_> {
                 (body_terminal.as_deref(), body.statements.first()),
             );
 
-            let var_defs = handler_var_defs(handler, &mut pending_fallthrough_defs);
-            self.push_handler_var_defs(&handler_block, var_defs, *span);
+            let (bound, maybe_bound) = handler_var_defs(handlers, index);
+            self.push_handler_var_defs(&handler_block, bound, false, *span);
+            self.push_handler_var_defs(&handler_block, maybe_bound, true, *span);
 
             if let Some(tail) = self.lower_script(&handler.body, &handler_block) {
                 self.ensure_goto(&tail, &end_block, Some(handler.body_span));
@@ -2249,11 +2252,13 @@ impl CfgBuilder<'_> {
     }
 
     /// Bind a handler's `on`/`trap` variables at the top of its block, as the
-    /// synthetic definition the ordinary walks read.
+    /// synthetic definition the ordinary walks read. With `may_keep`, each may
+    /// keep its earlier value instead.
     fn push_handler_var_defs(
         &mut self,
         handler_block: &str,
         var_defs: Vec<String>,
+        may_keep: bool,
         span: tcl_lexer::Span,
     ) {
         if var_defs.is_empty() {
@@ -2268,7 +2273,7 @@ impl CfgBuilder<'_> {
                 args: vec![],
                 defs: var_defs,
                 reads: vec![],
-                reads_own_defs: false,
+                reads_own_defs: may_keep,
                 safe_on_uninit: false,
                 tokens: None,
                 foreach_groups: None,
@@ -2529,32 +2534,42 @@ struct TryBody {
     split_points: Vec<super::SplitPoint>,
 }
 
-/// The names a `try` handler binds at the top of its block.
+/// The names bound at the top of the block of `handlers[index]`: those it
+/// surely binds, and those it may bind.
 ///
-/// A `-` (fallthrough) handler has an empty body of its own and carries its
-/// names on to the shared body; the target of a `-` chain may run with any
-/// group member's names bound, so it defines them all.
+/// Handlers joined by `-` share the last one's body. Compiled code binds the
+/// names of the handler that matched, interpreted code those of the handler
+/// that holds the body. So a name every handler of the group has is bound, and
+/// any other may also keep its earlier value (#3472). Both count as
+/// definitions, so a read in the shared body is no read before set.
 fn handler_var_defs(
-    handler: &crate::ir::TryHandler,
-    pending_fallthrough_defs: &mut Vec<String>,
-) -> Vec<String> {
-    let own_defs: Vec<String> = handler
-        .var_name
+    handlers: &[crate::ir::TryHandler],
+    index: usize,
+) -> (Vec<String>, Vec<String>) {
+    let first = handlers[..index]
         .iter()
-        .chain(&handler.options_var)
-        .cloned()
-        .collect();
-    if handler.fallthrough {
-        pending_fallthrough_defs.extend(own_defs.iter().cloned());
-        return own_defs;
-    }
-    let mut defs = std::mem::take(pending_fallthrough_defs);
-    for d in own_defs {
-        if !defs.contains(&d) {
-            defs.push(d);
+        .rposition(|handler| !handler.fallthrough)
+        .map_or(0, |body| body + 1);
+    let last = handlers[index..]
+        .iter()
+        .position(|handler| !handler.fallthrough)
+        .map_or(handlers.len() - 1, |body| index + body);
+    let group = &handlers[first..=last];
+    let binds = |handler: &crate::ir::TryHandler, name: &String| {
+        handler.var_name.as_ref() == Some(name) || handler.options_var.as_ref() == Some(name)
+    };
+    let mut names: Vec<String> = Vec::new();
+    for name in group
+        .iter()
+        .flat_map(|handler| handler.var_name.iter().chain(&handler.options_var))
+    {
+        if !names.contains(name) {
+            names.push(name.clone());
         }
     }
-    defs
+    names
+        .into_iter()
+        .partition(|name| group.iter().all(|handler| binds(handler, name)))
 }
 
 #[cfg(test)]

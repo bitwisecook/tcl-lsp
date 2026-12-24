@@ -35465,13 +35465,11 @@ mod tests {
             count(&baseline) > 0,
             "expected a baseline rewrite: {baseline:?}"
         );
-        let baseline_codes: Vec<String> = baseline["optimisations"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter_map(|o| o.get("code").and_then(serde_json::Value::as_str))
-            .map(str::to_owned)
-            .collect();
+        let codes = |v: &serde_json::Value| -> Vec<String> {
+            let items = v["optimisations"].as_array().expect("a list");
+            let code = |o: &serde_json::Value| o["code"].as_str().expect("a code").to_owned();
+            items.iter().map(code).collect()
+        };
 
         // 1. The master switch. Source must come back untouched.
         let off = test_backend();
@@ -35496,27 +35494,39 @@ mod tests {
             "master switch off must leave the source untouched: {out:?}",
         );
 
-        // 2. The per-code disabled set.
-        let per_code = test_backend();
-        register(&per_code, &uri, src).await;
-        let mut optimiser = serde_json::Map::new();
-        optimiser.insert("profile".to_owned(), serde_json::json!("aggressive"));
-        for code in &baseline_codes {
-            optimiser.insert(code.clone(), serde_json::Value::Bool(false));
+        // 2. The per-code disabled set. Turning off the baseline codes may
+        // uncover another code that is still on (#3256), so each round turns
+        // off what the last one applied.
+        let mut disabled = codes(&baseline);
+        let mut sources = Vec::new();
+        loop {
+            let per_code = test_backend();
+            register(&per_code, &uri, src).await;
+            let mut optimiser = serde_json::Map::new();
+            optimiser.insert("profile".to_owned(), serde_json::json!("aggressive"));
+            for code in &disabled {
+                optimiser.insert(code.clone(), serde_json::Value::Bool(false));
+            }
+            per_code
+                .apply_global_config(&serde_json::json!({ "optimiser": optimiser }))
+                .await;
+            let out = per_code
+                .optimise_document_command(&[serde_json::json!(uri.as_str())])
+                .await
+                .expect("ok")
+                .expect("some");
+            let applied = codes(&out);
+            assert!(
+                applied.iter().all(|code| !disabled.contains(code)),
+                "a disabled code was applied, with {disabled:?} off: {out:?}",
+            );
+            sources.push(out["source"].as_str().expect("a source").to_owned());
+            if applied.is_empty() {
+                break;
+            }
+            disabled.extend(applied);
         }
-        per_code
-            .apply_global_config(&serde_json::json!({ "optimiser": optimiser }))
-            .await;
-        let out = per_code
-            .optimise_document_command(&[serde_json::json!(uri.as_str())])
-            .await
-            .expect("ok")
-            .expect("some");
-        assert_eq!(
-            count(&out),
-            0,
-            "every baseline code was disabled per-code, so none may be applied: {out:?}",
-        );
+        assert_eq!(sources, ["set x 3\nputs 3\n", src]);
     }
 
     /// A group's edits apply all-or-nothing, and `optimiseDocument` *applies*

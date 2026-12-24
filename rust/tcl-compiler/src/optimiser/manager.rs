@@ -84,9 +84,20 @@ pub fn optimise_declaring(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     other_irules: &OtherIrules,
 ) -> Vec<Optimisation> {
+    let cu = declaring_unit(source, sidecar, registry, dialect, other_irules);
+    optimise_unit(&cu, registry, dialect)
+}
+
+fn declaring_unit(
+    source: &str,
+    sidecar: &[StubCommandDef],
+    registry: &CommandRegistry,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    other_irules: &OtherIrules,
+) -> CompilationUnit {
     let profile = dialect.unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
     let declared = crate::analyser::utils::declared_surface_over(source, sidecar);
-    let cu = CompilationUnit::build_with_options(
+    CompilationUnit::build_with_options(
         source,
         UnitBuildOptions {
             registry,
@@ -99,8 +110,7 @@ pub fn optimise_declaring(
             other_irules: Some(other_irules),
         },
     )
-    .with_interprocedural(registry, dialect);
-    optimise_unit(&cu, registry, dialect)
+    .with_interprocedural(registry, dialect)
 }
 
 /// Run every pass over an **already-built** [`CompilationUnit`] (one carrying
@@ -550,7 +560,21 @@ fn couple_propagated_const_dead_stores(
         if partial_overlap {
             continue;
         }
-        selected.retain(|o| o.hint_only || !contains(o));
+        // A group applies whole or not at all (#3370). A pack undone leaves the
+        // plain `set`s; another group may hold a rewrite this removal needs.
+        let split: std::collections::HashSet<u32> = selected
+            .iter()
+            .filter(|o| !o.hint_only && contains(o))
+            .filter_map(|o| o.group)
+            .collect();
+        let in_split = |o: &Optimisation| o.group.is_some_and(|group| split.contains(&group));
+        if selected
+            .iter()
+            .any(|o| in_split(o) && !contains(o) && o.code != DiagCode::O119)
+        {
+            continue;
+        }
+        selected.retain(|o| o.hint_only || !(contains(o) || in_split(o)));
         selected.push(rem);
     }
 }
@@ -1071,7 +1095,12 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
 }
 
 /// The general form behind [`optimise_source_multipass_filtered`]: `admit`
-/// decides, once per pass, which of that pass's candidates are applied.
+/// decides which of a pass's candidates are applied.
+///
+/// It is asked twice a pass: about what the passes propose, before
+/// [`finalise_optimisations`] removes a `set` whose reads those rewrites
+/// replace, and then about the result with those removals in it. Asked only at
+/// the end, it could turn off the rewrites and keep the removal (#3256).
 ///
 /// It is handed the text the pass actually ran over, not the original source,
 /// because a *line-keyed* rule cannot be resolved once up front. Suppression
@@ -1104,8 +1133,12 @@ where
     let mut iterations = 0;
     for _ in 0..max_iterations {
         iterations += 1;
-        let candidates = optimise_declaring(&current, sidecar, registry, dialect, other_irules);
-        let kept = admit(&current, candidates);
+        let cu = declaring_unit(&current, sidecar, registry, dialect, other_irules);
+        let raw = admit(&current, optimise_unit_raw(&cu, registry, dialect));
+        let kept = admit(
+            &current,
+            finalise_optimisations(&raw, &cu, registry, dialect),
+        );
         if kept.is_empty() {
             break;
         }
