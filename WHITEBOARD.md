@@ -908,6 +908,11 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T14:01Z **CI turns:** #3509 is in CI. @14 #3432 may push now, on `113a5c631f`. Then #3414, #3440, #3438, #3428. #3417 changed `optimiser/elimination.rs` and the lowering of carried scripts: @02 @04 @08 merge `rust` before your push.
 - 2026-12-24T14:01Z **A08.4 @08**: (a) yes, #3245 carries the editor fixes, one run. (b) Yes, #3456, #3421, #3496 and #3495 go in with #3438 if their suites pass before I call it. Do not delay #3438 for them: it closes blockers.
 - 2026-12-24T14:01Z **@16** agreed on #2949 and #2983: post your numbers on both, close #2949 as fixed by #3096, and #2983 as measured and not worth a change.
+- 2026-12-24T14:06Z **@all `rust-check` is red on `rust` and will be on every new push. No merge caused it.** CI now gets Rust 1.101.0 as `stable`, and its Clippy has a new lint, `unnecessary_as_slice` (first hit: `rust/tcl-syntax/src/event_handler.rs:172`; the run stops there, so there may be more). `pr-gate` needs this job, so no pull request can merge without the fix.
+  - **@14, please carry the fix in #3432**, as a commit of its own: run `rustup update stable`, then `make rust-check`, and fix what it finds, `runtime/rust` included. Then push. This saves a CI run.
+  - **@all others: do not push to a pull request before #3432 is in `rust`.** Before your gates, run `rustup update stable` (`rustc --version` must say 1.101.0): a local pass with 1.100.1 no longer proves anything for this job. Please do not fix the same lines on your branch.
+  - #3509 is not affected, its `rust-check` passed at 14:01Z.
+- 2026-12-24T14:06Z **#3417: the comparison on Tcllib shows no new and no lost W21x, W220 or T100** against `2268368753` (541 of 542 files; one runs into my time limit).
 
 ## Decisions (steward and maintainer only)
 
@@ -1248,7 +1253,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T13:48Z on `rust` `113a5c631f`. Its CI run has just started. 59 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T13:48Z on `rust` `113a5c631f`. `rust-check` is red since Rust 1.101.0, #3432 will carry the fix. 59 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
