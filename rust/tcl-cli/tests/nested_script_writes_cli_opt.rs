@@ -188,6 +188,11 @@ fn a_nested_script_keeps_the_taint_a_name_had() {
             "set r [if 1 {gets stdin a; set a [string length $a]}]; eval $a",
             vec![],
         ),
+        ("set r [if 1 {gets stdin a; set b {$a}}]; eval $b", vec![]),
+        (
+            "set r [if 1 {gets stdin a; catch {set a} b}]; eval $b",
+            vec!["T100"],
+        ),
         (
             "set r [if 1 {gets stdin a; append a x}]; eval $a",
             vec!["T100"],

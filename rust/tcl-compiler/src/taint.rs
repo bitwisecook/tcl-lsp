@@ -2009,6 +2009,34 @@ struct BodyWriter {
     passing: Vec<String>,
 }
 
+/// The texts of `args` as `head` meets them, a braced word that substitutes
+/// nothing (`set b {$a}`) left empty: its text would read as a substitution. A
+/// script or an expression keeps its own.
+fn evaluated_words(
+    head: &crate::ir_helpers::CommandWord,
+    args: &[crate::ir_helpers::CommandWord],
+    registry: &CommandRegistry,
+) -> Vec<String> {
+    let refs: Vec<&str> = args.iter().map(|word| word.text.as_str()).collect();
+    let evaluated: BTreeSet<usize> = [ArgRole::Body, ArgRole::Expr]
+        .into_iter()
+        .flat_map(|role| registry.arg_indices_for_role(&head.text, &refs, role))
+        .collect();
+    args.iter()
+        .enumerate()
+        .map(|(index, word)| {
+            let literal = word.braced_literal
+                && !evaluated.contains(&index)
+                && word.text.contains(['$', '[']);
+            if literal {
+                String::new()
+            } else {
+                word.text.clone()
+            }
+        })
+        .collect()
+}
+
 impl BodyWriter {
     /// The taint the command stores in each name it writes, its words read
     /// under `taints`.
@@ -2076,7 +2104,7 @@ impl BodyWrites {
                 writers.push(BodyWriter {
                     names,
                     head: head.text.clone(),
-                    args: args.iter().map(|word| word.text.clone()).collect(),
+                    args: evaluated_words(head, args, registry),
                     reads: args
                         .iter()
                         .filter(|word| !word.braced_literal)
