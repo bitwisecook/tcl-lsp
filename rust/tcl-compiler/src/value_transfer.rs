@@ -49,8 +49,8 @@ use tcl_registry::value_transfer::{
     DependencyEvidence, DomainFact, EvalAnswer, EvalRoute, EvaluationState, EvaluatorOwner,
     ExactValue, ExactValueOrUnavailable, Existence, ExistenceOutcome, ExitRule, FactBounds,
     FactDomain, FactView, InvocationLayout, InvocationOutcome, IterableKind, IterationPlan,
-    LanguageProfileId, LiftedAnswer, LoopStep, NestedPolicy, NumericValue, OperandId, OperandView,
-    ParameterDefault, PlaceKind, PlaceRef, PlanAnswer, RepresentationEvidence,
+    LanguageProfileId, LiftedAnswer, LoopStep, NativeEvalId, NestedPolicy, NumericValue, OperandId,
+    OperandView, ParameterDefault, PlaceKind, PlaceRef, PlanAnswer, RepresentationEvidence,
     ResolvedInvocationView, RouteIdentity, SelectionFact, StoreOutcome, TargetId, TargetSemantics,
     TransferAnswer, TypeFacts, ValueIdentity, ValueShape, WordPart, WordStructure, WrittenPlace,
     evaluate_lifted, validate_outcome, written_in,
@@ -2845,7 +2845,7 @@ impl<'a> LatticeDriver<'a> {
         let widen = || DefValues::PerDef(self.transferred(semantics, defs, inputs, widened(defs)));
         let route = semantics.route();
         match route {
-            EvalRoute::Direct { id } if id.owner() == EvaluatorOwner::Registry => {
+            EvalRoute::Direct { id } if self.may_evaluate(id) => {
                 self.enter_direct();
             }
             // A declared implementation is registry-owned too: the
@@ -4352,12 +4352,15 @@ impl<'a> LatticeDriver<'a> {
         })
     }
 
-    /// Whether the target runs its own versions of the commands the registry's
-    /// evaluators model.
-    fn computes_other_results(&self) -> bool {
-        self.policy
-            .dialect
-            .is_some_and(tcl_dialect::DialectProfile::reimplements_its_ancestor)
+    /// Whether the registry's own evaluator `id` answers for the target. It
+    /// computes Tcl's result, and a core that wrote the commands again (Jim)
+    /// can give another.
+    fn may_evaluate(&self, id: NativeEvalId) -> bool {
+        id.owner() == EvaluatorOwner::Registry
+            && !self
+                .policy
+                .dialect
+                .is_some_and(tcl_dialect::DialectProfile::reimplements_its_ancestor)
     }
 
     /// The answer of `semantics`'s declared route over `inputs`, lifted
@@ -4372,9 +4375,9 @@ impl<'a> LatticeDriver<'a> {
         (binding, nested): (&BindingIdentity, NestedPolicy),
     ) -> LiftedAnswer {
         match semantics.route() {
-            EvalRoute::Direct { .. } if self.computes_other_results() => LiftedAnswer::Declined(
-                DeclineReason::NoRoute(tcl_registry::value_transfer::NoRouteReason::Unauthored),
-            ),
+            EvalRoute::Direct { id } if !self.may_evaluate(id) => {
+                LiftedAnswer::Declined(DeclineReason::Unsupported)
+            }
             EvalRoute::Direct { id } => {
                 self.enter_direct();
                 match id.owner() {
@@ -7638,7 +7641,7 @@ impl StateInputs<'_> {
         };
         let mut budget = self.driver.budget();
         let answer = match semantics.route() {
-            EvalRoute::Direct { id } if id.owner() == EvaluatorOwner::Registry => {
+            EvalRoute::Direct { id } if self.driver.may_evaluate(id) => {
                 semantics.evaluate(&inputs, &mut budget)
             }
             // A pack's arity or option row can switch the declared route
@@ -7745,7 +7748,7 @@ impl LatticeDriver<'_> {
             .semantics()
             .ok_or(DeclineReason::NoSemantics)?;
         match semantics.route() {
-            EvalRoute::Direct { id } if id.owner() == EvaluatorOwner::Registry => {}
+            EvalRoute::Direct { id } if self.may_evaluate(id) => {}
             EvalRoute::None { reason } => return Err(DeclineReason::NoRoute(reason)),
             _ => return Err(DeclineReason::Unsupported),
         }

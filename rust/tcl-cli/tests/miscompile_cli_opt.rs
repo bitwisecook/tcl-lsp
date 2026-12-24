@@ -650,6 +650,9 @@ fn a_result_of_an_inherited_builtin_is_left_to_jim() {
         "puts <[concat abc {}]>",
         "set v [string match *b abc]; puts $v",
         "proc p {} {return [lindex {a b} 1]}; puts [p]",
+        // jimsh prints 4 for both; Tcl prints 3 and 2.
+        "proc p {} {for {set i 0} {$i < [string length [concat abc {}]]} {incr i} {}; return $i}; puts [p]",
+        "proc p {} {set n 0; foreach x {a b} {set v [concat $x {}]; incr n [string length $v]}; return $n}; puts [p]",
     ] {
         assert_eq!(optimised_for_jim(source), source);
     }
