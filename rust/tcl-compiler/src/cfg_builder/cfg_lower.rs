@@ -696,10 +696,7 @@ impl CfgBuilder<'_> {
         // group's vars; ``foreach_groups`` records the size of
         // each group so the codegen can reconstruct the original
         // ``var-list`` ↔ ``list-arg`` pairing.
-        let all_vars = self.foreach_definitions(iterators);
-        if iterators.iter().any(|group| group.vars_computed) {
-            self.computed_binders.insert(*span);
-        }
+        let all_vars = self.foreach_definitions(iterators, *span);
         let group_sizes: Vec<usize> = iterators.iter().map(|it| it.vars.len()).collect();
         let list_args: Vec<String> = iterators.iter().map(|it| it.list_arg.clone()).collect();
 
@@ -811,7 +808,14 @@ impl CfgBuilder<'_> {
         end_block
     }
 
-    fn foreach_definitions(&self, iterators: &[crate::ir::ForeachIterator]) -> Vec<String> {
+    fn foreach_definitions(
+        &mut self,
+        iterators: &[crate::ir::ForeachIterator],
+        span: Span,
+    ) -> Vec<String> {
+        if iterators.iter().any(|group| group.vars_computed) {
+            self.computed_binders.insert(span);
+        }
         let mut all_vars: Vec<String> = iterators.iter().flat_map(|it| it.vars.clone()).collect();
         if self.faithful_exceptions
             && !self.is_proc_body
