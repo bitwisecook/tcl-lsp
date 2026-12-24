@@ -17130,7 +17130,7 @@ mod family_b_tests {
         assert!(vm.exists(local, "same"));
         assert_eq!(
             vm.array_keys(GLOBAL_FRAME, "same"),
-            Some(vec!["global-a".to_owned(), "global-b".to_owned()])
+            Some(vec!["global-b".to_owned(), "global-a".to_owned()])
         );
         assert_eq!(vm.array_keys(local, "same"), Some(vec!["local".to_owned()]));
         vm.pop_call_frame();

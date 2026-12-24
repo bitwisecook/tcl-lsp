@@ -2538,22 +2538,11 @@ impl Vm {
 
 /// `unset ?-nocomplain? ?--? name ...` — remove variables / array elements.
 fn cmd_unset(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let mut rest = args;
-    let mut nocomplain = false;
-    while let Some(first) = rest.first() {
-        match &*first.to_str() {
-            "-nocomplain" => {
-                nocomplain = true;
-                rest = &rest[1..];
-            }
-            "--" => {
-                rest = &rest[1..];
-                break;
-            }
-            s if s.starts_with('-') => rest = &rest[1..],
-            _ => break,
-        }
-    }
+    let is = |word: Option<&Value>, option: &str| word.is_some_and(|w| &*w.to_str() == option);
+    // Each option is read once, in this order: any other word is a name.
+    let nocomplain = is(args.first(), "-nocomplain");
+    let rest = &args[usize::from(nocomplain)..];
+    let rest = &rest[usize::from(is(rest.first(), "--"))..];
     for n in rest {
         let name = n.to_str();
         if let Err(c) = vm.unset_one(&name, !nocomplain) {

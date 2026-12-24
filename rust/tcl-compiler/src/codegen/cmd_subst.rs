@@ -1937,8 +1937,19 @@ impl CodegenCtx<'_> {
         let braced = args.iter().map(|&(_, braced)| braced).collect();
         let outer = std::mem::replace(&mut self.cmd_arg_braced, braced);
         let mut used_generic_invoke = false;
-        let emitted =
-            super::emitter::bytecoded::try_bytecoded(self, cmd, &words, &mut used_generic_invoke);
+        // A name to build whole at run time takes the generic invoke.
+        let divided = args.iter().enumerate().all(|(index, (word, braced))| {
+            *braced
+                || !self.has_unescaped_subst(word)
+                || super::emitter::bytecoded::literal_element(self, index, word).is_some()
+        });
+        let emitted = divided
+            && super::emitter::bytecoded::try_bytecoded(
+                self,
+                cmd,
+                &words,
+                &mut used_generic_invoke,
+            );
         self.cmd_arg_braced = outer;
         if emitted {
             // The statement form discards the result this one yields.
