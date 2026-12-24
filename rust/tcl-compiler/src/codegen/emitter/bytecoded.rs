@@ -34,7 +34,7 @@ use crate::ir::CommandTokens;
 
 use super::super::Op;
 use super::super::Operand;
-use super::super::statements::{StoreTarget, has_unescaped_subst};
+use super::super::statements::StoreTarget;
 use super::super::values::{is_qualified, split_array_ref};
 use super::super::{CodegenCtx, SiteBinding};
 use super::super::{INDEX_END, bytecode_imm};
@@ -949,7 +949,7 @@ fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     let option = |index: usize| {
         let word = args.get(index)?;
         let braced = ctx.cmd_arg_braced.get(index).copied().unwrap_or(false);
-        if !braced && has_unescaped_subst(word) {
+        if !braced && ctx.has_unescaped_subst(word) {
             return word.starts_with(['$', '[', '\\', '-']).then_some(None);
         }
         Some(Some(ctx.store_target(word, braced).name))

@@ -35,32 +35,10 @@ use tcl_syntax::naming::split_written_element_ref;
 /// invokes so the peephole pass can selectively remove them.
 pub(crate) const SC_GENERIC_TAG: &str = "sc:generic";
 
-/// Whether `s` contains a `$` or `[` that is *not* backslash-escaped, i.e. a
-/// real variable / command substitution that must be resolved at runtime.
-///
-/// A word with only escaped markers (`\$`, `\[`) and other backslash escapes is
-/// a pure compile-time literal: it can be backslash-substituted and pushed
-/// directly. Without this distinction a word like `x\$y` or list-1.11's
-/// `list e\n} f\$}` would keep its backslashes (real Tcl delivers `x$y` /
-/// `list e\n} f$}`).
-pub(crate) fn has_unescaped_subst(s: &str) -> bool {
-    let b = s.as_bytes();
-    let mut i = 0;
-    while i < b.len() {
-        match b[i] {
-            // A backslash escapes the next byte (`\$`, `\[`, `\\`); skip both.
-            b'\\' => i += 2,
-            b'$' | b'[' => return true,
-            _ => i += 1,
-        }
-    }
-    false
-}
-
 /// Whether `s` contains a **backslash-escaped** substitution marker (`\$` or
 /// `\[`).
 ///
-/// The sibling of [`has_unescaped_subst`], and the question that decides
+/// The sibling of [`CodegenCtx::has_unescaped_subst`], and the question that decides
 /// whether a word may be deferred to the VM's `subst_word`. It may not: the
 /// VM reads a compiled literal under the convention that codegen already
 /// decoded the word's escapes, so a surviving backslash is an ordinary
@@ -101,6 +79,32 @@ pub(super) struct StoreTarget {
 }
 
 impl CodegenCtx<'_> {
+    /// Whether `s` holds a live substitution: a `[`, or a `$` that starts a
+    /// variable reference, outside a backslash escape.
+    ///
+    /// A word without one is a compile-time literal: it can be
+    /// backslash-substituted and pushed directly. Without this distinction a
+    /// word like `x\$y` or list-1.11's `list e\n} f\$}` would keep its
+    /// backslashes (real Tcl delivers `x$y` / `list e\n} f$}`).
+    ///
+    /// Both ends come from the lexer's owners under the target release's
+    /// grammar: [`tcl_lexer::var_ref_extent`] says which `$` is text, and
+    /// [`tcl_lexer::backslash_escape_end_in`] where an escape ends.
+    pub(crate) fn has_unescaped_subst(&self, s: &str) -> bool {
+        let config = self.word_config();
+        let bytes = s.as_bytes();
+        let mut i = 0;
+        while i < bytes.len() {
+            match bytes[i] {
+                b'\\' => i = tcl_lexer::backslash_escape_end_in(s, i, config.escapes),
+                b'[' => return true,
+                b'$' if tcl_lexer::var_ref_extent(bytes, i, config).is_some() => return true,
+                _ => i += 1,
+            }
+        }
+        false
+    }
+
     /// Emit a statement, wrapping with `startCommand` if needed.
     ///
     /// `count_override` overrides the default count of 1 (e.g. 2 when
@@ -281,7 +285,7 @@ impl CodegenCtx<'_> {
                 key_is_literal: true,
             };
         }
-        if has_unescaped_subst(name) {
+        if self.has_unescaped_subst(name) {
             // Live key: keep the key's source spelling so `push_array_key`
             // substitutes it, but resolve the escape-only base as Tcl does.
             let name = match split_written_element_ref(name) {
@@ -309,9 +313,9 @@ impl CodegenCtx<'_> {
         if !self.compiles_locals() {
             return None;
         }
-        if !braced && has_unescaped_subst(word) {
+        if !braced && self.has_unescaped_subst(word) {
             let (base, _) = split_written_element_ref(word)?;
-            if has_unescaped_subst(base) {
+            if self.has_unescaped_subst(base) {
                 return None;
             }
         }
@@ -818,7 +822,7 @@ impl CodegenCtx<'_> {
             && !value.contains("${")
             && !value.contains('[')
         {
-            self.push_lit(&tcl_lexer::backslash_subst_in(value, self.escapes));
+            self.push_escaped_word(value);
             return;
         }
         // A whole-word command substitution compiles inline (on the explicit
@@ -964,7 +968,7 @@ impl CodegenCtx<'_> {
         if value.contains("\\[")
             || value.contains("\\]")
             || value.contains("{*}")
-            || has_command_separator(value)
+            || has_command_separator(value, self.word_config())
         {
             return None;
         }
@@ -974,7 +978,7 @@ impl CodegenCtx<'_> {
         ) {
             return None;
         }
-        let parts = parse_cmd_parts(value);
+        let parts = parse_cmd_parts(value, self.word_config());
         (!parts.is_empty()).then_some(parts)
     }
 
@@ -1123,7 +1127,7 @@ impl CodegenCtx<'_> {
     fn emit_word_from_source(&mut self, a: &str, braced: bool, word: Option<&WordExpr>) {
         if braced {
             self.push_lit_verbatim(a);
-        } else if a.contains('\\') && !has_unescaped_subst(a) {
+        } else if a.contains('\\') && !self.has_unescaped_subst(a) {
             // Escapes are the word's only substitutions, so it is a literal.
             self.push_escaped_word(a);
         } else {
@@ -1137,7 +1141,7 @@ impl CodegenCtx<'_> {
     pub(super) fn emit_value_word(&mut self, word: &str, braced: bool) {
         if braced {
             self.push_lit_verbatim(word);
-        } else if word.contains('\\') && !has_unescaped_subst(word) {
+        } else if word.contains('\\') && !self.has_unescaped_subst(word) {
             self.push_escaped_word(word);
         } else {
             self.emit_value(word, true);
