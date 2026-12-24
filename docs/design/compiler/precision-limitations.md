@@ -127,7 +127,8 @@ and O126 dead-store removal, the manager's const-dead-store coupling, O104 and
 O130 chain folding, and O125 code sinking. Its name-level half,
 `ObservedNames`, also feeds W211 and W220. `VarObservability`, which SCCP, O102,
 type inference, sharing and the native-integer proof read, takes its root-frame
-peers (`g` and `::g` in the root frame, #2305) from the same module.
+peers (`g` and `::g` in the root frame, #2305, and `g` with a link to it
+however the link spells it, #3349) from the same module.
 
 The name-level answer is flow-insensitive. A name any `global`, `variable`,
 `upvar` or literal `trace` of the body binds counts for every store to it, and
@@ -164,6 +165,12 @@ a quoted, nested or computed script may read, and SSA keeps the store that
 feeds it (#3162, #3132, #3159, #3131). Two reads escape it: the text a
 variable holds for an unbraced `expr $s` (#3296), and an `upvar 2` in a
 procedure an `apply` body calls (#3297).
+
+At the global level a script reads this level's variables from any namespace or
+frame, so there `ScriptMentions` also counts the bodies of `namespace eval`,
+`uplevel #0` and `apply` (#3335). A command of such a script that Tcl does not
+define, or one that computes a variable's name, may read any of them. A `proc`
+body runs only when called, so a definition reads nothing.
 
 The following position can leave a write unrecorded and produce an incorrect
 rewrite. The example reproduces under `tclsh` 9.0.4:

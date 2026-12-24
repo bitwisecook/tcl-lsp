@@ -1,0 +1,153 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! `tcl opt` keeps a global a script in another namespace or frame reads, and
+//! follows a link to a global however the link spells it.
+
+mod common;
+#[path = "common/reports.rs"]
+mod reports;
+#[path = "common/rewrite.rs"]
+mod rewrite;
+
+use common::tclshs_from;
+use reports::diagnostics_at;
+use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
+
+/// `reader` between two stores of `g`, under each release from `from`.
+fn keeps_what_it_reads(from: &str, setup: &str, readers: &[&str]) {
+    for (series, tclsh) in tclshs_from(from) {
+        for reader in readers {
+            let source = format!("{setup}set g 3\n{reader}\nset g 4\nputs $g\n");
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
+/// #3335
+#[test]
+fn a_namespace_body_reads_a_global() {
+    keeps_what_it_reads(
+        "8.4",
+        "",
+        &[
+            "namespace eval n {puts $::g}",
+            "namespace eval n {puts [set ::g]}",
+            "namespace eval n {variable v $::g; puts $v}",
+            "namespace eval n {set r [list $::g]; puts $r}",
+            "namespace eval n {proc q {} {puts $::g}; q}",
+            "namespace eval n {namespace eval m {puts $::g}}",
+            "namespace eval n {upvar #0 g z; puts $z}",
+            "namespace eval :: {puts $g}",
+            "namespace eval n {}; namespace inscope n {puts $::g}",
+            "set b {puts $::g}; namespace eval n $b",
+            "set r [namespace eval n {set ::g}]; puts $r",
+            "if {[clock seconds]} {namespace eval n {puts $::g}}",
+        ],
+    );
+    keeps_what_it_reads(
+        "8.4",
+        "",
+        &["namespace eval n {catch {puts $g} m; puts $m}"],
+    );
+}
+
+/// #3335
+#[test]
+fn a_script_at_the_global_frame_reads_a_global() {
+    keeps_what_it_reads(
+        "8.4",
+        "",
+        &["uplevel #0 {puts $g}", "uplevel #0 {puts $::g}"],
+    );
+    keeps_what_it_reads(
+        "8.5",
+        "",
+        &[
+            "apply {{} {puts $::g}}",
+            "apply {{} {global g; puts $g}}",
+            "apply {{} {puts [set ::g]} ::n}",
+        ],
+    );
+}
+
+/// #3335: a procedure the script calls reads the global.
+#[test]
+fn a_script_calls_a_procedure_that_reads_a_global() {
+    let procedure = "proc p {} {puts $::g}\n";
+    keeps_what_it_reads(
+        "8.4",
+        procedure,
+        &[
+            "namespace eval n {p}",
+            "namespace eval n {set r [p]}",
+            "namespace eval n {if {[p] eq {}} {puts y}}",
+            "uplevel #0 {p}",
+            "interp eval {} {p}",
+        ],
+    );
+    keeps_what_it_reads("8.5", procedure, &["apply {{} {p}}"]);
+}
+
+/// #3349
+#[test]
+fn a_link_to_a_global_is_followed_however_it_is_spelt() {
+    for (from, link) in [
+        ("8.4", "upvar #0 g z"),
+        ("8.4", "upvar 0 ::g z"),
+        ("8.4", "upvar 0 g z"),
+        ("8.5", "namespace upvar :: g z"),
+    ] {
+        keeps_what_it_reads(from, "", &[&format!("{link}; puts $z")]);
+        keeps_what_it_reads(from, &format!("{link}\n"), &["puts $z"]);
+        for (series, tclsh) in tclshs_from(from) {
+            rewrite_behaves_alike(
+                &format!("set g 3\n{link}\nset z 5\nputs $g\n"),
+                series,
+                &tclsh,
+            );
+        }
+    }
+}
+
+/// A script that names no variable of this level reads none, and a definition
+/// runs nothing.
+#[test]
+fn a_store_no_script_reads_is_still_removed() {
+    for body in [
+        "namespace eval n {puts hi}",
+        "namespace eval n {variable v 1}",
+        "namespace eval n {proc q {} {return 1}}",
+        "proc q {} {return $::g}",
+    ] {
+        let source = format!("set g 3\n{body}\nset g 4\nputs $g\n");
+        let optimised = statements_of(&opt_under(&source, "8.6"));
+        assert!(!optimised.contains("set g 3"), "{source}\n{optimised}");
+    }
+}
+
+/// The store is not reported unread either.
+#[test]
+fn a_global_a_namespace_body_reads_is_not_reported_unread() {
+    let source = "set g 3\nnamespace eval n {puts $::g}\nset g 4\nputs $g\n";
+    let reported = diagnostics_at(source, "tcl8.6", &["W220"]);
+    assert!(
+        !reported.iter().any(|(_, _, code)| code == "W220"),
+        "{reported:?}"
+    );
+}
