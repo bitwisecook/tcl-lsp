@@ -43,6 +43,7 @@ use tcl_ide_names::variable_symbol::{NavigationVariable, reference_spans, select
 use tcl_lexer::{LineIndex, SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::{ArgRole, FrameLevel};
+use tcl_syntax::naming;
 
 use crate::RenameRefusal;
 
@@ -391,7 +392,7 @@ impl NamedVariable {
             }
             let read = before.ends_with('$') || before.ends_with("${");
             if read && frames.contains(&source_frame_extent(analysis, start))
-                || before.ends_with("::")
+                || naming::ends_with_separator(before.as_bytes())
                     && self.is_shared()
                     && self.is_qualified_mention(before, after)
             {
@@ -415,10 +416,10 @@ impl NamedVariable {
             .map_or(before, |end| &before[end..])
             .trim_start_matches(|c: char| !is_name_character(c) && c != ':');
         let holder = key.strip_suffix(self.name.as_str()).unwrap_or(&key);
-        let written = written.trim_start_matches("::");
-        !after.starts_with("::")
+        let written = naming::without_leading_colons(written);
+        !naming::is_absolute(after)
             && !written.is_empty()
-            && holder.trim_start_matches("::").ends_with(written)
+            && naming::without_leading_colons(holder).ends_with(written)
     }
 
     /// A literal name handed to a command whose arguments nothing describes,

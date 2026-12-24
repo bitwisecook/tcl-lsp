@@ -28,7 +28,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use tcl_binding::signature_scan::types::EnsembleSubcommandProvenance;
 use tcl_diagnostics::analyser::ensemble_exports::exports_in_force_at;
 use tcl_syntax::glob;
-use tcl_syntax::naming::{key_tail, unroot_rooted_key};
+use tcl_syntax::naming::{ends_with_separator, key_holder_and_tail, key_tail, unroot_rooted_key};
 
 use super::{
     AnalysisResult, Backend, CommandRegistry, DocumentSourceResult, DocumentState, HashMap,
@@ -97,7 +97,9 @@ pub(super) fn whole_words<'a>(
         .filter(move |&(start, end)| {
             let before = &source[..start];
             let line = before.rsplit('\n').next().unwrap_or(before).trim_start();
-            (before.is_empty() || before.ends_with(bounds) || before.ends_with("::"))
+            (before.is_empty()
+                || before.ends_with(bounds)
+                || ends_with_separator(before.as_bytes()))
                 && !before.ends_with("${")
                 && (end == source.len() || source[end..].starts_with(bounds))
                 && !line.starts_with('#')
@@ -175,12 +177,10 @@ impl CommandWords {
     /// export pattern it depends on is a glob, which rename leaves alone, and
     /// no pattern surely in force admits the new name.
     fn export_refusal(&self, new_name: &str) -> Option<core_rename_safety::RenameRefusal> {
-        let (namespace, _) = self.qualified.rsplit_once("::")?;
-        let namespace = if namespace.is_empty() {
-            "::"
-        } else {
-            namespace
-        };
+        let (namespace, _) = key_holder_and_tail(&self.qualified);
+        if namespace.is_empty() {
+            return None;
+        }
         let admits = |pattern: &str| {
             if glob::is_literal(pattern) {
                 pattern == self.simple || pattern == new_name

@@ -142,15 +142,16 @@ impl Analyser {
             return;
         }
         let in_force = recorded_exports(&self.result.namespace_exports, ns);
-        let prefix = format!("{}::", ns.trim_end_matches(':'));
         let mut exported: Vec<(String, String)> = self
             .result
             .all_procs
             .keys()
             .filter_map(|name| {
-                let tail = name.strip_prefix(&prefix)?;
-                (!tail.is_empty()
-                    && !tail.contains("::")
+                let (holder, tail) = name
+                    .starts_with(ns)
+                    .then(|| tcl_syntax::naming::key_holder_and_tail(name))?;
+                (holder == ns
+                    && !tail.is_empty()
                     && in_force
                         .iter()
                         .any(|export| glob::string_match(&export.pattern, tail)))

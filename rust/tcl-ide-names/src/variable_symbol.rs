@@ -269,7 +269,15 @@ fn named_occurrence_at(
         source, analysis, line, character,
     )?
     .offset();
-    named_occurrences(analysis)
+    let named = named_occurrences(analysis);
+    // Only a named word can declare a variable the proved lookup left out.
+    if !named
+        .iter()
+        .any(SignatureSourceVariableOccurrence::is_declaration)
+    {
+        return None;
+    }
+    named
         .into_iter()
         .chain(analysis.original_variable_symbols.iter().cloned())
         .filter(|occurrence| {

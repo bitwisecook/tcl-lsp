@@ -57,6 +57,15 @@ rust/tcl-diagnostics/src/analyser/indirection.rs	source-walk	walk_constructed:wa
 rust/tcl-diagnostics/src/analyser/interp_visibility/child_visibility.rs	source-reader	original_child_body_words:native_script_words_in	-	1
 rust/tcl-diagnostics/src/analyser/interp_visibility/child_visibility.rs	source-reader	original_interpreter_invocation:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/interp_visibility/source_schemas.rs	source-reader	observe_original_list_quote:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-assist/src/completion/open_command.rs	source-reader	closed_at:native_script_words_in	-	1
+rust/tcl-ide-edit/src/named_variable_rename.rs	source-reader	caller_frame_use:visit_analysis_executable_commands	-	1
+rust/tcl-ide-edit/src/named_variable_rename.rs	source-reader	name_passed_or_computed:visit_analysis_executable_commands	-	1
+rust/tcl-ide-model/src/original_invocation.rs	source-reader	registry_commands_in_source:visit_analysis_executable_commands	-	1
+rust/tcl-ide-names/src/named_variables.rs	source-reader	variable_operands:visit_analysis_executable_commands	-	1
+rust/tcl-ide-names/src/receiver_identity/by_name.rs	source-reader	sole_substitution:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-names/src/receiver_identity/by_name/object_methods.rs	source-reader	definition_words:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-names/src/receiver_identity/by_name/object_methods.rs	source-reader	visit_object_calls:visit_analysis_executable_commands	-	1
+rust/tcl-ide-names/src/receiver_identity/by_name/object_methods.rs	source-walk	visit_object_calls:visit_object_calls	-	1
 rust/tcl-irules/src/irules_event_checks.rs	source-reader	collect_debug_flag_names:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/logical_variable_alpha.rs	source-reader	inspect_conditional_variable_source:native_script_words_in	-	1
 rust/tcl-diagnostics/src/analyser/logical_variable_alpha.rs	source-reader	inspect_conditional_variable_source:segment_commands_image_with_offset_and_config	-	1
@@ -118,6 +127,7 @@ rust/tcl-diagnostics/src/auto_path_eval/source_expression.rs	source-reader	comma
 rust/tcl-lowering/src/cfg_builder/upvar_info.rs	name-resolution	resolve_command_words:resolve_command_words	-	1
 rust/tcl-lowering/src/cfg_builder/upvar_info/body_walk.rs	source-walk	walk_script:walk_script	-	1
 rust/tcl-lowering/src/cfg_builder/upvar_info/body_walk.rs	source-walk	walk_stmt:walk_stmt	-	1
+rust/tcl-lsp-server/src/rename/advised_methods.rs	source-reader	has_an_unexplained_word:visit_analysis_executable_commands	-	1
 rust/tcl-native-plan/src/common_aot_plan/authored_source.rs	source-reader	build:segment_commands_image_with_offset_and_config	-	1
 rust/tcl-lowering/src/const_subst.rs	source-reader	original_literal_words_at_depth:native_script_words_in	-	1
 rust/tcl-binding/src/existence_query.rs	source-reader	in_expr_with_metadata_context:native_script_words_in	-	1

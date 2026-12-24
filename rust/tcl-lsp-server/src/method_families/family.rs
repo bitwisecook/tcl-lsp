@@ -150,7 +150,10 @@ fn definer_reference_spans(
         .filter(|(_, target)| match target {
             None => next_reaches_seed.contains(cq),
             // The document may not know the class, so compare global forms.
-            Some(target) => target.trim_start_matches("::") == seed_class.trim_start_matches("::"),
+            Some(target) => {
+                tcl_syntax::naming::without_leading_colons(&target)
+                    == tcl_syntax::naming::without_leading_colons(seed_class)
+            }
         })
         .map(|(span, _)| span),
     );

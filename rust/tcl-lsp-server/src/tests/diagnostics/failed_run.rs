@@ -100,6 +100,7 @@ async fn a_worker_panic_still_logs_a_settled_marker_3460() {
     let backend = test_backend();
     let client = LogClient::default();
     let uri = Uri::from_str("file:///panics.tcl").unwrap();
+    let generation = backend.closed_diagnostic_badges.next_generation(&uri).await;
     let delivery = DeliveryCtx {
         sidecar_revision: backend
             .session
@@ -125,7 +126,7 @@ async fn a_worker_panic_still_logs_a_settled_marker_3460() {
         registry: None,
         spec_packs: None,
         uri: &uri,
-        currency: DiagCurrency::ClosedFromDisk(0),
+        currency: DiagCurrency::ClosedFromDisk(generation),
         version: None,
         client_supports_pull: false,
     };
@@ -138,7 +139,7 @@ async fn a_worker_panic_still_logs_a_settled_marker_3460() {
         &backend.session.workspace.workspace_index,
         &Arc::default(),
         &Arc::default(),
-        &Arc::new(tcl_diagnostics::analyser::Analyser::new().analyse("", "tcl9.0")),
+        &Arc::default(),
         DiagnosticPublicationSources {
             result: (Ok(()), panicked, None),
             workspace_sources: None,
