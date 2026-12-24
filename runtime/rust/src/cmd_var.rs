@@ -131,6 +131,10 @@ fn inverted_upvar(interp: &mut Interp, local: &[u8]) -> Code {
 /// `global varName ?varName ...?` — link each name's tail to the global of that
 /// name (resolved in the global namespace context).
 fn global(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    // 8.6 made `global` with no names do nothing.
+    if argv.len() < 2 && interp.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+        return interp.wrong_args(b"global varName ?varName ...?");
+    }
     let frame = if interp.frames.borrow().current_level() == 0 {
         tcl_registry::VariableAliasFrame::Global
     } else if interp.in_proc() {

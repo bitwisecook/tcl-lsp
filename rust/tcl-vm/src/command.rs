@@ -977,7 +977,7 @@ fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         _ => {
             return native_wrong_arguments_message(
                 vm,
-                "wrong # args: should be \"puts ?-nonewline? ?channelId? string\"",
+                "wrong # args: should be \"puts ?-nonewline? ?channel? string\"",
             );
         }
     };

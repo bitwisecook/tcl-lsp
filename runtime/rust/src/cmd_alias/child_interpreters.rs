@@ -70,17 +70,14 @@ fn interp_target_original(
         }
         Err(error) => interp.report_cmd_error(error.into()),
         Ok(None) => {
-            let mut m = b"alias \"".to_vec();
-            m.extend_from_slice(&alias);
-            m.extend_from_slice(b"\" in path \"");
             let original_path = match arguments.bytes(2) {
                 Ok(bytes) => bytes,
                 Err(error) => return interp.report_cmd_error(error),
             };
-            m.extend_from_slice(&original_path);
-            m.extend_from_slice(b"\" not found");
-            let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"ALIAS", &alias]);
-            interp.error_with_code(&m, &code)
+            interp.report_cmd_error(tcl_cmd_core::interp::alias_not_found(
+                &alias,
+                Some(&original_path),
+            ))
         }
     }
 }
@@ -403,7 +400,9 @@ pub(super) fn interp_marktrusted(interp: &mut Interp, argv: &[*mut TclObj]) -> C
         return interp.wrong_args(b"interp marktrusted path");
     }
     if interp.is_safe() {
-        return interp.set_error(b"permission denied: safe interpreter cannot mark trusted");
+        return interp.report_cmd_error(tcl_cmd_core::interp::unsafe_operation(
+            "permission denied: safe interpreter cannot mark trusted",
+        ));
     }
     let path = match interp_path(interp, argv[2]) {
         Ok(path) => path,
@@ -525,7 +524,7 @@ pub(super) fn interp_delete(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Err(code) => return code,
         };
         let Some((leaf, parent)) = path.split_last() else {
-            return not_found_original_path(interp, a);
+            return interp.report_cmd_error(tcl_cmd_core::interp::delete_self_error());
         };
         let leaf = leaf.clone();
         match interp.with_child_path(parent, |p| p.delete_child(&leaf)) {

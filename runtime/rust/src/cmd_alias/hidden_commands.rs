@@ -129,14 +129,12 @@ pub(super) fn interp_hidectl(
     // A safe interpreter may not touch the hidden-command table of itself or
     // any of its children (the check is on the *executing* interp).
     if interp.is_safe() {
-        return interp.set_error(match op {
-            CommandVisibilityOp::Hide => {
-                b"permission denied: safe interpreter cannot hide commands"
-            }
+        return interp.report_cmd_error(tcl_cmd_core::interp::unsafe_operation(match op {
+            CommandVisibilityOp::Hide => "permission denied: safe interpreter cannot hide commands",
             CommandVisibilityOp::Expose => {
-                b"permission denied: safe interpreter cannot expose commands"
+                "permission denied: safe interpreter cannot expose commands"
             }
-        });
+        }));
     }
     let path = match interp_path(interp, argv[2]) {
         Ok(path) => path,
@@ -277,7 +275,9 @@ fn invokehidden_in_original(
         return interp.wrong_args(usage);
     }
     if interp.is_safe() {
-        return interp.set_error(b"not allowed to invoke hidden commands from safe interpreter");
+        return interp.report_cmd_error(tcl_cmd_core::interp::unsafe_operation(
+            "not allowed to invoke hidden commands from safe interpreter",
+        ));
     }
     let cmd = match arguments.bytes(i) {
         Ok(bytes) => bytes,

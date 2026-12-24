@@ -259,12 +259,6 @@ impl Vm {
             policy,
         )?;
         let token = self.reserve_hidden_storage_key(token_name.clone());
-        if self.hidden.commands.contains_key(&token) {
-            return Err(CommandVisibilityError::AlreadyHidden(
-                token_name.clone(),
-                policy,
-            ));
-        }
         let source =
             match self.resolve_command_bytes_checked(self.current_ns_id(), cmd.as_bytes(), true) {
                 Ok(Some(key)) => key,
@@ -282,6 +276,12 @@ impl Vm {
             .is_some_and(|command| self.builtin_command_visible_for_surface(&source, &command))
         {
             return Err(CommandVisibilityError::MissingCommand(cmd.clone(), policy));
+        }
+        if self.hidden.commands.contains_key(&token) {
+            return Err(CommandVisibilityError::AlreadyHidden(
+                token_name.clone(),
+                policy,
+            ));
         }
         let source_generation = self.live_command_generation(&source);
         let import_origin = self.imported_commands.get(&source).cloned();

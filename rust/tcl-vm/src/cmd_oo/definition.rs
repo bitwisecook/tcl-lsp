@@ -82,9 +82,10 @@ pub(super) fn run_define(vm: &mut Vm, args: &[Value], is_class: bool) -> Complet
             "oo::objdefine"
         };
         if args.len() < 2 {
-            return err(format!(
-                "wrong # args: should be \"{verb} target ?arg ...?\""
-            ));
+            return crate::command::native_wrong_arguments_message(
+                vm,
+                format!("wrong # args: should be \"{verb} target ?arg ...?\""),
+            );
         }
         let target = match object_key(vm, &args[0]) {
             Ok(target) => target,

@@ -18,9 +18,7 @@
 
 //! `interp` and `alias`: child interpreters, limits, hidden commands and aliases.
 
-use super::error_completion::{
-    completion_from_cmd_error, completion_from_tcl_error, err_with_code,
-};
+use super::error_completion::{completion_from_cmd_error, err_with_code};
 use super::{Command, native_wrong_arguments_message};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
@@ -90,11 +88,7 @@ fn interp_recursionlimit_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         Ok(id) => id,
         Err(error) => return error,
     };
-    // C answers a new limit with the word it was given.
-    match vm.in_interp(id, |target| target.recursion_limit_apply(newlimit)) {
-        Ok(limit) => ok(newlimit.cloned().unwrap_or_else(|| Value::int(limit))),
-        Err(error) => completion_from_tcl_error(vm, error),
-    }
+    vm.set_recursion_limit_of(id, newlimit)
 }
 
 /// `interp limit path limitType ?-option value ...?` — query/configure the
@@ -183,6 +177,9 @@ fn interp_delete_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             Ok(id) => id,
             Err(error) => return error,
         };
+        if id == vm.cur_interp() {
+            return completion_from_cmd_error(vm, tcl_cmd_core::interp::delete_self_error());
+        }
         if !vm.delete_interp(id) {
             return vm.interpreter_path_missing(path);
         }
@@ -193,7 +190,7 @@ fn interp_delete_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 /// `interp bgerror path ?cmdPrefix?` — get/set the background-error handler.
 /// `interp children ?path?` — children of the current interp, or (one level
 /// down) of the named child.
-fn interp_children_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+fn interp_children_cmd(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
     let id = match rest {
         [] => vm.cur_interp(),
         [path] => match vm.resolve_interp_path_original(path) {
@@ -203,7 +200,7 @@ fn interp_children_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         _ => {
             return native_wrong_arguments_message(
                 vm,
-                "wrong # args: should be \"interp children ?path?\"",
+                format!("wrong # args: should be \"interp {sub} ?path?\""),
             );
         }
     };
@@ -296,9 +293,12 @@ fn interp_hidectl_cmd(vm: &mut Vm, hide: bool, rest: &[Value]) -> Completion<Val
     };
     if vm.is_safe() {
         let verb = if hide { "hide" } else { "expose" };
-        return err(format!(
-            "permission denied: safe interpreter cannot {verb} commands"
-        ));
+        return completion_from_cmd_error(
+            vm,
+            tcl_cmd_core::interp::unsafe_operation(&format!(
+                "permission denied: safe interpreter cannot {verb} commands"
+            )),
+        );
     }
     let id = match vm.resolve_interp_path_original(path) {
         Ok(id) => id,
@@ -401,7 +401,12 @@ fn interp_invokehidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         return native_wrong_arguments_message(vm, usage);
     }
     if vm.is_safe() {
-        return err("not allowed to invoke hidden commands from safe interpreter");
+        return completion_from_cmd_error(
+            vm,
+            tcl_cmd_core::interp::unsafe_operation(
+                "not allowed to invoke hidden commands from safe interpreter",
+            ),
+        );
     }
     let selected = match hidden_invocation_options(vm, tail) {
         Ok(selected) => selected,
@@ -518,7 +523,7 @@ fn interp_alias_command(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         }
         _ => native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"interp alias srcPath srcCmd ?targetPath targetCmd ?arg ...??\"",
+            "wrong # args: should be \"interp alias childPath childCmd ?parentPath parentCmd? ?arg ...?\"",
         ),
     }
 }
@@ -532,6 +537,33 @@ fn interp_exists(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             Err(_) => ok(Value::bool(false)),
         },
         _ => native_wrong_arguments_message(vm, "wrong # args: should be \"interp exists ?path?\""),
+    }
+}
+
+/// `interp share|transfer srcPath channelId destPath`. Every interpreter has
+/// the standard channels already. File channels belong to one interpreter in
+/// this model, so for those this checks its operands and moves nothing.
+fn interp_channel_cmd(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
+    let [source, channel, target] = rest else {
+        return native_wrong_arguments_message(
+            vm,
+            format!("wrong # args: should be \"interp {sub} srcPath channel destPath\""),
+        );
+    };
+    let source = match vm.resolve_interp_path_original(source) {
+        Ok(id) => id,
+        Err(error) => return error,
+    };
+    let channel = channel.to_str().to_string();
+    if !vm.in_interp(source, |vm| crate::cmd_chan::has_channel(vm, &channel)) {
+        return completion_from_cmd_error(
+            vm,
+            tcl_cmd_core::channel::missing_channel_error(channel.as_bytes()),
+        );
+    }
+    match vm.resolve_interp_path_original(target) {
+        Ok(_) => ok(Value::empty()),
+        Err(error) => error,
     }
 }
 
@@ -572,7 +604,7 @@ fn interp_command(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
                 "wrong # args: should be \"interp issafe ?path?\"",
             ),
         },
-        "slaves" | "children" => interp_children_cmd(vm, rest),
+        "slaves" | "children" => interp_children_cmd(vm, sub, rest),
         "recursionlimit" => interp_recursionlimit_cmd(vm, rest),
         // interp hide path cmd / interp expose path cmd
         "hide" | "expose" => interp_hidectl_cmd(vm, sub == "hide", rest),
@@ -586,7 +618,12 @@ fn interp_command(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
         "marktrusted" => match rest {
             [path] => {
                 if vm.is_safe() {
-                    return err("permission denied: safe interpreter cannot mark trusted");
+                    return completion_from_cmd_error(
+                        vm,
+                        tcl_cmd_core::interp::unsafe_operation(
+                            "permission denied: safe interpreter cannot mark trusted",
+                        ),
+                    );
                 }
                 let id = match vm.resolve_interp_path_original(path) {
                     Ok(id) => id,
@@ -600,11 +637,7 @@ fn interp_command(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
                 "wrong # args: should be \"interp marktrusted path\"",
             ),
         },
-        // Channel sharing/transfer between interps. Channels are per-interp in
-        // this model; accept the operation so a script that wires up shared
-        // channels at top level runs to completion (the dependent reads are
-        // covered by the per-interp channel table, not a global one).
-        "share" | "transfer" => ok(Value::empty()),
+        "share" | "transfer" => interp_channel_cmd(vm, sub, rest),
         _ => vm.refuse_host_command("native interpreter worker unavailable".to_owned()),
     }
 }

@@ -534,6 +534,25 @@ pub fn getdef_using<O, V: Clone, P>(
     Ok(cur)
 }
 
+/// The error for a `dict filter dictionary key|value` that Tcl 8.5 does not
+/// take: it wants exactly one pattern, and later releases any number.
+pub fn filter_arity_error<O: ValueOps>(
+    ops: &mut O,
+    version: tcl_dialect::TclVersion,
+    sub: &str,
+    rest: &[O::Value],
+) -> Option<CmdError> {
+    let [_, kind, patterns @ ..] = rest else {
+        return None;
+    };
+    if sub != "filter" || version > tcl_dialect::TclVersion::V8_5 || patterns.len() == 1 {
+        return None;
+    }
+    let kind = FILTER_TYPE_NAMES[FILTER_TYPES.index_of_original(ops, kind).ok()?];
+    (kind != "script")
+        .then(|| CmdError::wrong_args(&format!("dict filter dictionary {kind} globPattern")))
+}
+
 /// `dict filter`'s type word, in C table order (`filters[]`, `tclDictObj.c`):
 /// `Tcl_GetIndexFromObj(…, "filterType", 0)`, so `k`/`s`/`v` abbreviate and
 /// the empty word — a prefix of all three — is `ambiguous filterType ""`.

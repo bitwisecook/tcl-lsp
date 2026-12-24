@@ -206,7 +206,8 @@ fn cmd_encoding_in_scope(
         }
     };
     match canon {
-        "dirs" => ok(Value::empty()),
+        "dirs" if args.len() <= 2 => ok(Value::empty()),
+        "dirs" => err_wrong_args(vm, "encoding dirs ?dirList?"),
         "system" => match args {
             [_] => ok(Value::string(vm.system_encoding().as_str())),
             [_, value] => native_encoding_source::set_system(vm, value),

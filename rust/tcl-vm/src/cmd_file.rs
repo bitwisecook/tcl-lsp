@@ -157,7 +157,13 @@ fn cmd_exec(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
-fn cmd_pwd(vm: &mut Vm, _args: &[Value]) -> Completion<Value> {
+fn cmd_pwd(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    if !args.is_empty() {
+        return crate::command::native_wrong_arguments_message(
+            vm,
+            "wrong # args: should be \"pwd\"",
+        );
+    }
     match vm.host().env().cwd() {
         Ok(p) => ok(Value::string(p)),
         Err(e) => host_error(vm, "error getting working directory name", &e),

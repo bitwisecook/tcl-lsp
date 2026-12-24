@@ -219,7 +219,7 @@ pub(crate) fn on_command_exposed(vm: &mut Vm, token: &str, new_fqn: &str) {
     }
 }
 
-/// `coroutine name command ?arg ...?` — create a coroutine that runs
+/// `coroutine name cmd ?arg ...?` — create a coroutine that runs
 /// `command arg…`, register `name` as its resume command, and run it to the
 /// first `yield` (or completion), returning that value.
 fn cmd_coroutine(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
@@ -236,7 +236,7 @@ fn cmd_coroutine(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         if args.len() < 2 {
             return crate::command::native_wrong_arguments_message(
                 vm,
-                "wrong # args: should be \"coroutine name command ?arg ...?\"",
+                "wrong # args: should be \"coroutine name cmd ?arg ...?\"",
             );
         }
         let slot = match vm.native_coroutine_publication_slot(&args[0]) {
@@ -865,7 +865,7 @@ fn cmd_yield(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if args.len() > 1 {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"yield ?value?\"",
+            "wrong # args: should be \"yield ?returnValue?\"",
         );
     }
     let value = args.first().cloned().unwrap_or_else(Value::empty);

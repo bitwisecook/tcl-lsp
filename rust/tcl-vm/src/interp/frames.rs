@@ -24,7 +24,6 @@ use super::{
     ParkedFlow, Vm, err, namespace_context, native_operation_currency, oo_cleanup, variable_cleanup,
 };
 use crate::command::{Command, ProcDef};
-use crate::error::TclError;
 use crate::frame::CallFrame;
 use crate::value::Value;
 use crate::vars::VarState as Local;
@@ -514,13 +513,13 @@ impl Vm {
     pub(crate) fn recursion_limit_apply(
         &mut self,
         newlimit: Option<&Value>,
-    ) -> Result<i64, TclError> {
+    ) -> Result<i64, tcl_cmd_core::CmdError> {
         match newlimit {
             None => Ok(i64::try_from(self.recursion_limit).unwrap_or(i64::MAX)),
             Some(word) => {
                 let n = tcl_syntax::value::ValueOps::as_int(self, word)?;
                 if n <= 0 {
-                    return Err(TclError::with_error_code(
+                    return Err(tcl_cmd_core::CmdError::with_error_code(
                         "recursion limit must be > 0",
                         "TCL OPERATION INTERP BADLIMIT",
                     ));
@@ -540,6 +539,14 @@ impl Vm {
     /// Pop the current `source` path (see [`Self::push_script`]).
     pub(crate) fn pop_script(&mut self) {
         self.script_stack.pop();
+    }
+
+    /// Rename the file being evaluated (`info script name`) until it ends.
+    pub(crate) fn replace_current_script(&mut self, path: String) {
+        match self.script_stack.last_mut() {
+            Some(current) => *current = path,
+            None => self.script_stack.push(path),
+        }
     }
 
     /// The path of the file currently being `source`d (`info script`); empty

@@ -672,6 +672,10 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
     // and not merely inert: a `create` arm built with a plain `Value::list` of
     // the arguments would re-introduce the duplicate-key bug these
     // subcommands must avoid, so no such arm exists here.
+    let version = vm.runtime_version();
+    if let Some(error) = tcl_cmd_core::dict::filter_arity_error(vm, version, sub, rest) {
+        return crate::command::completion_from_cmd_error(vm, error);
+    }
     if let Some(result) = tcl_cmd_core::dict::dispatch_canon(vm, invoked.as_bytes(), sub, rest) {
         return match result {
             Ok(v) => ok(v),
@@ -1156,7 +1160,7 @@ fn cmd_dict_for(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let [vars, dictionary, body] = rest else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"dict for {keyVar valueVar} dictionary script\"",
+            "wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"",
         );
     };
     let (key_name, value_name) = match native_dictionary_loop_names(vm, vars) {

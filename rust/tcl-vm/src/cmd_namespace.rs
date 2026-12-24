@@ -671,7 +671,7 @@ fn cmd_namespace_in(
                 }
                 _ => crate::command::native_wrong_arguments_message(
                     vm,
-                    "wrong # args: should be \"namespace path ?nsList?\"",
+                    "wrong # args: should be \"namespace path ?pathList?\"",
                 ),
             },
             // `namespace forget ?pattern ...?` — remove previously imported commands

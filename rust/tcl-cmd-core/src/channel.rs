@@ -911,6 +911,16 @@ pub fn encode_output_bytes(
     }
 }
 
+/// The error for a channel name `id` that names no open channel.
+#[must_use]
+pub fn missing_channel_error(id: &[u8]) -> CmdError {
+    CmdError::lookup(
+        [b"can not find channel named \"".as_slice(), id, b"\""].concat(),
+        "CHANNEL",
+        id,
+    )
+}
+
 /// Add the channel identity to a conversion failure after its representable
 /// prefix has been written, preserving the structured error code.
 #[must_use]

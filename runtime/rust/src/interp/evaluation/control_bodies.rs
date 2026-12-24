@@ -557,14 +557,8 @@ impl Interp {
                         owner: Some(owner),
                     }));
                 }
-                Ok(None) if compiled_stack => {
-                    return Err(self.report_cmd_error(
-                        tcl_syntax::value::ValueError::CommandProtocolUnavailable(
-                            "native compiled-stack body artifact",
-                        )
-                        .into(),
-                    ));
-                }
+                // A body holding an instruction this runtime does not build runs
+                // from its source.
                 Ok(None) => {}
                 Err(code) => return Err(code),
             }

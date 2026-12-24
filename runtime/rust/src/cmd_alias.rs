@@ -282,8 +282,8 @@ pub(crate) fn resolve_interp_option(
 /// The `interp` ensemble. `alias`, `aliases`, `create`, `delete`, `eval`,
 /// `exists`, `hide`, `expose`, `hidden`, `invokehidden`, `issafe`,
 /// `marktrusted`, `recursionlimit`, `bgerror`, `cancel`, `debug`, `limit`, and
-/// `target` dispatch here. The option list is the release's own; `share`
-/// and `transfer` resolve but have no worker in this runtime yet.
+/// `target` dispatch here, as do `share` and `transfer` for the standard
+/// channels. The option list is the release's own.
 fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let arguments = match OriginalArguments::enter(interp, argv) {
         Ok(arguments) => arguments,
@@ -354,7 +354,7 @@ fn interp_cmd_original(
         }
         b"children" | b"slaves" => {
             if argv.len() > 3 {
-                return interp.wrong_args(b"interp children ?path?");
+                return interp.wrong_args(&[b"interp ", sub, b" ?path?"].concat());
             }
             // Children of the interp addressed by the (possibly nested) path.
             let path = match argv.get(2) {
@@ -465,6 +465,9 @@ fn interp_cmd_original(
             } else {
                 None
             };
+            if newlimit.is_some() && interp.is_safe() {
+                return interp.report_cmd_error(tcl_cmd_core::interp::safe_recursion_limit_error());
+            }
             match interp.with_child_path(&path, |c| c.recursion_limit_apply(newlimit)) {
                 Some(Ok(n)) => {
                     // C answers a new limit with the word it was given.
@@ -479,11 +482,49 @@ fn interp_cmd_original(
             }
         }
         b"target" => interp_target(interp, argv),
+        b"share" | b"transfer" => interp_channel(interp, sub, argv),
         _ => interp.report_cmd_error(
             tcl_syntax::value::ValueError::CommandProtocolUnavailable("native interpreter worker")
                 .into(),
         ),
     }
+}
+
+/// `interp share|transfer srcPath channelId destPath`. Every interpreter has
+/// the standard channels already; a file channel belongs to one interpreter
+/// here, so moving one is an error.
+fn interp_channel(interp: &mut Interp, sub: &[u8], argv: &[*mut TclObj]) -> Code {
+    let &[_, _, source, channel, target] = argv else {
+        return interp.wrong_args(&[b"interp ", sub, b" srcPath channel destPath"].concat());
+    };
+    let path = match interp_path(interp, source) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
+    let channel = match tcl_syntax::value::ValueOps::native_string_bytes(interp, &channel) {
+        Ok(channel) => channel,
+        Err(error) => return interp.report_cmd_error(error.into()),
+    };
+    let Some(standard) = interp.with_child_path(&path, |owner| {
+        crate::cmd_chan::standard_channel(owner, &channel)
+    }) else {
+        return not_found_original_path(interp, source);
+    };
+    let Some(standard) = standard else {
+        return interp.report_cmd_error(tcl_cmd_core::channel::missing_channel_error(&channel));
+    };
+    let path = match interp_path(interp, target) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
+    if interp.with_child_path(&path, |_| ()).is_none() {
+        return not_found_original_path(interp, target);
+    }
+    if !standard {
+        return interp.set_error(b"only the standard channels can be shared between interpreters");
+    }
+    interp.set_result_bytes(b"");
+    Code::Ok
 }
 
 // helpers

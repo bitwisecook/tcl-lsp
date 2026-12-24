@@ -16,9 +16,54 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Shared argument and evaluation state for `interp cancel`.
+//! Shared arguments, evaluation state and diagnostics of the `interp` command.
+
+use tcl_dialect::TclVersion;
 
 use crate::{CmdError, prefix::OptionTable};
+
+/// The error for an alias `name` that does not exist, in interpreter `path`
+/// where the command names one (`interp target`).
+#[must_use]
+pub fn alias_not_found(name: &[u8], path: Option<&[u8]>) -> CmdError {
+    let mut message = [b"alias \"", name, b"\""].concat();
+    if let Some(path) = path {
+        message.extend_from_slice(&[b" in path \"", path, b"\""].concat());
+    }
+    message.extend_from_slice(b" not found");
+    CmdError::lookup(message, "ALIAS", name)
+}
+
+/// `interp delete`'s refusal of the interpreter running it.
+#[must_use]
+pub fn delete_self_error() -> CmdError {
+    CmdError::with_error_code(
+        "cannot delete the current interpreter",
+        "TCL OPERATION INTERP DELETESELF",
+    )
+}
+
+/// A safe interpreter's refusal of an operation, with C's `message`.
+#[must_use]
+pub fn unsafe_operation(message: &str) -> CmdError {
+    CmdError::with_error_code(message, "TCL OPERATION INTERP UNSAFE")
+}
+
+/// A safe interpreter's refusal to change a recursion limit.
+#[must_use]
+pub fn safe_recursion_limit_error() -> CmdError {
+    unsafe_operation("permission denied: safe interpreters cannot change recursion limit")
+}
+
+/// The operands of `$child alias`, as each release's usage text spells them.
+#[must_use]
+pub fn child_alias_usage(version: TclVersion) -> &'static [u8] {
+    if version < TclVersion::V8_6 {
+        b"alias aliasName ?targetName? ?args..?"
+    } else {
+        b"alias aliasName ?targetName? ?arg ...?"
+    }
+}
 
 /// Read the optional leading switches and leave the path and result words.
 ///

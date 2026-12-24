@@ -387,6 +387,11 @@ impl Interp {
             return Code::Error;
         };
         let mut details = error.into_byte_details();
+        if matches!(&details.error_code, tcl_cmd_core::CmdErrorCodeUpdate::Set(code)
+            if !self.runtime_version().sets_error_code(code))
+        {
+            details.error_code = tcl_cmd_core::CmdErrorCodeUpdate::Default;
+        }
         let explicit_code_store =
             matches!(details.error_code, tcl_cmd_core::CmdErrorCodeUpdate::Set(_));
         let wrong_arguments = matches!(
@@ -574,10 +579,12 @@ impl Interp {
         else {
             return Ok(None);
         };
+        let worded = tcl_cmd_core::usage::release_usage(self.runtime_version(), &identity, message);
+        let message = worded.as_deref().unwrap_or(message);
         let mut words = self.active_native_builtin_arguments();
         words.truncate(1);
         let Some(&called) = words.first() else {
-            return Ok(None);
+            return Ok(worded);
         };
         let called = crate::interp::obj_bytes(called);
         let registry = self.0.profile_registry.get();
@@ -588,7 +595,7 @@ impl Interp {
                     .is_some_and(|spec| spec.subcommand(word).is_some())
             })
         else {
-            return Ok(None);
+            return Ok(worded);
         };
         let member = usage
             .member

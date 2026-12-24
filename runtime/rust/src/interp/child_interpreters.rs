@@ -235,11 +235,13 @@ impl Interp {
                 // A safe interpreter may not touch any hidden-command table
                 // (checked on the executing interp).
                 if self.is_safe() {
-                    return self.error(if hide {
-                        b"permission denied: safe interpreter cannot hide commands"
-                    } else {
-                        b"permission denied: safe interpreter cannot expose commands"
-                    });
+                    return self.report_cmd_error(tcl_cmd_core::interp::unsafe_operation(
+                        if hide {
+                            "permission denied: safe interpreter cannot hide commands"
+                        } else {
+                            "permission denied: safe interpreter cannot expose commands"
+                        },
+                    ));
                 }
                 crate::cmd_alias::hidectl_in(self, &[name.to_vec()], op, &argv[2..])
             }
@@ -306,6 +308,10 @@ impl Interp {
                 } else {
                     None
                 };
+                if newlimit.is_some() && self.is_safe() {
+                    return self
+                        .report_cmd_error(tcl_cmd_core::interp::safe_recursion_limit_error());
+                }
                 match self.with_child(name, |c| c.recursion_limit_apply(newlimit)) {
                     // C answers a new limit with the word it was given.
                     Some(Ok(n)) => {
@@ -346,7 +352,9 @@ impl Interp {
             // safe interpreter).
             b"marktrusted" => {
                 if self.is_safe() {
-                    return self.error(b"permission denied: safe interpreter cannot mark trusted");
+                    return self.report_cmd_error(tcl_cmd_core::interp::unsafe_operation(
+                        "permission denied: safe interpreter cannot mark trusted",
+                    ));
                 }
                 self.with_child(name, |c| c.mark_trusted());
                 self.set_result_bytes(b"");

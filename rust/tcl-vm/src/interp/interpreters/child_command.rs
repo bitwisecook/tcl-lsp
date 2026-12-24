@@ -192,9 +192,12 @@ impl Vm {
         };
         if self.is_safe() {
             let verb = if hide { "hide" } else { "expose" };
-            return err(format!(
-                "permission denied: safe interpreter cannot {verb} commands"
-            ));
+            return crate::command::completion_from_cmd_error(
+                self,
+                tcl_cmd_core::interp::unsafe_operation(&format!(
+                    "permission denied: safe interpreter cannot {verb} commands"
+                )),
+            );
         }
         let cmd = match self.native_name_operand_bytes_checked(cmd) {
             Ok(bytes) => bytes,
@@ -268,7 +271,7 @@ impl Vm {
                         } else {
                             self.child_wrong_arguments(
                                 name,
-                                b"alias aliasName ?targetName? ?arg ...?",
+                                tcl_cmd_core::interp::child_alias_usage(self.runtime_version()),
                             )
                         }
                     } else {
@@ -277,7 +280,10 @@ impl Vm {
                         self.interp_alias_at(id, alias, self.cur, words)
                     }
                 }
-                _ => self.child_wrong_arguments(name, b"alias aliasName ?targetName? ?arg ...?"),
+                _ => self.child_wrong_arguments(
+                    name,
+                    tcl_cmd_core::interp::child_alias_usage(self.runtime_version()),
+                ),
             },
             "aliases" if rest.is_empty() => {
                 match self.in_interp(id, Vm::original_alias_registration_names) {
@@ -287,6 +293,7 @@ impl Vm {
             }
             "aliases" => self.child_wrong_arguments(name, b"aliases"),
 
+            "eval" if rest.is_empty() => self.child_wrong_arguments(name, b"eval arg ?arg ...?"),
             "eval" => self.eval_values_in_interp(id, rest),
             "issafe" => ok(Value::bool(self.st_of(id).is_some_and(|st| st.is_safe))),
             "delete" => {
@@ -297,7 +304,12 @@ impl Vm {
             "hide" | "expose" => self.dispatch_child_visibility(name, id, rest, sub == "hide"),
             "marktrusted" => {
                 if self.is_safe() {
-                    return err("permission denied: safe interpreter cannot mark trusted");
+                    return crate::command::completion_from_cmd_error(
+                        self,
+                        tcl_cmd_core::interp::unsafe_operation(
+                            "permission denied: safe interpreter cannot mark trusted",
+                        ),
+                    );
                 }
                 self.mark_interp_trusted(id);
                 ok(Value::empty())
@@ -340,7 +352,12 @@ impl Vm {
         rest: &[Value],
     ) -> Completion<Value> {
         if self.is_safe() {
-            return err("not allowed to invoke hidden commands from safe interpreter");
+            return crate::command::completion_from_cmd_error(
+                self,
+                tcl_cmd_core::interp::unsafe_operation(
+                    "not allowed to invoke hidden commands from safe interpreter",
+                ),
+            );
         }
         let selected = match crate::command::hidden_invocation_options(self, rest) {
             Ok(selected) => selected,
@@ -374,10 +391,25 @@ impl Vm {
         if !self.interp_alive(id) {
             return self.child_interpreter_not_found(name);
         }
-        // C answers a new limit with the word it was given.
-        match self.in_interp(id, |vm| vm.recursion_limit_apply(nl)) {
-            Ok(n) => ok(nl.cloned().unwrap_or_else(|| Value::int(n))),
-            Err(e) => crate::command::completion_from_tcl_error(self, e),
+        self.set_recursion_limit_of(id, nl)
+    }
+
+    /// Query or set the recursion limit of interpreter `id`. C answers a new
+    /// limit with the word it was given.
+    pub(crate) fn set_recursion_limit_of(
+        &mut self,
+        id: InterpId,
+        limit: Option<&Value>,
+    ) -> Completion<Value> {
+        if limit.is_some() && self.is_safe() {
+            return crate::command::completion_from_cmd_error(
+                self,
+                tcl_cmd_core::interp::safe_recursion_limit_error(),
+            );
+        }
+        match self.in_interp(id, |vm| vm.recursion_limit_apply(limit)) {
+            Ok(n) => ok(limit.cloned().unwrap_or_else(|| Value::int(n))),
+            Err(error) => crate::command::completion_from_cmd_error(self, error),
         }
     }
 

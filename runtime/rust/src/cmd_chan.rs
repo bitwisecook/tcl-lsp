@@ -33,8 +33,8 @@ use std::rc::Rc;
 
 use tcl_cmd_core::channel::{
     channel_output_error, config_list, config_value, decode_input, encode_output_bytes,
-    read_characters, resolve_open_access_mode, set_config_value, ChannelConfig, ChannelEncoding,
-    OpenAccess, StandardChannelConfigs,
+    missing_channel_error, read_characters, resolve_open_access_mode, set_config_value,
+    ChannelConfig, ChannelEncoding, OpenAccess, StandardChannelConfigs,
 };
 use tcl_cmd_core::CmdError;
 use tcl_platform::SystemEncoding;
@@ -300,11 +300,16 @@ fn chan_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
 }
 
+/// Whether the channel named `id` in `interp` is a standard one, or `None`
+/// where there is no such channel.
+pub(crate) fn standard_channel(interp: &Interp, id: &[u8]) -> Option<bool> {
+    let channels = interp.channels.borrow();
+    channels.config(id)?;
+    Some(!channels.map.contains_key(id))
+}
+
 fn no_channel(interp: &mut Interp, id: &[u8]) -> Code {
-    let mut m = b"can not find channel named \"".to_vec();
-    m.extend_from_slice(id);
-    m.push(b'"');
-    interp.set_error(&m)
+    interp.report_cmd_error(missing_channel_error(id))
 }
 
 /// A channel operation's outcome, produced *inside* the `channels` borrow scope
@@ -459,7 +464,7 @@ fn open_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 fn close_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 2 {
-        return interp.wrong_args(b"close channelId");
+        return interp.wrong_args(b"close channel ?direction?");
     }
     let id = obj_bytes(argv[1]);
     let removed = interp.channels.borrow_mut().map.remove(&id);
@@ -483,7 +488,7 @@ fn read_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         (false, 1)
     };
     let Some(&id_obj) = argv.get(id_idx) else {
-        return interp.wrong_args(b"read ?-nonewline? channelId");
+        return interp.wrong_args(b"read channel ?numChars?\" or \"read ?-nonewline? channel");
     };
     let id = obj_bytes(id_obj);
     // C finds a readable channel before reading the count; a missing or
@@ -539,7 +544,7 @@ fn read_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 fn gets_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 || argv.len() > 3 {
-        return interp.wrong_args(b"gets channelId ?varName?");
+        return interp.wrong_args(b"gets channel ?varName?");
     }
     let id = obj_bytes(argv[1]);
     if is_write_only(&interp.channels.borrow(), &id) {
@@ -611,7 +616,7 @@ fn gets_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 /// `puts ?-nonewline? ?channelId? string` — to stdout/stderr or a file channel.
 pub(crate) fn puts_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let usage = b"puts ?-nonewline? ?channelId? string";
+    let usage = b"puts ?-nonewline? ?channel? string";
     let mut rest = &argv[1..];
     let mut newline = true;
     if let Some(&first) = rest.first() {
@@ -726,7 +731,7 @@ fn write_std(interp: &Interp, bytes: &[u8], err: bool) {
 
 fn flush_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 2 {
-        return interp.wrong_args(b"flush channelId");
+        return interp.wrong_args(b"flush channel");
     }
     let id = obj_bytes(argv[1]);
     match id.as_slice() {
@@ -756,7 +761,7 @@ fn flush_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 fn eof_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 2 {
-        return interp.wrong_args(b"eof channelId");
+        return interp.wrong_args(b"eof channel");
     }
     let id = obj_bytes(argv[1]);
     let eof = interp.channels.borrow().map.get(&id).map(|st| st.eof);
@@ -773,7 +778,7 @@ fn eof_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// dialect-specific option surface and the shared command owner applies it.
 fn fconfigure_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
-        return interp.wrong_args(b"fconfigure channelId ?-option value ...?");
+        return interp.wrong_args(b"fconfigure channel ?-option value ...?");
     }
     let id = obj_bytes(argv[1]);
     let Some(mut config) = interp.channels.borrow().config(&id) else {
@@ -819,13 +824,13 @@ fn fconfigure_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             interp.set_result_bytes(b"");
             Code::Ok
         }
-        _ => interp.wrong_args(b"fconfigure channelId ?-option value ...?"),
+        _ => interp.wrong_args(b"fconfigure channel ?-option value ...?"),
     }
 }
 
 fn fblocked_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 2 {
-        return interp.wrong_args(b"fblocked channelId");
+        return interp.wrong_args(b"fblocked channel");
     }
     interp.set_result_bytes(b"0");
     Code::Ok
@@ -841,7 +846,7 @@ const SEEK_ORIGINS: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
 fn seek_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     use std::io::SeekFrom;
     if argv.len() < 3 || argv.len() > 4 {
-        return interp.wrong_args(b"seek channelId offset ?origin?");
+        return interp.wrong_args(b"seek channel offset ?origin?");
     }
     let id = obj_bytes(argv[1]);
     // C finds the channel before reading the offset as a wide integer; a
@@ -900,7 +905,7 @@ fn seek_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 fn tell_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 2 {
-        return interp.wrong_args(b"tell channelId");
+        return interp.wrong_args(b"tell channel");
     }
     let id = obj_bytes(argv[1]);
     let pos = {

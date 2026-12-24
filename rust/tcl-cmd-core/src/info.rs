@@ -33,6 +33,10 @@ use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
 
+/// The files that hold the host's name, in the order `info hostname` tries
+/// them.
+pub const HOSTNAME_FILES: [&str; 2] = ["/proc/sys/kernel/hostname", "/etc/hostname"];
+
 /// Query an original String script under the supplied complete configuration.
 /// The shared Lexer owns ordered typed C parse issues and Jim Script markers.
 /// This readonly query creates no value, handler or entered-source ownership.

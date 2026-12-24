@@ -34,8 +34,8 @@ use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
 use tcl_cmd_core::CmdError;
 use tcl_cmd_core::channel::{
     ChannelConfig, ChannelEncoding, ConfigOption, channel_output_error, config_list, config_value,
-    decode_input, encode_output, is_standard_channel, read_characters, resolve_open_access_mode,
-    set_config_value,
+    decode_input, encode_output, is_standard_channel, missing_channel_error, read_characters,
+    resolve_open_access_mode, set_config_value,
 };
 use tcl_runtime_api::Completion;
 
@@ -342,7 +342,7 @@ fn cmd_close(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [chan] = args else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"close channelId\"",
+            "wrong # args: should be \"close channel ?direction?\"",
         );
     };
     let id = chan.to_str();
@@ -354,7 +354,7 @@ fn cmd_close(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             child: Some(child), ..
         }) => child_exit_completion(&child),
         Some(_) => ok(Value::empty()),
-        None => err(format!("can not find channel named \"{id}\"")),
+        None => missing_channel(vm, &id),
     }
 }
 
@@ -423,7 +423,7 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         _ => {
             return crate::command::native_wrong_arguments_message(
                 vm,
-                "wrong # args: should be \"gets channelId ?varName?\"",
+                "wrong # args: should be \"gets channel ?varName?\"",
             );
         }
     };
@@ -459,7 +459,7 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             Err(e) => return os_error(&format!("error reading \"{id}\""), &e, release),
         },
         Some(Channel::Write { .. }) => return not_readable(&id),
-        None => return err(format!("can not find channel named \"{id}\"")),
+        None => return missing_channel(vm, &id),
     };
     // Strip a trailing CR for CRLF inputs.
     let line = line.map(|mut bytes| {
@@ -741,7 +741,7 @@ fn cmd_read_in_original(
         _ => {
             return Ok(crate::command::native_wrong_arguments_message(
                 vm,
-                "wrong # args: should be \"read channelId ?numChars?\"",
+                "wrong # args: should be \"read channel ?numChars?\" or \"read ?-nonewline? channel\"",
             ));
         }
     };
@@ -751,7 +751,7 @@ fn cmd_read_in_original(
         match vm.channel(&id) {
             Some(Channel::Read { .. } | Channel::Write { readable: true, .. }) => {}
             Some(Channel::Write { .. }) => return Ok(not_readable(&id)),
-            None => return Ok(err(format!("can not find channel named \"{id}\""))),
+            None => return Ok(missing_channel(vm, &id)),
         }
     } else if id != "stdin" {
         return Ok(not_readable(&id));
@@ -824,7 +824,7 @@ fn cmd_read_in_original(
                 Err(e) => return Ok(os_error(&format!("error reading \"{id}\""), &e, release)),
             }
         }
-        None => return Ok(err(format!("can not find channel named \"{id}\""))),
+        None => return Ok(missing_channel(vm, &id)),
     };
     Ok(read_result(vm, &id, &bytes, nonewline, config))
 }
@@ -856,7 +856,7 @@ fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [chan] = args else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"eof channelId\"",
+            "wrong # args: should be \"eof channel\"",
         );
     };
     let id = chan.to_str();
@@ -865,7 +865,7 @@ fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
     match vm.channel_mut(&id) {
         Some(Channel::Read { eof, .. } | Channel::Write { eof, .. }) => ok(Value::bool(*eof)),
-        None => err(format!("can not find channel named \"{id}\"")),
+        None => missing_channel(vm, &id),
     }
 }
 
@@ -873,7 +873,7 @@ fn cmd_flush(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [chan] = args else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"flush channelId\"",
+            "wrong # args: should be \"flush channel\"",
         );
     };
     let id = chan.to_str();
@@ -886,7 +886,7 @@ fn cmd_flush(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             ok(Value::empty())
         }
         Some(Channel::Read { .. }) => ok(Value::empty()),
-        None => err(format!("can not find channel named \"{id}\"")),
+        None => missing_channel(vm, &id),
     }
 }
 
@@ -894,7 +894,7 @@ fn cmd_tell(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [chan] = args else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"tell channelId\"",
+            "wrong # args: should be \"tell channel\"",
         );
     };
     let id = chan.to_str();
@@ -997,13 +997,13 @@ fn cmd_seek_in_original(
         _ => {
             return Ok(crate::command::native_wrong_arguments_message(
                 vm,
-                "wrong # args: should be \"seek channelId offset ?origin?\"",
+                "wrong # args: should be \"seek channel offset ?origin?\"",
             ));
         }
     };
     let id = channel_operand(vm, channel, context)?.to_string();
     if vm.channel(&id).is_none() {
-        return Ok(err(format!("can not find channel named \"{id}\"")));
+        return Ok(missing_channel(vm, &id));
     }
     let selected = if context.authored.is_none() {
         Some(
@@ -1072,12 +1072,12 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((chan, rest)) = args.split_first() else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"fconfigure channelId ?-option value ...?\"",
+            "wrong # args: should be \"fconfigure channel ?-option value ...?\"",
         );
     };
     let id = chan.to_str().to_string();
     let Some(mut config) = channel_config(vm, &id) else {
-        return err(format!("can not find channel named \"{id}\""));
+        return missing_channel(vm, &id);
     };
     let version = vm.runtime_version();
     match rest {
@@ -1130,7 +1130,7 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         }
         _ => crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"fconfigure channelId ?-option value ...?\"",
+            "wrong # args: should be \"fconfigure channel ?-option value ...?\"",
         ),
     }
 }
@@ -1147,6 +1147,15 @@ fn channel_text(
         Some(config) => decode_input(id, bytes, config, version),
         None => Ok(String::from_utf8_lossy(bytes).into_owned()),
     }
+}
+
+fn missing_channel(vm: &mut Vm, id: &str) -> Completion<Value> {
+    vm.cmd_error(missing_channel_error(id.as_bytes()))
+}
+
+/// Whether interpreter `vm` has a channel named `id`.
+pub(crate) fn has_channel(vm: &Vm, id: &str) -> bool {
+    channel_config(vm, id).is_some()
 }
 
 fn channel_config(vm: &Vm, id: &str) -> Option<ChannelConfig> {
@@ -1177,9 +1186,7 @@ pub(crate) fn chan_puts(vm: &mut Vm, id: &str, text: &str, newline: bool) -> Res
         return Err(CmdError::new("channel \"stdin\" wasn't opened for writing"));
     }
     let Some(config) = channel_config(vm, id) else {
-        return Err(CmdError::new(format!(
-            "can not find channel named \"{id}\""
-        )));
+        return Err(missing_channel_error(id.as_bytes()));
     };
     let encoded = encode_output(text, newline, config, vm.runtime_version());
     let release = vm.runtime_version();
@@ -1201,9 +1208,7 @@ pub(crate) fn chan_puts(vm: &mut Vm, id: &str, text: &str, newline: bool) -> Res
                 )));
             }
             None => {
-                return Err(CmdError::new(format!(
-                    "can not find channel named \"{id}\""
-                )));
+                return Err(missing_channel_error(id.as_bytes()));
             }
         },
     }

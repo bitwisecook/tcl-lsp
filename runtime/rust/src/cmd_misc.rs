@@ -71,7 +71,7 @@ fn pid_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             interp.set_result_bytes(b"");
             Code::Ok
         }
-        _ => interp.wrong_args(b"pid ?channelId?"),
+        _ => interp.wrong_args(b"pid ?channel?"),
     }
 }
 
@@ -248,6 +248,7 @@ fn encoding_in_scope(
             }
             _ => interp.wrong_args(b"encoding system ?encoding?"),
         },
+        b"names" if argv.len() != 2 => interp.wrong_args(b"encoding names"),
         b"names" => {
             let names = tcl_cmd_core::encoding::names(interp.runtime_version());
             interp.set_result_bytes(names.as_bytes());

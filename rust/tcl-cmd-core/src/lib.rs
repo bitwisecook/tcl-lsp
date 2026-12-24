@@ -93,6 +93,7 @@ pub mod string;
 pub mod string_is;
 pub mod switch;
 pub mod trace;
+pub mod usage;
 pub mod value_size;
 pub mod var;
 

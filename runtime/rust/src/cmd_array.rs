@@ -246,8 +246,8 @@ fn unknown_subcommand(interp: &mut Interp, sub: &[u8]) -> Code {
             .iter()
             .filter_map(|name| core::str::from_utf8(name).ok())
             .collect();
-        if let Err(error) =
-            tcl_cmd_core::prefix::OptionTable::abbreviating("option", &options).index_of_in(sub, release)
+        if let Err(error) = tcl_cmd_core::prefix::OptionTable::abbreviating("option", &options)
+            .index_of_in(sub, release)
         {
             return interp.report_cmd_error(error);
         }

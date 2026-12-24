@@ -434,6 +434,15 @@ impl CmdError {
         )
     }
 
+    /// A failed lookup of `name` among the things of `kind`, with the error
+    /// code `TCL LOOKUP kind name`.
+    #[must_use]
+    pub fn lookup(message: impl Into<Vec<u8>>, kind: &str, name: &[u8]) -> Self {
+        let mut code = format!("TCL LOOKUP {kind} ").into_bytes();
+        tcl_syntax::list::append_list_element(&mut code, name, true);
+        Self::with_error_code_bytes(message, code)
+    }
+
     /// A table-lookup diagnostic retaining its native word and result bytes.
     #[must_use]
     pub fn lookup_index_bytes(message: impl Into<Vec<u8>>, what: &[u8], word: &[u8]) -> Self {

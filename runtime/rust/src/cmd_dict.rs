@@ -232,6 +232,12 @@ fn dict_cmd_entered(
             Ok(header) => header,
             Err(code) => return code,
         };
+        let version = interp.runtime_version();
+        if let Some(error) =
+            tcl_cmd_core::dict::filter_arity_error(interp, version, sub_str, &argv[2..])
+        {
+            return interp.report_cmd_error(error);
+        }
         if let Some(result) =
             tcl_cmd_core::dict::dispatch_canon(interp, &header, sub_str, &argv[2..])
         {

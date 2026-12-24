@@ -724,7 +724,7 @@ fn hostname(
     let host = interp.host();
     let filesystem = host.filesystem();
     arguments.check()?;
-    for path in ["/proc/sys/kernel/hostname", "/etc/hostname"] {
+    for path in tcl_cmd_core::info::HOSTNAME_FILES {
         let reached = filesystem.map(|filesystem| filesystem.read(path));
         arguments.check()?;
         if let Some(Ok(bytes)) = reached {

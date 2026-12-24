@@ -239,13 +239,13 @@ pub(super) fn ns_inscope(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let Some((ns, parts)) = rest.split_first() else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"namespace inscope namespace arg ?arg ...?\"",
+            "wrong # args: should be \"namespace inscope name arg ?arg...?\"",
         );
     };
     let Some((script, extra)) = parts.split_first() else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"namespace inscope namespace arg ?arg ...?\"",
+            "wrong # args: should be \"namespace inscope name arg ?arg...?\"",
         );
     };
     let jim = vm
@@ -307,13 +307,13 @@ pub(super) fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let Some((ns, body_parts)) = rest.split_first() else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"namespace eval name arg ?arg ...?\"",
+            "wrong # args: should be \"namespace eval name arg ?arg...?\"",
         );
     };
     if body_parts.is_empty() {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"namespace eval name arg ?arg ...?\"",
+            "wrong # args: should be \"namespace eval name arg ?arg...?\"",
         );
     }
     eval_in_ns(
