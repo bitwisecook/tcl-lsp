@@ -112,7 +112,11 @@ impl Analyser {
         };
         let class_q = self.canonicalise_class_name(class);
         if !hierarchy.is_property_accessor(self.registry.as_deref(), &class_q, method)
-            || self.method_set_unknowable(&class_q, Some(hierarchy))
+            || self.method_set_unknowable(
+                &class_q,
+                Some(hierarchy),
+                tcl_registry::definer::MethodReach::SelfDispatch,
+            )
             || !self.property_accessor_available(&class_q, method, hierarchy)
             || self.written_method_may_run(&class_q, method, hierarchy)
         {

@@ -1345,7 +1345,8 @@ fn classmethod_call_site_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     let cursor = crate::definition::byte_offset_at(line_index, source, line, character);
     let receiver =
         crate::definition::class_object_receiver_class(analysis, &inst, cursor).unwrap_or(inst);
-    let class_q = crate::definition::classmethod_dispatch_class(analysis, &receiver, &method, cursor)?;
+    let class_q =
+        crate::definition::classmethod_dispatch_class(analysis, &receiver, &method, cursor)?;
     let (decl_span, call_spans) =
         declaration_references(source, dialect, analysis, &class_q, &method, true)?;
     Some(build_member_ranges(
@@ -4245,9 +4246,13 @@ impl ObjMethodScan<'_> {
             || self
                 .receivers
                 .object_command_head_matches(self.analysis, raw, offset)
-            || self
-                .receivers
-                .class_head_matches(self.analysis, raw, offset, self.workspace, self.method)
+            || self.receivers.class_head_matches(
+                self.analysis,
+                raw,
+                offset,
+                self.workspace,
+                self.method,
+            )
     }
 }
 

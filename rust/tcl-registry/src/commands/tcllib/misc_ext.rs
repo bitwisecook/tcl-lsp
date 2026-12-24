@@ -2404,6 +2404,7 @@ const VIRTCHANNEL_CLASS_METHODS: &[SubCommand] = &[
         arity: Arity::at_least(1),
         detail: "Create an instance with the given command name.",
         synopsis: "create objectName ?arg ...?",
+        creates_instance_at: Some(0),
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -2478,7 +2479,7 @@ static CHANNEL_CORE_CLASS: ObjectClassSpec = ObjectClassSpec {
     class_name: "tcl::chan::core",
     instance_methods: CHANNEL_CORE_METHODS,
     superclasses: &[],
-    allow_unknown_methods: true,
+    allow_unknown_methods: false,
     method_prefix_matching: PrefixMatching::Strict,
 };
 
@@ -2513,7 +2514,7 @@ static CHANNEL_EVENTS_CLASS: ObjectClassSpec = ObjectClassSpec {
     class_name: "tcl::chan::events",
     instance_methods: CHANNEL_EVENTS_METHODS,
     superclasses: &["tcl::chan::core"],
-    allow_unknown_methods: true,
+    allow_unknown_methods: false,
     method_prefix_matching: PrefixMatching::Strict,
 };
 
@@ -2521,7 +2522,7 @@ static TRANSFORM_CORE_CLASS: ObjectClassSpec = ObjectClassSpec {
     class_name: "tcl::transform::core",
     instance_methods: CHANNEL_CORE_METHODS,
     superclasses: &[],
-    allow_unknown_methods: true,
+    allow_unknown_methods: false,
     method_prefix_matching: PrefixMatching::Strict,
 };
 

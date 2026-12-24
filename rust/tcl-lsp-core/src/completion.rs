@@ -1558,6 +1558,24 @@ fn method_items_reaching(
     }
     for cls in &mro {
         let Some(cd) = analysis.all_classes.get(cls) else {
+            // A base class only the registry knows.
+            if bucket == MethodBucket::Instance
+                && let Some(inherited) = registry
+                    .and_then(|registry| registry_method_items(analysis, registry, cls, profile))
+            {
+                items.extend(
+                    inherited
+                        .into_iter()
+                        .filter(|item| {
+                            object_state.is_none_or(|st| !st.unexports.contains(&item.label))
+                        })
+                        .filter(|item| seen.insert(item.label.clone()))
+                        .map(|item| CompletionItem {
+                            detail: Some(format!("method — inherited from {cls}")),
+                            ..item
+                        }),
+                );
+            }
             continue;
         };
         let bucketed: Vec<(&String, &tcl_compiler::analyser::MethodDef)> = match bucket {

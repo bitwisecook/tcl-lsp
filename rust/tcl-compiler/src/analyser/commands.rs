@@ -135,6 +135,17 @@ struct BarewordDispatch<'a> {
     arg_tokens: &'a [Token],
 }
 
+/// The method word of an object call as written. An expanded first word keeps
+/// its `{*}`, because only its elements at run time name a method.
+fn dispatched_method_word(args: &[String], expanded: &[bool]) -> Option<String> {
+    let word = args.first()?;
+    Some(if expanded.first().copied().unwrap_or(false) {
+        format!("{{*}}{word}")
+    } else {
+        word.clone()
+    })
+}
+
 /// The words after a dispatch's method word, with their content spans
 /// (opening delimiter trimmed, as for the method word).
 fn dispatch_arg_words(args: &[String], arg_tokens: &[Token]) -> Vec<(String, tcl_lexer::Span)> {
@@ -5999,7 +6010,7 @@ impl Analyser {
                 // unchanged).
                 let raw = sm.token_text(cmd_tok);
                 let var_name = self.split_braced_head(raw).0.to_string();
-                let method_name = args.first().cloned();
+                let method_name = dispatched_method_word(args, arg_expand);
                 // A simple-`$cmd` head may be a statically-known
                 // dispatch.  Record the *site* for settlement in the
                 // CFG/SSA phase, where the flow-sensitive value model can
@@ -6042,7 +6053,7 @@ impl Analyser {
                     self.cached_line_index_source_len,
                 );
                 let cmd_text = sm.token_text(cmd_tok).to_string();
-                let method_name = args.first().cloned();
+                let method_name = dispatched_method_word(args, arg_expand);
                 self.cmd_command_sites.push(super::state::CmdCommandSite {
                     cmd_text,
                     method_name,
@@ -6130,7 +6141,7 @@ impl Analyser {
         } = d;
         let site = |receiver| super::state::VarCommandSite {
             var_name: cmd_name.to_string(),
-            method_name: args.first().cloned(),
+            method_name: dispatched_method_word(args, arg_expand),
             method_span,
             // A bareword head has no closing delimiter, so its token span
             // already is the whole word.

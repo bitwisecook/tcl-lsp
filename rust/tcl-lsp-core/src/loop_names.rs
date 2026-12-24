@@ -32,8 +32,7 @@ use tcl_registry::hooks::AnalyserHookId;
 
 use crate::rename_safety::{RenameRefusal, walk_document};
 
-const NAMES_A_DEFINITION: Traits =
-    Traits::INSTALLS_NAMED_DEFINITION.union(Traits::IS_OO_METACLASS);
+const NAMES_A_DEFINITION: Traits = Traits::INSTALLS_NAMED_DEFINITION.union(Traits::IS_OO_METACLASS);
 
 /// Whether the source at `span` is substituted at run time (`$n`, `[name]`)
 /// rather than being the name it stands for.
@@ -125,7 +124,8 @@ pub(crate) fn naming_elements(
             }
         }
     });
-    let refuse = |reason: String, at: Span| Err(RenameRefusal::at(reason, source, line_index, Some(at)));
+    let refuse =
+        |reason: String, at: Span| Err(RenameRefusal::at(reason, source, line_index, Some(at)));
     if let Some(element) = entangled {
         return refuse(
             format!(

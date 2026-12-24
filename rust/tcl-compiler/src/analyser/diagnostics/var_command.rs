@@ -39,6 +39,7 @@ mod class_object;
 mod foreign_classes;
 mod method_result;
 mod properties;
+mod registry_class;
 mod self_arity;
 mod visibility;
 
@@ -439,6 +440,11 @@ impl Analyser {
         let Some(method_name) = site.method_name.as_ref() else {
             return self.e001_for_bare_object_dispatch(site, class_names);
         };
+        if let Some(diagnostic) =
+            self.registry_instance_diagnostic(site, class_names, objdefined_vars)
+        {
+            return Some(diagnostic);
+        }
         let hierarchy = hierarchy?;
         if class_names
             .iter()
@@ -485,6 +491,20 @@ impl Analyser {
                 }
                 break;
             }
+            if let Some(method) = self.inherited_registry_method(cls, method_name, Some(hierarchy))
+            {
+                if class_names.len() == 1
+                    && !site.has_expand
+                    && !objdefined_vars.contains(&site.var_name)
+                    && !self.method_set_unknowable(cls, Some(hierarchy), reach)
+                    && let Some(diag) =
+                        Self::registry_method_arity(MethodCall::of_site(site), method)
+                {
+                    return Some(diag);
+                }
+                found = true;
+                break;
+            }
             if let Some(cd) = self.result.all_classes.get(cls) {
                 has_local_class = true;
                 // The class system's own built-in object methods come from
@@ -516,6 +536,7 @@ impl Analyser {
                 class_names,
                 method_name,
                 hierarchy,
+                reach,
                 has_local_class,
             );
         }
@@ -590,6 +611,18 @@ impl Analyser {
             if let Some(h) = hierarchy {
                 candidates.extend(h.known_methods(self.registry.as_deref(), cls));
             }
+            let ancestors = hierarchy.and_then(|h| h.mro_map.get(*cls));
+            candidates.extend(
+                ancestors
+                    .into_iter()
+                    .flatten()
+                    .map(String::as_str)
+                    .chain([*cls])
+                    .filter(|class| !self.result.all_classes.contains_key(*class))
+                    .filter_map(|class| self.registry_class_methods(class))
+                    .flatten()
+                    .map(|method| method.name.to_owned()),
+            );
             if let Some(cd) = self.result.all_classes.get(*cls) {
                 candidates.extend(cd.methods.keys().cloned());
                 candidates.extend(cd.class_methods.keys().cloned());
@@ -980,6 +1013,7 @@ impl Analyser {
         class_names: &HashSet<String>,
         method_name: &str,
         hierarchy: &super::class_hierarchy::ClassHierarchy,
+        reach: tcl_registry::definer::MethodReach,
         has_local_class: bool,
     ) -> bool {
         // Inherited fallback handler via MRO.  Its name belongs to the
@@ -997,7 +1031,7 @@ impl Analyser {
         let unknowable = has_local_class
             && class_names.iter().any(|cls| {
                 self.result.all_classes.contains_key(cls)
-                    && self.method_set_unknowable(cls, Some(hierarchy))
+                    && self.method_set_unknowable(cls, Some(hierarchy), reach)
             });
         // A method the class system generates from the class's declared
         // properties (`oo::configurable`'s `configure`); no member table or
@@ -1006,6 +1040,7 @@ impl Analyser {
             || unknowable
             || class_names.iter().any(|cls| {
                 hierarchy.is_property_accessor(self.registry.as_deref(), cls, method_name)
+                    || self.exports_unlisted_method(cls, method_name, Some(hierarchy))
             })
     }
 
@@ -2202,6 +2237,14 @@ impl Analyser {
         {
             return crate::types::TypeLattice::object_of(factory_class.clone());
         }
+        if arg_strs
+            .first()
+            .is_some_and(|word| registry.exported_manufacturer_method(head, word).is_some())
+            && self.registry_class_methods(head).is_some()
+            && let Some(class) = registry.object_class(head)
+        {
+            return crate::types::TypeLattice::object_of(class.class_name.to_owned());
+        }
         // The constructor case is handled above using the analyser's
         // authoritative class set, so the registry fallback only needs to
         // recognise registered built-ins — pass an empty class set / root
@@ -2511,9 +2554,17 @@ impl Analyser {
             return true;
         }
         let Some(cd) = cd else {
-            // External class — can't validate.
-            return true;
+            // External class — can't validate unless the registry lists it.
+            return self
+                .registry_class_methods(class_name)
+                .is_none_or(|methods| methods.iter().any(|known| known.name == method));
         };
+        if self
+            .inherited_registry_method(class_name, method, hierarchy)
+            .is_some()
+        {
+            return true;
+        }
         if hidden.is_none()
             && (cd.methods.contains_key(method) || cd.class_methods.contains_key(method))
         {
@@ -2549,7 +2600,8 @@ impl Analyser {
         }
         // Unknowable method set (external base, opaque inheritance, or
         // reflectively-installed members) ⇒ skip W308.
-        self.method_set_unknowable(class_name, hierarchy)
+        self.exports_unlisted_method(class_name, method, hierarchy)
+            || self.method_set_unknowable(class_name, hierarchy, reach)
     }
 
     /// Whether `method` is one `cd`'s **class system** gives every object,
@@ -2678,6 +2730,7 @@ impl Analyser {
         &self,
         class_q: &str,
         hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
+        reach: tcl_registry::definer::MethodReach,
     ) -> bool {
         let Some(mro) = hierarchy.and_then(|h| h.mro_map.get(class_q)) else {
             return true;
@@ -2687,7 +2740,13 @@ impl Analyser {
                 Some(cd) => {
                     cd.inheritance_unknown || cd.member_set_incomplete || !cd.filters.is_empty()
                 }
-                None => !is_oo_base(ancestor),
+                // The registry lists the exported methods of its classes, not
+                // the others `my` reaches.
+                None => {
+                    !is_oo_base(ancestor)
+                        && (reach == tcl_registry::definer::MethodReach::SelfDispatch
+                            || self.registry_class_methods(ancestor).is_none())
+                }
             })
     }
 

@@ -1622,15 +1622,6 @@ fn direct_class_receiver<'a>(analysis: &'a AnalysisResult, receiver: &str) -> Op
 
 /// Resolve a recorded instance or class at its dispatch site. A named Tcl
 /// command can carry a namespace-qualified instance binding.
-pub(crate) fn receiver_class_from_bindings_at<'a>(
-    analysis: &'a AnalysisResult,
-    receiver: &str,
-    is_dollar: bool,
-    offset: u32,
-) -> Option<&'a String> {
-    receiver_binding_at(analysis, receiver, is_dollar, offset).map(|(class, _)| class)
-}
-
 fn receiver_binding_at<'a>(
     analysis: &'a AnalysisResult,
     receiver: &str,

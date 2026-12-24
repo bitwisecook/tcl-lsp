@@ -14721,6 +14721,9 @@ impl Backend {
             )
             .await
         {
+            // The registry names its classes without the root qualifier; the
+            // index holds the library source's own `::`-rooted name.
+            let class_q = tcl_compiler::naming::qualify("::", &class_q);
             let method_defs = self
                 .cross_file_method_definition(uri, &class_q, &method, access, is_classmethod)
                 .await;

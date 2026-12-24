@@ -1285,11 +1285,7 @@ fn subcommand_hover_text(
     let chars: Vec<char> = line_text.chars().collect();
     let col = utf16_col_to_char_col(line_text, character).min(chars.len());
     let prefix: String = chars[..col].iter().collect();
-    let tokens: Vec<&str> = prefix.split_whitespace().collect();
-    if tokens.is_empty() {
-        return None;
-    }
-    let cmd_name = tokens[0];
+    let cmd_name = innermost_open_command(&prefix).split_whitespace().next()?;
     // The cursor word IS the subcommand — use it directly as
     // the lookup key.  The prefix-tokenised second token might
     // be a partial (if cursor is mid-word).
@@ -1312,10 +1308,34 @@ fn subcommand_hover_text(
         if let Some(synopsis) = hover.synopsis.first() {
             let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
         }
-    } else {
+    } else if sub.detail.is_empty() {
         let _ = write!(out, "\nSubcommand of `{cmd_name}`.\n");
+    } else {
+        let _ = write!(out, "\n{}\n", sub.detail);
+        if !sub.synopsis.is_empty() {
+            let _ = write!(out, "\n```tcl\n{}\n```\n", sub.synopsis);
+        }
     }
     Some(out)
+}
+
+/// The part of `prefix` after its last unclosed `[`: the command being
+/// written at its end.
+fn innermost_open_command(prefix: &str) -> &str {
+    let mut open = Vec::new();
+    let mut escaped = false;
+    for (at, c) in prefix.char_indices() {
+        match c {
+            _ if escaped => escaped = false,
+            '\\' => escaped = true,
+            '[' => open.push(at + 1),
+            ']' => {
+                open.pop();
+            }
+            _ => {}
+        }
+    }
+    open.last().map_or(prefix, |&at| &prefix[at..])
 }
 
 /// Render a hover for a command inside a scoped command environment — a
@@ -3412,13 +3432,10 @@ fn method_dispatch_hover(
         return ControlFlow::Continue(());
     };
 
-    if let Some(class_q) = crate::definition::receiver_class_from_bindings_at(
-        analysis,
-        &inst,
-        is_dollar,
-        cursor_offset,
-    ) && let Some(text) =
-        obj_method_hover_text(analysis, class_q, &method, true, registry, profile)
+    if let Some(class_q) =
+        crate::definition::receiver_instance_class_at(analysis, &inst, is_dollar, cursor_offset)
+        && let Some(text) =
+            obj_method_hover_text(analysis, class_q, &method, true, registry, profile)
     {
         return ControlFlow::Break(Some(Hover::markdown(text)));
     }
@@ -3504,9 +3521,28 @@ fn obj_method_hover_text(
                 nparam = m.params.len(),
             ));
         }
-        return None;
+        // A base class only the registry knows.
+        return analysis
+            .class_hierarchy()
+            .mro_map
+            .get(class_q)?
+            .iter()
+            .filter(|ancestor| !analysis.all_classes.contains_key(*ancestor))
+            .find_map(|ancestor| {
+                registry_method_hover_text(analysis, ancestor, method, registry?, profile)
+            })
+            .map(|text| format!("{text}  \n_inherited by `{class_q}`_"));
     }
-    let registry = registry?;
+    registry_method_hover_text(analysis, class_q, method, registry?, profile)
+}
+
+fn registry_method_hover_text(
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    registry: &CommandRegistry,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<String> {
     let package_version = registry.get(class_q).and_then(|spec| {
         crate::document_floor::DocumentFloor::new(analysis, profile).for_spec(spec)
     });
