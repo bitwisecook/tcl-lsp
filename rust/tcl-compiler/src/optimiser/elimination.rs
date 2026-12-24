@@ -965,7 +965,9 @@ fn result_spans_of(script: &crate::ir::Script, returned: bool) -> Vec<tcl_lexer:
     let mut spans: Vec<_> = last(script).filter(|_| returned).into_iter().collect();
     crate::ir::for_each_statement(script, &mut |statement| {
         if let Statement::Try { body, handlers, .. } = statement
-            && handlers.iter().any(|handler| handler.var_name.is_some())
+            && handlers
+                .iter()
+                .any(|handler| handler.var_name.is_some() || handler.vars_word.is_some())
         {
             spans.extend(last(body));
         }
