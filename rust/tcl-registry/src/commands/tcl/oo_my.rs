@@ -140,6 +140,8 @@ pub fn spec() -> CommandSpec {
         surface: Some(SpecSurface::TCL86_PLUS),
         arity: Arity::at_least(1),
         return_type: Some(TclType::String),
+        // TclOO finds a method by its full name.
+        prefix_matching: PrefixMatching::Strict,
         subcommands: SUBCOMMANDS,
         allow_unknown_subcommands: true,
         side_effects: SIDE_EFFECTS,

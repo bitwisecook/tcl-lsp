@@ -71,24 +71,49 @@ pub fn traces_before_arity(release: TclVersion) -> bool {
     !release.has_array_ensemble()
 }
 
-/// The error of an `array set` whose array names a missing namespace, raised
-/// before the list is read. A compiled command links the variable to a local
-/// first, unless its list is empty.
+/// The message and code of an `array set` whose target cannot be an array,
+/// raised before the list is read, or `None` when it can. `namespace_exists`
+/// says whether the namespace a variable name would live in exists. A compiled
+/// command `linked` the variable to a local first, unless its list is empty.
 #[must_use]
-pub fn set_namespace_error(name: &str, linked: bool) -> CmdError {
-    if !linked {
-        return CmdError::variable(
-            VarOp::Set,
-            name,
-            None,
-            VarMiss::ParentNamespace,
-            VarLookup::Name,
-        );
+pub fn set_target_error_bytes(
+    name: &[u8],
+    linked: bool,
+    release: TclVersion,
+    namespace_exists: impl FnOnce(&[u8]) -> bool,
+) -> Option<(Vec<u8>, Vec<u8>)> {
+    let element = tcl_syntax::naming::split_element_ref_bytes(name);
+    let base = element.map_or(name, |(base, _)| base);
+    // Tcl 8.4 rejects an element name without looking its array up.
+    let unresolved = element.is_some() && release < TclVersion::V8_5;
+    let (base, key, miss) = if !unresolved && !namespace_exists(base) {
+        (base, element.map(|(_, key)| key), VarMiss::ParentNamespace)
+    } else if element.is_some() {
+        (name, None, VarMiss::NotArray)
+    } else {
+        return None;
+    };
+    let (mut message, code) =
+        CmdError::variable_bytes(VarOp::Set, base, key, miss, VarLookup::Name);
+    if linked && element.is_none() {
+        message.splice(..b"can't set".len(), *b"can't access");
     }
-    CmdError::with_error_code(
-        format!("can't access \"{name}\": parent namespace doesn't exist"),
-        tcl_syntax::list::join_list(["TCL", "LOOKUP", "VARNAME", name]),
-    )
+    Some((message, code))
+}
+
+/// [`set_target_error_bytes`] for a name that is text.
+#[must_use]
+pub fn set_target_error(
+    name: &str,
+    linked: bool,
+    release: TclVersion,
+    namespace_exists: impl FnOnce(&str) -> bool,
+) -> Option<CmdError> {
+    let base = tcl_syntax::naming::split_element_ref(name).map_or(name, |(base, _)| base);
+    let (message, code) =
+        set_target_error_bytes(name.as_bytes(), linked, release, |_| namespace_exists(base))?;
+    let text = |bytes: Vec<u8>| String::from_utf8_lossy(&bytes).into_owned();
+    Some(CmdError::with_error_code(text(message), text(code)))
 }
 
 /// The operands C prints after the command words of an `array` member called

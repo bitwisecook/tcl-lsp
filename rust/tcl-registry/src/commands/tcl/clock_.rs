@@ -105,6 +105,10 @@ static FORMAT_OPTIONS: &[OptionSpec] = &[
 /// boolean?`); `-format` (strict-format scanning), `-locale`, and
 /// `-timezone` arrived with the Tcl 8.5 clock rewrite (TIP 173).
 /// `-validate` is Tcl 9.0+ (TIP 688).
+///
+/// Tcl 8.5 accepts a prefix but then tests for the full spelling
+/// (`library/clock.tcl`, `saw(-format)`), so `-f` selects the free-form
+/// scanner. Hence the full-length `min_abbrev`; `clock add` tests likewise.
 static SCAN_OPTIONS: &[OptionSpec] = &[
     OptionSpec {
         name: "-base",
@@ -129,7 +133,7 @@ static SCAN_OPTIONS: &[OptionSpec] = &[
         surface: Some(SpecSurface::TCL85_PLUS),
         aliases: &[],
         lifecycle: Lifecycle::UNSPECIFIED,
-        min_abbrev: None,
+        min_abbrev: Some(7),
         effect: None,
     },
     OptionSpec {
@@ -139,7 +143,7 @@ static SCAN_OPTIONS: &[OptionSpec] = &[
         surface: None,
         aliases: &[],
         lifecycle: Lifecycle::UNSPECIFIED,
-        min_abbrev: None,
+        min_abbrev: Some(4),
         effect: None,
     },
     OptionSpec {
@@ -149,7 +153,7 @@ static SCAN_OPTIONS: &[OptionSpec] = &[
         surface: Some(SpecSurface::TCL85_PLUS),
         aliases: &[],
         lifecycle: Lifecycle::UNSPECIFIED,
-        min_abbrev: None,
+        min_abbrev: Some(7),
         effect: None,
     },
     OptionSpec {
@@ -159,7 +163,7 @@ static SCAN_OPTIONS: &[OptionSpec] = &[
         surface: Some(SpecSurface::TCL85_PLUS),
         aliases: &[],
         lifecycle: Lifecycle::UNSPECIFIED,
-        min_abbrev: None,
+        min_abbrev: Some(9),
         effect: None,
     },
     // `-validate` is Tcl 9.0+ (TIP 688).
@@ -186,7 +190,7 @@ static ADD_OPTIONS: &[OptionSpec] = &[
         surface: None,
         aliases: &[],
         lifecycle: Lifecycle::UNSPECIFIED,
-        min_abbrev: None,
+        min_abbrev: Some(4),
         effect: None,
     },
     OptionSpec {
@@ -196,7 +200,7 @@ static ADD_OPTIONS: &[OptionSpec] = &[
         surface: None,
         aliases: &[],
         lifecycle: Lifecycle::UNSPECIFIED,
-        min_abbrev: None,
+        min_abbrev: Some(7),
         effect: None,
     },
     OptionSpec {
@@ -206,7 +210,7 @@ static ADD_OPTIONS: &[OptionSpec] = &[
         surface: None,
         aliases: &[],
         lifecycle: Lifecycle::UNSPECIFIED,
-        min_abbrev: None,
+        min_abbrev: Some(9),
         effect: None,
     },
 ];

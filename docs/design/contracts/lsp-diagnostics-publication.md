@@ -107,6 +107,12 @@ other feature. A match logs `[timing] diagnostics excluded 0ms
 (uri=..., diags=0)` in place of the usual timing line, so the
 exclusion is visible in the same place a slow analysis would be.
 
+Every route that publishes a complete set logs its own timing line after
+delivery: `[timing] deep diagnostics Nms (uri=..., diags=N)` for the analyser
+and for the BIG-IP and iApp model validators, and the master-off and excluded
+lines otherwise. Clients wait on these lines to tell that a document has
+settled, so a new route that publishes without one makes that wait time out.
+
 `SpecTcl` pack-load notices publish outside this pipeline
 (`publish_spec_pack_notices` calls `client.publish_diagnostics`
 directly), so they carry their own copy of the gate: an excluded URI is

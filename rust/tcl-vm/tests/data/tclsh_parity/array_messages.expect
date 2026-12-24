@@ -103,6 +103,42 @@ namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
 namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
 namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
 namespace-proc-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+element-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-both-full 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-proc-both-full 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-both-empty 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-proc-both-empty 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-both-odd 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-proc-both-odd 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-both-index-full 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-both-index-empty 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-both-index-odd 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
 trace q {} array 0
 traced-set 0 {} {}
 trace q {} array 0
@@ -216,6 +252,42 @@ namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
 namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
 namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
 namespace-proc-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+element-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-both-full 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-proc-both-full 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-both-empty 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-proc-both-empty 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-both-odd 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-proc-both-odd 1 {can't set "nosuch::a(k)": variable isn't array} NONE
+element-both-index-full 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-both-index-empty 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-both-index-odd 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": variable isn't array} NONE
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
 trace q {} array 0
 traced-set 0 {} {}
 trace q {} array 0
@@ -329,6 +401,42 @@ namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
 namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
 namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
 namespace-proc-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+element-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
 trace q {} array 0
 traced-set 0 {} {}
 trace q {} array 0
@@ -442,6 +550,42 @@ namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
 namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
 namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
 namespace-proc-open 1 {can't set "nosuch::a": parent namespace doesn't exist} NONE
+element-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} NONE
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} NONE
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} NONE
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} NONE
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} NONE
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} NONE
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-full 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} NONE
 trace q {} array 0
 traced-set 0 {} {}
 trace q {} array 0
@@ -555,6 +699,42 @@ namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOO
 namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
 namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
 namespace-proc-open 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-full 1 {can't access "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
 trace q {} array 0
 traced-set 0 {} {}
 traced-set-count 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
@@ -665,6 +845,42 @@ namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOO
 namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
 namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
 namespace-proc-open 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-full 1 {can't access "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
 trace q {} array 0
 traced-set 0 {} {}
 traced-set-count 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
@@ -775,6 +991,42 @@ namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOO
 namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
 namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
 namespace-proc-open 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-full 1 {can't access "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
 trace q {} array 0
 traced-set 0 {} {}
 traced-set-count 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
@@ -885,6 +1137,42 @@ namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOO
 namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
 namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
 namespace-proc-open 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-full 1 {can't access "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
 trace q {} array 0
 traced-set 0 {} {}
 traced-set-count 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
@@ -995,6 +1283,42 @@ namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOO
 namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
 namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
 namespace-proc-open 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-full 1 {can't access "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
 trace q {} array 0
 traced-set 0 {} {}
 traced-set-count 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}
@@ -1105,6 +1429,42 @@ namespace-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOO
 namespace-proc-odd 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
 namespace-open 1 {can't set "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
 namespace-proc-open 1 {can't access "nosuch::a": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-full 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-empty 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-proc-index-odd 1 {can't set "a(no::x)": variable isn't array} {TCL LOOKUP VARNAME a(no::x)}
+element-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-full 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-empty 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-proc-index-root-odd 1 {can't set "a(::x)": variable isn't array} {TCL LOOKUP VARNAME a(::x)}
+element-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-full 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-empty 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-proc-rooted-odd 1 {can't set "::a(no::x)": variable isn't array} {TCL LOOKUP VARNAME ::a(no::x)}
+element-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-full 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-empty 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-odd 1 {can't set "nosuch::a(k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-full 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-empty 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-proc-both-index-odd 1 {can't set "nosuch::a(::k)": parent namespace doesn't exist} {TCL LOOKUP VARNAME nosuch::a}
+element-open-full 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-full 1 {can't access "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-empty 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
+element-proc-open-odd 1 {can't set "no::x(": parent namespace doesn't exist} {TCL LOOKUP VARNAME no::x(}
 trace q {} array 0
 traced-set 0 {} {}
 traced-set-count 1 {wrong # args: should be "array set arrayName list"} {TCL WRONGARGS}

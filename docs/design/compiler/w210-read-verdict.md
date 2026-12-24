@@ -107,6 +107,14 @@ continuation loop when the lexical termination check proves repetition.
 This proof also requires trace absence from the module and the selected
 scripts. Another test host or a cleanup phase leaves trace presence unknown.
 
+In the root frame `x` and `::x` are one variable, so the replay keeps them as
+one place, and `ordered_entry_existence` asks after both. A test body runs in
+that frame, and may be the only code that uses one of the spellings, which the
+pairing of the names SSA holds (`root_frame_peers`) then cannot see. A
+procedure's `x` stays its own.
+A write through one spelling answers for the other only where every path makes
+it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
+
 ## The rules, in order
 
 1. **Computed-name writes.** A function that writes a name it computes
@@ -138,6 +146,14 @@ scripts. Another test host or a cleanup phase leaves trace presence unknown.
    substitution or a known `dict with` key that writes it, and, for the
    entry version, after code the module cannot see that runs first on every
    path (`ran_before_must`, #2871).
+   A name a procedure writes through `upvar` from inside a `catch` or `try`
+   is not proven unset after it: the edges by which the body fails carry no
+   undef origin for that name (`caught_callee_writes`, #3084). This needs a
+   callee that certainly binds the name where its summary says anything of it.
+   A command of the body that never completes ends what it reaches, and a
+   later `unset` there takes the name back. A handler of a nested `try` counts
+   for certain only where it takes the completion code its body is known to
+   leave with.
 6. **Links and elements.** A link-only read reports only where the link
    fact is `Unbound`; a literal-element read only where the rung holds the
    element `Unbound` and no whole-array or computed write may define it; a

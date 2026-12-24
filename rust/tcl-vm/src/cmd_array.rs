@@ -290,18 +290,13 @@ fn array_op_after_trace(
                 // 8.6+ also carry `errorCode` `TCL LOOKUP VARNAME <name>`, the
                 // whole name as written (8.4 / 8.5: `NONE`).
                 let name = n.to_str();
-                if !vm.parent_namespace_exists(&name) {
-                    let linked = compiled && !list.to_str().is_empty();
-                    return vm.cmd_error(array::set_namespace_error(&name, linked));
-                }
-                if tcl_syntax::naming::split_element_ref(&name).is_some() {
-                    return vm.cmd_error(tcl_cmd_core::CmdError::variable(
-                        tcl_cmd_core::VarOp::Set,
-                        &name,
-                        None,
-                        tcl_cmd_core::VarMiss::NotArray,
-                        tcl_cmd_core::VarLookup::Name,
-                    ));
+                let linked = compiled && !list.to_str().is_empty();
+                if let Some(error) =
+                    array::set_target_error(&name, linked, vm.runtime_version(), |base| {
+                        vm.parent_namespace_exists(base)
+                    })
+                {
+                    return vm.cmd_error(error);
                 }
                 if compiled && let Err(e) = make_array(vm, &name) {
                     return e;

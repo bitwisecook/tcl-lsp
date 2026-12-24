@@ -22,12 +22,14 @@
 
 mod common;
 
+#[path = "common/reports.rs"]
+mod reports;
+
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{
-    RELEASES, absent_config_home, diagnostics_at, run_tcl, run_tclsh, run_tclsh_file, tclshs_from,
-};
+use common::{RELEASES, absent_config_home, run_tcl, run_tclsh_file, tclshs_from};
+use reports::{diagnostics_at, run_tclsh};
 use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under, statements_of};
 use std::fmt::Write as _;
 use std::path::Path;
@@ -414,6 +416,198 @@ fn a_store_does_not_sink_away_from_another_read() {
         }
         let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
         assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+    }
+}
+
+/// Runs `source` and its `opt` rewrite under every release, asserts they
+/// behave alike, and returns each rewrite with its release.
+fn rewrites_that_behave_alike(source: &str, options: &[&str]) -> Vec<(&'static str, String)> {
+    tclshs_from("8.4")
+        .into_iter()
+        .map(|(series, tclsh)| {
+            let dialect = format!("tcl{series}");
+            let mut args = vec!["opt", "--source", source, "--dialect", &dialect];
+            args.extend(options);
+            let optimised = statements_of(&run_tcl(&args));
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            (series, optimised)
+        })
+        .collect()
+}
+
+/// #3244: a store whose `$n` reads were all propagated stays when a
+/// substitution in a quoted word or a braced body reads it by name.
+#[test]
+fn a_propagated_store_stays_for_a_by_name_read_in_a_nested_word() {
+    let kept = [
+        r#"puts "v=[set N]"; puts $N"#,
+        r#"puts "$N [set N]""#,
+        "if {$x} {puts [set N]; puts $N}",
+        r#"if {$x} {puts "$N [set N]"}"#,
+        "if {$x} {puts [info exists N]; puts $N}",
+        "if {$x} {puts [expr {[set N] + 1}]; puts $N}",
+        "if {$x} {puts [eval {set N}]; puts $N}",
+        "if {$x} {puts [subst {[set N]}]; puts $N}",
+        "if {$x} {puts [string trim \"]\" {]}][set N]; puts $N}",
+        "if {$x} {puts [set \"N\"]; puts $N}",
+        "if {$x} {foreach i {1} {puts [set N]}; puts $N}",
+        "catch {puts $N; error [set N]} m; puts $m",
+        "foreach i {1} {puts [set N]; puts $N}",
+        "set i 0; while {$i < 1} {puts [set N]; puts $N; incr i}",
+        "switch $x 1 {puts [set N]; puts $N}",
+        "switch $x {1 {puts [set N]; puts $N}}",
+        "switch -glob -- $x 1* {puts [set N]; puts $N}",
+        "switch -glob -- $x 1* {puts $N} default {puts [set N]}",
+        "switch -glob -- $x 1* {if {[info exists N]} {puts $N}}",
+        "switch -regexp -- $x 1 {puts [set N]; puts $N}",
+    ];
+    let dropped = [
+        r#"puts "N=$N""#,
+        "if {$x} {puts $N}",
+        r#"if {$x} {puts "N is $N"}"#,
+        r#"puts "[string length abc] N $N""#,
+        r#"switch -glob -- $x 1* {puts $N} default {puts "N $N"}"#,
+    ];
+    let programs: Vec<String> = kept
+        .iter()
+        .chain(&dropped)
+        .enumerate()
+        .map(|(index, body)| body.replace('N', &format!("n{index}")))
+        .collect();
+    let mut source = String::new();
+    for (index, body) in programs.iter().enumerate() {
+        let _ = writeln!(
+            source,
+            "proc p{index} {{x}} {{\nset n{index} 41\nputs a\n{body}\n}}"
+        );
+        let _ = writeln!(source, "p{index} 0\np{index} 1");
+    }
+    for (series, optimised) in rewrites_that_behave_alike(&source, &["--profile", "full"]) {
+        for (index, body) in programs.iter().enumerate() {
+            assert_eq!(
+                optimised.contains(&format!("set n{index} 41")),
+                index < kept.len(),
+                "tclsh{series}: {body}\n{optimised}"
+            );
+        }
+    }
+}
+
+/// #3244: the one bareword a propagated store may leave is its own target, so
+/// a quoted or braced target does not hide a by-name read.
+#[test]
+fn a_store_with_a_quoted_target_stays_for_a_by_name_read() {
+    let source = r#"proc quoted {} {set "q" 41; puts a; puts "v=[set q]"; puts $q}
+proc braced {} {set {b} 41; puts a; puts "v=[set b]"; puts $b}
+proc nested {x} {set "n" 41; puts a; if {$x} {puts [set n]; puts $n}}
+quoted
+braced
+nested 1
+"#;
+    for (series, optimised) in rewrites_that_behave_alike(source, &["--profile", "full"]) {
+        for store in [r#"set "q" 41"#, "set {b} 41", r#"set "n" 41"#] {
+            assert!(optimised.contains(store), "tclsh{series}: {optimised}");
+        }
+    }
+}
+
+/// #3281: a command's words are substituted before it writes, so the store
+/// feeding a word stays when the command writes the same variable.
+#[test]
+fn a_store_stays_for_a_command_that_reads_and_writes_its_variable() {
+    let bodies = [
+        "set N abc; regsub b $N X N; puts $N",
+        "set N abc; regsub -all {b} ${N} X N; puts $N",
+        "set N abc; regsub b [string toupper $N] X N; puts $N",
+        "set N abc; regsub b $N X N; regsub c $N Y N; puts $N",
+        "set N abc; set o $N; regsub b $o X o; puts $o$N",
+        "set N 1; set M 2; foreach {N M} [list $M $N] break; puts $N$M",
+        "if {[info commands lassign] ne {}} {set N {1 2}; lassign $N M N; puts $M$N}",
+        "set N abc; regsub b [set N xbx]$N Y N; puts $N",
+        "set N {set M 3}; catch $N N; puts $N",
+        "set b break; set N 1; set M 2; foreach {N M} [list $M $N] $b; puts $N$M",
+    ];
+    let mut source = String::new();
+    for (index, body) in bodies.iter().enumerate() {
+        let body = body
+            .replace('N', &format!("n{index}"))
+            .replace('M', &format!("m{index}"));
+        let _ = writeln!(source, "proc p{index} {{}} {{{body}}}\np{index}");
+    }
+    let _ = writeln!(
+        source,
+        "proc dead {{}} {{set gone 1; regsub b xbx X gone; puts $gone}}\ndead"
+    );
+    for (series, optimised) in rewrites_that_behave_alike(&source, &["--profile", "full"]) {
+        assert!(
+            !optimised.contains("set gone 1"),
+            "tclsh{series}: {optimised}"
+        );
+    }
+}
+
+/// #3087: O125 moves no store past a write in a substitution, to the store's
+/// variable in a nested decision's header or to a variable its value reads.
+#[test]
+fn a_store_does_not_sink_past_a_write_in_a_nested_substitution() {
+    let kept = [
+        "set N $c; if {$c} {if {[incr c] > 1} {puts $N}}",
+        "set N $c; if {$c} {set y [incr c]; puts $N}",
+        "set N [expr {$c * 2}]; if {$c} {if {[set c 9] > 1} {puts $N}}",
+        "set N $c; if {$c} {while {[incr c] < 5} {}; puts $N}",
+        "set N $c; if {$c} {switch -- [incr c] 2 {puts $N} default {puts -$N}}",
+        "set N $c; if {$c} {catch {set y [incr c]}; puts $N}",
+        "set N $c; if {$c} {puts [eval {set c 9}]; puts $N}",
+        "set a(k) $c; set N $a(k); if {$c} {puts [array set a {k 9}]; puts $N}",
+        "set a(k) $c; set N [expr {$a(k)}]; if {$c} {array set a {k 9}; puts $N}",
+    ];
+    // Moved, but no further than the decision whose header writes.
+    let above = [
+        "set N $c; if {$c} {if {[set N 9] > 5} {puts $N}}",
+        "set N $c; if {$c} {if {$c < 9} {if {[set N 9] > 5} {puts $N}}}",
+        "set N $c; if {$c == 7} {puts seven} elseif {$c} {if {[set N 9] > 5} {puts $N}}",
+        "set N $c; if {$c} {if {$c == 7} {puts seven} elseif {[incr N] > 2} {puts $N}}",
+    ];
+    let below = [
+        "set N $c; if {$c} {if {$c > 2} {puts $N}}",
+        "set N $c; if {$c} {if {[string length $c] > 0} {puts $N}}",
+        "set N $c; if {$c} {set y [incr z]; if {$c > 2} {puts $N}}",
+        "set N $c; if {$c} {if {$c > 2} {puts $N; puts [expr {1 + $c}]}}",
+    ];
+    let programs: Vec<String> = kept
+        .iter()
+        .chain(&above)
+        .chain(&below)
+        .enumerate()
+        .map(|(index, body)| body.replace('N', &format!("n{index}")))
+        .collect();
+    let mut source = String::new();
+    for (index, body) in programs.iter().enumerate() {
+        let _ = writeln!(source, "proc p{index} {{c}} {{set z 0; {body}}}");
+        let _ = writeln!(source, "p{index} 0\np{index} 1\np{index} 3");
+    }
+    let options = ["--profile", "off", "--enable", "O125"];
+    for (series, optimised) in rewrites_that_behave_alike(&source, &options) {
+        for (index, body) in programs.iter().enumerate() {
+            let line = optimised
+                .lines()
+                .find(|line| line.starts_with(&format!("proc p{index} ")))
+                .expect("each procedure keeps its line");
+            let beside_the_read = line.contains(&format!("; puts $n{index}"))
+                && !line.contains(&format!("{{set z 0; set n{index}"));
+            if index < kept.len() {
+                assert!(line.contains(body.as_str()), "tclsh{series}: {line}");
+            } else {
+                let sinks_to_the_read = index >= kept.len() + above.len();
+                assert_eq!(beside_the_read, sinks_to_the_read, "tclsh{series}: {line}");
+            }
+        }
     }
 }
 
@@ -3449,5 +3643,58 @@ puts [::apply#0 [lindex $argv 0]]
             !statements_of(&collision).contains("set unused"),
             "the live procedure's definition reach must survive the synthetic body label: {collision}"
         );
+    }
+}
+
+/// #3382: two elements of one array are two variables. A comparison of one
+/// variable with itself still folds.
+#[test]
+fn two_elements_of_an_array_are_not_one_operand() {
+    let programs = [
+        (
+            "proc f {} {array set d {a 1 b 2}; return [expr {$d(a) < $d(b)}]}\nputs [f]\n",
+            "",
+        ),
+        (
+            "proc f {} {array set d {a 1 b 2}; return [expr {$d(a) == $d(b)}]}\nputs [f]\n",
+            "",
+        ),
+        (
+            "proc f {x} {array set d {a 1 b 2}; set y [expr {$d(a) & $d(b)}]; set z [expr {$d(a) | $d(b)}]; puts $y$z; while {$d(a) < $d(b)} {incr d(a)}; puts $d(a)}\nf 1\n",
+            "",
+        ),
+        (
+            "proc f {n} {set d(b) 9; set d(a) [expr {$n % 7}]; if {$d(a) < $d(b)} {return less}; return more}\nputs [f 3]\n",
+            "if {$d(a) < $d(b)}",
+        ),
+        (
+            "proc g {n} {upvar 1 $n d; if {$d(x) < $d(y)} {return less}; return more}\nset q(x) 1; set q(y) 2; puts [g q]\n",
+            "if {$d(x) < $d(y)}",
+        ),
+        (
+            "proc f {i} {set d(1) 5; set d(2) 6; puts [expr {$d([incr i]) - $d([incr i])}]; puts [expr {$d($i) - $d($i)}]}\nf 0\n",
+            "{$d([incr i]) - $d([incr i])}",
+        ),
+        (
+            "proc f {n} {set d(b) 9; set d(a) [expr {$n % 7}]; return [expr {!($d(a) < $d(b))}][expr {$d(a) <= $d(b)}][expr {$d(a) - $d(b)}][expr {$d(a) / $d(b)}][expr {$d(a) % $d(b)}][expr {$d(a) ^ $d(b)}][expr {$d(a) & $d(b)}][expr {$d(a) | $d(b)}][expr {$d(a) == $d(b) ? 1 : 2}]}\nputs [f 3]\n",
+            "",
+        ),
+        (
+            "proc f {n} {set a 1; set d(b) 2; set d(c) 3; set r [expr {$d(b) * $d(b)}]; return $r[expr {$d(b) != $d(c)}][expr {$d(c) >= $d(c)}]}\nputs [f 3]\n",
+            "",
+        ),
+        (
+            "proc f {x} {return [expr {$x < $x}]}\nputs [f 3]\n",
+            "return 0",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, written) in programs {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                optimised.contains(written),
+                "tcl{series}: expected {written}\n{source}\n---\n{optimised}"
+            );
+        }
     }
 }
