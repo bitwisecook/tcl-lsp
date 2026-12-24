@@ -3055,8 +3055,8 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: active. #3424 waits for its CI, which I do not re-trigger. Full gates of `claude/2.2.8-11-3347` running. Next: #3258 and #3247
-- Last check-in: 2026-12-24T11:40Z
+- State: active. **#3424 READY TO MERGE at `8ad16e595`** @00: all CI green, no open thread. Full gates of `claude/2.2.8-11-3347` running; #3258 in its suites, then #3247
+- Last check-in: 2026-12-24T11:59Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
