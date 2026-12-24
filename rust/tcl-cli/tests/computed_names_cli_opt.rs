@@ -120,6 +120,7 @@ fn a_handler_may_write_any_variable() {
             "try {error a} on error $v {}",
             "try {error a} on error $names {}",
             "try {error a} on error [list $v o] {puts $n}",
+            "try {error a} on error [list e n] {}",
             "try {error a b {X Y}} trap X \"$v o\" {puts [dict get $o -errorcode]}",
             "try {error a} on error $v {} finally {puts $n}",
             "try {error a} on ok $v - on error {} {}",
