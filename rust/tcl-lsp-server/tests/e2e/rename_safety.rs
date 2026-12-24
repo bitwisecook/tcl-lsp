@@ -1391,3 +1391,54 @@ fn rename_from_any_caller_of_a_file_sourced_twice_3264() {
     }
     std::fs::remove_dir_all(&root).ok();
 }
+
+// A pack says which word of its command is a script, whether the file is open
+// or on disk, and at the top level as in a procedure.
+#[test]
+fn rename_and_references_enter_a_pack_commands_body_3263() {
+    let declaring_text = "namespace eval ::pkg { variable version 1; proc helper {} {} }\n";
+    let calling_text = "custom {puts $::pkg::version; ::pkg::helper}\nproc p {} {custom {puts $::pkg::version; ::pkg::helper}}\n";
+    for open in [true, false] {
+        let root =
+            std::env::temp_dir().join(format!("tcl-lsp-rename-3263-{}-{open}", std::process::id()));
+        std::fs::create_dir_all(root.join(".tcl-lsp")).expect("workspace");
+        std::fs::write(
+            root.join(".tcl-lsp/mylib.tclspec"),
+            "speclib mylib 1.0 {\n    command custom {\n        arity 1\n        arg 0 -role Body\n    }\n}\n",
+        )
+        .expect("pack");
+        let declaring = root.join("a.tcl");
+        let calling = root.join("b.tcl");
+        std::fs::write(&declaring, declaring_text).expect("declaring file");
+        std::fs::write(&calling, calling_text).expect("calling file");
+        let declaring = format!("file://{}", declaring.display());
+        let calling = format!("file://{}", calling.display());
+
+        let mut lsp = Lsp::at_workspace_root(&root);
+        lsp.open_ready(&declaring, declaring_text);
+        if open {
+            lsp.open_ready(&calling, calling_text);
+        }
+        let docs = [
+            (declaring.as_str(), declaring_text),
+            (calling.as_str(), calling_text),
+        ];
+        for (name, character) in [("version", 34), ("helper", 49)] {
+            let found = lsp.references(&declaring, 0, character, true);
+            let in_calling = found
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|location| location["uri"] == calling.as_str())
+                .count();
+            assert_eq!(in_calling, 2, "open {open}, {name}: {found}");
+            let result = lsp.rename(&declaring, 0, character, "fresh");
+            assert_eq!(
+                renamed_files(&result, &docs),
+                docs.map(|(_, text)| text.replace(name, "fresh")),
+                "open {open}, {name}: {result}"
+            );
+        }
+        std::fs::remove_dir_all(&root).ok();
+    }
+}

@@ -2159,26 +2159,6 @@ impl Analyser {
         self.handle_interp_delete_command(&transitions, scope_path);
     }
 
-    /// Note, in the per-item shell walk, a definer only the workspace's packs
-    /// declare: the shell reads the un-overlaid store, where `cmd_name` has no
-    /// definition-body grammar, while the walk's own generation (the overlaid
-    /// one) gives it one. The per-item analysis then takes the full path
-    /// ([`super::per_item::PerItemFallback::PackDefiner`]), so the class the
-    /// definer makes is not lost.
-    fn note_pack_definer(&mut self, cmd_name: &str) {
-        if self.defer_proc_bodies
-            && self.pack_overlay != 0
-            && self.definition_grammar(cmd_name).is_none()
-            && self
-                .analysis_context()
-                .commands()
-                .get(cmd_name)
-                .is_some_and(|spec| spec.definition_body.is_some())
-        {
-            self.pack_definer_seen = true;
-        }
-    }
-
     /// [`Self::resolve_analyser_hook`] plus the traits and the first operand
     /// position of the concrete spec / subcommand the head resolved to — one
     /// resolution, every fact.
@@ -2332,7 +2312,6 @@ impl Analyser {
             // tcl-registry's analyser-hook drift tests for the registry
             // ones), so running them only on the hookless path preserves the
             // dispatch order.
-            self.note_pack_definer(cmd_name);
             let definer = self.definer_identity(cmd_name, cmd_tok.span.start());
             return (self.defines_positional_tcloo_class(cmd_name, cmd_tok.span.start())
                 && self
@@ -5568,7 +5547,6 @@ impl Analyser {
                     self.handle_apply_command(args, arg_tokens, scope_path, None);
                 }
                 None => {
-                    self.note_pack_definer(&cmd_name);
                     let definer = self.definer_identity(&cmd_name, cmd_tok.span.start());
                     let _claimed = (self
                         .defines_positional_tcloo_class(&cmd_name, cmd_tok.span.start())

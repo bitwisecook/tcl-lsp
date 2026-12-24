@@ -2015,6 +2015,9 @@ pub struct ItemBodyKey<'db> {
     ///   Part of the key for the usual reason: a metaclass appearing or
     ///   changing shape elsewhere in the workspace must re-analyse the
     ///   bodies whose creation calls it decides.
+    /// - `.3` — the workspace pack overlay ([`AnalyserConfig::spec_pack_key`]),
+    ///   whose commands' argument roles say which words of the body are
+    ///   scripts and variable names.
     #[returns(ref)]
     pub body_env: (
         (
@@ -2029,6 +2032,7 @@ pub struct ItemBodyKey<'db> {
         ),
         Option<(bool, Vec<String>, Vec<String>)>,
         Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+        u64,
     ),
     #[returns(ref)]
     pub dialect: String,
@@ -2116,6 +2120,7 @@ fn isolated_body_fragment(
         key.non_ascii(db),
         Some(no_declarations),
         key.body_env(db).2.clone(),
+        key.body_env(db).3,
     ))
 }
 
@@ -4147,6 +4152,7 @@ pub fn file_analysis_incremental(
                 ),
                 body.safe_interp_ctx.clone(),
                 workspace_class_factories.clone(),
+                overlay,
             ),
             dialect.clone(),
             disabled_vec.clone(),
@@ -5189,7 +5195,7 @@ mod tests {
                 false,
                 Vec::new(),
                 None,
-                ((Vec::new(), Vec::new()), None, None),
+                ((Vec::new(), Vec::new()), None, None, 0),
                 "tcl8.6".to_owned(),
                 Vec::new(),
                 NonAsciiMode::Default,
@@ -5212,7 +5218,7 @@ mod tests {
             false,
             Vec::new(),
             None,
-            ((Vec::new(), Vec::new()), None, None),
+            ((Vec::new(), Vec::new()), None, None, 0),
             "tcl8.6".to_owned(),
             Vec::new(),
             NonAsciiMode::Default,
