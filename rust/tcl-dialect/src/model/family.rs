@@ -1259,10 +1259,11 @@ mod tests {
         let offshoot = grammar(Family::F5Irules, Release::F5_IRULES_TMM);
         assert_eq!(trunk, offshoot);
 
-        // The trunk overrides the two measured fork axes and holds the
+        // The trunk overrides the three measured fork axes and holds the
         // bare-name rule at its pre-#2667 value until an appliance measures
         // it; every other axis answers from the fork point tcl@8.4.6.
         let fork_point = grammar(Family::Tcl, Release::TCL_8_4);
+        assert_eq!(trunk.escapes, EscapeSyntax::F5, "two hex digits (#3497)");
         assert!(trunk.irules_brace_separator, "R-rules (measurements §1)");
         assert!(
             trunk.brace_line_continuation.continues(),
@@ -1272,6 +1273,7 @@ mod tests {
             LexerGrammar {
                 irules_brace_separator: false,
                 brace_line_continuation: BraceLineContinuation::Terminates,
+                escapes: EscapeSyntax::Tcl84,
                 var_syntax: VarSyntax::Tcl84,
                 ..trunk
             },
