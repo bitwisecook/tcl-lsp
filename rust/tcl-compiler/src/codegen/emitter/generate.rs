@@ -209,14 +209,15 @@ fn setup_foreach(
     let mut complex_body_owners = HashMap::new();
     for (hdr, ci) in &complex {
         for bb in &ci.body_blocks {
-            if let Some((cont, _brk)) = loop_ctx.get(bb)
+            if let Some((cont, brk)) = loop_ctx.get_mut(bb)
                 && cont.as_deref() == Some(hdr.as_str())
             {
-                loop_ctx.insert(
-                    bb.clone(),
-                    (Some(ci.step_label.clone()), ci.break_label.clone()),
-                );
-                complex_body_owners.insert(bb.clone(), hdr.clone());
+                *cont = Some(ci.step_label.clone());
+                // The step of a `for` in this body keeps its own break target.
+                if *brk == ci.end {
+                    brk.clone_from(&ci.break_label);
+                    complex_body_owners.insert(bb.clone(), hdr.clone());
+                }
             }
         }
     }
@@ -415,15 +416,9 @@ fn emit_foreach_header(
         // Pushing it as an ordinary literal lets the VM's `subst_word` run the
         // substitution at loop entry — `foreach e {{a[b]c} x}` then raises
         // `invalid command name "b"` where tclsh prints `a[b]c`.
-        if fi.list_braced.get(i).copied().unwrap_or(false) {
-            ctx.push_lit_verbatim(la);
-        } else {
-            // Nonbraced list words substitute at loop entry. Use the
-            // canonical path for dynamic array references such as
-            // `$opts(-$key)`; `list_braced` is source-owned metadata, so this
-            // consumer never reparses flattened text.
-            ctx.emit_value(la, true);
-        }
+        // Nonbraced list words substitute at loop entry; `list_braced` is
+        // source-owned metadata, so this consumer never reparses flattened text.
+        ctx.emit_value_word(la, fi.list_braced.get(i).copied().unwrap_or(false));
     }
     let fs_idx = ctx.emit(Op::FOREACH_START, vec![Operand::Imm(0)]);
     // Carry the loop-variable groups (C Tcl `ForeachInfo.varLists`) so
@@ -451,13 +446,6 @@ fn emit_foreach_body(
     }
     let collects = fe.collect_bodies.contains(bname);
     for stmt in &blk.statements {
-        // An opaque caller-frame marker widens analysis after its call. Its
-        // command boundary would hide the call's result POP from the collector.
-        if collects
-            && stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::CallerFrameOpaque)
-        {
-            continue;
-        }
         ctx.emit_pending_proc_defs(&mut state.pending_proc_defs, stmt.span().start());
         ctx.emit_stmt_with_start_cmd(stmt, None, None);
     }
@@ -678,6 +666,7 @@ fn emit_block_terminator(
             }
         }
 
+        let begin = ctx.instructions.len();
         // Try switch-dispatch jump-table emission first.
         if ctx.try_emit_jump_table(cfg, blk, next_block, &mut state.skip_blocks) {
             // Switch dispatch counts as a command so the first arm
@@ -686,7 +675,6 @@ fn emit_block_terminator(
         } else if ctx.is_proc && matches!(term, Terminator::Return { .. }) {
             ctx.emit_proc_return(term, bname, next_block, block_order, i, cfg);
         } else {
-            let begin = ctx.instructions.len();
             ctx.emit_term(cfg, term, next_block);
             if switch_dispatch && begin < ctx.instructions.len() {
                 ctx.mark_completion_option_scope(
@@ -694,6 +682,13 @@ fn emit_block_terminator(
                     tcl_runtime_api::completion_options::ControlOptionPolicy::FRESH_FORWARDED,
                 );
             }
+        }
+        if switch_dispatch
+            && let Some(site) = cfg
+                .block_id(bname)
+                .and_then(|id| cfg.command_boundary_sites.get(&id))
+        {
+            ctx.name_condition_command(begin, site.span);
         }
     } else if next_block.is_some() {
         // Terminal block not last in layout — emit done to prevent
@@ -1108,6 +1103,7 @@ fn finalize_function(
     let loop_targets = build_loop_targets(
         block_order,
         loop_ctx,
+        &ctx.inline_loops,
         &ctx.label_positions,
         &labels,
         ctx.instructions.len(),
@@ -1510,18 +1506,18 @@ impl<'c> BodyTree<'c> {
 /// labels (innermost-first). Each block occupies the instruction range
 /// `[its start, the next block's start)` — `label_positions` gives the final
 /// (post-peephole) start index of every block; `labels` resolves the target
-/// labels to byte offsets. Stamp every instruction in each loop block's range.
+/// labels to byte offsets. Stamp every instruction in each loop block's range,
+/// then the bodies of the loops a block holds, the inner ones last.
 fn build_loop_targets(
     block_order: &[String],
     loop_ctx: &HashMap<String, (Option<String>, String)>,
+    inline_loops: &[super::super::InlineLoop],
     label_positions: &HashMap<String, usize>,
     labels: &HashMap<String, usize>,
     n_instructions: usize,
 ) -> HashMap<usize, (Option<i32>, Option<i32>)> {
     let mut out: HashMap<usize, (Option<i32>, Option<i32>)> = HashMap::new();
-    if loop_ctx.is_empty() {
-        return out;
-    }
+    let offset = |label: &str| labels.get(label).and_then(|&o| i32::try_from(o).ok());
     // (start index, block name) for each emitted block, in index order.
     let mut starts: Vec<(usize, &str)> = block_order
         .iter()
@@ -1533,14 +1529,23 @@ fn build_loop_targets(
             continue;
         };
         let end = starts.get(k + 1).map_or(n_instructions, |&(i, _)| i);
-        let brk_off = labels.get(brk_lbl).and_then(|&o| i32::try_from(o).ok());
-        let cont_off = cont_lbl
-            .as_ref()
-            .and_then(|l| labels.get(l))
-            .and_then(|&o| i32::try_from(o).ok());
+        let brk_off = offset(brk_lbl);
+        let cont_off = cont_lbl.as_deref().and_then(offset);
         for idx in start..end {
             out.insert(idx, (brk_off, cont_off));
         }
+    }
+    let mut bodies: Vec<_> = inline_loops
+        .iter()
+        .filter_map(|inline| {
+            let start = *label_positions.get(&inline.body)?;
+            let end = *label_positions.get(&inline.next)?;
+            Some((start..end, (offset(&inline.exit), offset(&inline.next))))
+        })
+        .collect();
+    bodies.sort_by_key(|(range, _)| std::cmp::Reverse(range.len()));
+    for (range, targets) in bodies {
+        out.extend(range.map(|idx| (idx, targets)));
     }
     out
 }

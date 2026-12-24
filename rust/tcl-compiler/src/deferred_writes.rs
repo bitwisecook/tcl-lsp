@@ -55,20 +55,18 @@
 //! whose code the module does not contain.
 
 use std::cell::OnceCell;
-use std::collections::HashMap;
 
 use tcl_lexer::LexerConfig;
 use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::{
-    ArgRole, CommandRegistry, InvocationWord, InvocationWords, StateTransition, Traits,
-    TransitionSubject, VariableAliasTarget,
+    ArgRole, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords,
+    StateTransition, Traits, TransitionSubject, VariableAliasTarget,
 };
 use tcl_syntax::word_rules::WordValueRules;
 
-use crate::cfg_builder::global_write_info::{
-    GlobalWriteInfo, detect_global_write_procs_with_bindings, own_frame_global_writes,
-};
-use crate::command_binding::ModuleCommandBindings;
+use crate::cfg_builder::called_bodies::called_prefixes;
+use crate::cfg_builder::global_write_info::{CallerLinks, LinkedWrites, own_frame_global_writes};
+use crate::cfg_builder::{PreparedCfgContext, prepare_cfg_context_bundle};
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::ir::{DeferredWrites, Module, Script, Statement, WordExpr};
 use crate::ir_helpers::{CommandWord, evaluated_command_substitutions, tokenise_command_words};
@@ -88,8 +86,7 @@ pub(crate) fn scan_module(module: &Module, registry: &CommandRegistry) -> Deferr
         registry,
         config: LexerConfig::for_profile(registry.profile()),
         var_refs: VarReferenceScanner::for_registry(VarScanOptions::default(), registry),
-        procedure_writes: OnceCell::new(),
-        bindings: OnceCell::new(),
+        context: OnceCell::new(),
         out: DeferredWrites::default(),
     };
     let procedures = module.procedures.values().map(|proc| &proc.body);
@@ -161,12 +158,9 @@ struct Scan<'r> {
     registry: &'r CommandRegistry,
     config: LexerConfig,
     var_refs: VarReferenceScanner,
-    /// What each procedure of the module writes in the global frame, taken
-    /// the first time a callback names one.
-    procedure_writes: OnceCell<HashMap<String, GlobalWriteInfo>>,
-    /// What the module binds each command name to, taken the first time a
-    /// callback command that is no procedure of the module needs placing.
-    bindings: OnceCell<ModuleCommandBindings>,
+    /// What the module binds each command name to and what each procedure
+    /// writes, taken the first time a callback command needs either.
+    context: OnceCell<PreparedCfgContext>,
     out: DeferredWrites,
 }
 
@@ -476,7 +470,7 @@ impl Scan<'_> {
             return;
         };
         if words.iter().skip(1).any(|word| word.expanded) {
-            self.procedure(head);
+            self.procedure(head, &[]);
             // Which word is which is unknown, so any variable may be written.
             self.out.any = true;
             return;
@@ -492,10 +486,10 @@ impl Scan<'_> {
     /// The names the command `head args` writes, destroys or binds, and the
     /// scripts its words carry.
     fn invocation(&mut self, head: &str, args: &[Arg], depth: u32) {
-        self.procedure(head);
-        self.frame_reach(head);
         let spellings = spellings_of(args);
         let inputs: Vec<InvocationWord<'_>> = args.iter().map(Arg::registry_word).collect();
+        self.procedure(head, &inputs);
+        self.frame_reach(head);
         self.variable_targets(head, args, &spellings, &inputs);
         self.aliases(head, &inputs);
         for index in self
@@ -541,6 +535,15 @@ impl Scan<'_> {
                 None => {}
             }
         }
+        let (called, computed) = called_prefixes(
+            self.registry,
+            head,
+            InvocationArguments::structured(&inputs),
+        );
+        self.out.any |= computed;
+        for prefix in &called {
+            self.script(&prefix.script(), depth + 1);
+        }
     }
 
     /// A lambda a callback applies runs its body in a frame of its own, as a
@@ -573,12 +576,10 @@ impl Scan<'_> {
             self.config,
             self.registry.profile(),
         );
-        let bindings = self
-            .bindings
-            .get_or_init(|| ModuleCommandBindings::analyse(self.module, self.registry));
-        let procedures = self.procedure_writes.get_or_init(|| {
-            detect_global_write_procs_with_bindings(self.module, self.registry, bindings)
-        });
+        let context = &self
+            .context
+            .get_or_init(|| prepare_cfg_context_bundle(self.module, self.registry))
+            .context;
         // The lambdas the body applies are body units of its own lowering,
         // each run in a frame of its own in the namespace its name holds.
         let frames = std::iter::once((&lowered.top_level, namespace)).chain(
@@ -594,8 +595,14 @@ impl Scan<'_> {
         );
         let mut names = Vec::new();
         for (body, namespace) in frames {
-            let info =
-                own_frame_global_writes(body, self.registry, bindings, &namespace, procedures);
+            let info = own_frame_global_writes(
+                body,
+                self.registry,
+                Some(CallerLinks::of(context)),
+                &context.3,
+                &namespace,
+                &context.2,
+            );
             self.out.any |= info.opaque_global_frame;
             names.extend(info.names);
             self.out.reads.extend(
@@ -638,8 +645,9 @@ impl Scan<'_> {
 
     /// A callback whose command is a procedure of the module runs its body:
     /// what the body writes in the global frame changes when the callback
-    /// fires.
-    fn procedure(&mut self, head: &str) {
+    /// fires, and what it writes through a link to a name in `words` is a
+    /// global too, the callback's own frame being that one.
+    fn procedure(&mut self, head: &str, words: &[InvocationWord<'_>]) {
         let is_procedure = self.module.procedures.keys().any(|qualified| {
             crate::cfg_builder::qualified_lookup_keys(qualified)
                 .iter()
@@ -651,23 +659,36 @@ impl Scan<'_> {
             self.out.any |= !self.is_unbound_registry_command(head);
             return;
         }
-        let writes = self.procedure_writes.get_or_init(|| {
-            let bindings = self
-                .bindings
-                .get_or_init(|| ModuleCommandBindings::analyse(self.module, self.registry));
-            detect_global_write_procs_with_bindings(self.module, self.registry, bindings)
-        });
-        let Some(info) = writes.get(head) else {
-            return;
-        };
-        self.out.any |= info.opaque_global_frame;
-        self.out.reads.extend(
-            info.observed
-                .iter()
-                .map(String::as_str)
-                .map(Self::read_base),
-        );
-        let names = info.names.clone();
+        let context = &self
+            .context
+            .get_or_init(|| prepare_cfg_context_bundle(self.module, self.registry))
+            .context;
+        let mut linked = LinkedWrites::default();
+        for target in context.3.targets(head, "::") {
+            let prepended = target.prepended.iter().map(String::as_str);
+            let argv: Vec<_> = prepended
+                .map(InvocationWord::Literal)
+                .chain(words.iter().copied())
+                .collect();
+            CallerLinks::of(context).extend(
+                &mut linked,
+                &target,
+                InvocationWords::structured(InvocationWord::Literal(head), &argv),
+                self.config.escapes,
+            );
+        }
+        self.out.any |= linked.computed;
+        let mut names = linked.names;
+        if let Some(info) = context.2.get(head) {
+            self.out.any |= info.opaque_global_frame;
+            self.out.reads.extend(
+                info.observed
+                    .iter()
+                    .map(String::as_str)
+                    .map(Self::read_base),
+            );
+            names.extend(info.names.iter().cloned());
+        }
         for name in &names {
             self.note(name);
         }
@@ -679,8 +700,9 @@ impl Scan<'_> {
     /// `interp alias` prepends.
     fn is_unbound_registry_command(&self, head: &str) -> bool {
         let bindings = self
-            .bindings
-            .get_or_init(|| ModuleCommandBindings::analyse(self.module, self.registry));
+            .context
+            .get_or_init(|| prepare_cfg_context_bundle(self.module, self.registry))
+            .command_bindings();
         if bindings.target_resolution_may_be_unknown(head, "::") {
             return false;
         }

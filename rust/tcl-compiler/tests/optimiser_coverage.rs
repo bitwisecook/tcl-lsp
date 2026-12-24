@@ -1309,10 +1309,13 @@ fn o110_identity_and_annihilator() {
 
 #[test]
 fn o110_logical_identities() {
-    // Logical annihilators/identities do not require an INT proof (boolean
-    // context). tclsh sweep: x&&0==0, x||1==1, 0&&x==0, 1||x==1.
-    assert!(optimised("set v [expr {$x && 0}]", TCL).contains("set v 0")); // tclsh: 0
-    assert!(optimised("set v [expr {$x || 1}]", TCL).contains("set v 1")); // tclsh: 1
+    // tclsh sweep: x&&0==0, x||1==1, 0&&x==0, 1||x==1. Dropping an `$x` that is
+    // read needs a proof that it is a number: unset, or `abc`, it raises.
+    assert!(optimised(&int_x("set v [expr {$x && 0}]"), TCL).contains("set v 0")); // tclsh: 0
+    assert!(optimised(&int_x("set v [expr {$x || 1}]"), TCL).contains("set v 1")); // tclsh: 1
+    for unproven in ["set v [expr {$x && 0}]", "set v [expr {$x || 1}]"] {
+        assert!(optimised(unproven, TCL).contains(unproven));
+    }
     assert!(optimised("set v [expr {0 && $x}]", TCL).contains("set v 0")); // tclsh: 0
     assert!(optimised("set v [expr {1 || $x}]", TCL).contains("set v 1")); // tclsh: 1
     // x&&1, x||0, 1&&x, 0||x simplify (O110) without becoming a constant.
@@ -1565,7 +1568,7 @@ fn o112_while_for_elimination() {
     assert!(opt_absent("while {1} {\n    break\n}", TCL, "O112"));
 
     // `for {init} {0} ...` keeps only the init.
-    let ff = "for {set i 0} {0} {incr i} {\n    puts looping\n}";
+    let ff = "for {set i 0} {0} {incr i} {\n    puts looping\n}\nputs done";
     assert!(!optimised(ff, TCL).contains("puts looping"));
     assert!(optimised(ff, TCL).contains("set i 0"));
     assert!(opt_fires(ff, TCL, "O112"));
@@ -1892,7 +1895,7 @@ fn o120_with_sccp_const_and_mixed() {
 
     // Two SCCP-constant operands: the compare folds outright. tclsh: "foo" !=
     // "bar" ⇒ condition is constant-false ⇒ `if {0}` deleted (O112).
-    let vv = "set a foo\nset b bar\nif {$a == $b} {}";
+    let vv = "set a foo\nset b bar\nif {$a == $b} {}\nputs done";
     let v = optimised(vv, TCL);
     assert!(!v.contains("=="));
     assert!(!v.contains(" eq "));

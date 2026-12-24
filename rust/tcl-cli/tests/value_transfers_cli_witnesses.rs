@@ -22,13 +22,17 @@
 
 mod common;
 
+#[path = "common/reports.rs"]
+mod reports;
+
 #[path = "common/program_four.rs"]
 mod program_four;
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, run_tclsh_file, tcl, tclshs_from};
+use common::{RELEASES, run_tcl, run_tclsh_file, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
+use reports::{diagnostics_at, run_tclsh};
 use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
 use std::path::Path;
 use std::process::Command;
