@@ -5,20 +5,46 @@
 //! own SSA form and constants, and run through the same transfer, so a write
 //! inside a substitution is judged as the same write outside one.
 
-use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use rustc_hash::FxHashMap;
+use tcl_registry::value_transfer::{BindingKind, Existence};
 
 use super::{TaintCtx, TaintIndex, TaintLattice, Traits, arg_var_names, solve_taints, var_taint};
 use crate::analyses::LatticeValue;
-use crate::cfg::{Function as CfgFunction, Terminator};
+use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::ir::Statement;
 use crate::naming::normalise_var_name;
 use crate::rendered_properties::RenderedValueProps;
 use crate::sccp::SccpResult;
 use crate::ssa::{SsaFunction, Symbol, ValueKey, Version};
+
+/// The [`NestedScripts`] of each statement of a function that an analysis has
+/// asked for, kept with the function: they follow from it alone, so a copy
+/// starts empty and equality ignores them.
+#[derive(Default)]
+pub(crate) struct NestedCache(Mutex<FxHashMap<(BlockId, usize), Option<Arc<NestedScripts>>>>);
+
+impl Clone for NestedCache {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
+impl PartialEq for NestedCache {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl std::fmt::Debug for NestedCache {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("NestedCache")
+    }
+}
 
 /// The scripts inside one statement's substitutions, in evaluation order.
 pub(super) struct NestedScripts {
@@ -43,29 +69,94 @@ struct NestedScript {
     left: Option<Vec<(String, Symbol, Version)>>,
     /// Whether the expression around the script may skip it.
     may_skip: bool,
-    solved: RefCell<Option<Solved>>,
+    solved: Mutex<Option<Solved>>,
 }
 
 /// The last solution of a script, with the solve and the entry it is for.
 struct Solved {
-    pass: u32,
+    pass: u64,
     entry: Vec<TaintLattice>,
     left: Vec<(String, TaintLattice)>,
 }
 
-/// The function a nested script stands in.
+/// A number for one solve of a function, whose inputs another may not share.
+pub(super) fn next_pass() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
+/// Where a statement with nested scripts stands.
 #[derive(Clone, Copy)]
 pub(super) struct Host<'a> {
     pub(super) ssa: &'a SsaFunction,
     pub(super) uses: &'a HashMap<Symbol, Version>,
-    /// Its constants and whether it is a top-level script and one of the
-    /// global frame, where the solve is at hand.
+    /// The statement whose words hold the scripts.
+    pub(super) at: (BlockId, usize),
+    /// Where that statement's effects start: it, or the definition point
+    /// ahead of it.
+    pub(super) from: usize,
+    /// The function's constants, where a solve asks.
     pub(super) solve: Option<(&'a SccpResult, &'a CfgFunction)>,
 }
 
+impl Host<'_> {
+    /// The constants the names hold where the script starts.
+    fn constants(self) -> HashMap<(String, Version), LatticeValue> {
+        let Some((sccp, _)) = self.solve else {
+            return HashMap::new();
+        };
+        self.uses
+            .iter()
+            .filter_map(|(&var, &version)| {
+                let value = sccp.values.get(&(var, version))?;
+                matches!(value, LatticeValue::Const(_))
+                    .then(|| ((self.ssa.var_name(var).to_owned(), 0), value.clone()))
+            })
+            .collect()
+    }
+
+    /// Those of `names` bound as scalars where the script starts, and those
+    /// that may or may not be bound there.
+    fn bindings(self, names: &[String]) -> (Vec<String>, HashSet<String>) {
+        let mut bound = Vec::new();
+        let mut unknown = HashSet::new();
+        for name in names {
+            let fact = self.solve.and_then(|(sccp, _)| {
+                sccp.existence_before(self.at.0, self.from, self.ssa.var_symbol(name)?)
+            });
+            match fact {
+                Some(Existence::Bound(BindingKind::Scalar)) => bound.push(name.clone()),
+                Some(Existence::Unbound) => {}
+                _ => {
+                    unknown.insert(name.clone());
+                }
+            }
+        }
+        (bound, unknown)
+    }
+}
+
 impl NestedScripts {
-    /// The scripts of `stmt`, or `None` where no body among them writes.
-    pub(super) fn of(stmt: &Statement, host: Host<'_>, ctx: TaintCtx<'_>) -> Option<Self> {
+    /// The scripts of `stmt`, the statement at `host`, or `None` where no body
+    /// among them writes.
+    pub(super) fn of(stmt: &Statement, host: Host<'_>, ctx: TaintCtx<'_>) -> Option<Arc<Self>> {
+        let cache = &host.ssa.nested.0;
+        let known = cache
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&host.at)
+            .cloned();
+        known.unwrap_or_else(|| {
+            let scripts = Self::build(stmt, host, ctx).map(Arc::new);
+            cache
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .insert(host.at, scripts.clone());
+            scripts
+        })
+    }
+
+    fn build(stmt: &Statement, host: Host<'_>, ctx: TaintCtx<'_>) -> Option<Self> {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(ctx.depth) {
             return None;
         }
@@ -231,15 +322,15 @@ impl NestedScript {
         ctx: TaintCtx<'_>,
     ) -> Option<Self> {
         let registry = ctx.registry;
-        let config = ctx.lexer_config();
+        let dialect = registry.profile();
+        let config = tcl_lexer::LexerConfig::for_profile(dialect);
         let mut source = format!("{text}\n\nlist");
         for name in names.iter().filter(|name| !name.contains(['{', '}', '\\'])) {
             source.push_str(" ${");
             source.push_str(name);
             source.push('}');
         }
-        let module =
-            crate::lowering::lower_to_ir_with_dialect(&source, registry, config, ctx.dialect);
+        let module = crate::lowering::lower_to_ir_with_dialect(&source, registry, config, dialect);
         let mut cfg = crate::cfg_builder::build_cfg_with_registry_and_config(
             &module, false, registry, config,
         )
@@ -254,30 +345,38 @@ impl NestedScript {
             return None;
         }
         let mut ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, None);
-        let constants = host.solve.map(|(sccp, _)| {
-            host.uses
-                .iter()
-                .filter_map(|(&var, &version)| {
-                    let value = sccp.values.get(&(var, version))?;
-                    matches!(value, LatticeValue::Const(_))
-                        .then(|| ((host.ssa.var_name(var).to_owned(), 0), value.clone()))
-                })
-                .collect::<HashMap<_, _>>()
-        });
+        let constants = host.constants();
+        let (bound, unknown) = host.bindings(ssa.var_names());
+        let computed = crate::dynamic_names::dynamic_name_barrier_from(
+            &cfg,
+            crate::dynamic_names::DynamicNameBarrier::default(),
+            registry,
+            config,
+        );
         let mutations = crate::command_binding::scan_module_command_mutations(&module, registry);
         let sccp = crate::sccp::sccp_with_builtin_folds(
             &cfg,
             &ssa,
-            constants.as_ref(),
+            Some(&constants),
             crate::tcl_expr_eval::FoldPolicy::from_registry(registry),
             &HashSet::new(),
             crate::sccp::TraceInputs {
                 registry,
                 traced_variables: &module.traced_variables,
-                has_dynamic_variable_trace: module.has_dynamic_variable_trace,
+                has_dynamic_variable_trace: module.has_dynamic_variable_trace
+                    || computed.writes
+                    || computed.destroys,
                 deferred_writes: &module.deferred_writes,
                 analysis_context: None,
-                existence: None,
+                existence: Some(crate::sccp::ExistenceEntry {
+                    params: &bound,
+                    object_state: Some(&unknown),
+                    initial_global: false,
+                    connection_scoped: None,
+                    dynamic_trace: module.has_dynamic_variable_trace || module.deferred_writes.any,
+                    config,
+                    caller_places: None,
+                }),
             },
             Some(crate::sccp::BuiltinFoldInputs {
                 registry,
@@ -306,7 +405,7 @@ impl NestedScript {
                 };
                 names.iter().filter_map(version).collect()
             });
-        let index = TaintIndex::new(&cfg);
+        let index = TaintIndex::new(&cfg, &ssa);
         Some(Self {
             text,
             cfg,
@@ -316,14 +415,18 @@ impl NestedScript {
             index,
             left,
             may_skip,
-            solved: RefCell::new(None),
+            solved: Mutex::new(None),
         })
     }
 
     /// What the script leaves in the names it writes, entered with `entry`,
     /// the taint of each of its names.
     fn solve(&self, entry: &[TaintLattice], ctx: TaintCtx<'_>) -> Vec<(String, TaintLattice)> {
-        if let Some(solved) = self.solved.borrow().as_ref()
+        if let Some(solved) = self
+            .solved
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
             && solved.pass == ctx.pass
             && solved.entry == entry
         {
@@ -360,7 +463,7 @@ impl NestedScript {
                 (name.clone(), taint.unwrap_or(TaintLattice::clean()))
             })
             .collect();
-        *self.solved.borrow_mut() = Some(Solved {
+        *self.solved.lock().unwrap_or_else(PoisonError::into_inner) = Some(Solved {
             pass: ctx.pass,
             entry: entry.to_vec(),
             left: left.clone(),
@@ -396,13 +499,15 @@ impl NestedScript {
             let Some(block) = self.ssa.blocks.get(id) else {
                 return false;
             };
-            let in_statement = block.statements.iter().any(|stmt| {
+            let in_statement = block.statements.iter().enumerate().any(|(index, stmt)| {
                 if stmt.uses.get(&var) != Some(&0) || self.is_end(&stmt.statement) {
                     return false;
                 }
                 let host = Host {
                     ssa: &self.ssa,
                     uses: &stmt.uses,
+                    at: (*id, index),
+                    from: index,
                     solve: Some((&self.sccp, &self.cfg)),
                 };
                 match NestedScripts::of(&stmt.statement, host, ctx) {

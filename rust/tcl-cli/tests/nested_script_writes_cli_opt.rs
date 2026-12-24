@@ -222,6 +222,79 @@ fn a_nested_script_keeps_the_taint_a_name_had() {
     }
 }
 
+/// The scripts of a substitution are judged as the same statements outside
+/// one: a value they replace taints nothing, however deep the replacement or
+/// the read stands, and one they may keep still does.
+#[test]
+fn a_nested_script_is_tainted_as_its_plain_form() {
+    let scripts = [
+        ("if 1 {set a 1; set b $a}", "b", false),
+        ("if 1 {if {$c} {gets stdin a}; set a 1}", "a", false),
+        ("if 1 {set n [gets stdin a]; set a 1}", "a", false),
+        (
+            "if 1 {if {[gets stdin a] < 0} {return}; set a 1}",
+            "a",
+            false,
+        ),
+        ("if 1 {if {$c} {set a 1} else {set a 2}}", "a", false),
+        ("if 1 {gets stdin a; eval {set a 1}}", "a", false),
+        ("if 1 {gets stdin a; if 1 {set a 1}}", "a", false),
+        ("if 1 {gets stdin a(x); set a(x) 1}", "a(x)", false),
+        ("if 1 {gets stdin a; catch {foo}; set a 1}", "a", false),
+        (
+            "if 1 {gets stdin a; foreach i $c {foo}; set a 1}",
+            "a",
+            false,
+        ),
+        ("if 1 {gets stdin a; try {set a 1} finally {}}", "a", false),
+        ("if 1 {set a 1; return; gets stdin a}", "a", false),
+        ("if {$c} {gets stdin a; return}", "b", false),
+        ("foreach i $c {gets stdin a; set b $a; set b 1}", "b", false),
+        ("if 1 {gets stdin a; set b $a; set a 2}", "b", true),
+        (
+            "if 1 {gets stdin a; if {$c} {set a 1}; set b $a; set a 2}",
+            "b",
+            true,
+        ),
+        ("if 1 {gets stdin a; if {$c} {set a 1}}", "a", true),
+        ("foreach i $c {set b $a; gets stdin a}", "b", true),
+        ("dict for {k v} $c {set b $a; gets stdin a}", "b", true),
+        ("if 1 {set n [if {$c} {gets stdin a}]}", "a", true),
+    ];
+    for (script, name, tainted) in scripts {
+        for held in ["set a 1; set b 1", "gets stdin a; set b 1"] {
+            let [nested, plain] = [format!("set r [{script}]"), script.to_owned()].map(|line| {
+                let source = format!("proc p {{c}} {{\n{held}\n{line}\neval ${name}\n}}\n");
+                diagnostics_at(&source, "tcl8.6", &[])
+                    .iter()
+                    .any(|(_, _, code)| code == "T100")
+            });
+            assert_eq!(nested, plain, "{held}; {script}");
+            if held.starts_with("set") {
+                assert_eq!(nested, tainted, "{script}");
+            }
+        }
+    }
+}
+
+/// The read a warning names is of the value a script stored, not of the one
+/// the name held before the statement.
+#[test]
+fn a_nested_script_that_replaces_a_value_first_reads_no_taint() {
+    for (line, expected) in [
+        ("puts [if 1 {set a 1; set b $a}]", 0),
+        ("puts [if 1 {set b $a; set a 1}]", 1),
+        ("puts \"$a [if 1 {set a 1}]\"", 1),
+    ] {
+        let source = format!("proc p {{c}} {{\ngets stdin a\n{line}\n}}\n");
+        let found = diagnostics_at(&source, "tcl8.6", &[])
+            .iter()
+            .filter(|(_, _, code)| code == "T101")
+            .count();
+        assert_eq!(found, expected, "{source}");
+    }
+}
+
 /// A procedure or alias with the builtin's name takes the script as data, and
 /// a script that runs in another frame does not write this one.
 #[test]

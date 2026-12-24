@@ -111,6 +111,7 @@ use tcl_registry::{ArgRole, CommandRegistry, TaintColourAtom, Traits};
 
 mod nested;
 
+pub(crate) use nested::NestedCache;
 use nested::NestedScripts;
 
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
@@ -951,7 +952,7 @@ pub(crate) struct TaintCtx<'a> {
     /// How many substitutions deep the script being solved stands.
     pub(crate) depth: u32,
     /// Which solve of the function this is.
-    pub(crate) pass: u32,
+    pub(crate) pass: u64,
 }
 
 impl TaintCtx<'_> {
@@ -1712,21 +1713,78 @@ struct TaintIndex {
     preds: FxHashMap<BlockId, FxHashSet<BlockId>>,
     /// Reverse-postorder block visit order for the fixpoint sweep.
     order: Vec<BlockId>,
-    /// The [`NestedScripts`] of each statement a solve has met.
-    nested: std::cell::RefCell<NestedCache>,
-    /// Counts the solves, whose inputs may differ.
-    passes: std::cell::Cell<u32>,
+    /// The statements that read each value.
+    readers: FxHashMap<ValueKey, Vec<(BlockId, usize)>>,
 }
 
-type NestedCache = FxHashMap<(BlockId, usize), Option<std::rc::Rc<NestedScripts>>>;
-
 impl TaintIndex {
-    fn new(cfg: &CfgFunction) -> Self {
+    fn new(cfg: &CfgFunction, ssa: &SsaFunction) -> Self {
+        let mut readers: FxHashMap<ValueKey, Vec<(BlockId, usize)>> = FxHashMap::default();
+        for (&block, ssa_block) in &ssa.blocks {
+            for (index, stmt) in ssa_block.statements.iter().enumerate() {
+                let cells = ssa.cell_reads_at(block, index).iter().flat_map(|read| {
+                    std::iter::once((read.symbol, read.version)).chain(read.sources.iter().copied())
+                });
+                let used = stmt.uses.iter().map(|(&var, &version)| (var, version));
+                for key in used.chain(cells) {
+                    readers.entry(key).or_default().push((block, index));
+                }
+            }
+        }
         Self {
             preds: cfg.predecessors_fx(),
             order: cfg_order(cfg),
-            nested: std::cell::RefCell::default(),
-            passes: std::cell::Cell::new(0),
+            readers,
+        }
+    }
+}
+
+/// The values a solve has so far, and the statements it still has to read
+/// again: those not met yet, and those a value has changed for since.
+struct TaintSolve<'a> {
+    taints: &'a mut HashMap<ValueKey, TaintLattice>,
+    index: &'a TaintIndex,
+    stale: FxHashMap<BlockId, Vec<bool>>,
+    changed: bool,
+}
+
+impl<'a> TaintSolve<'a> {
+    fn new(
+        taints: &'a mut HashMap<ValueKey, TaintLattice>,
+        index: &'a TaintIndex,
+        ssa: &SsaFunction,
+    ) -> Self {
+        let stale = |(&id, block): (&BlockId, &crate::ssa::SsaBlock)| {
+            (id, vec![true; block.statements.len()])
+        };
+        Self {
+            taints,
+            index,
+            stale: ssa.blocks.iter().map(stale).collect(),
+            changed: true,
+        }
+    }
+
+    /// Whether statement `index` of `block` is still to be read, which it now
+    /// is.
+    fn take_stale(&mut self, block: BlockId, index: usize) -> bool {
+        self.stale
+            .get_mut(&block)
+            .and_then(|stale| stale.get_mut(index))
+            .is_some_and(std::mem::take)
+    }
+
+    /// Join `taint` into the value of `key`.
+    fn join(&mut self, key: ValueKey, taint: TaintLattice) {
+        let merged = self.taints.get(&key).map_or(taint, |&old| old.join(taint));
+        if self.taints.insert(key, merged) == Some(merged) {
+            return;
+        }
+        self.changed = true;
+        for &(block, index) in self.index.readers.get(&key).into_iter().flatten() {
+            if let Some(stale) = self.stale.get_mut(&block) {
+                stale[index] = true;
+            }
         }
     }
 }
@@ -1738,7 +1796,7 @@ impl<'a> TaintGraph<'a> {
             cfg,
             ssa,
             sccp,
-            index: TaintIndex::new(cfg),
+            index: TaintIndex::new(cfg, ssa),
         }
     }
 }
@@ -1794,7 +1852,6 @@ pub(crate) fn propagate_taints(
         sccp,
         index,
     } = graph;
-    index.passes.set(index.passes.get().wrapping_add(1));
 
     // Precompute the set of known procedure names once so per-call
     // resolution in `interproc_call_taint` is O(1) rather than
@@ -1816,7 +1873,7 @@ pub(crate) fn propagate_taints(
         instance_classes: Some(instance_classes),
         source_position: None,
         depth: 0,
-        pass: index.passes.get(),
+        pass: nested::next_pass(),
     };
 
     let mut taints: HashMap<ValueKey, TaintLattice> = HashMap::new();
@@ -1841,9 +1898,8 @@ fn solve_taints(
     rendered_props: Option<&HashMap<ValueKey, RenderedValueProps>>,
     taints: &mut HashMap<ValueKey, TaintLattice>,
 ) {
-    let mut changed = true;
-    while changed {
-        changed = false;
+    let mut solve = TaintSolve::new(taints, index, ssa);
+    while std::mem::take(&mut solve.changed) {
         for bn in &index.order {
             if !sccp.executable_blocks.contains(bn) {
                 continue;
@@ -1851,13 +1907,13 @@ fn solve_taints(
             let Some(ssa_block) = ssa.blocks.get(bn) else {
                 continue;
             };
-            changed |= propagate_phi_taints(taints, ssa_block, *bn, &index.preds, sccp);
-            changed |= propagate_statement_taints(
-                taints,
+            propagate_phi_taints(&mut solve, ssa_block, *bn, sccp);
+            propagate_statement_taints(
+                &mut solve,
                 ssa_block,
                 *bn,
                 ctx,
-                (cfg, sccp, &index.nested),
+                (cfg, sccp),
                 rendered_props,
             );
             for versions in ssa
@@ -1867,13 +1923,8 @@ fn solve_taints(
                 .flat_map(|markers| markers.values())
             {
                 for (&symbol, &(prior, fresh)) in versions {
-                    if let Some(&old) = taints.get(&(symbol, prior)) {
-                        let key = (symbol, fresh);
-                        let joined = taints.get(&key).map_or(old, |&current| current.join(old));
-                        if taints.get(&key) != Some(&joined) {
-                            taints.insert(key, joined);
-                            changed = true;
-                        }
+                    if let Some(&old) = solve.taints.get(&(symbol, prior)) {
+                        solve.join((symbol, fresh), old);
                     }
                 }
             }
@@ -1966,21 +2017,19 @@ fn seed_entry_taints(
     }
 }
 
-/// Join phi taints from edge-executable predecessors into `taints` for one
-/// block. Returns `true` if any lattice value changed.
+/// Join phi taints from edge-executable predecessors into the values of
+/// one block.
 fn propagate_phi_taints(
-    taints: &mut HashMap<ValueKey, TaintLattice>,
+    solve: &mut TaintSolve<'_>,
     ssa_block: &crate::ssa::SsaBlock,
     bn: BlockId,
-    preds: &FxHashMap<BlockId, FxHashSet<BlockId>>,
     sccp: &SccpResult,
-) -> bool {
-    let mut changed = false;
+) {
     // Phi nodes: join taint from edge-executable predecessors only.
     // Using executable_edges (not just executable_blocks) ensures
     // taint does not flow through SCCP-proven dead branches.
     for phi in &ssa_block.phis {
-        let exec_preds = preds.get(&bn).map_or_default(|ps| {
+        let exec_preds = solve.index.preds.get(&bn).map_or_default(|ps| {
             ps.iter()
                 .filter(|p| sccp.executable_edges.contains(&(**p, bn)))
                 .collect::<Vec<_>>()
@@ -2002,7 +2051,8 @@ fn propagate_phi_taints(
             // Include version-0 incomings: they represent
             // enclosing-scope reads (possibly pre-seeded with
             // taint when a reachable callee writes globals).
-            let incoming = taints
+            let incoming = solve
+                .taints
                 .get(&(phi.name, ver))
                 .copied()
                 .unwrap_or(TaintLattice::clean());
@@ -2013,58 +2063,56 @@ fn propagate_phi_taints(
         }
 
         let Some(phi_taint) = phi_taint else { continue };
-        let key = (phi.name, phi.version);
-        let merged = match taints.get(&key) {
-            Some(&old) => old.join(phi_taint),
-            None => phi_taint,
-        };
-        if taints.get(&key) != Some(&merged) {
-            taints.insert(key, merged);
-            changed = true;
-        }
+        solve.join((phi.name, phi.version), phi_taint);
     }
-    changed
 }
 
 /// Apply the per-statement taint transfer for one block's statements,
-/// merging results into `taints`. Returns `true` if any value changed.
+/// joining the results into the solve's values.
 fn propagate_statement_taints(
-    taints: &mut HashMap<ValueKey, TaintLattice>,
+    solve: &mut TaintSolve<'_>,
     ssa_block: &crate::ssa::SsaBlock,
     bn: BlockId,
     ctx: TaintCtx<'_>,
-    (cfg, sccp, nested): (&CfgFunction, &SccpResult, &std::cell::RefCell<NestedCache>),
+    (cfg, sccp): (&CfgFunction, &SccpResult),
     rendered_props: Option<&HashMap<ValueKey, RenderedValueProps>>,
-) -> bool {
+) {
     let ssa = ctx.ssa;
-    let mut changed = false;
     for (index, ssa_stmt) in ssa_block.statements.iter().enumerate() {
-        changed |= propagate_cell_read_taints(taints, ssa, bn, index);
+        if !solve.take_stale(bn, index) {
+            continue;
+        }
+        propagate_cell_read_taints(solve, ssa, bn, index);
         let ssa_stmt = &*ssa.cell_view(bn, index, ssa_stmt);
         let stmt = &ssa_stmt.statement;
         // A statement may write thousands of places; its words are read once.
         let mut shared = None;
         let host = crate::ssa::word_effects_host(&ssa_block.statements, index);
-        let scripts = nested
-            .borrow_mut()
-            .entry((bn, index))
-            .or_insert_with(|| {
-                let words = host.map_or(stmt, |at| &ssa_block.statements[at].statement);
-                let within = nested::Host {
-                    ssa,
-                    uses: &ssa_stmt.uses,
-                    solve: Some((sccp, cfg)),
-                };
-                NestedScripts::of(words, within, ctx).map(std::rc::Rc::new)
-            })
-            .clone();
+        let at = host.unwrap_or(index);
+        let place = nested::Host {
+            ssa,
+            uses: &ssa_stmt.uses,
+            at: (bn, at),
+            from: index,
+            solve: Some((sccp, cfg)),
+        };
+        let scripts = NestedScripts::of(&ssa_block.statements[at].statement, place, ctx);
         let left = scripts.as_ref().map(|scripts| {
             let ctx = ctx.at(stmt.span().start());
-            scripts.leave(&ssa_stmt.uses, taints, ctx)
+            scripts.leave(&ssa_stmt.uses, solve.taints, ctx)
         });
         for (&var, &ver) in &ssa_stmt.defs {
-            let mut own =
-                || evaluate_taint_def(stmt, var, &ssa_stmt.uses, taints, ctx, ssa, &mut shared);
+            let mut own = || {
+                evaluate_taint_def(
+                    stmt,
+                    var,
+                    &ssa_stmt.uses,
+                    solve.taints,
+                    ctx,
+                    ssa,
+                    &mut shared,
+                )
+            };
             let name = ssa.var_name(var);
             let written = scripts.as_ref().zip(left.as_ref());
             let mut inferred =
@@ -2080,7 +2128,7 @@ fn propagate_statement_taints(
                     .get(&stmt.span())
                     .is_some_and(|names| names.contains(name))
             {
-                inferred = inferred.join(var_taint(name, &ssa_stmt.uses, taints, ssa));
+                inferred = inferred.join(var_taint(name, &ssa_stmt.uses, solve.taints, ssa));
             }
             // A name an opaque `switch`'s arms may write keeps the taint it had
             // when no arm runs.
@@ -2089,7 +2137,7 @@ fn propagate_statement_taints(
                 && let Some(before) = ssa_stmt
                     .uses
                     .get(&var)
-                    .and_then(|&prior| taints.get(&(var, prior)))
+                    .and_then(|&prior| solve.taints.get(&(var, prior)))
             {
                 inferred = inferred.join(*before);
             }
@@ -2100,54 +2148,45 @@ fn propagate_statement_taints(
             {
                 inferred = colour_from_rendered(inferred, *p);
             }
-            let key = (var, ver);
-            let merged = match taints.get(&key) {
-                Some(&old) => old.join(inferred),
-                None => inferred,
-            };
-            if taints.get(&key) != Some(&merged) {
-                taints.insert(key, merged);
-                changed = true;
-            }
+            solve.join((var, ver), inferred);
         }
     }
-    changed
 }
 
 /// Give each read at statement `index` of `bn` of a cell another spelling
 /// may have written ([`crate::cell_reads`]) the join of its own SSA value
 /// (bar the synthetic global seed) and the writes that may supply it, under
-/// the read's view version. Returns `true` if any changed.
+/// the read's view version.
 fn propagate_cell_read_taints(
-    taints: &mut HashMap<ValueKey, TaintLattice>,
+    solve: &mut TaintSolve<'_>,
     ssa: &SsaFunction,
     bn: BlockId,
     index: usize,
-) -> bool {
-    let mut changed = false;
+) {
     for read in ssa.cell_reads_at(bn, index) {
         let mut taint = TaintLattice::clean();
         for source in &read.sources {
-            taint = taint.join(taints.get(source).copied().unwrap_or(TaintLattice::clean()));
+            taint = taint.join(
+                solve
+                    .taints
+                    .get(source)
+                    .copied()
+                    .unwrap_or(TaintLattice::clean()),
+            );
         }
         // The conservative global-write seed is no taint of its own: a sink
         // never reports it ([`is_seeded_global_v0`]), so a view must not either.
         if !is_seeded_global_v0(ssa.var_name(read.symbol), read.version) {
             taint = taint.join(
-                taints
+                solve
+                    .taints
                     .get(&(read.symbol, read.version))
                     .copied()
                     .unwrap_or(TaintLattice::clean()),
             );
         }
-        let key = (read.symbol, read.view);
-        let merged = taints.get(&key).map_or(taint, |&old| old.join(taint));
-        if taints.get(&key) != Some(&merged) {
-            taints.insert(key, merged);
-            changed = true;
-        }
+        solve.join((read.symbol, read.view), taint);
     }
-    changed
 }
 
 // Sink detection
@@ -3947,7 +3986,7 @@ fn find_taint_warnings_impl<
 
         for (index, ssa_stmt) in ssa_block.statements.iter().enumerate() {
             emit_statement_warnings(
-                &ssa.cell_view(bn, index, ssa_stmt),
+                (&ssa.cell_view(bn, index, ssa_stmt), (bn, index)),
                 taints,
                 &mut warnings,
                 ssa,
@@ -3976,7 +4015,7 @@ fn find_taint_warnings_impl<
 ///   sink via the registry and emit T100/T101 per tainted use.
 /// - `Call`: additionally emits T102 option-injection warnings.
 fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>(
-    ssa_stmt: &SsaStatement,
+    (ssa_stmt, at): (&SsaStatement, (BlockId, usize)),
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
     ssa: &SsaFunction,
@@ -4080,7 +4119,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
                 &head.command,
                 resolved_args.as_deref().unwrap_or(call_args),
                 (!head.affects_args()).then_some(sink_tokens).flatten(),
-                ssa_stmt,
+                (ssa_stmt, at),
                 &ssa_stmt.uses,
                 taints,
                 context,
@@ -4104,7 +4143,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
             &head.command,
             resolved_args.as_deref().unwrap_or(call_args),
             (!head.affects_args()).then_some(sink_tokens).flatten(),
-            ssa_stmt,
+            (ssa_stmt, at),
             &ssa_stmt.uses,
             taints,
             context,
@@ -4872,7 +4911,7 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
     command: &str,
     call_args: &[String],
     tokens: Option<&CommandTokens>,
-    ssa_stmt: &SsaStatement,
+    (ssa_stmt, at): (&SsaStatement, (BlockId, usize)),
     uses: &HashMap<Symbol, Version>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     context: &SinkWarningContext<'_, H>,
@@ -4918,6 +4957,8 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
     let host = nested::Host {
         ssa,
         uses,
+        at,
+        from: at.1,
         solve: None,
     };
     let scripts = NestedScripts::of(stmt, host, nested_ctx);
@@ -4927,7 +4968,7 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
         ssa,
         lexer,
         quoted_uses: Some(&ssa_stmt.quoted_uses),
-        nested: scripts.as_ref().map(|scripts| (scripts, nested_ctx)),
+        nested: scripts.as_deref().map(|scripts| (scripts, nested_ctx)),
     };
 
     // T103: tainted data in a regexp/regsub pattern position.
