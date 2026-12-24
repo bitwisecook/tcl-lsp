@@ -26,11 +26,10 @@
 //! set, so the matcher only asks "does codepoint `c` belong to this set?".
 
 use crate::defs::Chr;
+use tcl_core_types::{CharacterClass, Characters};
 
-/// A POSIX character class (`[:alpha:]`, …) plus the ARE shorthands. Membership
-/// is decided by [`ClassKind::matches`], following Tcl 9 semantics (ASCII-exact;
-/// Unicode via Rust's codepoint predicates, which agree with Tcl's tables for
-/// the cases `reg.test` exercises).
+/// A POSIX character class (`[:alpha:]`, …) plus the ARE shorthands.
+/// Membership follows the selected release ([`Characters::regex_is`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ClassKind {
     Alnum,
@@ -45,6 +44,8 @@ pub enum ClassKind {
     Punct,
     Space,
     Upper,
+    /// `\w`, which has no `[:name:]`.
+    Word,
     Xdigit,
 }
 
@@ -72,51 +73,25 @@ impl ClassKind {
 
     /// Whether codepoint `c` is a member of this class.
     #[must_use]
-    pub fn matches(self, c: Chr) -> bool {
-        let ch = char::from_u32(c);
-        match self {
-            ClassKind::Alnum => ch.is_some_and(is_alpha_char) || is_digit(c),
-            ClassKind::Alpha => ch.is_some_and(is_alpha_char),
-            ClassKind::Ascii => c <= 0x7F,
-            ClassKind::Blank => c == u32::from(b'\t') || c == u32::from(b' '),
-            ClassKind::Cntrl => ch.is_some_and(char::is_control),
-            ClassKind::Digit => is_digit(c),
-            ClassKind::Graph => ch.is_some_and(is_graph),
-            ClassKind::Lower => ch.is_some_and(char::is_lowercase),
-            ClassKind::Print => ch.is_some_and(|c| is_graph(c) || c == ' '),
-            ClassKind::Punct => ch.is_some_and(is_punct),
-            ClassKind::Space => ch.is_some_and(is_space),
-            ClassKind::Upper => ch.is_some_and(char::is_uppercase),
-            ClassKind::Xdigit => ch.is_some_and(|c| c.is_ascii_hexdigit()),
-        }
+    pub fn matches(self, c: Chr, characters: Characters) -> bool {
+        let class = match self {
+            ClassKind::Ascii => return c <= 0x7F,
+            ClassKind::Blank => return c == u32::from(b'\t') || c == u32::from(b' '),
+            ClassKind::Xdigit => return char::from_u32(c).is_some_and(|c| c.is_ascii_hexdigit()),
+            ClassKind::Alnum => CharacterClass::Alnum,
+            ClassKind::Alpha => CharacterClass::Alpha,
+            ClassKind::Cntrl => CharacterClass::Control,
+            ClassKind::Digit => CharacterClass::Digit,
+            ClassKind::Graph => CharacterClass::Graph,
+            ClassKind::Lower => CharacterClass::Lower,
+            ClassKind::Print => CharacterClass::Print,
+            ClassKind::Punct => CharacterClass::Punct,
+            ClassKind::Space => CharacterClass::Space,
+            ClassKind::Upper => CharacterClass::Upper,
+            ClassKind::Word => CharacterClass::Word,
+        };
+        characters.regex_is(class, c)
     }
-}
-
-fn is_alpha_char(c: char) -> bool {
-    c.is_alphabetic()
-}
-
-fn is_digit(c: Chr) -> bool {
-    // Tcl's [:digit:] / `\d`: decimal digits. `char::to_digit(c, 10)` succeeds
-    // only for the ASCII `0`-`9`, so this is exactly the ASCII decimal-digit set
-    // (Unicode "decimal digit" codepoints all fold to those under radix 10).
-    char::from_u32(c).is_some_and(|c| c.is_ascii_digit())
-}
-
-fn is_space(c: char) -> bool {
-    // Tcl's [:space:]: the ASCII whitespace set plus Unicode whitespace.
-    c.is_whitespace()
-}
-
-fn is_graph(c: char) -> bool {
-    // Visible: not a control, not whitespace.
-    !c.is_control() && !c.is_whitespace()
-}
-
-fn is_punct(c: char) -> bool {
-    // Tcl [:punct:]: graphic, non-alphanumeric. (ASCII-exact; close enough on
-    // Unicode for the cases the suite covers.)
-    is_graph(c) && !c.is_alphanumeric()
 }
 
 /// A set of codepoints that one [`Node::Set`] matches. Built at compile time
@@ -129,8 +104,12 @@ pub struct CharSet {
     pub ranges: Vec<(Chr, Chr)>,
     /// POSIX classes referenced (`[:alpha:]`, `\d`-expansions, …).
     pub classes: Vec<ClassKind>,
-    /// `-nocase`: test the case-folded variants of `c` as well.
+    /// `-nocase`: the case variants of `ranges` are members too.
     pub nocase: bool,
+    /// Those variants, where `ranges` do not hold them already.
+    pub(crate) folded: Vec<(Chr, Chr)>,
+    /// The release's character tables.
+    pub characters: Characters,
     /// `-linestop`: never match a newline (applies to `.` and `[^…]`).
     pub exclude_newline: bool,
 }
@@ -138,7 +117,7 @@ pub struct CharSet {
 impl CharSet {
     /// The heap bytes the set holds.
     pub(crate) fn heap_bytes(&self) -> usize {
-        self.ranges.capacity() * std::mem::size_of::<(Chr, Chr)>()
+        (self.ranges.capacity() + self.folded.capacity()) * std::mem::size_of::<(Chr, Chr)>()
             + self.classes.capacity() * std::mem::size_of::<ClassKind>()
     }
 
@@ -154,67 +133,49 @@ impl CharSet {
 
     /// A single literal codepoint.
     #[must_use]
-    pub fn one(c: Chr, nocase: bool) -> CharSet {
+    pub fn one(c: Chr, nocase: bool, characters: Characters) -> CharSet {
         CharSet {
             ranges: vec![(c, c)],
             nocase,
+            characters,
             ..CharSet::default()
         }
+        .folded()
     }
 
-    fn raw_member(&self, c: Chr) -> bool {
-        self.ranges.iter().any(|&(lo, hi)| lo <= c && c <= hi)
-            || self.classes.iter().any(|k| k.matches(c))
+    /// The finished set: under `-nocase` it takes in every case variant of
+    /// the characters it lists (`regc_locale.c`'s `range` and `allcases`).
+    #[must_use]
+    pub fn folded(mut self) -> CharSet {
+        if self.nocase {
+            for &(low, high) in &self.ranges {
+                for c in self.characters.cased(low, high) {
+                    for variant in self.characters.case_variants(c) {
+                        let variant = u32::from(variant);
+                        let held = |&(low, high): &(Chr, Chr)| (low..=high).contains(&variant);
+                        if self.ranges.iter().any(held) || self.folded.last().is_some_and(held) {
+                            continue;
+                        }
+                        match self.folded.last_mut() {
+                            Some((_, high)) if *high + 1 == variant => *high = variant,
+                            _ => self.folded.push((variant, variant)),
+                        }
+                    }
+                }
+            }
+        }
+        self
     }
 
     /// Whether codepoint `c` is matched by this set.
     #[must_use]
     pub fn matches(&self, c: Chr) -> bool {
-        let mut inside = self.raw_member(c);
-        if !inside && self.nocase {
-            for v in case_variants(c) {
-                if v != c && self.raw_member(v) {
-                    inside = true;
-                    break;
-                }
-            }
-        }
-        let mut result = if self.negated { !inside } else { inside };
-        if result && self.exclude_newline && c == u32::from(b'\n') {
-            result = false;
-        }
-        result
+        let listed = |ranges: &[(Chr, Chr)]| ranges.iter().any(|&(lo, hi)| lo <= c && c <= hi);
+        let inside = listed(&self.ranges)
+            || listed(&self.folded)
+            || self.classes.iter().any(|k| k.matches(c, self.characters));
+        inside != self.negated && !(self.exclude_newline && c == u32::from(b'\n'))
     }
-}
-
-/// The up-to-three case variants of a codepoint (lower, upper, title-ish),
-/// used for `-nocase` matching and for expanding case-insensitive literals.
-#[must_use]
-pub fn case_variants(c: Chr) -> Vec<Chr> {
-    let Some(ch) = char::from_u32(c) else {
-        return vec![c];
-    };
-    let mut out = vec![c];
-    // `to_lowercase`/`to_uppercase` can yield multi-char expansions (e.g. ß);
-    // for single-codepoint folding we only take the 1:1 cases, matching how
-    // Tcl's `Tcl_UniCharToLower`/`ToUpper` operate on one codepoint.
-    let mut push = |s: char| {
-        let v = s as u32;
-        if !out.contains(&v) {
-            out.push(v);
-        }
-    };
-    if let Some(l) = ch.to_lowercase().next()
-        && ch.to_lowercase().count() == 1
-    {
-        push(l);
-    }
-    if let Some(u) = ch.to_uppercase().next()
-        && ch.to_uppercase().count() == 1
-    {
-        push(u);
-    }
-    out
 }
 
 /// A zero-width assertion (constraint).

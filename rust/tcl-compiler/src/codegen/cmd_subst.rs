@@ -22,6 +22,8 @@
 //! substitutions and emitting specialised bytecode sequences for
 //! common Tcl commands (expr, incr, string, list, dict, etc.).
 
+use std::borrow::Cow;
+
 use tcl_bytecode::EnteredCommandSite;
 use tcl_cmd_core::index::IndexCompiler;
 use tcl_lexer::{LexerConfig, Span};
@@ -2431,21 +2433,32 @@ impl CodegenCtx<'_> {
             }
         } else if class_name == "boolean" {
             self.emit_cmd_subst_arg(&val_arg.0, val_arg.1);
-            self.emit(Op::TRY_CVT_TO_BOOLEAN, vec![]);
-            let true_lbl = self.fresh_label("si_true");
-            self.emit(Op::JUMP_TRUE1, vec![Operand::Label(true_lbl.clone())]);
-            self.push_lit("");
-            self.emit(Op::STR_EQ, vec![]);
-            let end_lbl = self.fresh_label("si_end");
-            self.emit(Op::JUMP1, vec![Operand::Label(end_lbl.clone())]);
-            self.place_label(&true_lbl);
-            self.emit(Op::POP, vec![]);
-            self.push_lit("1");
-            self.place_label(&end_lbl);
+            self.emit_is_boolean(strict);
         } else {
             return false;
         }
         true
+    }
+
+    /// `string is boolean` of the value on the stack. An empty string is one
+    /// unless `strict`.
+    fn emit_is_boolean(&mut self, strict: bool) {
+        self.emit(Op::TRY_CVT_TO_BOOLEAN, vec![]);
+        if strict {
+            self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
+            self.emit(Op::POP, vec![]);
+            return;
+        }
+        let true_lbl = self.fresh_label("si_true");
+        self.emit(Op::JUMP_TRUE1, vec![Operand::Label(true_lbl.clone())]);
+        self.push_lit("");
+        self.emit(Op::STR_EQ, vec![]);
+        let end_lbl = self.fresh_label("si_end");
+        self.emit(Op::JUMP1, vec![Operand::Label(end_lbl.clone())]);
+        self.place_label(&true_lbl);
+        self.emit(Op::POP, vec![]);
+        self.push_lit("1");
+        self.place_label(&end_lbl);
     }
 
     /// `string is CLASS ?args…?` via the generic command path, **keeping** the
@@ -2609,14 +2622,34 @@ impl CodegenCtx<'_> {
         let [pattern, subject] = &args[i..] else {
             return false;
         };
+        let release = self.vm_release();
+        let known = if is_literal_word(pattern) {
+            Some(Cow::Borrowed(pattern.0.as_bytes()))
+        } else if release == tcl_dialect::TclVersion::V9_0 && !self.has_unescaped_subst(&pattern.0)
+        {
+            // Only 9.0 reads a backslash word for its dash.
+            Some(
+                tcl_syntax::backslash::decode_value_bytes(pattern.0.as_bytes(), self.escapes)
+                    .into(),
+            )
+        } else {
+            None
+        };
+        // 8.4 leaves a dash to the command even after `--`.
+        if known.is_some_and(|value| value.starts_with(b"-"))
+            && (!saw_last || release == tcl_dialect::TclVersion::V8_4)
+        {
+            return false;
+        }
         let glob = if is_literal_word(pattern) {
-            if pattern.0.starts_with('-') && !saw_last {
-                return false;
-            }
             tcl_syntax::glob::re_to_glob(pattern.0.as_bytes())
         } else {
             None
         };
+        // 8.4 has no `INST_REGEXP`.
+        if release == tcl_dialect::TclVersion::V8_4 && glob.is_none() {
+            return false;
+        }
         self.used_inline_cmd_subst = true;
         if let Some((glob, exact)) = glob {
             self.push_lit_exact(&String::from_utf8_lossy(&glob));
@@ -2630,9 +2663,41 @@ impl CodegenCtx<'_> {
             self.emit_cmd_subst_arg(&pattern.0, pattern.1);
             self.emit_cmd_subst_arg(&subject.0, subject.1);
             let cflags = TCL_REG_ADVANCED | if nocase { TCL_REG_NOCASE } else { 0 };
+            // 9.0 checks the value it now has for a switch, and hands one to
+            // the command.
+            let checked = (release == tcl_dialect::TclVersion::V9_0 && !saw_last)
+                .then(|| self.emit_regexp_switch_check(nocase));
             self.emit(Op::REGEXP, vec![Operand::Imm(cflags)]);
+            if let Some(done) = checked {
+                self.place_label(&done);
+            }
         }
         true
+    }
+
+    /// The branch 9.0 puts before `INST_REGEXP`: with a pattern of `-*` on the
+    /// stack, invoke `regexp` and jump to the label returned.
+    fn emit_regexp_switch_check(&mut self, nocase: bool) -> String {
+        let depth = 2 + i32::from(nocase);
+        self.push_lit_exact("-*");
+        self.emit(Op::OVER, vec![Operand::Imm(2)]);
+        self.emit(Op::STR_MATCH, vec![Operand::Imm(0)]);
+        let fast = self.fresh_label("regexp_fast");
+        self.emit(Op::JUMP_FALSE4, vec![Operand::Label(fast.clone())]);
+        self.push_lit_exact("regexp");
+        if nocase {
+            self.push_lit_exact("-nocase");
+        }
+        self.emit(Op::OVER, vec![Operand::Imm(depth)]);
+        self.emit(Op::OVER, vec![Operand::Imm(depth)]);
+        self.emit(Op::INVOKE_STK4, vec![Operand::Imm(depth + 1)]);
+        self.emit(Op::REVERSE, vec![Operand::Imm(3)]);
+        self.emit(Op::POP, vec![]);
+        self.emit(Op::POP, vec![]);
+        let done = self.fresh_label("regexp_done");
+        self.emit(Op::JUMP4, vec![Operand::Label(done.clone())]);
+        self.place_label(&fast);
+        done
     }
 
     /// Emit a `string` subcommand whose own hook says how the release
@@ -2711,7 +2776,7 @@ impl CodegenCtx<'_> {
         self.emit_cmd_subst_arg(&string.0, string.1);
         match chars {
             Some((chars, braced)) => self.emit_cmd_subst_arg(chars, *braced),
-            None => self.push_lit_exact(&tcl_cmd_core::string::default_trim_set()),
+            None => self.push_lit_exact(tcl_cmd_core::string::default_trim_set(self.vm_release())),
         }
         self.emit(op, vec![]);
         true

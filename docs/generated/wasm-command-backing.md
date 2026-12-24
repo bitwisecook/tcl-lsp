@@ -236,7 +236,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `load` | none | unsupported | absent | registered as an explicit not-supported stub |
 | `lpop` | shipped-builtin | builtin | builtin |  |
 | `lrange` | shipped-builtin | builtin | builtin |  |
-| `lremove` | shipped-builtin | builtin | absent |  |
+| `lremove` | shipped-builtin | builtin | builtin |  |
 | `lrepeat` | shipped-builtin | builtin | builtin |  |
 | `lreplace` | shipped-builtin | builtin | builtin |  |
 | `lreverse` | shipped-builtin | builtin | builtin |  |

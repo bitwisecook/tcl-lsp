@@ -21,6 +21,8 @@
 //! (`chr` = 32-bit codepoint, `CHR_MAX = 0x10FFFF`, `color` = a small signed
 //! integer, `DUPMAX = 255`).
 
+use tcl_core_types::Characters;
+
 /// A character: a Unicode codepoint. (`Tcl_UniChar` / `chr` in the C engine,
 /// built with `CHRBITS == 32`.)
 pub type Chr = u32;
@@ -83,6 +85,24 @@ pub const REG_ZANCHOR: i32 = 0o040000;
 pub const REG_ESC84: i32 = 0o100000;
 /// Project-local: read `\U` past the BMP as U+FFFD, as Tcl 8.6 does.
 pub const REG_ESC86: i32 = 0o200000;
+/// Project-local: classify and case-fold characters by the tables of Tcl 8.4,
+/// 8.5, 8.6 or 9.0. With none of these, the engine reads Tcl 9.1's.
+pub const REG_CHARS84: i32 = 0o400000;
+pub const REG_CHARS85: i32 = 0o1000000;
+pub const REG_CHARS86: i32 = 0o1400000;
+pub const REG_CHARS90: i32 = 0o2000000;
+
+/// The character tables `cflags` selects.
+#[must_use]
+pub const fn characters(cflags: i32) -> Characters {
+    match cflags & (REG_CHARS86 | REG_CHARS90) {
+        REG_CHARS84 => Characters::Tcl84,
+        REG_CHARS85 => Characters::Tcl85,
+        REG_CHARS86 => Characters::Tcl86,
+        REG_CHARS90 => Characters::Tcl90,
+        _ => Characters::Tcl91,
+    }
+}
 
 // execution flags (eflags) — regex.h
 

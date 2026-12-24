@@ -10,3 +10,5 @@ traced_read_miss
 # pass (#3530).
 coroutine_methods
 method_errors
+# `regexp` in a procedure: the WASM runtime runs the command where C compiles it, and so reads a dynamic pattern's dash as a switch.
+regexp_switch_words

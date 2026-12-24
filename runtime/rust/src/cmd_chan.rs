@@ -147,6 +147,14 @@ impl ChannelTable {
         }
     }
 
+    /// What closing `id` still has to write: the closing sequence of its
+    /// encoding, when no other interpreter shares the channel.
+    fn last_output(&self, id: &[u8]) -> Option<Vec<u8>> {
+        let state = self.map.get(id)?;
+        let ending = state.borrow().config.finish_output();
+        (Rc::strong_count(state) == 1 && !ending.is_empty()).then_some(ending)
+    }
+
     /// Drop this interpreter's hold on `id`; the last one closes a file.
     pub(crate) fn release(&mut self, id: &[u8]) -> bool {
         core::str::from_utf8(id).is_ok_and(|name| self.open_standard.remove(name))
@@ -453,6 +461,12 @@ fn close_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"close channelId");
     }
     let id = obj_bytes(argv[1]);
+    if let Some(ending) = {
+        let channels = interp.channels.borrow();
+        channels.last_output(&id)
+    } {
+        let _ = write_channel(interp, &id, &ending);
+    }
     let known = interp.channels.borrow_mut().release(&id);
     if known {
         interp.set_result_bytes(b"");
@@ -572,6 +586,47 @@ fn gets_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
+/// What became of a write to a channel.
+enum RawWrite {
+    Done(std::io::Result<()>),
+    NotWritable,
+    NoChannel,
+}
+
+/// Write encoded `bytes` to the channel `chan`.
+fn write_channel(interp: &mut Interp, chan: &[u8], bytes: &[u8]) -> RawWrite {
+    match chan {
+        b"stdout" => {
+            write_std(interp, bytes, false);
+            RawWrite::Done(Ok(()))
+        }
+        b"stderr" => {
+            write_std(interp, bytes, true);
+            RawWrite::Done(Ok(()))
+        }
+        _ => {
+            let chan_state = interp.channels.borrow().get(chan);
+            let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
+            match chan_state.as_deref_mut() {
+                Some(state) => match state.writer.as_mut() {
+                    Some(writer) => {
+                        // A read-write channel's reader may have buffered past
+                        // the logical offset; seeking it there drops the
+                        // read-ahead, so the write lands where Tcl's would.
+                        let synced = state.reader.as_mut().map_or(Ok(0), |reader| {
+                            let at = reader.stream_position()?;
+                            reader.seek(std::io::SeekFrom::Start(at))
+                        });
+                        RawWrite::Done(synced.and_then(|_| writer.write_all(bytes)))
+                    }
+                    None => RawWrite::NotWritable,
+                },
+                None => RawWrite::NoChannel,
+            }
+        }
+    }
+}
+
 /// `puts ?-nonewline? ?channelId? string` — to stdout/stderr or a file channel.
 pub(crate) fn puts_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let usage = b"puts ?-nonewline? ?channelId? string";
@@ -587,49 +642,18 @@ pub(crate) fn puts_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         _ => return interp.wrong_args(usage),
     };
     let config = interp.channels.borrow().config(&chan);
-    let Some(config) = config else {
+    let Some(mut config) = config else {
         return no_channel(interp, &chan);
     };
     if chan == b"stdin" {
         return interp.set_error(b"channel \"stdin\" wasn't opened for writing");
     }
-    let encoded = encode_output_bytes(&string, newline, config);
-    enum RawWrite {
-        Done(std::io::Result<()>),
-        NotWritable,
-        NoChannel,
+    let before = config.output;
+    let encoded = encode_output_bytes(&string, newline, &mut config);
+    if config.output != before {
+        let _ = interp.channels.borrow_mut().set_config(&chan, config);
     }
-    let write_result = match chan.as_slice() {
-        b"stdout" => {
-            write_std(interp, &encoded.bytes, false);
-            RawWrite::Done(Ok(()))
-        }
-        b"stderr" => {
-            write_std(interp, &encoded.bytes, true);
-            RawWrite::Done(Ok(()))
-        }
-        _ => {
-            let chan_state = interp.channels.borrow().get(&chan);
-            let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
-            match chan_state.as_deref_mut() {
-                Some(state) => match state.writer.as_mut() {
-                    Some(writer) => {
-                        // A read-write channel's reader may have buffered past
-                        // the logical offset; seeking it there drops the
-                        // read-ahead, so the write lands where Tcl's would.
-                        let synced = state.reader.as_mut().map_or(Ok(0), |reader| {
-                            let at = reader.stream_position()?;
-                            reader.seek(std::io::SeekFrom::Start(at))
-                        });
-                        RawWrite::Done(synced.and_then(|_| writer.write_all(&encoded.bytes)))
-                    }
-                    None => RawWrite::NotWritable,
-                },
-                None => RawWrite::NoChannel,
-            }
-        }
-    };
-    let write_result = match write_result {
+    let write_result = match write_channel(interp, &chan, &encoded.bytes) {
         RawWrite::Done(result) => result,
         RawWrite::NotWritable => {
             return interp.set_error(
@@ -765,7 +789,17 @@ fn fconfigure_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 };
                 let value = obj_bytes(pair[1]);
                 let value = String::from_utf8_lossy(&value);
+                let before = config;
                 let configured = set_config_value(version, &mut config, option, &value);
+                let ending = before.superseded_by(config);
+                if !ending.is_empty() {
+                    let _ = write_channel(interp, &id, &ending);
+                }
+                if config.encoding != before.encoding {
+                    if let Some(state) = interp.channels.borrow().get(&id) {
+                        state.borrow_mut().input.change_encoding();
+                    }
+                }
                 let _ = interp.channels.borrow_mut().set_config(&id, config);
                 if let Err(error) = configured {
                     return interp.report_cmd_error(error);

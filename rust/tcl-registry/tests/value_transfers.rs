@@ -5822,19 +5822,22 @@ fn destructuring_writers_run_the_shared_cores() {
 
 /// [`destructuring_writers_run_the_shared_cores`]'s `scan` declines where
 /// the shared matcher and the releases part: `%u` (the matcher reads it
-/// signed, where `scan -1 %u` is `18446744073709551615` on every release),
-/// an infinity spelling (`-Inf` from 8.5, no conversion in the matcher) and
-/// a negative zero (`scan -0 %f` is `0.0` from 8.5).
+/// signed, where `scan -1 %u` is `18446744073709551615` on every release) and
+/// an infinity spelling (`-Inf` from 8.5, no conversion before).
 fn scan_declines_what_the_matcher_reads_apart() {
     let (t, w) = (target, word);
     let tcl90 = Some("tcl9.0");
-    for (subject, format) in [("-1", "%u"), ("-inf", "%f"), ("-0", "%f")] {
+    for (subject, format) in [("-1", "%u"), ("-inf", "%f")] {
         assert_eq!(
             destructured("scan", None, &[w(subject), w(format), t("v")], tcl90),
             Err(DeclineReason::Unsupported),
             "scan {subject} {format}"
         );
     }
+    assert_eq!(
+        destructured("scan", None, &[w("-0"), w("%f"), t("v")], tcl90),
+        Ok(answered("1", &["write 2 0.0"]))
+    );
 }
 
 /// [`destructuring_writers_run_the_shared_cores`]'s `binary scan` and

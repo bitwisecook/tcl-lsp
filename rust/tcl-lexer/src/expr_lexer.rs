@@ -223,6 +223,11 @@ const MULTI_OPS: &[&str] = &[
     "ge",
 ];
 
+/// `TclIsSpaceProc`: the white space between an expression's lexemes.
+const fn is_expr_space(ch: u8) -> bool {
+    matches!(ch, b' ' | b'\t'..=b'\r')
+}
+
 fn is_single_op(ch: u8) -> bool {
     matches!(
         ch,
@@ -447,11 +452,10 @@ impl<'s> Inner<'s> {
             let follows_numeric_lexeme = self.numeric_suffix_probe;
             self.numeric_suffix_probe = false;
             let ch = self.b[self.i];
-            if matches!(ch, b' ' | b'\t' | b'\n' | b'\r') || self.backslash_nl_end(self.i).is_some()
-            {
+            if is_expr_space(ch) || self.backslash_nl_end(self.i).is_some() {
                 let start = self.i;
                 while self.i < self.b.len() {
-                    if matches!(self.b[self.i], b' ' | b'\t' | b'\n' | b'\r') {
+                    if is_expr_space(self.b[self.i]) {
                         self.i += 1;
                     } else if let Some(end) = self.backslash_nl_end(self.i) {
                         self.i = end;

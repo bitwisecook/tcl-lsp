@@ -38,6 +38,8 @@
 
 use std::borrow::Cow;
 
+use tcl_dialect::Characters;
+
 pub use tcl_dialect::EscapeSyntax;
 pub use tcl_lexer::backslash_escape_end as escape_end;
 pub use tcl_lexer::backslash_escape_end_in as escape_end_in;
@@ -68,6 +70,22 @@ pub fn decode_bytes_in(raw: &[u8], escapes: EscapeSyntax) -> Cow<'_, [u8]> {
         Cow::Borrowed(b) => Cow::Borrowed(b.as_bytes()),
         Cow::Owned(o) => Cow::Owned(o.into_bytes()),
     }
+}
+
+/// The escape grammar of the release this thread's runtime emulates
+/// ([`crate::number::runtime_release`]), which value text such as a list
+/// element is read with.
+#[must_use]
+pub fn runtime_escapes() -> EscapeSyntax {
+    crate::number::runtime_release().map_or_else(EscapeSyntax::default, EscapeSyntax::of_release)
+}
+
+/// The character tables of the release this thread's runtime emulates, the
+/// current ones where no runtime is installed.
+#[must_use]
+pub fn runtime_characters() -> Characters {
+    crate::number::runtime_release()
+        .map_or_else(Characters::default, tcl_dialect::TclVersion::characters)
 }
 
 /// Decode backslashes in value text, including isolated surrogates.

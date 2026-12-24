@@ -2512,6 +2512,9 @@ mod tests {
                 _ => EscapeSyntax::Tcl90,
             };
             assert_eq!(p.grammar.escapes, expected_escapes, "{}", p.name);
+            if let Some(release) = p.runtime_base {
+                assert_eq!(EscapeSyntax::of_release(release), expected_escapes);
+            }
         }
     }
 

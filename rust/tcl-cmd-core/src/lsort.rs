@@ -116,6 +116,8 @@ fn options(release: TclVersion) -> &'static OptionTable<'static> {
 pub struct LsortError {
     pub message: Vec<u8>,
     pub code: Option<&'static [u8]>,
+    /// An extra `errorInfo` line, without its parentheses.
+    pub frame: Option<String>,
 }
 
 impl LsortError {
@@ -123,12 +125,14 @@ impl LsortError {
         Self {
             message: m.into(),
             code: None,
+            frame: None,
         }
     }
     fn coded(m: impl Into<Vec<u8>>, code: &'static [u8]) -> Self {
         Self {
             message: m.into(),
             code: Some(code),
+            frame: None,
         }
     }
 }
@@ -139,6 +143,7 @@ impl From<ValueError> for LsortError {
         Self {
             message: error.message().into_bytes(),
             code: error.error_code().map(str::as_bytes),
+            frame: None,
         }
     }
 }
@@ -149,6 +154,7 @@ impl From<index::IndexPathError> for LsortError {
         Self {
             message: error.message,
             code: error.code,
+            frame: error.frame,
         }
     }
 }
@@ -160,6 +166,7 @@ impl From<sort::RealKeyError> for LsortError {
         Self {
             message: error.message,
             code: error.code,
+            frame: None,
         }
     }
 }
@@ -232,8 +239,17 @@ pub fn prepare<O: ValueOps>(
                 if i + 1 >= last {
                     return Err(needs_value(b"-index", b"list index"));
                 }
-                index_path = split_index(&ops.as_bytes(&args[i + 1]))?;
-                index::check_index_path(&index_path)?;
+                let word = ops.as_bytes(&args[i + 1]);
+                // 8.4 takes one index, and reads the whole word as it.
+                index_path = if release == TclVersion::V8_4 {
+                    vec![word.to_vec()]
+                } else {
+                    split_index(&word)?
+                };
+                index::check_index_path(&index_path, release)?;
+                index_path.retain(|spec| {
+                    !index::is_no_sort_index(&String::from_utf8_lossy(spec), release)
+                });
                 i += 1;
             }
             "-stride" => {
@@ -513,7 +529,7 @@ fn split_index(arg: &[u8]) -> Result<Vec<Vec<u8>>, LsortError> {
                 .map(|e| e.into_owned().into_bytes())
                 .collect()
         })
-        .map_err(|e| LsortError::msg(e.message().to_string()))
+        .map_err(|e| LsortError::msg(e.full_message(s)))
 }
 
 /// `"-index" option must be followed by list index` — C names the canonical

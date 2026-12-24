@@ -112,9 +112,10 @@ fn expected(name: &str, release: TclVersion, entry: Entry) -> String {
     };
     let header = format!("==== {} {entry} ====\n", release.version_string());
     let start = text.find(&header).expect("section") + header.len();
-    let end = text[start..]
+    // The header's own newline ends an empty section.
+    let end = text[start - 1..]
         .find("\n==== ")
-        .map_or(text.len(), |at| start + at + 1);
+        .map_or(text.len(), |at| start + at);
     text[start..end].to_owned()
 }
 

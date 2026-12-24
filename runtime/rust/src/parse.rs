@@ -800,7 +800,7 @@ pub fn split_list(src: &[u8]) -> Result<Vec<Vec<u8>>, ListError> {
     }
     Ok(tcl_syntax::list::split_value_list(
         src,
-        tcl_dialect::EscapeSyntax::default(),
+        tcl_syntax::backslash::runtime_escapes(),
     )?)
 }
 

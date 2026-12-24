@@ -176,6 +176,36 @@ pub fn lreverse<O: ValueOps>(ops: &mut O, value: &O::Value) -> Result<O::Value, 
     Ok(ops.new_list(elems))
 }
 
+/// `lremove list ?index ...?`: the list without the elements the indices name.
+/// One outside the list names none.
+///
+/// # Errors
+/// The list-parse error, or the first word that is no index.
+pub fn lremove<O: ValueOps>(
+    ops: &mut O,
+    value: &O::Value,
+    indices: &[O::Value],
+) -> Result<O::Value, CmdError> {
+    let elems = ops.list_elements(value)?;
+    let mut kept = vec![true; elems.len()];
+    for index in indices {
+        let spec = ops.as_str(index);
+        let at = index::resolve_opt(&spec, elems.len()).ok_or_else(|| index::bad_index(&spec))?;
+        if let Some(kept) = usize::try_from(at).ok().and_then(|at| kept.get_mut(at)) {
+            *kept = false;
+        }
+    }
+    if indices.is_empty() {
+        return Ok(value.clone());
+    }
+    let left = elems
+        .into_iter()
+        .zip(kept)
+        .filter_map(|(elem, kept)| kept.then_some(elem))
+        .collect();
+    Ok(ops.new_list(left))
+}
+
 /// The usage text for an `lrepeat` of `args` operands when they are too few.
 #[must_use]
 pub fn lrepeat_usage(args: usize, release: TclVersion) -> Option<&'static str> {

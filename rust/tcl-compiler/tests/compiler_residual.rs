@@ -461,7 +461,7 @@ fn regexp_plain_two_arg_uses_regexp_opcode() {
     // strmatch +0`).
     let reg = registry();
     let mut ctx = proc_ctx(&reg, &["s"]);
-    ctx.emit_inline_cmd_subst("[regexp {a+c} $s]");
+    ctx.emit_inline_cmd_subst("[regexp -- {a+c} $s]");
     let ops = ctx_ops(&ctx);
     assert!(ops.contains(&Op::REGEXP), "plain regexp → REGEXP: {ops:?}");
     assert!(!ops.contains(&Op::STR_MATCH));

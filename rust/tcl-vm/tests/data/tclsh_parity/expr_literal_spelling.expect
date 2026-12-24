@@ -1,0 +1,180 @@
+==== 8.4 file ====
+{expr 01eq1} 0 0
+{expr 01 eq 1} 0 0
+{expr {1.0 eq 1}} 0 0
+{expr 0x10 ne 16} 0 1
+{expr 1e2 eq "100.0"} 0 0
+{expr true eq 1} 0 0
+{expr 010 eq "010"} 0 1
+{expr +1 eq 1} 0 1
+{expr 1.50} 0 1.5
+{expr (01) eq 1} 0 0
+{expr 1?01:2} 0 1
+{expr 01} 0 1
+{expr {0x10 < "0x2z"}} 0 1
+{expr {$a eq 0x10}} 0 0
+{expr {0x10 == "0x10z"}} 0 0
+p 0 {0 1 1 1}
+{if {01 eq 1} {set r same} else {set r differ}} 0 differ
+==== 8.4 stdin ====
+{expr 01eq1} 0 0
+{expr 01 eq 1} 0 0
+{expr {1.0 eq 1}} 0 0
+{expr 0x10 ne 16} 0 1
+{expr 1e2 eq "100.0"} 0 0
+{expr true eq 1} 0 0
+{expr 010 eq "010"} 0 1
+{expr +1 eq 1} 0 1
+{expr 1.50} 0 1.5
+{expr (01) eq 1} 0 0
+{expr 1?01:2} 0 1
+{expr 01} 0 1
+{expr {0x10 < "0x2z"}} 0 1
+{expr {$a eq 0x10}} 0 0
+{expr {0x10 == "0x10z"}} 0 0
+p 0 {0 1 1 1}
+{if {01 eq 1} {set r same} else {set r differ}} 0 differ
+==== 8.5 file ====
+{expr 01eq1} 0 0
+{expr 01 eq 1} 0 0
+{expr {1.0 eq 1}} 0 0
+{expr 0x10 ne 16} 0 1
+{expr 1e2 eq "100.0"} 0 0
+{expr true eq 1} 0 0
+{expr 010 eq "010"} 0 1
+{expr +1 eq 1} 0 1
+{expr 1.50} 0 1.5
+{expr (01) eq 1} 0 0
+{expr 1?01:2} 0 1
+{expr 01} 0 1
+{expr {0x10 < "0x2z"}} 0 1
+{expr {$a eq 0x10}} 0 0
+{expr {0x10 == "0x10z"}} 0 0
+p 0 {0 1 1 1}
+{if {01 eq 1} {set r same} else {set r differ}} 0 differ
+==== 8.5 stdin ====
+{expr 01eq1} 0 0
+{expr 01 eq 1} 0 0
+{expr {1.0 eq 1}} 0 0
+{expr 0x10 ne 16} 0 1
+{expr 1e2 eq "100.0"} 0 0
+{expr true eq 1} 0 0
+{expr 010 eq "010"} 0 1
+{expr +1 eq 1} 0 1
+{expr 1.50} 0 1.5
+{expr (01) eq 1} 0 0
+{expr 1?01:2} 0 1
+{expr 01} 0 1
+{expr {0x10 < "0x2z"}} 0 1
+{expr {$a eq 0x10}} 0 0
+{expr {0x10 == "0x10z"}} 0 0
+p 0 {0 1 1 1}
+{if {01 eq 1} {set r same} else {set r differ}} 0 differ
+==== 8.6 file ====
+{expr 01eq1} 0 0
+{expr 01 eq 1} 0 0
+{expr {1.0 eq 1}} 0 0
+{expr 0x10 ne 16} 0 1
+{expr 1e2 eq "100.0"} 0 0
+{expr true eq 1} 0 0
+{expr 010 eq "010"} 0 1
+{expr +1 eq 1} 0 1
+{expr 1.50} 0 1.5
+{expr (01) eq 1} 0 0
+{expr 1?01:2} 0 1
+{expr 01} 0 1
+{expr {0x10 < "0x2z"}} 0 1
+{expr {$a eq 0x10}} 0 0
+{expr {0x10 == "0x10z"}} 0 0
+p 0 {0 1 1 1}
+{if {01 eq 1} {set r same} else {set r differ}} 0 differ
+==== 8.6 stdin ====
+{expr 01eq1} 0 0
+{expr 01 eq 1} 0 0
+{expr {1.0 eq 1}} 0 0
+{expr 0x10 ne 16} 0 1
+{expr 1e2 eq "100.0"} 0 0
+{expr true eq 1} 0 0
+{expr 010 eq "010"} 0 1
+{expr +1 eq 1} 0 1
+{expr 1.50} 0 1.5
+{expr (01) eq 1} 0 0
+{expr 1?01:2} 0 1
+{expr 01} 0 1
+{expr {0x10 < "0x2z"}} 0 1
+{expr {$a eq 0x10}} 0 0
+{expr {0x10 == "0x10z"}} 0 0
+p 0 {0 1 1 1}
+{if {01 eq 1} {set r same} else {set r differ}} 0 differ
+==== 9.0 file ====
+{expr 01eq1} 0 0
+{expr 01 eq 1} 0 0
+{expr {1.0 eq 1}} 0 0
+{expr 0x10 ne 16} 0 1
+{expr 1e2 eq "100.0"} 0 0
+{expr true eq 1} 0 0
+{expr 010 eq "010"} 0 1
+{expr +1 eq 1} 0 1
+{expr 1.50} 0 1.5
+{expr (01) eq 1} 0 0
+{expr 1?01:2} 0 1
+{expr 01} 0 1
+{expr {0x10 < "0x2z"}} 0 1
+{expr {$a eq 0x10}} 0 0
+{expr {0x10 == "0x10z"}} 0 0
+p 0 {0 1 1 1}
+{if {01 eq 1} {set r same} else {set r differ}} 0 differ
+==== 9.0 stdin ====
+{expr 01eq1} 0 0
+{expr 01 eq 1} 0 0
+{expr {1.0 eq 1}} 0 0
+{expr 0x10 ne 16} 0 1
+{expr 1e2 eq "100.0"} 0 0
+{expr true eq 1} 0 0
+{expr 010 eq "010"} 0 1
+{expr +1 eq 1} 0 1
+{expr 1.50} 0 1.5
+{expr (01) eq 1} 0 0
+{expr 1?01:2} 0 1
+{expr 01} 0 1
+{expr {0x10 < "0x2z"}} 0 1
+{expr {$a eq 0x10}} 0 0
+{expr {0x10 == "0x10z"}} 0 0
+p 0 {0 1 1 1}
+{if {01 eq 1} {set r same} else {set r differ}} 0 differ
+==== 9.1 file ====
+{expr 01eq1} 0 0
+{expr 01 eq 1} 0 0
+{expr {1.0 eq 1}} 0 0
+{expr 0x10 ne 16} 0 1
+{expr 1e2 eq "100.0"} 0 0
+{expr true eq 1} 0 0
+{expr 010 eq "010"} 0 1
+{expr +1 eq 1} 0 1
+{expr 1.50} 0 1.5
+{expr (01) eq 1} 0 0
+{expr 1?01:2} 0 1
+{expr 01} 0 1
+{expr {0x10 < "0x2z"}} 0 1
+{expr {$a eq 0x10}} 0 0
+{expr {0x10 == "0x10z"}} 0 0
+p 0 {0 1 1 1}
+{if {01 eq 1} {set r same} else {set r differ}} 0 differ
+==== 9.1 stdin ====
+{expr 01eq1} 0 0
+{expr 01 eq 1} 0 0
+{expr {1.0 eq 1}} 0 0
+{expr 0x10 ne 16} 0 1
+{expr 1e2 eq "100.0"} 0 0
+{expr true eq 1} 0 0
+{expr 010 eq "010"} 0 1
+{expr +1 eq 1} 0 1
+{expr 1.50} 0 1.5
+{expr (01) eq 1} 0 0
+{expr 1?01:2} 0 1
+{expr 01} 0 1
+{expr {0x10 < "0x2z"}} 0 1
+{expr {$a eq 0x10}} 0 0
+{expr {0x10 == "0x10z"}} 0 0
+p 0 {0 1 1 1}
+{if {01 eq 1} {set r same} else {set r differ}} 0 differ

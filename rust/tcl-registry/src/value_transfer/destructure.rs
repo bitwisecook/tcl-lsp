@@ -121,6 +121,9 @@ impl ScanSemantics {
                 return Some(DeclineReason::Unsupported);
             }
             match conversion.verb {
+                'E' | 'G' | 'X' if !at_least(ops, TclVersion::V8_5) => {
+                    return Some(unavailable(SpecSurface::TCL85_PLUS));
+                }
                 'b' if !at_least(ops, TclVersion::V8_6) => {
                     return Some(unavailable(SpecSurface::TCL86_PLUS));
                 }
@@ -146,7 +149,9 @@ impl ScanSemantics {
     fn value(ops: &mut ConstOps<'_>, scanned: &Scanned) -> Result<ConstValue, DeclineReason> {
         match scanned {
             Scanned::Int(n) if i32::try_from(*n).is_ok() => Ok(ConstValue::int(*n)),
-            Scanned::Int(_) => Err(DeclineReason::ReleaseAmbiguous(Axis::IntTower)),
+            Scanned::Int(_) | Scanned::Big { .. } => {
+                Err(DeclineReason::ReleaseAmbiguous(Axis::IntTower))
+            }
             Scanned::Double(d) if *d == 0.0 && d.is_sign_negative() => {
                 Err(DeclineReason::Unsupported)
             }
@@ -166,7 +171,7 @@ impl ScanSemantics {
         let fmt: Vec<char> = format.chars().collect();
         // The command's own validation first: a malformed format, or one
         // whose conversions and variables disagree, raises.
-        let Ok(fields) = validate_format(&fmt, vars.len()) else {
+        let Ok(fields) = validate_format(&fmt, vars.len(), TclVersion::V9_0) else {
             return EvalAnswer::Declined(DeclineReason::WrongRepresentation);
         };
         if let Some(reason) = Self::format_decline(&ops, &fmt, string) {
@@ -177,7 +182,11 @@ impl ScanSemantics {
             return EvalAnswer::Declined(reason);
         }
         let chars: Vec<char> = string.chars().collect();
-        let outcome = scan_match(&chars, &fmt);
+        // A value past a C `int` declines, and only the releases with a `long`
+        // keep it: read as they do, so that no bound hides it.
+        let Ok(outcome) = scan_match(&chars, &fmt, fields, TclVersion::V8_6) else {
+            return EvalAnswer::Declined(DeclineReason::Unsupported);
+        };
         let mut values = Vec::with_capacity(outcome.values.len());
         for scanned in &outcome.values {
             match scanned
@@ -189,17 +198,15 @@ impl ScanSemantics {
                 None => values.push(None),
             }
         }
-        let ended_first = outcome.nconv == 0 && outcome.eof_before_conv;
+        let ended_first = outcome.underflow;
         let publication = if vars.is_empty() {
-            if values.is_empty() || ended_first {
+            if ended_first {
                 Publication::preserving(ConstValue::text(""), TclType::String, &targets)
             } else {
-                // A field the input never reached is the empty string too.
-                let mut items: Vec<ConstValue> = values
+                let items = values
                     .into_iter()
                     .map(|value| value.unwrap_or_else(|| ConstValue::text("")))
                     .collect();
-                items.resize(items.len().max(fields), ConstValue::text(""));
                 let list = ops.new_list(items);
                 Publication::preserving(list, TclType::List, &targets)
             }
@@ -320,6 +327,10 @@ impl BinaryScanSemantics {
         // as text there, and the unpacker would read it as a suffix.
         if !unsigned && fmt.contains('u') {
             return Err(unavailable(SpecSurface::TCL85_PLUS));
+        }
+        // 9.0's `C`, which the specifier scan passes over.
+        if fmt.contains('C') {
+            return Err(unavailable(SpecSurface::TCL90_PLUS));
         }
         Ok(fields)
     }

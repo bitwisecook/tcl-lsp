@@ -30,6 +30,7 @@
 use std::cell::RefCell;
 use std::fs::OpenOptions;
 use std::io::{BufReader, Cursor, Seek as _, SeekFrom, Write as _};
+use std::rc::Rc;
 
 use tcl_cmd_core::CmdError;
 use tcl_cmd_core::channel::input::{Extent, Input, InputState, InputValue, read_input};
@@ -192,11 +193,27 @@ fn io_reason(e: &std::io::Error) -> String {
     }
 }
 
+/// What closing `id` still has to write: the closing sequence of its encoding,
+/// when no other interpreter shares the channel.
+fn last_output(vm: &Vm, id: &str) -> Option<Vec<u8>> {
+    let channel = vm.channel(id)?;
+    // One hold is the table's, the other this one.
+    let sole = Rc::strong_count(&channel) == 2;
+    let ending = channel.borrow().config().finish_output();
+    (sole && !ending.is_empty()).then_some(ending)
+}
+
 fn cmd_close(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [chan] = args else {
         return err("wrong # args: should be \"close channelId\"");
     };
     let id = chan.to_str();
+    if let Some(ending) = last_output(vm, &id)
+        && let Err(error) = write_channel(vm, &id, &ending)
+    {
+        vm.remove_channel(&id);
+        return vm.cmd_error(error);
+    }
     if vm.remove_channel(&id) {
         ok(Value::empty())
     } else {
@@ -471,7 +488,19 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     Ok(option) => option,
                     Err(error) => return vm.cmd_error(error),
                 };
+                let before = config;
                 let configured = set_config_value(version, &mut config, option, &pair[1].to_str());
+                let ending = before.superseded_by(config);
+                if !ending.is_empty()
+                    && let Err(error) = write_channel(vm, &id, &ending)
+                {
+                    return vm.cmd_error(error);
+                }
+                if config.encoding != before.encoding
+                    && let Some(channel) = vm.channel(&id)
+                {
+                    channel.borrow_mut().input_mut().change_encoding();
+                }
                 // Tcl preserves any direction changed before a later
                 // direction of the same translation value reports an error.
                 set_channel_config(vm, &id, config);
@@ -509,19 +538,32 @@ pub(crate) fn chan_puts(
     text: &tcl_syntax::text::TclText,
     newline: bool,
 ) -> Result<(), CmdError> {
-    let Some(config) = channel_config(vm, id) else {
+    let Some(mut config) = channel_config(vm, id) else {
         return Err(channel_not_found(id));
     };
     if id == "stdin" {
         return Err(CmdError::new("channel \"stdin\" wasn't opened for writing"));
     }
-    let encoded = encode_text_output(text, newline, config);
+    let before = config.output;
+    let encoded = encode_text_output(text, newline, &mut config);
+    if config.output != before {
+        set_channel_config(vm, id, config);
+    }
+    write_channel(vm, id, &encoded.bytes)?;
+    if let Some(error) = encoded.error {
+        return Err(channel_output_error(id, error));
+    }
+    Ok(())
+}
+
+/// Write encoded `bytes` to channel `id`.
+fn write_channel(vm: &mut Vm, id: &str, bytes: &[u8]) -> Result<(), CmdError> {
     match id {
         "stdout" => vm
-            .write_output_bytes(&encoded.bytes)
+            .write_output_bytes(bytes)
             .map_err(|error| write_error(id, &error))?,
         "stderr" => {
-            vm.host().stdio().write_stderr(&encoded.bytes);
+            vm.host().stdio().write_stderr(bytes);
             vm.host().stdio().flush_stderr();
         }
         _ => match vm
@@ -531,7 +573,7 @@ pub(crate) fn chan_puts(
             .as_deref_mut()
         {
             Some(Channel::Write { file, .. }) => file
-                .write_all(&encoded.bytes)
+                .write_all(bytes)
                 .map_err(|error| write_error(id, &error))?,
             Some(Channel::Read { .. }) => {
                 return Err(CmdError::new(format!(
@@ -542,9 +584,6 @@ pub(crate) fn chan_puts(
                 return Err(channel_not_found(id));
             }
         },
-    }
-    if let Some(error) = encoded.error {
-        return Err(channel_output_error(id, error));
     }
     Ok(())
 }

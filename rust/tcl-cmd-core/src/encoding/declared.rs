@@ -63,7 +63,7 @@ fn holds(name: &'static str, ch: char) -> bool {
     match encoding(name) {
         Encoding::System(SystemEncoding::Utf8) => true,
         Encoding::System(SystemEncoding::Iso88591) => u32::from(ch) <= 0xFF,
-        Encoding::System(_) | Encoding::Identity => ch.is_ascii(),
+        Encoding::System(SystemEncoding::Ascii) => ch.is_ascii(),
         Encoding::Table(table) => {
             let byte = table.table().encode(ch.into());
             byte.is_some()
@@ -76,6 +76,7 @@ fn holds(name: &'static str, ch: char) -> bool {
                             && byte.and_then(|byte| table.decode(byte)) == Some(ch.into())
                     })
         }
+        _ => false,
     }
 }
 

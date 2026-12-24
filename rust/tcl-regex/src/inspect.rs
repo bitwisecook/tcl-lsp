@@ -1107,6 +1107,7 @@ mod tests {
     };
 
     use super::*;
+    use tcl_core_types::Characters;
 
     fn inspect(pattern: &str, flags: i32) -> SyntaxFacts {
         let units: Vec<_> = pattern.chars().map(u32::from).collect();
@@ -1635,9 +1636,9 @@ mod tests {
 
     #[test]
     fn complete_shorter_branch_coverage_spends_the_shared_budget() {
-        let p = CharSet::one(u32::from('p'), false);
-        let q = CharSet::one(u32::from('q'), false);
-        let r = CharSet::one(u32::from('r'), false);
+        let p = CharSet::one(u32::from('p'), false, Characters::Tcl91);
+        let q = CharSet::one(u32::from('q'), false, Characters::Tcl91);
+        let r = CharSet::one(u32::from('r'), false, Characters::Tcl91);
         let long = [&p, &q, &r];
         let first = [&p];
         let last = [&q, &r];

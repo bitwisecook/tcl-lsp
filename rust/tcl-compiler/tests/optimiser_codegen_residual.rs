@@ -722,10 +722,17 @@ fn cmd_subst_regexp_nocase_glob_and_plain_forms() {
         "regexp -nocase glob → STR_MATCH: {nocase:?}",
     );
     // tclsh: regexp -nocase {ABC} "xxabcyy" → 1  (case-insensitive, 8.6 + 9.0)
-    let plain = inline_ops(true, &["s"], "[regexp {fo+} $s]");
+    let plain = inline_ops(true, &["s"], "[regexp -- {fo+} $s]");
     assert!(
         plain.contains(&Op::REGEXP) && !plain.contains(&Op::STR_MATCH),
         "plain 2-arg regexp → REGEXP: {plain:?}",
+    );
+    // Without `--` 9.0 first checks the pattern for a switch.
+    let checked = inline_ops(true, &["re", "s"], "[regexp $re $s]");
+    assert!(
+        checked.ends_with(&[Op::POP, Op::POP, Op::JUMP4, Op::REGEXP])
+            && checked.contains(&Op::INVOKE_STK4),
+        "a dynamic pattern may be the command's switch: {checked:?}",
     );
 }
 

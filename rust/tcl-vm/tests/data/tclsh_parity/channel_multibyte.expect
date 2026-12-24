@@ -1,0 +1,460 @@
+==== 8.4 file ====
+shiftjis is shiftjis
+shiftjis file 4182a082a2420a82a082a20a82a0
+shiftjis gets 41.3042.3044.42.
+shiftjis read 1 3042.
+shiftjis rest 3044.a.3042. 1
+shiftjis then iso8859-1 82.a2.42.a.82.a0.82.a2.a.82.a0.
+shiftjis switched 82a0e9
+shiftjis crlf 82a00d0a82a00d0a
+shiftjis long 15082 83 12083
+euc-jp is euc-jp
+euc-jp file 41a4a2a4a4420aa4a2a4a40aa4a2
+euc-jp gets 41.3042.3044.42.
+euc-jp read 1 3042.
+euc-jp rest 3044.a.3042. 1
+euc-jp then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+euc-jp switched a4a2e9
+euc-jp crlf a4a20d0aa4a20d0a
+euc-jp long 15082 83 12083
+gb2312 is gb2312
+gb2312 file 41a4a2a4a4420aa4a2a4a40aa4a2
+gb2312 gets 41.3042.3044.42.
+gb2312 read 1 3042.
+gb2312 rest 3044.a.3042. 1
+gb2312 then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+gb2312 switched a4a2e9
+gb2312 crlf a4a20d0aa4a20d0a
+gb2312 long 15082 83 12083
+iso2022-jp is iso2022-jp
+iso2022-jp file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022-jp gets 41.3042.3044.42.
+iso2022-jp read 1 3042.
+iso2022-jp rest 3044.a.3042. 1
+iso2022-jp then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022-jp switched 1b244224221b2842e9
+iso2022-jp crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022-jp long 33082 83 12083
+iso2022 is iso2022
+iso2022 file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022 gets 41.3042.3044.42.
+iso2022 read 1 3042.
+iso2022 rest 3044.a.3042. 1
+iso2022 then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022 switched 1b244224221b2842e9
+iso2022 crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022 long 33082 83 12083
+==== 8.4 stdin ====
+shiftjis is shiftjis
+shiftjis file 4182a082a2420a82a082a20a82a0
+shiftjis gets 41.3042.3044.42.
+shiftjis read 1 3042.
+shiftjis rest 3044.a.3042. 1
+shiftjis then iso8859-1 82.a2.42.a.82.a0.82.a2.a.82.a0.
+shiftjis switched 82a0e9
+shiftjis crlf 82a00d0a82a00d0a
+shiftjis long 15082 83 12083
+euc-jp is euc-jp
+euc-jp file 41a4a2a4a4420aa4a2a4a40aa4a2
+euc-jp gets 41.3042.3044.42.
+euc-jp read 1 3042.
+euc-jp rest 3044.a.3042. 1
+euc-jp then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+euc-jp switched a4a2e9
+euc-jp crlf a4a20d0aa4a20d0a
+euc-jp long 15082 83 12083
+gb2312 is gb2312
+gb2312 file 41a4a2a4a4420aa4a2a4a40aa4a2
+gb2312 gets 41.3042.3044.42.
+gb2312 read 1 3042.
+gb2312 rest 3044.a.3042. 1
+gb2312 then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+gb2312 switched a4a2e9
+gb2312 crlf a4a20d0aa4a20d0a
+gb2312 long 15082 83 12083
+iso2022-jp is iso2022-jp
+iso2022-jp file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022-jp gets 41.3042.3044.42.
+iso2022-jp read 1 3042.
+iso2022-jp rest 3044.a.3042. 1
+iso2022-jp then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022-jp switched 1b244224221b2842e9
+iso2022-jp crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022-jp long 33082 83 12083
+iso2022 is iso2022
+iso2022 file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022 gets 41.3042.3044.42.
+iso2022 read 1 3042.
+iso2022 rest 3044.a.3042. 1
+iso2022 then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022 switched 1b244224221b2842e9
+iso2022 crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022 long 33082 83 12083
+==== 8.5 file ====
+shiftjis is shiftjis
+shiftjis file 4182a082a2420a82a082a20a82a0
+shiftjis gets 41.3042.3044.42.
+shiftjis read 1 3042.
+shiftjis rest 3044.a.3042. 1
+shiftjis then iso8859-1 82.a2.42.a.82.a0.82.a2.a.82.a0.
+shiftjis switched 82a0e9
+shiftjis crlf 82a00d0a82a00d0a
+shiftjis long 15082 83 12083
+euc-jp is euc-jp
+euc-jp file 41a4a2a4a4420aa4a2a4a40aa4a2
+euc-jp gets 41.3042.3044.42.
+euc-jp read 1 3042.
+euc-jp rest 3044.a.3042. 1
+euc-jp then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+euc-jp switched a4a2e9
+euc-jp crlf a4a20d0aa4a20d0a
+euc-jp long 15082 83 12083
+gb2312 is gb2312
+gb2312 file 41a4a2a4a4420aa4a2a4a40aa4a2
+gb2312 gets 41.3042.3044.42.
+gb2312 read 1 3042.
+gb2312 rest 3044.a.3042. 1
+gb2312 then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+gb2312 switched a4a2e9
+gb2312 crlf a4a20d0aa4a20d0a
+gb2312 long 15082 83 12083
+iso2022-jp is iso2022-jp
+iso2022-jp file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022-jp gets 41.3042.3044.42.
+iso2022-jp read 1 3042.
+iso2022-jp rest 3044.a.3042. 1
+iso2022-jp then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022-jp switched 1b244224221b2842e9
+iso2022-jp crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022-jp long 33082 83 12083
+iso2022 is iso2022
+iso2022 file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022 gets 41.3042.3044.42.
+iso2022 read 1 3042.
+iso2022 rest 3044.a.3042. 1
+iso2022 then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022 switched 1b244224221b2842e9
+iso2022 crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022 long 33082 83 12083
+==== 8.5 stdin ====
+shiftjis is shiftjis
+shiftjis file 4182a082a2420a82a082a20a82a0
+shiftjis gets 41.3042.3044.42.
+shiftjis read 1 3042.
+shiftjis rest 3044.a.3042. 1
+shiftjis then iso8859-1 82.a2.42.a.82.a0.82.a2.a.82.a0.
+shiftjis switched 82a0e9
+shiftjis crlf 82a00d0a82a00d0a
+shiftjis long 15082 83 12083
+euc-jp is euc-jp
+euc-jp file 41a4a2a4a4420aa4a2a4a40aa4a2
+euc-jp gets 41.3042.3044.42.
+euc-jp read 1 3042.
+euc-jp rest 3044.a.3042. 1
+euc-jp then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+euc-jp switched a4a2e9
+euc-jp crlf a4a20d0aa4a20d0a
+euc-jp long 15082 83 12083
+gb2312 is gb2312
+gb2312 file 41a4a2a4a4420aa4a2a4a40aa4a2
+gb2312 gets 41.3042.3044.42.
+gb2312 read 1 3042.
+gb2312 rest 3044.a.3042. 1
+gb2312 then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+gb2312 switched a4a2e9
+gb2312 crlf a4a20d0aa4a20d0a
+gb2312 long 15082 83 12083
+iso2022-jp is iso2022-jp
+iso2022-jp file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022-jp gets 41.3042.3044.42.
+iso2022-jp read 1 3042.
+iso2022-jp rest 3044.a.3042. 1
+iso2022-jp then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022-jp switched 1b244224221b2842e9
+iso2022-jp crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022-jp long 33082 83 12083
+iso2022 is iso2022
+iso2022 file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022 gets 41.3042.3044.42.
+iso2022 read 1 3042.
+iso2022 rest 3044.a.3042. 1
+iso2022 then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022 switched 1b244224221b2842e9
+iso2022 crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022 long 33082 83 12083
+==== 8.6 file ====
+shiftjis is shiftjis
+shiftjis file 4182a082a2420a82a082a20a82a0
+shiftjis gets 41.3042.3044.42.
+shiftjis read 1 3042.
+shiftjis rest 3044.a.3042. 1
+shiftjis then iso8859-1 82.a2.42.a.82.a0.82.a2.a.82.a0.
+shiftjis switched 82a0e9
+shiftjis crlf 82a00d0a82a00d0a
+shiftjis long 15082 83 12083
+euc-jp is euc-jp
+euc-jp file 41a4a2a4a4420aa4a2a4a40aa4a2
+euc-jp gets 41.3042.3044.42.
+euc-jp read 1 3042.
+euc-jp rest 3044.a.3042. 1
+euc-jp then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+euc-jp switched a4a2e9
+euc-jp crlf a4a20d0aa4a20d0a
+euc-jp long 15082 83 12083
+gb2312 is gb2312
+gb2312 file 41a4a2a4a4420aa4a2a4a40aa4a2
+gb2312 gets 41.3042.3044.42.
+gb2312 read 1 3042.
+gb2312 rest 3044.a.3042. 1
+gb2312 then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+gb2312 switched a4a2e9
+gb2312 crlf a4a20d0aa4a20d0a
+gb2312 long 15082 83 12083
+iso2022-jp is iso2022-jp
+iso2022-jp file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022-jp gets 41.3042.3044.42.
+iso2022-jp read 1 3042.
+iso2022-jp rest 3044.a.3042. 1
+iso2022-jp then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022-jp switched 1b244224221b2842e9
+iso2022-jp crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022-jp long 33082 83 12083
+iso2022 is iso2022
+iso2022 file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022 gets 41.3042.3044.42.
+iso2022 read 1 3042.
+iso2022 rest 3044.a.3042. 1
+iso2022 then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022 switched 1b244224221b2842e9
+iso2022 crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022 long 33082 83 12083
+==== 8.6 stdin ====
+shiftjis is shiftjis
+shiftjis file 4182a082a2420a82a082a20a82a0
+shiftjis gets 41.3042.3044.42.
+shiftjis read 1 3042.
+shiftjis rest 3044.a.3042. 1
+shiftjis then iso8859-1 82.a2.42.a.82.a0.82.a2.a.82.a0.
+shiftjis switched 82a0e9
+shiftjis crlf 82a00d0a82a00d0a
+shiftjis long 15082 83 12083
+euc-jp is euc-jp
+euc-jp file 41a4a2a4a4420aa4a2a4a40aa4a2
+euc-jp gets 41.3042.3044.42.
+euc-jp read 1 3042.
+euc-jp rest 3044.a.3042. 1
+euc-jp then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+euc-jp switched a4a2e9
+euc-jp crlf a4a20d0aa4a20d0a
+euc-jp long 15082 83 12083
+gb2312 is gb2312
+gb2312 file 41a4a2a4a4420aa4a2a4a40aa4a2
+gb2312 gets 41.3042.3044.42.
+gb2312 read 1 3042.
+gb2312 rest 3044.a.3042. 1
+gb2312 then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+gb2312 switched a4a2e9
+gb2312 crlf a4a20d0aa4a20d0a
+gb2312 long 15082 83 12083
+iso2022-jp is iso2022-jp
+iso2022-jp file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022-jp gets 41.3042.3044.42.
+iso2022-jp read 1 3042.
+iso2022-jp rest 3044.a.3042. 1
+iso2022-jp then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022-jp switched 1b244224221b2842e9
+iso2022-jp crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022-jp long 33082 83 12083
+iso2022 is iso2022
+iso2022 file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022 gets 41.3042.3044.42.
+iso2022 read 1 3042.
+iso2022 rest 3044.a.3042. 1
+iso2022 then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022 switched 1b244224221b2842e9
+iso2022 crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022 long 33082 83 12083
+==== 9.0 file ====
+shiftjis is shiftjis
+shiftjis file 4182a082a2420a82a082a20a82a0
+shiftjis gets 41.3042.3044.42.
+shiftjis read 1 3042.
+shiftjis rest 3044.a.3042. 1
+shiftjis then iso8859-1 82.a2.42.a.82.a0.82.a2.a.82.a0.
+shiftjis switched 82a0e9
+shiftjis crlf 82a00d0a82a00d0a
+shiftjis long 15082 83 12083
+euc-jp is euc-jp
+euc-jp file 41a4a2a4a4420aa4a2a4a40aa4a2
+euc-jp gets 41.3042.3044.42.
+euc-jp read 1 3042.
+euc-jp rest 3044.a.3042. 1
+euc-jp then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+euc-jp switched a4a2e9
+euc-jp crlf a4a20d0aa4a20d0a
+euc-jp long 15082 83 12083
+gb2312 is gb2312
+gb2312 file 41a4a2a4a4420aa4a2a4a40aa4a2
+gb2312 gets 41.3042.3044.42.
+gb2312 read 1 3042.
+gb2312 rest 3044.a.3042. 1
+gb2312 then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+gb2312 switched a4a2e9
+gb2312 crlf a4a20d0aa4a20d0a
+gb2312 long 15082 83 12083
+iso2022-jp is iso2022-jp
+iso2022-jp file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022-jp gets 41.3042.3044.42.
+iso2022-jp read 1 3042.
+iso2022-jp rest 3044.a.3042. 1
+iso2022-jp then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022-jp switched 1b244224221b2842e9
+iso2022-jp crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022-jp long 33082 83 12083
+iso2022 is iso2022
+iso2022 file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022 gets 41.3042.3044.42.
+iso2022 read 1 3042.
+iso2022 rest 3044.a.3042. 1
+iso2022 then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022 switched 1b244224221b2842e9
+iso2022 crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022 long 33082 83 12083
+==== 9.0 stdin ====
+shiftjis is shiftjis
+shiftjis file 4182a082a2420a82a082a20a82a0
+shiftjis gets 41.3042.3044.42.
+shiftjis read 1 3042.
+shiftjis rest 3044.a.3042. 1
+shiftjis then iso8859-1 82.a2.42.a.82.a0.82.a2.a.82.a0.
+shiftjis switched 82a0e9
+shiftjis crlf 82a00d0a82a00d0a
+shiftjis long 15082 83 12083
+euc-jp is euc-jp
+euc-jp file 41a4a2a4a4420aa4a2a4a40aa4a2
+euc-jp gets 41.3042.3044.42.
+euc-jp read 1 3042.
+euc-jp rest 3044.a.3042. 1
+euc-jp then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+euc-jp switched a4a2e9
+euc-jp crlf a4a20d0aa4a20d0a
+euc-jp long 15082 83 12083
+gb2312 is gb2312
+gb2312 file 41a4a2a4a4420aa4a2a4a40aa4a2
+gb2312 gets 41.3042.3044.42.
+gb2312 read 1 3042.
+gb2312 rest 3044.a.3042. 1
+gb2312 then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+gb2312 switched a4a2e9
+gb2312 crlf a4a20d0aa4a20d0a
+gb2312 long 15082 83 12083
+iso2022-jp is iso2022-jp
+iso2022-jp file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022-jp gets 41.3042.3044.42.
+iso2022-jp read 1 3042.
+iso2022-jp rest 3044.a.3042. 1
+iso2022-jp then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022-jp switched 1b244224221b2842e9
+iso2022-jp crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022-jp long 33082 83 12083
+iso2022 is iso2022
+iso2022 file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022 gets 41.3042.3044.42.
+iso2022 read 1 3042.
+iso2022 rest 3044.a.3042. 1
+iso2022 then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022 switched 1b244224221b2842e9
+iso2022 crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022 long 33082 83 12083
+==== 9.1 file ====
+shiftjis is shiftjis
+shiftjis file 4182a082a2420a82a082a20a82a0
+shiftjis gets 41.3042.3044.42.
+shiftjis read 1 3042.
+shiftjis rest 3044.a.3042. 1
+shiftjis then iso8859-1 82.a2.42.a.82.a0.82.a2.a.82.a0.
+shiftjis switched 82a0e9
+shiftjis crlf 82a00d0a82a00d0a
+shiftjis long 15082 83 12083
+euc-jp is euc-jp
+euc-jp file 41a4a2a4a4420aa4a2a4a40aa4a2
+euc-jp gets 41.3042.3044.42.
+euc-jp read 1 3042.
+euc-jp rest 3044.a.3042. 1
+euc-jp then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+euc-jp switched a4a2e9
+euc-jp crlf a4a20d0aa4a20d0a
+euc-jp long 15082 83 12083
+gb2312 is gb2312
+gb2312 file 41a4a2a4a4420aa4a2a4a40aa4a2
+gb2312 gets 41.3042.3044.42.
+gb2312 read 1 3042.
+gb2312 rest 3044.a.3042. 1
+gb2312 then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+gb2312 switched a4a2e9
+gb2312 crlf a4a20d0aa4a20d0a
+gb2312 long 15082 83 12083
+iso2022-jp is iso2022-jp
+iso2022-jp file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022-jp gets 41.3042.3044.42.
+iso2022-jp read 1 3042.
+iso2022-jp rest 3044.a.3042. 1
+iso2022-jp then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022-jp switched 1b244224221b2842e9
+iso2022-jp crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022-jp long 33082 83 12083
+iso2022 is iso2022
+iso2022 file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022 gets 41.3042.3044.42.
+iso2022 read 1 3042.
+iso2022 rest 3044.a.3042. 1
+iso2022 then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022 switched 1b244224221b2842e9
+iso2022 crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022 long 33082 83 12083
+==== 9.1 stdin ====
+shiftjis is shiftjis
+shiftjis file 4182a082a2420a82a082a20a82a0
+shiftjis gets 41.3042.3044.42.
+shiftjis read 1 3042.
+shiftjis rest 3044.a.3042. 1
+shiftjis then iso8859-1 82.a2.42.a.82.a0.82.a2.a.82.a0.
+shiftjis switched 82a0e9
+shiftjis crlf 82a00d0a82a00d0a
+shiftjis long 15082 83 12083
+euc-jp is euc-jp
+euc-jp file 41a4a2a4a4420aa4a2a4a40aa4a2
+euc-jp gets 41.3042.3044.42.
+euc-jp read 1 3042.
+euc-jp rest 3044.a.3042. 1
+euc-jp then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+euc-jp switched a4a2e9
+euc-jp crlf a4a20d0aa4a20d0a
+euc-jp long 15082 83 12083
+gb2312 is gb2312
+gb2312 file 41a4a2a4a4420aa4a2a4a40aa4a2
+gb2312 gets 41.3042.3044.42.
+gb2312 read 1 3042.
+gb2312 rest 3044.a.3042. 1
+gb2312 then iso8859-1 a4.a4.42.a.a4.a2.a4.a4.a.a4.a2.
+gb2312 switched a4a2e9
+gb2312 crlf a4a20d0aa4a20d0a
+gb2312 long 15082 83 12083
+iso2022-jp is iso2022-jp
+iso2022-jp file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022-jp gets 41.3042.3044.42.
+iso2022-jp read 1 3042.
+iso2022-jp rest 3044.a.3042. 1
+iso2022-jp then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022-jp switched 1b244224221b2842e9
+iso2022-jp crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022-jp long 33082 83 12083
+iso2022 is iso2022
+iso2022 file 411b2442242224241b2842420a1b2442242224241b28420a1b244224221b2842
+iso2022 gets 41.3042.3044.42.
+iso2022 read 1 3042.
+iso2022 rest 3044.a.3042. 1
+iso2022 then iso8859-1 24.24.1b.28.42.42.a.1b.24.42.24.22.24.24.1b.28.42.a.1b.24.42.24.22.1b.28.42.
+iso2022 switched 1b244224221b2842e9
+iso2022 crlf 1b244224221b28420d0a1b244224221b28420d0a
+iso2022 long 33082 83 12083

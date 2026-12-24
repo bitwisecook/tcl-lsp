@@ -27,6 +27,7 @@
 //! here ([`ExpressionRoute::assemble`]) and is evaluated by the driver's
 //! engine adapter, which feeds the shared engine the analysis services.
 
+use tcl_cmd_core::binary::{FormatArg, format_size_bound};
 use tcl_syntax::value::ValueOps;
 
 use crate::arg_role::ArgRole;
@@ -1645,10 +1646,10 @@ impl BinaryFormatSemantics {
         else {
             return EvalAnswer::Declined(DeclineReason::ReleaseAmbiguous(Axis::ByteStrings));
         };
-        let refs: Vec<&[u8]> = bytes.iter().map(Vec::as_slice).collect();
+        let refs: Vec<FormatArg<'_>> = bytes.iter().map(|b| FormatArg::Bytes(b)).collect();
         // The output is allocated before it is packed: its bound is charged
         // first, so a count no budget pays for is never allocated.
-        let bound = tcl_cmd_core::binary::format_size_bound(format.as_bytes(), &refs);
+        let bound = format_size_bound(format.as_bytes(), &refs);
         if let Err(reason) = ops.charge_bytes(bound) {
             return EvalAnswer::Declined(reason);
         }
@@ -1767,17 +1768,14 @@ impl BinaryEncodeSemantics {
         if let Err(reason) = ops.charge_bytes(bound) {
             return EvalAnswer::Declined(reason);
         }
-        let encoded = match format.as_str() {
-            "base64" => tcl_cmd_core::binary::base64_encode(&bytes, 0, b""),
+        let text = match format.as_str() {
+            "base64" => tcl_cmd_core::binary::base64_encode(&bytes, 0, ""),
             "hex" => tcl_cmd_core::binary::hex_encode(&bytes),
             _ => return EvalAnswer::Declined(DeclineReason::Unsupported),
         };
-        if let Err(reason) = ops.charge(u64::try_from(encoded.len()).unwrap_or(u64::MAX)) {
+        if let Err(reason) = ops.charge(u64::try_from(text.len()).unwrap_or(u64::MAX)) {
             return EvalAnswer::Declined(reason);
         }
-        let Ok(text) = String::from_utf8(encoded) else {
-            return EvalAnswer::Declined(DeclineReason::NotText);
-        };
         match ops.take(ConstValue::text(&text)) {
             Ok(value) => pure_outcome(
                 NativeEvalId::BinaryEncode,

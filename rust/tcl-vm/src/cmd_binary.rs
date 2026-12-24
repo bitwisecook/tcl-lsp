@@ -25,6 +25,8 @@
 //! first) and `x` (null padding).
 
 use tcl_cmd_core::CmdError;
+use tcl_cmd_core::binary::FormatArg;
+use tcl_dialect::TclVersion;
 use tcl_runtime_api::Completion;
 
 use crate::command::completion_from_cmd_error;
@@ -35,13 +37,15 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register("binary", cmd_binary);
 }
 
-/// A byte array's bytes, or a string's characters' low 8 bits.
-#[allow(clippy::cast_possible_truncation)] // Keeping the low 8 bits (`as u8`) is the intended byte decode.
-fn value_to_bytes(v: &Value) -> Vec<u8> {
+/// The bytes a value stands for as binary data: a byte array's own, or its
+/// characters' as the release converts them.
+fn value_to_bytes(vm: &mut Vm, v: &Value) -> Result<Vec<u8>, Completion<Value>> {
     if let Some(bytes) = v.held_bytes() {
-        return bytes.to_vec();
+        return Ok(bytes.to_vec());
     }
-    v.to_str().chars().map(|c| c as u32 as u8).collect()
+    let policy = vm.runtime_version().byte_string_encoding();
+    tcl_cmd_core::encoding::text_bytes(&v.to_str(), policy)
+        .map_err(|error| vm.cmd_error(error.into()))
 }
 
 /// `binary`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
@@ -88,132 +92,68 @@ fn cmd_binary(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match canon {
         "format" => binary_format(rest),
         "scan" => binary_scan(vm, rest),
-        "encode" => binary_encode(rest),
-        // Unreachable: `BINARY_SUBS` has exactly the four arms here.
-        _ => binary_decode(rest),
+        // `BINARY_SUBS` has the four arms here.
+        _ => binary_codec(vm, canon, rest),
     }
 }
 
-/// `binary encode hex|base64|uuencode ?options? data`. The byte codecs live in
-/// the shared `tcl_cmd_core::binary`; bytes cross the VM's value boundary via the
-/// byte-array convention (`value_to_bytes`/`Value::byte_array`).
-fn binary_encode(rest: &[Value]) -> Completion<Value> {
-    let Some((fmt, args)) = rest.split_first() else {
-        return err("wrong # args: should be \"binary encode subcommand ?arg ...?\"");
+/// `binary encode hex|base64|uuencode ?options? data` and `binary decode`, both
+/// in the shared `tcl_cmd_core::binary`.
+fn binary_codec(vm: &mut Vm, op: &str, rest: &[Value]) -> Completion<Value> {
+    let Some((format, args)) = rest.split_first() else {
+        return err(format!(
+            "wrong # args: should be \"binary {op} subcommand ?arg ...?\""
+        ));
     };
-    let canon = match resolve_format(&fmt.to_str(), b"::tcl::binary::encode") {
+    let namespace = format!("::tcl::binary::{op}");
+    let format = match resolve_format(&format.to_str(), namespace.as_bytes()) {
         Ok(name) => name,
         Err(error) => return completion_from_cmd_error(error),
     };
-    match canon {
-        "hex" => {
-            let [data] = args else {
-                return err("wrong # args: should be \"binary encode hex data\"");
-            };
-            let out = tcl_cmd_core::binary::hex_encode(&value_to_bytes(data));
-            ok(Value::byte_array(&out))
-        }
-        "base64" => binary_encode_wrapped(args, false),
-        // Unreachable: `BINARY_FORMATS` has exactly the three arms here.
-        _ => binary_encode_wrapped(args, true),
-    }
-}
-
-/// `binary encode base64|uuencode ?-maxlen n? ?-wrapchar c? data`.
-fn binary_encode_wrapped(args: &[Value], uu: bool) -> Completion<Value> {
-    let mut maxlen: usize = if uu { 61 } else { 0 };
-    let mut wrapchar: Vec<u8> = b"\n".to_vec();
-    let words: Vec<_> = args.iter().map(Value::to_str).collect();
-    let words: Vec<&str> = words.iter().map(AsRef::as_ref).collect();
-    let format = if uu { "uuencode" } else { "base64" };
-    if let Err(error) = tcl_cmd_core::binary::check_encode_words(format, &words) {
-        return completion_from_cmd_error(error);
-    }
-    let mut i = 0;
-    while i + 1 < args.len() {
-        if words[i] == "-maxlen" {
-            match args[i + 1].as_int() {
-                Ok(n) if n >= 0 => maxlen = usize::try_from(n).unwrap_or(usize::MAX),
-                _ => return err("line length out of range"),
-            }
+    let release = vm.runtime_version();
+    let held = |v: &Value| {
+        if release >= TclVersion::V9_0 {
+            v.held_bytes()
         } else {
-            wrapchar = value_to_bytes(&args[i + 1]);
+            v.pure_bytes()
         }
-        i += 2;
-    }
-    let bytes = value_to_bytes(&args[i]);
-    let out = if uu {
-        tcl_cmd_core::binary::uu_encode(&bytes, maxlen, &wrapchar)
+        .map(|bytes| bytes.to_vec())
+    };
+    let result = if op == "encode" {
+        tcl_cmd_core::binary::encode(
+            vm,
+            format,
+            args,
+            |v| v.held_bytes().map(|b| b.to_vec()),
+            release,
+        )
+        .map(Value::string)
     } else {
-        tcl_cmd_core::binary::base64_encode(&bytes, maxlen, &wrapchar)
+        tcl_cmd_core::binary::decode(vm, format, args, held, release)
+            .map(|bytes| Value::byte_array(&bytes))
     };
-    ok(Value::byte_array(&out))
-}
-
-/// `binary decode hex|base64|uuencode ?-strict? data`.
-fn binary_decode(rest: &[Value]) -> Completion<Value> {
-    let Some((fmt, args)) = rest.split_first() else {
-        return err("wrong # args: should be \"binary decode subcommand ?arg ...?\"");
-    };
-    let canon = match resolve_format(&fmt.to_str(), b"::tcl::binary::decode") {
-        Ok(name) => name,
-        Err(error) => return completion_from_cmd_error(error),
-    };
-    match canon {
-        "hex" => {
-            let bytes = match decode_args("hex", args) {
-                Ok((_strict, bytes)) => bytes,
-                Err(c) => return c,
-            };
-            match tcl_cmd_core::binary::hex_decode(&bytes) {
-                Ok(out) => ok(Value::byte_array(&out)),
-                Err(e) => decode_invalid("hexadecimal digit", e),
-            }
-        }
-        "base64" => match decode_args("base64", args) {
-            Ok((strict, bytes)) => match tcl_cmd_core::binary::base64_decode(&bytes, strict) {
-                Ok(out) => ok(Value::byte_array(&out)),
-                Err(e) => decode_invalid("base64 character", e),
-            },
-            Err(c) => c,
-        },
-        // Unreachable: `BINARY_FORMATS` has exactly the three arms here.
-        _ => match decode_args("uuencode", args) {
-            Ok((_strict, bytes)) => ok(Value::byte_array(&tcl_cmd_core::binary::uu_decode(&bytes))),
-            Err(c) => c,
-        },
+    match result {
+        Ok(value) => ok(value),
+        Err(error) => vm.cmd_error(error),
     }
 }
 
-/// Parse a decode subcommand's `?-strict? data` → `(strict, bytes)`.
-fn decode_args(format: &str, args: &[Value]) -> Result<(bool, Vec<u8>), Completion<Value>> {
-    let words: Vec<_> = args.iter().map(Value::to_str).collect();
-    let words: Vec<&str> = words.iter().map(AsRef::as_ref).collect();
-    let strict =
-        tcl_cmd_core::binary::decode_strict(format, &words).map_err(completion_from_cmd_error)?;
-    Ok((strict, value_to_bytes(&args[args.len() - 1])))
-}
-
-/// `invalid <what> "<byte>" (U+XXXXXX) at position N`, code `TCL BINARY DECODE
-/// INVALID` — the shared decode-failure form for hex and base64.
-fn decode_invalid(what: &str, e: tcl_cmd_core::binary::DecodeError) -> Completion<Value> {
-    let msg = format!(
-        "invalid {what} \"{}\" (U+{:06X}) at position {}",
-        e.byte as char,
-        u32::from(e.byte),
-        e.pos
-    );
-    crate::command::err_with_code(msg, "TCL BINARY DECODE INVALID")
-}
-
-/// Width in bytes for an integer specifier.
 fn binary_format(rest: &[Value]) -> Completion<Value> {
     let Some((fmt, args)) = rest.split_first() else {
         return err("wrong # args: should be \"binary format formatString ?arg ...?\"");
     };
     let fmt = fmt.to_str();
-    let arg_bytes: Vec<Vec<u8>> = args.iter().map(value_to_bytes).collect();
-    let refs: Vec<&[u8]> = arg_bytes.iter().map(Vec::as_slice).collect();
+    let texts: Vec<_> = args
+        .iter()
+        .map(|arg| arg.held_bytes().ok_or_else(|| arg.to_str()))
+        .collect();
+    let refs: Vec<_> = texts
+        .iter()
+        .map(|arg| match arg {
+            Ok(bytes) => FormatArg::Bytes(bytes),
+            Err(text) => FormatArg::Text(text),
+        })
+        .collect();
     let held_of = |v: &Value| tcl_cmd_core::binary::Held {
         double: v.held_number_double(),
         wide: v.held_int(),
@@ -235,7 +175,10 @@ fn binary_scan(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let [data_v, fmt_v, vars @ ..] = rest else {
         return err("wrong # args: should be \"binary scan value formatString ?varName ...?\"");
     };
-    let data = value_to_bytes(data_v);
+    let data = match value_to_bytes(vm, data_v) {
+        Ok(data) => data,
+        Err(error) => return error,
+    };
     let fmt = fmt_v.to_str();
     // The unpack grammar is shared; the variable assignment stays here.
     let scanned = tcl_cmd_core::binary::scan(&data, fmt.as_bytes(), vars.len());
