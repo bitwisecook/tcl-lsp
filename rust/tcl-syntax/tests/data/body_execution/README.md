@@ -9,10 +9,10 @@ C Tcl source patchlevel and the independently selected tcltest package version.
 | 8.4.20 | 2.2.11 | 64 |
 | 8.5.19 | 2.3.8 | 64 |
 | 8.6.18 | 2.5.11 | 64 |
-| 9.0.4 | 2.5.11 | 64 |
+| 9.0.5 | 2.6.1 | 69 |
 | 9.1.0 | 2.6.0 | 69 |
 
-The 160 C observations cover lifecycle option order and duplicates, setup/body/
+The 165 C observations cover lifecycle option order and duplicates, setup/body/
 cleanup errors and returns, skip paths, caller visibility, legacy and one-list
 arguments, constraints, output capture, hooks, nested catch and frame selection,
 iteration, matcher ordering, and hidden private-variable observers. Earlier
@@ -21,7 +21,7 @@ observer case belongs to the package that actually implements that option.
 
 Five variable-link cases per C release add 25 observations of alias retargeting,
 missing-element materialisation, writes after array deletion, and self cycles.
-Together these lifecycle and variable-link cases contribute 185 observations.
+Together these lifecycle and variable-link cases contribute 190 observations.
 
 The current upstream Jim reference has 43 independent observations. Its tcltest
 package advertises 1.0 and defines global `test`; it runs the body after a setup
@@ -30,7 +30,7 @@ operation is absent. Capability expectations are checked against measured
 `tcl-test-support::JimCapability` results. These cases never select C's captured
 lifecycle implementation contract for Jim.
 Five of these observations cover its name-following variable-link policy.
-The lifecycle and variable-link subset contributes 203 observations across both engine families.
+The lifecycle and variable-link subset contributes 208 observations across both engine families.
 
 Expected files retain literal interpreter output, with per-package changes
 expressed as separate files. Test reports go into the isolated fixture root,
