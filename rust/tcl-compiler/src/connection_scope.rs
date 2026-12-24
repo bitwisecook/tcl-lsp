@@ -344,12 +344,12 @@ fn script_reads(
                 .is_none_or(|symbol| versions.is_none_or(|held| !held.contains_key(&symbol)))
         };
         let terminator = block.terminator.as_ref();
-        let mut running = ScriptMentions::of_terminator(terminator, commands).among(names());
+        let mut running = ScriptMentions::of_terminator(terminator, commands, false).among(names());
         found
             .timers
             .extend(ScriptMentions::of_terminator_timers(terminator, commands).among(names()));
         for stmt in &block.statements {
-            running.extend(ScriptMentions::of_statement(stmt, commands).among(names()));
+            running.extend(ScriptMentions::of_statement(stmt, commands, false).among(names()));
             found
                 .timers
                 .extend(ScriptMentions::of_statement_timers(stmt, commands).among(names()));
