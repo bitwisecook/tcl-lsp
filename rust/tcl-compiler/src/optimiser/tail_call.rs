@@ -1377,7 +1377,7 @@ fn collect_tail_sites(
 /// newline inside the substitution.  The gate refuses a site it cannot
 /// count rather than rewrite it against a wrong arity.
 fn split_command_words(text: &str, config: tcl_lexer::LexerConfig) -> Option<Vec<String>> {
-    let trimmed = text.trim();
+    let trimmed = tcl_syntax::backslash::trim_blanks(text);
     if trimmed.is_empty() {
         return Some(Vec::new());
     }
@@ -1455,14 +1455,14 @@ fn parse_return_subst(value: &str, config: tcl_lexer::LexerConfig) -> Option<(St
     }
     // `token_text` strips the leading `[`; the trailing `]` is outside the span
     // (inner-end convention) so the inner body is exactly the command text.
-    let inner = sm.token_text(*cmd_tok).trim();
+    let inner = tcl_syntax::backslash::trim_blanks(sm.token_text(*cmd_tok));
     if inner.is_empty() {
         return None;
     }
     // Split on the first whitespace run.
     if let Some(pos) = inner.find(char::is_whitespace) {
         let head = inner[..pos].to_owned();
-        let rest = inner[pos..].trim().to_owned();
+        let rest = tcl_syntax::backslash::trim_blanks(&inner[pos..]).to_owned();
         return Some((head, rest));
     }
     Some((inner.to_owned(), String::new()))

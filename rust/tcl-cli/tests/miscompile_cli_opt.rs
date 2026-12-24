@@ -671,3 +671,11 @@ fn a_nested_expression_in_a_word_kept_as_text_is_read() {
     let cases: Vec<_> = cases.iter().map(|s| (s.as_str(), "51\n", "")).collect();
     assert_rewrites("8.4", &cases);
 }
+
+/// The last word of a tail call can end in an escaped blank (#3505).
+#[test]
+fn a_tail_call_keeps_an_escaped_last_blank() {
+    let body = "if {$n == 0} {return $a}\n return [f [expr {$n - 1}] $a\\ ]";
+    let source = format!("proc f {{n a}} {{{body}}}\nputs <[f 2 x]>\n");
+    assert_rewrites("8.4", &[(&source, "<x  >\n", "")]);
+}
