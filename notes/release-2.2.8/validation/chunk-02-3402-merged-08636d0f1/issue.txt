@@ -1,0 +1,16 @@
+ok  live kept - when CLIENT_ACCEPTED {     set mode "a1" } when HTTP_REQUEST {     if {[catch {pool $mode}]} { reject } } 
+ok  live kept - when CLIENT_ACCEPTED {     set mode "a1" } when HTTP_REQUEST {     if {[catch {HTTP::header insert X $mode} er
+ok  live kept - when CLIENT_ACCEPTED {     set mode "a1" } when HTTP_REQUEST {     if {[catch {string length $mode} n]} { log 
+ok  live kept - when CLIENT_ACCEPTED {     set mode "a1" } when HTTP_REQUEST {     after 100 { log local0. $mode } } 
+ok  live kept - when CLIENT_ACCEPTED {     set mode "a1" } when HTTP_REQUEST {     set r [eval {set mode}]; log local0. $r } 
+ok  live kept - when CLIENT_ACCEPTED {     set mode "a1" } when HTTP_REQUEST {     catch {log local0. $mode} } 
+ok  live kept - when CLIENT_ACCEPTED {     set mode "a1" } when HTTP_REQUEST {     set r [catch {log local0. $mode}]; log loca
+ok  live kept - when CLIENT_ACCEPTED {     set mode "a1" } when HTTP_REQUEST {     eval {log local0. $mode} } 
+ok  live kept - when CLIENT_ACCEPTED {     set mode "a1" } when HTTP_REQUEST {     log local0. [subst {$mode}] } 
+ok  live kept - when HTTP_REQUEST {     if {[info exists authed]} { pool a }     set authed 1 } 
+ok  live kept - when HTTP_RESPONSE {     set authed 1 } when HTTP_REQUEST {     if {[info exists authed]} { pool a } } 
+ok  live kept - when LB_SELECTED {     set authed 1 } when HTTP_REQUEST {     if {[info exists authed]} { pool a } } 
+ok  dead removed hint when CLIENT_ACCEPTED {     set mode a1 } 
+ok  dead removed hint when HTTP_REQUEST {     set authed 1     set authed 2     log local0. $authed } 
+ok  dead removed hint when HTTP_REQUEST {     set mode a1 } when CLIENT_ACCEPTED {     log local0. $mode } 
+bad 0

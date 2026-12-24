@@ -2905,9 +2905,9 @@
     "note": "(2.2.8), A00.113. One PR with #3337, branch `claude/2.2.8-02-3337`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3368)"
   },
   "3358": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "(2.2.8), A00.108. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3358)"
+    "note": "(2.2.8), A00.108. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3358) Verified on merged `rust` `08636d0f1` from a clean build. [Receipts](notes/release-2.2.8/validation/chunk-02-3402-merged-08636d0f1/README.md)."
   },
   "3372": {
     "status": "reproduced",
