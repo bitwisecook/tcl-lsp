@@ -64,3 +64,16 @@ fn a_braced_expr_operand_is_literal_and_a_quoted_one_substitutes() {
         assert_eq!(eval(script), (Code::Ok, expected.to_owned()), "{script}");
     }
 }
+
+/// An integer to the first power is the operand as it is spelt (#3323).
+#[cfg(have_tommath)]
+#[test]
+fn an_integer_to_the_first_power_keeps_its_spelling() {
+    let script = r#"
+proc c {e} {catch [list uplevel #0 [list expr $e]] m; return $m}
+set a 0x10; set o 1
+set r [list [c {010 ** 1}] [c {$a ** $o}] [c {$a ** 01}] [c {" 5 " ** 1}] [c {1.50 ** 1}] [c {0x10 ** 1.0}] [c {-0x10 ** 1}] [c {0x10 ** 1 ** 1}] [c {0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF ** 1}]]
+"#;
+    let expected = "010 0x10 0x10 { 5 } 1.5 16.0 -16 0x10 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF";
+    assert_eq!(eval(script), (Code::Ok, expected.to_owned()));
+}

@@ -948,6 +948,16 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
         }
         let a = strict_number_for_dialect(&left, self.octal, self.numbers).ok_or(())?;
         let b = strict_number_for_dialect(&right, self.octal, self.numbers).ok_or(())?;
+        // "Anything to the one power is itself" (`tclExecute.c`), as it is
+        // spelt, and a folded number has no spelling: `0x10 ** 1` is `0x10`.
+        if let FoldValue::Str(text) = &left
+            && op == BinOp::Pow
+            && matches!(b, TclValue::Int(1))
+            && !matches!(a, TclValue::Float(_))
+            && format_tcl_value(&a) != *text
+        {
+            return Err(());
+        }
         let value = apply_binary(op, a, b).map(FoldValue::from_tcl).ok_or(())?;
         self.within_tower(&[&value])?;
         Ok(value)
@@ -3614,6 +3624,10 @@ mod tests {
     #[test]
     fn pow_integer() {
         assert_eq!(eval_str("2 ** 10"), Some(TclValue::Int(1024)));
+        // An integer to the first power keeps its spelling, which a folded
+        // number has not (tclsh 8.5 to 9.1: `0x10`, `010`).
+        assert_eq!(eval_str("0x10 ** 1"), None);
+        assert_eq!(eval_str("(0x10 + 0) ** 1"), Some(TclValue::Int(16)));
         assert_eq!(eval_str("2 ** 0"), Some(TclValue::Int(1)));
         assert_eq!(eval_str("0 ** 5"), Some(TclValue::Int(0)));
         assert_eq!(eval_str("(-1) ** 3"), Some(TclValue::Int(-1)));

@@ -3265,3 +3265,76 @@ fn a_dict_update_body_may_return_before_its_end() {
     let expected = ("0:z:k 35 o 2\n", "", 0);
     assert_releases(&["8.5", "8.6", "9.0", "9.1"], script, false, expected);
 }
+
+/// An integer to the first power is the operand as it is spelt (#3323).
+#[test]
+fn an_integer_to_the_first_power_keeps_its_spelling() {
+    let script = r#"
+proc c {e} {catch [list uplevel #0 [list expr $e]] m; return $m}
+set a 0x10; set o 1
+puts [list [c {010 ** 1}] [c {$a ** $o}] [c {$a ** 01}] [c {" 5 " ** 1}] [c {1.50 ** 1}] [c {0x10 ** 1.0}] [c {-0x10 ** 1}] [c {0x10 ** 1 ** 1}] [c {0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF ** 1}]]
+proc p {a} {expr {$a ** 1}}
+puts [list [p 0x10] [p " 7"] [p 1e2] [::tcl::mathop::** 0x10 1] [::tcl::mathop::** 0x10]]
+proc q {} {set a 0x10; incr n [expr {$a ** 1}]; set b [expr {$a ** 1}]; return $n,$b}
+puts [q]
+"#;
+    let expected = "\
+010 0x10 0x10 { 5 } 1.5 16.0 -16 0x10 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+0x10 { 7} 100.0 0x10 0x10
+16,0x10
+";
+    let releases = ["8.5", "8.6", "9.0", "9.1"];
+    assert_releases(&releases, script, false, (expected, "", 0));
+}
+
+/// Tcl 8.4 leaves a leading `#` bare in a list (#3321).
+#[test]
+fn a_leading_hash_of_a_list_is_quoted_from_8_5() {
+    let script = "proc p args {return $args}\nset z x; lset z 0 #q; lappend l #a b\n\
+                  puts \"[list #a]|[list #]|[list b #a]|[list {#a b}]|$l|$z|[p #a b]|[linsert {b c} 0 #a]\"\n\
+                  puts [string length [list #a]]\n";
+    let bare = "#a|#|b #a|{#a b}|#a b|#q|#a b|#a b c\n2\n";
+    assert_releases(&["8.4"], script, false, (bare, "", 0));
+    let quoted = "{#a}|{#}|b #a|{#a b}|{#a} b|{#q}|{#a} b|{#a} b c\n4\n";
+    assert_releases(&["8.5", "8.6", "9.0", "9.1"], script, false, (quoted, "", 0));
+}
+
+/// In 8.4 a `continue` in the step of a `for` leaves the loop around it too
+/// (#3461).
+#[test]
+fn a_continue_in_a_for_step_continues_the_outer_loop_from_8_5() {
+    let script = r#"
+proc t {s} {proc p {} $s; puts [list [catch p m] $m]}
+set loops {foreach o {1 2} {for {set i 0} {$i < 3} {incr i; STEP} {lappend r $o$i}}}
+foreach step {continue {eval continue} {foreach q 1 continue} break {catch continue c; lappend r c$c}} {
+    t "set r {}; [string map [list STEP $step] $loops]; return \$r"
+}
+"#;
+    let inner = "0 {10 11 12 20 21 22}\n0 {10 20}\n0 {10 c 11 c 12 c 20 c 21 c 22 c}\n";
+    let escaped = "1 {invoked \"continue\" outside of a loop}\n";
+    let old = format!("{escaped}{escaped}{inner}");
+    assert_releases(&["8.4"], script, false, (&old, "", 0));
+    let new = format!("0 {{10 20}}\n0 {{10 20}}\n{inner}");
+    let releases = ["8.5", "8.6", "9.0", "9.1"];
+    assert_releases(&releases, script, false, (&new, "", 0));
+}
+
+/// Two operands without an operator are an error, and neither is run (#3396).
+#[test]
+fn an_expression_of_adjacent_operands_is_an_error() {
+    let script = r#"
+proc id x {puts "id $x"; return $x}
+set v 1
+foreach e {{[id 1][id 2]} {$::v[id 1]} {1[id 2]} {[id 1]2} {1 + [id 2][id 3]} {-[id 1][id 2]} {[id 1]
+[id 2]}} {
+    proc a {} "expr {$e}"
+    proc b {} "if {$e} {return y}"
+    foreach p {a b} {puts [catch $p m]:[string range $m 0 15]}
+}
+"#;
+    let old = "1:syntax error in \n".repeat(14);
+    assert_releases(&["8.4"], script, false, (&old, "", 0));
+    let new = "1:missing operator\n".repeat(14);
+    let releases = ["8.5", "8.6", "9.0", "9.1"];
+    assert_releases(&releases, script, false, (&new, "", 0));
+}

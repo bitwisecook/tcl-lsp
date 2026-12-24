@@ -35,7 +35,6 @@
 8.5 proc-return-const 8.5 proc body: extra done
 8.5 set-const 8.5 name-based scalar ops (storeScalarStk)
 8.5 set-var 8.5 name-based scalar ops (loadScalarStk)
-8.5 try-in-catch catch whose body holds a command with clauses is invoked
 8.5 try-in-loop 8.5 foreach: foreach_start4 form; startCommand before the first command of a for body
 8.5 try-in-while 8.5 loop test: tryCvtToNumeric vs nop
 8.5 unset-array 8.5 unset invoked
@@ -52,17 +51,17 @@
 8.6 for-body-break jump threading after break
 8.6 for-continue-runs-next jump threading after continue
 8.6 linsert linsert: 8.5 invoked, 8.6 list/over/listRangeImm/listConcat form
-8.6 try-in-catch catch whose body holds a command with clauses is invoked
+8.6 try-in-catch catch: no startCommand before the first command of its body
 8.6 try-in-while while: no startCommand before the first command of its body
 9.0 dict-update dict update: LVT operand printed bare; pop before tail return; extra done
 9.0 dict-with dict with: temp slot order; LVT operand printed bare; pop before tail return; extra done
 9.0 for-body-break jump threading after break
 9.0 for-continue-runs-next jump threading after continue
-9.0 try-in-catch catch whose body holds a command with clauses is invoked
+9.0 try-in-catch catch: no startCommand before the first command of its body
 9.0 try-in-while while: no startCommand before the first command of its body
 9.1 dict-update dict update: LVT operand printed bare; pop before tail return; extra done
 9.1 dict-with dict with: temp slot order; LVT operand printed bare; pop before tail return; extra done
 9.1 for-body-break jump threading after break
 9.1 for-continue-runs-next jump threading after continue
-9.1 try-in-catch catch whose body holds a command with clauses is invoked
+9.1 try-in-catch catch: no startCommand before the first command of its body; 9.1 epilogue order
 9.1 try-in-while while: no startCommand before the first command of its body

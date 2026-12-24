@@ -382,11 +382,13 @@ fn instcombine_reassociation_and_identity_annihilator() {
     assert!(optimised(unproven, TCL).contains("set v [expr {$a + 1 + 2}]"));
 
     // Identity/annihilator drops need provably-INT $x — wrap in the `_int_x`
-    // loop. tclsh sweep (x≥0): x**0==1, x**1==x, x<<0==x, x>>0==x, x&0==0,
+    // loop. tclsh sweep (x≥0): x**0==1, (-x)**1==-x, x<<0==x, x>>0==x, x&0==0,
     // x|0==x, x^0==x, x%1==0, ~~x==x, x^x==0.
     assert!(int_x("set v [expr {$x ** 0}]").contains("$x ** 0"));
     assert!(optimised(&int_x("set v [expr {$x ** 0}]"), TCL).contains("set v 1"));
-    assert!(opt_fires(&int_x("set v [expr {$x ** 1}]"), TCL, "O110"));
+    // `x ** 1` returns `x` as it is spelt (`0x10`), so only a computed one drops.
+    assert!(optimised(&int_x("set v [expr {$x ** 1}]"), TCL).contains("$x ** 1"));
+    assert!(opt_fires(&int_x("set v [expr {-$x ** 1}]"), TCL, "O110"));
     assert!(opt_fires(&int_x("set v [expr {$x << 0}]"), TCL, "O110"));
     assert!(opt_fires(&int_x("set v [expr {$x >> 0}]"), TCL, "O110"));
     assert!(optimised(&int_x("set v [expr {$x & 0}]"), TCL).contains("set v 0"));
