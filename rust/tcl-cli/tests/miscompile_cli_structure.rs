@@ -795,3 +795,20 @@ fn a_line_break_in_a_message_does_not_end_the_comment() {
         )],
     );
 }
+
+/// #3520: `set n 5` runs the namespace's own `set`, so it replaces nothing.
+#[test]
+fn a_shadowed_builtin_keeps_the_store_before_it() {
+    const SET: &str = "namespace eval w {proc set {a b} {return $b$b}}\n";
+    let cases = [
+        ("set n 5; puts $n", "41\n0\n"),
+        ("set n 5; if {$n == 5} {puts a} else {puts b}", "b\n0\n"),
+        ("set n [expr {2 + 3}]; puts $n", "41\n0\n"),
+        ("set n 5; return $n", "041\n"),
+    ];
+    for (body, output) in cases {
+        let source =
+            format!("{SET}proc w::p {{}} {{::set n 41; {body}}}\nputs [catch {{w::p}} m]$m\n");
+        assert_rewrites("8.4", &[(&source, output, "::set n 41")]);
+    }
+}
