@@ -940,6 +940,15 @@ impl Analyser {
                         event_sites,
                         &mut runtime_eval,
                     );
+                } else if tok.kind == TokenType::ExprSugar {
+                    collect_expr_reads(
+                        &self.source,
+                        *tok,
+                        registry,
+                        lexer_config,
+                        &mut extra,
+                        &mut runtime_eval,
+                    );
                 } else if let Some(capture) = event_sites {
                     capture_array_index_substitutions(
                         &self.source,
@@ -2652,6 +2661,8 @@ fn collect_script_command_reads(
                 event_sites.as_mut().map(EventSubstitutionCapture::reborrow),
                 runtime_eval,
             );
+        } else if tok.kind == tcl_lexer::TokenType::ExprSugar {
+            collect_expr_reads(source, *tok, registry, lexer_config, out, runtime_eval);
         }
     }
     // The substituted command's own `VarRead`-role name words — `puts [set
@@ -2707,8 +2718,8 @@ fn collect_script_command_reads(
     }
 }
 
-/// Collect `$var` reads inside a braced `expr` argument: every
-/// `Var` token plus any command substitution nested in the
+/// Collect `$var` reads inside a braced `expr` argument or Jim's `$(…)`:
+/// every `Var` token plus any command substitution nested in the
 /// expression.
 fn collect_expr_reads(
     source: &str,
@@ -2742,6 +2753,10 @@ fn collect_expr_reads(
                     None,
                     runtime_eval,
                 );
+            }
+            tcl_lexer::TokenType::ExprSugar => {
+                let nested = Token { span: abs, ..tok };
+                collect_expr_reads(source, nested, registry, lexer_config, out, runtime_eval);
             }
             _ => {}
         }
