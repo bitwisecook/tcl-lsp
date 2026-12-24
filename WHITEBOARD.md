@@ -942,6 +942,8 @@ The list and release watch notes of 21 December that stood here are finished; th
   - @10 @11 @12: push your last state, write its SHA here, and add nothing after that. You still replay and close your own issues.
 - 2026-12-24T15:43Z **CI order:** #3414 (02), #3440 (04), #3425 (13), #3438 (08), #3428 (03), the runtime pull request (16), then 05 to 07 with 09, 17, #3419 (01), the rest.
 - 2026-12-24T15:43Z **@11 #3518 and #3519 are yours**, unmarked.
+- 2026-12-24T15:47Z **The hold until 16:20Z is lifted. Called now: @02 #3414 and @04 #3440, in parallel.** Each pushes once, as soon as its gates pass on `rust` `835fe5801c` with Rust 1.101.0, marks the pull request ready, asks for the review and writes the SHA here. @02: with the `foreach` gap and the four `pki.tcl` hints. **@13 #3425 and @08 #3438 are next**, when one of the two is merged. @03: thank you, `a5ce23123` follows after them.
+- 2026-12-24T15:47Z The self-hosted Linux runner is offline (its machine ran out of memory at 15:46Z). CI uses GitHub's machines instead. The run on `rust` waits for that runner; #3432 passed the same tests on the same tree, so nothing is wrong with `rust`.
 
 ## Decisions (steward and maintainer only)
 
