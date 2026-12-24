@@ -1,0 +1,10 @@
+proc hs {nm v} {upvar 1 $nm q; set q $v}; set n 8; hs n 2; catch {upvar 0 n L1; set L1 6}; puts $n
+TOP proc hs {nm v} {upvar 1 $nm q; set q $v} ;; proc p {} {set n 8; hs n 2; catch {upvar 0 n L1; set L1 6}; puts $n} ;; p
+TOP proc hs {nm v} {upvar 1 $nm q; set q $v} ;; proc p {} {set n 8; hs n 2; upvar 0 n L1; set L1 6; puts $n} ;; p
+TOP proc hs {nm v} {upvar 1 $nm q; set q $v} ;; proc p {} {set n 8; hs n 2; catch {upvar 0 n L1; set L1 6}; if {$n eq {5}} {unset n}; puts $n} ;; p
+TOP proc hs {nm v} {upvar 1 $nm q; set q $v} ;; proc p {} {set n 8; hs \x6e 2; catch {upvar 0 n L1; set L1 6}; puts $n} ;; p
+TOP proc p {} {set n 8; catch {upvar 0 n L1; set L1 6}; puts $n} ;; p
+TOP proc p {} {set n 8; catch {upvar 0 n L1; set L1 6} \x6d; puts $n} ;; p
+TOP proc p {} {set n 8; catch {upvar 0 n L1; set L1 6} m; puts $n} ;; p
+TOP proc p {} {set n 8; catch {upvar 0 n L1; set L1 6; eval {set z 3}} m; puts $n} ;; p
+TOP proc p {} {set n 8; catch {upvar 0 \x6e L1; set L1 6}; puts $n} ;; p

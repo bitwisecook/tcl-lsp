@@ -1,0 +1,16 @@
+set {a b} 1; append a\ b c; puts ${a b}
+set {a b} 1; append {a b} c; puts ${a b}
+set {i j} 1; set i\ j [expr {${i j} + 1}]; puts ${i j}
+for {set i\ j 0} {${i j} < 3} {set i\ j [expr {${i j}+1}]} {puts ${i j}}
+set v(x\ y) [expr {1+2}]; puts $v(x\ y)
+set {v(x y)} [expr {1+2}]; puts $v(x\ y)
+set a\{b [expr {1+2}]; puts [set a\{b]
+set a\nb [expr {1+2}]; puts [set a\nb]
+set "a\ b" [expr {1+2}]; puts [set {a b}]
+set {a b} 1; if {[catch {error q} a\ b]} {puts ${a b}}
+set {a b} 4; puts [incr a\ b]; puts ${a b}
+set {a b} 3; proc hh {v} {upvar 1 $v z; return $z}; puts [hh a\ b]
+set {a b} 0; foreach a\ b {1 2 3 4} {}; puts ${a b}
+set a 0; foreach a\ b {1 2 3 4} {}; puts $a
+set {t\s} 8; puts [set t\\s]
+set {t\s} 8; puts [set {t\s}]

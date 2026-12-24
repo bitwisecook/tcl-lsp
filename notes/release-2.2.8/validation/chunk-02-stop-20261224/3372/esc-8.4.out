@@ -1,0 +1,54 @@
+ok |  | set \x6e 5; return $n
+ok | W220  | set n 41; set \x6e 5; puts $n
+ok |  | set n 1; incr \x6e; return $n
+ok |  | set n 1; append "\x6e" 5; return $n
+ok |  | set n 1; unset \x6e; return [info exists n]
+ok |  | set n 1; return [set \x6e]
+ok |  | set n 1; return [info exists \x6e]
+ok |  | set n 1; foreach \x6e {5 6} {}; return $n
+ok |  | set n 1; foreach {\x6e m} {5 6} {}; return $n
+ok |  | set n 1; if 1 {set \x6e 5}; return $n
+WRONG(1) | W211  | set n 1; set z [if 1 {set \x6e 5}]; return $n
+ok | W220 W211  | set n 1; set z [set \x6e 5]; return $n
+ok | W220  | set n 1; catch {error x} \x6e; return $n
+ok |  | set n 1; lassign {7} \x6e; return $n
+ok |  | set n 1; \x73et n 5; return $n
+ok | W220  | set n 1; gets stdin \x6e; return $n
+ok |  | set n 1; binary scan a a \x6e; return $n
+ok | W220  | set n 1; regsub a abc b \x6e; return $n
+ok |  | set n 1; variable \x6e; return $n
+ok |  | upvar #0 zz \x6e; set n 1; return $::zz
+ok |  | set n 1; upvar 0 \x6e m; set m 5; return $n
+ok |  | set n 1; upvar 0 n \x6d; set m 5; return $n
+ok |  | global \x6e; set n 1; return $::n
+ok |  | set n 1; dict set \x6e a 5; return $n
+WRONG(1) | W211  | set {a b} 1; set a\ b 5; return ${a b}
+ok |  | set {a$b} 1; set a\$b 5; return ${a$b}
+ok | W210  | set {a$b} 1; set z [set a\$b]; return $z
+ok | W211  | set a(b) 1; set a\(b\) 5; return $a(b)
+ok | W220  | set a(b) 1; set a(\x62) 5; return $a(b)
+ok |  | set a(b) 1; set z $a(\x62); return $z
+ok |  | set a(b\ c) 1; return $a(b\ c)
+ok |  | set {a(b c)} 1; set a(b\ c) 5; return $a(b\ c)
+ok | W220  | set {a(b c)} 1; set {a(b c)} 5; return $a(b\ c)
+ok |  | set a(b\ c) 1; set "a(b c)" 5; return $a(b\ c)
+ok |  | set {a(b c)} 1; set z $a(b\ c); return $z
+ok |  | set a(b\ c) 1; return [array get a]
+ok | W220  | set n 1; eval {set \x6e 5}; return $n
+ok |  | set n 1; eval set \x6e 5; return $n
+ok | W220  | set n 1; eval [list set \x6e 5]; return $n
+ok | W220  | set n 1; for {set \x6e 3} {$n<5} {incr \x6e} {}; return $n
+ok |  | set n 1; while {$n<5} {incr \x6e}; return $n
+ok | W211  | set n 1; set n\  2; return $n
+ok | W220  | set n 1; set \u006e 5; return $n
+ok | W220  | set n1 1; set n\x31 5; return $n1
+WRONG(can't read "a-b": no such variable) | W211 W210  | set a\-b 1; return ${a-b}
+WRONG(can't read "a.b": no such variable) | W211 W210  | set a\.b 1; return ${a.b}
+ok |  | set n 1; try {error x} on error \x6e {}; return $n
+ok |  | set n 1; try {error x} on error {\x6e o} {}; return $n
+ok | W220  | set n 1; if {[catch {error x} \x6e]} {return $n}
+ok | W220  | set n 1; if {[set \x6e 5]} {return $n}
+ok |  | set n 1; if {[info exists \x6e]} {return y}; return z
+ok |  | set n 1; lappend z {*}[set \x6e]; return $z
+ok | W220  | set n 1; dict for {\x6e v} {5 6} {}; return $n
+WRONG(can't read "n": variable is array) | W220  | set n 1; array set \x6e {}; return $n

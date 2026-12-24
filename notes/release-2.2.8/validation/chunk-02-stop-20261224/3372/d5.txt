@@ -1,0 +1,125 @@
+# data double-decoding / other-command roles
+puts [string length \x5cx6e]
+set c "\x5cx6e"; puts $c
+set c \x5cx6e; puts $c
+set c \x5cx6e; set $c 5; puts [info vars]
+set n 1; set \x5cx6e 5; puts $n; puts [set {\x6e}]
+set n 1; set {\x6e} 5; puts $n
+set {\x6e} 5; set n 1; puts ${\x6e}
+set n 1; puts [info exists {\x6e}]
+set n 1; puts [catch {incr {\x6e} 5} e]; puts $n
+set {a\ b} 5; set {a b} 1; puts ${a\ b}
+set {a\ b} 5; set {a b} 1; puts ${a b}
+set {a\ b} 5; set a\ b 1; puts ${a\ b}${a b}
+set n 1; set m 2; puts $m\x6e
+set n 1; puts \x24n
+set n 1; puts "\x24n"
+set n 1; puts \x24{n}
+set n 1; puts \x5bset\ n\x5d
+set n 1; puts [string length \x24n]
+set n 1; puts [string equal \x24n $n]
+set n 1; set c \x24n; puts [expr $c]
+set n 1; set c \x24n; puts [expr {$c}]
+set n 1; set c \x24n; puts [subst $c]
+set n 1; puts [subst \x24n]
+set n 1; puts [expr \x24n]
+set n 1; puts [expr \x24n+1]
+set n 1; if \x24n {puts y}
+set n 1; eval puts \x24n
+set n 1; eval "puts \x24n"
+set n 1; eval "puts \x5cx6e"
+set n 1; eval puts \x5cx6e
+set n 1; eval [list puts \x24n]
+set n 1; set x [list \x24n]; puts $x
+set n 1; set x \x31; puts [expr {$x+$n}]
+set x \x31\x32; puts [expr {$x+1}]
+set x \x31; incr x \x32; puts $x
+set x 1; incr x \x2d1; puts $x
+set x \x30\x31\x30; puts [expr {$x+0}]
+set x \x31e3; puts [expr {$x+0}]
+set x true; puts [expr {$x && \x31}]
+puts [string trim xax \x78]
+puts [string trimleft \x78a \x78]
+puts [string first \x61 bab]
+puts [string match \x61* abc]
+puts [string match \x5ba\x5d a]
+puts [string match \x5c* *]
+puts [string match \x5c* a]
+puts [regexp \x5ba\x5d a]
+puts [regexp ^\x61\$ a]
+puts [regexp -\x6eocase A a]
+puts [regsub \x61 banana \x26\x26]
+puts [regsub \x61 banana \x5c\x26]
+puts [regsub -all \x61 banana \x6f]
+set x abc; puts [regexp \x61 $x]
+switch \x61 {\x61 {puts esc} a {puts plain}}
+switch \x61 \\x61 {puts esc} a {puts plain}
+switch -regexp \x61 {\x61 {puts esc} a {puts plain}}
+switch -glob \x61 {\x61 {puts esc} a {puts plain}}
+switch -g\x6cob abc {a* {puts g} default {puts d}}
+switch \x2dexact a {a {puts g} default {puts d}}
+set x a; switch $x {\x61 {puts esc} default {puts plain}}
+set x a; switch $x "\x61" {puts esc} default {puts plain}
+set x a; switch $x "\x61 {puts esc} default {puts plain}"
+puts [lindex {\x61\ b c} 0]
+puts [lindex "\x61\ b c" 0]
+puts [lindex \x61\ b 1]
+puts [lrange \x61\ b 0 0]
+puts [lindex [list \x61\ b c] 0]
+puts [lsearch [list \x61 b] a]
+puts [lsearch -\x67lob [list \x61 b] a*]
+puts [expr {"\x61b" eq "ab"}]
+puts [expr {{\x61} eq "a"}]
+puts [expr {"\x31"+1}]
+puts [string is integer \x31\x32]
+puts [string compare \x61 a]
+puts [lreplace {a b} 0 0 \x63]
+puts [linsert {a b} 0 \x7b]
+puts [lappend zz \x7b \x6e]
+puts [dict get [dict create \x61 1] a]
+puts [dict get {\x61 1} a]
+puts [dict create \x61 1 a 2]
+set d {}; dict set d \x61 1; dict set d a 2; puts $d
+set d {}; dict set \x64 a 1; puts $d
+puts [string cat \x61 b \x20 c]
+puts [string reverse \x61\x62]
+puts [string toupper \u00e9]
+puts [encoding convertto utf-8 \xe9]
+puts [format \x61%s\x62 1]
+puts [format %s \x6e]
+puts [format %c \x36\x35]
+puts [scan \x31\x32 %d]
+puts [scan 12 %\x64]
+puts [clock format 0 -gmt 1 -format %\x59]
+puts [clock format 0 -g\x6dt 1 -format %Y]
+puts -nonewl\x69ne a; puts b
+puts st\x64out a
+puts \x73tdout a
+set f std\x6fut; puts $f a
+puts [namespace tail \x61::b]
+puts [namespace qualifiers a\x3a\x3ab]
+puts [file join \x61 b]
+puts [file tail a\x2fb]
+puts [file ext\x65nsion a.b]
+puts [lsort -\x69nteger {10 9}]
+puts [lsort -decr\x65asing {1 2}]
+puts [lsort -command \x73tring\ compare {b a}]
+error \x6e
+return \x6e
+return -code \x65rror x
+return -code \x6fk x
+return -\x63ode error x
+set x \x6e; return $x
+set x a\ b; return $x
+set x a\ b; puts [list $x]; puts $x
+set x a\ b; puts "$x"; puts [llength $x]
+set x a\ b; lappend l $x; puts $l
+set x \x7b; lappend l $x; puts $l
+set x \x20; puts <$x>; puts <${x}>
+set x \x22; puts $x; puts "$x"
+set x \x0a; puts $x$x
+set x \x09; puts $x$x
+set x \x3b; puts $x; puts a$x
+set x \x23; puts $x
+set x \x23foo; puts $x
+set x \x00; puts [string length $x]

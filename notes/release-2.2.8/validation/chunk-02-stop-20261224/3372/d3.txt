@@ -1,0 +1,33 @@
+# plain/braced/no-space counterparts
+set {a b} 1; puts [incr {a b}]; puts ${a b}
+set {a b} 1; puts [incr "a b"]; puts ${a b}
+set ab 1; puts [incr a\x62]; puts $ab
+set {a-b} 1; puts [incr a\-b]; puts ${a-b}
+set {} 1; set {} 2; puts ${}
+set {a b} 0; foreach {{a b}} {1 2 3 4} {}; puts ${a b}
+set {a b} 0; foreach [list {a b}] {1 2 3 4} {}; puts ${a b}
+set n 0; foreach [list n] {1 2 3 4} {}; puts $n
+set a 0; foreach {a b} {1 2 3 4} {}; puts $a
+set a 0; foreach "a b" {1 2 3 4} {}; puts $a
+set n 0; if {[catch {error q} n]} {puts $n}
+set {a b} 0; if {[catch {error q} {a b}]} {puts ${a b}}
+set n 0; if {[catch {error q} \x6e]} {puts $n}
+set n 0; if {[catch {error q} "\x6e"]} {puts $n}
+set {a b} 0; if {[catch {error q} "a b"]} {puts ${a b}}
+set {a b} 0; try {error x} on error {a b} {}; puts ${a b}$a
+set {a b} 0; puts [dict map {{a b} c} {1 2} {set c ${a b}}]; puts ${a b}
+set n 0; puts [dict map {n c} {1 2} {set c $n}]; puts $n
+set {a b} 3; proc hh {v} {upvar 1 $v z; return $z}; puts [hh {a b}]
+set {a b} 3; puts [subst {[set {a b} 6]}]; puts ${a b}
+set n 3; puts [subst {[set n 6]}]; puts $n
+set {a b} 3; puts [expr {[set {a b} 6]+1}]; puts ${a b}
+set {a b} 3; puts [expr {[set "a b" 6]+1}]; puts ${a b}
+set n 3; puts [expr {[set n 6]+1}]; puts $n
+set n 3; puts [expr {[set \x6e 6]+1}]; puts $n
+set n 3; puts [expr {[set "\x6e" 6]+1}]; puts $n
+set {i j} 1; set {i j} [expr {${i j} + 1}]; puts ${i j}
+set {i j} 1; set "i j" [expr {${i j} + 1}]; puts ${i j}
+set {a b} 1; append {a b} c; puts ${a b}
+set {a b} 1; append "a b" c; puts ${a b}
+set {a b} 1; append "a\ b" c; puts ${a b}
+set n 1; set m n; upvar 0 $m z; set z 9; puts $n

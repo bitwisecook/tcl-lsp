@@ -1,0 +1,67 @@
+set a\;b [expr {1+2}]; puts ${a;b}
+set \;b [expr {1+2}]; puts ${;b}
+set \#b [expr {1+2}]; puts ${#b}
+set \"b [expr {1+2}]; puts ${"b}
+set a\"b [expr {1+2}]; puts ${a"b}
+set \{b\} [expr {1+2}]; puts [set \{b\}]
+set \{b [expr {1+2}]; puts [set \{b]
+set b\} [expr {1+2}]; puts [set b\}]
+set a\{b [expr {1+2}]; puts [set a\{b]
+set a\]b [expr {1+2}]; puts [set a\]b]
+set a\$b [expr {1+2}]; puts [set a\$b]
+set a\[b\] [expr {1+2}]; puts [set a\[b\]]
+set a\\b [expr {1+2}]; puts [set a\\b]
+set a\tb [expr {1+2}]; puts ${a	b}
+set a\nb [expr {1+2}]; puts [set a\nb]
+set a\x0ab [expr {1+2}]; puts [set a\nb]
+set \xe9 [expr {1+2}]; puts ${é}
+set v(x\ y) [expr {1+2}]; puts $v(x\ y)
+set v(x\ y) 1; append v(x\ y) 2; puts $v(x\ y)
+set v(x\ y) 1; set v(x\ y) [expr {$v(x\ y)+1}]; puts $v(x\ y)
+set v(x\ y) 1; incr v(x\ y) ; puts $v(x\ y)
+set v(a\;b) 1; append v(a\;b) 2; puts $v(a\;b)
+set v(k) 1; append v(\x6b) 2; puts $v(k)
+set v(k) 1; set v(\x6b) [expr {$v(k)+1}]; puts $v(k)
+set "v(x y)" 1; append "v(x y)" 2; puts $v(x\ y)
+set n [expr {1+2}]; set \x6d [expr {$n*2}]; puts $m
+set \x6d 1; append \x6d 2; append m 3; puts $m
+set {} [expr {1+2}]; puts ${}
+set "" [expr {1+2}]; puts ${}
+set {a b} [string length abc]; puts ${a b}
+set {a b} [expr {1+2}]; puts ${a b}
+set \x41b [expr {1+2}]; puts [info vars]
+set g\x3ah [expr {1+2}]; puts ${g:h}
+set \x31 [expr {1+2}]; puts $1
+puts [set a\ b [expr {1+2}]]; puts ${a b}
+set {a b} 4; puts [append a\ b 5]; puts ${a b}
+set {a b} 4; puts [lappend a\ b 5]; puts ${a b}
+set {a b} 4; unset a\ b; puts [catch {puts ${a b}}]
+set {a b} 4; puts [unset a\ b][info exists {a b}]
+set {a b} 4; puts [regexp . x a\ b]; puts ${a b}
+set {a b} 4; puts [scan 5 %d a\ b]; puts ${a b}
+set {a b} 4; puts [catch {error q} a\ b]; puts ${a b}
+set {a b} 4; if {[regexp . x a\ b]} {puts ${a b}}; puts ${a b}
+set {a b} 4; if {[set a\ b 6]} {puts ${a b}}; puts ${a b}
+set {a b} 4; if {[incr a\ b]} {puts ${a b}}; puts ${a b}
+set {a b} 4; while {[incr a\ b] < 7} {puts ${a b}}; puts ${a b}
+set {a b} 4; puts "[incr a\ b]"; puts ${a b}
+set {a b} 4; return [incr a\ b]${a b}
+set {a b} 4; set r [incr a\ b]${a b}; puts $r
+set v(k) 4; puts [incr v(\x6b)]; puts $v(k)
+set v(k) 4; puts [incr v(k)]; puts $v(k)
+set {v(x y)} 4; puts [incr v(x\ y)]; puts $v(x\ y)
+set {v(x y)} 4; puts [incr "v(x y)"]; puts $v(x\ y)
+set {v(x y)} 4; puts [append v(x\ y) 1]; puts $v(x\ y)
+set {v(x y)} 4; puts [expr {[incr v(x\ y)]+1}]; puts $v(x\ y)
+set {v(x y)} 4; puts [expr {[set v(x\ y) 2]+1}]; puts $v(x\ y)
+set {v(x y)} 4; if {[catch {error q} v(x\ y)]} {puts $v(x\ y)}
+set {v(x y)} 4; if {[catch {error q} "v(x y)"]} {puts $v(x\ y)}
+set {a:b} 4; if {[catch {error q} a\:b]} {puts ${a:b}}
+set {a.b} 4; if {[catch {error q} a\.b]} {puts ${a.b}}
+set {a.b} 4; if {[catch {error q} a.b]} {puts ${a.b}}
+set {a.b} 4; if {[regexp x x a\.b]} {puts ${a.b}}
+set é 4; puts [incr \xe9]; puts ${é}
+set é 4; puts [expr {[set \xe9 3]+1}]; puts ${é}
+set é 4; if {[catch {error q} \xe9]} {puts ${é}}
+set é 4; set \xe9 [expr {${é}+1}]; puts ${é}
+set é 4; append \xe9 2; puts ${é}

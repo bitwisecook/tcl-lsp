@@ -1,0 +1,169 @@
+8.6 2700 before wrong 370 now wrong 166 worse 0
+old   proc p {} {set g 1; set i 0; subst  {x {[incr i]}}; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; subst  {x {[incr i]}}; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; subst  {x {[incr i]}}; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {{[set i 7]}}]; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {{[set i 7]}}]; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {{[set i 7]}}]; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {[set i 7]}]; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {[set i 7]}]; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {[set i 7]}]; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {x {[incr i]}}]; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {x {[incr i]}}]; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {x {[incr i]}}]; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {{[unset i]}}]; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {{[unset i]}}]; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {a "[set i 7]"}]; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {a "[set i 7]"}]; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {a "[set i 7]"}]; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {$g{[set i 7]}}]; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {$g{[set i 7]}}]; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; set z [subst  {$g{[set i 7]}}]; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {{[set i 7]}}]; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {{[set i 7]}}]; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {{[set i 7]}}]; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {[set i 7]}]; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {[set i 7]}]; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {[set i 7]}]; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {x {[incr i]}}]; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {x {[incr i]}}]; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {x {[incr i]}}]; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {{[unset i]}}]; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {{[unset i]}}]; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {a "[set i 7]"}]; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {a "[set i 7]"}]; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {a "[set i 7]"}]; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {$g{[set i 7]}}]; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {$g{[set i 7]}}]; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts [subst  {$g{[set i 7]}}]; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; if 1 {subst  {x {[incr i]}}}; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if 1 {subst  {x {[incr i]}}}; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if 1 {subst  {x {[incr i]}}}; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; catch {subst  {x {[incr i]}}}; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; catch {subst  {x {[incr i]}}}; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; catch {subst  {x {[incr i]}}}; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; foreach q {1 2} {subst  {x {[incr i]}}}; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; foreach q {1 2} {subst  {x {[incr i]}}}; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; foreach q {1 2} {subst  {x {[incr i]}}}; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; ::subst  {x {[incr i]}}; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; ::subst  {x {[incr i]}}; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; ::subst  {x {[incr i]}}; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {{[set i 7]}}] ne "q"} {puts y}; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {{[set i 7]}}] ne "q"} {puts y}; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {{[set i 7]}}] ne "q"} {puts y}; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {[set i 7]}] ne "q"} {puts y}; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {[set i 7]}] ne "q"} {puts y}; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {[set i 7]}] ne "q"} {puts y}; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {x {[incr i]}}] ne "q"} {puts y}; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {x {[incr i]}}] ne "q"} {puts y}; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {x {[incr i]}}] ne "q"} {puts y}; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {{[unset i]}}] ne "q"} {puts y}; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {{[unset i]}}] ne "q"} {puts y}; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {a "[set i 7]"}] ne "q"} {puts y}; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {a "[set i 7]"}] ne "q"} {puts y}; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {a "[set i 7]"}] ne "q"} {puts y}; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {$g{[set i 7]}}] ne "q"} {puts y}; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {$g{[set i 7]}}] ne "q"} {puts y}; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; if {[subst  {$g{[set i 7]}}] ne "q"} {puts y}; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {{[set i 7]}}]>"; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {{[set i 7]}}]>"; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {{[set i 7]}}]>"; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {[set i 7]}]>"; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {[set i 7]}]>"; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {[set i 7]}]>"; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {x {[incr i]}}]>"; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {x {[incr i]}}]>"; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {x {[incr i]}}]>"; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {{[unset i]}}]>"; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {{[unset i]}}]>"; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {a "[set i 7]"}]>"; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {a "[set i 7]"}]>"; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {a "[set i 7]"}]>"; if {$i} {puts a} else {puts b}} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {$g{[set i 7]}}]>"; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {$g{[set i 7]}}]>"; incr i; puts $i} | p | 
+old   proc p {} {set g 1; set i 0; puts "<[subst  {$g{[set i 7]}}]>"; if {$i} {puts a} else {puts b}} | p | 
+old   set g 1; set i 0; subst  {x {[incr i]}}; puts $i | 
+old   set g 1; set i 0; subst  {x {[incr i]}}; incr i; puts $i | 
+old   set g 1; set i 0; subst  {x {[incr i]}}; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; set z [subst  {{[set i 7]}}]; puts $i | 
+old   set g 1; set i 0; set z [subst  {{[set i 7]}}]; incr i; puts $i | 
+old   set g 1; set i 0; set z [subst  {{[set i 7]}}]; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; set z [subst  {[set i 7]}]; puts $i | 
+old   set g 1; set i 0; set z [subst  {[set i 7]}]; incr i; puts $i | 
+old   set g 1; set i 0; set z [subst  {[set i 7]}]; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; set z [subst  {x {[incr i]}}]; puts $i | 
+old   set g 1; set i 0; set z [subst  {x {[incr i]}}]; incr i; puts $i | 
+old   set g 1; set i 0; set z [subst  {x {[incr i]}}]; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; set z [subst  {{[unset i]}}]; puts $i | 
+old   set g 1; set i 0; set z [subst  {{[unset i]}}]; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; set z [subst  {a "[set i 7]"}]; puts $i | 
+old   set g 1; set i 0; set z [subst  {a "[set i 7]"}]; incr i; puts $i | 
+old   set g 1; set i 0; set z [subst  {a "[set i 7]"}]; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; set z [subst  {$g{[set i 7]}}]; puts $i | 
+old   set g 1; set i 0; set z [subst  {$g{[set i 7]}}]; incr i; puts $i | 
+old   set g 1; set i 0; set z [subst  {$g{[set i 7]}}]; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; puts [subst  {{[set i 7]}}]; puts $i | 
+old   set g 1; set i 0; puts [subst  {{[set i 7]}}]; incr i; puts $i | 
+old   set g 1; set i 0; puts [subst  {{[set i 7]}}]; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; puts [subst  {[set i 7]}]; puts $i | 
+old   set g 1; set i 0; puts [subst  {[set i 7]}]; incr i; puts $i | 
+old   set g 1; set i 0; puts [subst  {[set i 7]}]; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; puts [subst  {x {[incr i]}}]; puts $i | 
+old   set g 1; set i 0; puts [subst  {x {[incr i]}}]; incr i; puts $i | 
+old   set g 1; set i 0; puts [subst  {x {[incr i]}}]; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; puts [subst  {{[unset i]}}]; puts $i | 
+old   set g 1; set i 0; puts [subst  {{[unset i]}}]; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; puts [subst  {a "[set i 7]"}]; puts $i | 
+old   set g 1; set i 0; puts [subst  {a "[set i 7]"}]; incr i; puts $i | 
+old   set g 1; set i 0; puts [subst  {a "[set i 7]"}]; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; puts [subst  {$g{[set i 7]}}]; puts $i | 
+old   set g 1; set i 0; puts [subst  {$g{[set i 7]}}]; incr i; puts $i | 
+old   set g 1; set i 0; puts [subst  {$g{[set i 7]}}]; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; if 1 {subst  {x {[incr i]}}}; puts $i | 
+old   set g 1; set i 0; if 1 {subst  {x {[incr i]}}}; incr i; puts $i | 
+old   set g 1; set i 0; if 1 {subst  {x {[incr i]}}}; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; catch {subst  {x {[incr i]}}}; puts $i | 
+old   set g 1; set i 0; catch {subst  {x {[incr i]}}}; incr i; puts $i | 
+old   set g 1; set i 0; catch {subst  {x {[incr i]}}}; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; foreach q {1 2} {subst  {x {[incr i]}}}; puts $i | 
+old   set g 1; set i 0; foreach q {1 2} {subst  {x {[incr i]}}}; incr i; puts $i | 
+old   set g 1; set i 0; foreach q {1 2} {subst  {x {[incr i]}}}; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; ::subst  {x {[incr i]}}; puts $i | 
+old   set g 1; set i 0; ::subst  {x {[incr i]}}; incr i; puts $i | 
+old   set g 1; set i 0; ::subst  {x {[incr i]}}; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; if {[subst  {{[set i 7]}}] ne "q"} {puts y}; puts $i | 
+old   set g 1; set i 0; if {[subst  {{[set i 7]}}] ne "q"} {puts y}; incr i; puts $i | 
+old   set g 1; set i 0; if {[subst  {{[set i 7]}}] ne "q"} {puts y}; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; if {[subst  {[set i 7]}] ne "q"} {puts y}; puts $i | 
+old   set g 1; set i 0; if {[subst  {[set i 7]}] ne "q"} {puts y}; incr i; puts $i | 
+old   set g 1; set i 0; if {[subst  {[set i 7]}] ne "q"} {puts y}; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; if {[subst  {x {[incr i]}}] ne "q"} {puts y}; puts $i | 
+old   set g 1; set i 0; if {[subst  {x {[incr i]}}] ne "q"} {puts y}; incr i; puts $i | 
+old   set g 1; set i 0; if {[subst  {x {[incr i]}}] ne "q"} {puts y}; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; if {[subst  {{[unset i]}}] ne "q"} {puts y}; puts $i | 
+old   set g 1; set i 0; if {[subst  {{[unset i]}}] ne "q"} {puts y}; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; if {[subst  {a "[set i 7]"}] ne "q"} {puts y}; puts $i | 
+old   set g 1; set i 0; if {[subst  {a "[set i 7]"}] ne "q"} {puts y}; incr i; puts $i | 
+old   set g 1; set i 0; if {[subst  {a "[set i 7]"}] ne "q"} {puts y}; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; if {[subst  {$g{[set i 7]}}] ne "q"} {puts y}; puts $i | 
+old   set g 1; set i 0; if {[subst  {$g{[set i 7]}}] ne "q"} {puts y}; incr i; puts $i | 
+old   set g 1; set i 0; if {[subst  {$g{[set i 7]}}] ne "q"} {puts y}; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; puts "<[subst  {{[set i 7]}}]>"; puts $i | 
+old   set g 1; set i 0; puts "<[subst  {{[set i 7]}}]>"; incr i; puts $i | 
+old   set g 1; set i 0; puts "<[subst  {{[set i 7]}}]>"; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; puts "<[subst  {[set i 7]}]>"; puts $i | 
+old   set g 1; set i 0; puts "<[subst  {[set i 7]}]>"; incr i; puts $i | 
+old   set g 1; set i 0; puts "<[subst  {[set i 7]}]>"; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; puts "<[subst  {x {[incr i]}}]>"; puts $i | 
+old   set g 1; set i 0; puts "<[subst  {x {[incr i]}}]>"; incr i; puts $i | 
+old   set g 1; set i 0; puts "<[subst  {x {[incr i]}}]>"; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; puts "<[subst  {{[unset i]}}]>"; puts $i | 
+old   set g 1; set i 0; puts "<[subst  {{[unset i]}}]>"; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; puts "<[subst  {a "[set i 7]"}]>"; puts $i | 
+old   set g 1; set i 0; puts "<[subst  {a "[set i 7]"}]>"; incr i; puts $i | 
+old   set g 1; set i 0; puts "<[subst  {a "[set i 7]"}]>"; if {$i} {puts a} else {puts b} | 
+old   set g 1; set i 0; puts "<[subst  {$g{[set i 7]}}]>"; puts $i | 
+old   set g 1; set i 0; puts "<[subst  {$g{[set i 7]}}]>"; incr i; puts $i | 
+old   set g 1; set i 0; puts "<[subst  {$g{[set i 7]}}]>"; if {$i} {puts a} else {puts b} | 
+
+[killed]

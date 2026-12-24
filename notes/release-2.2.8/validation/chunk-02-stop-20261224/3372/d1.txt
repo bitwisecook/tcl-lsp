@@ -1,0 +1,181 @@
+puts \x6e
+puts a\ b
+set x \x5c; puts $x
+puts [string equal \x24a {$a}]
+set x \x24a; puts $x
+set a 7; set x \x24a; puts $x
+set a 7; set x \x61; puts $x
+set a 7; puts [set \x24a 4]; puts [set {$a}]
+set x {}; switch \x61 {a {puts yes} default {puts no}}
+switch -exact \x61 \x61 {puts yes} default {puts no}
+switch -exact {\x61} \x61 {puts yes} default {puts no}
+puts [regexp \x61 a]
+puts [regexp {\x61} a]
+puts [regexp \x5cd 5]
+puts [regexp \\d 5]
+puts [list \x7b \x7d \x5b]
+puts [lindex {\x61 b} 0]
+puts [llength \x61]
+puts \x7b
+puts [string length \x7b]
+puts [string length \x6e6f]
+puts \x6e6f
+set \x6e6f 4; puts $n6f
+set \x6e6f 4; puts [info vars]
+set no 1; set \x6e6f 4; puts $no
+set n 1; set \x6e\x6f 4; puts $n; puts $no
+set n 1; set \u006e 4; puts $n
+set n 1; set \u6e 4; puts $n
+set n 1; set \U6e 4; puts [lsort [info vars]]
+set n 1; set \U0000006e 4; puts [lsort [info vars]]; puts $n
+set n 1; set \156 4; puts $n
+set n 1; set \0156 4; puts [llength [info vars]]; puts $n
+set ab 1; set a\b 4; puts $ab
+set nn 1; set \n 4; puts $nn; puts [llength [info vars]]
+set n 1; set \x 4; puts $n; puts [info vars]
+set x 1; set \x 4; puts $x
+set x 1; set \xg 4; puts $x
+set xg 1; set \xg 4; puts $xg
+set u 1; set \u 4; puts $u
+set u 1; incr \u; puts $u
+set z 1; set \z 4; puts $z
+set z 1; incr \z; puts $z
+set {a b} 1; incr a\ b; puts ${a b}
+set {a b} 1; append a\ b c; puts ${a b}
+set {a b} 1; lappend a\ b c; puts ${a b}
+set {a b} 1; puts [incr a\ b]; puts ${a b}
+set {a b} 1; set x [incr a\ b]; puts ${a b}$x
+set {a;b} 1; set a\;b 2; puts ${a;b}
+set {a"b} 1; set a\"b 2; puts ${a"b}
+set {"ab} 1; set \"ab 2; puts ${"ab}
+set {#ab} 1; set \#ab 2; puts ${#ab}
+set {-ab} 1; set \-ab 2; puts ${-ab}
+set {a  b} 1; set a\ \ b 2; puts ${a  b}
+set { a} 1; set \ a 2; puts ${ a}
+set {a } 1; set a\  2; puts ${a }
+set {} 1; set "" 2; puts ${}
+foreach a\ b {1 2 3 4} {puts $a$b}
+foreach "a\ b" {1 2 3 4} {puts $a$b}
+foreach {a\ b c} {1 2 3 4} {puts ${a b}$c}
+set {a b} 0; foreach {a\ b c} {1 2 3 4} {}; puts ${a b}
+set {a b} 0; foreach a\\\ b {1 2 3 4} {}; puts ${a b}
+set {a b} 0; foreach [list a\ b] {1 2 3 4} {}; puts ${a b}
+set a 0; foreach a\ b {1 2 3 4} {}; puts $a
+set {a b} 0; foreach a\ b {1 2 3 4} {}; puts ${a b}
+foreach \x7ba\ b\x7d {1 2} {puts [lsort [info vars]]}
+set a 0; set b 9; foreach \x61\x20\x62 {1 2 3 4} {}; puts $a$b
+set {a b} 0; lassign {1 2} a\ b c; puts ${a b}$c
+set {a b} 0; scan 5 %d a\ b; puts ${a b}
+set {a b} 0; regexp {(.)} xyz a\ b; puts ${a b}
+set {a b} 0; regexp {(.)(.)} xyz m a\ b n; puts ${a b}$n
+set {a b} 0; regsub x xyz q a\ b; puts ${a b}
+set {a b} 0; binary scan A a a\ b; puts ${a b}
+set {a b} 0; catch {error x} a\ b; puts ${a b}
+set {a b} 0; catch {error x} m a\ b; puts [dict exists ${a b} -code]
+set {a b} 0; catch {set a\ b 5}; puts ${a b}
+set {a b} 0; if {[catch {error q} a\ b]} {puts ${a b}}
+set {a b} 0; try {error x} on error {a\ b} {}; puts ${a b}
+set {a b} 0; try {error x} on error {m a\ b} {}; puts [string length ${a b}]
+set {a b} 0; try {error x} on error a\ b {}; puts ${a b}$a
+set a 0; try {error x} on error \x61 {}; puts $a
+set {a b} {k v}; dict set a\ b k w; puts ${a b}
+set {a b} {k 1}; dict incr a\ b k; puts ${a b}
+set {a b} {k v}; dict with a\ b {puts $k}
+set {a b} {k v}; dict with a\ b {set k 5}; puts ${a b}
+set {a b} {k v}; dict update a\ b k z\ z {set z\ z 9}; puts ${a b}
+set {z z} 0; set d {k v}; dict update d k z\ z {puts ${z z}}; puts ${z z}
+set {a b} 0; dict for {a\ b c} {1 2} {puts ${a b}}; puts ${a b}
+set {a b} 0; puts [dict map {a\ b c} {1 2} {set c ${a b}}]; puts ${a b}
+set {a b} 0; puts [lmap a\ b {1 2} {set b}]; puts ${a b}
+set {a b} {1 2 3}; lset a\ b 0 9; puts ${a b}
+set {a b} 1; unset a\ b; puts [info exists {a b}]
+set {a b} 1; unset -nocomplain a\ b; puts [info exists {a b}]
+set {a b} 1; puts [info exists a\ b]
+set {a b} 1; if {[info exists a\ b]} {puts y}
+if {[info exists a\ b]} {puts y} else {puts n}
+set {a b} 1; upvar 0 a\ b c; set c 5; puts ${a b}
+set c 1; upvar 0 c a\ b; set a\ b 5; puts $c
+set c 1; upvar 0 c a\ b; set {a b} 5; puts $c
+global a\ b; set {a b} 5; puts ${::a b}
+global a\ b; set a\ b 5; puts [set ::a\ b]
+set ::a\ b 3; puts ${::a b}
+variable a\ b 5; puts ${::a b}
+namespace eval q {variable a\ b 5}; puts ${::q::a b}
+namespace eval q {variable x 5}; namespace upvar q x a\ b; set a\ b 6; puts $q::x
+namespace eval q {variable x 5}; set \x71::x 7; puts $q::x
+namespace eval q {variable x 5}; set q\x3a\x3ax 7; puts $q::x
+namespace eval q {variable x 5}; set \x3a:q::x 7; puts $q::x
+set {a b} 0; trace add variable a\ b write {apply {{args} {puts t}}}; set {a b} 5
+set {a b} 0; trace add variable a\ b read {apply {{args} {puts t}}}; set x ${a b}; puts $x
+set {a b} 3; proc hh {v} {upvar 1 $v z; return $z}; puts [hh a\ b]
+set n 3; proc hh {v} {upvar 1 $v z; return $z}; puts [hh \x6e]
+set n 3; proc hh2 {v} {upvar 1 $v z; set z 8}; hh2 \x6e; puts $n
+set {a b} 3; proc hh2 {v} {upvar 1 $v z; set z 8}; hh2 a\ b; puts ${a b}
+set {a b} 3; proc hh2 {v} {upvar 1 $v z; set z 8}; hh2 "a\ b"; puts ${a b}
+set n 3; uplevel 0 set \x6e 5; puts $n
+set n 3; uplevel 0 {set \x6e 5}; puts $n
+set n 3; eval set \x6e 5; puts $n
+set n 3; eval "set \x6e 5"; puts $n
+set n 3; eval "set \\x6e 5"; puts $n
+set n 3; eval {set \x6e 5}; puts $n
+set {a b} 3; eval set {a\ b} 5; puts ${a b}
+set {a b} 3; eval [list set a\ b 5]; puts ${a b}
+set {a b} 3; after 0 {}; set x "[set a\ b 6]"; puts ${a b}$x
+set {a b} 3; puts [subst {[set a\ b 6]}]; puts ${a b}
+set {a b} 3; puts [subst {[set a\\ b]}]
+set n 3; puts [subst {[set \x6e 6]}]; puts $n
+set {a b} 3; puts [expr {[set a\ b 6]+1}]; puts ${a b}
+set {a b} 3; puts [expr {[set a\ b]+1}]; set a\ b 7; puts ${a b}
+set {a(x y)} 1; puts [expr {$a(x\ y)+1}]; set a(x\ y) 7; puts $a(x\ y)
+set a(x) 1; puts [expr {$a(\x78)+1}]; set a(x) 7; puts $a(x)
+set a(x) 1; puts $a(\170); set a(x) 7; puts $a(x)
+set a(x) 1; puts "$a(\x78)"; set a(x) 7; puts $a(x)
+set a(x) 1; if {$a(\x78) == 1} {puts y}; set a(\x78) 7; puts $a(x)
+set a(x) 1; unset a(\x78); puts [info exists a(x)]
+set a(x) 1; unset a(\x78); puts [array size a]
+set a(x) 1; incr a(\x78); puts $a(x)
+set k x; set a(x) 1; incr a($k); puts $a(\x78)
+set k x; set a(xy) 1; incr a($k\x79); puts $a(xy)
+set k x; set a(xy) 1; puts $a($k\x79)
+set k x; set {a(x y)} 1; puts $a($k\ y)
+set k x; set {a(x y)} 1; incr a($k\ y); puts ${a(x y)}
+set k x; set {a(x y)} 1; set a(x\ [string index y 0]) 6; puts ${a(x y)}
+array set a {x 1}; puts $a(\x78)
+array set a {{x y} 1}; puts $a(x\ y)
+array set \x61 {x 1}; puts $a(x)
+set a(x) 1; array set \x61 {x 2}; puts $a(x)
+set a(x) 1; array unset \x61; puts [info exists a(x)]
+set a(x) 1; array unset \x61 x; puts [info exists a(x)]
+set a(x) 1; puts [array get \x61]
+set a(x) 1; puts [array size \x61]
+set a(x) 1; foreach \x6e [array names \x61] {puts $n}
+set a(x) 1; parray \x61
+set {a(x)} 1; set a\(x) 2; puts $a(x)
+set {a(x)} 1; set a\x28x\x29 2; puts $a(x)
+set n 1; if 1 {set \x6e 2}; puts $n
+set n 1; while {$n < 3} {incr \x6e}; puts $n
+set n 1; while {[incr \x6e] < 3} {}; puts $n
+set n 1; for {set i 0} {$i<3} {incr \x69} {incr \x6e}; puts $n$i
+set {i j} 0; while {${i j} < 3} {incr i\ j}; puts ${i j}
+set {i j} 0; while {${i j} < 3} {incr i\ j; if {${i j} == 2} break}; puts ${i j}
+set n 1; set m $n; set \x6e 2; puts $m$n
+set n 1; set \x6d $n; set n 2; puts $m$n
+set n 1; set \x6d $n; set \x6e 2; puts $m$n
+set x 5; set a\ b $x; set x 6; puts ${a b}
+set a\ b 5; set y ${a b}; set a\ b 6; puts $y${a b}
+set a\ b 5; puts [string length ${a b}]
+set a\ b 5; return ${a b}
+set a\ b hello; puts "${a b} x"
+set a\ b hello; append a\ b " z"; puts "${a b} x"
+set l {}; lappend l a\ b; puts $l
+set l {}; lappend l \x6e; puts $l
+set l {}; lappend l \x7b; puts $l
+set s {}; append s \x7b; append s \x7d; puts $s
+set s {}; append s a\ b; append s c\ d; puts $s
+set s \x6e; append s \x6f; puts $s
+set s \x6e; append s \x6e6f; puts $s
+set \x73 {}; append s a; append \x73 b; puts $s
+set \x73 a; append \x73 b; append \x73 c; puts $s
+set {s t} a; append s\ t b; append s\ t c; puts ${s t}
+set s\ t a; append s\ t b; append s\ t c; puts ${s t}
+set s\ t {}; lappend s\ t b; lappend s\ t c; puts ${s t}

@@ -1,0 +1,377 @@
+FIXED 134 guard | [format %s [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 137 guard | [list [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 139 guard | [list a $a($k) [expr {$k}]] | ref 0 {a one 1} | b 0 {a three 3} | a 0 {a one 1}
+FIXED 141 guard | [list {*}[expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 142 guard | [list {*}$a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 145 guard | [lindex {a b c d} [expr {$k}]] | ref 0 b | b 0 d | a 0 b
+FIXED 146 guard | [lindex $b($k) 0] | ref 0 1 | b 0 3 | a 0 1
+FIXED 149 guard | [string repeat x [expr {$k}]] | ref 0 x | b 0 xxx | a 0 x
+FIXED 152 guard | [if {$k > 2} {g a} else {g b}] | ref 0 b | b 0 a | a 0 b
+FIXED 153 guard | [if {$k > 2} {g $k} else {g "$k"}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 154 guard | [if 1 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 155 guard | [if 1 {g [expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 156 guard | [g [if {$k > 2} {g a} else {g b}]] | ref 0 b | b 0 a | a 0 b
+FIXED 157 guard | [g [if 1 {g $k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 162 guard | [subst {$k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 164 guard | [subst {$a($k)}] | ref 0 one | b 0 three | a 0 one
+FIXED 165 guard | [subst {[expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 166 guard | [g [subst {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 168 guard | [eval {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 170 guard | [uplevel 0 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 172 guard | [catch {error $k} e]$e | ref 0 11 | b 0 13 | a 0 11
+FIXED 173 guard | [catch {expr {1/($k-1)}}] | ref 0 1 | b 0 0 | a 0 1
+FIXED 174 guard | [g [catch {expr {1/($k-1)}}]] | ref 0 1 | b 0 0 | a 0 1
+FIXED 182 guard | $a([incr k]) | ref 0 two | b 0 four | a 0 two
+FIXED 200 guard | [set z [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 201 guard | [set z [expr {$k}]]$z | ref 0 11 | b 0 33 | a 0 11
+FIXED 202 guard | [set z $a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 206 guard | [for {set i 0} {$i < $k} {incr i} {append q x}]$q | ref 0 x | b 0 xxx | a 0 x
+FIXED 208 guard | [dict get {1 one 3 three} [expr {$k}]] | ref 0 one | b 0 three | a 0 one
+FIXED 209 guard | [dict create k [expr {$k}]] | ref 0 {k 1} | b 0 {k 3} | a 0 {k 1}
+FIXED 213 guard | [lrepeat [expr {$k}] x] | ref 0 x | b 0 {x x x} | a 0 x
+FIXED 214 guard | [apply {x {return $x}} [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 219 guard | [n::h [expr {$k}]] | ref 0 <1> | b 0 <3> | a 0 <1>
+FIXED 225 guard | [g \
+ [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 233 guard | $($k) | ref 0 empty | b 0 empty3 | a 0 empty
+FIXED 237 guard | $c($k)$c($k) | ref 0 11 | b 0 33 | a 0 11
+FIXED 239 guard | "#$k" | ref 0 #1 | b 0 #3 | a 0 #1
+FIXED 249 guard | [g [return [expr {$k}]]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 258 guard | [g [expr {[string length $a($k)] + $b($k)}]] | ref 0 4 | b 0 8 | a 0 4
+FIXED 259 guard | [g [expr {$k*$k}]] | ref 0 1 | b 0 9 | a 0 1
+FIXED 260 guard | [g [expr {double($k)}]] | ref 0 1.0 | b 0 3.0 | a 0 1.0
+FIXED 261 guard | [g [expr {max($k,2)}]] | ref 0 2 | b 0 3 | a 0 2
+FIXED 262 guard | [g [expr {$::a($k)}]] | ref 0 one | b 0 three | a 0 one
+FIXED 402 dead | [expr {$k}][expr {$k}] | ref 0 11 | b 0 33 | a 0 11
+FIXED 403 dead | [format %s [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 406 dead | [list [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 408 dead | [list a $a($k) [expr {$k}]] | ref 0 {a one 1} | b 0 {a three 3} | a 0 {a one 1}
+FIXED 410 dead | [list {*}[expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 411 dead | [list {*}$a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 414 dead | [lindex {a b c d} [expr {$k}]] | ref 0 b | b 0 d | a 0 b
+FIXED 415 dead | [lindex $b($k) 0] | ref 0 1 | b 0 3 | a 0 1
+FIXED 418 dead | [string repeat x [expr {$k}]] | ref 0 x | b 0 xxx | a 0 x
+FIXED 421 dead | [if {$k > 2} {g a} else {g b}] | ref 0 b | b 0 a | a 0 b
+FIXED 422 dead | [if {$k > 2} {g $k} else {g "$k"}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 423 dead | [if 1 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 424 dead | [if 1 {g [expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 425 dead | [g [if {$k > 2} {g a} else {g b}]] | ref 0 b | b 0 a | a 0 b
+FIXED 426 dead | [g [if 1 {g $k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 431 dead | [subst {$k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 433 dead | [subst {$a($k)}] | ref 0 one | b 0 three | a 0 one
+FIXED 434 dead | [subst {[expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 435 dead | [g [subst {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 437 dead | [eval {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 439 dead | [uplevel 0 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 441 dead | [catch {error $k} e]$e | ref 0 11 | b 0 13 | a 0 11
+FIXED 442 dead | [catch {expr {1/($k-1)}}] | ref 0 1 | b 0 0 | a 0 1
+FIXED 443 dead | [g [catch {expr {1/($k-1)}}]] | ref 0 1 | b 0 0 | a 0 1
+FIXED 451 dead | $a([incr k]) | ref 0 two | b 0 four | a 0 two
+FIXED 469 dead | [set z [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 470 dead | [set z [expr {$k}]]$z | ref 0 11 | b 0 33 | a 0 11
+FIXED 471 dead | [set z $a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 475 dead | [for {set i 0} {$i < $k} {incr i} {append q x}]$q | ref 0 x | b 0 xxx | a 0 x
+FIXED 477 dead | [dict get {1 one 3 three} [expr {$k}]] | ref 0 one | b 0 three | a 0 one
+FIXED 478 dead | [dict create k [expr {$k}]] | ref 0 {k 1} | b 0 {k 3} | a 0 {k 1}
+FIXED 482 dead | [lrepeat [expr {$k}] x] | ref 0 x | b 0 {x x x} | a 0 x
+FIXED 483 dead | [apply {x {return $x}} [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 488 dead | [n::h [expr {$k}]] | ref 0 <1> | b 0 <3> | a 0 <1>
+FIXED 494 dead | [g \
+ [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 502 dead | $($k) | ref 0 empty | b 0 empty3 | a 0 empty
+FIXED 506 dead | $c($k)$c($k) | ref 0 11 | b 0 33 | a 0 11
+FIXED 508 dead | "#$k" | ref 0 #1 | b 0 #3 | a 0 #1
+FIXED 518 dead | [g [return [expr {$k}]]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 527 dead | [g [expr {[string length $a($k)] + $b($k)}]] | ref 0 4 | b 0 8 | a 0 4
+FIXED 528 dead | [g [expr {$k*$k}]] | ref 0 1 | b 0 9 | a 0 1
+FIXED 529 dead | [g [expr {double($k)}]] | ref 0 1.0 | b 0 3.0 | a 0 1.0
+FIXED 530 dead | [g [expr {max($k,2)}]] | ref 0 2 | b 0 3 | a 0 2
+FIXED 531 dead | [g [expr {$::a($k)}]] | ref 0 one | b 0 three | a 0 one
+BOTH 2469 code | $a([expr {$k}]) | ref 0 one | b 0 three | a 0 three
+BOTH 2471 code | "$a([expr {$k}])" | ref 0 one | b 0 three | a 0 three
+BOTH 2472 code | "{$a([expr {$k}])}" | ref 0 {{one}} | b 0 {{three}} | a 0 {{three}}
+BOTH 2473 code | $a($b([expr {$k}])) | ref 0 one | b 0 three | a 0 three
+BOTH 2475 code | $a([g [expr {$k}]]) | ref 0 one | b 0 three | a 0 three
+BOTH 2494 code | [g $a([expr {$k}])] | ref 0 one | b 0 three | a 0 three
+BOTH 2495 code | [g "$a([expr {$k}])"] | ref 0 one | b 0 three | a 0 three
+FIXED 2509 code | [expr {"$a([expr {$k}])"}] | ref 0 one | b 0 three | a 0 one
+FIXED 2510 code | [expr {$a([expr {$k}])}] | ref 0 one | b 0 three | a 0 one
+BOTH 2517 code | [expr {$k} + 1] | ref 0 2 | b 0 4 | a 0 4
+BOTH 2543 code | [g [expr {$k} + 1]] | ref 0 2 | b 0 4 | a 0 4
+BOTH 2544 code | [g [expr 1 + {$k}]] | ref 0 2 | b 0 4 | a 0 4
+FIXED 2575 code | [if 1 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2576 code | [if 1 {g [expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2578 code | [g [if 1 {g $k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2583 code | [subst {$k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2585 code | [subst {$a($k)}] | ref 0 one | b 0 three | a 0 one
+FIXED 2586 code | [subst {[expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2587 code | [g [subst {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2589 code | [eval {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2591 code | [uplevel 0 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2593 code | [catch {error $k} e]$e | ref 0 11 | b 0 13 | a 0 11
+FIXED 2594 code | [catch {expr {1/($k-1)}}] | ref 0 1 | b 0 0 | a 0 1
+FIXED 2595 code | [g [catch {expr {1/($k-1)}}]] | ref 0 1 | b 0 0 | a 0 1
+FIXED 2603 code | $a([incr k]) | ref 0 two | b 0 four | a 0 two
+BOTH 2738 codeerr | $a([expr {$k}]) | ref 1 one | b 1 three | a 1 three
+BOTH 2740 codeerr | "$a([expr {$k}])" | ref 1 one | b 1 three | a 1 three
+BOTH 2741 codeerr | "{$a([expr {$k}])}" | ref 1 {{one}} | b 1 {{three}} | a 1 {{three}}
+BOTH 2742 codeerr | $a($b([expr {$k}])) | ref 1 one | b 1 three | a 1 three
+BOTH 2744 codeerr | $a([g [expr {$k}]]) | ref 1 one | b 1 three | a 1 three
+BOTH 2763 codeerr | [g $a([expr {$k}])] | ref 1 one | b 1 three | a 1 three
+BOTH 2764 codeerr | [g "$a([expr {$k}])"] | ref 1 one | b 1 three | a 1 three
+FIXED 2778 codeerr | [expr {"$a([expr {$k}])"}] | ref 1 one | b 1 three | a 1 one
+FIXED 2779 codeerr | [expr {$a([expr {$k}])}] | ref 1 one | b 1 three | a 1 one
+BOTH 2786 codeerr | [expr {$k} + 1] | ref 1 2 | b 1 4 | a 1 4
+BOTH 2812 codeerr | [g [expr {$k} + 1]] | ref 1 2 | b 1 4 | a 1 4
+BOTH 2813 codeerr | [g [expr 1 + {$k}]] | ref 1 2
+ | b 1 4
+ | a 1 4
+
+FIXED 2844 codeerr | [if 1 {g $k}] | ref 1 1 | b 1 3 | a 1 1
+FIXED 2845 codeerr | [if 1 {g [expr {$k}]}] | ref 1 1 | b 1 3 | a 1 1
+FIXED 2847 codeerr | [g [if 1 {g $k}]] | ref 1 1 | b 1 3 | a 1 1
+FIXED 2852 codeerr | [subst {$k}] | ref 1 1 | b 1 3 | a 1 1
+FIXED 2854 codeerr | [subst {$a($k)}] | ref 1 one | b 1 three | a 1 one
+FIXED 2855 codeerr | [subst {[expr {$k}]}] | ref 1 1 | b 1 3 | a 1 1
+FIXED 2856 codeerr | [g [subst {$k}]] | ref 1 1 | b 1 3 | a 1 1
+FIXED 2858 codeerr | [eval {g $k}] | ref 1 1 | b 1 3 | a 1 1
+FIXED 2860 codeerr | [uplevel 0 {g $k}] | ref 1 1 | b 1 3 | a 1 1
+FIXED 2862 codeerr | [catch {error $k} e]$e | ref 1 11 | b 1 13 | a 1 11
+FIXED 2863 codeerr | [catch {expr {1/($k-1)}}] | ref 1 1 | b 1 0 | a 1 1
+FIXED 2864 codeerr | [g [catch {expr {1/($k-1)}}]] | ref 1 1 | b 1 0 | a 1 1
+FIXED 2872 codeerr | $a([incr k]) | ref 1 two | b 1 four | a 1 two
+FIXED 4041 copy | "{$k}" | ref 0 {{1}} | b 1 {can't read "j": no such variable} | a 0 {{1}}
+FIXED 4043 copy | "{ $k }" | ref 0 {{ 1 }} | b 1 {can't read "j": no such variable} | a 0 {{ 1 }}
+FIXED 4049 copy | "\{[g [expr {$k}]]" | ref 0 \{1 | b 1 {can't read "j": no such variable} | a 0 \{1
+BOTH 4051 copy | "\$k" | ref 0 {$k} | b 1 {can't read "j": no such variable} | a 1 {can't read "j": no such variable}
+BOTH 4052 copy | \$k | ref 0 {$k} | b 1 {can't read "j": no such variable} | a 1 {can't read "j": no such variable}
+BOTH 4056 copy | "{\$k}" | ref 0 {{$k}} | b 1 {can't read "j": no such variable} | a 1 {can't read "j": no such variable}
+FIXED 4057 copy | "{\\$k}" | ref 0 {{\1}} | b 1 {can't read "j": no such variable} | a 0 {{\1}}
+BOTH 4061 copy | {$a($k)} | ref 0 {$a($k)} | b 1 {can't read "j": no such variable} | a 1 {can't read "j": no such variable}
+FIXED 4062 copy | $a($k) | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+BOTH 4063 copy | ${a(1)} | ref 0 one | b 1 {can't read "j": no such variable} | a 1 {can't read "j": no such variable}
+FIXED 4064 copy | "$a($k)" | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4065 copy | v$a($k) | ref 0 vone | b 1 {can't read "j": no such variable} | a 0 vone
+FIXED 4066 copy | "v$a($k)w" | ref 0 vonew | b 1 {can't read "j": no such variable} | a 0 vonew
+FIXED 4067 copy | "{$a($k)}" | ref 0 {{one}} | b 1 {can't read "j": no such variable} | a 0 {{one}}
+FIXED 4068 copy | "{{$a($k)}}" | ref 0 {{{one}}} | b 1 {can't read "j": no such variable} | a 0 {{{one}}}
+FIXED 4069 copy | "{a} {$k}" | ref 0 {{a} {1}} | b 1 {can't read "j": no such variable} | a 0 {{a} {1}}
+FIXED 4070 copy | $a($b($k)) | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4071 copy | $a($b($c($k))) | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4072 copy | $a(${k}) | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4073 copy | $c(x$k) | ref 0 xone | b 1 {can't read "j": no such variable} | a 0 xone
+FIXED 4074 copy | $c(x${k}y) | ref 0 qq | b 1 {can't read "j": no such variable} | a 0 qq
+FIXED 4075 copy | $c($k,$k) | ref 0 oo | b 1 {can't read "j": no such variable} | a 0 oo
+FIXED 4076 copy | $c({$k}) | ref 0 br | b 1 {can't read "j": no such variable} | a 0 br
+FIXED 4077 copy | $c("$k") | ref 0 qu | b 1 {can't read "j": no such variable} | a 0 qu
+FIXED 4078 copy | "$c({$k})" | ref 0 br | b 1 {can't read "j": no such variable} | a 0 br
+BOTH 4079 copy | $c(\$k) | ref 0 dollar | b 1 {can't read "j": no such variable} | a 1 {can't read "j": no such variable}
+FIXED 4080 copy | $c(\\$k) | ref 1 {can't read "c(\1)": no such element in array} | b 1 {can't read "j": no such variable} | a 1 {can't read "c(\1)": no such element in array}
+FIXED 4081 copy | "$c($k x)" | ref 0 sp | b 1 {can't read "j": no such variable} | a 0 sp
+FIXED 4082 copy | $a([string length $k]) | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4083 copy | $a([expr {$k}]) | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4084 copy | $a([expr $k]) | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4085 copy | "$a([expr {$k}])" | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4086 copy | "{$a([expr {$k}])}" | ref 0 {{one}} | b 1 {can't read "j": no such variable} | a 0 {{one}}
+FIXED 4087 copy | $a($b([expr {$k}])) | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4088 copy | $a([g $b($k)]) | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4089 copy | $a([g [expr {$k}]]) | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4090 copy | $::a($k) | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4091 copy | $::a($::b($k)) | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4093 copy | $::n::d($k) | ref 0 done | b 1 {can't read "j": no such variable} | a 0 done
+FIXED 4094 copy | "$::n::d($k)" | ref 0 done | b 1 {can't read "j": no such variable} | a 0 done
+FIXED 4095 copy | $::n::d($::b($k)) | ref 0 done | b 1 {can't read "j": no such variable} | a 0 done
+FIXED 4099 copy | "{[set k]}" | ref 0 {{1}} | b 1 {can't read "j": no such variable} | a 0 {{1}}
+BOTH 4103 copy | [g {$k}] | ref 0 {$k} | b 1 {can't read "j": no such variable} | a 1 {can't read "j": no such variable}
+FIXED 4105 copy | [g "{$a($k)}"] | ref 0 {{one}} | b 1 {can't read "j": no such variable} | a 0 {{one}}
+FIXED 4106 copy | [g $a($k)] | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4107 copy | [g $a($b($k))] | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+BOTH 4108 copy | [g $a([expr {$k}])] | ref 0 one | b 1 {can't read "j": no such variable} | a 1 {can't read "j": no such variable}
+BOTH 4109 copy | [g "$a([expr {$k}])"] | ref 0 one | b 1 {can't read "j": no such variable} | a 1 {can't read "j": no such variable}
+FIXED 4110 copy | [g "[expr {$k}]"] | ref 0 1 | b 1 {can't read "j": no such variable} | a 0 1
+FIXED 4111 copy | [g x[expr {$k}]] | ref 0 x1 | b 1 {can't read "j": no such variable} | a 0 x1
+FIXED 4112 copy | [g "{[expr {$k}]}"] | ref 0 {{1}} | b 1 {can't read "j": no such variable} | a 0 {{1}}
+FIXED 4113 copy | "{[g $k]}" | ref 0 {{1}} | b 1 {can't read "j": no such variable} | a 0 {{1}}
+FIXED 4114 copy | "{[expr {$k}]}" | ref 0 {{1}} | b 1 {can't read "j": no such variable} | a 0 {{1}}
+FIXED 4115 copy | "{[g [expr {$k}]]}" | ref 0 {{1}} | b 1 {can't read "j": no such variable} | a 0 {{1}}
+FIXED 4123 copy | [expr {"$a([expr {$k}])"}] | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4124 copy | [expr {$a([expr {$k}])}] | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+BOTH 4131 copy | [expr {$k} + 1] | ref 0 2 | b 1 {can't read "j": no such variable} | a 1 {can't read "j": no such variable}
+FIXED 4146 copy | [g [expr {$k-1}]] | ref 0 0 | b 1 {can't read "j": no such variable} | a 0 0
+FIXED 4149 copy | [g [expr {$k > 2 ? "a" : "b"}]] | ref 0 b | b 1 {can't read "j": no such variable} | a 0 b
+FIXED 4150 copy | [g [expr {1 && $k}]] | ref 0 1 | b 1 {can't read "j": no such variable} | a 0 1
+FIXED 4151 copy | [g [expr {0 || $k}]] | ref 0 1 | b 1 {can't read "j": no such variable} | a 0 1
+FIXED 4152 copy | [g [expr {$a($k)}]] | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4153 copy | [g [expr {"$a($k)"}]] | ref 0 one
+ | b 1 {can't read "j": no such variable}
+ | a 0 one
+
+FIXED 4154 copy | [g [expr {"{$k}"}]] | ref 0 {{1}} | b 0 {{3}} | a 0 {{1}}
+FIXED 4155 copy | [g [expr {[g $k]}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4156 copy | [g [expr {[g [expr {$k}]]}]] | ref 0 1 | b 0 3 | a 0 1
+BOTH 4157 copy | [g [expr {$k} + 1]] | ref 0 2 | b 0 4 | a 0 4
+BOTH 4158 copy | [g [expr 1 + {$k}]] | ref 0 2 | b 0 4 | a 0 4
+FIXED 4159 copy | [g [g [g [expr {$k}]]]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4161 copy | [g [::expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4163 copy | [::g [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4164 copy | "[expr {$k}] [expr {$k+1}]" | ref 0 {1 2} | b 0 {3 4} | a 0 {1 2}
+FIXED 4166 copy | x[expr {$k}] | ref 0 x1 | b 0 x3 | a 0 x1
+FIXED 4167 copy | [expr {$k}]x | ref 0 1x | b 0 3x | a 0 1x
+FIXED 4168 copy | [expr {$k}][expr {$k}] | ref 0 11 | b 0 33 | a 0 11
+FIXED 4169 copy | [format %s [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4172 copy | [list [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4174 copy | [list a $a($k) [expr {$k}]] | ref 0 {a one 1} | b 0 {a three 3} | a 0 {a one 1}
+FIXED 4176 copy | [list {*}[expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4177 copy | [list {*}$a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 4180 copy | [lindex {a b c d} [expr {$k}]] | ref 0 b | b 0 d | a 0 b
+FIXED 4181 copy | [lindex $b($k) 0] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4184 copy | [string repeat x [expr {$k}]] | ref 0 x | b 0 xxx | a 0 x
+FIXED 4187 copy | [if {$k > 2} {g a} else {g b}] | ref 0 b | b 0 a | a 0 b
+FIXED 4188 copy | [if {$k > 2} {g $k} else {g "$k"}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4189 copy | [if 1 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4190 copy | [if 1 {g [expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4191 copy | [g [if {$k > 2} {g a} else {g b}]] | ref 0 b | b 0 a | a 0 b
+FIXED 4192 copy | [g [if 1 {g $k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4197 copy | [subst {$k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4199 copy | [subst {$a($k)}] | ref 0 one | b 0 three | a 0 one
+FIXED 4200 copy | [subst {[expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4201 copy | [g [subst {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4203 copy | [eval {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4205 copy | [uplevel 0 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4207 copy | [catch {error $k} e]$e | ref 0 11 | b 0 13 | a 0 11
+FIXED 4208 copy | [catch {expr {1/($k-1)}}] | ref 0 1 | b 0 0 | a 0 1
+FIXED 4209 copy | [g [catch {expr {1/($k-1)}}]] | ref 0 1 | b 0 0 | a 0 1
+FIXED 4217 copy | $a([incr k]) | ref 0 two | b 0 four | a 0 two
+FIXED 4235 copy | [set z [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4236 copy | [set z [expr {$k}]]$z | ref 0 11 | b 0 33 | a 0 11
+FIXED 4237 copy | [set z $a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 4241 copy | [for {set i 0} {$i < $k} {incr i} {append q x}]$q | ref 0 x | b 0 xxx | a 0 x
+FIXED 4243 copy | [dict get {1 one 3 three} [expr {$k}]] | ref 0 one | b 0 three | a 0 one
+FIXED 4244 copy | [dict create k [expr {$k}]] | ref 0 {k 1} | b 0 {k 3} | a 0 {k 1}
+FIXED 4248 copy | [lrepeat [expr {$k}] x] | ref 0 x | b 0 {x x x} | a 0 x
+FIXED 4249 copy | [apply {x {return $x}} [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4254 copy | [n::h [expr {$k}]] | ref 0 <1> | b 0 <3> | a 0 <1>
+FIXED 4260 copy | [g \
+ [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4268 copy | $($k) | ref 0 empty | b 0 empty3 | a 0 empty
+FIXED 4272 copy | $c($k)$c($k) | ref 0 11 | b 0 33 | a 0 11
+FIXED 4274 copy | "#$k" | ref 0 #1 | b 0 #3 | a 0 #1
+FIXED 4284 copy | [g [return [expr {$k}]]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4293 copy | [g [expr {[string length $a($k)] + $b($k)}]] | ref 0 4 | b 1 {can't read "j": no such variable} | a 0 4
+FIXED 4294 copy | [g [expr {$k*$k}]] | ref 0 1 | b 1 {can't read "j": no such variable} | a 0 1
+FIXED 4295 copy | [g [expr {double($k)}]] | ref 0 1.0 | b 1 {can't read "j": no such variable} | a 0 1.0
+FIXED 4296 copy | [g [expr {max($k,2)}]] | ref 0 2 | b 1 {can't read "j": no such variable} | a 0 2
+FIXED 4297 copy | [g [expr {$::a($k)}]] | ref 0 one | b 1 {can't read "j": no such variable} | a 0 one
+FIXED 4302 copy | [lmap x {1 2} {expr {$x+$k}}] | ref 1 {invalid command name "lmap"} | b 1 {can't read "j": no such variable} | a 1 {invalid command name "lmap"}
+FIXED 4303 copy | [g [lmap x {1 2} {expr {$x+$k}}]] | ref 1 {invalid command name "lmap"} | b 1 {can't read "j": no such variable} | a 1 {invalid command name "lmap"}
+FIXED 4422 while | [g [expr {"$a($k)"}]] | ref 0 one | b 0 three | a 0 one
+FIXED 4423 while | [g [expr {"{$k}"}]] | ref 0 {{1}} | b 0 {{3}} | a 0 {{1}}
+FIXED 4424 while | [g [expr {[g $k]}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4425 while | [g [expr {[g [expr {$k}]]}]] | ref 0 1 | b 0 3 | a 0 1
+BOTH 4426 while | [g [expr {$k} + 1]] | ref 0 2 | b 0 4 | a 0 4
+BOTH 4427 while | [g [expr 1 + {$k}]] | ref 0 2 | b 0 4 | a 0 4
+FIXED 4428 while | [g [g [g [expr {$k}]]]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4430 while | [g [::expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4432 while | [::g [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4433 while | "[expr {$k}] [expr {$k+1}]" | ref 0 {1 2} | b 0 {3 4} | a 0 {1 2}
+FIXED 4435 while | x[expr {$k}] | ref 0 x1 | b 0 x3 | a 0 x1
+FIXED 4436 while | [expr {$k}]x | ref 0 1x | b 0 3x | a 0 1x
+FIXED 4437 while | [expr {$k}][expr {$k}] | ref 0 11 | b 0 33 | a 0 11
+FIXED 4438 while | [format %s [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4441 while | [list [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4443 while | [list a $a($k) [expr {$k}]] | ref 0 {a one 1} | b 0 {a three 3} | a 0 {a one 1}
+FIXED 4445 while | [list {*}[expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4446 while | [list {*}$a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 4449 while | [lindex {a b c d} [expr {$k}]] | ref 0 b | b 0 d | a 0 b
+FIXED 4450 while | [lindex $b($k) 0] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4453 while | [string repeat x [expr {$k}]] | ref 0 x | b 0 xxx | a 0 x
+FIXED 4456 while | [if {$k > 2} {g a} else {g b}] | ref 0 b | b 0 a | a 0 b
+FIXED 4457 while | [if {$k > 2} {g $k} else {g "$k"}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4458 while | [if 1 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4459 while | [if 1 {g [expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4460 while | [g [if {$k > 2} {g a} else {g b}]] | ref 0 b | b 0 a | a 0 b
+FIXED 4461 while | [g [if 1 {g $k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4466 while | [subst {$k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4468 while | [subst {$a($k)}] | ref 0 one | b 0 three | a 0 one
+FIXED 4469 while | [subst {[expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4470 while | [g [subst {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4472 while | [eval {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4474 while | [uplevel 0 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4476 while | [catch {error $k} e]$e | ref 0 11 | b 0 13 | a 0 11
+FIXED 4477 while | [catch {expr {1/($k-1)}}] | ref 0 1 | b 0 0 | a 0 1
+FIXED 4478 while | [g [catch {expr {1/($k-1)}}]] | ref 0 1 | b 0 0 | a 0 1
+FIXED 4486 while | $a([incr k]) | ref 0 two | b 0 four | a 0 two
+FIXED 4504 while | [set z [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4505 while | [set z [expr {$k}]]$z | ref 0 11 | b 0 33 | a 0 11
+FIXED 4506 while | [set z $a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 4510 while | [for {set i 0} {$i < $k} {incr i} {append q x}]$q | ref 0 x | b 0 xxx | a 0 x
+FIXED 4512 while | [dict get {1 one 3 three} [expr {$k}]] | ref 0 one | b 0 three | a 0 one
+FIXED 4513 while | [dict create k [expr {$k}]] | ref 0 {k 1} | b 0 {k 3} | a 0 {k 1}
+FIXED 4517 while | [lrepeat [expr {$k}] x] | ref 0 x | b 0 {x x x} | a 0 x
+FIXED 4518 while | [apply {x {return $x}} [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4523 while | [n::h [expr {$k}]] | ref 0 <1> | b 0 <3> | a 0 <1>
+FIXED 4529 while | [g \
+ [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4537 while | $($k) | ref 0 empty | b 0 empty3 | a 0 empty
+FIXED 4541 while | $c($k)$c($k) | ref 0 11 | b 0 33 | a 0 11
+FIXED 4543 while | "#$k" | ref 0 #1 | b 0 #3 | a 0 #1
+FIXED 4553 while | [g [return [expr {$k}]]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4690 elseif | [g [expr {$a($k)}]] | ref 0 one | b 0 three | a 0 one
+FIXED 4691 elseif | [g [expr {"$a($k)"}]] | ref 0 one | b 0 three | a 0 one
+FIXED 4692 elseif | [g [expr {"{$k}"}]] | ref 0 {{1}} | b 0 {{3}} | a 0 {{1}}
+FIXED 4693 elseif | [g [expr {[g $k]}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4694 elseif | [g [expr {[g [expr {$k}]]}]] | ref 0 1 | b 0 3 | a 0 1
+BOTH 4695 elseif | [g [expr {$k} + 1]] | ref 0 2 | b 0 4 | a 0 4
+BOTH 4696 elseif | [g [expr 1 + {$k}]] | ref 0 2 | b 0 4 | a 0 4
+FIXED 4697 elseif | [g [g [g [expr {$k}]]]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4699 elseif | [g [::expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4701 elseif | [::g [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4702 elseif | "[expr {$k}] [expr {$k+1}]" | ref 0 {1 2} | b 0 {3 4} | a 0 {1 2}
+FIXED 4704 elseif | x[expr {$k}] | ref 0 x1 | b 0 x3 | a 0 x1
+FIXED 4705 elseif | [expr {$k}]x | ref 0 1x | b 0 3x | a 0 1x
+FIXED 4706 elseif | [expr {$k}][expr {$k}] | ref 0 11 | b 0 33 | a 0 11
+FIXED 4707 elseif | [format %s [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4710 elseif | [list [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4712 elseif | [list a $a($k) [expr {$k}]] | ref 0 {a one 1} | b 0 {a three 3} | a 0 {a one 1}
+FIXED 4714 elseif | [list {*}[expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4715 elseif | [list {*}$a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 4718 elseif | [lindex {a b c d} [expr {$k}]] | ref 0 b | b 0 d | a 0 b
+FIXED 4719 elseif | [lindex $b($k) 0] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4722 elseif | [string repeat x [expr {$k}]] | ref 0 x | b 0 xxx | a 0 x
+FIXED 4725 elseif | [if {$k > 2} {g a} else {g b}] | ref 0 b | b 0 a | a 0 b
+FIXED 4726 elseif | [if {$k > 2} {g $k} else {g "$k"}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4727 elseif | [if 1 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4728 elseif | [if 1 {g [expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4729 elseif | [g [if {$k > 2} {g a} else {g b}]] | ref 0 b | b 0 a | a 0 b
+FIXED 4730 elseif | [g [if 1 {g $k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4735 elseif | [subst {$k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4737 elseif | [subst {$a($k)}] | ref 0 one | b 0 three | a 0 one
+FIXED 4738 elseif | [subst {[expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4739 elseif | [g [subst {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4741 elseif | [eval {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4743 elseif | [uplevel 0 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4745 elseif | [catch {error $k} e]$e | ref 0 11 | b 0 13 | a 0 11
+FIXED 4746 elseif | [catch {expr {1/($k-1)}}] | ref 0 1 | b 0 0 | a 0 1
+FIXED 4747 elseif | [g [catch {expr {1/($k-1)}}]] | ref 0 1 | b 0 0 | a 0 1
+FIXED 4755 elseif | $a([incr k]) | ref 0 two | b 0 four | a 0 two
+FIXED 4773 elseif | [set z [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4774 elseif | [set z [expr {$k}]]$z | ref 0 11 | b 0 33 | a 0 11
+FIXED 4775 elseif | [set z $a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 4779 elseif | [for {set i 0} {$i < $k} {incr i} {append q x}]$q | ref 0 x | b 0 xxx | a 0 x
+FIXED 4781 elseif | [dict get {1 one 3 three} [expr {$k}]] | ref 0 one | b 0 three | a 0 one
+FIXED 4782 elseif | [dict create k [expr {$k}]] | ref 0 {k 1} | b 0 {k 3} | a 0 {k 1}
+FIXED 4786 elseif | [lrepeat [expr {$k}] x] | ref 0 x | b 0 {x x x} | a 0 x
+FIXED 4787 elseif | [apply {x {return $x}} [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4792 elseif | [n::h [expr {$k}]] | ref 0 <1> | b 0 <3> | a 0 <1>
+FIXED 4798 elseif | [g \
+ [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4806 elseif | $($k) | ref 0 empty | b 0 empty3 | a 0 empty
+FIXED 4810 elseif | $c($k)$c($k) | ref 0 11 | b 0 33 | a 0 11
+FIXED 4812 elseif | "#$k" | ref 0 #1 | b 0 #3 | a 0 #1
+FIXED 4822 elseif | [g [return [expr {$k}]]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 4831 elseif | [g [expr {[string length $a($k)] + $b($k)}]] | ref 0 4 | b 0 8 | a 0 4
+FIXED 4832 elseif | [g [expr {$k*$k}]] | ref 0 1 | b 0 9 | a 0 1
+FIXED 4833 elseif | [g [expr {double($k)}]] | ref 0 1.0 | b 0 3.0 | a 0 1.0
+FIXED 4834 elseif | [g [expr {max($k,2)}]] | ref 0 2 | b 0 3 | a 0 2
+FIXED 4835 elseif | [g [expr {$::a($k)}]] | ref 0 one | b 0 three | a 0 one
+{'ok': 7705, 'FIXED': 329, 'BOTH': 36}

@@ -1,0 +1,18 @@
+set {t\s} 8; puts [set \u0074\\s]
+set {t\s} 8; puts [set t\\s]
+set {t\s} 8; puts [set \x74\\s]
+set {t\s} 8; puts [set {t\s}]
+set {t\s} 8; set x 1; puts [set t\\s]
+set {t$s} 8; puts [set t\$s]
+set {t$s} 8; puts [set \x74\$s]
+set {t[s]} 8; puts [set \x74\[s\]]
+set {t[s]} 8; puts [set t\[s]
+set {t$s} 8; set \x74\$s 9; puts [set {t$s}]
+set {t$s} 8; incr \x74\$s; puts [set {t$s}]
+set {v(a$b)} 8; puts $v(a\$b)
+set {v(a$b)} 8; puts [set v(a\$b)]
+set {v(a\b)} 8; puts $v(a\\b)
+set {v(a[b)} 8; puts $v(a\[b)
+set {v(a[b)} 8; set v(a\[b) 9; puts $v(a\[b)
+set {t$s} 8; puts [info exists \x74\$s]
+set {t$s} 8; if {[info exists \x74\$s]} {puts y}

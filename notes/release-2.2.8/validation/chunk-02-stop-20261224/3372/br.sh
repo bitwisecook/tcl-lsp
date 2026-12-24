@@ -1,0 +1,2 @@
+S=/tmp/claude-0/s/942047436202/scratchpad; cd $S/k; mkdir -p br; cd br; V=${2:-8.6}
+while IFS= read -r b; do printf 'proc foo a {puts <$a>}\nproc ufoo a {uplevel 1 $a}\nproc cmp args {return 1}\nproc p {} {%s}\nputs [catch p r]$r\n' "$b" > x.tcl; w=$(tclsh$V x.tcl 2>&1 </dev/null); r=; for B in $1; do timeout 100 $S/$B opt --profile full --dialect tcl$V x.tcl </dev/null > xo.tcl; [ "$(tclsh$V xo.tcl 2>&1 </dev/null)" = "$w" ] && r="$r ok   " || r="$r WRONG"; done; echo "$r | $b"; done < $S/br.txt

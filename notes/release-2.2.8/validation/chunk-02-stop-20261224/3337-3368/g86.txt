@@ -1,0 +1,145 @@
+FIXED 134 guard | [format %s [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 137 guard | [list [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 139 guard | [list a $a($k) [expr {$k}]] | ref 0 {a one 1} | b 0 {a three 3} | a 0 {a one 1}
+FIXED 141 guard | [list {*}[expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 142 guard | [list {*}$a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 145 guard | [lindex {a b c d} [expr {$k}]] | ref 0 b | b 0 d | a 0 b
+FIXED 146 guard | [lindex $b($k) 0] | ref 0 1 | b 0 3 | a 0 1
+FIXED 149 guard | [string repeat x [expr {$k}]] | ref 0 x | b 0 xxx | a 0 x
+FIXED 152 guard | [if {$k > 2} {g a} else {g b}] | ref 0 b | b 0 a | a 0 b
+FIXED 153 guard | [if {$k > 2} {g $k} else {g "$k"}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 154 guard | [if 1 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 155 guard | [if 1 {g [expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 156 guard | [g [if {$k > 2} {g a} else {g b}]] | ref 0 b | b 0 a | a 0 b
+FIXED 157 guard | [g [if 1 {g $k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 162 guard | [subst {$k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 164 guard | [subst {$a($k)}] | ref 0 one | b 0 three | a 0 one
+FIXED 165 guard | [subst {[expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 166 guard | [g [subst {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 168 guard | [eval {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 170 guard | [uplevel 0 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 172 guard | [catch {error $k} e]$e | ref 0 11 | b 0 13 | a 0 11
+FIXED 173 guard | [catch {expr {1/($k-1)}}] | ref 0 1 | b 0 0 | a 0 1
+FIXED 174 guard | [g [catch {expr {1/($k-1)}}]] | ref 0 1 | b 0 0 | a 0 1
+FIXED 182 guard | $a([incr k]) | ref 0 two | b 0 four | a 0 two
+FIXED 200 guard | [set z [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 201 guard | [set z [expr {$k}]]$z | ref 0 11 | b 0 33 | a 0 11
+FIXED 202 guard | [set z $a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 206 guard | [for {set i 0} {$i < $k} {incr i} {append q x}]$q | ref 0 x | b 0 xxx | a 0 x
+FIXED 208 guard | [dict get {1 one 3 three} [expr {$k}]] | ref 0 one | b 0 three | a 0 one
+FIXED 209 guard | [dict create k [expr {$k}]] | ref 0 {k 1} | b 0 {k 3} | a 0 {k 1}
+FIXED 213 guard | [lrepeat [expr {$k}] x] | ref 0 x | b 0 {x x x} | a 0 x
+FIXED 214 guard | [apply {x {return $x}} [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 219 guard | [n::h [expr {$k}]] | ref 0 <1> | b 0 <3> | a 0 <1>
+FIXED 225 guard | [g \
+ [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 233 guard | $($k) | ref 0 empty | b 0 empty3 | a 0 empty
+FIXED 237 guard | $c($k)$c($k) | ref 0 11 | b 0 33 | a 0 11
+FIXED 239 guard | "#$k" | ref 0 #1 | b 0 #3 | a 0 #1
+FIXED 249 guard | [g [return [expr {$k}]]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 258 guard | [g [expr {[string length $a($k)] + $b($k)}]] | ref 0 4 | b 0 8 | a 0 4
+FIXED 259 guard | [g [expr {$k*$k}]] | ref 0 1 | b 0 9 | a 0 1
+FIXED 260 guard | [g [expr {double($k)}]] | ref 0 1.0 | b 0 3.0 | a 0 1.0
+FIXED 261 guard | [g [expr {max($k,2)}]] | ref 0 2 | b 0 3 | a 0 2
+FIXED 262 guard | [g [expr {$::a($k)}]] | ref 0 one | b 0 three | a 0 one
+FIXED 267 guard | [lmap x {1 2} {expr {$x+$k}}] | ref 0 {2 3}
+ | b 0 {4 5}
+ | a 0 {2 3}
+
+FIXED 402 dead | [expr {$k}][expr {$k}] | ref 0 11 | b 0 33 | a 0 11
+FIXED 403 dead | [format %s [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 406 dead | [list [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 408 dead | [list a $a($k) [expr {$k}]] | ref 0 {a one 1} | b 0 {a three 3} | a 0 {a one 1}
+FIXED 410 dead | [list {*}[expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 411 dead | [list {*}$a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 414 dead | [lindex {a b c d} [expr {$k}]] | ref 0 b | b 0 d | a 0 b
+FIXED 415 dead | [lindex $b($k) 0] | ref 0 1 | b 0 3 | a 0 1
+FIXED 418 dead | [string repeat x [expr {$k}]] | ref 0 x | b 0 xxx | a 0 x
+FIXED 421 dead | [if {$k > 2} {g a} else {g b}] | ref 0 b | b 0 a | a 0 b
+FIXED 422 dead | [if {$k > 2} {g $k} else {g "$k"}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 423 dead | [if 1 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 424 dead | [if 1 {g [expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 425 dead | [g [if {$k > 2} {g a} else {g b}]] | ref 0 b | b 0 a | a 0 b
+FIXED 426 dead | [g [if 1 {g $k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 431 dead | [subst {$k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 433 dead | [subst {$a($k)}] | ref 0 one | b 0 three | a 0 one
+FIXED 434 dead | [subst {[expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 435 dead | [g [subst {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 437 dead | [eval {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 439 dead | [uplevel 0 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 441 dead | [catch {error $k} e]$e | ref 0 11 | b 0 13 | a 0 11
+FIXED 442 dead | [catch {expr {1/($k-1)}}] | ref 0 1 | b 0 0 | a 0 1
+FIXED 443 dead | [g [catch {expr {1/($k-1)}}]] | ref 0 1 | b 0 0 | a 0 1
+FIXED 451 dead | $a([incr k]) | ref 0 two | b 0 four | a 0 two
+FIXED 469 dead | [set z [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 470 dead | [set z [expr {$k}]]$z | ref 0 11 | b 0 33 | a 0 11
+FIXED 471 dead | [set z $a($k)] | ref 0 one | b 0 three | a 0 one
+FIXED 475 dead | [for {set i 0} {$i < $k} {incr i} {append q x}]$q | ref 0 x | b 0 xxx | a 0 x
+FIXED 477 dead | [dict get {1 one 3 three} [expr {$k}]] | ref 0 one | b 0 three | a 0 one
+FIXED 478 dead | [dict create k [expr {$k}]] | ref 0 {k 1} | b 0 {k 3} | a 0 {k 1}
+FIXED 482 dead | [lrepeat [expr {$k}] x] | ref 0 x | b 0 {x x x} | a 0 x
+FIXED 483 dead | [apply {x {return $x}} [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 488 dead | [n::h [expr {$k}]] | ref 0 <1> | b 0 <3> | a 0 <1>
+FIXED 494 dead | [g \
+ [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 502 dead | $($k) | ref 0 empty | b 0 empty3 | a 0 empty
+FIXED 506 dead | $c($k)$c($k) | ref 0 11 | b 0 33 | a 0 11
+FIXED 508 dead | "#$k" | ref 0 #1 | b 0 #3 | a 0 #1
+FIXED 518 dead | [g [return [expr {$k}]]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 527 dead | [g [expr {[string length $a($k)] + $b($k)}]] | ref 0 4 | b 0 8 | a 0 4
+FIXED 528 dead | [g [expr {$k*$k}]] | ref 0 1 | b 0 9 | a 0 1
+FIXED 529 dead | [g [expr {double($k)}]] | ref 0 1.0 | b 0 3.0 | a 0 1.0
+FIXED 530 dead | [g [expr {max($k,2)}]] | ref 0 2 | b 0 3 | a 0 2
+FIXED 531 dead | [g [expr {$::a($k)}]] | ref 0 one | b 0 three | a 0 one
+FIXED 2547 try | [g [::expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2549 try | [::g [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2550 try | "[expr {$k}] [expr {$k+1}]" | ref 0 {1 2} | b 0 {3 4} | a 0 {1 2}
+FIXED 2552 try | x[expr {$k}] | ref 0 x1 | b 0 x3 | a 0 x1
+FIXED 2553 try | [expr {$k}]x | ref 0 1x | b 0 3x | a 0 1x
+FIXED 2554 try | [expr {$k}][expr {$k}] | ref 0 11 | b 0 33 | a 0 11
+FIXED 2555 try | [format %s [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2558 try | [list [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2562 try | [list {*}[expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2566 try | [lindex {a b c d} [expr {$k}]] | ref 0 b | b 0 d | a 0 b
+FIXED 2570 try | [string repeat x [expr {$k}]] | ref 0 x | b 0 xxx | a 0 x
+FIXED 2573 try | [if {$k > 2} {g a} else {g b}] | ref 0 b | b 0 a | a 0 b
+FIXED 2574 try | [if {$k > 2} {g $k} else {g "$k"}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2575 try | [if 1 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2576 try | [if 1 {g [expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2577 try | [g [if {$k > 2} {g a} else {g b}]] | ref 0 b | b 0 a | a 0 b
+FIXED 2578 try | [g [if 1 {g $k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2583 try | [subst {$k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2585 try | [subst {$a($k)}] | ref 0 one | b 0 three | a 0 one
+FIXED 2586 try | [subst {[expr {$k}]}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2587 try | [g [subst {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2589 try | [eval {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2591 try | [uplevel 0 {g $k}] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2593 try | [catch {error $k} e]$e | ref 0 11 | b 0 13 | a 0 11
+FIXED 2594 try | [catch {expr {1/($k-1)}}] | ref 0 1 | b 0 0 | a 0 1
+FIXED 2595 try | [g [catch {expr {1/($k-1)}}]] | ref 0 1 | b 0 0 | a 0 1
+FIXED 2603 try | $a([incr k]) | ref 0 two | b 0 four | a 0 two
+FIXED 2621 try | [set z [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2622 try | [set z [expr {$k}]]$z | ref 0 11 | b 0 33 | a 0 11
+FIXED 2627 try | [for {set i 0} {$i < $k} {incr i} {append q x}]$q | ref 0 x | b 0 xxx | a 0 x
+FIXED 2629 try | [dict get {1 one 3 three} [expr {$k}]] | ref 0 one | b 0 three | a 0 one
+FIXED 2630 try | [dict create k [expr {$k}]] | ref 0 {k 1} | b 0 {k 3} | a 0 {k 1}
+FIXED 2634 try | [lrepeat [expr {$k}] x] | ref 0 x | b 0 {x x x} | a 0 x
+FIXED 2635 try | [apply {x {return $x}} [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2640 try | [n::h [expr {$k}]] | ref 0 <1> | b 0 <3> | a 0 <1>
+FIXED 2646 try | [g \
+ [expr {$k}]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2670 try | [g [return [expr {$k}]]] | ref 0 1 | b 0 3 | a 0 1
+FIXED 2679 try | [g [expr {[string length $a($k)] + $b($k)}]] | ref 0 4
+ | b 0 8
+ | a 0 4
+
+FIXED 2680 try | [g [expr {$k*$k}]] | ref 0 1 | b 0 9 | a 0 1
+FIXED 2681 try | [g [expr {double($k)}]] | ref 0 1.0 | b 0 3.0 | a 0 1.0
+FIXED 2682 try | [g [expr {max($k,2)}]] | ref 0 2 | b 0 3 | a 0 2
+FIXED 2683 try | [g [expr {$::a($k)}]] | ref 0 one | b 0 three | a 0 one
+FIXED 2688 try | [lmap x {1 2} {expr {$x+$k}}] | ref 0 {2 3} | b 0 {4 5} | a 0 {2 3}
+FIXED 2689 try | [g [lmap x {1 2} {expr {$x+$k}}]] | ref 0 {2 3}
+ | b 0 {4 5}
+ | a 0 {2 3}
+
+{'ok': 2558, 'FIXED': 132}

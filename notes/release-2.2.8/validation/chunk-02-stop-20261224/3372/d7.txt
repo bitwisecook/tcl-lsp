@@ -1,0 +1,86 @@
+set a 1; set {*}a\ 5; puts $a
+set a 1; set {*}a\ b; puts $a
+set {a b} 1; set a 2; set {*}a\ b; puts ${a b}$a
+set a 1; set {*}\x61\ 6; puts $a
+set a 1; incr {*}a\ 6; puts $a
+set a 1; set b 1; unset {*}a\ b; puts [info vars]
+set n 1; set {*}\x6e 5; puts $n
+set n 1; {*}\x73et n 5; puts $n
+set n 1; set {*}{\x6e} 5; puts $n
+set {a b} 1; upvar 0 a\ b x\ y; set x\ y 5; puts ${a b}
+set {x y} 1; upvar 0 g x\ y; puts ${x y}
+set \x24 5; puts [set {$}]
+set a(b)c 5; set \x61(b)c 6; puts [set a(b)c]
+set a\x28b 5; set {a(b} 6; puts [set a\x28b]
+set a\x29 5; set {a)} 6; puts [set a\x29]
+set \x28b\x29 5; puts [set (b)]
+set :\x3ag 5; puts $::g
+set n\x3a\x3am 5; puts x
+set \x3a 5; set : 6; puts [set :]
+set a\x3a 5; set a: 6; puts [set a:]
+set _\x5f 5; puts $__
+set n 1; set m \x6e; set [set m] 5; puts $n
+set n 1; set m \x6e; incr $m; puts $n
+set n 1; foreach m \x6e {incr $m}; puts $n
+set n 1; foreach m {\x6e} {incr $m}; puts $n
+set n 1; set m {\x6e}; eval incr $m; puts $n
+set n 1; if {[string equal \x6e n]} {incr n}; puts $n
+set \x6e 1; set \x6d 2; foreach \x69 {n m} {puts [set $i]}
+set n 5; set x [list $n \x6e]; set n 6; puts $x$n
+set n 5; set x "$n\x6e"; puts $x
+set n 5; puts "${n}\x6e[set \x6e 6]$n"
+set n 5; puts [set \x6e][set \x6e 6]$n
+set n 5; append n [set \x6e 6]; puts $n
+set n 5; set n [incr \x6e]; puts $n
+set n 5; set n $n[incr \x6e]; puts $n
+set n 5; set m [expr {$n + [incr \x6e]}]; puts $m$n
+set n 5; set m [expr {[incr \x6e] + $n}]; puts $m$n
+set n 0; while 1 {if {[incr \x6e] > 3} break}; puts $n
+set n 0; while 1 {incr \x6e; if {$n > 3} {break}}; puts $n
+set n 0; foreach x {1 2 3} {if {$x == 2} {set \x6e 9; break}}; puts $n
+set n 0; foreach x {1 2 3} {if {$x == 2} {set \x6e 9; continue}; set n 1}; puts $n
+set n 0; proc in {} {upvar 1 \x6e k; set k 9}; in; puts $n
+set n 0; proc in {} {uplevel 1 {set \x6e 9}}; in; puts $n
+set n 0; proc in {} {uplevel 1 set \x6e 9}; in; puts $n
+set n 0; proc in {} {uplevel 1 [list set \x6e 9]}; in; puts $n
+set {a b} 0; proc in {} {upvar 1 a\ b k; set k 9}; in; puts ${a b}
+set {a b} 0; proc in {} {uplevel 1 {set a\ b 9}}; in; puts ${a b}
+set {a b} 0; proc in {} {upvar a\ b k; set k 9}; in; puts ${a b}
+set {a b} 0; proc in {} {upvar "a b" k; set k 9}; in; puts ${a b}
+set {a b} 0; proc in {v} {upvar $v k; set k 9}; in a\ b; puts ${a b}
+set {a b} 0; proc in {v} {upvar $v k; set k 9}; in {a b}; puts ${a b}
+set {a b} 0; proc in {v} {upvar $v k; set k 9}; in "a b"; puts ${a b}
+set n 0; proc in {v} {upvar $v k; set k 9}; in \x6e; puts $n
+set n 0; proc in {v} {upvar $v k; set k 9}; puts [in \x6e]; puts $n
+set é 0; proc in {v} {upvar $v k; set k 9}; in \xe9; puts ${é}
+set {a b} 0; proc in {} {upvar 1 a\ b k; puts $k}; in
+set é 0; proc in {} {upvar 1 \xe9 k; puts $k}; in
+TOP set {a b} 1; proc f {} {global a\ b; incr a\ b}; f; puts ${a b}
+TOP set {a b} 1; proc f {} {global a\ b; puts ${a b}}; f
+TOP set {a b} 1; proc f {} {puts [set ::a\ b]}; f
+TOP set {a b} 1; proc f {} {incr ::a\ b}; f; puts ${a b}
+TOP set {a b} 1; proc f {} {upvar #0 a\ b c; incr c}; f; puts ${a b}
+TOP set é 1; proc f {} {global \xe9; set é 3}; f; puts ${é}
+TOP set é 1; proc f {} {puts [set ::\xe9]}; f
+TOP namespace eval n {variable {a b} 1}; proc f {} {puts [set n::a\ b]}; f
+TOP namespace eval n {variable {a b} 1; proc f {} {variable a\ b; puts ${a b}}}; n::f
+TOP namespace eval n {variable {a b} 1; proc f {} {variable a\ b; set a\ b 2; return}}; n::f; puts ${n::a b}
+TOP set g 1; proc f {} {global g; set \x67 2}; f; puts $g
+TOP set g 1; proc f {} {global g; set y [set \x67]; return $y}; puts [f]; set g 3; puts [f]
+TOP proc f {} {return \x6e}; puts [f]
+TOP proc f {} {return a\ b}; puts [f]; puts [llength [f]]
+TOP proc f {x} {return $x\x6e}; puts [f \x61]
+TOP proc f {x} {return $x}; puts [f \x61]; puts [f a\ b]; puts [f \x7b]
+TOP proc f {x} {puts $x}; f \x61; f a\ b; f \x7b; f \x24a; f \x5b
+TOP proc f {x} {set y $x; incr \x79; return $y}; puts [f 1]; puts [f \x32]
+TOP proc f\x6f {x} {return $x}; puts [fo 1]; puts [f\x6f 2]; puts [\x66o 3]
+TOP proc un\x75sed {} {return 1}; puts [unused]
+TOP proc fo {} {return 1}; proc \x66o {} {return 2}; puts [fo]
+TOP proc fo {} {return 1}; puts [fo]; rename \x66o ba; puts [ba]
+TOP proc fo {} {return 1}; puts [fo]; rename fo {}; proc \x66\x6f {} {return 3}; puts [fo]
+TOP namespace eval \x6e {proc f {} {return 1}}; puts [n::f]; puts [\x6e::f]
+TOP namespace eval a\ b {proc f {} {return 1}}; puts [{a b::f}]
+TOP oo::class create C {variable a\ b; constructor {} {set a\ b 1}; method m {} {incr a\ b; return ${a b}}}; puts [[C new] m]
+TOP oo::class create C {variable v; constructor {} {set \x76 1}; method m {} {incr \x76; return $v}}; puts [[C new] m]
+TOP oo::class create C {method \x6d {} {return 1}}; puts [[C new] m]
+TOP set n 1; coroutine c apply {{} {upvar #0 n q; yield; set \x71 5}}; c; puts $n

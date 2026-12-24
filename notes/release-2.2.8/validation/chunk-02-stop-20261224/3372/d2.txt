@@ -1,0 +1,181 @@
+set a\ b [expr {1+2}]; puts ${a b}
+set a\ b 5; set c 6; set d [expr {${a b}+$c}]; puts $d
+set i\ j 1; set i\ j [expr {${i j} + 1}]; puts ${i j}
+set {i j} 1; set i\ j [expr {${i j} + 1}]; puts ${i j}
+set {i j} 1; set i\ j [expr {${i j} + 1}]; set i\ j [expr {${i j} + 5}]; puts ${i j}
+set a\ b 1; set c 2; set d 3; puts ${a b}$c$d
+set a\ b [lindex {1 2} 0]; set c [lindex {1 2} 1]; puts ${a b}$c
+set x {1 2}; set a\ b [lindex $x 0]; set c [lindex $x 1]; puts ${a b}$c
+set x {1 2}; set \x61 [lindex $x 0]; set c [lindex $x 1]; puts $a$c
+set x {1 2 3}; set a\;b [lindex $x 0]; set c [lindex $x 1]; puts ${a;b}$c
+set x {1 2 3}; set a\{b [lindex $x 0]; set c [lindex $x 1]; puts [set a\{b]$c
+set x hello; set a\ b [string length $x]; set c [string length $x]; puts ${a b}$c
+set x [clock seconds]; set a\ b [expr {$x*0+3}]; set c [expr {$x*0+3}]; puts ${a b}$c
+set l {}; foreach x {1 2} {set l\ m $x; lappend l ${l m}}; puts $l
+foreach x {1 2} {set l\ m 7; puts ${l m}$x}
+for {set i\ j 0} {${i j} < 3} {incr i\ j} {puts ${i j}}
+for {set i\ j 0} {${i j} < 3} {set i\ j [expr {${i j}+1}]} {puts ${i j}}
+for {set i 0} {$i < 3} {incr i} {set q\ r [expr {4*2}]; puts ${q r}}
+for {set i 0} {$i < 3} {incr i} {set q\;r [string length abc]; puts ${q;r}}
+set {q r} 3; for {set i 0} {$i < 3} {incr i} {puts [expr {${q r}*${q r}+$i}]}
+set q\ r [string length abc]; for {set i 0} {$i < 3} {incr i} {puts [expr {${q r}*${q r}+$i}]}
+set {a b} 1; if {$::g} {set a\ b 2}; puts ${a b}
+set {a b} 1; if {$::g} {set a\ b 2} else {set a\ b 3}; puts ${a b}
+if {$::g} {set a\ b 2} else {set a\ b 3}; puts ${a b}
+if {$::g} {set a\ b 2} else {set a\ b 2}; puts ${a b}
+if {$::g} {set a\;b 2} else {set a\;b 2}; puts ${a;b}
+switch $::g {1 {set a\ b 2} default {set a\ b 3}}; puts ${a b}
+set a\ b 5; incr a\ b; incr a\ b; puts ${a b}
+set a\;b 5; incr a\;b; puts ${a;b}
+set a\{b 5; incr a\{b; puts [set a\{b]
+set a\{b 5; puts [set a\{b]
+set a\}b 5; set a\}b 6; puts [set a\}b]
+set {"x"} 5; set \"x\" 6; puts ${"x"}
+set \"x 5; incr \"x; puts ${"x}
+set #x 5; incr \#x; puts ${#x}
+set \xe9 5; puts ${é}
+set é 4; set \xe9 5; puts ${é}
+set é 4; set \u00e9 5; puts ${é}
+set é 4; incr \u00e9; puts [set \351]
+set é 4; puts [info exists \xe9]; set é 5; puts [set é]
+set ü(é) 4; set ü(\xe9) 6; puts [set ü(é)]
+set 日本 4; set \u65e5\u672c 6; puts [set 日本]
+set 日本\ x 4; set {日本 x} 6; puts [set 日本\ x]
+puts é[set \x6e 5]é$n
+puts é; set n 3; puts é[set \x6e]é; set n 4; puts é$n
+puts 日本; set n 3; set z "日本[set \x6e 5]"; puts é$n$z
+set n 1; puts "[set \x6e 4]é[set \x6e]"; puts $n
+set n 1; if {[set \x6e 4] == 4} {puts é$n}
+set n 1; puts [list [set \x6e 4] [list [set \x6e 5]]]; puts $n
+set n 1; puts [list [list [incr \x6e] é] $n]; puts $n
+set n 1; puts [string map [list é [set \x6e 2]] é]; puts $n
+set n 1; \x73et \x6e 2; puts $n
+set n 1; \x73et n 2; puts $n
+set n 1; "\x73et" n 2; puts $n
+set n 1; s\x65t n 2; puts $n
+set n 1; {set} \x6e 2; puts $n
+set n 1; ::set \x6e 2; puts $n
+set n 1; \x3a:set \x6e 2; puts $n
+set n 1; \x69f 1 {set n 2}; puts $n
+set n 1; \x69f 0 {set n 2}; puts $n
+set n 1; if 0 {} \x65lse {set n 2}; puts $n
+set n 1; if 0 {} \x65lseif 1 {set n 2}; puts $n
+set n 1; if \x31 {set n 2}; puts $n
+set n 1; if \x30 {set n 2}; puts $n
+set n 1; if \x6e {set n 2}; puts $n
+set n 1; if t\x72ue {set n 2}; puts $n
+set n 1; while \x30 {set n 2}; puts $n
+puts [expr \x31]
+puts [expr \x31\x2b1]
+puts [expr 1\ +\ 2]
+puts [expr "\x31 + 1"]
+puts [expr {"\x61" eq "a"}]
+puts [expr {"a\ b" eq {a b}}]
+puts [\x65xpr {1+2}]
+set n 1; \x72eturn $n; puts no
+foreach x {1 2} {\x62reak; puts no}; puts z
+foreach x {1 2} {c\x6fntinue; puts no}; puts z
+set n 1; \x75nset n; puts [info exists n]
+set n 1; unset -n\x6fcomplain n; puts [info exists n]
+set n 1; unset \x2d- n; puts [info exists n]
+set n 1; unset -- \x6e; puts [info exists n]
+set n 1; puts [info \x65xists n]
+set n 1; puts [in\x66o exists \x6e]
+set n 1; puts [string \x6cength abc]
+set n abc; puts [string \x6cength $n]
+puts [string repeat \x61 3]
+puts [string repeat \x7b 3]
+puts [string range \x61\x62\x63 0 1]
+puts [string range abc \x30 1]
+puts [string index abc \x31]
+puts [lindex {a b} \x31]
+puts [string is digit \x31]
+puts [string map {\x61 b} a]
+puts [string map "\x61 b" a]
+puts [format %\x64 5]
+puts [format \x25d 5]
+puts [split a\x2cb \x2c]
+puts [split a,b \x2c]
+puts [join {a b} \x2c]
+puts [join {a b} \x61]
+puts [concat \x61 b]
+puts [concat a\ b c]
+puts [concat \x7ba\ b\x7d c]
+puts [list a\ b]
+puts [llength a\ b]
+puts [llength [list a\ b]]
+puts [lsort [list \x62 \x61]]
+puts [lsearch {a b} \x62]
+puts [string tolower \x41]
+puts [string tolower \x41b]
+puts [string tolower \x410]
+set x \x410; puts $x
+set x \x41G; puts $x
+set x \101; puts $x; puts [string length \1011]
+puts \x7a\u007a\172
+puts \u7a\u07az
+puts \U7az
+puts \U1F600
+puts [string length \U1F600]
+puts [string length \u1F600]
+set x \U61; puts $x
+set U61 1; set \U61 2; puts $U61
+set U61 1; set a 5; set \U61 2; puts $U61$a
+puts a\x
+puts a\xg
+puts \8
+puts \x80
+puts \400
+puts \x0061
+set a 1; set \x0061 4; puts $a
+set a 1; set \x00061 4; puts [llength [info vars]]; puts $a
+set b 1; set \b 4; puts $b
+set 1 0; set x \x31; puts [set $x]; incr 1; puts [set 1]
+proc q\x71 {} {return 1}; puts [qq]
+proc qq2 {} {return 1}; puts [q\x712]
+proc q\ r {} {return 1}; puts [{q r}]; puts [q\ r]
+proc qa {\x6e} {return $n}; puts [qa 3]
+proc qa2 {{\x6e 5}} {return $n}; puts [qa2]
+proc qa3 \x6e {return $n}; puts [qa3 3]
+proc qa4 a\ b {return $a$b}; puts [qa4 3 4]
+proc qa5 {a\ b} {return ${a b}}; puts [qa5 3 ]
+proc qa6 {} \x73et\ x\ 4; puts [qa6]
+proc qa7 {x} "return \$\x78"; puts [qa7 4]
+puts [apply {\x6e {return $n}} 4]
+puts [apply {{n} {set \x6e 5; return $n}} 4]
+puts [apply {n {incr \x6e; return $n}} 4]
+rename p\x75ts pp; rename pp puts; puts a
+interp alias {} f\x66 {} string length; puts [ff abc]
+interp alias {} ff2 {} string \x6cength; puts [ff2 abc]
+set n 3; set c [list incr \x6e]; eval $c; puts $n
+set n 3; set c {incr \x6e}; eval $c; puts $n
+set n 3; set c "incr \\x6e"; eval $c; puts $n
+set c s\x65t; set n 1; $c n 2; puts $n
+set c n; set n 1; set $c 2; puts $n
+set c \x6e; set n 1; set $c 2; puts $n
+set c \x6e; set n 1; puts [set $c]
+set n 1; set m \x6e; upvar 0 $m z; set z 9; puts $n
+set n 1; upvar 0 n \x7a; set z 9; puts $n
+set n 1; upvar 0 n \x7a; set \x7a 9; puts $n
+set n 1; upvar \x30 n z; set z 9; puts $n
+set n 1; upvar #0 \x67 z; set z 9; puts $::g; set ::g 1
+set n 1; upvar \x23\x30 g z; set z 9; puts $::g; set ::g 1
+set n 1; uplevel \x30 {set n 4}; puts $n
+set n 1; uplevel \x230 {set nq 4}; puts $::nq
+set f [open /dev/null]; set n 3; gets $f \x6e; puts <$n>; close $f
+set f [open /dev/null]; set n\ m 3; gets $f n\ m; puts <${n m}>; close $f
+set n 0; after 1 {set ::\x77w 1}; vwait \x77w; puts $::ww
+global \x67; puts $g
+global \x67; set g 5; puts $::g; set ::g 1
+variable \x67; set g 5; puts $::g; set ::g 1
+set n 1; namespace eval \x7a1 {variable n 4}; puts $z1::n
+TOP set tn@ 1; set \x74n@ 5; puts $tn@
+TOP set tn@ 1; incr \x74n@; puts $tn@
+TOP set {t n@} 1; set t\ n@ 5; puts ${t n@}
+TOP set {t n@} 1; puts [incr t\ n@]; puts ${t n@}
+TOP namespace eval nq@ {variable a 1; set \x61 5; proc f {} {variable \x61; return $a}}; puts [nq@::f]
+TOP namespace eval nq@ {variable a\ b 1; proc f {} {variable a\ b; incr a\ b; return ${a b}}}; puts [nq@::f]; puts ${nq@::a b}
+TOP proc w@ {} {global \x74n@; set tn@ 7}; set tn@ 1; w@; puts $tn@
+TOP proc w@ {} {set ::\x74n@ 7}; set tn@ 1; w@; puts $tn@
+TOP proc w@ {} {return $::tn@}; set tn@ 1; puts [w@]; set \x74n@ 2; puts [w@]
+TOP proc w@ {} {return ${::t n@}}; set t\ n@ 1; puts [w@]; set {t n@} 2; puts [w@]

@@ -1,0 +1,2 @@
+S=/tmp/claude-0/s/942047436202/scratchpad; cd $S/k; B=$1; V=${2:-8.6}
+while IFS= read -r b; do printf 'proc g args {return $args}\nproc p {} {%s}\nputs [p]\n' "$b" > x.tcl; w=$(timeout 10 tclsh$V x.tcl 2>&1 </dev/null|head -1); timeout 60 $B opt --profile full --dialect tcl$V x.tcl </dev/null > xo.tcl; o=$(timeout 10 tclsh$V xo.tcl 2>&1 </dev/null|head -1); d=$($B diag --dialect tcl$V x.tcl 2>/dev/null </dev/null|grep -oE '\bW2[12][0-9]'|tr '\n' ' '); [ "$w" = "$o" ] && r=ok || r="WRONG($o)"; echo "$r | $d | $b"; done < $S/esc.txt
