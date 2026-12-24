@@ -234,7 +234,9 @@ fn consider_sink_at(
     depth: u32,
 ) {
     let stmt = &stmts[i];
-    let Some((var, span)) = sinkable_assignment(stmt) else {
+    let Some((var, span)) =
+        sinkable_assignment(stmt).filter(|_| !ctx.may_run_another_command(stmt))
+    else {
         return;
     };
     // A store another frame, another name of the cell or a callee observes is

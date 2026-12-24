@@ -35,6 +35,7 @@ if {$ok} { return } else { set msg "error"; log $msg }
 ## Safety conditions
 
 - Skipped when the assignment has [side effects](../../GLOSSARY.md#side-effects) that must execute unconditionally.
+- Skipped when `set` may be another command, for example after `rename`.
 - Skipped when anything outside the branch, or earlier in it, may read the assigned value. This includes a read by name inside a command substitution (`while {[incr n] < 44} …`, `set y [set n]`), a read after the loop or `catch` that holds the assignment, and a read in the next iteration of that loop.
 - Skipped for an array element when any part of the array is read outside the branch.
 - Skipped when a [barrier](../../GLOSSARY.md#barrier) between the original position and the sink target could observe the variable.

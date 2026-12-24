@@ -59,12 +59,18 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     // → `incr`) rewrites a statement in place and stays on.
     let top_ints = int_var_names(&cu.top_level);
     let top_pack = !cu.top_level.dynamic_barrier_blocks_value_motion();
-    walk_script(ctx, &cu.ir_module.top_level, &top_ints, top_pack, 0);
+    walk_script(
+        ctx,
+        &cu.ir_module.top_level,
+        &top_ints,
+        top_pack.then_some(LastValue::Used),
+        0,
+    );
     for (qname, proc) in &cu.ir_module.procedures {
         let fu = cu.procedures.get(qname);
         let ints = fu.map_or_default(int_var_names);
         let pack = fu.is_some_and(|f| !f.dynamic_barrier_blocks_value_motion());
-        walk_script(ctx, &proc.body, &ints, pack, 0);
+        walk_script(ctx, &proc.body, &ints, pack.then_some(LastValue::Used), 0);
     }
     // O128 — end-offset index rewrites (its own segment-level walk over
     // the same source).
@@ -101,6 +107,15 @@ fn lattice_is_int(t: &TypeLattice) -> bool {
     t.kind() == TypeKind::Known && t.tcl_type() == Some(TclType::Int)
 }
 
+/// Whether the value of a script's last statement goes anywhere. A loop drops
+/// its body's, and so does an `if` or `switch` another command follows; any
+/// other script returns it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LastValue {
+    Used,
+    Dropped,
+}
+
 /// `depth` is the nesting level of `script` — see
 /// [`super::MAX_OPTIMISER_WALK_DEPTH`]. `pack` gates the O119 multi-`set`
 /// packing (off for a function whose dynamic-name barrier blocks value
@@ -109,16 +124,18 @@ fn walk_script(
     ctx: &mut PassContext<'_>,
     script: &Script,
     int_vars: &HashSet<String>,
-    pack: bool,
+    pack: Option<LastValue>,
     depth: u32,
 ) {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return;
     }
-    if pack {
-        detect_multi_set_packing(ctx, script);
+    if let Some(last) = pack {
+        detect_multi_set_packing(ctx, script, last);
     }
-    for stmt in &script.statements {
+    let end = script.statements.len().saturating_sub(1);
+    for (i, stmt) in script.statements.iter().enumerate() {
+        let pack = pack.map(|last| if i == end { last } else { LastValue::Dropped });
         walk_statement(ctx, stmt, int_vars, pack, depth);
     }
 }
@@ -132,7 +149,13 @@ const SET_PACK_MIN_GROUP: usize = 3;
 /// rewrite plus paired deletions. Skipped on Tcl 9.0, where individual
 /// `set`s are faster. Handles only the strictly-consecutive case;
 /// interspersed candidates are not reordered.
-fn detect_multi_set_packing(ctx: &mut PassContext<'_>, script: &Script) {
+///
+/// A `set` whose value is the script's stays: `foreach` returns an empty
+/// string and `lassign` the elements left over. So does an integer where Tcl
+/// 8.4 may run the script: there a `set` literal and a list element become
+/// different kinds of number, and an `incr` reached at run time overflows one
+/// at 32 bits and the other at 64 (#3240).
+fn detect_multi_set_packing(ctx: &mut PassContext<'_>, script: &Script, last: LastValue) {
     // Tcl 9.0 prefers individual `set`s; 8.5 / 8.6 get `lassign`; older
     // (and dialect-unset) fall back to the universally-valid `foreach`.
     if ctx.dialect.is_some_and(|profile| profile.name == "tcl9.0") {
@@ -141,7 +164,14 @@ fn detect_multi_set_packing(ctx: &mut PassContext<'_>, script: &Script) {
     let use_lassign = ctx
         .dialect
         .is_some_and(|profile| matches!(profile.name, "tcl8.5" | "tcl8.6"));
-    let stmts = &script.statements;
+    let splits_integers = ctx
+        .dialect
+        .and_then(|profile| profile.runtime_base)
+        .is_none_or(|release| release == tcl_dialect::TclVersion::V8_4);
+    let stmts = match (script.statements.as_slice(), last) {
+        ([rest @ .., _], LastValue::Used) => rest,
+        (all, _) => all,
+    };
 
     let mut i = 0;
     while i < stmts.len() {
@@ -151,10 +181,15 @@ fn detect_multi_set_packing(ctx: &mut PassContext<'_>, script: &Script) {
         let mut seen: HashSet<String> = HashSet::new();
         let mut j = i;
         while j < stmts.len() {
-            let Some((var_key, var_word, value)) = static_packing_set(&stmts[j]) else {
+            let Some((var_key, var_word, value)) =
+                static_packing_set(&stmts[j]).filter(|_| !ctx.may_run_another_command(&stmts[j]))
+            else {
                 break;
             };
-            if ctx.cross_event_vars.contains(&var_key) || !seen.insert(var_key) {
+            if ctx.cross_event_vars.contains(&var_key)
+                || splits_integers && is_84_integer(&value)
+                || !seen.insert(var_key)
+            {
                 break;
             }
             run.push((j, var_word, value));
@@ -165,6 +200,16 @@ fn detect_multi_set_packing(ctx: &mut PassContext<'_>, script: &Script) {
         }
         i = if j > i { j } else { i + 1 };
     }
+}
+
+/// Whether Tcl 8.4 reads `value` as an integer.
+fn is_84_integer(value: &str) -> bool {
+    use tcl_syntax::number::{Number, ParseFlags, parse_whole_with};
+    let flags = ParseFlags::for_syntax(tcl_dialect::NumberSyntax::Tcl84);
+    matches!(
+        parse_whole_with(value, flags),
+        Some(Number::Int(_) | Number::Big { .. })
+    )
 }
 
 /// Extract a packable static `set var literal` as `(var_key, var_word,
@@ -267,14 +312,19 @@ fn walk_statement(
     ctx: &mut PassContext<'_>,
     stmt: &Statement,
     int_vars: &HashSet<String>,
-    pack: bool,
+    pack: Option<LastValue>,
     depth: u32,
 ) {
+    let dropped = pack.map(|_| LastValue::Dropped);
+    // `catch` and `try` may store the value of their script.
+    let used = pack.map(|_| LastValue::Used);
     match stmt {
         Statement::AssignExpr {
             span, name, expr, ..
         } => {
-            if let Some(replacement) = try_incr_idiom(name, expr, int_vars) {
+            if let Some(replacement) = try_incr_idiom(name, expr, int_vars)
+                && !ctx.may_run_another_command(stmt)
+            {
                 ctx.report(Optimisation::new(
                     DiagCode::O114,
                     "Use incr instead of set/expr",
@@ -296,25 +346,26 @@ fn walk_statement(
         Statement::For {
             init, next, body, ..
         } => {
-            walk_script(ctx, init, int_vars, pack, depth + 1);
-            walk_script(ctx, next, int_vars, pack, depth + 1);
-            walk_script(ctx, body, int_vars, pack, depth + 1);
+            walk_script(ctx, init, int_vars, dropped, depth + 1);
+            walk_script(ctx, next, int_vars, dropped, depth + 1);
+            walk_script(ctx, body, int_vars, dropped, depth + 1);
         }
-        Statement::While { body, .. }
-        | Statement::Catch { body, .. }
-        | Statement::Foreach { body, .. } => walk_script(ctx, body, int_vars, pack, depth + 1),
+        Statement::While { body, .. } | Statement::Foreach { body, .. } => {
+            walk_script(ctx, body, int_vars, dropped, depth + 1);
+        }
+        Statement::Catch { body, .. } => walk_script(ctx, body, int_vars, used, depth + 1),
         Statement::Try {
             body,
             handlers,
             finally_body,
             ..
         } => {
-            walk_script(ctx, body, int_vars, pack, depth + 1);
+            walk_script(ctx, body, int_vars, used, depth + 1);
             for h in handlers {
-                walk_script(ctx, &h.body, int_vars, pack, depth + 1);
+                walk_script(ctx, &h.body, int_vars, used, depth + 1);
             }
             if let Some(fb) = finally_body {
-                walk_script(ctx, fb, int_vars, pack, depth + 1);
+                walk_script(ctx, fb, int_vars, used, depth + 1);
             }
         }
         Statement::Switch {
@@ -465,7 +516,7 @@ mod tests {
     /// rewrite is unaffected (covered by the tests below).
     #[test]
     fn dynamic_name_write_blocks_multi_set_packing() {
-        let opts = run_pass("proc ::f {name} { set $name q\nset a 1\nset b 2\nset c 3 }");
+        let opts = run_pass("proc ::f {name} { set $name q\nset a x\nset b y\nset c z\nputs $c }");
         assert!(
             opts.iter().all(|o| o.code != DiagCode::O119),
             "dynamic-name proc must not pack, got {opts:?}",
@@ -476,7 +527,7 @@ mod tests {
     /// dynamic write still packs.
     #[test]
     fn multi_set_packing_still_fires_without_dynamic_name() {
-        let opts = run_pass("proc ::f {} { set a 1\nset b 2\nset c 3 }");
+        let opts = run_pass("proc ::f {} { set a x\nset b y\nset c z\nputs $c }");
         assert!(
             opts.iter().any(|o| o.code == DiagCode::O119),
             "control: clean proc must still pack, got {opts:?}",
@@ -574,12 +625,12 @@ mod tests {
     #[test]
     fn multi_set_packing_applies_pack_rewrite() {
         // No dialect set → universally-valid `foreach` packing, applied.
-        let opts = run_pass("set a 1\nset b 2\nset c 3");
+        let opts = run_pass("set a x\nset b y\nset c z\nputs $c");
         let pack = opts
             .iter()
             .find(|o| o.code == DiagCode::O119 && !o.replacement.is_empty())
             .expect("expected an applied O119 pack");
-        assert_eq!(pack.replacement, "foreach {a b c} {1 2 3} {break}");
+        assert_eq!(pack.replacement, "foreach {a b c} {x y z} {break}");
         // One pack + two deletions, one group.
         let o119: Vec<_> = opts.iter().filter(|o| o.code == DiagCode::O119).collect();
         assert_eq!(o119.len(), 3);
@@ -587,7 +638,8 @@ mod tests {
 
     #[test]
     fn multi_set_packing_uses_lassign_on_tcl86() {
-        let cu = CompilationUnit::build_for("set a 1\nset b 2\nset c 3", &registry(), false);
+        let cu =
+            CompilationUnit::build_for("set a 1\nset b 2\nset c 3\nputs $c", &registry(), false);
         let mut ctx = super::super::PassContext::with_dialect(
             &cu.source,
             InterproceduralAnalysis::default(),
@@ -605,7 +657,8 @@ mod tests {
 
     #[test]
     fn multi_set_packing_skipped_on_tcl9() {
-        let cu = CompilationUnit::build_for("set a 1\nset b 2\nset c 3", &registry(), false);
+        let cu =
+            CompilationUnit::build_for("set a 1\nset b 2\nset c 3\nputs $c", &registry(), false);
         let mut ctx = super::super::PassContext::with_dialect(
             &cu.source,
             InterproceduralAnalysis::default(),
@@ -617,6 +670,52 @@ mod tests {
             "Tcl 9.0 must not pack sets, got {:?}",
             ctx.optimisations,
         );
+    }
+
+    /// #3240: only a loop drops the value of its last `set`, and only a
+    /// release that keeps one kind of number packs integers.
+    #[test]
+    fn multi_set_packing_keeps_the_last_value_and_84_integers() {
+        let packs = |source: &str, dialect: &str| {
+            let cu = CompilationUnit::build_for(source, &registry(), false);
+            let mut ctx = super::super::PassContext::with_dialect(
+                &cu.source,
+                InterproceduralAnalysis::default(),
+                Some(tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile()),
+            );
+            run(&mut ctx, &cu);
+            ctx.optimisations.iter().any(|o| o.code == DiagCode::O119)
+        };
+        let three = "set a x; set b y; set c z";
+        for (source, expected) in [
+            (three.to_owned(), false),
+            (format!("proc p {{}} {{{three}}}"), false),
+            (format!("catch {{{three}}} m"), false),
+            (format!("if {{$q}} {{{three}}}"), false),
+            (format!("foreach i $l {{{three}}}"), true),
+            (format!("while {{$q}} {{{three}}}"), true),
+            (format!("{three}; puts $c"), true),
+            (format!("{three}; set d w"), true),
+        ] {
+            assert_eq!(packs(&source, "tcl8.6"), expected, "{source}");
+        }
+        for value in [
+            "1",
+            "-1",
+            "0x1f",
+            "010",
+            "9223372036854775807",
+            "9223372036854775808",
+        ] {
+            let source = format!("set a {value}; set b y; set c z; puts $c");
+            assert!(!packs(&source, "tcl8.4"), "{source}");
+            assert!(!packs(&source, "tcl"), "{source}");
+            assert!(packs(&source, "tcl8.6"), "{source}");
+        }
+        for value in ["1.5", "1e5", "08", "0b1"] {
+            let source = format!("set a {value}; set b y; set c z; puts $c");
+            assert!(packs(&source, "tcl8.4"), "{source}");
+        }
     }
 
     #[test]

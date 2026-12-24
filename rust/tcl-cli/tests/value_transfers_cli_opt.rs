@@ -3829,6 +3829,104 @@ fn no_rewrite_reaches_the_text_of_a_carried_script() {
     }
 }
 
+/// An arm's value counts only where the `if` or `switch` ends the script.
+#[test]
+fn a_pack_in_an_arm_depends_on_what_follows() {
+    let arm = "set a x; set b y; set c z";
+    for (body, packs) in [
+        (format!("if {{$k}} {{{arm}}}; list $k"), true),
+        (format!("switch $k {{1 {{{arm}}}}}; list $k"), true),
+        (format!("if {{$k}} {{{arm}}}"), false),
+        (format!("switch $k {{1 {{{arm}}}}}"), false),
+        (format!("catch {{{arm}}} m; list $m"), false),
+        (format!("if {{$k}} {{if {{$k}} {{{arm}}}}}"), false),
+    ] {
+        // The global alias keeps the stores.
+        let source = format!("proc p {{k}} {{global a b c; {body}}}\nputs [p 1]$a$b$c");
+        for (series, optimised) in rewrites_that_behave_alike(&source, &["--profile", "full"]) {
+            assert!(
+                series == "9.0" || optimised.contains("{x y z}") == packs,
+                "tclsh{series}:\n{optimised}"
+            );
+        }
+    }
+}
+
+/// A pack whose last `set` O109 removes goes as a whole (#3370).
+#[test]
+fn a_pack_is_applied_whole_or_not_at_all() {
+    for program in [
+        "set w 0\nset m 41\nset s 41\nputs [expr {$m + $argc}]\nputs $s",
+        "set a 1\nset b 2\nset c 3\nputs [expr {$a + $argc}]\nputs $b\nputs $c",
+        "set a x\nset b y\nset c z\nputs $c\nputs [string length $a$argc]\nputs [info exists b]",
+        "proc p {n} {set w 0; set m 41; set s 41; puts [expr {$m + $n}]; puts $s}\np 0",
+        "proc p {} {\nset t 0\nset u 5\nset c 10; foreach t $c {puts x}\nputs \"$t $u\"\n}\np",
+    ] {
+        rewrites_that_behave_alike(program, &["--profile", "full"]);
+    }
+}
+
+/// #3240: packing `set`s keeps the value the script returns and, on Tcl 8.4,
+/// the kind of number an `incr` reached at run time sees.
+#[test]
+fn packed_sets_keep_their_value_and_their_numbers() {
+    for program in [
+        "proc p {} {set d 1; set cmd incr; set n 9223372036854775807; $cmd n $d; return $n}\nputs [p]",
+        "proc p {} {set z a; set cmd incr; set n 1; $cmd n 2147483647; return $n}\nputs [p]",
+        "proc p {} {set z a; set y b; set n 1; eval {incr n 2147483647}; return $n,$z,$y}\nputs [p]",
+        "proc p {} {global a b c; set a x; set b y; set c z}\nputs [p]",
+        "proc p {} {global a b c; catch {set a x; set b y; set c z} m; return $m$a$b$c}\nputs [p]",
+        "proc p {q} {global a b c; if {$q} {set a x; set b y; set c z}}\nputs [p 1]",
+    ] {
+        rewrites_that_behave_alike(program, &["--profile", "full"]);
+    }
+    let source = "proc p {} {foreach i {1 2} {set a x; set b y; set c z; puts $i$a$b$c$a$b$c}}\np";
+    let options = [
+        "--profile",
+        "full",
+        "--disable",
+        "O100",
+        "--disable",
+        "O102",
+    ];
+    for (series, optimised) in rewrites_that_behave_alike(source, &options) {
+        assert_eq!(
+            optimised.contains("set a x"),
+            series == "9.0",
+            "tclsh{series}:\n{optimised}"
+        );
+    }
+}
+
+/// #3273: a `set` that may be another command is not read as a store of its
+/// second word, moved or packed.
+#[test]
+fn no_rewrite_trusts_a_set_that_is_another_command() {
+    let bindings = [
+        "rename set S\nrename append set",
+        "rename set S\nproc set {a b} {return kept}",
+        "rename set S\nproc set {a b} {puts called; uplevel 1 [list S $a $b]}",
+        "rename set S\ninterp alias {} set {} append",
+    ];
+    let bodies = [
+        "set n 5; puts $n",
+        "set n 5; if {$c} {puts $n}; puts end",
+        "set n 5; set n 6; puts $n",
+        "set n 5; if {$n == 5} {puts a} else {puts b}; puts $n",
+        "set n 5; set m 6; set o x; return $n,$m,$o",
+        "set n [string length abc]; puts $n",
+        "set n [expr {$n + 1}]; puts $n",
+    ];
+    for binding in bindings {
+        for body in bodies {
+            let program = format!(
+                "{binding}\nproc p {{c}} {{S n 41; S m 2; S o 3\n{body}}}\nputs [p 1]\nputs [p 0]"
+            );
+            rewrites_that_behave_alike(&program, &["--profile", "full"]);
+        }
+    }
+}
+
 #[test]
 fn dead_store_elimination_keeps_procedure_and_body_identities_distinct() {
     let source = r"proc ::apply#0 {x} {

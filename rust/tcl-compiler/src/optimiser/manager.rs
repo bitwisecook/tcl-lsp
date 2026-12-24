@@ -544,7 +544,21 @@ fn couple_propagated_const_dead_stores(
         if partial_overlap {
             continue;
         }
-        selected.retain(|o| o.hint_only || !contains(o));
+        // A group applies whole or not at all (#3370). A pack undone leaves the
+        // plain `set`s; another group may hold a rewrite this removal needs.
+        let split: std::collections::HashSet<u32> = selected
+            .iter()
+            .filter(|o| !o.hint_only && contains(o))
+            .filter_map(|o| o.group)
+            .collect();
+        let in_split = |o: &Optimisation| o.group.is_some_and(|group| split.contains(&group));
+        if selected
+            .iter()
+            .any(|o| in_split(o) && !contains(o) && o.code != DiagCode::O119)
+        {
+            continue;
+        }
+        selected.retain(|o| o.hint_only || !(contains(o) || in_split(o)));
         selected.push(rem);
     }
 }
