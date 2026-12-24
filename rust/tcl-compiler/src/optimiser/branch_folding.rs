@@ -348,6 +348,14 @@ fn fold_constant_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         if is_switch_dispatch(condition, cb) {
             continue;
         }
+        // `if {[catch {error x}]}`: the caught error writes `errorCode`.
+        if fu
+            .cfg
+            .block_id(&cb.block)
+            .is_some_and(|id| fu.sccp.conditions_catching_errors.contains(&id))
+        {
+            continue;
+        }
         // The entry test of a rotated `for` shares this word and holds there:
         // a false decision after a pass leaves the word undecided.
         if !cb.value
@@ -642,6 +650,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -719,6 +728,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -790,6 +800,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -858,6 +869,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -957,6 +969,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -1031,6 +1044,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -1084,6 +1098,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),
@@ -1151,6 +1166,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),

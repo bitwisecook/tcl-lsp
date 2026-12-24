@@ -125,6 +125,27 @@ fn a_link_to_a_global_is_followed_however_it_is_spelt() {
     }
 }
 
+/// #3355: a failing command writes `errorInfo` and `errorCode`.
+#[test]
+fn a_failing_command_writes_the_error_globals() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in [
+            "set errorCode none\ncatch {error boo {} {A B}}\nputs $errorCode\n",
+            "set errorInfo zz\ncatch {error boo}\nputs [string range $errorInfo 0 2]\n",
+            "set errorCode none\ncatch {error boo {} {A B}}\nif {$errorCode eq {none}} {puts bad} else {puts ok}\n",
+            "set errorCode 1\ncatch {error boo {} 5}\nputs [expr {$errorCode + 1}]\n",
+            "set errorCode none\nif {[catch {error boo {} {A B}}]} {puts $errorCode}\n",
+            "proc p {} {if {[catch {error boo {} {A B}}]} {puts $::errorCode}}\np\n",
+            "proc p {} {while {![catch {error boo {} {A B}}]} {}; puts $::errorCode}\np\n",
+        ] {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+    // A procedure's own `errorCode` is an ordinary local.
+    let local = "proc p {} {set errorCode none; catch {error boo}; puts $errorCode}\np\n";
+    assert!(statements_of(&opt_under(local, "8.6")).contains("puts none"));
+}
+
 /// A script that names no variable of this level reads none, and a definition
 /// runs nothing.
 #[test]
