@@ -3133,6 +3133,66 @@ fn use_site_safe_initialises(stmt: Option<&crate::ir::Statement>, var: &str) -> 
     }
 }
 
+/// Whether a command known only by a value (`$tree walk root n {… $n …}`) is
+/// given `var` by name and reads it nowhere but in a braced word. The command
+/// may bind the name before it runs that word.
+fn computed_command_is_given_the_name(
+    stmt: Option<&crate::ir::Statement>,
+    var: &str,
+    registry: Option<&tcl_registry::CommandRegistry>,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    use crate::ir::{Statement, WordExpr};
+    let (
+        Some(
+            Statement::Call {
+                tokens: Some(tokens),
+                ..
+            }
+            | Statement::Barrier {
+                tokens: Some(tokens),
+                ..
+            },
+        ),
+        Some(registry),
+    ) = (stmt, registry)
+    else {
+        return false;
+    };
+    let Some((head, args)) = tokens.word_exprs.split_first() else {
+        return false;
+    };
+    let base = crate::naming::split_element_ref(var).map_or(var, |(array, _)| array);
+    let names = |word: &WordExpr| match word {
+        WordExpr::Literal { text, .. } | WordExpr::BracedLiteral { text, .. } => {
+            !text.contains(['$', '[']) && text.split_ascii_whitespace().any(|name| name == base)
+        }
+        _ => false,
+    };
+    let computed = !matches!(
+        head,
+        WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }
+    );
+    let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+        crate::var_refs::VarScanOptions {
+            element_qualified: true,
+            ..Default::default()
+        },
+        config,
+    );
+    computed
+        && args.iter().any(names)
+        && !tokens
+            .word_exprs
+            .iter()
+            .filter(|word| !matches!(word, WordExpr::BracedLiteral { .. }))
+            .any(|word| {
+                scanner
+                    .scan_word(&word.legacy_text(), registry)
+                    .contains(var)
+            })
+}
+
 /// Whether a word of `stmt` substitutes `var` before the command, or any
 /// command in its words, can set it: `append n $n`, `regsub b $n X n`. The
 /// command then raises `can't read "n"` whatever it does with `n` itself.

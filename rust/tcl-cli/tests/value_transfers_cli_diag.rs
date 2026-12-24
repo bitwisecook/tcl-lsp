@@ -3086,3 +3086,54 @@ fn w210_a_query_in_a_top_level_catch_is_no_read_3467() {
         ("catch {info exists x; set x}\n", vec![(1, 1)]),
     ]);
 }
+
+/// #3513: a command held in a variable may bind a name it is given before it
+/// runs the script beside it, as `$tree walk root n {…}` does.
+#[test]
+fn w210_a_computed_command_binds_the_name_it_is_given_3513() {
+    let silent = [
+        "$t walk root -type dfs n {puts [$t depth $n]}",
+        "$t walk root n {puts $n}",
+        "$q query tree withatt type terminal over n {puts [$t depth $n]}",
+        "$t each {k v} {puts [list $k $v]}",
+        "[tree] walk root n {puts $n}",
+        "$t each a {puts $a(1)}",
+    ];
+    let reported = [
+        "$t each m {puts $n}",
+        "$t each {puts $n}",
+        "$t each {list n $n}",
+        "$t each n $n {puts $n}",
+        "$t each n \"puts $n\"",
+        "$n each n {puts $n}",
+        "puts $n; $t each n {puts $n}",
+        "$t each n {puts $n}; puts $m",
+    ];
+    for release in RELEASES {
+        for (bodies, reports) in [(&silent[..], false), (&reported[..], true)] {
+            for body in bodies {
+                let source = format!("proc p {{t q}} {{\n    {body}\n}}\n");
+                let found = w210_positions(&source, &format!("tcl{release}"));
+                assert_eq!(!found.is_empty(), reports, "tcl{release}: {source}");
+            }
+        }
+    }
+}
+
+/// An `asn` decoder writes the variables it is given, so a later command that
+/// reads and writes one of them finds it set.
+#[test]
+fn w210_an_asn_decoder_sets_its_result() {
+    for (body, reported) in [
+        (
+            "::asn::asnGetBitString data bits\n    scan $bits %b bits",
+            false,
+        ),
+        ("::asn::asnPeekByte data tag\n    puts $tag", false),
+        ("::asn::asnGetNull data\n    puts $tag", true),
+    ] {
+        let source = format!("proc p {{data}} {{\n    {body}\n}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}");
+    }
+}
