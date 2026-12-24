@@ -156,7 +156,6 @@
 3227	Title: Semantic highlighting incorrectly classifies custom body stub arguments as strings
 3228	W210 false positive: a variable set by an `upvar` helper whose other path raises an error
 3231	f5-query: fetch and push over iControl REST fail with "mutation is disabled" (worked in v2.2.7)
-3240	Miscompile: O119 packs `set` statements into `foreach` and changes `incr` overflow on Tcl 8.4
 3247	Runtimes: stdin mode runs a command early when a bracketed {*}{…} list spans lines
 3248	Rename of a procedure, class or method edits the wrong text in a just-edited file and misses files not scanned yet
 3250	W210 false negative: a constraint that names a variable but does not depend on it hides the read
@@ -165,7 +164,6 @@
 3253	W210 false negative: `namespace eval` and an earlier `[info exists x]` together silence a later test
 3254	W210 false positive: `set` with a backslash-escaped variable name does not count as setting it
 3255	Registry: exact completion counts `switch --` and other options as arguments, so a valid call reads as an error
-3256	O109 deletes a store whose reads stay when O100 and O102 are disabled
 3257	TclVM: `yield` through an interp alias fails with "cannot yield: C stack busy"
 3258	`array names` rejects the `-exact`, `-glob` and `-regexp` modes in both runtimes
 3259	Runtimes: argument-count errors ignore renamed, qualified and aliased command names
@@ -181,7 +179,6 @@
 3270	W210 false negative: an `upvar` helper that writes a literal silences reads of names it was not given
 3271	Miscompile: a write in the body or template of a nested builtin (`[if 1 {set n 5}]`, `[subst {[incr n]}]`) is not seen
 3272	Miscompile: a computed variable name in `[unset $v]`, `expr "\\$$v"` or a `foreach $v` loop variable does not keep the store it reaches
-3273	Miscompile: O102 forwards the literal of a `set` that no longer runs the builtin
 3274	False W210: `info exists` under another name counts as a read before set (`rename info add; add exists x`)
 3275	W210 false positive: a variable set in a `try ... on ok` handler
 3276	TclVM 8.5/8.6: `missing close-brace` for a multi-line bracket with a non-ASCII quoted word
@@ -204,7 +201,6 @@
 3322	Standalone runtime: `catch {tailcall …}` does not replace the procedure
 3323	Both runtimes: `010 ** 1` is converted, but Tcl returns the operand unchanged
 3327	`tcl minify` turns an invalid script into one that runs or fails differently
-3328	Miscompile: O119 loses the value of a script that ends in packed `set` statements (2.2.8)
 3332	A `$` before a `"` inside a word (`x"$"`) swallows the following text
 3337	Miscompile and false W220: a variable read in the array index of a `return` value is not counted as read
 3338	Miscompile: O125 sinks a `set` past an unbraced `if $cond` that reads it
@@ -228,7 +224,6 @@
 3366	TclVM: lrepeat 0 returns an empty list under Tcl 8.5, where tclsh raises
 3368	Miscompile: O109 deletes a store that is read only in `return [proc [expr {…}]]`
 3369	Miscompile: a command name held in a variable (`$c 1 {…}`) is not seen as reading a caller's local (O125, O126)
-3370	Miscompile: O119 packs top-level `set`s into an `lassign` that O109 and O102 then remove
 3371	Miscompile: O109 deletes a store before `[break]` or `[if 1 {break}]` in a loop
 3372	Miscompile: `set \\x6e 5` is not seen as writing `n`
 3373	W210 false negative: `regsub b $n X n` and `lassign $n n` read an unset variable
@@ -240,7 +235,6 @@
 3381	Miscompile: a computed variable name in a nested script (`[catch {set $n} v]`) is not seen as a read
 3383	Miscompile: a variable name written with a backslash escape is not seen as that variable (O100, O109)
 3385	Miscompile: O122 loops for ever when a procedure redefines itself through a computed name and then calls itself
-3386	Miscompile: O125 moves a `set` whose value can raise into a branch, so the error is lost
 3387	TclVM: an array index in an expression read at run time (`expr $e`) is not substituted
 3390	Miscompile: an iRules variable kept for the next request on the connection is deleted
 3393	Miscompile: `call p v` in an iRule deletes the variable the proc reads through `upvar`
@@ -275,7 +269,6 @@
 3443	TclVM miscompile: `dict update` with commands after a `return` in its body fails with a stack underflow
 3444	Miscompile: a store read only by `\\[set v\\]` in a quoted `switch` clause list is deleted (O109)
 3446	Miscompile: O109 deletes a store read in `[expr {…}]` in an `incr` amount or a `foreach` list
-3447	Miscompile: O126 deletes an array that only `array for` reads (Tcl 9.0)
 3450	Miscompile: a `proc` in the body of a nested builtin (`[if 1 {proc llength …}]`) does not stop folding of the builtin
 3451	Miscompile: `[array exists a]` in a condition folds to 0 after `incr a($i)`, a loop or a `catch` that binds an element with a computed key
 3452	Miscompile: O124 comments out a proc that an iRule runs with `call $name`
