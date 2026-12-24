@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Commands that exist only for a while or only in some places: an object
 //! after `destroy` (#3224), `TclOO` helper commands outside a method (#2956), a

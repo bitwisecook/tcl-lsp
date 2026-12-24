@@ -709,11 +709,10 @@ impl Analyser {
         // leaks into whole-file state exactly as it does from a proc body
         // (caught by the `per_item_matches_analyse_under_edits` fuzzer).
         let enclosing_fallback = !self.probe_skip_enclosing_fallback
-            && deferred.iter().any(|db| {
+            && (deferred.iter().any(|db| {
                 body_needs_enclosing_context(&db.body_text)
                     || body_sources_dynamic_path(&db.body_text)
-            })
-            || !self.probe_skip_enclosing_fallback && self.bodies_call_a_rebound_keyword(&deferred);
+            }) || self.bodies_call_a_rebound_keyword(&deferred));
         if duplicate_method || enclosing_fallback {
             self.per_item_fallback = Some(if duplicate_method {
                 PerItemFallback::DuplicateMethod

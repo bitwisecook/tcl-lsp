@@ -55,10 +55,14 @@ impl Analyser {
             .mro_map
             .get(class_q)?
             .iter()
-            .filter(|ancestor| !self.result.all_classes.contains_key(*ancestor))
-            .filter_map(|ancestor| self.registry_class_methods(ancestor))
+            .filter_map(|ancestor| {
+                if self.result.all_classes.contains_key(ancestor) {
+                    return None;
+                }
+                self.registry_class_methods(ancestor)
+            })
             .flatten()
-            .find(|candidate| candidate.name == method)
+            .find(|SubCommand { name, .. }| *name == method)
     }
 
     /// Whether the document re-exports `method` below a registry class, which
@@ -103,9 +107,7 @@ impl Analyser {
         let method = site.method_name.as_deref()?;
         let declared = self.registry_class_methods(class)?;
         if let Some(spec) = declared.iter().find(|spec| spec.name == method) {
-            return (!site.has_expand)
-                .then(|| Self::registry_method_arity(MethodCall::of_site(site), spec))
-                .flatten();
+            return Self::registry_call_arity(site, spec);
         }
         self.unknown_registry_method(class, method, &declared, site.into())
     }
@@ -127,6 +129,16 @@ impl Analyser {
         }
         let candidates = declared.iter().map(|spec| spec.name.to_owned()).collect();
         Some(Self::w308_with_candidates(method, class, &candidates, site))
+    }
+
+    /// [`Self::registry_method_arity`] for a call whose argument count is known.
+    pub(super) fn registry_call_arity(
+        site: &VarCommandSite,
+        method: &SubCommand,
+    ) -> Option<Diagnostic> {
+        (!site.has_expand)
+            .then(|| Self::registry_method_arity(MethodCall::of_site(site), method))
+            .flatten()
     }
 
     pub(super) fn registry_method_arity(

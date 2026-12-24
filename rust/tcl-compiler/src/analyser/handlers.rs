@@ -2139,6 +2139,17 @@ impl Analyser {
         })
     }
 
+    /// A `proc` run by a callable body takes the name for the rest of it.
+    fn bind_procedure_in_body(&mut self, written: &str, proc: &ProcDef, scope_path: &[usize]) {
+        if self.scope_path_is_callable(scope_path) {
+            self.head_identities.bind_body_procedure(
+                written,
+                &proc.qualified_name,
+                proc.name_span.start(),
+            );
+        }
+    }
+
     /// [`Self::handle_proc_command`] for a definition whose written head
     /// `completion_owner` may own the body's substitution geometry.
     pub(super) fn handle_proc_command_with_completion_owner(
@@ -2203,7 +2214,6 @@ impl Analyser {
         // `key_tail` inverts the construction — a `char`-pattern colon trim or
         // an `rsplit("::")` here would collapse a lone-colon name.
         let qualified = qualify(&ns_prefix, &resolved_name);
-        let simple = crate::naming::key_tail(&qualified).to_string();
         let name_span = name_tok.span;
         let body_tok = arg_tokens[words.body];
         let body_span = body_tok.span;
@@ -2258,7 +2268,7 @@ impl Analyser {
             self.infer_proc_param_traits(&params, body_text);
 
         let proc = ProcDef {
-            name: simple,
+            name: crate::naming::key_tail(&qualified).to_string(),
             qualified_name: qualified.clone(),
             params: params.clone(),
             params_computed,
@@ -2280,10 +2290,7 @@ impl Analyser {
         self.register_proc_definition(&qualified, &proc, name_span);
         self.record_proc_replacement(&proc, args, arg_tokens, word_facts, words);
         self.record_two_word_proc_member(&resolved_name, &proc, scope_path);
-        if self.scope_path_is_callable(scope_path) {
-            self.head_identities
-                .bind_body_procedure(&resolved_name, &qualified, name_span.start());
-        }
+        self.bind_procedure_in_body(&resolved_name, &proc, scope_path);
         let simple_key = proc.name.clone();
         let path = scope_path.to_vec();
         if let Some(scope) = super::scope::scope_at_mut(&mut self.result.global_scope, &path) {

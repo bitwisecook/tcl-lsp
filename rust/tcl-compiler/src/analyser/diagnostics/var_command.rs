@@ -414,6 +414,35 @@ impl Analyser {
         all_object_types
     }
 
+    /// Whether the document's record of `cls` answers `method` itself, by a
+    /// member, an `unknown` handler or what its class system supplies.
+    ///
+    /// The built-in object methods come from the registry — the same query
+    /// `validate_method_on_class` uses, so the `$obj m` and `[cmd] m` paths
+    /// cannot disagree about what `TclOO` / snit / itcl supplies for free.
+    fn class_record_answers(
+        &self,
+        cd: &super::types::ClassDef,
+        cls: &str,
+        method: &str,
+        site: &crate::analyser::state::VarCommandSite,
+        hierarchy: &super::class_hierarchy::ClassHierarchy,
+    ) -> bool {
+        let unknown = self
+            .class_definer_grammar(cls)
+            .and_then(|grammar| grammar.unknown_dispatch_method);
+        cd.methods.contains_key(method)
+            || cd.class_methods.contains_key(method)
+            || self.builtin_object_method_reachable(
+                cd,
+                method,
+                site.receiver.method_reach(),
+                site.receiver.receiver_kind(),
+                Some(hierarchy),
+            )
+            || unknown.is_some_and(|name| cd.methods.contains_key(name))
+    }
+
     /// W308 method validation for a `$var method` dispatch where `var` is
     /// known to hold an Object of one of `class_names`.
     ///
@@ -493,13 +522,10 @@ impl Analyser {
             }
             if let Some(method) = self.inherited_registry_method(cls, method_name, Some(hierarchy))
             {
-                if class_names.len() == 1
-                    && !site.has_expand
+                let checked = class_names.len() == 1
                     && !objdefined_vars.contains(&site.var_name)
-                    && !self.method_set_unknowable(cls, Some(hierarchy), reach)
-                    && let Some(diag) =
-                        Self::registry_method_arity(MethodCall::of_site(site), method)
-                {
+                    && !self.method_set_unknowable(cls, Some(hierarchy), reach);
+                if checked && let Some(diag) = Self::registry_call_arity(site, method) {
                     return Some(diag);
                 }
                 found = true;
@@ -507,25 +533,7 @@ impl Analyser {
             }
             if let Some(cd) = self.result.all_classes.get(cls) {
                 has_local_class = true;
-                // The class system's own built-in object methods come from
-                // the registry — the same query
-                // `validate_method_on_class` uses, so the `$obj m` and
-                // `[cmd] m` paths cannot disagree about what `TclOO` /
-                // snit / itcl supplies for free.
-                let unknown = self
-                    .class_definer_grammar(cls)
-                    .and_then(|grammar| grammar.unknown_dispatch_method);
-                if cd.methods.contains_key(method_name)
-                    || cd.class_methods.contains_key(method_name)
-                    || self.builtin_object_method_reachable(
-                        cd,
-                        method_name,
-                        site.receiver.method_reach(),
-                        site.receiver.receiver_kind(),
-                        Some(hierarchy),
-                    )
-                    || unknown.is_some_and(|name| cd.methods.contains_key(name))
-                {
+                if self.class_record_answers(cd, cls, method_name, site, hierarchy) {
                     found = true;
                     break;
                 }
@@ -542,20 +550,14 @@ impl Analyser {
         }
         // ``oo::objdefine`` adds per-instance methods we can't see at the
         // class level.
-        if !found && objdefined_vars.contains(&site.var_name) {
-            found = true;
-        }
+        found |= objdefined_vars.contains(&site.var_name);
         // Some class systems have open-ended dispatch (for example wildcard
         // delegation).  The registry declares that property, so method
         // validation abstains without recognising the family by name.
-        if !found
-            && class_names.iter().any(|cls| {
-                self.class_definer_grammar(cls)
-                    .is_some_and(|grammar| grammar.dynamic_method_dispatch)
-            })
-        {
-            found = true;
-        }
+        found |= class_names.iter().any(|cls| {
+            self.class_definer_grammar(cls)
+                .is_some_and(|grammar| grammar.dynamic_method_dispatch)
+        });
         if !found
             && has_local_class
             && Self::method_word_is_literal(method_name)

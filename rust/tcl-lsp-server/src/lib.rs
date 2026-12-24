@@ -9652,6 +9652,25 @@ impl WorkspaceCommandView {
     }
 }
 
+/// Take the `elsewhere` calls, which another file's command answers, out of a
+/// single-document reference set. When the cursor's own call is one of them,
+/// the whole set is about the wrong definition.
+fn drop_calls_defined_elsewhere(
+    ranges: &mut Vec<CoreLspRange>,
+    cursor: Position,
+    elsewhere: &[CoreLspRange],
+) {
+    let on_cursor = |r: &CoreLspRange| {
+        r.start_line == cursor.line
+            && (r.start_character..=r.end_character).contains(&cursor.character)
+    };
+    if elsewhere.iter().any(on_cursor) {
+        ranges.clear();
+    } else {
+        ranges.retain(|r| !elsewhere.contains(r));
+    }
+}
+
 /// The document-local inputs [`family_spans_in_document`] scans one document
 /// with — bundled so the cross-file references and rename passes share one
 /// call shape rather than two near-identical argument lists.
@@ -14604,6 +14623,43 @@ impl Backend {
         })
     }
 
+    /// The definition this document alone gives for the cursor.
+    async fn in_document_definition(
+        &self,
+        uri: &Uri,
+        source: &str,
+        analysis: &Arc<AnalysisResult>,
+        pos: Position,
+    ) -> jsonrpc::Result<Vec<CoreLspRange>> {
+        let text = source.to_owned();
+        let analysis_worker = Arc::clone(analysis);
+        // The whole-program export view the in-document tier needs to decide
+        // whether a `namespace import -force` really deleted this file's own
+        // command of the name.  Snapshotted under the
+        // index lock and moved into the worker, which runs with the lock
+        // released.
+        let exports = self.export_snapshot().await;
+        let uri_key = uri.as_str().to_owned();
+        crate::rt::spawn_blocking(move || {
+            core_definition::definition_with(
+                &text,
+                pos.line,
+                pos.character,
+                &analysis_worker,
+                Some(core_definition::ProgramExports {
+                    uri: &uri_key,
+                    oracle: exports.as_ref(),
+                }),
+            )
+        })
+        .await
+        .map_err(|err| jsonrpc::Error {
+            code: jsonrpc::ErrorCode::InternalError,
+            message: format!("definition worker panicked: {err}").into(),
+            data: None,
+        })
+    }
+
     /// Shared helper for the goto-definition family — runs the
     /// pure-CPU `tcl_lsp_core::definition::definition` provider
     /// off the LSP event loop and returns the matched ranges.
@@ -14640,33 +14696,9 @@ impl Backend {
                 .namespace_declaration_locations(uri, &doc.text, &analysis, &cell)
                 .await);
         }
-        let text = doc.text.clone();
-        let analysis_worker = Arc::clone(&analysis);
-        // The whole-program export view the in-document tier needs to decide
-        // whether a `namespace import -force` really deleted this file's own
-        // command of the name.  Snapshotted under the
-        // index lock and moved into the worker, which runs with the lock
-        // released.
-        let exports = self.export_snapshot().await;
-        let uri_key = uri.as_str().to_owned();
-        let in_doc = crate::rt::spawn_blocking(move || {
-            core_definition::definition_with(
-                &text,
-                pos.line,
-                pos.character,
-                &analysis_worker,
-                Some(core_definition::ProgramExports {
-                    uri: &uri_key,
-                    oracle: exports.as_ref(),
-                }),
-            )
-        })
-        .await
-        .map_err(|err| jsonrpc::Error {
-            code: jsonrpc::ErrorCode::InternalError,
-            message: format!("definition worker panicked: {err}").into(),
-            data: None,
-        })?;
+        let in_doc = self
+            .in_document_definition(uri, &doc.text, &analysis, pos)
+            .await?;
         let elsewhere = !in_doc.is_empty()
             && self
                 .class_call_reaches_another_class(uri, &doc.text, &analysis, pos)
@@ -16255,22 +16287,17 @@ impl Backend {
                 }),
             );
             if let Some(method) = method {
-                let elsewhere = core_references::call_ranges_defined_elsewhere(
-                    &text,
-                    profile,
-                    &analysis_for_worker,
-                    &method,
-                    &|candidate, word| workspace.kind(candidate, word),
+                drop_calls_defined_elsewhere(
+                    &mut ranges,
+                    position,
+                    &core_references::call_ranges_defined_elsewhere(
+                        &text,
+                        profile,
+                        &analysis_for_worker,
+                        &method,
+                        &|candidate, word| workspace.kind(candidate, word),
+                    ),
                 );
-                // The cursor's own call reaches another file's command, so
-                // the local answer is about the wrong definition.
-                if elsewhere.iter().any(|r| {
-                    r.start_line == position.line
-                        && (r.start_character..=r.end_character).contains(&position.character)
-                }) {
-                    return Vec::new();
-                }
-                ranges.retain(|r| !elsewhere.contains(r));
             }
             ranges
         })
