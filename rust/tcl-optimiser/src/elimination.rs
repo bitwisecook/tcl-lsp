@@ -147,7 +147,7 @@ pub(crate) fn condition_is_free_of_effects(
         },
         source_tokens: function.cfg.source_tokens_at(block, usize::MAX),
     };
-    !word_has_observable_side_effect(text, effect)
+    !text.contains('[') || source_purity::substitutions_write_nothing(effect)
 }
 
 /// Expr-tree analogue of [`word_has_observable_side_effect`] — `true`

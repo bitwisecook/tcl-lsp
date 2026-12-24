@@ -24,6 +24,8 @@
 
 #[path = "optimiser_programs/common.rs"]
 mod common;
+#[path = "optimiser_programs/irules_events.rs"]
+mod irules_events;
 #[path = "optimiser_programs/later_value_transfers.rs"]
 mod later_value_transfers;
 #[path = "optimiser_programs/miscompiles.rs"]
@@ -165,4 +167,19 @@ fn programs_of_issues_from_3346_run_alike() {
 #[test]
 fn programs_found_by_a_sweep_run_alike() {
     assert_programs_run_alike(include_str!("fixtures/optimiser/found_by_sweep.txt"));
+}
+
+/// #3256: a store goes only with the reads it feeds, so turning the rewrite of
+/// the reads off keeps it.
+#[test]
+fn a_store_outlives_reads_whose_rewrite_is_disabled() {
+    let source = "proc p {x} {\n    set n 41\n    puts $n\n    if {$x} {puts \"n=$n\"}\n}\np 1\n";
+    for flags in [
+        ["--profile", "full", "--disable", "O100,O102"],
+        ["--profile", "off", "--enable", "O109"],
+    ] {
+        let mut args = vec!["opt", "--source", source, "--dialect", "tcl8.6"];
+        args.extend(flags);
+        assert!(common::run_tcl(&args).contains("set n 41"), "{flags:?}");
+    }
 }

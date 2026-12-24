@@ -276,20 +276,6 @@ fn interp_create_state_transitions(arguments: InvocationArguments<'_>) -> StateT
         index += 1;
     }
     let mut transitions = StateTransitions::default();
-    // The child's path is also a command in the creating interpreter. A path
-    // of more than one word names a grandchild, whose command its parent owns.
-    if let Some(name) = &interpreter
-        && name.literal().is_none_or(|path| {
-            tcl_syntax::list::split_list(path).is_ok_and(|elements| elements.len() == 1)
-        })
-    {
-        transitions.push(StateTransition::CommandBinding(
-            CommandBindingTransition::Define {
-                name: name.clone(),
-                kind: CommandBindingDefinitionKind::Command,
-            },
-        ));
-    }
     transitions.push(StateTransition::Interpreter(
         InterpreterTransition::Create {
             interpreter,

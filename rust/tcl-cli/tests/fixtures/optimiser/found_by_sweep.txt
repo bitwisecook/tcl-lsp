@@ -90,3 +90,203 @@ proc q {} {t}
 proc r {} {q}
 proc s {} {set n 1; r; return $n}
 puts [s]
+=== tcl8.6
+proc f {a} {
+set b foo
+switch $a {
+ x { puts $b }
+ y { puts no }
+}
+}
+f x
+f y
+f z
+=== tcl8.6
+set a [lindex {x y} 0]
+set b foo
+switch $a {
+ x { puts $b }
+ y { puts no }
+}
+=== tcl8.6
+proc f {a} {
+set b foo
+set body {set b bar}
+switch $a x $body
+puts $b
+}
+f x
+f y
+=== tcl8.6
+proc f {a} {
+set b foo
+set body {set b bar}
+switch $a [list x $body]
+puts $b
+}
+f x
+f y
+=== tcl8.6
+proc f {a body} {
+set b foo
+switch $a x $body default {puts $b}
+puts $b
+}
+f x {set b bar}
+f y {}
+=== tcl8.6
+proc f {a} {
+global b
+set b foo
+switch $a {x {after 0 {set b bar}; update} y {puts y}}
+puts $b
+}
+f x
+f y
+=== tcl8.6
+set b foo
+set cb {set b bar}
+proc g {a} {switch $a {x {after 0 $::cb} y {puts y}}}
+g x
+update
+puts $b
+g y
+=== tcl8.6
+set b foo
+set cb {set b bar}
+switch [lindex {x y} 0] {x {after 0 $cb} y {puts y}}
+set b foo
+update
+puts $b
+=== tcl8.6
+set b foo
+set cb {set b bar}
+switch [lindex {x y} 0] x {after 0 $cb} y {puts y}
+set b foo
+update
+puts $b
+=== tcl8.6
+set b foo
+set cb {set b bar}
+set k {after 0 $cb}
+switch [lindex {x y} 0] x $k y {puts y}
+set b foo
+update
+puts $b
+=== tcl8.6
+set b foo
+set cb {set b bar}
+set k {x {after 0 $cb}}
+switch [lindex {x y} 0] $k
+set b foo
+update
+puts $b
+=== tcl8.6
+set b foo
+set cb {set b bar}
+switch [after 0 $cb] {x {puts x} default {puts y}}
+set b foo
+update
+puts $b
+=== tcl8.6
+proc switch args {after 0 {set ::b bar}}
+set b foo
+switch a {x {puts x} default {puts y}}
+set b foo
+update
+puts $b
+=== tcl8.6
+rename switch sw
+proc switch args {rename llength {}}
+switch a {x {puts x} default {puts y}}
+puts [catch {llength a}]
+=== tcl8.6
+proc f a {switch $a {x {rename llength {}} y {puts y}}; puts [catch {llength a}]}
+f x
+=== tcl8.6
+proc f a {switch -glob -- $a {x* {proc llength a {return 9}} y {puts y}}; puts [llength a]}
+f xx
+=== tcl8.6
+proc f a {switch -regexp -matchvar m -- $a {x(.) {puts $m} y {puts y}}; puts [llength {a b}]; set m 3; puts $m}
+f xx
+=== tcl8.6
+set m 4
+switch -regexp -matchvar m -- xy {x(.) {puts hi}}
+puts $m
+=== tcl8.6
+proc f a {set m 4
+switch -regexp -matchvar m -- $a {x(.) {puts hi} default {puts no}}
+puts $m}
+f xy
+f z
+=== tcl8.6
+set n 1
+proc t args {incr ::n}
+trace add variable b write t
+set b 1
+switch $n {2 {set b 2}}
+puts $n
+=== tcl8.6
+proc f a {set b 1; switch $a {x {set b 2} y - z {set b 3}}; puts $b}
+f x
+f y
+f q
+=== tcl8.6
+set opt -glob
+set v {x*}
+switch $opt $v {a {puts a} default {puts d}}
+puts [llength {a b}]
+=== tcl8.6
+proc f a {set b 1; switch $a {x {upvar 0 b c; set c 5}}; puts $b}
+f x
+f y
+=== tcl8.6
+proc f a {set b 1; switch $a {x {uplevel 1 {proc llength a {return 7}}}}; puts [llength $b]}
+f x
+f y
+=== tcl8.6
+proc f a {set m 4
+set i 5
+switch -regexp -matchvar m -indexvar i -- xy {x(.) {puts hi}}
+puts $m$i}
+f 1
+=== tcl8.6
+proc f a {set m 4
+switch -regexp -matchvar m -- xy {q(.) {puts hi}}
+puts $m}
+f 1
+=== tcl8.6
+proc f a {set m 4
+switch -regexp -matchvar m -- $a {q(.) {puts hi}}
+puts $m}
+f 1
+f qx
+=== tcl8.6
+proc f a {switch -regexp -matchvar m -- $a {q(.) {puts hi$m}}
+puts [info exists m]}
+f 1
+f qx
+=== tcl8.6
+proc f a {set m 4
+switch -regexp -matchvar m -- $a {q(.) {puts [llength $m]} default {puts [llength $m]}}
+set m 2; puts $m}
+f 1
+f qx
+=== tcl8.6
+proc f a {set v m; set m 4
+switch -regexp -matchvar $v -- $a {q(.) {puts hi}}
+puts $m}
+f 1
+f qx
+=== tcl8.6
+proc f a {set m 4
+switch -regexp -matchv m -- $a {q(.) {puts hi}}
+puts $m}
+f 1
+f qx
+=== tcl8.6
+proc f a {array set m {0 1}
+switch -regexp -matchvar m(k) -- $a {q(.) {puts hi}}
+puts [array size m]}
+f 1
+f qx

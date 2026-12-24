@@ -497,6 +497,7 @@ fn the_trust_snapshot_round_trips_every_scanned_summary() {
             src,
             "set a llength\nrename $a {}\n"
                 | "someUnknownLibraryCall x\n"
+                | "oo::class create ::A {\n    method m {} { puts hi }\n}\n"
                 | "set tcl_precision 3\n"
         ) {
             assert_ne!(

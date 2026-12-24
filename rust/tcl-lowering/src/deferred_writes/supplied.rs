@@ -193,7 +193,11 @@ impl SourceScan<'_> {
             self.out.any = true;
             return;
         };
-        self.original_registration(tokens);
+        // A lowered `switch` runs its arms and stores none of them. The caller
+        // scans them as child scripts.
+        if !matches!(statement, Statement::Switch { .. }) {
+            self.original_registration(tokens);
+        }
         // A nested command that is also a statement of one of this statement's
         // own lowered body scripts is scanned there, with its own retained
         // tokens; its nested receipt here adds nothing to recover.
