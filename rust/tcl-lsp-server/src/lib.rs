@@ -57390,7 +57390,7 @@ proc p {} {
         };
         let analysis = {
             let mut a = Analyser::new();
-            a.analyse(main_src, "tcl8.6").clone()
+            Arc::new(a.analyse(main_src, "tcl8.6").clone())
         };
         let cross = backend
             .cross_document_outgoing_calls(
