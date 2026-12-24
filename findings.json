@@ -3148,9 +3148,9 @@
   {
     "key": "C388",
     "github_issue": 3358,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: an iRules variable read in a later event inside `[catch {…}]` in a condition, or in `after`, is deleted",
-    "evidence": "(2.2.8), A00.108. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3358) Fix in review: [PR #3402](https://github.com/bitwisecook/tcl-lsp/pull/3402) at `ca8018d33e`."
+    "evidence": "(2.2.8), A00.108. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3358) Merged: [PR #3402](https://github.com/bitwisecook/tcl-lsp/pull/3402) at `ca8018d33e`. Verified on merged `rust` `08636d0f1` from a clean build. [Receipts](notes/release-2.2.8/validation/chunk-02-3402-merged-08636d0f1/README.md)."
   },
   {
     "key": "C389",
@@ -3190,9 +3190,9 @@
   {
     "key": "C394",
     "github_issue": 3390,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "iRules: a variable kept for the next request, or read by a later or second handler, is deleted",
-    "evidence": "(2.2.8), A00.121. Chunk 02. Fix in review: [PR #3402](https://github.com/bitwisecook/tcl-lsp/pull/3402) at `ca8018d33e`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3390)"
+    "evidence": "(2.2.8), A00.121. Chunk 02. Merged: [PR #3402](https://github.com/bitwisecook/tcl-lsp/pull/3402) at `ca8018d33e`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3390) Verified on merged `rust` `08636d0f1` from a clean build. [Receipts](notes/release-2.2.8/validation/chunk-02-3402-merged-08636d0f1/README.md)."
   },
   {
     "key": "C395",
