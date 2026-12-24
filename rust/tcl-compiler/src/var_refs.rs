@@ -1163,7 +1163,7 @@ pub fn scan_var_ref_forms_braced_with_config(
 }
 
 /// Return the inner text of every top-level `[...]` command substitution in
-/// *text* (without the surrounding brackets).  Used by the place bridge to
+/// *text* (without the surrounding brackets), those in Jim's `$(…)` included.  Used by the place bridge to
 /// recover the reads of commands nested in an argument word.
 /// `config` is the document's own [`LexerConfig`], so the `[…]` boundaries it
 /// reports are the ones the document's grammar draws.
@@ -1184,6 +1184,11 @@ pub fn command_subst_texts_with_config(text: &str, config: LexerConfig) -> Vec<S
             if !inner.is_empty() {
                 out.push(inner.to_owned());
             }
+        } else if tok.kind == TokenType::ExprSugar {
+            out.extend(command_subst_texts_with_config(
+                source_map.token_text(*tok),
+                config,
+            ));
         }
     }
     out

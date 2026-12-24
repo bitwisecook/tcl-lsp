@@ -7493,6 +7493,10 @@ fn collect_nested_word_token(
             collect_substitution_segments_at(walk, token, out, depth, region, execution);
             execution.after_predecessor()
         }
+        TokenType::ExprSugar => {
+            collect_nested_expression_segments(walk, token, out, depth, execution);
+            execution.after_predecessor()
+        }
         TokenType::Var => collect_array_index_commands(walk, token, out, depth, region, execution)
             .after_predecessor(),
         _ => execution,
@@ -7803,7 +7807,7 @@ fn collect_nested_expression_segments(
     depth: u32,
     execution: InterpreterExecution,
 ) {
-    if expr.kind != TokenType::Str {
+    if !matches!(expr.kind, TokenType::Str | TokenType::ExprSugar) {
         return;
     }
     let source = walk.sm.token_text(expr);
@@ -9021,6 +9025,21 @@ mod tests {
                 .count()
         };
         assert_eq!((calls("h"), calls("abs")), (2, 1));
+    }
+
+    #[test]
+    fn expression_substitution_runs_its_commands() {
+        let src = "proc p {} {puts $([set long 7] + 1); return $long}\nputs $([string length])\n";
+        let mut a = Analyser::new();
+        let r = a.analyse(src, "jim");
+        assert!(r.global_scope.children[0].variables.contains_key("long"));
+        assert_eq!(
+            r.diagnostics
+                .iter()
+                .map(|found| found.code.as_str())
+                .collect::<Vec<_>>(),
+            ["E002"]
+        );
     }
 
     /// A math function used before its introducing release is W002 (the
