@@ -370,7 +370,10 @@ fn invocation_references_via_wildcard_import(
     def_name: &str,
     def_qualified: &str,
 ) -> bool {
-    if tcl_syntax::naming::key_tail(&inv.name) != def_name {
+    // An alias or a rename of the import runs what the import names (#3196).
+    let moved = moved_onto_an_import(analysis, inv);
+    let word = moved.as_deref().unwrap_or(&inv.name);
+    if tcl_syntax::naming::key_tail(word) != def_name {
         return false;
     }
     let target_ns = def_qualified
@@ -382,8 +385,36 @@ fn invocation_references_via_wildcard_import(
         inv.range.start(),
         &analysis.namespace_overrides,
     );
-    crate::definition::import_chain_target(analysis, ctx, &call_ns, &inv.name, inv.range.start())
+    crate::definition::import_chain_target(analysis, ctx, &call_ns, word, inv.range.start())
         .is_some_and(|source_ns| source_ns.trim_start_matches("::") == target_ns)
+}
+
+/// The command that `inv` reaches through this document's `interp alias` and
+/// `rename` when no procedure or class of that name is declared.
+fn moved_onto_an_import(
+    analysis: &AnalysisResult,
+    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+) -> Option<String> {
+    if analysis.namespace_imports.is_empty()
+        || (analysis.command_aliases.is_empty() && analysis.renamed_commands.is_empty())
+    {
+        return None;
+    }
+    let candidates = inv.resolution_candidates.iter().map(String::as_str);
+    candidates
+        .chain(std::iter::once(inv.name.as_str()))
+        .find_map(|name| {
+            tcl_compiler::analyser::indirection::walk(
+                analysis,
+                &tcl_syntax::naming::normalise_qualified_name(name),
+                inv.range.start(),
+                &tcl_syntax::naming::normalise_qualified_name,
+            )
+        })
+        .map(|hop| hop.target)
+        .filter(|target| {
+            !analysis.all_procs.contains_key(target) && !analysis.all_classes.contains_key(target)
+        })
 }
 
 /// Whether a single call site `inv` references a named proc/class
@@ -1075,6 +1106,26 @@ pub(crate) fn class_reference_spans(
         .collect()
 }
 
+/// The words naming `qualified` in this document's own exact `namespace
+/// import`s, which the workspace pass leaves to this one (#3109, #3196).
+fn exact_import_words<'a>(
+    analysis: &'a AnalysisResult,
+    qualified: &'a str,
+) -> impl Iterator<Item = tcl_lexer::Span> + 'a {
+    let target = qualified.trim_start_matches("::");
+    analysis
+        .namespace_imports
+        .iter()
+        .filter(move |import| {
+            !import.conjectured
+                && !import.pattern.contains(['*', '?', '['])
+                && tcl_syntax::naming::normalise_qualified_name(&import.pattern)
+                    .trim_start_matches("::")
+                    == target
+        })
+        .map(|import| import.range)
+}
+
 /// Build references for a class name at the cursor (constructor invocations
 /// plus `superclass`/`mixin` usages across every class body).  Prefers the
 /// class whose declaration name span covers the cursor (so `Widget` at the
@@ -1108,6 +1159,9 @@ fn class_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
     // in this document and, via the workspace index, across files.  Rename and
     // the code-lens count read the same collection, so the three never diverge.
     for span in class_reference_spans(analysis, ctx.resolution, qname, class_def) {
+        out.push(span_to_range(source, line_index, span));
+    }
+    for span in exact_import_words(analysis, &class_def.qualified_name) {
         out.push(span_to_range(source, line_index, span));
     }
     dedup_ranges(&mut out);
@@ -1147,21 +1201,19 @@ fn proc_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
     let mut out = Vec::new();
     if include_declaration {
         out.push(span_to_range(source, line_index, proc_def.name_span));
+        // Calls before a redefinition run an earlier declaration, and they
+        // are listed too.
+        for (name, span) in &analysis.proc_declaration_sites {
+            if *name == proc_def.qualified_name {
+                out.push(span_to_range(source, line_index, *span));
+            }
+        }
     }
     for span in proc_reference_spans(analysis, ctx.resolution, qname, proc_def) {
         out.push(span_to_range(source, line_index, span));
     }
-    // The word naming it in this document's own exact `namespace import`,
-    // which the workspace pass leaves to this one (#3109).
-    let target = proc_def.qualified_name.trim_start_matches("::");
-    for imp in &analysis.namespace_imports {
-        if !imp.conjectured
-            && !imp.pattern.contains(['*', '?', '['])
-            && tcl_syntax::naming::normalise_qualified_name(&imp.pattern).trim_start_matches("::")
-                == target
-        {
-            out.push(span_to_range(source, line_index, imp.range));
-        }
+    for span in exact_import_words(analysis, &proc_def.qualified_name) {
+        out.push(span_to_range(source, line_index, span));
     }
     dedup_ranges(&mut out);
     Some(out)

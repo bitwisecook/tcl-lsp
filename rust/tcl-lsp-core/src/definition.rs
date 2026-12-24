@@ -3908,10 +3908,8 @@ fn wildcard_import_source_namespace(
     // applies to it (#3109).
     let tail = tcl_syntax::naming::key_tail(word);
     let aliased = |slot: &str| {
-        analysis.alias_offsets.get(slot).is_some_and(|&at| {
-            alias_surely_in_effect(analysis, at, call_off)
-                && !alias_replaced(analysis, ctx, slot, at, u32::MAX, call_off)
-        })
+        aliases_in_effect(analysis, slot, call_off)
+            .any(|at| !alias_replaced(analysis, ctx, slot, at, u32::MAX, call_off))
     };
     let retired = |slot: &str| {
         analysis.retired_commands.get(slot).is_some_and(|offs| {
@@ -3990,8 +3988,14 @@ fn wildcard_import_source_namespace(
         if deleted_before(analysis, &qualified, captured_at, call_off) {
             return None;
         }
-        if analysis.all_procs.contains_key(&qualified)
-            || analysis.all_classes.contains_key(&qualified)
+        // A forced import into the source's slot after the capture replaces
+        // the command there, and the chain goes on through it (#3196).
+        let imported_over =
+            live_import_edge_at(analysis, ctx, &hop, tail, call_off, ImportQuery::Resolve)
+                .is_some_and(|(_, at)| at > captured_at);
+        if !imported_over
+            && (analysis.all_procs.contains_key(&qualified)
+                || analysis.all_classes.contains_key(&qualified))
         {
             return Some(hop);
         }
@@ -4017,16 +4021,7 @@ fn command_replaced_by_alias(
     call_off: u32,
 ) -> bool {
     let live = |at: u32| indirection::in_effect(analysis, at, call_off);
-    // An alias only replaces a command when it certainly ran: one in a
-    // procedure that may never be called does not.
-    let alias_at = |name: &str| {
-        analysis
-            .alias_offsets
-            .get(name)
-            .copied()
-            .filter(|&at| alias_surely_in_effect(analysis, at, call_off))
-    };
-    if alias_at(slot).is_some_and(|alias| {
+    if aliases_in_effect(analysis, slot, call_off).any(|alias| {
         alias < captured_at && !alias_replaced(analysis, ctx, slot, alias, captured_at, call_off)
     }) {
         return true;
@@ -4041,7 +4036,7 @@ fn command_replaced_by_alias(
             .filter_map(|(new, _)| Some((new, *analysis.rename_offsets.get(new)?)))
             .filter(|&(_, at)| at >= since && live(at))
             .min_by_key(|&(_, at)| at);
-        let alias = alias_at(&current).filter(|&at| {
+        let alias = aliases_in_effect(analysis, &current, call_off).find(|&at| {
             at >= since && !alias_replaced(analysis, ctx, &current, at, u32::MAX, call_off)
         });
         match (alias, moved) {
@@ -4070,6 +4065,21 @@ fn deleted_before(analysis: &AnalysisResult, slot: &str, captured_at: u32, call_
                 && redeclared.is_none_or(|def| def < at || def > captured_at)
         })
     })
+}
+
+/// Each `interp alias` into `slot` that certainly ran before `call_off`, in
+/// source order. One in a procedure that may never be called replaces nothing.
+fn aliases_in_effect<'a>(
+    analysis: &'a AnalysisResult,
+    slot: &str,
+    call_off: u32,
+) -> impl Iterator<Item = u32> + 'a {
+    let history = analysis.alias_history.get(slot);
+    history
+        .into_iter()
+        .flatten()
+        .copied()
+        .filter(move |&at| alias_surely_in_effect(analysis, at, call_off))
 }
 
 /// Whether the `interp alias` at `at` certainly ran before `call_off`.
