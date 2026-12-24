@@ -113,8 +113,8 @@ pub fn specialise_factories_with_cap(module: &mut Module, registry: &CommandRegi
 
     let mut counts: HashMap<String, usize> = factories.keys().map(|k| (k.clone(), 0)).collect();
 
-    let mut top = std::mem::take(&mut module.top_level);
     let mut next = crate::carried::next_free(module);
+    let mut top = std::mem::take(&mut module.top_level);
     let synthesised_top = rewrite_script(
         &mut top,
         &factories,

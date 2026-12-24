@@ -177,6 +177,31 @@ mod tests {
         assert_eq!(spans.len(), 6);
     }
 
+    /// A procedure a factory makes comes after the top level's own scripts.
+    #[test]
+    fn a_factory_does_not_reuse_the_top_levels_positions() {
+        let source = "proc make {name v} {\n\
+                      proc $name {x} [subst -nocommands {set z 3; puts \\$z; return $v}]\n}\n\
+                      eval [list set unused 5]\nmake foo 7";
+        let sites = written_sites(&module(source));
+        let of_eval: Vec<_> = sites
+            .iter()
+            .filter(|(_, site)| &source[site.as_range()] == "eval [list set unused 5]")
+            .collect();
+        assert_eq!(of_eval.len(), 1, "{sites:?}");
+        assert!(sites.len() > 1, "{sites:?}");
+        for (carried, site) in &sites {
+            assert_eq!(written_span(*carried, &sites), *site, "{sites:?}");
+        }
+        let (carried, _) = of_eval[0];
+        assert!(
+            sites
+                .iter()
+                .all(|(other, _)| other == carried || other.start() > carried.end()),
+            "{sites:?}"
+        );
+    }
+
     #[test]
     fn a_script_in_the_document_is_not_carried() {
         for source in [
