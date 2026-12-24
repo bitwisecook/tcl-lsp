@@ -1240,10 +1240,8 @@ pub fn generate(ctx: &mut CodegenCtx, cfg: &CfgFunction, proc_defs: &[IrProcedur
         }
     }
     let block_order = linearise(cfg);
-    let mut loop_ctx = ordering::build_loop_context(
-        cfg,
-        ctx.vm_release().for_step_continues_outer_loop(),
-    );
+    let mut loop_ctx =
+        ordering::build_loop_context(cfg, ctx.vm_release().for_step_continues_outer_loop());
     let mut state = GenerateState::new(proc_defs);
     state.laid_out = block_order.iter().cloned().collect();
     state.try_finally_info = detect_try_finally(cfg, &block_order);
@@ -1510,11 +1508,7 @@ impl<'c> BodyTree<'c> {
 /// Give each instruction that names an exception range or a piece of
 /// auxiliary data the index C's compiler gives it: the order the constructs
 /// open in, a loop taking a range at its body and a `for` one at its step.
-fn number_compile_env_tables(
-    ctx: &mut CodegenCtx,
-    block_order: &[String],
-    loop_ctx: &LoopContext,
-) {
+fn number_compile_env_tables(ctx: &mut CodegenCtx, block_order: &[String], loop_ctx: &LoopContext) {
     let mut bodies: HashMap<&str, usize> = HashMap::new();
     let mut steps: HashSet<&str> = HashSet::new();
     for block in block_order {
@@ -1523,7 +1517,10 @@ fn number_compile_env_tables(
         else {
             continue;
         };
-        steps.extend(next.as_deref().filter(|label| label.starts_with("for_step_")));
+        steps.extend(
+            next.as_deref()
+                .filter(|label| label.starts_with("for_step_")),
+        );
         let first = bodies.entry(exit).or_insert(start);
         *first = start.min(*first);
     }

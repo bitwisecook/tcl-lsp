@@ -82,10 +82,7 @@ pub fn optimise_jumps<S: BuildHasher>(
                     {
                         continue;
                     }
-                    if matches!(
-                        instr.comment.as_str(),
-                        "break" | "continue" | "dict_for"
-                    ) {
+                    if matches!(instr.comment.as_str(), "break" | "continue" | "dict_for") {
                         continue;
                     }
                     match label_offsets.get(label.as_str()) {
@@ -167,10 +164,7 @@ pub fn advance_jumps<S: BuildHasher>(
         .filter(|(_, instruction)| {
             instruction.op.is_jump()
                 && (encoding == OperandEncoding::Wide
-                    || !matches!(
-                        instruction.op,
-                        Op::JUMP1 | Op::JUMP_TRUE1 | Op::JUMP_FALSE1
-                    ))
+                    || !matches!(instruction.op, Op::JUMP1 | Op::JUMP_TRUE1 | Op::JUMP_FALSE1))
         })
         .filter_map(|(index, instruction)| {
             let target = labelled_target(instruction, labels)?;

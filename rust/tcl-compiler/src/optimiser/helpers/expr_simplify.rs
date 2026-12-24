@@ -1548,9 +1548,7 @@ fn reduce_pow(
     }
     match lit_right? {
         0 if node_provably_integer(left, numeric) => Some(make_int_literal(1)),
-        1 if matches!(left, ExprNode::Binary { .. } | ExprNode::Unary { .. }) => {
-            Some(left.clone())
-        }
+        1 if matches!(left, ExprNode::Binary { .. } | ExprNode::Unary { .. }) => Some(left.clone()),
         2 => Some(ExprNode::Binary {
             op: BinOp::Mul,
             left: Box::new(left.clone()),

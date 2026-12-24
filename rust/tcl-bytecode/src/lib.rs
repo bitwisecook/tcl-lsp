@@ -2369,9 +2369,7 @@ mod tests {
                 Op::REVERSE => (Op::REVERSE.mnemonic(), Op::REVERSE.size()),
                 Op::SWAP => (Op::SWAP.mnemonic(), Op::SWAP.size()),
                 Op::DICT_PUT => (Op::DICT_PUT.mnemonic(), Op::DICT_PUT.size()),
-                Op::ERROR_PREFIX_EQ => {
-                    (Op::ERROR_PREFIX_EQ.mnemonic(), Op::ERROR_PREFIX_EQ.size())
-                }
+                Op::ERROR_PREFIX_EQ => (Op::ERROR_PREFIX_EQ.mnemonic(), Op::ERROR_PREFIX_EQ.size()),
                 Op::JUMP_TABLE_NUM => (Op::JUMP_TABLE_NUM.mnemonic(), Op::JUMP_TABLE_NUM.size()),
                 Op::NUMERIC_TYPE => (Op::NUMERIC_TYPE.mnemonic(), Op::NUMERIC_TYPE.size()),
                 Op::TRY_CVT_TO_BOOLEAN => (

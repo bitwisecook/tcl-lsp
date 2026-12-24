@@ -5140,7 +5140,10 @@ impl Vm {
                 let Ok(key) = pop(f).as_int() else {
                     return Tick::Return(err("jumpTableNum: TOS not an integer"));
                 };
-                if let Some(label) = instr.jump_table.as_ref().and_then(|t| t.get(&key.to_string()))
+                if let Some(label) = instr
+                    .jump_table
+                    .as_ref()
+                    .and_then(|t| t.get(&key.to_string()))
                     && let Some(idx) = label_to_idx(&asm, &f.off2idx, label)
                 {
                     f.pc = idx;
@@ -5661,7 +5664,8 @@ impl Vm {
                 let pattern = try_op!(pop(f).as_list().map_err(|e| err(e.message)));
                 let code = try_op!(pop(f).as_list().map_err(|e| err(e.message)));
                 let element = |list: &[Value], index: usize| {
-                    list.get(index).map_or_else(|| Value::empty().to_str(), Value::to_str)
+                    list.get(index)
+                        .map_or_else(|| Value::empty().to_str(), Value::to_str)
                 };
                 let same = (0..count).all(|i| element(&code, i) == element(&pattern, i));
                 f.stack.push(Value::int(i64::from(same)));

@@ -913,11 +913,23 @@ mod tests {
     fn a_tailcall_runs_once_its_proc_is_done() {
         for (body, result, y) in [
             ("catch {tailcall set y 3}; return end", "3", "3"),
-            ("catch {tailcall set y 3}; catch {tailcall set y 4}", "4", "4"),
+            (
+                "catch {tailcall set y 3}; catch {tailcall set y 4}",
+                "4",
+                "4",
+            ),
             ("catch {tailcall set y 3}; tailcall", "", "-"),
             ("catch {catch {tailcall set y 3}; error x}", "3", "3"),
-            ("set r [catch {tailcall set y 3} e]; tailcall set y $r<$e>", "2<>", "2<>"),
-            ("set ::l [list [catch {tailcall error boom}]]; return 1", "boom", "-"),
+            (
+                "set r [catch {tailcall set y 3} e]; tailcall set y $r<$e>",
+                "2<>",
+                "2<>",
+            ),
+            (
+                "set ::l [list [catch {tailcall error boom}]]; return 1",
+                "boom",
+                "-",
+            ),
             ("catch {tailcall set y 3}; error x", "x", "-"),
             ("tailcall name", "N", "-"),
         ] {

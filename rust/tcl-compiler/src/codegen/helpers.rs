@@ -231,8 +231,7 @@ fn scan_dollar(template: &str, at: usize, config: tcl_lexer::LexerConfig) -> Dol
 
 /// Whether `name` is an element whose index a bare reference substitutes.
 pub(super) fn is_substituting_element(name: &str) -> bool {
-    super::values::split_array_ref(name)
-        .is_some_and(|(_, index)| index.contains(['$', '[', '\\']))
+    super::values::split_array_ref(name).is_some_and(|(_, index)| index.contains(['$', '[', '\\']))
 }
 
 /// Parse a substitution template into parts.
