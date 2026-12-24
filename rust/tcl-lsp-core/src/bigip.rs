@@ -335,7 +335,7 @@ fn collect_extracted_comment_folds(
     crate::folding::collect_comment_folds(source, tmsh_config, seen, ranges);
     let bigip_registry = BigipRegistry::build();
     let header_types = object_types_by_module(&bigip_registry);
-    for block in tcl_bigip::parser::helpers::extract_blocks(source) {
+    for block in bigip_conf::parser::helpers::extract_blocks(source) {
         let body_start = block.start_offset.saturating_add(1);
         let body_end = block.end_offset.saturating_sub(1);
         let Some(body) = source.get(body_start..body_end) else {
@@ -361,7 +361,7 @@ fn collect_extracted_comment_folds(
 
     let irules_profile = crate::profile_for_dialect("f5-irules");
     let irules_registry = crate::registry_for_dialect_profile(irules_profile);
-    for rule in tcl_bigip::rule_extract::find_embedded_rules(source) {
+    for rule in bigip_conf::rule_extract::find_embedded_rules(source) {
         let Some(body) = source.get(rule.body_start_offset..rule.body_end_offset) else {
             continue;
         };
@@ -406,7 +406,7 @@ fn collect_tmsh_comment_folds(
         ranges,
     );
 
-    for (key, property) in tcl_bigip::parser::helpers::parse_properties_with_spans(body) {
+    for (key, property) in bigip_conf::parser::helpers::parse_properties_with_spans(body) {
         let Some(schema) = properties.iter().find(|schema| schema.name == key) else {
             continue;
         };

@@ -33,9 +33,6 @@ ROOT     := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
 EXT_DIR         := $(ROOT)editors/vscode
 OUT_DIR         := $(EXT_DIR)/out
-# Shared TypeScript front-end for the BIG-IP report generators (built to
-# rust/bigip-report-gen/frontend/dist and synced into the Python f5report package).
-REPORT_SHARED_DIR := $(ROOT)rust/bigip-report-gen/frontend
 # TypeScript front-end for the command-registry spec studio (bundled into the
 # studio's dist directory by rust/tcl-spec-studio-wasm/build-wasm.sh).
 SPEC_STUDIO_WEB := $(ROOT)rust/tcl-spec-studio/web
@@ -58,7 +55,6 @@ VSCODE   ?= code
 # Stamps (used to avoid re-running expensive steps when deps haven't changed)
 STAMP_DIR  := $(BUILD_DIR)/stamps
 NPM_STAMP  := $(STAMP_DIR)/npm-install
-REPORT_NPM_STAMP := $(STAMP_DIR)/report-npm-install
 SPEC_STUDIO_NPM_STAMP := $(STAMP_DIR)/spec-studio-npm-install
 STAGE_DIR  := $(BUILD_DIR)/vsix-stage
 
@@ -89,14 +85,6 @@ VSIX_FILE      := $(BUILD_DIR)/tcl-lsp-vscode-$(VERSION)-universal.vsix
 # default, which packages the untargeted "universal" VSIX.
 # package-vsix-targets drives this for the six platform-targeted packages.
 VSCE_TARGET ?=
-# Self-contained BIG-IP report .pyz (native `_engine` + MiniJinja bundled by shiv).
-# Native + abi3, so the artefact is OS/arch-specific but runs on any CPython
-# >= 3.10 for that platform; the tag keeps CI matrix outputs from clobbering.
-REPORT_PY_DIR  := $(ROOT)rust/bigip-report-gen/python
-REPORT_WHEELS  := $(BUILD_DIR)/report-wheels
-REPORT_PYZ_OS   := $(shell uname -s | tr '[:upper:]' '[:lower:]')
-REPORT_PYZ_ARCH := $(shell uname -m)
-REPORT_PYZ     := $(BUILD_DIR)/f5-report-$(VERSION)-$(REPORT_PYZ_OS)-$(REPORT_PYZ_ARCH).pyz
 LICENSE_SRC    := $(ROOT)LICENSE
 README_SRC     := $(ROOT)README.md
 SCREENSHOT_DIR := $(ROOT)docs/screenshots
@@ -213,16 +201,16 @@ TS_SRCS  := $(shell find $(EXT_DIR)/src -name '*.ts' 2>/dev/null)
 # Top-level gates
 .PHONY: rust-check check-all prep-pr _prep-pr-checks _prep-pr-tests _prep-pr-smoke _prep-pr-smoke-tier
 # Tests
-.PHONY: test test-ext test-ext-partition test-ext-multi-folder test-emacs test-jetbrains test-rust rust-server rust-tcl rust-f5 rust-mcp rust-clis ensure-server-cross-deps server-cross-build server-cross-build-all mcp-cross-build-all cli-cross-build-all server-cross-test server-cross-test-build print-server-targets-all print-server-targets-jetbrains
-.PHONY: check-host-lockfiles check-xtask-gates xtask-check xtask-editor-extensions xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-editor-configs xtask-gen-environment-docs xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-command-backing xtask-audit-option-dialects xtask-registry-oracle xtask-sslictcl-data xtask-runtime-stdlib tcltest-sweep tcltest-sweep-check xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-api-ownership check-c-extension-wasm xtask-tcl-encoding-tables
-.PHONY: xtask-workflow-sync xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-value-transfers xtask-registry-axes xtask-gen-tmlanguage-keywords xtask-option-registry-drift xtask-callback-inventory check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-vscode-test-partitions check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph xtask-dialect-drift xtask-segmentation-drift
+.PHONY: test test-ext test-ext-partition test-ext-multi-folder test-emacs test-jetbrains test-rust rust-server rust-tcl rust-mcp rust-clis ensure-server-cross-deps server-cross-build server-cross-build-all mcp-cross-build-all cli-cross-build-all server-cross-test server-cross-test-build print-server-targets-all print-server-targets-jetbrains
+.PHONY: check-host-lockfiles check-xtask-gates xtask-check xtask-editor-extensions xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-editor-configs xtask-gen-environment-docs xtask-gen-zed-queries xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-command-backing xtask-audit-option-dialects xtask-registry-oracle xtask-sslictcl-data xtask-runtime-stdlib tcltest-sweep tcltest-sweep-check xtask-bigip-data-schema xtask-c-api-ownership check-c-api-ownership check-c-extension-wasm xtask-tcl-encoding-tables
+.PHONY: xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-value-transfers xtask-registry-axes xtask-gen-tmlanguage-keywords xtask-option-registry-drift xtask-callback-inventory check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-vscode-test-partitions check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph xtask-dialect-drift xtask-segmentation-drift
 # Lint / format / typecheck
 .PHONY: lint format lint-ts format-ts typecheck-ts check-rust check-rust-pr _check-rust-pr rust-deny
-.PHONY: build-report-assets build-report-pyz lint-report-ts typecheck-report-ts check-report-assets lint-spec-studio-ts typecheck-spec-studio-ts
+.PHONY: lint-spec-studio-ts typecheck-spec-studio-ts
 # Coverage
 .PHONY: coverage coverage-ext
 # Compile + codegen + generated assets
-.PHONY: compile codegen generate check-generated gen-editor-settings check-editor-settings gen-irule-test-data copy-canonical npm-env logo
+.PHONY: compile codegen generate check-generated gen-editor-settings check-editor-settings copy-canonical npm-env logo
 .PHONY: update-source-data check-source-data
 
 check-vscode-test-partitions: ## Verify VS Code partition manifest and workflow lifecycle
@@ -638,28 +626,13 @@ TY_VERSION      := 1.2.0
 PYRIGHT_VERSION := 1.1.414
 PYTEST_VERSION  := 9.2.0
 
-# The cached typecheck/test venv is not a distributable report build.  Its
-# native extension must therefore not carry the checkout's mutable Git stamp:
-# source-identical commits may safely share the cache, and generated reports
-# never escape this environment. Keep this marker in python-engine-source-hash
-# so changing the cache provenance policy rebuilds an existing venv.
-PY_ENGINE_CACHE_VERSION      := 0.1.0
-PY_ENGINE_CACHE_GIT_HASH     := 0000000000000000000000000000000000000000
-PY_ENGINE_CACHE_GIT_DESCRIBE := python-engine-cache
-PY_ENGINE_CACHE_PROVENANCE   := cache-neutral-v1
-
-# The typecheck venv installs f5report — which maturin-compiles the native
-# `_engine` extension — plus pytest, so ty and pyright resolve every import for
-# real instead of suppressing `unresolved-import`. The Sublime host APIs
-# (`sublime`, `sublime_plugin`, `LSP.plugin`) only exist inside the editor, so
-# they are declared by hand-written stubs under typings/.
 PY_VENV := $(ROOT).venv-typecheck
 
 # `git ls-files` rather than a directory walk: it is the same file set every
 # gate uses, and it skips build outputs, the venv, and untracked scratch files.
 PY_FILES = $(shell git -C $(ROOT) ls-files '*.py')
 
-.PHONY: lint-py format-py typecheck-py test-py-engine py-venv python-engine-source-hash
+.PHONY: lint-py format-py typecheck-py py-venv
 
 lint-py: ## Lint + format-check every tracked Python file (ruff)
 	@echo "==> Linting Python (ruff format --check + ruff check)"
@@ -670,43 +643,9 @@ format-py: ## Format every tracked Python file (ruff)
 	@echo "==> Formatting Python with ruff"
 	@cd $(ROOT) && uvx ruff@$(RUFF_VERSION) format $(PY_FILES)
 
-py-venv: ## Build the typecheck venv (f5report + native _engine + pytest)
-	@echo "==> Building Python typecheck venv ($(PY_VENV))"
+py-venv: ## Prepare the Python typecheck venv
 	@cd $(ROOT) && uv venv --quiet --allow-existing $(PY_VENV)
-	@# --reinstall-package: the wheel is cached by content, but the source tree
-	@# changes under it, so a plain install can leave a stale f5report behind.
-	@# The reinstall maturin-compiles the native `_engine` in release mode
-	@# (~4 min), so gate it on a content hash of the package tree: ty/pyright
-	@# read the committed `_engine.pyi` stub, never the compiled module, so the
-	@# venv needs a rebuild when the Python package or any local Rust input
-	@# compiled into its native extension changes. Its provenance is fixed below:
-	@# this cache only serves checks/tests and is never a report-artifact input.
-	@cd $(ROOT) && \
-	  stamp="$(PY_VENV)/.f5report-src-hash"; \
-	  hash=$$($(MAKE) --no-print-directory python-engine-source-hash); \
-	  if [ ! -f "$$stamp" ] || [ "$$(cat "$$stamp")" != "$$hash" ]; then \
-	    TCL_LSP_VERSION=$(PY_ENGINE_CACHE_VERSION) \
-	    GIT_HASH=$(PY_ENGINE_CACHE_GIT_HASH) \
-	    GIT_DESCRIBE=$(PY_ENGINE_CACHE_GIT_DESCRIBE) \
-	    uv pip install --python $(PY_VENV) --quiet \
-	        --reinstall-package f5report ./rust/bigip-report-gen/python pytest==$(PYTEST_VERSION) || exit; \
-	    printf '%s' "$$hash" > "$$stamp"; \
-	  else \
-	    echo "    f5report source unchanged — venv already current"; \
-	  fi
-
-python-engine-source-hash: ## Hash every source/build input compiled into the f5report Python engine
-	@cd $(ROOT) && \
-	  files=$$(scripts/dev/python-engine-source-files.sh) && \
-	  { printf '%s\n' "$$files"; \
-	    printf '%s\n' "$$files" | git hash-object --stdin-paths; \
-	    printf '%s\n' \
-	      "pytest=$(PYTEST_VERSION)" \
-	      "cache-version=$(PY_ENGINE_CACHE_VERSION)" \
-	      "cache-git-hash=$(PY_ENGINE_CACHE_GIT_HASH)" \
-	      "cache-git-describe=$(PY_ENGINE_CACHE_GIT_DESCRIBE)" \
-	      "provenance=$(PY_ENGINE_CACHE_PROVENANCE)"; \
-	  } | git hash-object --stdin
+	@cd $(ROOT) && uv pip install --python $(PY_VENV) --quiet pytest==$(PYTEST_VERSION)
 
 typecheck-py: py-venv ## Type-check every tracked Python file (ty + pyright)
 	@echo "==> Type-checking Python (ty)"
@@ -715,12 +654,6 @@ typecheck-py: py-venv ## Type-check every tracked Python file (ty + pyright)
 	    --extra-search-path .claude/skills/lsp-client $(PY_FILES)
 	@echo "==> Type-checking Python (pyright)"
 	@cd $(ROOT) && uvx pyright@$(PYRIGHT_VERSION)
-
-test-py-engine: py-venv ## Test the native f5report query-engine binding
-	@echo "==> Testing the native Python query-engine binding"
-	@cd $(ROOT) && $(PY_VENV)/bin/python -c \
-	    'import f5report._engine as engine; assert engine.__version__ == "$(PY_ENGINE_CACHE_VERSION)+g$(PY_ENGINE_CACHE_GIT_HASH)"; assert engine.__git_hash__ == "$(PY_ENGINE_CACHE_GIT_HASH)"; assert engine.__git_describe__ == "$(PY_ENGINE_CACHE_GIT_DESCRIBE)"'
-	@cd $(ROOT) && $(PY_VENV)/bin/pytest -q rust/bigip-report-gen/python/tests/test_engine.py
 
 # The lsp_e2e suite is native: rust/tcl-lsp-server/tests/*_e2e.rs, run by
 # `cargo test` (see test-rust). tclpkg is the `tcl-pkg` Rust crate, exercised by
@@ -738,39 +671,6 @@ typecheck-ts: $(NPM_STAMP) copy-canonical ## Type-check TypeScript extension cod
 	@echo "==> Type-checking TypeScript code with tsc"
 	cd $(EXT_DIR) && $(NPM) run compile
 
-build-report-assets: $(REPORT_NPM_STAMP) ## Build the shared BIG-IP report front-end (TS -> dist/, synced into f5report)
-	@echo "==> Building shared BIG-IP report front-end (esbuild)"
-	cd $(REPORT_SHARED_DIR) && $(NPM) run build
-
-build-report-pyz: build-report-assets ## Build a self-contained f5report .pyz (native engine + MiniJinja, via maturin + shiv)
-	@echo "==> Building self-contained f5report .pyz for $(REPORT_PYZ_OS)-$(REPORT_PYZ_ARCH)"
-	@command -v maturin >/dev/null 2>&1 || { echo "ERROR: 'maturin' not found — install with 'pip install maturin'"; exit 1; }
-	@command -v shiv    >/dev/null 2>&1 || { echo "ERROR: 'shiv' not found — install with 'pip install shiv'"; exit 1; }
-	@rm -rf $(REPORT_WHEELS)
-	@mkdir -p $(REPORT_WHEELS) $(BUILD_DIR)
-	@# Build the platform wheel. GIT_HASH is stamped into the native engine by
-	@# the crate's build.rs so the report footer shows the commit even when the
-	@# .pyz is later run outside any git checkout.
-	GIT_HASH=$(GIT_HASH) maturin build --release \
-		--manifest-path $(REPORT_PY_DIR)/Cargo.toml \
-		--out $(REPORT_WHEELS)
-	@rm -f $(REPORT_PYZ)
-	@# shiv bundles the wheel + its deps (minijinja) into one .pyz; on first run it
-	@# unpacks to a per-user cache (needed because CPython can't import the native
-	@# `_engine` .so straight from the zip). `-c f5-report` is the project script.
-	shiv --console-script f5-report --output-file $(REPORT_PYZ) \
-		--find-links $(REPORT_WHEELS) --reproducible \
-		f5report
-	@echo "==> Built $(REPORT_PYZ)"
-
-lint-report-ts: $(REPORT_NPM_STAMP) ## Lint/format-check the shared report search modules
-	@echo "==> Format-checking shared report front-end (Prettier)"
-	cd $(REPORT_SHARED_DIR) && $(NPM) run lint
-
-typecheck-report-ts: $(REPORT_NPM_STAMP) ## Type-check the shared report front-end with tsc
-	@echo "==> Type-checking shared report front-end with tsc"
-	cd $(REPORT_SHARED_DIR) && $(NPM) run typecheck
-
 lint-spec-studio-ts: $(SPEC_STUDIO_NPM_STAMP) ## Lint/format-check the spec studio front-end
 	@echo "==> Format-checking spec studio front-end (Prettier)"
 	cd $(SPEC_STUDIO_WEB) && $(NPM) run lint
@@ -778,17 +678,6 @@ lint-spec-studio-ts: $(SPEC_STUDIO_NPM_STAMP) ## Lint/format-check the spec stud
 typecheck-spec-studio-ts: $(SPEC_STUDIO_NPM_STAMP) ## Type-check the spec studio front-end with tsc
 	@echo "==> Type-checking spec studio front-end with tsc"
 	cd $(SPEC_STUDIO_WEB) && $(NPM) run typecheck
-
-# Drift gate: rebuild the shared front-end and fail if the committed dist/ or the
-# assets synced into the Python f5report package are stale (mirrors the vendored
-# generated-artifact checks). Regenerate with `make build-report-assets`.
-check-report-assets: build-report-assets ## Verify committed report dist/ + f5report-synced assets are up to date
-	@echo "==> Checking shared report assets are in sync"
-	@cd $(ROOT) && git diff --exit-code -- \
-		rust/bigip-report-gen/frontend/dist \
-		rust/bigip-report-gen/python/python/f5report/templates \
-		rust/bigip-report-gen/python/python/f5report/vendor \
-		|| { echo "ERROR: report assets are stale — run 'make build-report-assets' and commit the result"; exit 1; }
 
 test-ext: ## Run VS Code extension integration tests (single-root + multi-root); skip with SKIP_TEST_EXT=1
 	@# Single-shell recipe so SKIP_TEST_EXT=1 truly bypasses everything
@@ -903,7 +792,7 @@ coverage-ext: compile $(NPM_STAMP) ensure-vscode-test-deps ## Run VS Code extens
 # --- Native (cargo xtask) check gates.  These need the Rust toolchain, so CI
 # runs them in the rust-tests-shard matrix and its stable rust-tests aggregate
 # (ci.yml). `xtask-check` is the CI aggregate.
-xtask-check: check-host-lockfiles check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract xtask-workflow-sync xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-tmlanguage-keywords xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-segmentation-drift xtask-value-transfers xtask-registry-axes xtask-command-backing xtask-callback-inventory xtask-option-registry-drift xtask-sslictcl-data xtask-runtime-stdlib xtask-editor-extensions xtask-gen-editor-configs xtask-gen-environment-docs xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-extension-wasm xtask-tcl-encoding-tables xtask-dialect-drift check-xtask-gates ## Rust-side check gates (docs index coverage + generated-table/catalog drift)
+xtask-check: check-host-lockfiles check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-zed-queries xtask-gen-tmlanguage-keywords xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-segmentation-drift xtask-value-transfers xtask-registry-axes xtask-command-backing xtask-callback-inventory xtask-option-registry-drift xtask-sslictcl-data xtask-runtime-stdlib xtask-editor-extensions xtask-gen-editor-configs xtask-gen-environment-docs xtask-bigip-data-schema xtask-c-api-ownership check-c-extension-wasm xtask-tcl-encoding-tables xtask-dialect-drift check-xtask-gates ## Rust-side check gates (docs index coverage + generated-table/catalog drift)
 
 check-host-lockfiles: ## Verify every tracked Cargo.lock matches its manifests (cargo metadata --locked, no build)
 	@bash scripts/dev/test-host-lockfiles.sh
@@ -928,10 +817,6 @@ check-pr-gate-path: ## Verify the independent Rust fast worker and stable aggreg
 check-runtime-rust-paths: ## Verify CI's standalone-runtime dependency closure and job wiring (#1768)
 	@echo "==> Checking standalone runtime CI path ownership"
 	@bash scripts/dev/test-runtime-rust-paths.sh
-
-check-python-ci-paths: ## Verify Python CI's native-engine dependency closure, cache key, and wiring
-	@echo "==> Checking Python CI path and cache ownership"
-	@bash scripts/dev/test-python-ci-paths.sh
 
 check-rust-tests-paths: ## Verify CI's root Rust test dependency closure and classifier wiring
 	@echo "==> Checking root Rust test path ownership"
@@ -1022,10 +907,6 @@ xtask-catalogue-callers: ## Hold DialectProfile::all() / KNOWN_DIALECTS callers 
 	@echo "==> Checking dialect catalogue callers against the allowlist (cargo xtask)"
 	cd $(ROOT) && cargo xtask catalogue-callers --check
 
-xtask-workflow-sync: ## Verify .github/workflows/ copies match their canonical deploy sources (drift gate)
-	@echo "==> Checking installed workflows match their canonical sources (cargo xtask)"
-	cd $(ROOT) && cargo xtask workflow-sync --check
-
 xtask-resolution-drift: ## Flag namespace-blind simple-name scans over all_procs/all_classes (name-resolution drift gate)
 	@echo "==> Checking for name-resolution drift (cargo xtask)"
 	cd $(ROOT) && cargo xtask resolution-drift
@@ -1081,10 +962,6 @@ xtask-gen-editor-catalogs: ## Verify the Zed/VS Code editor catalogs are in sync
 	@echo "==> Checking generated editor catalogs are in sync (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-editor-catalogs --check
 
-xtask-gen-irule-test-data: ## Verify generated iRule-test Tcl event/mock data is in sync with the registry (drift gate)
-	@echo "==> Checking generated iRule-test data is in sync (cargo xtask)"
-	cd $(ROOT) && cargo xtask gen-irule-test-data --check
-
 xtask-gen-zed-queries: ## Verify the generated Zed tree-sitter highlight queries are in sync with the registry (drift gate)
 	@echo "==> Checking generated Zed highlight queries are in sync (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-zed-queries --check
@@ -1116,10 +993,6 @@ xtask-command-backing: ## Verify the WASM runtime backs every core-Tcl registry 
 xtask-callback-inventory: ## Verify executable/callback registry coverage, the authored coverage manifest, and the generated reports (issue #1706)
 	@echo "==> Checking executable/callback surface inventory + coverage manifest (cargo xtask)"
 	cd $(ROOT) && cargo xtask callback-inventory --check
-
-xtask-f5query-builtins-doc: ## Verify docs/references/f5_query/builtins.md documents exactly the registered f5-query builtins (coverage drift gate, issue #1404)
-	@echo "==> Checking f5-query builtins reference doc coverage (cargo xtask)"
-	cd $(ROOT) && cargo xtask f5-query-builtins-doc --check
 
 xtask-bigip-data-schema: ## Verify the hand-maintained BIG-IP object-spec data is internally consistent (schema/consistency gate, issue #1404)
 	@echo "==> Checking BIG-IP object-spec data consistency (cargo xtask)"
@@ -1179,7 +1052,7 @@ tcltest-sweep-check: ## Verify the committed tcltest parity scoreboard is in syn
 # Targets for parallel prep-pr execution.  (`_prep-pr-smoke` is VSIX
 # packaging smoke + standalone-EDA verification — a different thing from the
 # `smoke` test tier below; hence the distinct `_prep-pr-smoke-tier` name.)
-_prep-pr-checks: lint-ts typecheck-ts check-editor-settings typecheck-report-ts lint-report-ts check-report-assets typecheck-spec-studio-ts lint-spec-studio-ts test-installer
+_prep-pr-checks: lint-ts typecheck-ts check-editor-settings typecheck-spec-studio-ts lint-spec-studio-ts test-installer
 _prep-pr-tests: test-rust
 _prep-pr-smoke: smoke-vsix verify-standalone-eda
 _prep-pr-smoke-tier: smoke
@@ -1339,16 +1212,6 @@ rust-tcl: ## Build the native Rust `tcl` CLI (PROFILE=release|debug)
 	cd $(ROOT) && cargo build -p tcl-cli $(if $(filter release,$(PROFILE)),--release,); \
 	echo "==> Built $(ROOT)target/$(PROFILE)/tcl"
 
-# Build the native Rust `f5-query` CLI binary (target/release/f5-query).
-rust-f5: ## Build the native Rust `f5-query` CLI (PROFILE=release|debug)
-	@set -eu; \
-	if ! command -v cargo >/dev/null 2>&1; then \
-		echo "ERROR: 'cargo' not found on PATH (need a current Rust stable toolchain)."; exit 1; \
-	fi; \
-	echo "==> Building native f5-query CLI ($(PROFILE))"; \
-	cd $(ROOT) && cargo build -p f5-cli $(if $(filter release,$(PROFILE)),--release,); \
-	echo "==> Built $(ROOT)target/$(PROFILE)/f5-query"
-
 # Build the native Rust MCP server binary (target/release/tcl-mcp).  The repo
 # `.mcp.json` (via scripts/tcl-mcp) launches this for Claude Code / Codex.
 rust-mcp: ## Build the native Rust `tcl-mcp` MCP server (PROFILE=release|debug)
@@ -1360,8 +1223,7 @@ rust-mcp: ## Build the native Rust `tcl-mcp` MCP server (PROFILE=release|debug)
 	cd $(ROOT) && cargo build -p tcl-mcp $(if $(filter release,$(PROFILE)),--release,); \
 	echo "==> Built $(ROOT)target/$(PROFILE)/tcl-mcp"
 
-# Build both native Rust CLIs in one go.
-rust-clis: rust-tcl rust-f5 ## Build the native Rust `tcl` + `f5-query` CLIs
+rust-clis: rust-tcl ## Build the native Rust `tcl` CLI
 
 # Cross-compile + smoke-test tcl-lsp-server for the multi-platform universal
 # VSIX.  Every workspace crate is pure Rust, so only the linker varies per
@@ -1434,16 +1296,16 @@ mcp-cross-build-all: ## Cross-compile tcl-mcp for all 7 targets (release-asset p
 	done; \
 	echo "==> Done"
 
-# Cross-compile the native `tcl` + `f5-query` CLIs for all release targets —
+# Cross-compile the native `tcl` CLI for all release targets —
 # local parity with the CI build-server-matrix job that publishes the per-triple
-# `tcl-<triple>` / `f5-query-<triple>` release assets.
-cli-cross-build-all: ## Cross-compile tcl + f5-query for all 7 targets (release-asset parity)
+# `tcl-<triple>` release assets.
+cli-cross-build-all: ## Cross-compile tcl for all 7 targets (release-asset parity)
 	@set -eu; \
 	if ! command -v cargo >/dev/null 2>&1; then echo "ERROR: cargo not found."; exit 1; fi; \
-	echo "==> Cross-compiling tcl + f5-query for all targets: $(SERVER_TARGETS_ALL)"; \
+	echo "==> Cross-compiling tcl for all targets: $(SERVER_TARGETS_ALL)"; \
 	for t in $(SERVER_TARGETS_ALL); do \
 		echo "  building $$t..."; \
-		cd $(ROOT) && cargo build -p tcl-cli -p f5-cli --release --target $$t --quiet \
+		cd $(ROOT) && cargo build -p tcl-cli --release --target $$t --quiet \
 			|| { echo "    (skipped $$t — not buildable on this host)"; continue; }; \
 	done; \
 	echo "==> Done"
@@ -1491,9 +1353,6 @@ _check-rust-pr:
 	cd $(ROOT); \
 	cargo fmt --all --check; \
 	cargo clippy --workspace --all-targets -- $(CLIPPY_LINT_FLAGS); \
-	echo "==> Checking tcl-bigip-query's offline x509 feature set (clippy + test)"; \
-	cargo clippy -p tcl-bigip-query --no-default-features --features x509 --all-targets -- $(CLIPPY_LINT_FLAGS); \
-	cargo test -p tcl-bigip-query --no-default-features --features x509 --test x509_only; \
 	if [ -f "$(RUNTIME_RUST_DIR)/Cargo.toml" ]; then \
 		echo "==> Checking runtime/rust (fmt + clippy)"; \
 		$(MAKE) --no-print-directory -C $(ROOT) runtime-rust-lint; \
@@ -1504,17 +1363,7 @@ _check-rust-pr:
 # cdylibs, which have their own targets and lockfiles). Skip with
 # SKIP_CHECK_RUST=1.
 #
-# Two tiers, and the difference is deliberate. Six standalone crates get the
-# full fmt + clippy treatment below, because the gate can assume their build
-# prerequisites (a rustup target it checks for first). The remaining four get
-# fmt only: bigip-report-gen/python links libpython, bigip-report-gen/wasm and
-# bigip-query-wasm need a wasm32 toolchain plus their build scripts, and
-# zed-query-check pulls a pinned tree-sitter grammar — prerequisites a lint
-# gate should not demand. rustfmt needs none of them and no build at all, so
-# the cheap half is still worth having: #2086's first failure was a rustfmt
-# diff in bigip-report-gen/python that sat unseen because NOTHING formatted it.
-# This comment used to claim the target covered every excluded crate. It did
-# not: it covered six of ten.
+# Standalone browser crates with an available target also receive Clippy.
 check-rust: ensure-rust-deps ## Rust fmt-check + clippy on the workspace and excluded standalone crates
 	@set -eu; \
 	if [ -n "$${SKIP_CHECK_RUST:-}" ]; then \
@@ -1577,9 +1426,6 @@ check-rust: ensure-rust-deps ## Rust fmt-check + clippy on the workspace and exc
 		cargo clippy --target wasm32-wasip1 --all-targets -- $(CLIPPY_LINT_FLAGS); \
 	fi; \
 	for manifest in \
-			rust/bigip-report-gen/python \
-			rust/bigip-report-gen/wasm \
-			rust/bigip-query-wasm \
 			rust/zed-query-check; do \
 		if [ -f "$(ROOT)$$manifest/Cargo.toml" ]; then \
 			echo "==> Checking $$manifest (fmt only — see the note above this target)"; \
@@ -1607,8 +1453,8 @@ rust-deny: ## Audit every locked Rust workspace with cargo-deny (advisories/lice
 
 # All-languages lint + typecheck.  Mirrors GitHub Actions' pr-gate plus the
 # extra languages CI doesn't cover (Rust, full TS).
-check-all: ## Full lint + typecheck: TypeScript (extension, report UI, spec studio) + editor settings + installer, Rust fmt/clippy, workflow drift, Python ruff + ty/pyright
-	@$(MAKE) -j $(NPROC) _prep-pr-checks check-rust xtask-workflow-sync lint-py typecheck-py
+check-all: ## Full lint + typecheck: TypeScript (extension, spec studio) + editor settings + installer, Rust fmt/clippy, workflow drift, Python ruff + ty/pyright
+	@$(MAKE) -j $(NPROC) _prep-pr-checks check-rust lint-py typecheck-py
 	@echo "==> check-all: PASSED"
 
 .PHONY: ensure-bigip-control-rs
@@ -1757,12 +1603,6 @@ npm-env: $(NPM_STAMP) ## Install/update npm dependencies
 $(NPM_STAMP): $(EXT_DIR)/package.json $(EXT_DIR)/package-lock.json
 	@echo "==> Installing npm dependencies"
 	cd $(EXT_DIR) && $(NPM) install
-	@mkdir -p $(STAMP_DIR)
-	@touch $@
-
-$(REPORT_NPM_STAMP): $(REPORT_SHARED_DIR)/package.json $(REPORT_SHARED_DIR)/package-lock.json
-	@echo "==> Installing shared report front-end npm dependencies"
-	cd $(REPORT_SHARED_DIR) && $(NPM) install
 	@mkdir -p $(STAMP_DIR)
 	@touch $@
 
@@ -1934,7 +1774,7 @@ _TMLANGUAGE_KEYWORD_DEPS := $(shell find $(ROOT)rust/tcl-registry/src $(ROOT)rus
 _TMLANGUAGE_KEYWORD_OUTPUTS := editors/vscode/syntaxes/tcl.tmLanguage.json editors/jetbrains/src/main/resources/syntaxes/tcl.tmLanguage.json
 $(_TMLANGUAGE_KEYWORD_OUTPUTS): $(_TMLANGUAGE_KEYWORD_DEPS)
 
-generate: editors/vscode/src/generated/iruleEvents.json editors/zed/languages/tcl/highlights.scm $(_EDITOR_DIALECT_OUTPUTS) $(_EDITOR_CONFIG_OUTPUTS) $(_ENVIRONMENT_DOC_OUTPUTS) $(_TMLANGUAGE_KEYWORD_OUTPUTS) gen-irule-test-data ## Regenerate editor catalogs, dialect projections, lexical grammars, and iRule-test data
+generate: editors/vscode/src/generated/iruleEvents.json editors/zed/languages/tcl/highlights.scm $(_EDITOR_DIALECT_OUTPUTS) $(_EDITOR_CONFIG_OUTPUTS) $(_ENVIRONMENT_DOC_OUTPUTS) $(_TMLANGUAGE_KEYWORD_OUTPUTS) ## Regenerate editor catalogs, dialect projections and lexical grammars
 	@echo "==> Generating the bundled-pack environment seed (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-bundled-environments
 	@echo "==> Generating editor dialect projections (cargo xtask)"
@@ -1947,10 +1787,6 @@ generate: editors/vscode/src/generated/iruleEvents.json editors/zed/languages/tc
 	cd $(ROOT) && cargo xtask gen-environment-docs
 	@echo "==> Generating TextMate keyword grammars (cargo xtask)"
 	cd $(ROOT) && cargo xtask gen-tmlanguage-keywords
-
-gen-irule-test-data: ## Generate iRule-test Tcl assets from the Rust registries
-	@echo "==> Generating iRule-test data (cargo xtask)"
-	cd $(ROOT) && cargo xtask gen-irule-test-data
 
 check-generated: ## Verify generated catalogs are up to date
 	@echo "==> Checking generated editor catalogs are up to date (cargo xtask)"
@@ -2062,12 +1898,6 @@ tcl-vm-wasm: ## Build the bytecode VM as a self-contained wasm32 cdylib (the pri
 		&& node $(TCL_VM_WASM_DIR)/verify.mjs $(BUILD_DIR)/tcl-vm-wasm/vm.wasm \
 		|| echo "    note: node not found — skipping vm.wasm run check"
 	@ls -lh $(BUILD_DIR)/tcl-vm-wasm/vm.wasm
-
-.PHONY: report-wasm
-report-wasm: ## Build the in-browser BIG-IP report generator (Rust → WASM) into rust/bigip-report-gen/wasm/dist/
-	@command -v wasm-bindgen >/dev/null 2>&1 || { \
-		echo "wasm-bindgen not found — 'cargo install wasm-bindgen-cli --version 0.2.130'"; exit 1; }
-	bash $(ROOT)rust/bigip-report-gen/wasm/build-wasm.sh
 
 .PHONY: spec-studio-assets spec-studio-wasm
 spec-studio-assets: ## Build the spec studio's TypeScript front-end (src/ -> web/dist/studio.js)
@@ -2579,7 +2409,7 @@ $(ST_PACKAGE):
 # bundles all stage `specs/` beside the server binary (SPEC_PACK_SRC above)
 # and the three gates above this one prove that staging happened. The
 # `tcl-lsp-server-<triple>` / `tcl-mcp-<triple>` / `tcl-<triple>` /
-# `f5-query-<triple>` release assets (publish-native-binaries in ci.yml)
+# `tcl-<triple>` release assets (publish-native-binaries in ci.yml)
 # ship as *bare* binaries with nothing staged beside them at all — what the
 # Zed extension downloads at runtime, and what every "point an LSP client at
 # a binary" editor in INSTALL-editors.md (Neovim, Emacs, Helix, Vim, Kate,

@@ -258,7 +258,7 @@ and row ids whose keys form part of the public interface.
 | B6 | Runtime expr parsing under `dialect = None`; both engines' `RuntimeExprSurface::for_tcl_version` (keyed by `TclVersion`, family-blind) | core-profile `ExprGrammar` threading |
 | B7 | `tcl-engine-api`'s bare `restrict_commands(&[&str])` with no profile pinning; `SANDBOX_COMMANDS`'s out-of-registry closed world in `tcl-spec-hooks` | an environment/policy handle on the engine contract; the sandbox surface as a closed-world environment |
 | B9 | `command-backing` reads structural registration reports from both engines and checks the generated report for drift, but its declared-versus-registered verdict is enforced only for the WASM runtime | enforce the declaration verdict for the VM as well, with explicit exceptions for backend differences |
-| B10 | `_registry_data.tcl`, the hand-maintained TMM command surface bundled by `tcl-irule-test`; `gen-irule-test-data` generates only `_event_data.tcl` and `_mock_stubs.tcl` | a generated TMM command surface |
+| B10 | `_registry_data.tcl`, the hand-maintained TMM command surface bundled by `tcl-irule-test` in `bigip-irule-testing`; `gen-irule-test-data` generates only `_event_data.tcl` and `_mock_stubs.tcl` | a generated TMM command surface |
 | B11 | The debugger's and vm-cli's plain-Tcl-only acceptance (a wider `--tcl-version` set in vm-cli, a dialect input the DAP surface lacks; both literals resolve through the seam) | environments incl. non-plain-Tcl |
 | B12 | The fuzzer's three-value `Engine` enum + generator name lists + persisted `TclVersion` findings field | environment-driven engine pairing against the oracle ledger; a findings-registry migration for the persisted release field |
 

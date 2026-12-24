@@ -23,8 +23,8 @@ use std::process::ExitCode;
 
 /// Stack budget for the dedicated worker thread the CLI runs on.
 ///
-/// Matches `WORKER_STACK_SIZE` in `f5-cli`/`tcl-lsp-server`/`tcl-mcp`/
-/// `tcl-cli`'s entry points — see `f5-cli/src/lib.rs`'s doc comment for the
+/// Matches `WORKER_STACK_SIZE` in `tcl-lsp-server`/`tcl-mcp`/`tcl-cli`'s
+/// entry points — see `tcl-lsp-server/src/main.rs`'s doc comment for the
 /// full rationale. Short version: `check`/`compile`/`run` all call into
 /// `tcl_compiler::lowering::lower_to_ir`/`tcl_syntax::expr::parse_expr` on
 /// caller-supplied `.bpftcl` source — the same depth-capped-but-stack-hungry

@@ -1214,7 +1214,7 @@ mod tests {
     ///
     /// `tcl-compiler` is a library — it does not own the stack its callers
     /// run it on. Every real consumer (`tcl-lsp-server`/`tcl-mcp`/the `tcl`
-    /// CLI/`f5-cli`/`tcl-debugger`) already wraps calls into it with a
+    /// CLI/`f5q-cli`/`tcl-debugger`) already wraps calls into it with a
     /// dedicated 64 MiB thread; `cargo test`'s
     /// bare ~2 MiB per-test default is not representative of that and is
     /// not the depth caps' design target — they bound *frame count*, not

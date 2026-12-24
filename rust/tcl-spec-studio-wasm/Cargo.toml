@@ -19,7 +19,7 @@
 # Rust → WASM facade for the command-registry spec studio.
 #
 # EXCLUDED from the Cargo workspace (see the root Cargo.toml `exclude` list)
-# for the same reasons as `tcl-explorer-wasm` and `bigip-report-wasm`:
+# for the same reasons as `tcl-explorer-wasm`:
 # wasm-bindgen's generated glue needs `unsafe`, which the workspace
 # `unsafe_code = "forbid"` lint bans, and it targets wasm32 with its own
 # lockfile. Built via `make spec-studio-wasm`; see build-wasm.sh.
@@ -100,3 +100,5 @@ tcl-dialect = { path = "../tcl-dialect" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-registry = { path = "../tcl-registry" }
+tcl-sslictcl = { path = "../tcl-sslictcl" }
+tcl-syntax = { path = "../tcl-syntax" }

@@ -42,7 +42,7 @@ use tcl_syntax::word_rules::WordValueRules;
 ///
 /// This crate is consumed both by binaries that run formatting on a
 /// generously-sized dedicated thread (`tcl-lsp-server`, the `tcl` CLI,
-/// `f5-cli`) and, via `bigip-query-wasm`, from a WASM host whose stack
+/// `f5q-cli`) and, via `bigip-query-wasm`, from a WASM host whose stack
 /// budget is outside this crate's control — so, like
 /// `tcl_runtime::interp::NATIVE_EVAL_DEPTH_LIMIT`, this must be safe on a
 /// small ambient stack, not just a generously-sized one.

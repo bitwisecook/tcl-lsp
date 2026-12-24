@@ -3,8 +3,8 @@
 Shared reference for the BIG-IP `explain_flow` analyser, loaded by the
 `explain_flow` MCP tool (`rust/tcl-mcp/src/bigip.rs`) and the Claude
 `explain-flow` skill. Both sit over the `f5 explain-flow` verb
-(`rust/f5-cli/src/commands/explain_flow.rs`, reached via
-`f5_cli::explain_flow_value`); keep this file in sync with the shape that
+([`crates/bigip-explain/src/flow.rs`](https://github.com/bitwisecook/bigip-irule-testing/blob/main/crates/bigip-explain/src/flow.rs)
+in bigip-irule-testing, reached via `ExplainFlowReport::to_value`); keep this file in sync with the shape that
 function returns — it is the contract the LLM consumes.
 
 ## The report shape

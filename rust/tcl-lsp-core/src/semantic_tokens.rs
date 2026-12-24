@@ -79,7 +79,7 @@
 //! * [`apl_full`] — APL (iApp presentation).  Its `[ … ]` bracket expressions
 //!   are embedded Tcl and are likewise re-walked as Tcl.
 //!
-//! Both lexers live in `tcl-bigip` and are non-overlapping by construction; the
+//! Both lexers live in `bigip-conf` and are non-overlapping by construction; the
 //! iRules object-reference overlay (the code-relevant half of the BIG-IP
 //! taxonomy) applies inside embedded rule bodies exactly as it does in a
 //! standalone `.irul`.
@@ -780,12 +780,12 @@ fn clip_to_range(mut entries: Vec<Entry>, range: crate::definition::LspRange) ->
 /// so the config lexer leaves those spans empty and they are re-walked here with
 /// the iRules registry.  `registry` must therefore be the **iRules** one.
 fn bigip_conf_entries(source: &str, registry: &CommandRegistry) -> Vec<Entry> {
-    use tcl_bigip::conf_tokens::BigipTokenKind as B;
+    use bigip_conf::conf_tokens::BigipTokenKind as B;
 
     let line_index = LineIndex::new(source);
     let mut entries: Vec<Entry> = Vec::new();
 
-    for (bstart, bend) in tcl_bigip::conf_tokens::embedded_rule_bodies(source) {
+    for (bstart, bend) in bigip_conf::conf_tokens::embedded_rule_bodies(source) {
         let (bstart, bend) = (bstart as usize, bend as usize);
         let Some(body) = source.get(bstart..bend) else {
             continue;
@@ -821,7 +821,7 @@ fn bigip_conf_entries(source: &str, registry: &CommandRegistry) -> Vec<Entry> {
             push_object_token(source, &line_index, shifted, &mut entries);
         }
     }
-    for t in tcl_bigip::conf_tokens::tokenise_bigip_conf(source) {
+    for t in bigip_conf::conf_tokens::tokenise_bigip_conf(source) {
         let kind = match t.kind {
             // BIG-IP-specific types.
             B::Partition => TokenKind::Partition,
@@ -869,12 +869,12 @@ fn bigip_conf_entries(source: &str, registry: &CommandRegistry) -> Vec<Entry> {
 /// that they receive full Tcl highlighting.  The APL lexer leaves those spans
 /// empty; they are re-walked here.
 fn apl_entries(source: &str, registry: &CommandRegistry) -> Vec<Entry> {
-    use tcl_bigip::apl::AplTokenKind as A;
+    use bigip_conf::apl::AplTokenKind as A;
 
     let line_index = LineIndex::new(source);
     let mut entries: Vec<Entry> = Vec::new();
 
-    for (bstart, bend) in tcl_bigip::apl::embedded_tcl_regions(source) {
+    for (bstart, bend) in bigip_conf::apl::embedded_tcl_regions(source) {
         let (bstart, bend) = (bstart as usize, bend as usize);
         let Some(body) = source.get(bstart..bend) else {
             continue;
@@ -895,7 +895,7 @@ fn apl_entries(source: &str, registry: &CommandRegistry) -> Vec<Entry> {
             entries.push((line, col, len, kind, mods));
         }
     }
-    for t in tcl_bigip::apl::tokenise_apl(source) {
+    for t in bigip_conf::apl::tokenise_apl(source) {
         let kind = match t.kind {
             // APL-specific types.
             A::SectionKw => TokenKind::AplSection,

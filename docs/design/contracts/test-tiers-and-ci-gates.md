@@ -9,7 +9,7 @@ behind it.
 | Tier | Runs | What |
 |---|---|---|
 | **smoke** — `make smoke`, `make smoke-p P=<crate>` | locally after every compile; inside `make prep-pr` | the fail-closed smoke-named function/module and effective Cargo-target subset owned by `scripts/dev/smoke-targets.tsv`, one sanity check per crate, seconds warm. Reuses the dev-profile default-features build (never `--all-features`), so it never forces a recompile. |
-| **deep** — CI jobs `rust-tests-shard` and `rust-tests-doctest` plus their stable `rust-tests` aggregate, `rust-tests-heavy`, `runtime-rust-tests`, `lsp-e2e`, `test-ext`, `test-ext-web`, `cargo-deny`, `python`, `spectcl-compat`, `web-frontends` | every PR and every push to `rust` | the full workspace suite (native `lsp_e2e` included), the VM-sim heavies, the standalone `runtime/rust` unit suite, the VS Code extension on desktop and in a browser host, supply-chain audit, Python lint/typecheck plus native-engine build and binding tests for `rust/bigip-report-gen/python`, and an `npm ci` of the two npm roots that are not `editors/vscode`. Skips only what demonstrably did not change (below). |
+| **deep** — CI jobs `rust-tests-shard` and `rust-tests-doctest` plus their stable `rust-tests` aggregate, `rust-tests-heavy`, `runtime-rust-tests`, `lsp-e2e`, `test-ext`, `test-ext-web`, `cargo-deny`, `python`, `spectcl-compat`, `web-frontends` | every PR and every push to `rust` | the full workspace suite (native `lsp_e2e` included), the `tcl-fuzz` plumbing tests, the standalone `runtime/rust` unit suite, the VS Code extension on desktop and in a browser host, supply-chain audit, Python lint/typecheck, and an `npm ci` of the npm root that is not `editors/vscode`. Skips only what demonstrably did not change (below). |
 | **exhaustive** — `make test-exhaustive`, `make fuzz`, `make tcltest-sweep[-check]` | only when a human invokes it by name | every `#[ignore]`d corpus sweep over `tmp/tcl*` and tcllib, differential-fuzz gates, privileged bpf/kernel tests, fuzz campaigns. **Never** wired into `prep-pr`, `test`, `check-all`, or CI. |
 
 The native `lsp-e2e` surface is produced once as a nextest 0.9.152 archive,
@@ -114,12 +114,9 @@ until the map assigns it.
    and `web-frontends`; the required `pr-gate` status is an `always()` aggregate
    that explicitly requires all four results. `scripts/dev/test-pr-gate-path.sh`
    rejects missing needs, job-level skips, weakened tag gates, and serialising
-   the worker behind a prerequisite. Alongside the workspace default-feature
-   pass, it checks and executes the focused x509-only contract test for
-   `tcl-bigip-query`: report WASM uses that socket-free graph, and the default
-   `probes` build cannot expose feature-gating errors there. `check-all` (lint +
-   typecheck across TypeScript, Rust, Python) is the surface to run alone
-   after touching TypeScript or Python. Failures are fixed, not skipped;
+   the worker behind a prerequisite. `check-all` (lint + typecheck across
+   TypeScript, Rust, Python) is the surface to run alone after touching
+   TypeScript or Python. Failures are fixed, not skipped;
    tooling-missing skips are deliberate (`SKIP_CHECK_RUST=1`, …). Commit
    whatever formatting `prep-pr` applies, then re-run the gate — a
    `cargo fmt` after the commit is not a pass. Every "pr-gate bounced on a
@@ -218,19 +215,9 @@ CI skips only what demonstrably did not change. The rules live in
 - **Docs-only** changes skip the cargo test steps; `python`, `test-ext`, and
   `test-ext-web` run only when their input paths changed (`test-ext-web` on
   `ext_changed` or `lsp_wasm_changed`, since it consumes both).
-- The `python` job's input surface includes every tracked Python/stub file and
-  the native f5report engine's locked local Cargo dependency closure. The
-  classifier and package manifest come from the PR base and fail closed;
-  `make check-python-ci-paths` re-derives the closure from the engine lockfile.
-  The restored venv is keyed and stamped with the compilation inputs from that
-  same native source closure, so a transitive Rust edit both schedules the job
-  and forces maturin to rebuild the extension. The cache keeps that source set
-  broad: production code may include data stored under a `tests/` directory.
-  It excludes only exact Cargo target roots declared solely as integration
-  tests, benches, or examples, plus the Python binding's pytest tree; those
-  are not compiled by maturin. The venv is cache-neutral: it fixes Git
-  provenance rather than embedding its checkout's commit, and is never a
-  report-artifact input.
+- The `python` job's input surface is every tracked Python/stub file and the
+  lint and type-check configuration (`scripts/dev/python-ci-path.sh`). The
+  classifier comes from the PR base and fails closed.
 - The root `rust-tests-shard` matrix produces five binary-aware legs when the
   Rust suite is required, while the concurrent hosted
   `rust-tests-doctest` job runs `cargo test --workspace --all-features --doc
@@ -330,7 +317,8 @@ identity** (tree/SHA, never a label or commit message), and bounded in time.
   registry generates real Tcl and iRules and asserts live analysis (arity
   E002/E003, subcommands E001/W001, event scoping IRULE1001/1002, ordering).
   Contract: [registry-contract-tests.md](registry-contract-tests.md).
-- `rust/tcl-irule-test` — TMM simulation for iRules without hardware.
+- `tcl-irule-test` in the companion `bigip-irule-testing` repository — TMM
+  simulation for iRules without hardware, tested in that repository's CI.
   Contract: [irule-test-framework.md](irule-test-framework.md).
 - `runtime/rust/` — the WASM runtime's own leak round-trip + eval suite,
   `make runtime-rust-test`.

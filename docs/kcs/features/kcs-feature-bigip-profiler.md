@@ -13,7 +13,7 @@ VS Code desktop
 
 ## How to use
 
-Install `f5-query` 2.2.8 or later from [f5q-rs](https://github.com/bitwisecook/f5q-rs/releases) and make sure it is on `PATH`. Then run `Tcl: Open BIG-IP Profiler` from the command palette.
+Install `f5-query` 2.2.8 or later from [f5-cli](https://github.com/bitwisecook/f5-cli/releases) and make sure it is on `PATH`. Then run `Tcl: Open BIG-IP Profiler` from the command palette.
 
 - **Observe timing** and **Read connections** query a live BIG-IP and need a trusted workspace. Set up the host and credentials for `f5-query` first, because the panel never prompts for a password.
 - **Open trace** replays a saved rule profiler log as call stacks and event steps. Add the bytecode captured for the same handler to see instruction counts and branch percentages.

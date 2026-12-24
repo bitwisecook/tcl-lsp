@@ -2,7 +2,7 @@
 
 - **Status:** open
 - **Asked by:** issue #2165 (group 15 audit, branch `claude/group15-2165`); follows [expr-prefix-operator-grouping](expr-prefix-operator-grouping.md), which measured `!` and `not` only
-- **Waiting on it:** `_tight_prefix_symbols` in `rust/tcl-irule-test/tcl/expr_ops.tcl`; `prefix_negation_binds_tighter_than_a_custom_comparison` in `rust/tcl-irule-test/src/live.rs`; `UNARY_BP` in `rust/tcl-syntax/src/expr/parser.rs`
+- **Waiting on it:** `_tight_prefix_symbols` in [`expr_ops.tcl`](https://github.com/bitwisecook/bigip-irule-testing/blob/main/tcl/expr_ops.tcl); `prefix_negation_binds_tighter_than_a_custom_comparison` in [`live.rs`](https://github.com/bitwisecook/bigip-irule-testing/blob/main/crates/tcl-irule-test/src/live.rs); `UNARY_BP` in `rust/tcl-syntax/src/expr/parser.rs`
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026)
 
 ## Why it is asked

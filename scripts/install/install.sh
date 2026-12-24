@@ -38,6 +38,10 @@
 # contains that harness's files, the installer also offers project or user
 # scope; otherwise it uses user scope.  Claude Code skills remain optional.
 #
+# The `f5` CLI (f5-query) is released by its own repository,
+# github.com/bitwisecook/f5-cli; this installer fetches it from there and
+# verifies it against that release's checksums.
+#
 # Downloaded release artefacts are verified against the release's
 # SHA256SUMS file (and, if `cosign` is installed and the release
 # publishes one, the SHA256SUMS.cosign.bundle). A missing SUMS file
@@ -54,6 +58,8 @@
 #   TCL_LSP_REPO            - GitHub owner/repo (default: bitwisecook/tcl-lsp)
 #   TCL_LSP_INSTALLER_BRANCH - source branch shown in re-run instructions (default: rust)
 #   TCL_LSP_ONLY            - "tcl", "f5", or "both" (default: both)
+#   TCL_LSP_F5Q_VERSION     - f5-query release tag (default: latest)
+#   TCL_LSP_F5Q_REPO        - GitHub owner/repo for f5-query (default: bitwisecook/f5-cli)
 #   TCL_LSP_OS              - bypass /etc/os-release: debian|rhel|fedora|arch|alpine|macos
 #   TCL_LSP_NO_DEPS         - 1 to skip OS-package install (curl, unzip)
 #   TCL_LSP_NO_PATH         - 1 to skip PATH/rc modification
@@ -126,6 +132,9 @@ select_release_version() {
     fi
 }
 VERSION="$(select_release_version "${TCL_LSP_VERSION:-}" "$INSTALLER_VERSION_TAG")"
+DEFAULT_F5Q_REPO="bitwisecook/f5-cli"
+F5Q_REPO="${TCL_LSP_F5Q_REPO:-$DEFAULT_F5Q_REPO}"
+F5Q_VERSION="${TCL_LSP_F5Q_VERSION:-latest}"
 SOURCE_BUILD_GUIDE="https://github.com/${REPO}/blob/rust/docs/kcs/kcs-howto-build-and-install-on-an-unsupported-platform.md"
 
 # ONLY: which CLIs to install (tcl / f5 / both). ONLY_EXPLICIT=1 when
@@ -347,17 +356,22 @@ for arg in "$@"; do
     esac
 done
 
-case "$REPO" in
-    */*) : ;;
-    *)   die "TCL_LSP_REPO must be in 'owner/repo' form: $REPO" ;;
-esac
-case "$REPO" in
-    *[!A-Za-z0-9._/-]*) die "TCL_LSP_REPO contains invalid characters: $REPO" ;;
-esac
-if [ "$REPO" != "$DEFAULT_REPO" ]; then
-    warn "Using non-default release source: github.com/$REPO"
-    warn "(default is github.com/$DEFAULT_REPO)"
-fi
+check_release_repo() {
+    # check_release_repo VARIABLE VALUE DEFAULT
+    case "$2" in
+        */*) : ;;
+        *)   die "$1 must be in 'owner/repo' form: $2" ;;
+    esac
+    case "$2" in
+        *[!A-Za-z0-9._/-]*) die "$1 contains invalid characters: $2" ;;
+    esac
+    if [ "$2" != "$3" ]; then
+        warn "Using non-default release source: github.com/$2"
+        warn "(default is github.com/$3)"
+    fi
+}
+check_release_repo TCL_LSP_REPO "$REPO" "$DEFAULT_REPO"
+check_release_repo TCL_LSP_F5Q_REPO "$F5Q_REPO" "$DEFAULT_F5Q_REPO"
 
 _ask_yesno_text() {
     # Text-mode yes/no. $1 = prompt, $2 = default (yes/no).
@@ -1168,7 +1182,7 @@ try_download() {
 
 resolve_latest_tag() {
     # Resolve via the /releases/latest HTML redirect (no API rate-limit).
-    redirect_url="https://github.com/$REPO/releases/latest"
+    redirect_url="https://github.com/${1:-$REPO}/releases/latest"
     final_url=""
     if [ "$DOWNLOADER" = "wget" ]; then
         final_url="$(wget_invoke -qS --max-redirect=10 -O /dev/null "$redirect_url" 2>&1 \
@@ -1202,10 +1216,39 @@ ensure_tag() {
     VER_NO_V="${RESOLVED_TAG#v}"
 }
 
+F5Q_RESOLVED_TAG=""
+ensure_f5q_tag() {
+    # Lazy + memoised. Sets F5Q_RESOLVED_TAG.
+    if [ -n "$F5Q_RESOLVED_TAG" ]; then return; fi
+    if [ "$F5Q_VERSION" = "latest" ]; then
+        F5Q_RESOLVED_TAG="$(resolve_latest_tag "$F5Q_REPO")" \
+            || die "could not resolve latest f5-query release tag from https://github.com/$F5Q_REPO/releases/latest. Set TCL_LSP_F5Q_VERSION=vX.Y.Z to bypass."
+    else
+        F5Q_RESOLVED_TAG="$F5Q_VERSION"
+    fi
+}
+
+# Release sources: `tcl` is this repository's release, `f5q` the f5-query
+# release. Callers resolve the tag (ensure_tag / ensure_f5q_tag) in the main
+# shell first, so the memoised tag survives into command substitutions.
+release_repo() {
+    case "${1:-tcl}" in
+        f5q) printf '%s' "$F5Q_REPO" ;;
+        *)   printf '%s' "$REPO" ;;
+    esac
+}
+
+release_tag() {
+    case "${1:-tcl}" in
+        f5q) ensure_f5q_tag; printf '%s' "$F5Q_RESOLVED_TAG" ;;
+        *)   ensure_tag; printf '%s' "$RESOLVED_TAG" ;;
+    esac
+}
+
 asset_url() {
-    ensure_tag
+    # asset_url ASSET_NAME [SOURCE]
     printf 'https://github.com/%s/releases/download/%s/%s\n' \
-        "$REPO" "$RESOLVED_TAG" "$1"
+        "$(release_repo "${2:-tcl}")" "$(release_tag "${2:-tcl}")" "$1"
 }
 
 
@@ -1223,23 +1266,28 @@ init_workdir() {
 }
 
 SUMS_PATH=""
-SUMS_STATE=""   # "present" | "absent" | ""
 ensure_sums() {
-    # Download SHA256SUMS once. Missing SUMS aborts the install by
-    # default; set TCL_LSP_NO_VERIFY=1 to install without integrity
-    # checks (only do this if you trust the network path end-to-end).
+    # ensure_sums [SOURCE] — download SOURCE's SHA256SUMS once and point
+    # SUMS_PATH at it. Missing SUMS aborts the install by default; set
+    # TCL_LSP_NO_VERIFY=1 to install without integrity checks (only do
+    # this if you trust the network path end-to-end).
     [ "${TCL_LSP_NO_VERIFY:-0}" = "1" ] && return 1
-    [ "$SUMS_STATE" = "present" ] && return 0
-    ensure_tag
-    sums_tmp="$WORKDIR/SHA256SUMS"
-    if try_download "$(asset_url SHA256SUMS)" "$sums_tmp"; then
-        SUMS_PATH="$sums_tmp"
-        SUMS_STATE=present
-        verify_sums_signature "$SUMS_PATH" || die "cosign verification of SHA256SUMS failed"
+    sums_src="${1:-tcl}"
+    case "$sums_src" in
+        f5q) ensure_f5q_tag; sums_tag="$F5Q_RESOLVED_TAG"; mkdir -p "$WORKDIR/f5q"; sums_tmp="$WORKDIR/f5q/SHA256SUMS" ;;
+        *)   ensure_tag; sums_tag="$RESOLVED_TAG"; sums_tmp="$WORKDIR/SHA256SUMS" ;;
+    esac
+    SUMS_PATH="$sums_tmp"
+    [ -s "$sums_tmp" ] && return 0
+    if try_download "$(asset_url SHA256SUMS "$sums_src")" "$sums_tmp"; then
+        if ! verify_sums_signature "$sums_tmp" "$sums_src"; then
+            rm -f -- "$sums_tmp"
+            die "cosign verification of SHA256SUMS failed"
+        fi
         return 0
     fi
-    die "release $RESOLVED_TAG has no SHA256SUMS — refusing to install unverified artefacts.
-URL: $(asset_url SHA256SUMS)
+    die "release $sums_tag of $(release_repo "$sums_src") has no SHA256SUMS — refusing to install unverified artefacts.
+URL: $(asset_url SHA256SUMS "$sums_src")
 ${LAST_DOWNLOAD_ERR:+Last error: $LAST_DOWNLOAD_ERR}
 Options:
   - install a newer release with checksums published, or
@@ -1248,8 +1296,12 @@ Options:
 }
 
 verify_sums_signature() {
-    # Verify SUMS against cosign keyless signature. TCL_LSP_REQUIRE_COSIGN=1 makes missing fatal.
+    # verify_sums_signature SUMS [SOURCE] — check SUMS against the source's
+    # cosign keyless signature. TCL_LSP_REQUIRE_COSIGN=1 makes missing fatal.
     sums="$1"
+    sig_src="${2:-tcl}"
+    sig_repo="$(release_repo "$sig_src")"
+    sig_tag="$(release_tag "$sig_src")"
     if ! have cosign; then
         if [ "${TCL_LSP_REQUIRE_COSIGN:-0}" = "1" ]; then
             die "cosign not installed but TCL_LSP_REQUIRE_COSIGN=1.
@@ -1257,17 +1309,17 @@ Install cosign (\`brew install cosign\` / \`apt-get install cosign\` / etc.) and
         fi
         return 0
     fi
-    bundle="$WORKDIR/SHA256SUMS.cosign.bundle"
-    if ! try_download "$(asset_url SHA256SUMS.cosign.bundle)" "$bundle"; then
+    bundle="$sums.cosign.bundle"
+    if ! try_download "$(asset_url SHA256SUMS.cosign.bundle "$sig_src")" "$bundle"; then
         if [ "${TCL_LSP_REQUIRE_COSIGN:-0}" = "1" ]; then
-            die "SHA256SUMS.cosign.bundle not published for $RESOLVED_TAG
+            die "SHA256SUMS.cosign.bundle not published for $sig_repo $sig_tag
 and TCL_LSP_REQUIRE_COSIGN=1. Refusing to proceed with hash-only verification."
         fi
         return 0
     fi
     if cosign verify-blob \
         --bundle "$bundle" \
-        --certificate-identity-regexp "^https://github.com/$REPO/\\.github/workflows/.+@refs/tags/" \
+        --certificate-identity-regexp "^https://github.com/$sig_repo/\\.github/workflows/.+@refs/tags/" \
         --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
         "$sums" >/dev/null 2>&1; then
         log "SHA256SUMS cosign signature verified"
@@ -1277,10 +1329,10 @@ and TCL_LSP_REQUIRE_COSIGN=1. Refusing to proceed with hash-only verification."
 }
 
 verify_artefact() {
-    # verify_artefact ASSET_NAME LOCAL_PATH
+    # verify_artefact ASSET_NAME LOCAL_PATH [SOURCE]
     # No-op when SUMS unavailable and not required (warning was already emitted).
     asset="$1"; local="$2"
-    ensure_sums || return 0
+    ensure_sums "${3:-tcl}" || return 0
     # Match `<hash> NAME` or `<hash> *NAME` (binary mode). Assumes no whitespace in NAME.
     expected="$(awk -v a="$asset" '$2 == a || $2 == "*"a {print $1; exit}' "$SUMS_PATH")"
     [ -n "$expected" ] || die "no SHA256 entry for $asset in SHA256SUMS"
@@ -2340,29 +2392,27 @@ write_target() {
 
 install_cli() {
     # Install CLI $1 (tcl or f5) to its prefix_for() dir.  The CLIs ship as
-    # native per-triple binaries (`tcl-<triple>` / `f5-query-<triple>`, per the
-    # publish-native-binaries CI job).
+    # native per-triple binaries: `tcl-<triple>` from this repository's
+    # release, and `f5-query-<triple>` from the f5-query release.
     name="$1"
     final_name="${name}${INSTALL_SUFFIX}"
     dir="$(prefix_for "$name")"
-    ensure_tag
-    # The published asset's base name: the `f5` CLI binary is `f5-query`.
     case "$name" in
-        f5) asset_base="f5-query" ;;
-        *)  asset_base="$name" ;;
+        f5) asset_base="f5-query"; rel_src=f5q; ensure_f5q_tag; rel_tag="$F5Q_RESOLVED_TAG" ;;
+        *)  asset_base="$name"; rel_src=tcl; ensure_tag; rel_tag="$RESOLVED_TAG" ;;
     esac
     triple="$(host_triple)" || die "no native $name binary for \
 $(uname -sm 2>/dev/null) — this platform has no published CLI build."
     asset="${asset_base}-${triple}"
-    url="$(asset_url "$asset")"
-    log "resolved $name -> $asset (tag $RESOLVED_TAG)"
+    url="$(asset_url "$asset" "$rel_src")"
+    log "resolved $name -> $asset ($(release_repo "$rel_src") $rel_tag)"
 
     tmpfile="$WORKDIR/$asset"
     download "$url" "$tmpfile"
     # Verify against SHA256SUMS when the asset is listed (fatal on mismatch);
     # otherwise install unverified with a warning — mirrors install_mcp.
-    if ensure_sums && awk -v a="$asset" '$2==a || $2=="*"a {f=1} END{exit !f}' "$SUMS_PATH" 2>/dev/null; then
-        verify_artefact "$asset" "$tmpfile"
+    if ensure_sums "$rel_src" && awk -v a="$asset" '$2==a || $2=="*"a {f=1} END{exit !f}' "$SUMS_PATH" 2>/dev/null; then
+        verify_artefact "$asset" "$tmpfile" "$rel_src"
     else
         warn "no checksum entry for $asset — installing unverified"
     fi

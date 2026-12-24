@@ -28,8 +28,6 @@
 #                        diagnostics projection). The native LSP server
 #                        links against this.
 #
-#   rust/tcl-bigip/      BIG-IP analysis over the shared configuration tree.
-#
 #   rust/tcl-lsp-server/ Native LSP server binary built on tower-lsp-server.
 #                        Links tcl-lsp-core / tcl-compiler / tcl-registry.
 #
@@ -68,11 +66,6 @@ members = [
     "rust/bpf-tcl-ir",
     "rust/bpf-tcl-codegen",
     "rust/bpf-tcl",
-    "rust/tcl-bigip",
-    "rust/tcl-bigip-io",
-    "rust/tcl-bigip-query",
-    "rust/bigip-report-gen/rust",
-    "rust/tcl-f5mku",
     "rust/tcl-irules",
     "rust/tcl-cache",
     "rust/tcl-lsp-core",
@@ -86,10 +79,7 @@ members = [
     "rust/tcl-pkg-model",
     "rust/tcl-sandbox",
     "rust/tcl-mcp",
-    "rust/f5-cli",
-    "rust/f5-xc",
     "rust/tcl-fuzz",
-    "rust/tcl-irule-test",
     "rust/tcl-debugger",
     "rust/xtask",
 ]
@@ -97,22 +87,12 @@ exclude = [
     "rust/.deps/bigip-conf-tree-rs",
     "rust/.deps/bigip-archive-rs",
     "rust/.deps/bigip-control-rs",
+    "rust/.deps/bigip-conf-rs",
+    "rust/.deps/f5q-rs",
+    "rust/.deps/bigip-irule-testing",
+    "rust/.deps/f5-xc-rs",
     "editors/zed",
     "rust/vendor/unicode-segmentation",
-    # PyO3 bindings for the BIG-IP query engine (built with maturin, not cargo).
-    # Excluded for the same reason as `editors/zed`: PyO3's generated glue trips
-    # the workspace `unsafe_code = "forbid"` lint, and the cdylib links
-    # libpython, which the rest of the workspace must not require. See
-    # `rust/bigip-report-gen/python/` and the `f5report` Python package it backs.
-    "rust/bigip-report-gen/python",
-    # wasm32 build of the query engine for the report's in-browser console.
-    # Excluded for the same reasons as bigip-query-py: wasm-bindgen glue needs
-    # `unsafe`, and it targets wasm32 with its own lockfile.
-    "rust/bigip-query-wasm",
-    # wasm32 build of the BIG-IP report generator (upload a UCS/SCF → standalone
-    # HTML report, entirely in-browser). Excluded for the same reasons as
-    # bigip-query-wasm: wasm-bindgen glue needs `unsafe`, targets wasm32.
-    "rust/bigip-report-gen/wasm",
     # The compiler-explorer WASM facade is a cdylib for wasm32-unknown-unknown;
     # wasm-bindgen's generated glue needs `unsafe`, which the workspace
     # `unsafe_code = "forbid"` lint bans. Built via `make explorer-wasm`.
@@ -231,24 +211,28 @@ codegen-units = 16
 [profile.test]
 debug = "line-tables-only"
 
-# Decompression and crypto are 20-50x slower unoptimised, and the UCS-archive
-# tests (tcl-bigip-io, bigip-report-gen) gunzip + KDF real fixtures on every
-# run — measured ~157 s of dev-profile test time spent inside these three
-# crates' hot loops.  Optimising just them barely moves compile time.
+# Decompression and hashing are 20-50x slower unoptimised, and tests that load
+# UCS archives gunzip real fixtures on every run. Optimising just these crates
+# barely moves compile time.
 [profile.dev.package.miniz_oxide]
 opt-level = 3
 [profile.dev.package.sha2]
 opt-level = 3
-[profile.dev.package.aes]
-opt-level = 3
 
-# Keep the BIG-IP consumers on the workspace Tcl types.
+# Keep the BIG-IP libraries on the workspace's Tcl types.
 [patch."https://github.com/bitwisecook/tcl-lsp"]
+tcl-bytecode = { path = "rust/tcl-bytecode" }
+tcl-cli-support = { path = "rust/tcl-cli-support" }
+tcl-cmd-core = { path = "rust/tcl-cmd-core" }
 tcl-compiler = { path = "rust/tcl-compiler" }
 tcl-core-types = { path = "rust/tcl-core-types" }
 tcl-dialect = { path = "rust/tcl-dialect" }
+tcl-irule-test = { path = "rust/.deps/bigip-irule-testing/crates/tcl-irule-test" }
 tcl-irules = { path = "rust/tcl-irules" }
 tcl-lexer = { path = "rust/tcl-lexer" }
+tcl-lsp-core = { path = "rust/tcl-lsp-core" }
 tcl-registry = { path = "rust/tcl-registry" }
 tcl-sslictcl = { path = "rust/tcl-sslictcl" }
 tcl-syntax = { path = "rust/tcl-syntax" }
+tcl-test-support = { path = "rust/tcl-test-support" }
+tcl-vm = { path = "rust/tcl-vm" }

@@ -21,8 +21,8 @@ reference?" hits the same dispatch.
 
 The catalogue is a compile-time static in `rust/tcl-registry/src/bigip/`;
 the typed values it describes live in [shared value types](https://github.com/bitwisecook/bigip-conf-tree-rs/tree/bigip-integration-v1/crates/bigip-conf-tree/src/value); the
-consumers are `rust/tcl-bigip` (graph, links, tmsh emission) and
-`rust/tcl-bigip-query` (DSL projection).
+consumers are [bigip-conf](https://github.com/bitwisecook/bigip-conf-rs) (tmsh
+emission) and [f5q-query](https://github.com/bitwisecook/f5q-rs) (DSL projection).
 
 ## Object kind catalogue
 
@@ -141,7 +141,7 @@ reconstructed object compares equal to the parsed one.
 
 ## Registry-first reference dispatch
 
-`tcl_bigip::graph::pilot_references(module, object_type, property, raw)` is
+`bigip_conf_tree::graph::pilot_references(module, object_type, property, raw)` is
 the registry-first edge path. It returns `Some(refs)` for a property whose
 reference extraction is modelled, and `None` for one that is not — in which
 case `build_forward_edges` falls through to the unconditional legacy
@@ -186,7 +186,7 @@ reference token lives in the source. The LSP layer consumes these for:
 
 ## Query DSL surface
 
-`rust/tcl-bigip-query/src/projection.rs` turns a parsed `BigipConfig` into
+[`f5q-query/src/projection.rs`](https://github.com/bitwisecook/f5q-rs/blob/main/crates/f5q-query/src/projection.rs) turns a parsed `BigipConfig` into
 a lazily-navigated tree of `Container`s: a synthetic `<root>` holds one
 child per module, each module container one child per kind, each kind
 container the objects projected as `ObjectRef`s. Objects only materialise
@@ -226,7 +226,7 @@ existing queries keep their shape.
 
 ## tmsh emission
 
-`rust/tcl-bigip/src/tmsh_emit.rs` renders objects back to `tmsh create` /
+[`bigip-conf/src/tmsh_emit.rs`](https://github.com/bitwisecook/bigip-conf-rs/blob/main/crates/bigip-conf/src/tmsh_emit.rs) renders objects back to `tmsh create` /
 `tmsh modify` commands. The full-body modify form requires an explicit
 operator on every list-valued field —
 
@@ -251,9 +251,9 @@ Adding a new typed value:
    `rust/tcl-registry/src/bigip/data/*.rs` file — at minimum `value_type`,
    plus `references` and `list_operators` where they apply.
 3. Add a `ReferenceEdge` if the property names another kind.
-4. Add an arm to `pilot_references` in `rust/tcl-bigip/src/graph.rs` so the
+4. Add an arm to `pilot_references` in [`bigip-conf-tree/src/graph.rs`](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/crates/bigip-conf-tree/src/graph.rs) so the
    graph, links, and definition layers see the edge.
-5. Extend the projection in `rust/tcl-bigip-query/src/projection.rs` if the
+5. Extend the projection in [`f5q-query/src/projection.rs`](https://github.com/bitwisecook/f5q-rs/blob/main/crates/f5q-query/src/projection.rs) if the
    DSL should expose the structured fields.
 
 The catalogue-wide invariants are guarded by

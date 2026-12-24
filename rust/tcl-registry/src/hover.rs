@@ -234,7 +234,7 @@ pub enum IntegerDomain {
     /// A TCP/UDP port (0..=65535). Kept distinct from a plain `Range` so a
     /// hover/inlay-hint pass can try resolving it to a well-known service
     /// name — the lookup table lives downstream of this crate, in
-    /// `tcl-bigip`.
+    /// `bigip-conf-tree`.
     Port,
 }
 

@@ -3,9 +3,13 @@
 # re-derives this list from the locked workspace graph, so a new local path
 # dependency cannot silently skip the archive and its three consumers.
 runtime/rust
-rust/f5-xc
-rust/tcl-bigip
-rust/tcl-bigip-query
+rust/.deps/bigip-archive-rs/crates/bigip-archive
+rust/.deps/bigip-archive-rs/crates/bigip-archive-input
+rust/.deps/bigip-conf-rs/crates/bigip-conf
+rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
+rust/.deps/bigip-conf-tree-rs/crates/bigip-object
+rust/.deps/f5q-rs/crates/f5q-query
+rust/.deps/f5-xc-rs/crates/f5-xc
 rust/tcl-bytecode
 rust/tcl-cache
 rust/tcl-cmd-core
@@ -37,5 +41,17 @@ rust/tcl-version
 rust/tcl-vm
 rust/vendor/unicode-segmentation
 rust/.deps/bigip-conf-tree-rs/crates/bigip-catalogue
-rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
-rust/.deps/bigip-conf-tree-rs/crates/bigip-object
+rust/.deps/bigip-control-rs/crates/adaptor
+rust/.deps/bigip-control-rs/crates/application
+rust/.deps/bigip-control-rs/crates/call
+rust/.deps/bigip-control-rs/crates/drivers/archive
+rust/.deps/bigip-control-rs/crates/drivers/rest
+rust/.deps/bigip-control-rs/crates/drivers/tmctl
+rust/.deps/bigip-control-rs/crates/drivers/tmsh
+rust/.deps/bigip-control-rs/crates/drivers/tmstat
+rust/.deps/bigip-control-rs/crates/drivers/tmui
+rust/.deps/bigip-control-rs/crates/planner
+rust/.deps/bigip-control-rs/crates/profiler
+rust/.deps/bigip-control-rs/crates/secrets
+rust/.deps/bigip-control-rs/crates/transports/core
+rust/.deps/bigip-control-rs/crates/transports/shell-over-rest

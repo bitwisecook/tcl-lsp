@@ -14,13 +14,6 @@ htmlcov/
 *.egg-info/
 build/
 dist/
-# The shared BIG-IP report front-end is committed as a generated artifact: the
-# Rust generator embeds shared/dist/*.js via include_str! at compile time, so it
-# must exist in a fresh checkout without running Node (same precedent as the
-# vendored wasm). Re-include it despite the blanket dist/ rule above.
-!rust/bigip-report-gen/frontend/dist/
-!rust/bigip-report-gen/frontend/dist/**
-
 # Sphinx HTML output for the f5q Python API reference
 # (built by ``make docs``; Read the Docs builds from source).
 docs/sphinx/_build/
@@ -120,9 +113,8 @@ editors/vscode/testFixture/.vscode/
 # exact bytes depend on the interpreter's patchlevel, so it is not checked in.
 /tests/bytecode_reference/
 
-# Typecheck environment built by `make typecheck-py`: installs f5report (which
-# maturin-compiles the native `_engine`) plus pytest so ty and pyright can
-# resolve every import for real, rather than suppressing them.
+# Typecheck environment built by `make typecheck-py`: installs pytest so ty and
+# pyright can resolve every import for real, rather than suppressing them.
 /.venv-typecheck/
 
 # Zed dev-extension build outputs. `zed: install dev extension` compiles the

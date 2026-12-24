@@ -253,6 +253,8 @@ feeds, and the `f5` CLI.
 - [bigip-registry-architecture.md](f5/bigip-registry-architecture.md) — the
   registry contract for BIG-IP object kinds and value specs (parse / project
   / render / references), and source-range fidelity.
+- [bigip-tmm-bytecode.md](f5/bigip-tmm-bytecode.md) — native opcode IDs,
+  operand layout, and instruction stream encoding for BIG-IP TMM.
 - [bigip-vex.md](f5/bigip-vex.md) — advisory rules, configuration evidence,
   and CycloneDX export.
 - [f5-cli-architecture.md](f5/f5-cli-architecture.md) — verb registry,
@@ -269,7 +271,7 @@ feeds, and the `f5` CLI.
   `ILX::call` / `ILX::notify` method word reaches the `ILXServer.addMethod`
   registration that implements it, the workspace-directory association rule,
   and the JavaScript forms that abstain.
-- [xc-translation-output-contract.md](f5/xc-translation-output-contract.md) —
+- [xc-translation-output-contract.md](https://github.com/bitwisecook/f5-xc-rs/blob/main/docs/translation-output-contract.md) —
   the three renderings of one XC translation, the Console document shape,
   and the DNS-1035 name derivation every rendering shares.
 - [sslictcl-vocabulary.md](f5/sslictcl-vocabulary.md) — the `.sslictcl`

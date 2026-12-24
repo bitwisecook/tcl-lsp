@@ -5,14 +5,17 @@ persistence, logging, and connection control — is exercised without a BIG-IP
 device. Read it before changing the simulation, its mocks, or the Rust harness
 that drives them.
 
-The simulation itself is Tcl: an orchestrator, a TMM shim, protocol state
-layers, and command mocks, shipped under `rust/tcl-irule-test/tcl/`. A test
-script is plain Tcl and runs under any `tclsh`.
+The Tcl simulator, standalone runner, examples and Rust driver live in
+[bigip-irule-testing](https://github.com/bitwisecook/bigip-irule-testing). Test scripts source `tcl/harness.tcl`
+from that checkout and run under `tclsh`.
 
-`rust/tcl-irule-test` is the Rust side: it embeds those Tcl assets, stands the
+`crates/tcl-irule-test` in that repository is the Rust side: it embeds those Tcl assets, stands the
 orchestrator up **in-process on the bytecode VM** (no `tclsh` subprocess),
 loads an iRule, fires events, and reads back the pool/node decisions, captured
-logs, and assertion results.
+logs, and assertion results. `make ensure-bigip-control-rs` fetches the
+repository at the commit in `rust/bigip-irule-testing.rev`. The root `[patch]`
+table points f5q-rs at that driver, and the driver at this workspace's Tcl crates.
+The driver's tests run in its own repository.
 
 ## Architecture
 
@@ -34,7 +37,7 @@ The Rust modules are:
 | Module | Role |
 |---|---|
 | `embedded.rs` | the Tcl assets, materialised so `[file dirname [info script]]` sibling lookups resolve |
-| `live.rs` | `LiveSession` — bootstrap, compile, fire, read back; sources `FRAMEWORK_FILES` in the same order `runner.tcl` does |
+| `live.rs` | `LiveSession` — bootstrap, compile, fire, read back; sources `FRAMEWORK_FILES` in the same order as the standalone bootstrap |
 | `session.rs` | `SessionPlan` — assembles the bootstrap script |
 | `sim.rs` | `simulate_irule` — the config-agnostic entry point behind `f5-query explain-flow --simulate` |
 | `topology.rs` | turn a parsed BIG-IP config into the `::orch::` setup commands for a virtual server |
@@ -47,9 +50,11 @@ The Rust modules are:
    in `command_mocks.tcl`, and only for a command whose declared
    `runtime_backing` is `None` or `HostNative`: a shipped builtin or a Tcl
    body is supplied by the interpreter, so it needs no mock and the table
-   holds none. The measured prefix block in `expr_ops.tcl` comes from the F5
-   core expression grammar. Regenerate these assets with `cargo xtask
-   gen-irule-test-data`. `make xtask-check` detects drift.
+   holds none. `_expr_prefixes.tcl` comes from the F5 core expression grammar.
+   `cargo xtask gen-irule-test-data --harness-dir /path/to/bigip-irule-testing/tcl`
+   writes the files into a `bigip-irule-testing` checkout. That repository's CI
+   runs the same command with `--check` at the tcl-lsp revision it pins, so a
+   registry change here reaches the simulator when its pin moves.
    `_mock_stubs.tcl` is a single data table consumed by one generic
    `::itest::cmd::_stub` proc rather than ~1500 individual stub procs, because
    defining that many proc bodies cost seconds of compilation on every fresh
@@ -111,31 +116,33 @@ The Rust modules are:
     *re-encoding* of a multibyte character string — the S110 diagnostic
     covers that pattern at author time instead.
 
+11. **Object-sensitive `llookup`**: the in-process runner registers a native
+    mock that reads existing list representations for both the multimap and
+    its pairs. Command prefixes for named mocks are Tcl lists so dispatch
+    preserves the argument objects. The lookup compares key bytes, returns the
+    original object for a single match, and puts multiple matches in a list
+    in input order. Any malformed pair makes the result empty. The standalone
+    `tclsh` runner uses the generic mock for this command.
+
 ## File-path anchors
 
 ### Framework core (Tcl)
-- `rust/tcl-irule-test/tcl/orchestrator.tcl` — event orchestrator, flow chains, assertion DSL, `_fakecmp_hash`
-- `rust/tcl-irule-test/tcl/command_mocks.tcl` — hand-written command mocks
-- `rust/tcl-irule-test/tcl/state_layers.tcl` — protocol state namespaces
-- `rust/tcl-irule-test/tcl/itest_core.tcl` — iRule loader and event firer
-- `rust/tcl-irule-test/tcl/tmm_shim.tcl` — TMM environment simulation
-- `rust/tcl-irule-test/tcl/expr_ops.tcl` — TMM expression operators
-- `rust/tcl-irule-test/tcl/compat84.tcl` — 8.4 compatibility shims
-- `rust/tcl-irule-test/tcl/runner.tcl` — the standalone runner's source order
-- `rust/tcl-irule-test/tcl/scf_loader.tcl` — SCF / `bigip.conf` parser
-- `rust/tcl-irule-test/tcl/example_test.tcl`, `example_multi_tmm_test.tcl`, `binary_payload_test.tcl` — worked examples
 
-### Generated data (Tcl)
-- `rust/tcl-irule-test/tcl/_event_data.tcl` — `MASTER_ORDER`, `FLOW_CHAINS`
-- `rust/tcl-irule-test/tcl/_registry_data.tcl` — disabled commands, operators, command list
-- `rust/tcl-irule-test/tcl/_mock_stubs.tcl` — the generic stub action table
+- [Simulator scripts](https://github.com/bitwisecook/bigip-irule-testing/tree/main/tcl) — application protocol state, command mocks, event orchestration and the SCF loader
+- [Standalone tests and examples](https://github.com/bitwisecook/bigip-irule-testing#generate-and-run-tests)
 
-### Rust driver
-- `rust/tcl-irule-test/src/{embedded,live,session,sim,topology}.rs`
+### Generated data (Tcl, in `bigip-irule-testing`)
+
+- `tcl/_event_data.tcl` — `MASTER_ORDER`, `FLOW_CHAINS`
+- `tcl/_mock_stubs.tcl` — generic stub action table
+- `tcl/_expr_prefixes.tcl` — operators that bind before word comparisons
+
+### Rust driver (in `bigip-irule-testing`)
+- `crates/tcl-irule-test/src/{embedded,live,session,sim,topology}.rs`
 
 ### AI and editor integration
 - `rust/tcl-mcp/src/irule_gen.rs` — the `generate_irule_test` MCP tool
-- `rust/tcl-mcp/src/fakecmp.rs` — `fakecmp_which_tmm` / `fakecmp_suggest_sources`, kept byte-for-byte in sync with the Tcl `_fakecmp_hash` (agreement is tested)
+- `rust/tcl-mcp/src/fakecmp.rs` — `fakecmp_which_tmm` / `fakecmp_suggest_sources`, agrees with the Tcl `_fakecmp_hash` for fully live layouts
 - `editors/vscode/src/chat/commands/test.ts` — the VS Code `/test` chat command
 - The `generate-test` skill drives test generation from an iRule.
 
@@ -178,7 +185,7 @@ The `::orch::test` command provides tcltest-style named test cases:
     ::orch::assert_that pool_selected equals web_pool
 }
 
-exit [::orch::done]
+::orch::run_and_exit
 ```
 
 Each `test` call automatically resets state, re-inits the framework,
@@ -318,15 +325,14 @@ set count [table incr -subtable rate_limits [IP::client_addr]]
 if { $count > $static::rate_limit } { reject }
 ```
 
-See `example_multi_tmm_test.tcl` for the complete bug/fix pair with
-passing and failing tests side by side.
+See `example_multi_tmm_test.tcl` for tests that check both outcomes.
 
 ### Scoping model
 
 | Scope | Per-TMM? | Reset | Real BIG-IP equivalent |
 |-------|----------|-------|----------------------|
 | `static::` | Yes | RULE_INIT per TMM | Per-TMM memory |
-| `table` | No (CMP shared) | `reset_all` | Shared session DB |
+| `table` | One owning TMM per entry | `reset_all` | SessionDB scoped to a traffic group |
 | `data groups` | No (shared config) | `reset_all` | Config partition |
 | `connection` | Per-TMM (one conn per TMM select) | `tmm_select` | CMP connection affinity |
 
@@ -334,17 +340,64 @@ passing and failing tests side by side.
 
 - `::orch::tmm_select N` — switch to TMM N (fires RULE_INIT on first use)
 - `::orch::tmm_get_static N varname` — read a static var from TMM N
-- `::orch::tmm_ids` — list all TMM indices
-- `::orch::tmm_current` — current TMM index
+- `::orch::tmm_ids` — list live TMM IDs in sorted order
+- `::orch::tmm_down ids ?dag?` and `::orch::tmm_up id ?dag?` — change live membership
+- `::orch::tmm_current` — current TMM ID or empty immediately after its failure
 - `::orch::assert_that tmm_var N varname verb expected` — fluent assertion
 - `-tmm_select auto` — **fakeCMP** auto-select mode (see below)
+
+### SessionDB placement and failure
+
+`table` is available from every live worker. Root entries route by their key
+and named subtables route by the subtable name, so all keys in that subtable
+have the same owner. A stored record belongs to one traffic group and keeps
+its idle timeout, last access, lifetime and creation time as ownership changes.
+The SessionDB clock starts at zero and advances with `::orch::step_time ms`.
+`::orch::sessiondb_advance seconds` advances SessionDB expiry alone.
+Normal reads refresh idle time. Both `-notouch` and `keys -count` preserve it.
+
+The default selector applies a deterministic 32-bit test hash to the UTF-8
+placement bytes and uses modulo over sorted live TMM IDs. The appliance's
+legacy CityHash variant needs an exact implementation or hash fixture.
+`::orch::sessiondb_hash prefix` installs a placement hash before records exist.
+The prefix receives the bytes as its final argument and returns an integer
+whose low 32 bits drive placement. Connection routing uses fakeCMP.
+
+A decoded topology can be passed to `::orch::sessiondb_placement dag`. Its
+three fields are the 32-bit hash mask, an ordered list of `{blade first_lane
+lane_count}` buckets, and a dictionary mapping `{blade lane}` to live TMM IDs.
+The selector masks the hash, chooses the bucket with bits 10–25 modulo the
+bucket count, and chooses the lane with the low ten bits modulo the lane
+count. Passing a replacement `dag` to `tmm_down` or `tmm_up` validates the
+layout against the new membership before applying the transition. Omitting
+the map selects modulo for the new layout.
+
+Select a traffic group with `::orch::sessiondb_scope name`. The default is
+`traffic-group-1`. Set its replication policy with
+`::orch::sessiondb_mirror none|cluster|peer|both`. Cluster mirroring copies
+each record to the next live TMM in ID order, wrapping at the end. An optional
+owner-to-replica dictionary passed after the mode names specific targets.
+Pass a list of IDs to `tmm_down` to lose several workers in one transition.
+A membership change discards copies on failed TMMs, finds the newest surviving
+copy of each identity, and redistributes unexpired entries. A recovered TMM
+starts with fresh per-TMM statics. When every TMM is down, table lookups and
+owner queries return empty and connection routing has no worker.
+
+Peer copies are held separately per traffic group.
+`::orch::sessiondb_failover` promotes the selected group's unexpired peer
+copies into the current live layout. Other traffic groups retain their data.
+This models the settled result with synchronous copies and an explicit
+promotion step. Peer replication timing and device-level election are
+outside the simulation. An explicit delete clears its copies across all
+stores. `::orch::sessiondb_owner key ?subtable?` reports the current owner
+without reading or changing the record.
 
 ### fakeCMP: simulated CMP hash
 
 With `-tmm_select auto`, the framework uses **fakeCMP** — a deterministic
 simulated hash (NOT the real BIG-IP CMP algorithm) — to pick which TMM
 handles each connection based on `(src_ip, src_port, dst_ip, dst_port)`.
-Same tuple always lands on the same TMM.
+A tuple lands on the same TMM while the live membership stays the same.
 
 **Planning tools** — figure out the distribution before writing the test:
 
@@ -365,8 +418,7 @@ Example using `fakecmp_suggest_sources` to guarantee all TMMs get traffic:
 set plan [::orch::fakecmp_suggest_sources -count 2]
 
 # Send traffic using the planned sources
-foreach tmm_id [::orch::tmm_ids] {
-    set sources [dict get $plan $tmm_id]
+foreach {tmm_id sources} $plan {
     foreach {addr port} $sources {
         ::orch::configure -client_addr $addr -client_port $port
         ::orch::run_http_request -host app.example.com

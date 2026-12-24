@@ -1,7 +1,10 @@
 # CLI installation
 
 The `tcl` and `f5` CLIs are self-contained native binaries: download one
-file per tool and run it.
+file per tool and run it. `f5` (`f5-query`) is released by
+[F5 CLI](https://github.com/bitwisecook/f5-cli/releases); this installer still
+offers it and fetches it from there, verified against that release's
+`SHA256SUMS`. F5Q also publishes an installer for `f5` alone.
 
 ## Install
 
@@ -30,7 +33,8 @@ Copilot CLI, OpenCode, Hermes, Goose, and Bobbit are recognised. Harnesses with
 project files offer project or user scope; otherwise registration is user-level.
 Bobbit is project-only because it discovers the project-root `.mcp.json`.
 Claude Code skills are offered separately. Run `sh install.sh --help` for the full env-var list
-(`TCL_LSP_ONLY`, `TCL_LSP_NO_MCP`, `TCL_LSP_NO_SKILLS`, `TCL_LSP_NO_PATH`, …).
+(`TCL_LSP_ONLY`, `TCL_LSP_F5Q_VERSION`, `TCL_LSP_NO_MCP`, `TCL_LSP_NO_SKILLS`,
+`TCL_LSP_NO_PATH`, …).
 
 ### Upgrading from a 1.x install
 
@@ -44,7 +48,7 @@ old install.
 ## Manual install
 
 Release assets are named `<tool>-<target-triple>`, with no version in the
-filename. The `f5` CLI ships under its binary name, `f5-query`.
+filename. For `f5-query`, use the standalone [F5 CLI releases](https://github.com/bitwisecook/f5-cli/releases).
 
 | Platform | Target triple |
 |---|---|
@@ -61,16 +65,14 @@ For macOS on Apple silicon:
 ```sh
 base=https://github.com/bitwisecook/tcl-lsp/releases/latest/download
 curl -fLO "$base/tcl-aarch64-apple-darwin"
-curl -fLO "$base/f5-query-aarch64-apple-darwin"
 install -m 0755 tcl-aarch64-apple-darwin       ~/.local/bin/tcl
-install -m 0755 f5-query-aarch64-apple-darwin  ~/.local/bin/f5
 ```
 
 The MCP server is published the same way, as `tcl-mcp-<triple>`.
 
 ## No prebuilt binary for your platform?
 
-The `tcl`, `f5-query`, and `tcl-mcp` CLIs are native-only — build them from
+The `tcl` and `tcl-mcp` CLIs are native-only — build them from
 source (see [Build from source](#build-from-source)).
 
 The **language server** is not. Every release also carries
@@ -125,7 +127,8 @@ Needs a current Rust stable toolchain (via rustup):
 
 ```sh
 git clone https://github.com/bitwisecook/tcl-lsp && cd tcl-lsp
-make rust-clis          # builds target/release/tcl and target/release/f5-query
+make ensure-bigip-control-rs
+make rust-tcl           # builds target/release/tcl
 ```
 
 Build the other binaries the same way: `make rust-server` for

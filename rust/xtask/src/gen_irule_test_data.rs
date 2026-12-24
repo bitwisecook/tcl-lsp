@@ -23,19 +23,17 @@
 //! `tcl-registry`.  This module projects those owners into the framework
 //! assets that need them:
 //!
-//! - `rust/tcl-irule-test/tcl/_event_data.tcl` — event order, flow chains,
-//!   and multiplicity sets from [`tcl_registry::events::EventRegistry`];
-//! - `rust/tcl-irule-test/tcl/_mock_stubs.tcl` — generic fallback mock actions
-//!   for command specs without a hand-written Tcl mock.
-//! - `rust/tcl-irule-test/tcl/expr_ops.tcl` — measured prefix precedence from
-//!   the F5 core expression grammar, in a marked block.
+//! - `_event_data.tcl` — event order, flow chains and multiplicity sets.
+//! - `_mock_stubs.tcl` — fallback actions for commands without handwritten mocks.
+//! - `_expr_prefixes.tcl` — measured prefix precedence from the F5 grammar.
 //!
-//! Run `cargo xtask gen-irule-test-data` to update the checked-in files, or
-//! pass `--check` to make stale generated data fail the Rust check gate.
+//! The assets and the simulator live in the companion `bigip-irule-testing`
+//! repository. Its `tcl/` directory is the argument, and its CI runs the check.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::fs;
+use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result};
@@ -43,12 +41,8 @@ use tcl_registry::events::{EventRegistry, FlowChain, OrderEntry};
 use tcl_registry::model::ResolvedContext;
 use tcl_registry::{CommandRegistry, RuntimeBacking};
 
-use crate::util::{DISABLED_SENTINEL, license_banner, repo_root, write_if_changed};
+use crate::util::{DISABLED_SENTINEL, license_banner, write_if_changed};
 
-const EVENT_DATA_PATH: &str = "rust/tcl-irule-test/tcl/_event_data.tcl";
-const MOCK_STUBS_PATH: &str = "rust/tcl-irule-test/tcl/_mock_stubs.tcl";
-const HAND_WRITTEN_MOCKS_PATH: &str = "rust/tcl-irule-test/tcl/command_mocks.tcl";
-const EXPR_OPS_PATH: &str = "rust/tcl-irule-test/tcl/expr_ops.tcl";
 const GENERATED_BY: &str = "cargo xtask gen-irule-test-data";
 /// The canonical id of the environment the iRules harness simulates — the
 /// one dialect name this generator resolves through the ingress seam.
@@ -261,23 +255,17 @@ fn render_mock_stubs(entries: &[MockStubEntry]) -> String {
     out
 }
 
-fn render_expr_prefixes(source: &str, prefixes: &[&str]) -> Result<String> {
-    const START: &str = "    # BEGIN generated expr prefixes\n";
-    const END: &str = "    # END generated expr prefixes\n";
-    let (before, block) = source
-        .split_once(START)
-        .context("missing expr prefixes header")?;
-    let (_, after) = block
-        .split_once(END)
-        .context("missing expr prefixes footer")?;
-    let prefixes = tcl_list(prefixes);
-    Ok(format!(
-        "{before}{START}    variable _tight_prefix_symbols {prefixes}\n{END}{after}"
-    ))
+fn render_expr_prefixes(prefixes: &[&str]) -> String {
+    let mut out = license_banner("#");
+    let _ = write!(
+        out,
+        "# _expr_prefixes.tcl -- AUTO-GENERATED from tcl-registry by `{GENERATED_BY}`\n\nvariable _tight_prefix_symbols {}\n",
+        tcl_list(prefixes),
+    );
+    out
 }
 
-fn generated_files() -> Result<Vec<(&'static str, String)>> {
-    let root = repo_root();
+fn generated_files(mocks: &str) -> Result<Vec<(&'static str, String)>> {
     let events = EventRegistry::build();
     // The harness simulates the F5 iRules environment, not every optional
     // package that `CommandRegistry::build_default` happens to preload.  The
@@ -287,48 +275,46 @@ fn generated_files() -> Result<Vec<(&'static str, String)>> {
     // one seam.
     let registry = crate::environment::store_for_dialect(IRULES_DIALECT);
     let irules_context = crate::environment::context_for_dialect(IRULES_DIALECT);
-    let mocks = fs::read_to_string(root.join(HAND_WRITTEN_MOCKS_PATH))
-        .with_context(|| format!("reading {HAND_WRITTEN_MOCKS_PATH}"))?;
-    let expr_source = fs::read_to_string(root.join(EXPR_OPS_PATH))
-        .with_context(|| format!("reading {EXPR_OPS_PATH}"))?;
     let expr = tcl_registry::model::resolve_environment(IRULES_DIALECT)
         .unit_profile()
         .f5_core_expr_grammar()
         .context("missing F5 core expression grammar")?;
     Ok(vec![
         (
-            EVENT_DATA_PATH,
+            "_event_data.tcl",
             render_event_data(events.master_order(), events.flow_chains(), &events),
         ),
         (
-            EXPR_OPS_PATH,
-            render_expr_prefixes(&expr_source, expr.measured_word_comparison_prefixes)?,
+            "_expr_prefixes.tcl",
+            render_expr_prefixes(expr.measured_word_comparison_prefixes),
         ),
         (
-            MOCK_STUBS_PATH,
+            "_mock_stubs.tcl",
             render_mock_stubs(&stub_entries(
                 registry,
                 irules_context,
-                &handwritten_mock_names(&mocks),
+                &handwritten_mock_names(mocks),
             )),
         ),
     ])
 }
 
 /// Update or verify the registry-backed iRule-test Tcl data.
-pub fn run(check: bool) -> Result<ExitCode> {
-    let root = repo_root();
+pub fn run(check: bool, harness_dir: &Path) -> Result<ExitCode> {
+    let mocks_path = harness_dir.join("command_mocks.tcl");
+    let mocks = fs::read_to_string(&mocks_path)
+        .with_context(|| format!("reading {}", mocks_path.display()))?;
     let mut drift = Vec::new();
-    for (rel, content) in generated_files()? {
-        let path = root.join(rel);
+    for (name, content) in generated_files(&mocks)? {
+        let path = harness_dir.join(name);
         if check {
             let current =
                 fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
             if current != content {
-                drift.push(rel);
+                drift.push(path);
             }
         } else if write_if_changed(&path, content)? {
-            eprintln!("wrote {rel}");
+            eprintln!("wrote {}", path.display());
         }
     }
     if check && !drift.is_empty() {
@@ -336,8 +322,8 @@ pub fn run(check: bool) -> Result<ExitCode> {
             "{} generated iRule-test data file(s) are stale — run `{GENERATED_BY}`:",
             drift.len()
         );
-        for rel in drift {
-            eprintln!("  - {rel}");
+        for path in drift {
+            eprintln!("  - {}", path.display());
         }
         return Ok(ExitCode::from(1));
     }
@@ -417,15 +403,5 @@ mod tests {
         // dispatch; hand-written mocks are filtered separately by the caller.
         assert!(names.contains("access_session"));
         assert!(names.contains("aaa_acct_result"));
-    }
-
-    #[test]
-    fn committed_files_match_registry_generation() {
-        let root = repo_root();
-        for (rel, content) in generated_files().expect("generate iRule-test data") {
-            let current =
-                fs::read_to_string(root.join(rel)).expect("read committed generated file");
-            assert_eq!(current, content, "{rel} is stale — run `{GENERATED_BY}`");
-        }
     }
 }

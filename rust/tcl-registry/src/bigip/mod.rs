@@ -307,7 +307,7 @@ impl BigipRegistry {
     // functions. These are the registry-backed
     // half of the BIG-IP reference graph; the config-dependent resolution
     // (`resolve_kind_in_configs`) and the graph builder itself live in
-    // `tcl-bigip`, which owns `BigipConfig`.
+    // `bigip-conf-tree`, which owns `BigipConfig`.
 
     /// Property specs declared for `name` on the `(module, object_type)`
     /// container. Empty when the

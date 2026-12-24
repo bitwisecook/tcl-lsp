@@ -7,7 +7,6 @@ rust/tcl-cshim/src/lib.rs	tcl-cshim	lib	tcl_cshim
 rust/tcl-cshim/tests/factory.rs	tcl-cshim	test	factory
 rust/tcl-cshim/tests/pkga_e2e.rs	tcl-cshim	test	pkga_e2e
 rust/tcl-cshim/tests/sandbox_isolation.rs	tcl-cshim	test	sandbox_isolation
-rust/tcl-irule-test/src/embedded.rs	tcl-irule-test	lib	tcl_irule_test
 rust/tcl-lexer/src/lexer.rs	tcl-lexer	lib	tcl_lexer
 rust/tcl-lsp-core/src/hover.rs	tcl-lsp-core	lib	tcl_lsp_core
 rust/tcl-lsp-core/tests/completion_residual.rs	tcl-lsp-core	test	completion_residual

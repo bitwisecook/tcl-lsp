@@ -29,7 +29,7 @@
 //!   segments an iRule body, asks the table for each command's reference args,
 //!   and resolves them — including names that flow through `set <var> <literal>`.
 //!
-//! Shared by the BIG-IP reference graph (`tcl-bigip`) and the LSP semantic-token
+//! Shared by the BIG-IP reference graph (`bigip-conf-tree`) and the LSP semantic-token
 //! layer (`tcl-lsp-core`).
 
 use std::collections::HashSet;

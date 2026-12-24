@@ -20,4 +20,7 @@ samples/sslictcl/example.sslictcl
 specs
 rust/bigip-conf-tree-rs.rev
 rust/bigip-archive-rs.rev
+rust/bigip-conf-rs.rev
+rust/f5q-rs.rev
+rust/f5-xc-rs.rev
 scripts/dev/sync-bigip-control-rs.sh

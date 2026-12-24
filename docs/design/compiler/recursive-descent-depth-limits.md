@@ -37,7 +37,7 @@ one:
   general eval recursion a tree-walker also pays a native frame for, or that
   a dispatch path (TclOO method dispatch in `tcl-vm`) bypasses entirely;
 - drop glue: a deeply nested `Value` with no custom `Drop` recurses once per
-  level when it goes out of scope (`tcl-vm`, `tcl-bigip-query`) — a related
+  level when it goes out of scope (`tcl-vm`, `f5q-query`) — a related
   risk that is deliberately out of scope here.
 
 ## Unified mechanism: `RecursionLimit` / `RecursionGuard`
@@ -80,9 +80,9 @@ Searching the workspace for `RecursionLimit` finds every guarded walker.
 1. **A generous, explicit stack budget at every process entry point** this
    repo controls, instead of the ambient thread's stack. `tcl-lsp-server` and
    `tcl-mcp` build their own Tokio runtime with a 64 MiB
-   `thread_stack_size`; the `tcl` CLI, `f5-query`, `bpf-tcl`, and
-   `bigip-report-gen` run their dispatch on a dedicated 64 MiB thread; the
-   debugger's `VmBackend::record` (behind both `launch` paths) does the same.
+   `thread_stack_size`; the `tcl` CLI and `bpf-tcl` run their dispatch on a
+   dedicated 64 MiB thread; the debugger's `VmBackend::record` (behind both
+   `launch` paths) does the same.
    64 MiB is deliberately generous — the measured need is a few MiB even in a
    debug build — so it also covers future frame growth and several guarded
    walkers on one call stack.
@@ -90,7 +90,7 @@ Searching the workspace for `RecursionLimit` finds every guarded walker.
 2. **A conservative, small cap for anything reachable from a WASM host**
    (`tcl_runtime`, `tcl_lsp_core`'s formatter and minifier, `tcl_irules`'s
    walker, `tcl_vm`'s runtime control-flow fallback and TclOO dispatch,
-   `tcl-lexer`, `tcl-regex`, `tcl-bigip-io`, `tcl-bigip-query`), because the
+   `tcl-lexer`, `tcl-regex`, `f5q-query`), because the
    host's stack is not ours to size. Each is calibrated against a 2 MiB
    thread and set well under the measured crash floor; the values differ
    because the per-level frame cost differs by walker.
@@ -187,11 +187,10 @@ defence in depth against a scope tree built some other way.
 
 | Walker | Cap | Notes |
 |---|---|---|
-| `tcl_irules::walker::{walk, recurse_token}` | `MAX_WALK_DEPTH` = 128 | **conservative cap** (WASM host: `tcl-bigip`) |
+| `tcl_irules::walker::{walk, recurse_token}` | `MAX_WALK_DEPTH` = 128 | **conservative cap** (WASM host: `bigip-conf`) |
 | `tcl-regex` `Matcher::dissect`/`dissect_seq`/`dissect_repeat` (POSIX leftmost-longest dissection after every repeat match) | `MAX_DISSECT_DEPTH` = 256 | execution-time recursion whose depth scales with the *subject* length, not the pattern; distinct from `MAX_PARSE_DEPTH` (1000), which bounds the parsed pattern |
 | `tcl-regex` `Bt::m`/`m_seq`/`m_repeat`/`m_star`/`m_backref` (backtracking path) | `MAX_BT_DEPTH` = 256 | |
-| `tcl-bigip-io::openpgp::extract_literal` | `MAX_COMPRESSED_PACKET_DEPTH` = 16 | nested Compressed Data packets in an encrypted `.ucs`/`.scf` — attacker-controlled; a legitimate archive nests one level |
-| `tcl-bigip-query`'s `Value`-tree walkers (`special::walk`, `builtins/mod.rs`'s `to_jsonable`/`walk_paths`/`set_at_path`/`delete_at_path`/`flatten_go`, `value::py_eq`, `edit_plan::format_value`, `builtins/encoding::json_to_value`) | `value::MAX_VALUE_WALK_DEPTH` = 64 | mirrors the crate's `parser::MAX_PARSE_DEPTH` (64) |
+| `f5q-query`'s `Value`-tree walkers (`special::walk`, `builtins/mod.rs`'s `to_jsonable`/`walk_paths`/`set_at_path`/`delete_at_path`/`flatten_go`, `value::py_eq`, `edit_plan::format_value`, `builtins/encoding::json_to_value`) | `value::MAX_VALUE_WALK_DEPTH` = 64 | mirrors the crate's `parser::MAX_PARSE_DEPTH` (64) |
 
 ### `tcl-vm`
 
@@ -265,7 +264,7 @@ Standout tests:
   real extension host against the packaged server, on the committed fixture
   `testFixture/issue996DeepNesting.tcl` (300 levels).
 - `rust/tcl-debugger/src/backend.rs`'s `launch_survives_deeply_nested_control_flow`.
-- `rust/f5-cli/tests/irule.rs`'s `minify_aggressive_survives_deeply_nested_irule`
+- [`f5q-cli/tests/irule.rs`](https://github.com/bitwisecook/f5-cli/blob/main/crates/f5q-cli/tests/irule.rs)'s `minify_aggressive_survives_deeply_nested_irule`
   — the packaged `f5-query` binary on a deeply nested `.irule`.
 
 ## Rules

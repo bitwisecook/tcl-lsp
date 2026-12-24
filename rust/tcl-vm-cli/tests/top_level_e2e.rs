@@ -1836,12 +1836,8 @@ puts [parse {pool direct source-address-translation value} {type snat pool /Comm
 // `source-address-translation` settings.
 #[test]
 fn scf_loader_keeps_nested_source_address_translation() {
-    let loader = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../tcl-irule-test/tcl/scf_loader.tcl")
-        .canonicalize()
-        .expect("scf_loader.tcl");
     let script = format!(
-        r"source {{{}}}
+        r"{}
 set scf {{ltm snatpool /Common/sp_out {{
     members {{
         /Common/10.0.5.1 {{ }}
@@ -1863,7 +1859,7 @@ puts [list members [::scf::snatpool_members /Common/sp_out]]
 array set info [::scf::virtual_server_info /Common/vs_http]
 puts [list fields $info(snat_type) $info(snatpool)]
 ",
-        loader.display()
+        include_str!("../../.deps/bigip-irule-testing/tcl/scf_loader.tcl")
     );
     let expected =
         "blocks 2\nmembers {/Common/10.0.5.1 /Common/10.0.5.2}\nfields snat /Common/sp_out\n";

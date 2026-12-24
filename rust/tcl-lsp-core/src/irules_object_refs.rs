@@ -19,7 +19,7 @@
 //! iRules BIG-IP object-reference spans for the semantic-tokens provider.
 //!
 //! The extractor itself now lives in the shared [`tcl_irules`] crate so the LSP
-//! and the BIG-IP reference graph (`tcl-bigip`) share one implementation; this
+//! and the BIG-IP reference graph (`bigip-conf-tree`) share one implementation; this
 //! module is a thin re-export of [`object_ref_spans`]. The tests below stay here
 //! as a regression check that the highlighting behaviour the semantic-tokens
 //! layer depends on is preserved.

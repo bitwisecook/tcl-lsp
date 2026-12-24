@@ -285,7 +285,7 @@ point: reshape the design, rename things, split or merge modules.
   paraphrase the code, don't add banner dividers. Every public item gets one;
   `#![deny(missing_docs)]` makes that a build error in the crates that carry it
   (`tcl-lexer`, `tcl-dialect`, `tcl-registry`, `tcl-compiler`, `tcl-lsp-core`,
-  `tcl-lsp-server`, `tcl-bigip`, `f5-xc`).
+  `tcl-lsp-server`).
 
 ### Tests
 
@@ -338,9 +338,7 @@ rust/
   tcl-vm/                 native Rust bytecode VM             tcl-vm-cli/  the `tclvm` binary
   bpf-tcl-ir/ bpf-tcl-codegen/ bpf-tcl/                       eBPF backend
   # --- F5 dialect crates ---
-  tcl-bigip/              BIG-IP object model + config parser  tcl-bigip-io/    UCS archive + path resolver
-  tcl-bigip-query/        BIG-IP query DSL                     tcl-irules/      object-ref extractor
-  f5-xc/                  BIG-IP → F5-XC translator + XC diagnostics
+  tcl-irules/             object-ref extractor
   # --- LSP ---
   tcl-lsp-core/           pure LSP feature providers (folding, symbols, diagnostics, inlay_hints)
   tcl-lsp-db/             salsa incremental DB (file_analysis_incremental, semantic_tokens, lattices)
@@ -349,12 +347,11 @@ rust/
   tcl-explorer/           compiler-explorer pipeline + serialiser (CLI/TUI/WASM consume this)
   tcl-diagram/            flow/diagram extraction              tcl-spec-studio/  registry spec studio
   tcl-cli-support/        shared CLI plumbing for the native tcl / f5 CLIs
-  tcl-cli/                native `tcl` CLI (incl. `tcl explore --serve`)   f5-cli/  native `f5-query` CLI
+  tcl-cli/                native `tcl` CLI (incl. `tcl explore --serve`)
   tcl-pkg/                package manager (manifest/resolver/lockfile/CAS/venv/docker)
-  tcl-sandbox/            sandboxed execution seam             tcl-f5mku/  F5 master-key utility
+  tcl-sandbox/            sandboxed execution seam
   tcl-mcp/                native MCP server (the binary the Claude skills call)
   tcl-fuzz/               differential fuzzer (seeded generator + any-backend-pair harness + findings)
-  tcl-irule-test/         iRule TMM-sim: SCF→orchestrator topology + LiveSession over tcl-vm
   tcl-debugger/           record-and-replay step debugger over tcl-vm + the `tcl-debug` CLI + DAP
   xtask/                  cargo-xtask build/release verbs (kcs-index-links, diag-tables, …)
 runtime/

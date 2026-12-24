@@ -1,6 +1,6 @@
 # BIG-IP VEX
 
-`tcl_bigip::vex` evaluates reviewed advisory rules offline against individual
+[`bigip_conf::vex`](https://github.com/bitwisecook/bigip-conf-rs/blob/main/crates/bigip-conf/src/vex.rs) evaluates reviewed advisory rules offline against individual
 BIG-IP snapshots. The native and browser reports consume those findings in
 the Security panel. The Python report uses the same evaluator through
 `_engine`. The native CLI and the LSP command use the official Rust

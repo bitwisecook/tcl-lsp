@@ -1010,7 +1010,7 @@ fn detect_content_signals(head: &str) -> Option<(&'static str, DetectionTier)> {
 /// 6. the caller's `default` (the editor / LSP / XDG configuration).
 ///
 /// The `BigIP` config-object tier (tier between content and extension in the
-/// project's model) is applied by the `tcl-bigip` layer, which wraps this
+/// project's model) is applied by the `bigip-conf` layer, which wraps this
 /// detector — it isn't reachable from the registry crate.
 ///
 /// Tiers 3–4 (the *content-borne* signals) are scanned streaming-style: the

@@ -204,6 +204,6 @@ with the command that produced it.
 
 ## Related
 
-- [XC translation output contract](../../design/f5/xc-translation-output-contract.md)
+- [XC translation output contract](https://github.com/bitwisecook/f5-xc-rs/blob/main/docs/translation-output-contract.md)
 - [KCS feature index](README.md)
 - [Glossary](../../GLOSSARY.md)

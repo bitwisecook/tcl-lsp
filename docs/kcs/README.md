@@ -200,6 +200,12 @@ symptom with several possible causes worth telling apart. See rule 13 in
 
 - [kcs-howto-reuse-the-workspace-index.md](kcs-howto-reuse-the-workspace-index.md)
   — configure persistence and clear saved workspace and library facts.
+- [How do I test SessionDB failover?](kcs-howto-test-sessiondb-failover.md)
+  — fail a worker, check survival, and promote a traffic group's peer copies.
+- [How do I test `llookup` in an iRule?](kcs-howto-test-irules-llookup.md)
+  — build typed pairs and check the result when a value contains spaces.
+- [How do I decode BIG-IP TMM instructions?](kcs-howto-decode-bigip-tmm-instructions.md)
+  — read opcode bytes, operands, and byte offsets from a TMM instruction stream.
 
 - [kcs-howto-build-and-install-on-an-unsupported-platform.md](kcs-howto-build-and-install-on-an-unsupported-platform.md)
   — build only the native programs or editor integrations needed on a platform
