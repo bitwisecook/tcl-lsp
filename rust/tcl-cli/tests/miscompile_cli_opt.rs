@@ -859,7 +859,7 @@ fn a_shadowed_error_or_exit_returns() {
         &[(
             "exit 5; puts still",
             "e\nstill",
-            "rename exit ex\nproc exit {args} {if {[llength $args]} {puts e}}",
+            "rename exit ex\nproc exit {args} {if {$args == 5} {puts e}}",
         )],
     );
 }

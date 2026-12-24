@@ -771,17 +771,19 @@ fn link_sites(
             continue;
         }
         for (index, statement) in ssa_block.statements.iter().enumerate() {
+            // The statement that makes a link stated ahead of it is read for it,
+            // in its place among the statement's writes.
+            if statement.statement.synthetic_marker() == Some(crate::ir::SyntheticMarker::FrameLink)
+            {
+                continue;
+            }
             let transitions = link_transitions(&statement.statement, registry);
             let own = if transitions.iter().any(|step| step.1) {
                 own_writes(&statement.statement, registry)
             } else {
                 None
             };
-            // A link stated ahead of the statement that makes it may not run.
-            let stated = statement.statement.synthetic_marker()
-                == Some(crate::ir::SyntheticMarker::FrameLink);
             for (transitions, embedded, may_not_run, written) in transitions {
-                let may_not_run = may_not_run || stated;
                 unresolved |= transitions.widens(StateTransitionDomain::VariableCells);
                 for alias in transitions.variable_aliases() {
                     let (Some(local), Some(key)) = (
