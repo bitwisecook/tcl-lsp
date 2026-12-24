@@ -36,6 +36,10 @@
 //!   last command's result may be the script return value) and
 //!   for scope-alias commands (`global` / `variable` / `upvar`).
 //!
+//! A store that may produce a result something receives stays: the last
+//! command of a procedure, or of a `try` body whose value a handler's
+//! variable takes ([`result_spans`]).
+//!
 //! A store is removable only when no value read and no existence read of
 //! its version remains: `[info exists x]`,
 //! `[array exists x]` and an unbind — `unset x`, `array unset x` — read the
@@ -59,6 +63,8 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::TokenType;
 
 use tcl_registry::CommandRegistry;
+use tcl_registry::completion::CompletionCode;
+use tcl_registry::value_transfer::completion::HandlerChain;
 use tcl_registry::value_transfer::{BindingKind, Existence};
 
 use crate::cfg::{Function as CfgFunction, Terminator};
@@ -812,7 +818,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     let proc_index = crate::interprocedural::build_proc_index_from_summaries(&ctx.interproc);
 
     if deep_analysis_available(&cu.top_level) {
-        let result_span = final_command_span(&cu.ir_module.top_level);
+        let result_spans = result_spans(&cu.ir_module.top_level, true, ctx.registry);
         emit_unreachable(ctx, &cu.top_level);
         let purity = PurityCtx {
             registry: ctx.registry,
@@ -828,7 +834,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             purity,
             None,
             &proc_index,
-            result_span,
+            &result_spans,
         );
         emit_adce(
             ctx,
@@ -837,7 +843,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             &baseline,
             purity,
             None,
-            result_span,
+            &result_spans,
         );
     }
 
@@ -864,10 +870,17 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
         let identity = FunctionUnitIdentity::Procedure(qname);
-        let result_span = procedure_result_span(cu, qname);
-        let baseline =
-            emit_dead_stores_and_unused(ctx, fu, identity, purity, None, &proc_index, result_span);
-        emit_adce(ctx, fu, identity, &baseline, purity, None, result_span);
+        let result_spans = procedure_result_spans(cu, qname, ctx.registry);
+        let baseline = emit_dead_stores_and_unused(
+            ctx,
+            fu,
+            identity,
+            purity,
+            None,
+            &proc_index,
+            &result_spans,
+        );
+        emit_adce(ctx, fu, identity, &baseline, purity, None, &result_spans);
     }
     ctx.cross_event_vars = saved_proc_cross;
 
@@ -897,7 +910,8 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
         let identity = FunctionUnitIdentity::Other;
-        let result_span = ir_method.and_then(|method| final_command_span(&method.body));
+        let result_spans =
+            ir_method.map_or_default(|method| result_spans(&method.body, true, ctx.registry));
         let baseline = emit_dead_stores_and_unused(
             ctx,
             fu,
@@ -905,7 +919,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             purity,
             execution_namespace,
             &proc_index,
-            result_span,
+            &result_spans,
         );
         emit_adce(
             ctx,
@@ -914,42 +928,80 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             &baseline,
             purity,
             execution_namespace,
-            result_span,
+            &result_spans,
         );
     }
     ctx.cross_event_vars = saved_cross;
 }
 
-/// The span of a script's final command, whose result is the script's: a
-/// procedure returns it when its body falls off the end. Every statement
-/// within it, a nested body's included, may produce that result.
-fn final_command_span(script: &crate::ir::Script) -> Option<tcl_lexer::Span> {
-    script.statements.last().map(crate::ir::Statement::span)
+/// The spans of the commands in `script` whose result something receives.
+/// Every statement within one, a nested body's included, may produce it.
+///
+/// - The final command, where the script's own result `is_read`: a procedure
+///   returns it when its body falls off the end.
+/// - The final command of a `try` body whose value a handler's variable takes.
+fn result_spans(
+    script: &crate::ir::Script,
+    is_read: bool,
+    registry: Option<&CommandRegistry>,
+) -> Vec<tcl_lexer::Span> {
+    let numbers = tcl_syntax::number::Numbers::of_profile(registry.and_then(|r| r.profile()));
+    let final_command =
+        |script: &crate::ir::Script| script.statements.last().map(crate::ir::Statement::span);
+    let mut spans = Vec::new();
+    if is_read {
+        spans.extend(final_command(script));
+    }
+    crate::ir::for_each_statement(script, &mut |statement| {
+        if let crate::ir::Statement::Try { body, handlers, .. } = statement
+            && handler_takes_value(handlers, numbers)
+        {
+            spans.extend(final_command(body));
+        }
+    });
+    spans
 }
 
-/// The final command span of procedure `qname`, whose result it returns. An
-/// iRule event's result goes nowhere, so it has none.
-fn procedure_result_span(cu: &CompilationUnit, qname: &str) -> Option<tcl_lexer::Span> {
-    if qname.starts_with("::when::") {
-        return None;
-    }
+/// Whether a handler may run when the body completes normally and store its
+/// value. A `-` handler shares a later one's body, so any variable counts.
+fn handler_takes_value(
+    handlers: &[crate::ir::TryHandler],
+    numbers: tcl_syntax::number::Numbers,
+) -> bool {
+    handlers.iter().any(|handler| handler.var_name.is_some())
+        && handlers.iter().any(|handler| {
+            HandlerChain::selected(handler.kind, &handler.match_arg, numbers)
+                .is_none_or(|code| code == CompletionCode::Ok)
+        })
+}
+
+/// The [`result_spans`] of procedure `qname`. An iRule event's own result goes
+/// nowhere.
+fn procedure_result_spans(
+    cu: &CompilationUnit,
+    qname: &str,
+    registry: Option<&CommandRegistry>,
+) -> Vec<tcl_lexer::Span> {
     cu.ir_module
         .procedures
         .get(qname)
-        .and_then(|procedure| final_command_span(&procedure.body))
+        .map_or_default(|procedure| {
+            result_spans(&procedure.body, !qname.starts_with("::when::"), registry)
+        })
 }
 
-/// Whether `statement` lies within the final command `result_span`, so that
-/// removing it may change the script's result (#2307).
+/// Whether `statement` lies within one of `result_spans`, so that removing it
+/// may change a result that is read (#2307).
 fn contributes_to_result(
     fu: &FunctionUnit,
     statement: &crate::ir::Statement,
-    result_span: Option<tcl_lexer::Span>,
+    result_spans: &[tcl_lexer::Span],
 ) -> bool {
     let span = fu.abs_span(statement.span());
-    result_span.is_some_and(|result| {
-        !span.is_empty() && result.start() <= span.start() && span.end() <= result.end()
-    })
+    !span.is_empty()
+        && result_spans
+            .iter()
+            .any(|result| result.start() <= span.start() && span.end() <= result.end())
 }
 
 /// Whether `fu`'s lattices are real facts this pass may read.
@@ -1123,7 +1175,7 @@ fn emit_dead_stores_and_unused(
     purity: PurityCtx<'_>,
     execution_namespace: Option<&crate::ir::ExecutionNamespace>,
     proc_index: &crate::interprocedural::ProcIndex,
-    result_span: Option<tcl_lexer::Span>,
+    result_spans: &[tcl_lexer::Span],
 ) -> HashSet<(String, u32)> {
     // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any* store,
     // so no assignment in this function is provably dead.  Deleting one would
@@ -1199,8 +1251,8 @@ fn emit_dead_stores_and_unused(
         let Some(stmt) = block.statements.get(idx) else {
             continue;
         };
-        // The final command's result is the script's.
-        if contributes_to_result(fu, stmt, result_span) {
+        // Something receives the result it may produce.
+        if contributes_to_result(fu, stmt, result_spans) {
             continue;
         }
         // O109/O126 closure: gate deletion on RHS purity. The def is
@@ -1462,9 +1514,9 @@ fn emit_adce(
     baseline: &HashSet<(String, u32)>,
     purity: PurityCtx<'_>,
     execution_namespace: Option<&crate::ir::ExecutionNamespace>,
-    result_span: Option<tcl_lexer::Span>,
+    result_spans: &[tcl_lexer::Span],
 ) {
-    let (consumer_stmt_keys, keep_forever) = build_adce_consumers(fu, result_span);
+    let (consumer_stmt_keys, keep_forever) = build_adce_consumers(fu, result_spans);
     let stmt_to_defs = build_stmt_to_defs(fu);
     let raise_proof = RaiseProof::new(ctx, fu, identity, execution_namespace);
     let removed = run_adce_fixpoint(
@@ -1486,7 +1538,7 @@ type ConsumerMap = HashMap<(String, u32), Vec<(String, usize)>>;
 
 fn build_adce_consumers(
     fu: &FunctionUnit,
-    result_span: Option<tcl_lexer::Span>,
+    result_spans: &[tcl_lexer::Span],
 ) -> (ConsumerMap, HashSet<(String, u32)>) {
     use crate::def_use::UseKind;
     let mut consumer_stmt_keys: ConsumerMap = HashMap::new();
@@ -1500,7 +1552,7 @@ fn build_adce_consumers(
                 .cfg
                 .block_by_name(&chain.definition.block)
                 .and_then(|block| block.statements.get(index))
-            && contributes_to_result(fu, statement, result_span)
+            && contributes_to_result(fu, statement, result_spans)
         {
             keep_forever.insert(chain.key.clone());
         }

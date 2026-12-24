@@ -527,3 +527,65 @@ fn an_operand_that_is_nan_keeps_its_error() {
         ],
     );
 }
+
+/// #3425: the last store of a `try` body is the value a handler's variable
+/// receives. One that only an error reaches does not keep it.
+#[test]
+fn a_value_a_try_handler_receives_is_kept() {
+    let program =
+        |body: &str| format!("proc f x {{return $x}}\nproc p n {{{body}\nreturn z}}\nputs [p 4]\n");
+    let cases: Vec<(String, &str, &str)> = [
+        ("try {set z 1} on ok m {}; puts $m", "1\nz\n", "set z 1"),
+        (
+            "try {set z 1} on ok m {set y 1}; puts $m",
+            "1\nz\n",
+            "set z 1",
+        ),
+        ("try {set z 1} on 0 {m o} {}; puts $m", "1\nz\n", "set z 1"),
+        (
+            "try {puts a; set z 1} on ok m {}; puts $m",
+            "a\n1\nz\n",
+            "set z 1",
+        ),
+        ("try {set x $n} on ok r {puts $r}", "4\nz\n", "set x"),
+        (
+            "try {set x [f $n]} on ok {r o} {puts $r} finally {puts e}",
+            "4\ne\nz\n",
+            "set x",
+        ),
+        (
+            "try {set x 5} on error e {puts $e} on ok r {puts $r}",
+            "5\nz\n",
+            "set x 5",
+        ),
+        (
+            "try {set x 5} on ok r - on error e {puts [info exists r]}",
+            "1\nz\n",
+            "set x 5",
+        ),
+        (
+            "try {if {$n > 3} {set x 5} else {set x 6}} on ok r {puts $r}",
+            "5\nz\n",
+            "set x 5",
+        ),
+        (
+            "while 1 {try {set x 5} on ok r {puts $r}; break}",
+            "5\nz\n",
+            "set x 5",
+        ),
+        (
+            "try {try {set x 5} finally {puts i}} on ok r {puts $r}",
+            "i\n5\nz\n",
+            "set x 5",
+        ),
+        (
+            "try {set x 5} on error e {puts $e}",
+            "z\n",
+            "try {} on error",
+        ),
+    ]
+    .map(|(body, expected, rewritten)| (program(body), expected, rewritten))
+    .into();
+    let cases: Vec<_> = cases.iter().map(|(s, e, r)| (s.as_str(), *e, *r)).collect();
+    assert_rewrites("8.6", &cases);
+}
