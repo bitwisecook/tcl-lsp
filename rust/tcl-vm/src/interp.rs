@@ -5332,7 +5332,36 @@ impl Vm {
         if let Some(completion) = self.poll_cancellation() {
             return completion;
         }
-        self.invoke_resolved_command(cmd, CommandSidecarKey::hidden(cmd), hidden, args)
+        let completion =
+            self.invoke_resolved_command(cmd, CommandSidecarKey::hidden(cmd), hidden, args);
+        if completion.code == Code::Error {
+            self.log_hidden_command(cmd, args, &completion);
+        }
+        completion
+    }
+
+    /// Log the hidden command `cmd`, which failed with `completion`, and leave
+    /// the command that invoked it to be logged next (C's `TclObjInvoke`).
+    fn log_hidden_command(&mut self, cmd: &str, args: &[Value], completion: &Completion<Value>) {
+        if !self.error_logged() {
+            let mut words = vec![Value::string(cmd)];
+            words.extend_from_slice(args);
+            let message = completion.result.to_str();
+            if self.runtime_version() == tcl_dialect::TclVersion::V8_4 {
+                let frame = tcl_cmd_core::interp::hidden_command_frame_8_4(
+                    &crate::arity::texts(&words),
+                    self.error_info.is_some(),
+                );
+                self.arity_error = None;
+                self.error_info
+                    .get_or_insert_with(|| message.to_string())
+                    .push_str(&String::from_utf8_lossy(&frame));
+            } else {
+                let command = Value::list(words);
+                self.log_command_info_with_context(&command.to_str(), command.clone(), &message, 1);
+            }
+        }
+        self.clear_error_logged();
     }
 
     pub(crate) fn take_invoked_sidecar(&mut self) -> Option<CommandSidecarKey> {
@@ -5952,12 +5981,25 @@ impl Vm {
                 vm.update_return_info(&mut completion);
             }
             if completion.code == Code::Error {
-                completion.options = vm.completion_options_snapshot(&completion);
+                completion.options = vm.publish_leaving_error(&completion);
             }
             completion
         });
         self.adopt_error(&completion);
         completion
+    }
+
+    /// Set `errorInfo` and `errorCode` in this interpreter for the error
+    /// `completion` that leaves it for another one, as C does while it logs the
+    /// error, and return the completion's options.
+    fn publish_leaving_error(&mut self, completion: &Completion<Value>) -> Value {
+        let options = self.completion_options_snapshot(completion);
+        let option = |key| crate::command::opt_get(&options, key);
+        let info = option("-errorinfo").unwrap_or_else(|| completion.result.clone());
+        let code = option("-errorcode").unwrap_or_else(|| Value::string("NONE"));
+        let _ = self.take_error_info();
+        self.publish_error(&info.to_str(), &code);
+        options
     }
 
     /// Raise the error another interpreter handed back (C's
@@ -6034,8 +6076,11 @@ impl Vm {
             };
             vm.pop_ns();
             completion = vm.alias_answer(alias, inserted, completion);
-            if completion.code == Code::Error && !redact_trace {
-                completion.options = vm.completion_options_snapshot(&completion);
+            if completion.code == Code::Error {
+                let options = vm.publish_leaving_error(&completion);
+                if !redact_trace {
+                    completion.options = options;
+                }
             }
             if redact_trace {
                 let options = completion.options.as_list().unwrap_or_default();
@@ -6550,7 +6595,7 @@ impl Vm {
             vm.reset_error_state_for_eval();
             let mut completion = vm.invoke_own_hidden_in_namespace(&cmd.to_str(), args, namespace);
             if completion.code == Code::Error && !own {
-                completion.options = vm.completion_options_snapshot(&completion);
+                completion.options = vm.publish_leaving_error(&completion);
             }
             completion
         });
