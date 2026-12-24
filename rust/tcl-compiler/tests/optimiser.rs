@@ -4054,3 +4054,16 @@ fn issue_2623_replace_the_whole_braced_variable_reference() {
         assert_c_tcl_round_trip(source, &optimised(source, TCL));
     }
 }
+
+#[test]
+fn issue_3362_keep_the_code_after_a_for_step_that_jumps() {
+    for source in [
+        "proc p {} {for {set i 0} {$i<5} {set v 1; break} {}; puts after}; p",
+        "proc p {} {foreach j {1} {set v 0; for {set i 0} {$i<5} {incr i; continue} {}; set v 5}; puts $v}; p",
+        "proc p {} {set v 0; for {set i 0} {$i<5} {incr i; if {$i==2} {set v 7; break}} {set w $i}; puts $v$w}; p",
+        "proc p {} {set v 0; try {for {} 1 {set v 1; continue} {}} on continue {} {if {$v == 0} {puts zero} else {puts one}}}; p",
+        "proc p {} {set r {}; foreach j {1 2} {try {for {set i 0} {$i<5} {continue} {set v $j}} finally {lappend r fin}; lappend r $v}; puts $r}; p",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+}
