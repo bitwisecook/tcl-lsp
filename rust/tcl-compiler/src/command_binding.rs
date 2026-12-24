@@ -411,6 +411,28 @@ pub struct ModuleCommandBindings {
     /// namespace is missing, so a definition outside this set is at most a
     /// may-definition (#2424).
     existing_namespaces: Arc<BTreeSet<String>>,
+    /// [`Self::rebound_builtins`], published once with the finished state.
+    rebound_builtins: Arc<ReboundBuiltins>,
+}
+
+/// The builtins that a module may replace.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct ReboundBuiltins {
+    /// By canonical name.
+    names: HashSet<String>,
+    /// It moves a command whose name is computed (`rename $old {}`).
+    any: bool,
+}
+
+impl ReboundBuiltins {
+    /// Whether a word of `script` may be the name of a replaced builtin.
+    pub(crate) fn may_be_named_in(&self, script: &str) -> bool {
+        self.any
+            || !self.names.is_empty()
+                && script
+                    .split(|c: char| c.is_whitespace() || "{}[]$\"\\;".contains(c))
+                    .any(|word| !word.is_empty() && self.names.contains(&nqn(word)))
+    }
 }
 
 impl PartialEq for ModuleCommandBindings {
@@ -1276,6 +1298,10 @@ impl ModuleCommandBindings {
                 // post-states feed the fixpoint above, so this historical
                 // union is never replayed into an impossible command cycle.
                 observed.root_boundary_bindings = next.bindings;
+                observed.rebound_builtins = Arc::new(ReboundBuiltins {
+                    names: observed.moved_builtins(registry),
+                    any: observed.unnameable_rebinding_subject,
+                });
                 return observed;
             }
             live = next;
@@ -1729,19 +1755,9 @@ impl ModuleCommandBindings {
         !self.baseline.semantics.binding_names().is_empty()
     }
 
-    /// Project this already-computed binding summary into the optimiser's
-    /// flow-insensitive command-binding trust view.
-    ///
-    /// This is the allocation boundary for consumers that already retain a
-    /// [`ModuleCommandBindings`]: they must not repeat the module walk via
-    /// [`scan_module_command_mutations`]. The published state includes every
-    /// transient executable binding, so a rename followed by a restore still
-    /// distrusts the affected builtin. Registry-declared namespace effects are
-    /// recorded by the same resolved invocation walk, including alias prefixes
-    /// and recovered executable roots.
-    #[must_use]
-    pub(crate) fn mutation_projection(&self, registry: &CommandRegistry) -> ModuleCommandMutations {
-        let mut names = std::collections::HashSet::new();
+    /// The builtins that the module may replace, by canonical name.
+    fn moved_builtins(&self, registry: &CommandRegistry) -> HashSet<String> {
+        let mut names = HashSet::new();
         for (name, observed) in self.bindings.iter() {
             let original = Self::unmodified_bindings(name, &self.baseline);
             if *observed == original {
@@ -1761,8 +1777,30 @@ impl ModuleCommandBindings {
                 &mut names,
             );
         }
+        names
+    }
+
+    /// The builtins the finished analysis found replaced, for a consumer that
+    /// reads a script's text and has no resolved call to ask about.
+    #[must_use]
+    pub(crate) fn rebound_builtins(&self) -> Arc<ReboundBuiltins> {
+        Arc::clone(&self.rebound_builtins)
+    }
+
+    /// Project this already-computed binding summary into the optimiser's
+    /// flow-insensitive command-binding trust view.
+    ///
+    /// This is the allocation boundary for consumers that already retain a
+    /// [`ModuleCommandBindings`]: they must not repeat the module walk via
+    /// [`scan_module_command_mutations`]. The published state includes every
+    /// transient executable binding, so a rename followed by a restore still
+    /// distrusts the affected builtin. Registry-declared namespace effects are
+    /// recorded by the same resolved invocation walk, including alias prefixes
+    /// and recovered executable roots.
+    #[must_use]
+    pub(crate) fn mutation_projection(&self, registry: &CommandRegistry) -> ModuleCommandMutations {
         ModuleCommandMutations {
-            names,
+            names: self.moved_builtins(registry),
             rebound: self
                 .rebound_names
                 .iter()

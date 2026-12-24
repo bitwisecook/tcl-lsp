@@ -306,6 +306,47 @@ fn assert_taints<const N: usize>(cases: [(&str, &str, Vec<&str>); N]) {
     }
 }
 
+/// A script is no evidence of a clean value where the file replaces one of its
+/// commands: `proc eval args {…}` need not run its argument.
+#[test]
+fn a_replaced_builtin_cleans_nothing() {
+    let scripts = [
+        ("eval", "eval {set c 1}"),
+        ("if", "if 1 {set c 1}"),
+        ("while", "while 1 {set c 1; break}"),
+        ("for", "for {set c 1} 0 {} {}"),
+        ("foreach", "foreach c 1 {}"),
+        ("foreach", "foreach x 1 {set c 1}"),
+        ("lmap", "lmap x 1 {set c 1}"),
+        ("switch", "switch a a {set c 1}"),
+        ("switch", "switch a {a {set c 1}}"),
+        ("time", "time {set c 1}"),
+        ("uplevel", "uplevel 0 {set c 1}"),
+        ("subst", "subst {[set c 1]}"),
+        ("set", "if 1 {set c 1}"),
+        ("break", "while 1 {break; set c 1}"),
+    ];
+    for (name, script) in scripts {
+        let definitions = [
+            format!("proc {name} args {{}}"),
+            format!("rename {name} saved\nproc {name} args {{return kept}}"),
+            format!("proc other args {{}}\nrename {name} {{}}\nrename other {name}"),
+            format!("interp alias {{}} {name} {{}} other"),
+            "rename $argv {}".to_owned(),
+        ];
+        for definition in definitions {
+            let source = format!(
+                "{definition}\nproc p {{}} {{\ngets stdin c\nset d [{script}]$c\nputs $d\n}}\np\n"
+            );
+            let found = diagnostics_at(&source, "tcl8.6", &[]);
+            assert!(
+                found.iter().any(|(_, _, code)| code == "T101"),
+                "{source}{found:?}"
+            );
+        }
+    }
+}
+
 /// Each word of a statement is judged by what its place holds when the word is
 /// read, before or after the statement's scripts, and a name keeps what the
 /// scripts and the statement's own command leave in it.

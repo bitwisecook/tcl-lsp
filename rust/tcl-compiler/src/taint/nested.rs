@@ -667,6 +667,8 @@ impl NestedScripts {
                 WordStep::Script { text, may_skip } => {
                     script_reads(&text, scripts.len(), ctx.registry, 0, &mut reads);
                     names.extend(written_names(&text, ctx.registry));
+                    // The script is solved with the registry's commands.
+                    solved &= !known.host.cfg.rebound_builtins.may_be_named_in(&text);
                     if !solved {
                         continue;
                     }

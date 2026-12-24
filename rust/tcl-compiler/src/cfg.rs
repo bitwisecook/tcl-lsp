@@ -527,6 +527,8 @@ pub struct Function {
     /// effect here where the catalogue holds no command of that name. Empty
     /// for a CFG built without a module's command table.
     pub declared_frame_effects: std::sync::Arc<crate::ir::DeclaredFrameEffects>,
+    /// The builtins that the module may replace.
+    pub(crate) rebound_builtins: std::sync::Arc<crate::command_binding::ReboundBuiltins>,
     /// Variable stores that aliasing or a flattened `catch` can observe.
     pub alias_observations: AliasObservations,
     /// Block-name interner: names indexed by [`BlockId`]`.0`, in creation order.
@@ -576,6 +578,7 @@ impl Function {
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
             declared_frame_effects: std::sync::Arc::default(),
+            rebound_builtins: std::sync::Arc::default(),
             alias_observations: AliasObservations::default(),
             block_names: Vec::new(),
             name_to_id: FxHashMap::default(),
