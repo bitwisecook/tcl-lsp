@@ -109,6 +109,7 @@ here::co 1 {invalid command name "here::co"} NONE
 {namespace exists ::al} 0 1 {}
 {proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} NONE
 {namespace exists ::pp} 0 0 {}
+global global
 ==== 8.5 stdin ====
 {coroutine ::no::co eval {puts body; yield 1}} 1 {invalid command name "coroutine"} NONE
 {namespace exists ::no} 0 0 {}
@@ -146,6 +147,7 @@ here::co 1 {invalid command name "here::co"} NONE
 {namespace exists ::al} 0 1 {}
 {proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} NONE
 {namespace exists ::pp} 0 0 {}
+global global
 ==== 8.6 file ====
 {coroutine ::no::co eval {puts body; yield 1}} 1 {can't create procedure "::no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
 {namespace exists ::no} 0 0 {}
@@ -185,6 +187,7 @@ here::co 0 {} {}
 {namespace exists ::al} 0 1 {}
 {proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} {TCL VALUE COMMAND}
 {namespace exists ::pp} 0 0 {}
+global global
 ==== 8.6 stdin ====
 {coroutine ::no::co eval {puts body; yield 1}} 1 {can't create procedure "::no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
 {namespace exists ::no} 0 0 {}
@@ -224,6 +227,7 @@ here::co 0 {} {}
 {namespace exists ::al} 0 1 {}
 {proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} {TCL VALUE COMMAND}
 {namespace exists ::pp} 0 0 {}
+global global
 ==== 9.0 file ====
 {coroutine ::no::co eval {puts body; yield 1}} 1 {can't create procedure "::no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
 {namespace exists ::no} 0 0 {}
@@ -263,6 +267,7 @@ here::co 0 {} {}
 {namespace exists ::al} 0 1 {}
 {proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} {TCL VALUE COMMAND}
 {namespace exists ::pp} 0 0 {}
+global global
 ==== 9.0 stdin ====
 {coroutine ::no::co eval {puts body; yield 1}} 1 {can't create procedure "::no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
 {namespace exists ::no} 0 0 {}
@@ -302,6 +307,7 @@ here::co 0 {} {}
 {namespace exists ::al} 0 1 {}
 {proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} {TCL VALUE COMMAND}
 {namespace exists ::pp} 0 0 {}
+global global
 ==== 9.1 file ====
 {coroutine ::no::co eval {puts body; yield 1}} 1 {can't create procedure "::no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
 {namespace exists ::no} 0 0 {}
@@ -341,6 +347,7 @@ here::co 0 {} {}
 {namespace exists ::al} 0 1 {}
 {proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} {TCL VALUE COMMAND}
 {namespace exists ::pp} 0 0 {}
+global global
 ==== 9.1 stdin ====
 {coroutine ::no::co eval {puts body; yield 1}} 1 {can't create procedure "::no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
 {namespace exists ::no} 0 0 {}
@@ -380,3 +387,4 @@ here::co 0 {} {}
 {namespace exists ::al} 0 1 {}
 {proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} {TCL VALUE COMMAND}
 {namespace exists ::pp} 0 0 {}
+global global

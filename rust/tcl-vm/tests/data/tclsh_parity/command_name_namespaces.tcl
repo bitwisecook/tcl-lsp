@@ -43,3 +43,9 @@ t interp alias {} ::al::x {}
 t namespace exists ::al
 t proc ::pp::x {} {}
 t namespace exists ::pp
+# An ensemble's map names commands of the global namespace.
+namespace eval mapped {proc a {} {return global}}
+namespace eval holder {namespace eval mapped {proc a {} {return nested}}}
+if {![catch {namespace ensemble create -command mapping -map {rooted ::mapped::a bare mapped::a}}]} {
+    namespace eval holder {puts [list [mapping rooted] [mapping bare]]}
+}

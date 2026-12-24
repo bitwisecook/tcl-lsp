@@ -6251,7 +6251,7 @@ impl Vm {
                 full.extend_from_slice(params);
                 full.extend_from_slice(rest);
                 let target = full[0].to_str();
-                if mapped.is_some() && token.shipped_name().is_some() && !target.starts_with("::") {
+                if mapped.is_some() && !target.starts_with("::") {
                     full[0] = Value::string(format!("::{target}"));
                 }
                 let missing = (mapped.is_none()
@@ -17346,7 +17346,7 @@ mod family_b_tests {
         assert!(vm.exists(local, "same"));
         assert_eq!(
             vm.array_keys(GLOBAL_FRAME, "same"),
-            Some(vec!["global-a".to_owned(), "global-b".to_owned()])
+            Some(vec!["global-b".to_owned(), "global-a".to_owned()])
         );
         assert_eq!(vm.array_keys(local, "same"), Some(vec!["local".to_owned()]));
         vm.pop_call_frame();

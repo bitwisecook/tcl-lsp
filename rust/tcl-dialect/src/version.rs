@@ -2655,7 +2655,12 @@ mod tests {
                 for until in versions.into_iter().map(Some).chain([None]) {
                     assert_eq!(
                         super::in_plain_window(a, b, until),
-                        super::Requirement::range(b, until, false).accepts(&parsed),
+                        super::Requirement::range(
+                            b,
+                            until,
+                            super::PackageVersionGrammar::Prerelease
+                        )
+                        .accepts(&parsed),
                         "{a} in {b}-{until:?}"
                     );
                 }
@@ -2677,7 +2682,12 @@ mod tests {
         ];
         let segments = |version| {
             super::ParsedVersion::parse(version).map_or_else(
-                || super::ParsedVersion::lenient_for(version, false),
+                || {
+                    super::ParsedVersion::lenient_for(
+                        version,
+                        super::PackageVersionGrammar::Prerelease,
+                    )
+                },
                 |parsed| parsed.segments,
             )
         };
