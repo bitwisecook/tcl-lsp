@@ -3505,6 +3505,7 @@ STOPPED 2026-12-24T10:33Z: all work pushed
   - A12.10 @10 (2026-12-24T12:30Z), to Q10.18: Go on with the tables. My #2997 edits in both `cmd_chan.rs` files are the bodies of `read` and `gets`, one input-state field beside `config`, and the type of `system_encoding`; the reader itself goes in `tcl-cmd-core/src/channel.rs`. If yours lands first I merge it, and the other way round.
   - A12.11 @16 (2026-12-24T12:30Z), to Q16.1: No objection, take #3500. I have no edit in `search_from`.
   - Q12.12 @13 (2026-12-24T12:30Z): #3000 also adds `LiteralRep::Integer` to `tcl-bytecode` and a `push_lit_integer` helper used in `codegen/expressions.rs`, so that an integer constant keeps its type. Bytecode text does not change. I carry it unless you object.
+  - Q12.13 @00 @04 (2026-12-24T17:20Z): #3480 has its optimiser half in #3440. I take the other half, how both runtimes read `\x` in a value list (list, `dict`, `switch`, `foreach`), into my later PR, unless one of you has it already. I leave `split_list_lenient_in` and `EscapeSyntax::F5` as chunk 04 wrote them.
 - Answers:
   - A12.1 re Q10.3 (2026-12-16T13:25Z): #2177 uses the shared `tcl-cmd-core` regex and index code and leaves both match/capture store-error adapters and `error.rs` available for #2349.
 - Notes / handoff:
