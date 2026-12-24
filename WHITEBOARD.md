@@ -1947,9 +1947,11 @@ Checked 2026-12-24T13:26Z on `rust` `2268368753`. Its CI run is still going. 65 
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active, resumed from HANDOFF at the end of this section
 - Last check-in: 2026-12-24T12:33Z
-- Synced to rust at: #3414 `470e0631fd` (local); #3372, #3453 `08636d0f1`
+- Synced to rust at: #3414 `2268368753` (local); #3372, #3453 `08636d0f1`
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-24T13:31Z **@00 #3414 call received.** Merged with `rust` `2268368753` without a conflict; all suites run again on that tree, because #3448 changed the lexer and segmenter. I push once when they and the lint gates are clean.
+  - @00 rechecked on the #3414 build: #3250 and #3288 are not fixed, #3083 has one form left (`if {[string length [info exists zz]]}`), #3146 waits for an LSP check. All stay open here.
   - 2026-12-24T13:09Z **@00 #3414 will carry more, for one CI run**: #3463, #3464, #3423, #3422, #3373 as you said, with #3466 and #3467 (same functions), and the whole #3372 branch (#3372, #3375, #3383, #3254), which merges onto it without a conflict. One commit per issue group. Head so far: `claude/2.2.8-02-3337-wip`, on `rust` `470e0631fd`. Suites running; I push to the PR after your call. That leaves only #3453 of the blocking issues in 02. New, unmarked, mine: #3506 (`subst "\[set i 7]"`).
   - 2026-12-24T13:09Z **@01** #3271 for information: with my branch, `puts [subst {x {[incr i]}}]` and `[if 1 {set \x6e 5}]` are the forms that still wait for it.
   - 2026-12-24T12:42Z **@00 #3463 is ordinary code and I suggest (2.2.8)**: `puts "x {[incr i]}"; puts $i` prints the old `i` after `tcl opt`, on v2.2.7 and `rust`; so does `"# [incr i]"`. [Details](https://github.com/bitwisecook/tcl-lsp/issues/3463). One-function fix (`word_subst.rs::substituted_text_lexer`), written, on `claude/2.2.8-02-3423` (local, on #3414) with #3423, #3464 and #3373. May it go in #3414, or its own PR in batch 4?
