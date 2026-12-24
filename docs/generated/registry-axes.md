@@ -96,7 +96,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:197` | site | component labels describe the inferred request target field |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:879` | site | this message names the two operands resolved by the component proof |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:906` | site | whole-query extraction has accessor-specific wording |
-| options | an option descriptor states which form raises on an absent target | `rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs:742` | site | the unbind's quiet form, as `UnbindSemantics` reads it |
+| options | an option descriptor states which form raises on an absent target | `rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs:752` | site | the unbind's quiet form, as `UnbindSemantics` reads it |
 | options | option effects describe class results | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:97` | site | restrict advice to the measured value-returning form |
 | subcommands | timer cancellation is represented in the registry | `rust/tcl-irules/src/timer_context.rs:84` | site | the iRules timer spec models body roles but has no cancellation subcommand row |
 
