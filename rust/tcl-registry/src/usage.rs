@@ -763,26 +763,6 @@ struct Rewrite {
     inserted: usize,
 }
 
-/// Whether `release` words an argument-count error of the builtin `canonical`
-/// as it compiles the call, which names the builtin even where the script has
-/// renamed it. Tcl 8.4's compile procedures raise the error themselves; later
-/// releases leave it to the command.
-#[must_use]
-pub fn compiler_words_arity_error(
-    canonical: &str,
-    release: TclVersion,
-    in_procedure: bool,
-) -> bool {
-    release == TclVersion::V8_4
-        && match canonical.trim_start_matches("::") {
-            "append" | "break" | "catch" | "continue" | "expr" | "for" | "incr" | "llength"
-            | "set" | "while" => true,
-            // Compiled in a procedure only.
-            "foreach" | "lappend" => in_procedure,
-            _ => false,
-        }
-}
-
 /// An argument-count error, kept apart from its text so that each command the
 /// call went through can put its own words in front.
 #[derive(Debug, Clone, PartialEq, Eq)]
