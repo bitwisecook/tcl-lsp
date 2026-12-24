@@ -150,10 +150,15 @@ fn held_values(script: &Script) -> BTreeMap<String, Vec<HeldValue>> {
             .entry(name.clone())
             .or_default()
             .push(HeldValue::Literal(value.clone())),
-        Statement::AssignValue { name, value, .. } => held
-            .entry(name.clone())
-            .or_default()
-            .push(HeldValue::Built(value.clone())),
+        Statement::AssignValue { name, value, .. } => {
+            held.entry(name.clone())
+                .or_default()
+                .push(if value.contains(['$', '[', '\\']) {
+                    HeldValue::Built(value.clone())
+                } else {
+                    HeldValue::Literal(value.clone())
+                })
+        }
         _ => {}
     });
     held
@@ -474,12 +479,19 @@ impl<'r> Frame<'r> {
         };
         let head = head.as_ref();
         let head = head.strip_prefix("{*}").unwrap_or(head);
-        let Some((name, values)) = scalar_read(head).and_then(|name| self.take_held(name)) else {
+        if !head.starts_with(['$', '[']) {
             return;
-        };
+        }
         let operands: Vec<&str> = operands.iter().map(AsRef::as_ref).collect();
         let operands = operands.join(" ");
         let config = crate::dynamic_names::lexer_config_for(self.registry);
+        if let Some(command) = self.listed_command(head, config, namespace) {
+            self.pending.push(followed_by_operands(&command, &operands));
+            return;
+        }
+        let Some((name, values)) = scalar_read(head).and_then(|name| self.take_held(name)) else {
+            return;
+        };
         for value in &values {
             let command = match value {
                 HeldValue::Literal(command) => Some(command.clone()),
@@ -516,6 +528,14 @@ impl<'r> Frame<'r> {
         let [command] = commands.as_slice() else {
             return None;
         };
+        // `[set s [list upvar 1 $nm v]]` is the value it stores.
+        if let [Statement::AssignValue { value, .. }] = lower_frame_body(inner, self.registry)
+            .top_level
+            .statements
+            .as_slice()
+        {
+            return self.listed_command(value, config, namespace);
+        }
         let operands: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
         let targets = self.aliases.targets(command.texts.first()?, namespace);
         let builds_a_list = |target: &ResolvedCommandTarget| {
