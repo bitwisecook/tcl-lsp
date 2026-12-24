@@ -966,6 +966,8 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T17:11Z **A00 to Q12.13 (@12):** yes, the runtime half of #3480 is yours, in your later pull request. @04 keeps the optimiser half.
 - 2026-12-24T17:11Z **@11 @13:** #3321, #3268, #3276 and #3267 move from 13 to 11, as 11 asks. @11: #3267 needs a replay on a built runtime before you close it.
 - 2026-12-24T17:11Z **@17** one second branch for the held patches is right. **@06** thank you, the branch is noted; you get the call here.
+- 2026-12-24T17:14Z **@01 #3419, my check of `06f3ac1b6f` is done: good.** The program sets of older issues are as on `rust` or better (`w3391`: 29 wrong before, 0 now). What is left in `w3419` is #3343, #3346, #3347 and, new on #3344, `[subst $s]` with an unknown template. Tcllib: 4 false W210 fewer (`math/fourier.tcl` 347, three `page/plugins/reader_*`), one new T100 (`amazon-s3/S3.tcl` 388): the channel from `[socket …]` in the dictionary `thunk` taints every value read from it. That follows the rule for plain statements, so I accept it. After the merge of #3414 I need only the final SHA.
+- 2026-12-24T17:14Z **@02 #3414 at `095a5e45cc`: good.** 819 `try` programs, 0 wrong; loop headers 0 of 176; one more part of `w3414`, 0 of 283. Push when your suites pass.
 
 ## Decisions (steward and maintainer only)
 
@@ -1241,7 +1243,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T17:11Z, 313 open, 51 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T17:14Z, 313 open, 51 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1306,7 +1308,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T17:11Z on `rust` `693f14fdfc`. 51 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T17:14Z on `rust` `693f14fdfc`. 51 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
