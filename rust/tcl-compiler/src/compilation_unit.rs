@@ -2147,7 +2147,6 @@ impl CompilationUnit {
         let trust = (&command_mutations, &known_class_set);
         let (call_site_constants, linkage, extra_callers) =
             resolve_unit_scope(&ir_module, &cfg_module, cfg_context, options, trust);
-        let has_cross_file_evidence = options.external_call_sites.is_some();
         // Whole-module variable-trace fact — computed once by lowering
         // and stored on `ir_module`, so every per-function build below is a
         // cheap reference pass-through, not a recomputation.
@@ -2173,7 +2172,7 @@ impl CompilationUnit {
         .with_top_level_semantic_analysis(registry, semantic_context, &ir_module.top_level);
         let caller_view = crate::unit_scope::UnitCallerView {
             linkage,
-            has_cross_file_evidence,
+            has_cross_file_evidence: options.external_call_sites.is_some(),
             proc_binding_trust: &proc_binding_trust,
         };
         let built = build_procedure_units(
@@ -2197,7 +2196,6 @@ impl CompilationUnit {
             cache,
             options.config,
         );
-        let procedures = built.procedures;
         let body_unit_context = BodyUnitContext {
             registry,
             known_class_set: &known_class_set,
@@ -2208,7 +2206,8 @@ impl CompilationUnit {
         };
         let methods = Self::build_method_units(&ir_module, &extra_callers, body_unit_context);
         let body_units = Self::build_body_units(&ir_module, &extra_callers, body_unit_context);
-        let connection_scope = Self::build_connection_scope(&procedures, &ir_module, registry);
+        let connection_scope =
+            Self::build_connection_scope(&built.procedures, &ir_module, registry);
         Self {
             transfers: module_procedures.into_summaries(),
             source_encoding: options.config.source.declared(),
@@ -2217,14 +2216,14 @@ impl CompilationUnit {
             cfg_module,
             command_mutations,
             top_level,
-            procedures,
+            procedures: built.procedures,
             methods,
             body_units,
             interproc: None,
             connection_scope,
             caller_scope: UnitCallerScope {
                 linkage,
-                has_cross_file_evidence,
+                has_cross_file_evidence: caller_view.has_cross_file_evidence,
                 call_sites: call_site_constants,
                 param_constants_by_proc: built.param_constants_by_proc,
                 proc_binding_trust,
