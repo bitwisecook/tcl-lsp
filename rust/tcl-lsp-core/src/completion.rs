@@ -1539,6 +1539,16 @@ fn inherited_registry_items<'a>(
         })
 }
 
+fn method_item(name: &str, detail: String) -> CompletionItem {
+    CompletionItem {
+        label: name.to_string(),
+        insert_text: name.to_string(),
+        kind: CompletionKind::Function,
+        detail: Some(detail),
+        ..CompletionItem::default()
+    }
+}
+
 /// [`method_items`] for a dispatch that reaches the object by `reach`: an
 /// [`ObjectCommand`](tcl_registry::definer::MethodReach::ObjectCommand) call
 /// (`$obj m`, `[self] m`) sees exported members only, while
@@ -1635,13 +1645,7 @@ fn method_items_reaching(
             } else {
                 format!("method — inherited from {provider}")
             };
-            items.push(CompletionItem {
-                label: name.clone(),
-                insert_text: name.clone(),
-                kind: CompletionKind::Function,
-                detail: Some(detail),
-                ..CompletionItem::default()
-            });
+            items.push(method_item(name, detail));
         }
     }
     // Methods the class system *generates* from declared `property` members
@@ -1657,13 +1661,8 @@ fn method_items_reaching(
             .property_accessor_methods(registry, class_q)
         {
             if seen.insert(name.to_string()) {
-                items.push(CompletionItem {
-                    label: name.to_string(),
-                    insert_text: name.to_string(),
-                    kind: CompletionKind::Function,
-                    detail: Some("method — generated property accessor".to_string()),
-                    ..CompletionItem::default()
-                });
+                let detail = "method — generated property accessor".to_string();
+                items.push(method_item(name, detail));
             }
         }
     }

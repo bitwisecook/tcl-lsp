@@ -314,11 +314,14 @@ impl Analyser {
                 continue;
             };
             let args: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
-            scripts.extend((0..args.len()).filter_map(|at| {
-                (registry.script_timing(&call.name, &args, at, None)
-                    == Some(ScriptTiming::Deferred))
-                .then(|| command.argv[at + 1].span)
-            }));
+            scripts.extend(
+                (0..args.len())
+                    .filter(|&at| {
+                        registry.script_timing(&call.name, &args, at, None)
+                            == Some(ScriptTiming::Deferred)
+                    })
+                    .map(|at| command.argv[at + 1].span),
+            );
         }
         scripts
     }
@@ -385,9 +388,10 @@ impl Analyser {
             || word
                 .and_then(|word| spec.resolve_subcommand(word))
                 .is_some_and(|sub| sub.defines_command_at.is_some());
+        // The walk records what a load-level definer installs.
+        let shows_no_name = if installs { in_body } else { defines_command };
         if spec.traits.contains(Traits::LOADS_EXTERNAL_UNIT)
-            || (defines_command && !installs)
-            || (in_body && (defines_command || installs))
+            || shows_no_name
             || self.runs_or_names_a_computed_word(registry, call)
         {
             Creation::Possible
@@ -473,9 +477,8 @@ fn script_line_end(source: &[u8], from: usize) -> usize {
         match byte {
             b'\\' => at += 1,
             b'{' => depth += 1,
-            b'}' if depth == 0 => return at,
+            b'}' | b'\n' if depth == 0 => return at,
             b'}' => depth -= 1,
-            b'\n' if depth == 0 => return at,
             _ => {}
         }
         at += 1;

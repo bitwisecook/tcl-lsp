@@ -305,7 +305,10 @@ fn registry_class_methods_that_exist_are_not_reported_3139() {
          export Allowance\n\
          }}\n\
          set h [H new]\n$h watch ch {{read write}}\n$h Allowance read yes\n$h destroy\n\
-         set c [tcl::chan::events new]\noo::objdefine $c method extra {{}} {{}}\n$c extra\n"
+         set c [tcl::chan::events new]\noo::objdefine $c method extra {{}} {{}}\n$c extra\n\
+         set t [tcl::chan::events create ::EV]\noo::objdefine ::EV method foo {{}} {{}}\n$t foo\n\
+         proc add {{o}} {{oo::objdefine $o method bar {{}} {{}}}}\n\
+         set s [tcl::chan::events new]\nadd $s\n$s bar\n"
     );
     assert_eq!(tcl9(&src, "W308"), []);
     assert_eq!(tcl9(&src, "E002"), []);

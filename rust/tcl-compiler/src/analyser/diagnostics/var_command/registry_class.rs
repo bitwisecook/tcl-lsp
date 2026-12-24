@@ -130,6 +130,17 @@ impl Analyser {
             return None;
         }
         let method = site.method_name.as_deref()?;
+        // An `oo::objdefine` may reach this object by another name (`::EV`, a
+        // procedure's parameter).
+        let added_to_an_object = self
+            .result
+            .object_methods
+            .values()
+            .flatten()
+            .any(|record| record.def.name == method);
+        if added_to_an_object {
+            return None;
+        }
         let declared = self.registry_class_methods(class)?;
         if let Some(spec) = declared.iter().find(|spec| spec.name == method) {
             return Self::registry_call_arity(site, spec);
