@@ -120,7 +120,7 @@ use crate::expr_ast::ExprNode;
 use crate::interprocedural::InterproceduralAnalysis;
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
 use crate::irules_checks::CodeFix;
-use crate::naming::{normalise_qualified_name, normalise_var_name};
+use crate::naming::{element_var_name, normalise_qualified_name, normalise_var_name};
 use crate::regex_source::regexp_pattern_index;
 use crate::rendered_properties::{RenderedProperties, RenderedValueProps};
 use crate::sccp::{SccpResult, cfg_order};
@@ -1015,8 +1015,7 @@ fn word_taint_at<S: std::hash::BuildHasher>(
 
     // Pure variable reference — inherit taint directly.
     if is_pure_var_ref(stripped, ctx.lexer_config()) {
-        let name = normalise_var_name(stripped);
-        return var_taint(name, uses, taints, ctx.ssa);
+        return read_taint(stripped, uses, taints, ctx.ssa);
     }
 
     // Bracketed command substitution.
@@ -1125,8 +1124,7 @@ fn word_taint_at<S: std::hash::BuildHasher>(
             }
             let raw_name = extent.name_in(stripped);
             if !raw_name.is_empty() {
-                let name = normalise_var_name(raw_name);
-                t = t.join(var_taint(name, uses, taints, ctx.ssa));
+                t = t.join(read_taint(raw_name, uses, taints, ctx.ssa));
             }
         }
         return interpolation_carve_out(word, t, ctx.lexer_config());
@@ -1304,6 +1302,26 @@ fn interproc_call_taints_global(command: &str, defined_name: &str, ctx: TaintCtx
         .is_some_and(|writes| writes.contains(defined_name))
 }
 
+/// The taint of the place a word spells: that of the element the statement
+/// reads (`$x(1)`), else that of the variable.
+fn read_taint<S: std::hash::BuildHasher>(
+    spelled: &str,
+    uses: &HashMap<Symbol, u32>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+    ssa: &SsaFunction,
+) -> TaintLattice {
+    let element = element_var_name(spelled);
+    let recorded = ssa
+        .var_symbol(element)
+        .is_some_and(|symbol| uses.contains_key(&symbol));
+    let name = if recorded {
+        element
+    } else {
+        normalise_var_name(spelled)
+    };
+    var_taint(name, uses, taints, ssa)
+}
+
 /// Look up taint for a named variable at its current SSA version. A name not
 /// interned in `ssa` is not a tracked SSA variable, so it is clean.
 fn var_taint<S: std::hash::BuildHasher>(
@@ -1460,10 +1478,7 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
         Statement::AssignValue { value, .. } => word_taint(value, uses, taints, ctx),
 
         // incr propagates taint from the variable being incremented.
-        Statement::Incr { name, .. } => {
-            let base = normalise_var_name(name);
-            var_taint(base, uses, taints, ssa)
-        }
+        Statement::Incr { name, .. } => read_taint(name, uses, taints, ssa),
 
         // Generic call that defines variables.
         Statement::Call {
