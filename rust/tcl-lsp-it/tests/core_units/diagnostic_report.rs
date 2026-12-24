@@ -908,3 +908,30 @@ fn w107_sits_at_the_replacement_character_in_a_lone_cr_file() {
         "W107 covers the U+FFFD, not the end of the first line: {report:?}"
     );
 }
+
+#[test]
+fn an_irule_report_applies_the_directives_of_the_rule() {
+    use tcl_cli_support::diagnostics::irule_source_report;
+    use tcl_ide_diagnostics::diagnostic_policy::Outcome;
+
+    tcl_catalogue::install().expect("the shipped surface set installs");
+    let source = "when HTTP_REQUEST {\n    # noqa: W101\n    eval [HTTP::host]\n}\n";
+    let codes = |show, ignore| {
+        let report = irule_source_report(
+            source,
+            None,
+            Some("16.1.0"),
+            &Policy::default(),
+            show,
+            ignore,
+        );
+        let (shown, hidden): (Vec<_>, Vec<_>) = report
+            .iter()
+            .partition(|(_, outcome)| matches!(outcome, Outcome::Shown { .. }));
+        (shown.len(), hidden.len())
+    };
+    let (shown, _) = codes(false, false);
+    let (_, hidden) = codes(true, false);
+    let (all, _) = codes(true, true);
+    assert_eq!((shown, hidden, all), (0, 1, 1));
+}

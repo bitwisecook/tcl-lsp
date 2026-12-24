@@ -34,7 +34,9 @@
 //! and is ordered to honour the same longest/shortest preferences.
 
 use crate::ast::{Anchor, CharSet, Node, Pref, case_variants};
-use crate::defs::{Chr, DUPINF, REG_ICASE, REG_NLANCH, REG_NOTBOL, REG_NOTEOL, REG_SPLITSTAR};
+use crate::defs::{
+    Chr, DUPINF, REG_EMPTYSTAR, REG_ICASE, REG_NLANCH, REG_NOTBOL, REG_NOTEOL, REG_SPLITSTAR,
+};
 use std::cell::{Cell, RefCell};
 // A `BTreeMap` (not `HashMap`) keeps the engine free of any RNG/entropy
 // dependency, so it embeds cleanly in freestanding / wasm / C-linked builds.
@@ -801,7 +803,15 @@ impl<'a> Matcher<'a> {
             return;
         }
         if lo == hi && min == 0 {
-            // Zero iterations: inner captures do not participate.
+            // Zero iterations: inner captures do not participate, unless the
+            // release prefers one empty iteration.
+            if self.cflags & REG_EMPTYSTAR != 0
+                && max > 0
+                && crate::ast::leading_pref(sub) != Some(Pref::Shorter)
+                && self.reach(sub, lo).contains(&lo)
+            {
+                self.dissect(sub, lo, lo, depth, caps);
+            }
             return;
         }
         // POSIX records only the *final* iteration's submatches.
@@ -1269,7 +1279,7 @@ impl Bt<'_> {
             let last = &mut |mid| self.m(sub, mid, hi, depth + 1, k);
             // The prefix copy is a plain repeat, never split again.
             if min == 1 {
-                self.m_star(sub, pmax, pref, 0, pos, hi, depth + 1, last)
+                self.m_star(sub, pmax, pref, false, pos, hi, depth + 1, last)
             } else {
                 self.m_repeat(sub, min - 1, pmax, pref, pos, hi, depth + 1, last)
             }
@@ -1281,7 +1291,10 @@ impl Bt<'_> {
                 || k(pos)
                 || (!greedy && self.m_repeat(sub, 1, max, pref, pos, hi, depth + 1, k))
         } else {
-            self.m_star(sub, max, pref, 0, pos, hi, depth + 1, k)
+            let empty_star = self.cflags & REG_EMPTYSTAR != 0
+                && max > 0
+                && crate::ast::leading_pref(sub) != Some(Pref::Shorter);
+            self.m_star(sub, max, pref, empty_star, pos, hi, depth + 1, k)
         }
     }
 
@@ -1292,12 +1305,14 @@ impl Bt<'_> {
     /// lets the rest fill the extent (`citerdissect` / `creviterdissect`).
     /// The first complete cut of an extent is final, so `(a+|b+)*\1` on
     /// "aabbbb" settles on "aa" then "bb", not "aa", "bb", "b".
+    /// With `empty_star`, an empty extent is one empty iteration if `sub`
+    /// allows it.
     fn m_star(
         &self,
         sub: &Node,
         max: i32,
         pref: Pref,
-        count: i32,
+        empty_star: bool,
         pos: usize,
         hi: usize,
         depth: u32,
@@ -1317,17 +1332,18 @@ impl Bt<'_> {
                 return true;
             }
             let saved = self.caps.borrow().clone();
-            if self.m_chunks(
-                sub,
-                max,
-                chunk_pref,
-                count,
-                pos,
-                end,
-                depth + 1,
-                &mut || true,
-            ) && k(end)
-            {
+            if empty_star && end == pos {
+                let cut = self.m(sub, pos, pos, depth + 1, &mut |_| true);
+                if !cut {
+                    self.caps.borrow_mut().clone_from(&saved);
+                }
+                if self.stop.get().is_some() || k(end) {
+                    return true;
+                }
+                *self.caps.borrow_mut() = saved;
+                return false;
+            }
+            if self.m_chunks(sub, max, chunk_pref, 0, pos, end, depth + 1, &mut || true) && k(end) {
                 return true;
             }
             *self.caps.borrow_mut() = saved;

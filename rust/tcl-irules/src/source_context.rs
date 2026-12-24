@@ -955,6 +955,14 @@ impl OriginalIrulesSourceContext {
                             .map(str::to_owned)
                             .or_else(|| {
                                 let span = command.words.operands().get(index)?.as_ref()?.span();
+                                // The lexer ends a `[…]` word before its bracket.
+                                let span = if source.as_bytes().get(span.start() as usize)
+                                    == Some(&b'[')
+                                {
+                                    tcl_lexer::word_span_at(source, span)
+                                } else {
+                                    span
+                                };
                                 source
                                     .get(span.start() as usize..span.end() as usize)
                                     .map(str::to_owned)

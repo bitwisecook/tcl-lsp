@@ -9336,12 +9336,236 @@
             "markdownDescription": "Display severity for **BIGIP6039:** A virtual server attaches incompatible profile types.",
             "order": 16
           },
+          "tclLsp.diagnostics.BIGIP6040": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6040:** An HTTP request read can follow response commitment in an earlier handler.",
+            "order": 17
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6040": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6040:** An HTTP request read can follow response commitment in an earlier handler.",
+            "order": 17
+          },
+          "tclLsp.diagnostics.BIGIP6041": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6041:** An HTTP URI or header value read in a timer callback requires a cached HTTP header.",
+            "order": 18
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6041": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6041:** An HTTP URI or header value read in a timer callback requires a cached HTTP header.",
+            "order": 18
+          },
+          "tclLsp.diagnostics.BIGIP6042": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6042:** An HTTP request collector can lower an earlier pending collection and raise ERR_ARG.",
+            "order": 19
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6042": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6042:** An HTTP request collector can lower an earlier pending collection and raise ERR_ARG.",
+            "order": 19
+          },
+          "tclLsp.diagnostics.BIGIP6043": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6043:** An iRule data-group prefix search can return different values depending on record order.",
+            "order": 20
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6043": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6043:** An iRule data-group prefix search can return different values depending on record order.",
+            "order": 20
+          },
+          "tclLsp.diagnostics.BIGIP6044": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6044:** HTTP retry can re-enter a response handler without an in-rule limit.",
+            "order": 21
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6044": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6044:** HTTP retry can re-enter a response handler without an in-rule limit.",
+            "order": 21
+          },
+          "tclLsp.diagnostics.BIGIP6045": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6045:** An iRule exact search materializes all names of a data group.",
+            "order": 22
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6045": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6045:** An iRule exact search materializes all names of a data group.",
+            "order": 22
+          },
+          "tclLsp.diagnostics.BIGIP6046": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6046:** A bare load-balancer reselection can choose the same pinned member after a failure.",
+            "order": 23
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6046": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6046:** A bare load-balancer reselection can choose the same pinned member after a failure.",
+            "order": 23
+          },
+          "tclLsp.diagnostics.BIGIP6047": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**BIGIP6047:** A member read in LB_FAILED observes the failed member before queued reselection takes effect.",
+            "order": 24
+          },
+          "tclLsp.diagnosticSeverity.BIGIP6047": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **BIGIP6047:** A member read in LB_FAILED observes the failed member before queued reselection takes effect.",
+            "order": 24
+          },
           "tclLsp.diagnostics.IAPP7001": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IAPP7001:** iApp implementation references a presentation field that is not defined.",
-            "order": 17
+            "order": 25
           },
           "tclLsp.diagnosticSeverity.IAPP7001": {
             "scope": "resource",
@@ -9362,14 +9586,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IAPP7001:** iApp implementation references a presentation field that is not defined.",
-            "order": 17
+            "order": 25
           },
           "tclLsp.diagnostics.IAPP7002": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IAPP7002:** iApp presentation field is never referenced by the implementation.",
-            "order": 18
+            "order": 26
           },
           "tclLsp.diagnosticSeverity.IAPP7002": {
             "scope": "resource",
@@ -9390,14 +9614,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IAPP7002:** iApp presentation field is never referenced by the implementation.",
-            "order": 18
+            "order": 26
           },
           "tclLsp.diagnostics.IAPP7003": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IAPP7003:** iApp presentation `#include` file could not be resolved.",
-            "order": 19
+            "order": 27
           },
           "tclLsp.diagnosticSeverity.IAPP7003": {
             "scope": "resource",
@@ -9418,7 +9642,7 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IAPP7003:** iApp presentation `#include` file could not be resolved.",
-            "order": 19
+            "order": 27
           }
         }
       },

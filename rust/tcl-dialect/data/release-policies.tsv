@@ -19,8 +19,10 @@
 8.4	expr-comments	0
 8.4	float-default	0.333333333333
 8.4	float-precision	0.333333
+8.4	leave-trace-command-result	1
 8.4	namespace-fallback	1
 8.4	patchlevel	8.4.20
+8.4	regex-initial-subject	0
 8.4	regex-z-anchor	0
 8.4	scan-bignum	0
 8.4	scan-binary	0
@@ -51,8 +53,10 @@
 8.5	expr-comments	0
 8.5	float-default	0.3333333333333333
 8.5	float-precision	0.333333
+8.5	leave-trace-command-result	0
 8.5	namespace-fallback	1
 8.5	patchlevel	8.5.19
+8.5	regex-initial-subject	0
 8.5	regex-z-anchor	0
 8.5	scan-bignum	1
 8.5	scan-binary	0
@@ -83,8 +87,10 @@
 8.6	expr-comments	0
 8.6	float-default	0.3333333333333333
 8.6	float-precision	0.333333
+8.6	leave-trace-command-result	0
 8.6	namespace-fallback	1
 8.6	patchlevel	8.6.18
+8.6	regex-initial-subject	0
 8.6	regex-z-anchor	0
 8.6	scan-bignum	1
 8.6	scan-binary	1
@@ -115,8 +121,10 @@
 9.0	expr-comments	1
 9.0	float-default	0.3333333333333333
 9.0	float-precision	0.3333333333333333
+9.0	leave-trace-command-result	1
 9.0	namespace-fallback	0
-9.0	patchlevel	9.0.4
+9.0	patchlevel	9.0.5
+9.0	regex-initial-subject	1
 9.0	regex-z-anchor	0
 9.0	scan-bignum	1
 9.0	scan-binary	1
@@ -147,8 +155,10 @@
 9.1	expr-comments	1
 9.1	float-default	0.3333333333333333
 9.1	float-precision	0.3333333333333333
+9.1	leave-trace-command-result	0
 9.1	namespace-fallback	0
 9.1	patchlevel	9.1.0
+9.1	regex-initial-subject	0
 9.1	regex-z-anchor	1
 9.1	scan-bignum	1
 9.1	scan-binary	1

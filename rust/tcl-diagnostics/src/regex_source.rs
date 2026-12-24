@@ -257,7 +257,7 @@ fn collect_in_function(
     // Resolve each pattern-variable use to its def-site literal span(s), gated
     // on every reaching definition being a source literal.
     for (operand, (name, use_ver)) in &scan.regex_uses {
-        let mut literal_proof = HashSet::new();
+        let mut literal_proof = HashMap::new();
         // Source provenance is the final gate: a substituted/dynamic
         // `AssignValue` must not count as a literal even if SCCP has inferred
         // a string for it.
@@ -282,34 +282,30 @@ fn all_reaching_defs_are_literals(
     scan: &Scan,
     name: Symbol,
     version: Version,
-    visited: &mut HashSet<ValueKey>,
+    proofs: &mut HashMap<ValueKey, bool>,
 ) -> bool {
     let key = (name, version);
-    if !visited.insert(key) {
-        // A cyclic phi needs a fixed-point proof, which this source-span query
-        // deliberately does not attempt. Abstain rather than let the cycle
-        // prove itself literal.
-        return false;
+    // `false` marks a definition on the active path: a cyclic phi needs a
+    // fixed-point proof, so meeting one abstains. `true` marks a proven one,
+    // which later arms reuse. A failure ends the whole conjunction, so it needs
+    // no entry of its own.
+    if let Some(&proven) = proofs.get(&key) {
+        return proven;
     }
-    // `visited` is a recursion *stack*, not a memo table.  A definition can
-    // legitimately be shared by two arms of a diamond; leaving it marked
-    // after the first arm would mistake that ordinary DAG sharing for a phi
-    // cycle and reject an otherwise literal proof.  Keep the mark only while
-    // this definition is on the active recursion path, so a genuine back-edge
-    // still abstains above.
+    proofs.insert(key, false);
     let proven = if scan.literal_source_defs.contains(&key) {
         true
     } else if let Some(&(source, version)) = scan.copy_of.get(&key) {
-        all_reaching_defs_are_literals(scan, source, version, visited)
+        all_reaching_defs_are_literals(scan, source, version, proofs)
     } else {
         scan.phi_incoming.get(&key).is_some_and(|incoming| {
             !incoming.is_empty()
                 && incoming
                     .iter()
-                    .all(|&version| all_reaching_defs_are_literals(scan, name, version, visited))
+                    .all(|&version| all_reaching_defs_are_literals(scan, name, version, proofs))
         })
     };
-    visited.remove(&key);
+    proofs.insert(key, proven);
     proven
 }
 
@@ -575,13 +571,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn literal_proof_uses_stack_for_cycles_but_revisits_shared_defs() {
+    fn literal_proof_abstains_on_cycles_but_reuses_shared_defs() {
         let mut scan = Scan::default();
         scan.literal_source_defs.insert((Symbol(0), 1));
         scan.phi_incoming.insert((Symbol(0), 2), vec![1, 1]);
         scan.phi_incoming.insert((Symbol(0), 3), vec![3, 1]);
 
-        let mut stack = HashSet::new();
+        let mut stack = HashMap::new();
         assert!(all_reaching_defs_are_literals(
             &scan,
             Symbol(0),
@@ -594,6 +590,28 @@ mod tests {
             Symbol(0),
             3,
             &mut stack
+        ));
+    }
+
+    #[test]
+    fn literal_proof_visits_a_chain_of_copied_phis_once() {
+        const LINKS: u32 = 64;
+        let mut scan = Scan::default();
+        scan.literal_source_defs.insert((Symbol(0), 1));
+        for link in 1..=LINKS {
+            for arm in [1, 2] {
+                scan.copy_of.insert(
+                    (Symbol(link), arm),
+                    (Symbol(link - 1), if link == 1 { 1 } else { 3 }),
+                );
+            }
+            scan.phi_incoming.insert((Symbol(link), 3), vec![1, 2]);
+        }
+        assert!(all_reaching_defs_are_literals(
+            &scan,
+            Symbol(LINKS),
+            3,
+            &mut HashMap::new()
         ));
     }
 }

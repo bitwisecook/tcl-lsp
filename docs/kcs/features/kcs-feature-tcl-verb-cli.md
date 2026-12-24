@@ -77,10 +77,9 @@ any, which is the shape a CI step wants.
 ## Operational context
 
 - Crate: `rust/tcl-cli` (produces the `tcl` binary); the iRules `event-order` /
-  `event-info` verbs live in `rust/f5-cli`, which builds as `f5-query` and
-  installs as `f5`.
+  `event-info` verbs are available in [F5Q](https://github.com/bitwisecook/f5q-rs/releases).
 - Build command: `cargo build --release -p tcl-cli`
-- Make target: `make rust-tcl` (`make rust-clis` builds `tcl` and `f5-query` together)
+- Make target: `make rust-tcl`
 - The KCS help database is indexed into the binary at build time by
   `rust/tcl-kcs-help/build.rs` (no separate `kcs-db` step).
 - Shared metadata lookups for `event-info` / `command-info` are provided by the

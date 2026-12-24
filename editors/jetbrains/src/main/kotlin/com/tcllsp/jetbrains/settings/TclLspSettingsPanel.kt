@@ -396,6 +396,14 @@ class TclLspSettingsPanel {
     private val diagBIGIP6015 = JBCheckBox("BIGIP6015: A literal address is invalid for its BIG-IP configur...")
     private val diagBIGIP6038 = JBCheckBox("BIGIP6038: An iRule event requires a profile that is not active...")
     private val diagBIGIP6039 = JBCheckBox("BIGIP6039: A virtual server attaches incompatible profile types")
+    private val diagBIGIP6040 = JBCheckBox("BIGIP6040: An HTTP request read can follow response commitment ...")
+    private val diagBIGIP6041 = JBCheckBox("BIGIP6041: An HTTP URI or header value read in a timer callback...")
+    private val diagBIGIP6042 = JBCheckBox("BIGIP6042: An HTTP request collector can lower an earlier pendi...")
+    private val diagBIGIP6043 = JBCheckBox("BIGIP6043: An iRule data-group prefix search can return differe...")
+    private val diagBIGIP6044 = JBCheckBox("BIGIP6044: HTTP retry can re-enter a response handler without a...")
+    private val diagBIGIP6045 = JBCheckBox("BIGIP6045: An iRule exact search materializes all names of a da...")
+    private val diagBIGIP6046 = JBCheckBox("BIGIP6046: A bare load-balancer reselection can choose the same...")
+    private val diagBIGIP6047 = JBCheckBox("BIGIP6047: A member read in LB_FAILED observes the failed membe...")
     private val diagIAPP7001 = JBCheckBox("IAPP7001: iApp implementation references a presentation field ...")
     private val diagIAPP7002 = JBCheckBox("IAPP7002: iApp presentation field is never referenced by the i...")
     private val diagIAPP7003 = JBCheckBox("IAPP7003: iApp presentation #include file could not be resolved")
@@ -684,8 +692,9 @@ class TclLspSettingsPanel {
                 listOf(
                     diagBIGIP6001, diagBIGIP6002, diagBIGIP6003, diagBIGIP6004, diagBIGIP6005, diagBIGIP6006,
                     diagBIGIP6007, diagBIGIP6008, diagBIGIP6009, diagBIGIP6010, diagBIGIP6011, diagBIGIP6012,
-                    diagBIGIP6013, diagBIGIP6014, diagBIGIP6015, diagBIGIP6038, diagBIGIP6039, diagIAPP7001,
-                    diagIAPP7002, diagIAPP7003,
+                    diagBIGIP6013, diagBIGIP6014, diagBIGIP6015, diagBIGIP6038, diagBIGIP6039, diagBIGIP6040,
+                    diagBIGIP6041, diagBIGIP6042, diagBIGIP6043, diagBIGIP6044, diagBIGIP6045, diagBIGIP6046,
+                    diagBIGIP6047, diagIAPP7001, diagIAPP7002, diagIAPP7003,
                 ),
             ),
         )
@@ -1011,6 +1020,14 @@ class TclLspSettingsPanel {
             diagBIGIP6015.isSelected != s.diagnosticBIGIP6015 ||
             diagBIGIP6038.isSelected != s.diagnosticBIGIP6038 ||
             diagBIGIP6039.isSelected != s.diagnosticBIGIP6039 ||
+            diagBIGIP6040.isSelected != s.diagnosticBIGIP6040 ||
+            diagBIGIP6041.isSelected != s.diagnosticBIGIP6041 ||
+            diagBIGIP6042.isSelected != s.diagnosticBIGIP6042 ||
+            diagBIGIP6043.isSelected != s.diagnosticBIGIP6043 ||
+            diagBIGIP6044.isSelected != s.diagnosticBIGIP6044 ||
+            diagBIGIP6045.isSelected != s.diagnosticBIGIP6045 ||
+            diagBIGIP6046.isSelected != s.diagnosticBIGIP6046 ||
+            diagBIGIP6047.isSelected != s.diagnosticBIGIP6047 ||
             diagIAPP7001.isSelected != s.diagnosticIAPP7001 ||
             diagIAPP7002.isSelected != s.diagnosticIAPP7002 ||
             diagIAPP7003.isSelected != s.diagnosticIAPP7003 ||
@@ -1337,6 +1354,14 @@ class TclLspSettingsPanel {
         s.diagnosticBIGIP6015 = diagBIGIP6015.isSelected
         s.diagnosticBIGIP6038 = diagBIGIP6038.isSelected
         s.diagnosticBIGIP6039 = diagBIGIP6039.isSelected
+        s.diagnosticBIGIP6040 = diagBIGIP6040.isSelected
+        s.diagnosticBIGIP6041 = diagBIGIP6041.isSelected
+        s.diagnosticBIGIP6042 = diagBIGIP6042.isSelected
+        s.diagnosticBIGIP6043 = diagBIGIP6043.isSelected
+        s.diagnosticBIGIP6044 = diagBIGIP6044.isSelected
+        s.diagnosticBIGIP6045 = diagBIGIP6045.isSelected
+        s.diagnosticBIGIP6046 = diagBIGIP6046.isSelected
+        s.diagnosticBIGIP6047 = diagBIGIP6047.isSelected
         s.diagnosticIAPP7001 = diagIAPP7001.isSelected
         s.diagnosticIAPP7002 = diagIAPP7002.isSelected
         s.diagnosticIAPP7003 = diagIAPP7003.isSelected
@@ -1710,6 +1735,14 @@ class TclLspSettingsPanel {
         diagBIGIP6015.isSelected = s.diagnosticBIGIP6015
         diagBIGIP6038.isSelected = s.diagnosticBIGIP6038
         diagBIGIP6039.isSelected = s.diagnosticBIGIP6039
+        diagBIGIP6040.isSelected = s.diagnosticBIGIP6040
+        diagBIGIP6041.isSelected = s.diagnosticBIGIP6041
+        diagBIGIP6042.isSelected = s.diagnosticBIGIP6042
+        diagBIGIP6043.isSelected = s.diagnosticBIGIP6043
+        diagBIGIP6044.isSelected = s.diagnosticBIGIP6044
+        diagBIGIP6045.isSelected = s.diagnosticBIGIP6045
+        diagBIGIP6046.isSelected = s.diagnosticBIGIP6046
+        diagBIGIP6047.isSelected = s.diagnosticBIGIP6047
         diagIAPP7001.isSelected = s.diagnosticIAPP7001
         diagIAPP7002.isSelected = s.diagnosticIAPP7002
         diagIAPP7003.isSelected = s.diagnosticIAPP7003

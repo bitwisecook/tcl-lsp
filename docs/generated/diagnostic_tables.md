@@ -194,6 +194,14 @@
 | BIGIP6015 | bigip | A literal address is invalid for its BIG-IP configuration or iRules grammar. | ✓ |
 | BIGIP6038 | bigip | An iRule event requires a profile that is not active on its virtual server. | ✓ |
 | BIGIP6039 | bigip | A virtual server attaches incompatible profile types. | ✓ |
+| BIGIP6040 | bigip | An HTTP request read can follow response commitment in an earlier handler. | ✓ |
+| BIGIP6041 | bigip | An HTTP URI or header value read in a timer callback requires a cached HTTP header. | ✓ |
+| BIGIP6042 | bigip | An HTTP request collector can lower an earlier pending collection and raise ERR_ARG. | ✓ |
+| BIGIP6043 | bigip | An iRule data-group prefix search can return different values depending on record order. | ✓ |
+| BIGIP6044 | bigip | HTTP retry can re-enter a response handler without an in-rule limit. | ✓ |
+| BIGIP6045 | bigip | An iRule exact search materializes all names of a data group. | ✓ |
+| BIGIP6046 | bigip | A bare load-balancer reselection can choose the same pinned member after a failure. | ✓ |
+| BIGIP6047 | bigip | A member read in LB_FAILED observes the failed member before queued reselection takes effect. | ✓ |
 | IAPP7001 | bigip | iApp implementation references a presentation field that is not defined. | ✓ |
 | IAPP7002 | bigip | iApp presentation field is never referenced by the implementation. | ✓ |
 | IAPP7003 | bigip | iApp presentation `#include` file could not be resolved. | ✓ |

@@ -188,7 +188,7 @@ const CASES: &[CaseSpec] = &[
             Some(fixture!("lifecycle-2.2.11.txt")),
             Some(fixture!("lifecycle-2.3.8.txt")),
             Some(fixture!("lifecycle-2.5.11.txt")),
-            Some(fixture!("lifecycle-2.5.11.txt")),
+            Some(fixture!("lifecycle-2.6.0.txt")),
             Some(fixture!("lifecycle-2.6.0.txt")),
         ],
         jim_want: None,
@@ -214,7 +214,7 @@ const CASES: &[CaseSpec] = &[
             Some(fixture!("repetition-legacy.txt")),
             Some(fixture!("repetition-legacy.txt")),
             Some(fixture!("repetition-legacy.txt")),
-            Some(fixture!("repetition-legacy.txt")),
+            Some(fixture!("repetition-2.6.0.txt")),
             Some(fixture!("repetition-2.6.0.txt")),
         ],
         jim_want: None,
@@ -249,7 +249,7 @@ const CASES: &[CaseSpec] = &[
             None,
             None,
             None,
-            None,
+            Some(fixture!("iteration-observer.txt")),
             Some(fixture!("iteration-observer.txt")),
         ],
         jim_want: None,
@@ -289,7 +289,7 @@ fn assert_observations(actual: &str, wanted: &str, case: &str, reference: &str) 
 }
 
 #[test]
-fn body_case_definitions_cover_768_c_and_140_jim_observations() {
+fn body_case_definitions_cover_773_c_and_140_jim_observations() {
     let counts: Vec<_> = TclVersion::ALL
         .iter()
         .map(|version| {
@@ -300,8 +300,8 @@ fn body_case_definitions_cover_768_c_and_140_jim_observations() {
                 .sum::<usize>()
         })
         .collect();
-    assert_eq!(counts, [138, 151, 158, 158, 163]);
-    assert_eq!(counts.iter().sum::<usize>(), 768);
+    assert_eq!(counts, [138, 151, 158, 163, 163]);
+    assert_eq!(counts.iter().sum::<usize>(), 773);
     assert_eq!(
         CASES
             .iter()

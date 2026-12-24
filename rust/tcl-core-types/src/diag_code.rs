@@ -461,6 +461,14 @@ diagnostic_codes! {
     Bigip6015 => "BIGIP6015", diag(Bigip, true, "A literal address is invalid for its BIG-IP configuration or iRules grammar.");
     Bigip6038 => "BIGIP6038", diag(Bigip, true, "An iRule event requires a profile that is not active on its virtual server.");
     Bigip6039 => "BIGIP6039", diag(Bigip, true, "A virtual server attaches incompatible profile types.");
+    Bigip6040 => "BIGIP6040", diag(Bigip, true, "An HTTP request read can follow response commitment in an earlier handler.");
+    Bigip6041 => "BIGIP6041", diag(Bigip, true, "An HTTP URI or header value read in a timer callback requires a cached HTTP header.");
+    Bigip6042 => "BIGIP6042", diag(Bigip, true, "An HTTP request collector can lower an earlier pending collection and raise ERR_ARG.");
+    Bigip6043 => "BIGIP6043", diag(Bigip, true, "An iRule data-group prefix search can return different values depending on record order.");
+    Bigip6044 => "BIGIP6044", diag(Bigip, true, "HTTP retry can re-enter a response handler without an in-rule limit.");
+    Bigip6045 => "BIGIP6045", diag(Bigip, true, "An iRule exact search materializes all names of a data group.");
+    Bigip6046 => "BIGIP6046", diag(Bigip, true, "A bare load-balancer reselection can choose the same pinned member after a failure.");
+    Bigip6047 => "BIGIP6047", diag(Bigip, true, "A member read in LB_FAILED observes the failed member before queued reselection takes effect.");
     Iapp7001 => "IAPP7001", diag(Bigip, true, "iApp implementation references a presentation field that is not defined.");
     Iapp7002 => "IAPP7002", diag(Bigip, true, "iApp presentation field is never referenced by the implementation.");
     Iapp7003 => "IAPP7003", diag(Bigip, true, "iApp presentation `#include` file could not be resolved.");

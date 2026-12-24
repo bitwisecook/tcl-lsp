@@ -9,12 +9,12 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | Axis | Waived sites |
 |---|---|
 | command | 6 |
-| subcommands | 12 |
+| subcommands | 13 |
 | clause_grammar | 2 |
 | definition_body | 11 |
 | options | 12 |
 | special_vars | 2 |
-| irreducible | 49 |
+| irreducible | 43 |
 
 | Axis | Until | File | Sites | Waiver | Reason |
 |---|---|---|---|---|---|
@@ -31,11 +31,6 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | the definition-body grammar exposes lifecycle members | `rust/tcl-ide-assist/src/hover/original_registry.rs` | 2 | site | TclOO lifecycle member keywords |
 | definition_body | the definition-body grammar exposes property accessors | `rust/tcl-diagnostics/src/analyser/oo/member_effects.rs` | 3 | site | property accessor keywords of the class body |
 | definition_body | the snit definition grammar marks callable members | `rust/tcl-binding/src/command_binding/snit_definition.rs` | 1 | site | snit member keywords that define a callable |
-| irreducible | never | `rust/tcl-bigip/src/f5_trailer.rs` | 1 | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
-| irreducible | never | `rust/tcl-bigip/src/tls.rs` | 1 | site | the file scheme belongs to the URI grammar and the borrowed path selects supplied material |
-| irreducible | never | `rust/tcl-bigip/src/validator.rs` | 1 | site | the literal sentinel admitted by BigipPropertySpec::allow_none |
-| irreducible | never | `rust/tcl-bigip/src/validator.rs` | 1 | site | the name key in the member FQDN block |
-| irreducible | never | `rust/tcl-bigip/src/value/address.rs` | 2 | site | wildcard spellings belong to this address-value grammar |
 | irreducible | never | `rust/tcl-binding/src/command_binding/original_command_table.rs` | 1 | site | a field label of the command-table trace, not the namespace command |
 | irreducible | never | `rust/tcl-binding/src/command_binding/root_owner_work.rs` | 5 | file | work-stage labels of the root owner's trace, not Tcl words |
 | irreducible | never | `rust/tcl-binding/src/command_binding/source_transition_advice/transition_capture.rs` | 2 | site | selects which calls a debug trace logs |
@@ -72,42 +67,17 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-diagnostics/src/analyser/handlers/interpreters.rs` | 1 | site | a namespace eval wrapper's subcommand |
 | subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-lowering/src/lowering/structured.rs` | 3 | site | dict's iterating and scoping subcommands |
 | subcommands | the resolver reads its typed configuration layout | `rust/tcl-irules/src/source_object.rs` | 2 | site | iRules source-object resolver selectors |
+| subcommands | timer cancellation is represented in the registry | `rust/tcl-irules/src/timer_context.rs` | 1 | site | the iRules timer spec models body roles but has no cancellation subcommand row |
 
 ## The ratchet
 
-The files the gate holds clean, with every site waived or gone: `rust/tcl-bigip/src/model/gen/dispatch.rs`, `rust/tcl-bigip/src/value/firewall_rule.rs`, `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-diagnostics/src/auto_path_eval.rs`, `rust/tcl-diagnostics/src/analyser/commands.rs`, `rust/tcl-diagnostics/src/analyser/param_traits.rs`, `rust/tcl-diagnostics/src/analyser/recovery.rs`, `rust/tcl-lowering/src/cfg_builder/cfg_lower.rs`, `rust/tcl-analysis/src/executable_ir.rs`, `rust/tcl-analysis/src/interval_bounds.rs`, `rust/tcl-binding/src/signature_scan/walker.rs`, `rust/tcl-unit/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
+The files the gate holds clean, with every site waived or gone: `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-diagnostics/src/auto_path_eval.rs`, `rust/tcl-diagnostics/src/analyser/commands.rs`, `rust/tcl-diagnostics/src/analyser/param_traits.rs`, `rust/tcl-diagnostics/src/analyser/recovery.rs`, `rust/tcl-lowering/src/cfg_builder/cfg_lower.rs`, `rust/tcl-analysis/src/executable_ir.rs`, `rust/tcl-analysis/src/interval_bounds.rs`, `rust/tcl-binding/src/signature_scan/walker.rs`, `rust/tcl-unit/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
 
 Every other scanned file with an unwaived site, and its count, which is the pin in `rust/xtask/src/registry_axes.rs`. The count may only fall: the change that removes or waives a file's sites lowers its pin.
 
 | File | Unwaived sites |
 |---|---|
 | `rust/tcl-analysis/src/scan_predicate.rs` | 2 |
-| `rust/tcl-bigip/src/apl/iapp_diagnostics.rs` | 1 |
-| `rust/tcl-bigip/src/apl/parser.rs` | 1 |
-| `rust/tcl-bigip/src/apl/tokens.rs` | 5 |
-| `rust/tcl-bigip/src/conf_tokens.rs` | 4 |
-| `rust/tcl-bigip/src/graph.rs` | 15 |
-| `rust/tcl-bigip/src/grep.rs` | 3 |
-| `rust/tcl-bigip/src/irule_context.rs` | 6 |
-| `rust/tcl-bigip/src/lint.rs` | 6 |
-| `rust/tcl-bigip/src/parser/bespoke.rs` | 21 |
-| `rust/tcl-bigip/src/parser/driver.rs` | 11 |
-| `rust/tcl-bigip/src/pcap_enrich.rs` | 3 |
-| `rust/tcl-bigip/src/policy_eval.rs` | 7 |
-| `rust/tcl-bigip/src/redact.rs` | 3 |
-| `rust/tcl-bigip/src/secrets.rs` | 1 |
-| `rust/tcl-bigip/src/tls.rs` | 10 |
-| `rust/tcl-bigip/src/tmsh_emit.rs` | 2 |
-| `rust/tcl-bigip/src/validator.rs` | 4 |
-| `rust/tcl-bigip/src/value/attachments.rs` | 2 |
-| `rust/tcl-bigip/src/value/cert_key_chain.rs` | 3 |
-| `rust/tcl-bigip/src/value/data_group_record.rs` | 1 |
-| `rust/tcl-bigip/src/value/network.rs` | 2 |
-| `rust/tcl-bigip/src/value/policy.rs` | 20 |
-| `rust/tcl-bigip/src/value/port.rs` | 1 |
-| `rust/tcl-bigip/src/value/port_set.rs` | 1 |
-| `rust/tcl-bigip/src/value/snat_mode.rs` | 4 |
-| `rust/tcl-bigip/src/wireshark_profile.rs` | 5 |
 | `rust/tcl-binding/src/signature_scan/ctx.rs` | 1 |
 | `rust/tcl-binding/src/signature_scan/factory.rs` | 1 |
 | `rust/tcl-binding/src/signature_scan/handlers.rs` | 1 |

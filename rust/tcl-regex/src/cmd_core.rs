@@ -27,7 +27,7 @@ use crate::{
 };
 use tcl_cmd_core::regex::{
     EngineIdentity, MatchLimits, PrecisionDecline, RegMatch, RegexEngine, RegexFlags,
-    RegexpPrecision,
+    RegexpPrecision, SearchFrom,
 };
 
 /// Native ARE flags for an already selected command configuration.
@@ -54,6 +54,9 @@ pub fn are_flags(flags: RegexFlags) -> i32 {
     }
     if flags.split_star {
         cflags |= defs::REG_SPLITSTAR;
+    }
+    if flags.empty_star {
+        cflags |= defs::REG_EMPTYSTAR;
     }
     cflags
 }
@@ -197,20 +200,34 @@ impl RegexEngine for AreEngine {
         notbol: bool,
         limits: MatchLimits<'_>,
     ) -> RegexpPrecision<RegMatch> {
-        // `Tcl_RegExpExecObj` hands regexec the subject from `offset` on, so
-        // `\A` and the word-boundary context start there and only `^` sees the
-        // caller's `REG_NOTBOL`. Past the end it matches the empty remainder, and
-        // spans stay relative to the caller's `offset`, as `-indices` reports.
+        let from = SearchFrom {
+            origin: offset,
+            offset,
+            notbol,
+        };
+        Self::exec_from(re, cps, from, limits)
+    }
+
+    fn exec_from(
+        re: &mut CompiledRegex,
+        cps: &[i32],
+        from: SearchFrom,
+        limits: MatchLimits<'_>,
+    ) -> RegexpPrecision<RegMatch> {
+        // `\A` and the word-boundary context start at the origin, and only `^`
+        // sees the caller's `REG_NOTBOL`. Past the end the empty remainder
+        // matches, and spans stay relative to the whole subject.
         let CompiledRegex::C(re) = re else {
             return RegexpPrecision::Declined(PrecisionDecline::FormUnsupported {
                 option: "C regexp execution on a Jim artifact",
             });
         };
-        let subject: Vec<u32> = cps[offset.min(cps.len())..]
+        let origin = from.origin;
+        let subject: Vec<u32> = cps[origin.min(cps.len())..]
             .iter()
             .map(|&c| c as u32)
             .collect();
-        let eflags = if notbol { defs::REG_NOTBOL } else { 0 };
+        let eflags = if from.notbol { defs::REG_NOTBOL } else { 0 };
         let already = limits.spent.map_or(0, std::cell::Cell::get);
         let engine_limits = ExecLimits {
             fuel: limits
@@ -219,15 +236,16 @@ impl RegexEngine for AreEngine {
                 .saturating_sub(already),
             cancel: limits.cancel,
         };
-        let (outcome, spent) = re.exec_metered(&subject, 0, eflags, &engine_limits);
+        let (outcome, spent) =
+            re.exec_metered(&subject, from.offset - origin, eflags, &engine_limits);
         if let Some(counter) = limits.spent {
             counter.set(already.saturating_add(spent));
         }
         match outcome {
             ExecOutcome::Matched(groups) => {
                 let span = |s: &crate::Span| RegMatch {
-                    so: s.start + offset,
-                    eo: s.end + offset,
+                    so: s.start + origin,
+                    eo: s.end + origin,
                 };
                 let whole = groups
                     .first()
@@ -256,7 +274,7 @@ impl RegexEngine for AreEngine {
     /// Bumped with any change to what a pattern compiles to or matches.
     const IDENTITY: EngineIdentity = EngineIdentity {
         name: "tcl-regex ARE",
-        revision: 5,
+        revision: 6,
     };
 
     fn retained_bytes(re: &CompiledRegex) -> usize {

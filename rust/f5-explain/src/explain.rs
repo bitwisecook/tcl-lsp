@@ -24,10 +24,10 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use bigip_conf::object_names::{ObjectNamePolicy, object_name_candidates};
+use bigip_conf::parser::BigipConfig;
 use serde::Serialize;
 use serde_json::Value;
-use tcl_bigip::object_names::{ObjectNamePolicy, object_name_candidates};
-use tcl_bigip::parser::BigipConfig;
 use tcl_registry::facts::FactView;
 
 /// Closed vocabulary of object kinds `f5 explain` resolves against. Threaded

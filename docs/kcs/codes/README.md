@@ -237,6 +237,17 @@ This index lists every per-code KCS page.
 
 - [IRULE6001 — global variable pins the virtual server to one TMM](kcs-diagnostic-irule6001-global-variable-cmp-pinning.md)
 
+## BIG-IP configuration (BIGIP6xxx)
+
+- [BIGIP6040 — request read after a local response](kcs-diagnostic-bigip6040-response-commitment.md)
+- [BIGIP6041 — HTTP read in a timer callback](kcs-diagnostic-bigip6041-timer-http-context.md)
+- [BIGIP6042 — competing HTTP request collection](kcs-diagnostic-bigip6042-competing-http-collection.md)
+- [BIGIP6043 — order-sensitive data-group prefix search](kcs-diagnostic-bigip6043-datagroup-prefix-order.md)
+- [BIGIP6044 — HTTP retry can re-enter its response handler](kcs-diagnostic-bigip6044-retry-reentry.md)
+- [BIGIP6045 — exact search enumerates a data group](kcs-diagnostic-bigip6045-data-group-enumeration.md)
+- [BIGIP6046 — bare reselection can choose the failed member](kcs-diagnostic-bigip6046-bare-reselection.md)
+- [BIGIP6047 — member read before the queued reselection](kcs-diagnostic-bigip6047-read-before-reselection.md)
+
 ## Optimisations (O-codes)
 
 ### Constant folding and propagation

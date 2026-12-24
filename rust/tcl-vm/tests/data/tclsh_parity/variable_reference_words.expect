@@ -1,0 +1,100 @@
+==== 8.4 file ====
+a(z)
+a(z)
+a(z) x
+xa(z) a(z) a
+a(z)
+1 1 1
+1/can't read "n(z)": variable isn't array
+1/can't read "n(z)": variable isn't array
+b(q) 2 b(q) {1/can't read "n(q)": variable isn't array}
+==== 8.4 stdin ====
+a(z)
+a(z)
+a(z) x
+xa(z) a(z) a
+a(z)
+1 1 1
+1/can't read "n(z)": variable isn't array
+1/can't read "n(z)": variable isn't array
+b(q) 2 b(q) {1/can't read "n(q)": variable isn't array}
+==== 8.5 file ====
+a(z)
+a(z)
+a(z) x
+xa(z) a(z) a
+a(z)
+1 1 1
+1/can't read "n(z)": variable isn't array
+1/can't read "n(z)": variable isn't array
+b(q) 2 b(q) {1/can't read "n(q)": variable isn't array}
+==== 8.5 stdin ====
+a(z)
+a(z)
+a(z) x
+xa(z) a(z) a
+a(z)
+1 1 1
+1/can't read "n(z)": variable isn't array
+1/can't read "n(z)": variable isn't array
+b(q) 2 b(q) {1/can't read "n(q)": variable isn't array}
+==== 8.6 file ====
+a(z)
+a(z)
+a(z) x
+xa(z) a(z) a
+a(z)
+1 1 1
+1/can't read "n(z)": variable isn't array
+1/can't read "n(z)": variable isn't array
+b(q) 2 b(q) {1/can't read "n(q)": variable isn't array}
+==== 8.6 stdin ====
+a(z)
+a(z)
+a(z) x
+xa(z) a(z) a
+a(z)
+1 1 1
+1/can't read "n(z)": variable isn't array
+1/can't read "n(z)": variable isn't array
+b(q) 2 b(q) {1/can't read "n(q)": variable isn't array}
+==== 9.0 file ====
+a(z)
+a(z)
+a(z) x
+xa(z) a(z) a
+a(z)
+1 1 1
+1/can't read "n(z)": variable isn't array
+1/can't read "n(z)": variable isn't array
+b(q) 2 b(q) {1/can't read "n(q)": variable isn't array}
+==== 9.0 stdin ====
+a(z)
+a(z)
+a(z) x
+xa(z) a(z) a
+a(z)
+1 1 1
+1/can't read "n(z)": variable isn't array
+1/can't read "n(z)": variable isn't array
+b(q) 2 b(q) {1/can't read "n(q)": variable isn't array}
+==== 9.1 file ====
+a(z)
+a(z)
+a(z) x
+xa(z) a(z) a
+a(z)
+1 1 1
+1/can't read "n(z)": variable isn't array
+1/can't read "n(z)": variable isn't array
+b(q) 2 b(q) {1/can't read "n(q)": variable isn't array}
+==== 9.1 stdin ====
+a(z)
+a(z)
+a(z) x
+xa(z) a(z) a
+a(z)
+1 1 1
+1/can't read "n(z)": variable isn't array
+1/can't read "n(z)": variable isn't array
+b(q) 2 b(q) {1/can't read "n(q)": variable isn't array}

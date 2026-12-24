@@ -26,8 +26,8 @@ use super::regsub_command::{
     REGSUB_USAGE, RegsubError, RunFailure, regsub_option_scan, regsub_selected,
 };
 use super::{
-    Common, NO_MATCH, RegMatch, RegexEngine, RegexError, Run, completed_matches, decode_utf8,
-    notbol_at, resolve_start_original, wrong_args,
+    Common, MatchLimits, NO_MATCH, RegMatch, RegexEngine, RegexError, Run, SearchFrom,
+    completed_matches, decode_utf8, notbol_at, resolve_start_original, wrong_args,
 };
 use tcl_dialect::TclVersion;
 use tcl_syntax::value::{ValueError, ValueOps};
@@ -264,11 +264,15 @@ fn native_regsub_matches<O: NativeRegsubObjects, E: RegexEngine>(
     let mut result = None;
     let mut offset = prepared.start;
     while offset <= units.len() {
-        let matches = E::exec(
+        let from =
+            SearchFrom::resumed(characters, prepared.start, offset, prepared.version, |at| {
+                notbol_at(characters, at)
+            });
+        let matches = E::exec_from(
             &mut compiled.borrow_mut(),
             characters,
-            offset,
-            notbol_at(characters, offset),
+            from,
+            MatchLimits::default(),
         );
         let matches = completed_matches(matches).map_err(RegsubError::Regex)?;
         let Some(matches) = matches else {
@@ -562,12 +566,18 @@ pub fn regsub_command_original<
     while offset <= units.len() {
         let characters =
             native_regex_characters(&units, "native regex character width").map_err(host)?;
-        let notbol = offset > 0 && units[offset - 1] != u32::from(b'\n');
-        let matches = completed_matches(E::exec(
+        let from = SearchFrom::resumed(
+            &characters,
+            prepared.start,
+            offset,
+            prepared.version,
+            |at| notbol_at(&characters, at),
+        );
+        let matches = completed_matches(E::exec_from(
             &mut compiled.borrow_mut(),
             &characters,
-            offset,
-            notbol,
+            from,
+            MatchLimits::default(),
         ))
         .map_err(RegsubError::Regex)?;
         let Some(matches) = matches else {

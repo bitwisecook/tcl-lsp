@@ -10,11 +10,11 @@ t01-basic-layout.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "pa
 t01-basic-layout.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t01-basic-layout.tcl" line 1)
 t01-basic-layout.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t01-basic-layout.tcl" line 1)
 t01-basic-layout.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t01-basic-layout.tcl" line 1)
-t01-basic-layout.tcl	rt8.4	1	error: can't find package Tk
-t01-basic-layout.tcl	rt8.5	1	error: can't find package Tk
-t01-basic-layout.tcl	rt8.6	1	error: can't find package Tk
-t01-basic-layout.tcl	rt9.0	1	error: can't find package Tk
-t01-basic-layout.tcl	rt9.1	1	error: can't find package Tk
+t01-basic-layout.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t01-basic-layout.tcl" line 1)
+t01-basic-layout.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t01-basic-layout.tcl" line 1)
+t01-basic-layout.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t01-basic-layout.tcl" line 1)
+t01-basic-layout.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t01-basic-layout.tcl" line 1)
+t01-basic-layout.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t01-basic-layout.tcl" line 1)
 t02-command-quoting.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t02-command-quoting.tcl" line 1)
 t02-command-quoting.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t02-command-quoting.tcl" line 1)
 t02-command-quoting.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t02-command-quoting.tcl" line 1)
@@ -26,11 +26,11 @@ t02-command-quoting.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ 
 t02-command-quoting.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t02-command-quoting.tcl" line 1)
 t02-command-quoting.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t02-command-quoting.tcl" line 1)
 t02-command-quoting.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t02-command-quoting.tcl" line 1)
-t02-command-quoting.tcl	rt8.4	1	error: can't find package Tk
-t02-command-quoting.tcl	rt8.5	1	error: can't find package Tk
-t02-command-quoting.tcl	rt8.6	1	error: can't find package Tk
-t02-command-quoting.tcl	rt9.0	1	error: can't find package Tk
-t02-command-quoting.tcl	rt9.1	1	error: can't find package Tk
+t02-command-quoting.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t02-command-quoting.tcl" line 1)
+t02-command-quoting.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t02-command-quoting.tcl" line 1)
+t02-command-quoting.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t02-command-quoting.tcl" line 1)
+t02-command-quoting.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t02-command-quoting.tcl" line 1)
+t02-command-quoting.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t02-command-quoting.tcl" line 1)
 t03-bind-percent.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t03-bind-percent.tcl" line 1)
 t03-bind-percent.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t03-bind-percent.tcl" line 1)
 t03-bind-percent.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t03-bind-percent.tcl" line 1)
@@ -42,11 +42,11 @@ t03-bind-percent.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "pa
 t03-bind-percent.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t03-bind-percent.tcl" line 1)
 t03-bind-percent.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t03-bind-percent.tcl" line 1)
 t03-bind-percent.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t03-bind-percent.tcl" line 1)
-t03-bind-percent.tcl	rt8.4	1	error: can't find package Tk
-t03-bind-percent.tcl	rt8.5	1	error: can't find package Tk
-t03-bind-percent.tcl	rt8.6	1	error: can't find package Tk
-t03-bind-percent.tcl	rt9.0	1	error: can't find package Tk
-t03-bind-percent.tcl	rt9.1	1	error: can't find package Tk
+t03-bind-percent.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t03-bind-percent.tcl" line 1)
+t03-bind-percent.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t03-bind-percent.tcl" line 1)
+t03-bind-percent.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t03-bind-percent.tcl" line 1)
+t03-bind-percent.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t03-bind-percent.tcl" line 1)
+t03-bind-percent.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t03-bind-percent.tcl" line 1)
 t04-textvariable-scope.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t04-textvariable-scope.tcl" line 1)
 t04-textvariable-scope.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t04-textvariable-scope.tcl" line 1)
 t04-textvariable-scope.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t04-textvariable-scope.tcl" line 1)
@@ -58,11 +58,11 @@ t04-textvariable-scope.tcl	vm8.5	1	can't find package Tk ¶     while executing 
 t04-textvariable-scope.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t04-textvariable-scope.tcl" line 1)
 t04-textvariable-scope.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t04-textvariable-scope.tcl" line 1)
 t04-textvariable-scope.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t04-textvariable-scope.tcl" line 1)
-t04-textvariable-scope.tcl	rt8.4	1	error: can't find package Tk
-t04-textvariable-scope.tcl	rt8.5	1	error: can't find package Tk
-t04-textvariable-scope.tcl	rt8.6	1	error: can't find package Tk
-t04-textvariable-scope.tcl	rt9.0	1	error: can't find package Tk
-t04-textvariable-scope.tcl	rt9.1	1	error: can't find package Tk
+t04-textvariable-scope.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t04-textvariable-scope.tcl" line 1)
+t04-textvariable-scope.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t04-textvariable-scope.tcl" line 1)
+t04-textvariable-scope.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t04-textvariable-scope.tcl" line 1)
+t04-textvariable-scope.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t04-textvariable-scope.tcl" line 1)
+t04-textvariable-scope.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t04-textvariable-scope.tcl" line 1)
 t05-after-loop.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t05-after-loop.tcl" line 1)
 t05-after-loop.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t05-after-loop.tcl" line 1)
 t05-after-loop.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t05-after-loop.tcl" line 1)
@@ -74,11 +74,11 @@ t05-after-loop.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "pack
 t05-after-loop.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t05-after-loop.tcl" line 1)
 t05-after-loop.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t05-after-loop.tcl" line 1)
 t05-after-loop.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t05-after-loop.tcl" line 1)
-t05-after-loop.tcl	rt8.4	1	error: can't find package Tk
-t05-after-loop.tcl	rt8.5	1	error: can't find package Tk
-t05-after-loop.tcl	rt8.6	1	error: can't find package Tk
-t05-after-loop.tcl	rt9.0	1	error: can't find package Tk
-t05-after-loop.tcl	rt9.1	1	error: can't find package Tk
+t05-after-loop.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t05-after-loop.tcl" line 1)
+t05-after-loop.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t05-after-loop.tcl" line 1)
+t05-after-loop.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t05-after-loop.tcl" line 1)
+t05-after-loop.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t05-after-loop.tcl" line 1)
+t05-after-loop.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t05-after-loop.tcl" line 1)
 t06-wm.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t06-wm.tcl" line 1)
 t06-wm.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t06-wm.tcl" line 1)
 t06-wm.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t06-wm.tcl" line 1)
@@ -90,11 +90,11 @@ t06-wm.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "package requ
 t06-wm.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t06-wm.tcl" line 1)
 t06-wm.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t06-wm.tcl" line 1)
 t06-wm.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t06-wm.tcl" line 1)
-t06-wm.tcl	rt8.4	1	error: can't find package Tk
-t06-wm.tcl	rt8.5	1	error: can't find package Tk
-t06-wm.tcl	rt8.6	1	error: can't find package Tk
-t06-wm.tcl	rt9.0	1	error: can't find package Tk
-t06-wm.tcl	rt9.1	1	error: can't find package Tk
+t06-wm.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t06-wm.tcl" line 1)
+t06-wm.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t06-wm.tcl" line 1)
+t06-wm.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t06-wm.tcl" line 1)
+t06-wm.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t06-wm.tcl" line 1)
+t06-wm.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t06-wm.tcl" line 1)
 t07-ttk.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t07-ttk.tcl" line 1)
 t07-ttk.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t07-ttk.tcl" line 1)
 t07-ttk.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t07-ttk.tcl" line 1)
@@ -106,11 +106,11 @@ t07-ttk.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "package req
 t07-ttk.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t07-ttk.tcl" line 1)
 t07-ttk.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t07-ttk.tcl" line 1)
 t07-ttk.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t07-ttk.tcl" line 1)
-t07-ttk.tcl	rt8.4	1	error: can't find package Tk
-t07-ttk.tcl	rt8.5	1	error: can't find package Tk
-t07-ttk.tcl	rt8.6	1	error: can't find package Tk
-t07-ttk.tcl	rt9.0	1	error: can't find package Tk
-t07-ttk.tcl	rt9.1	1	error: can't find package Tk
+t07-ttk.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t07-ttk.tcl" line 1)
+t07-ttk.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t07-ttk.tcl" line 1)
+t07-ttk.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t07-ttk.tcl" line 1)
+t07-ttk.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t07-ttk.tcl" line 1)
+t07-ttk.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t07-ttk.tcl" line 1)
 t08-canvas.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t08-canvas.tcl" line 1)
 t08-canvas.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t08-canvas.tcl" line 1)
 t08-canvas.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t08-canvas.tcl" line 1)
@@ -122,11 +122,11 @@ t08-canvas.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "package 
 t08-canvas.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t08-canvas.tcl" line 1)
 t08-canvas.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t08-canvas.tcl" line 1)
 t08-canvas.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t08-canvas.tcl" line 1)
-t08-canvas.tcl	rt8.4	1	error: can't find package Tk
-t08-canvas.tcl	rt8.5	1	error: can't find package Tk
-t08-canvas.tcl	rt8.6	1	error: can't find package Tk
-t08-canvas.tcl	rt9.0	1	error: can't find package Tk
-t08-canvas.tcl	rt9.1	1	error: can't find package Tk
+t08-canvas.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t08-canvas.tcl" line 1)
+t08-canvas.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t08-canvas.tcl" line 1)
+t08-canvas.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t08-canvas.tcl" line 1)
+t08-canvas.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t08-canvas.tcl" line 1)
+t08-canvas.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t08-canvas.tcl" line 1)
 t09-text.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t09-text.tcl" line 1)
 t09-text.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t09-text.tcl" line 1)
 t09-text.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t09-text.tcl" line 1)
@@ -138,11 +138,11 @@ t09-text.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "package re
 t09-text.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t09-text.tcl" line 1)
 t09-text.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t09-text.tcl" line 1)
 t09-text.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t09-text.tcl" line 1)
-t09-text.tcl	rt8.4	1	error: can't find package Tk
-t09-text.tcl	rt8.5	1	error: can't find package Tk
-t09-text.tcl	rt8.6	1	error: can't find package Tk
-t09-text.tcl	rt9.0	1	error: can't find package Tk
-t09-text.tcl	rt9.1	1	error: can't find package Tk
+t09-text.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t09-text.tcl" line 1)
+t09-text.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t09-text.tcl" line 1)
+t09-text.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t09-text.tcl" line 1)
+t09-text.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t09-text.tcl" line 1)
+t09-text.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t09-text.tcl" line 1)
 t10-menu.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t10-menu.tcl" line 1)
 t10-menu.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t10-menu.tcl" line 1)
 t10-menu.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t10-menu.tcl" line 1)
@@ -154,11 +154,11 @@ t10-menu.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "package re
 t10-menu.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t10-menu.tcl" line 1)
 t10-menu.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t10-menu.tcl" line 1)
 t10-menu.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t10-menu.tcl" line 1)
-t10-menu.tcl	rt8.4	1	error: can't find package Tk
-t10-menu.tcl	rt8.5	1	error: can't find package Tk
-t10-menu.tcl	rt8.6	1	error: can't find package Tk
-t10-menu.tcl	rt9.0	1	error: can't find package Tk
-t10-menu.tcl	rt9.1	1	error: can't find package Tk
+t10-menu.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t10-menu.tcl" line 1)
+t10-menu.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t10-menu.tcl" line 1)
+t10-menu.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t10-menu.tcl" line 1)
+t10-menu.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t10-menu.tcl" line 1)
+t10-menu.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t10-menu.tcl" line 1)
 t11-listbox-path-vars.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t11-listbox-path-vars.tcl" line 1)
 t11-listbox-path-vars.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t11-listbox-path-vars.tcl" line 1)
 t11-listbox-path-vars.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t11-listbox-path-vars.tcl" line 1)
@@ -170,11 +170,11 @@ t11-listbox-path-vars.tcl	vm8.5	1	can't find package Tk ¶     while executing �
 t11-listbox-path-vars.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t11-listbox-path-vars.tcl" line 1)
 t11-listbox-path-vars.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t11-listbox-path-vars.tcl" line 1)
 t11-listbox-path-vars.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t11-listbox-path-vars.tcl" line 1)
-t11-listbox-path-vars.tcl	rt8.4	1	error: can't find package Tk
-t11-listbox-path-vars.tcl	rt8.5	1	error: can't find package Tk
-t11-listbox-path-vars.tcl	rt8.6	1	error: can't find package Tk
-t11-listbox-path-vars.tcl	rt9.0	1	error: can't find package Tk
-t11-listbox-path-vars.tcl	rt9.1	1	error: can't find package Tk
+t11-listbox-path-vars.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t11-listbox-path-vars.tcl" line 1)
+t11-listbox-path-vars.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t11-listbox-path-vars.tcl" line 1)
+t11-listbox-path-vars.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t11-listbox-path-vars.tcl" line 1)
+t11-listbox-path-vars.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t11-listbox-path-vars.tcl" line 1)
+t11-listbox-path-vars.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t11-listbox-path-vars.tcl" line 1)
 t12-megawidget-paths.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t12-megawidget-paths.tcl" line 1)
 t12-megawidget-paths.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t12-megawidget-paths.tcl" line 1)
 t12-megawidget-paths.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t12-megawidget-paths.tcl" line 1)
@@ -186,11 +186,11 @@ t12-megawidget-paths.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶
 t12-megawidget-paths.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t12-megawidget-paths.tcl" line 1)
 t12-megawidget-paths.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t12-megawidget-paths.tcl" line 1)
 t12-megawidget-paths.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t12-megawidget-paths.tcl" line 1)
-t12-megawidget-paths.tcl	rt8.4	1	error: can't find package Tk
-t12-megawidget-paths.tcl	rt8.5	1	error: can't find package Tk
-t12-megawidget-paths.tcl	rt8.6	1	error: can't find package Tk
-t12-megawidget-paths.tcl	rt9.0	1	error: can't find package Tk
-t12-megawidget-paths.tcl	rt9.1	1	error: can't find package Tk
+t12-megawidget-paths.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t12-megawidget-paths.tcl" line 1)
+t12-megawidget-paths.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t12-megawidget-paths.tcl" line 1)
+t12-megawidget-paths.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t12-megawidget-paths.tcl" line 1)
+t12-megawidget-paths.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t12-megawidget-paths.tcl" line 1)
+t12-megawidget-paths.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t12-megawidget-paths.tcl" line 1)
 t13-paths.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t13-paths.tcl" line 1)
 t13-paths.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t13-paths.tcl" line 1)
 t13-paths.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t13-paths.tcl" line 1)
@@ -202,11 +202,11 @@ t13-paths.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "package r
 t13-paths.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t13-paths.tcl" line 1)
 t13-paths.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t13-paths.tcl" line 1)
 t13-paths.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t13-paths.tcl" line 1)
-t13-paths.tcl	rt8.4	1	error: can't find package Tk
-t13-paths.tcl	rt8.5	1	error: can't find package Tk
-t13-paths.tcl	rt8.6	1	error: can't find package Tk
-t13-paths.tcl	rt9.0	1	error: can't find package Tk
-t13-paths.tcl	rt9.1	1	error: can't find package Tk
+t13-paths.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t13-paths.tcl" line 1)
+t13-paths.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t13-paths.tcl" line 1)
+t13-paths.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t13-paths.tcl" line 1)
+t13-paths.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t13-paths.tcl" line 1)
+t13-paths.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t13-paths.tcl" line 1)
 t14-events.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t14-events.tcl" line 1)
 t14-events.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t14-events.tcl" line 1)
 t14-events.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t14-events.tcl" line 1)
@@ -218,11 +218,11 @@ t14-events.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "package 
 t14-events.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t14-events.tcl" line 1)
 t14-events.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t14-events.tcl" line 1)
 t14-events.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t14-events.tcl" line 1)
-t14-events.tcl	rt8.4	1	error: can't find package Tk
-t14-events.tcl	rt8.5	1	error: can't find package Tk
-t14-events.tcl	rt8.6	1	error: can't find package Tk
-t14-events.tcl	rt9.0	1	error: can't find package Tk
-t14-events.tcl	rt9.1	1	error: can't find package Tk
+t14-events.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t14-events.tcl" line 1)
+t14-events.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t14-events.tcl" line 1)
+t14-events.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t14-events.tcl" line 1)
+t14-events.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t14-events.tcl" line 1)
+t14-events.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t14-events.tcl" line 1)
 t15-dialogs.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t15-dialogs.tcl" line 1)
 t15-dialogs.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t15-dialogs.tcl" line 1)
 t15-dialogs.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t15-dialogs.tcl" line 1)
@@ -234,11 +234,11 @@ t15-dialogs.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "package
 t15-dialogs.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t15-dialogs.tcl" line 1)
 t15-dialogs.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t15-dialogs.tcl" line 1)
 t15-dialogs.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t15-dialogs.tcl" line 1)
-t15-dialogs.tcl	rt8.4	1	error: can't find package Tk
-t15-dialogs.tcl	rt8.5	1	error: can't find package Tk
-t15-dialogs.tcl	rt8.6	1	error: can't find package Tk
-t15-dialogs.tcl	rt9.0	1	error: can't find package Tk
-t15-dialogs.tcl	rt9.1	1	error: can't find package Tk
+t15-dialogs.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t15-dialogs.tcl" line 1)
+t15-dialogs.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t15-dialogs.tcl" line 1)
+t15-dialogs.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t15-dialogs.tcl" line 1)
+t15-dialogs.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t15-dialogs.tcl" line 1)
+t15-dialogs.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t15-dialogs.tcl" line 1)
 t16-image-font.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t16-image-font.tcl" line 1)
 t16-image-font.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t16-image-font.tcl" line 1)
 t16-image-font.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t16-image-font.tcl" line 1)
@@ -250,11 +250,11 @@ t16-image-font.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "pack
 t16-image-font.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t16-image-font.tcl" line 1)
 t16-image-font.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t16-image-font.tcl" line 1)
 t16-image-font.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t16-image-font.tcl" line 1)
-t16-image-font.tcl	rt8.4	1	error: can't find package Tk
-t16-image-font.tcl	rt8.5	1	error: can't find package Tk
-t16-image-font.tcl	rt8.6	1	error: can't find package Tk
-t16-image-font.tcl	rt9.0	1	error: can't find package Tk
-t16-image-font.tcl	rt9.1	1	error: can't find package Tk
+t16-image-font.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t16-image-font.tcl" line 1)
+t16-image-font.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t16-image-font.tcl" line 1)
+t16-image-font.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t16-image-font.tcl" line 1)
+t16-image-font.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t16-image-font.tcl" line 1)
+t16-image-font.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t16-image-font.tcl" line 1)
 t17-scroll.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t17-scroll.tcl" line 1)
 t17-scroll.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t17-scroll.tcl" line 1)
 t17-scroll.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t17-scroll.tcl" line 1)
@@ -266,11 +266,11 @@ t17-scroll.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "package 
 t17-scroll.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t17-scroll.tcl" line 1)
 t17-scroll.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t17-scroll.tcl" line 1)
 t17-scroll.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t17-scroll.tcl" line 1)
-t17-scroll.tcl	rt8.4	1	error: can't find package Tk
-t17-scroll.tcl	rt8.5	1	error: can't find package Tk
-t17-scroll.tcl	rt8.6	1	error: can't find package Tk
-t17-scroll.tcl	rt9.0	1	error: can't find package Tk
-t17-scroll.tcl	rt9.1	1	error: can't find package Tk
+t17-scroll.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t17-scroll.tcl" line 1)
+t17-scroll.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t17-scroll.tcl" line 1)
+t17-scroll.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t17-scroll.tcl" line 1)
+t17-scroll.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t17-scroll.tcl" line 1)
+t17-scroll.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t17-scroll.tcl" line 1)
 t18-tk-90.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t18-tk-90.tcl" line 1)
 t18-tk-90.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t18-tk-90.tcl" line 1)
 t18-tk-90.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t18-tk-90.tcl" line 1)
@@ -282,11 +282,11 @@ t18-tk-90.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "package r
 t18-tk-90.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t18-tk-90.tcl" line 1)
 t18-tk-90.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t18-tk-90.tcl" line 1)
 t18-tk-90.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t18-tk-90.tcl" line 1)
-t18-tk-90.tcl	rt8.4	1	error: can't find package Tk
-t18-tk-90.tcl	rt8.5	1	error: can't find package Tk
-t18-tk-90.tcl	rt8.6	1	error: can't find package Tk
-t18-tk-90.tcl	rt9.0	1	error: can't find package Tk
-t18-tk-90.tcl	rt9.1	1	error: can't find package Tk
+t18-tk-90.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t18-tk-90.tcl" line 1)
+t18-tk-90.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t18-tk-90.tcl" line 1)
+t18-tk-90.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t18-tk-90.tcl" line 1)
+t18-tk-90.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t18-tk-90.tcl" line 1)
+t18-tk-90.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t18-tk-90.tcl" line 1)
 t19-option-db.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t19-option-db.tcl" line 1)
 t19-option-db.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t19-option-db.tcl" line 1)
 t19-option-db.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t19-option-db.tcl" line 1)
@@ -298,11 +298,11 @@ t19-option-db.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "packa
 t19-option-db.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t19-option-db.tcl" line 1)
 t19-option-db.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t19-option-db.tcl" line 1)
 t19-option-db.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t19-option-db.tcl" line 1)
-t19-option-db.tcl	rt8.4	1	error: can't find package Tk
-t19-option-db.tcl	rt8.5	1	error: can't find package Tk
-t19-option-db.tcl	rt8.6	1	error: can't find package Tk
-t19-option-db.tcl	rt9.0	1	error: can't find package Tk
-t19-option-db.tcl	rt9.1	1	error: can't find package Tk
+t19-option-db.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t19-option-db.tcl" line 1)
+t19-option-db.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t19-option-db.tcl" line 1)
+t19-option-db.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t19-option-db.tcl" line 1)
+t19-option-db.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t19-option-db.tcl" line 1)
+t19-option-db.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t19-option-db.tcl" line 1)
 t20-winfo-update.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t20-winfo-update.tcl" line 1)
 t20-winfo-update.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t20-winfo-update.tcl" line 1)
 t20-winfo-update.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t20-winfo-update.tcl" line 1)
@@ -314,8 +314,8 @@ t20-winfo-update.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "pa
 t20-winfo-update.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t20-winfo-update.tcl" line 1)
 t20-winfo-update.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t20-winfo-update.tcl" line 1)
 t20-winfo-update.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t20-winfo-update.tcl" line 1)
-t20-winfo-update.tcl	rt8.4	1	error: can't find package Tk
-t20-winfo-update.tcl	rt8.5	1	error: can't find package Tk
-t20-winfo-update.tcl	rt8.6	1	error: can't find package Tk
-t20-winfo-update.tcl	rt9.0	1	error: can't find package Tk
-t20-winfo-update.tcl	rt9.1	1	error: can't find package Tk
+t20-winfo-update.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t20-winfo-update.tcl" line 1)
+t20-winfo-update.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t20-winfo-update.tcl" line 1)
+t20-winfo-update.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t20-winfo-update.tcl" line 1)
+t20-winfo-update.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t20-winfo-update.tcl" line 1)
+t20-winfo-update.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "t20-winfo-update.tcl" line 1)

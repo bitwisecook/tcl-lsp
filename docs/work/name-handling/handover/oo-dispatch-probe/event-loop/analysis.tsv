@@ -49,12 +49,10 @@ ev11-idle-reentry.tcl	tcl8.6	analyser
 ev11-idle-reentry.tcl	tcl8.6	folder	
 ev11-idle-reentry.tcl	tcl9.0	analyser	
 ev11-idle-reentry.tcl	tcl9.0	folder	
-ev12-callback-in-proc-local.tcl	tcl8.6	analyser	W211@3
-ev12-callback-in-proc-local.tcl	tcl8.6	folder	O126
-ev12-callback-in-proc-local.tcl	tcl8.6	folded	same
-ev12-callback-in-proc-local.tcl	tcl9.0	analyser	W211@3
-ev12-callback-in-proc-local.tcl	tcl9.0	folder	O126
-ev12-callback-in-proc-local.tcl	tcl9.0	folded	same
+ev12-callback-in-proc-local.tcl	tcl8.6	analyser	
+ev12-callback-in-proc-local.tcl	tcl8.6	folder	
+ev12-callback-in-proc-local.tcl	tcl9.0	analyser	
+ev12-callback-in-proc-local.tcl	tcl9.0	folder	
 ev13-tk-bind.tcl	tcl8.6	analyser	
 ev13-tk-bind.tcl	tcl8.6	folder	
 ev13-tk-bind.tcl	tcl9.0	analyser	

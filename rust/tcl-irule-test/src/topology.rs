@@ -25,9 +25,9 @@
 
 use std::fmt::Write as _;
 
-use tcl_bigip::model::ModelObject;
-use tcl_bigip::parser::{BigipConfig, parse_bigip_conf};
-use tcl_bigip::value::ListItemValue;
+use bigip_conf::model::ModelObject;
+use bigip_conf::parser::{BigipConfig, parse_bigip_conf};
+use bigip_conf::value::ListItemValue;
 use tcl_syntax::list::{join_list, list_element};
 
 use crate::session::{RuleIdentity, RuleSource};
@@ -266,8 +266,8 @@ impl Topology {
     }
 
     /// Resolve an exact virtual-server path, then the first short-name candidate.
-    fn resolve_virtual(&self, name: &str) -> Option<&tcl_bigip::model::BigipVirtualServer> {
-        tcl_bigip::object_names::object_name_candidates(
+    fn resolve_virtual(&self, name: &str) -> Option<&bigip_conf::model::BigipVirtualServer> {
+        bigip_conf::object_names::object_name_candidates(
             name,
             self.config.objects.iter().filter_map(|placed| {
                 let ModelObject::VirtualServer(server) = &placed.object else {
@@ -276,7 +276,7 @@ impl Topology {
                 (placed.table_name == "virtual_servers")
                     .then_some((placed.full_path.as_str(), server))
             }),
-            tcl_bigip::object_names::ObjectNamePolicy::ExactThenShortNameOrCommon,
+            bigip_conf::object_names::ObjectNamePolicy::ExactThenShortNameOrCommon,
         )
         .first_in_order()
     }
@@ -288,7 +288,7 @@ impl Topology {
     /// `ProfileType`. Kept as a method on `self` since a config-aware lookup
     /// would need it.
     #[allow(clippy::unused_self)]
-    fn resolve_profile_types(&self, vs: &tcl_bigip::model::BigipVirtualServer) -> Vec<String> {
+    fn resolve_profile_types(&self, vs: &bigip_conf::model::BigipVirtualServer) -> Vec<String> {
         let mut types: Vec<String> = Vec::new();
         for pref in vs_profile_refs(vs) {
             if let Some(t) = infer_profile_type(&pref)
@@ -314,10 +314,10 @@ impl Topology {
                     .then_some((placed.full_path.as_str(), rule.source.as_str()))
             })
             .collect();
-        let selected = tcl_bigip::object_names::object_name_candidates(
+        let selected = bigip_conf::object_names::object_name_candidates(
             rule_ref,
             rules.iter().map(|(path, source)| (*path, (*path, *source))),
-            tcl_bigip::object_names::ObjectNamePolicy::ExactThenShortName,
+            bigip_conf::object_names::ObjectNamePolicy::ExactThenShortName,
         )
         .first_exact_in_order_or_unique()?;
         Some(RuleSource::named(
@@ -333,7 +333,7 @@ fn short_name(path: &str) -> &str {
 }
 
 /// Member names of a pool (the `node:port` strings the orchestrator expects).
-fn pool_member_names(pool: &tcl_bigip::model::BigipPool) -> Vec<String> {
+fn pool_member_names(pool: &bigip_conf::model::BigipPool) -> Vec<String> {
     pool.members
         .items
         .iter()
@@ -345,12 +345,12 @@ fn pool_member_names(pool: &tcl_bigip::model::BigipPool) -> Vec<String> {
 }
 
 /// iRule references attached to a VS, as their path strings.
-fn vs_rule_refs(vs: &tcl_bigip::model::BigipVirtualServer) -> Vec<String> {
+fn vs_rule_refs(vs: &bigip_conf::model::BigipVirtualServer) -> Vec<String> {
     vs.rules.paths()
 }
 
 /// Profile references on a VS, as their path strings.
-fn vs_profile_refs(vs: &tcl_bigip::model::BigipVirtualServer) -> Vec<String> {
+fn vs_profile_refs(vs: &bigip_conf::model::BigipVirtualServer) -> Vec<String> {
     vs.profiles.paths()
 }
 

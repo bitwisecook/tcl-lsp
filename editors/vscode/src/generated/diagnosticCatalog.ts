@@ -1104,6 +1104,59 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "BIGIP6040",
+    section: "bigip",
+    description: "An HTTP request read can follow response commitment in an earlier handler.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6041",
+    section: "bigip",
+    description:
+      "An HTTP URI or header value read in a timer callback requires a cached HTTP header.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6042",
+    section: "bigip",
+    description:
+      "An HTTP request collector can lower an earlier pending collection and raise ERR_ARG.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6043",
+    section: "bigip",
+    description:
+      "An iRule data-group prefix search can return different values depending on record order.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6044",
+    section: "bigip",
+    description: "HTTP retry can re-enter a response handler without an in-rule limit.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6045",
+    section: "bigip",
+    description: "An iRule exact search materializes all names of a data group.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6046",
+    section: "bigip",
+    description:
+      "A bare load-balancer reselection can choose the same pinned member after a failure.",
+    defaultEnabled: true,
+  },
+  {
+    code: "BIGIP6047",
+    section: "bigip",
+    description:
+      "A member read in LB_FAILED observes the failed member before queued reselection takes effect.",
+    defaultEnabled: true,
+  },
+  {
     code: "IAPP7001",
     section: "bigip",
     description: "iApp implementation references a presentation field that is not defined.",

@@ -1,7 +1,7 @@
 ; APL (F5 iApp presentation) highlights for Zed.
 ;
 ; DO NOT EDIT — the field-type, attribute and validator lists below are
-; generated from the APL lexer's vocabulary (`tcl_bigip::apl::tokens`) by
+; generated from the APL lexer's vocabulary (`bigip_conf::apl::tokens`) by
 ; `cargo xtask gen-bigip-grammars`; the rest is a static template in that
 ; generator. A match is lexical display only: it names no declared field and
 ; proves no validator applies.

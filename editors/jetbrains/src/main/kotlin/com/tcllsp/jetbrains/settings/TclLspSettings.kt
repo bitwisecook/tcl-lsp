@@ -280,6 +280,14 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var diagnosticBIGIP6015: Boolean = true
     var diagnosticBIGIP6038: Boolean = true
     var diagnosticBIGIP6039: Boolean = true
+    var diagnosticBIGIP6040: Boolean = true
+    var diagnosticBIGIP6041: Boolean = true
+    var diagnosticBIGIP6042: Boolean = true
+    var diagnosticBIGIP6043: Boolean = true
+    var diagnosticBIGIP6044: Boolean = true
+    var diagnosticBIGIP6045: Boolean = true
+    var diagnosticBIGIP6046: Boolean = true
+    var diagnosticBIGIP6047: Boolean = true
     var diagnosticIAPP7001: Boolean = true
     var diagnosticIAPP7002: Boolean = true
     var diagnosticIAPP7003: Boolean = true
@@ -631,6 +639,14 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "BIGIP6015" to diagnosticBIGIP6015,
                 "BIGIP6038" to diagnosticBIGIP6038,
                 "BIGIP6039" to diagnosticBIGIP6039,
+                "BIGIP6040" to diagnosticBIGIP6040,
+                "BIGIP6041" to diagnosticBIGIP6041,
+                "BIGIP6042" to diagnosticBIGIP6042,
+                "BIGIP6043" to diagnosticBIGIP6043,
+                "BIGIP6044" to diagnosticBIGIP6044,
+                "BIGIP6045" to diagnosticBIGIP6045,
+                "BIGIP6046" to diagnosticBIGIP6046,
+                "BIGIP6047" to diagnosticBIGIP6047,
                 "IAPP7001" to diagnosticIAPP7001,
                 "IAPP7002" to diagnosticIAPP7002,
                 "IAPP7003" to diagnosticIAPP7003,

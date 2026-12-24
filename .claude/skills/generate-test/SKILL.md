@@ -2,7 +2,7 @@
 name: generate-test
 description: >
   Generate iRule test scripts for the Event Orchestrator framework
-  (rust/tcl-irule-test). Extracts events, commands, pools, data groups, and
+  (bigip-irule-testing). Extracts events, commands, pools, data groups, and
   variables, enumerates CFG paths, and produces a test file with one case per
   path plus a fakeCMP multi-TMM scenario when static:: or table state is
   CMP-sensitive.
@@ -11,9 +11,10 @@ allowed-tools: mcp__tcl-lsp__generate_irule_test, mcp__tcl-lsp__irule_cfg_paths,
 
 # Generate iRule Test
 
-Framework: `rust/tcl-irule-test/tcl/orchestrator.tcl`; contract
-`docs/design/contracts/irule-test-framework.md`; worked examples
-`example_test.tcl` and `example_multi_tmm_test.tcl` beside the framework.
+Use the [standalone framework](https://github.com/bitwisecook/bigip-irule-testing) and its worked examples.
+Set `IRULE_TEST_LIB` to that checkout's `tcl` directory when running a generated
+test script. The Rust integration contract is in
+`docs/design/contracts/irule-test-framework.md`.
 
 ## Steps
 

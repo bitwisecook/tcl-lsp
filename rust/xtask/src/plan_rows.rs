@@ -172,7 +172,8 @@ impl Rows {
     }
 
     fn rust_test(&self, path: &str, name: &str) -> bool {
-        if !self.files.iter().any(|file| file == path) {
+        // The pinned BIG-IP repositories are checked out, not tracked.
+        if !path.starts_with("rust/.deps/") && !self.files.iter().any(|file| file == path) {
             return false;
         }
         std::fs::read_to_string(self.root.join(path))

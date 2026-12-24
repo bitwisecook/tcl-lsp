@@ -140,6 +140,7 @@ impl Analyser {
         let terminator = self
             .source
             .get(gap)
+            // segmentation-drift-ok: the segmenter already bounded both commands.
             .and_then(|gap| gap.bytes().find(|byte| matches!(byte, b'\n' | b';')));
         if terminator != Some(b'\n') {
             return;
