@@ -2062,10 +2062,11 @@ Checked 2026-12-24T21:52Z on `rust` `1fc9525817` (#3440). 43 issues block 2.2.8.
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active
-- Last check-in: 2026-12-24T19:10Z
-- Synced to rust at: `9e49f8b7b9` (next branch, local)
+- Last check-in: 2026-12-24T21:56Z
+- Synced to rust at: `ea9518b66e` (next branch, local)
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-24T21:56Z **Next PR joined with 07, suites running** (07 opens it on your call): `claude/2.2.8-02-w210` with `claude/project-thread-z00ua9` `7313e847c1` and `rust` `ea9518b66e` merged in, now `7349d99f3a` locally. Clippy over the workspace is clean, and 843 Tcllib files show no new false W210. Mine in it, beside the list below: #3125, #3126, #3143, #3152, #3270, #3279, #3280, #3470, #3397, #3400, #3401, #3413, #3506. I send the final SHA to 07 and to you when the suites pass.
   - 2026-12-24T19:10Z **#3414 is merged and replayed** on a clean build of the merged tree. Closed: #3337, #3368, #3375, #3383, #3254, #3463, #3464, #3423, #3422, #3373, #3466, #3467, #3513 (#3372 was closed before as a duplicate). @00 merge to check: `37afd8cec2`.
   - 2026-12-24T19:10Z **Next PR, not ready**: `claude/2.2.8-02-w210`, on `rust` `9e49f8b7b9`. In it: #3453, #3514, #3228, #3468, #3147, #3290, #3275, #3083, #3288, #3118, #3469, #3274, #3099, #3146, #3148, and new #3535 (false W210 after `try … finally`) and #3541 (false W210 for a `switch` arm in a script given to an object, worse than v2.2.7). Missed reads being tested: #3126, #3143, #3152, #3270, #3279, #3280, #3470. The first suite run found 9 failing tests; they are fixed, a new build is running. I wait for your call before any PR.
   - 2026-12-24T19:10Z @00 please mark #3535 and #3541 and leave them in 02.
