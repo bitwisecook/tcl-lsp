@@ -227,19 +227,41 @@ fn tclsh_output(src: &str, release: TclVersion, entry: Entry) -> Option<String> 
     Some(String::from_utf8(output).expect("utf-8"))
 }
 
-#[test]
-fn the_vm_reads_each_script_as_each_tclsh_does() {
+fn the_vm_reads_each_script_as_tclsh_does(release: TclVersion) {
     for (name, script) in vectors() {
-        for release in RELEASES {
-            for entry in [Entry::File, Entry::Stdin] {
-                assert_eq!(
-                    vm_output(&script, release, entry),
-                    expected(&name, release, entry),
-                    "{name} on {release:?} from {entry:?}"
-                );
-            }
+        for entry in [Entry::File, Entry::Stdin] {
+            assert_eq!(
+                vm_output(&script, release, entry),
+                expected(&name, release, entry),
+                "{name} on {release:?} from {entry:?}"
+            );
         }
     }
+}
+
+#[test]
+fn the_vm_reads_each_script_as_tclsh_8_4_does() {
+    the_vm_reads_each_script_as_tclsh_does(TclVersion::V8_4);
+}
+
+#[test]
+fn the_vm_reads_each_script_as_tclsh_8_5_does() {
+    the_vm_reads_each_script_as_tclsh_does(TclVersion::V8_5);
+}
+
+#[test]
+fn the_vm_reads_each_script_as_tclsh_8_6_does() {
+    the_vm_reads_each_script_as_tclsh_does(TclVersion::V8_6);
+}
+
+#[test]
+fn the_vm_reads_each_script_as_tclsh_9_0_does() {
+    the_vm_reads_each_script_as_tclsh_does(TclVersion::V9_0);
+}
+
+#[test]
+fn the_vm_reads_each_script_as_tclsh_9_1_does() {
+    the_vm_reads_each_script_as_tclsh_does(TclVersion::V9_1);
 }
 
 #[test]
