@@ -3522,5 +3522,40 @@
     "status": "verified complete",
     "title": "W211 is lost or on the wrong line for `eval [list …]` in a script passed to an `uplevel` helper",
     "evidence": "PR #3417 merged at `rust` `113a5c631f`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-113a5c631/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3476#issuecomment-8036399524). Issue closed."
+  },
+  {
+    "key": "C442",
+    "github_issue": 3425,
+    "status": "verified complete",
+    "title": "Miscompile: O109 empties a `try` body whose result an `on ok` variable receives",
+    "evidence": "PR #3522 merged at `rust` `693f14fdf`. Clean merge build: 40 of 40 runs match. [Receipts](notes/3439/chunk13/merged-693f14fdf/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3425#issuecomment-8040496967). Issue closed."
+  },
+  {
+    "key": "C443",
+    "github_issue": 3439,
+    "status": "verified complete",
+    "title": "Miscompile and false W220: O109 deletes a store that only the index of an array write reads (`set arr($i) 1`)",
+    "evidence": "PR #3522 merged at `rust` `693f14fdf`. Clean merge build: 90 of 90 runs match (29 were wrong before the merge). [Receipts](notes/3439/chunk13/merged-693f14fdf/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3439#issuecomment-8040497717). Issue closed."
+  },
+  {
+    "key": "C444",
+    "github_issue": 3446,
+    "status": "verified complete",
+    "title": "Miscompile: O109 deletes a store read in `[expr {…}]` in an `incr` amount or a `foreach` list",
+    "evidence": "PR #3522 merged at `rust` `693f14fdf`. Clean merge build: 90 of 90 runs match (25 were wrong before the merge). [Receipts](notes/3439/chunk13/merged-693f14fdf/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3446#issuecomment-8040498411). Issue closed."
+  },
+  {
+    "key": "C445",
+    "github_issue": 3451,
+    "status": "verified complete",
+    "title": "Miscompile: `[array exists a]` in a condition folds to 0 after `incr a($i)`, a loop or a `catch` that binds an element with a computed key",
+    "evidence": "PR #3522 merged at `rust` `693f14fdf`. Clean merge build: 63 of 66 runs match (17 were wrong before the merge); the three others are the `lmap` form. [Receipts](notes/3439/chunk13/merged-693f14fdf/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3451#issuecomment-8040499167). Issue closed."
+  },
+  {
+    "key": "C446",
+    "github_issue": 3505,
+    "status": "verified complete",
+    "title": "TclVM miscompile: an escaped space at the end of a nested command is read as a backslash (`[split $line \\ ]`) (2.2.8)",
+    "evidence": "PR #3522 merged at `rust` `693f14fdf`. Clean merge build: 260 of 260 runs match (74 were wrong before the merge). [Receipts](notes/3439/chunk13/merged-693f14fdf/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3505#issuecomment-8040499952). Issue closed."
   }
 ]

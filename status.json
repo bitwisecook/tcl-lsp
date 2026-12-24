@@ -3066,5 +3066,30 @@
     "status": "verified complete",
     "owner": "2.2.8 chunk 14",
     "note": "PR #3432 merged at `rust` `835fe5801c`. Replayed on a clean merge build. [Receipts](notes/release-2.2.8/chunk-14/merged-835fe5801/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3457#issuecomment-8038896947). Issue closed."
+  },
+  "3425": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 13",
+    "note": "PR #3522 merged at `rust` `693f14fdf`. Clean merge build: 40 of 40 runs match. [Receipts](notes/3439/chunk13/merged-693f14fdf/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3425#issuecomment-8040496967). Issue closed."
+  },
+  "3439": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 13",
+    "note": "PR #3522 merged at `rust` `693f14fdf`. Clean merge build: 90 of 90 runs match (29 were wrong before the merge). [Receipts](notes/3439/chunk13/merged-693f14fdf/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3439#issuecomment-8040497717). Issue closed."
+  },
+  "3446": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 13",
+    "note": "PR #3522 merged at `rust` `693f14fdf`. Clean merge build: 90 of 90 runs match (25 were wrong before the merge). [Receipts](notes/3439/chunk13/merged-693f14fdf/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3446#issuecomment-8040498411). Issue closed."
+  },
+  "3451": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 13",
+    "note": "PR #3522 merged at `rust` `693f14fdf`. Clean merge build: 63 of 66 runs match (17 were wrong before the merge); the three others are the `lmap` form. [Receipts](notes/3439/chunk13/merged-693f14fdf/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3451#issuecomment-8040499167). Issue closed."
+  },
+  "3505": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 13",
+    "note": "PR #3522 merged at `rust` `693f14fdf`. Clean merge build: 260 of 260 runs match (74 were wrong before the merge). [Receipts](notes/3439/chunk13/merged-693f14fdf/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3505#issuecomment-8040499952). Issue closed."
   }
 }
