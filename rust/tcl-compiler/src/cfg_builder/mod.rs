@@ -451,6 +451,8 @@ pub(crate) struct CfgBuilder<'a> {
     /// with the block of the body's first command
     /// ([`crate::cfg::Function::region_entries`]).
     region_entries: Vec<(String, String, String)>,
+    /// The flattened `finally` clauses ([`crate::cfg::Function::finally_exits`]).
+    finally_exits: Vec<crate::cfg::FinallyExit>,
     /// The flattened `catch` regions, each as the block before its body, the
     /// block that ends it and the `catch` written as a call
     /// ([`crate::cfg::Function::catch_ends`]).
@@ -680,6 +682,7 @@ impl<'a> CfgBuilder<'a> {
             loop_stack: Vec::new(),
             exception_edges: Vec::new(),
             region_entries: Vec::new(),
+            finally_exits: Vec::new(),
             catch_ends: Vec::new(),
             split_region: None,
             split_points: Vec::new(),
@@ -3017,6 +3020,7 @@ impl<'a> CfgBuilder<'a> {
             .into_iter()
             .map(|(from, to)| (self.bid(&from), self.bid(&to)))
             .collect();
+        func.finally_exits = std::mem::take(&mut self.finally_exits);
         func.region_entries = std::mem::take(&mut self.region_entries)
             .into_iter()
             .map(|(source, handler, first)| crate::cfg::RegionEntry {

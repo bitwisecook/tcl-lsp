@@ -295,6 +295,19 @@ pub struct RegionEntry {
     pub first: BlockId,
 }
 
+/// A flattened `finally` clause, which every way out of its `try` enters and
+/// only a normal completion leaves for the code after it
+/// ([`Function::finally_exits`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FinallyExit {
+    /// The block where the ways into the clause meet.
+    pub entry: BlockId,
+    /// The block of the code after the `try`.
+    pub after: BlockId,
+    /// The predecessors of `entry` that complete normally.
+    pub completing: Vec<BlockId>,
+}
+
 /// The `catch` a flattened body stands for, kept beside the marker that
 /// defines its result and options variables where the region ends
 /// ([`Function::catch_ends`]).
@@ -436,6 +449,11 @@ pub struct Function {
     /// command is known to raise only after a store, the solver leaves the
     /// edge out. These edges are also in [`Self::exception_edges`].
     pub region_entries: Vec<RegionEntry>,
+    /// The flattened `finally` clauses that code after the `try` may follow.
+    /// A failure or a jump runs the clause too, and then goes on to where it
+    /// was going, so what it leaves unset is not what that code reads.
+    /// Empty in codegen builds.
+    pub finally_exits: Vec<FinallyExit>,
     /// The flattened `catch` regions of the function. The statement that ends
     /// each defines the result and options variables and carries no words of
     /// its own, which the code generator skips, so the words wait here for the
@@ -548,6 +566,7 @@ impl Function {
             opaque_catch_bodies: HashMap::new(),
             exception_edges: Vec::new(),
             region_entries: Vec::new(),
+            finally_exits: Vec::new(),
             catch_ends: Vec::new(),
             inline_body_error_sites: Vec::new(),
             command_binding_sites: Vec::new(),

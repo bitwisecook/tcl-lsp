@@ -1911,6 +1911,7 @@ impl CfgBuilder<'_> {
             &body_block,
             first_body_id,
         );
+        let completing = self.blocks_going_to(&end_block);
         let (jump_targets, unwinds) = self.push_finally_exit_edges(
             &end_block,
             &post_body,
@@ -1924,13 +1925,39 @@ impl CfgBuilder<'_> {
             (block_name, &body_block, body.statements.first()),
             &split_points,
         );
-        self.finish_try_finally(
+        let after = self.finish_try_finally(
             fb,
             finally_span.or(Some(*span)),
             &end_block,
             completes_normally.then_some(unwinds),
             jump_targets,
-        )
+        );
+        if self.faithful_exceptions && completes_normally {
+            self.finally_exits.push(crate::cfg::FinallyExit {
+                entry: self.bid(&end_block),
+                after: self.bid(&after),
+                completing,
+            });
+        }
+        after
+    }
+
+    /// The blocks whose terminator may go to `target`, in order.
+    fn blocks_going_to(&self, target: &str) -> Vec<crate::cfg::BlockId> {
+        let target = self.bid(target);
+        let mut found: Vec<_> = self
+            .blocks
+            .iter()
+            .filter(|(_, block)| {
+                block
+                    .terminator
+                    .as_ref()
+                    .is_some_and(|terminator| terminator.successors().contains(&target))
+            })
+            .map(|(name, _)| self.bid(name))
+            .collect();
+        found.sort_unstable();
+        found
     }
 
     /// Lower a `try`'s `finally` clause and resume the loop jumps routed

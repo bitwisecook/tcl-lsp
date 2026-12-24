@@ -283,12 +283,73 @@ pub(super) struct PhiUndefCtx<'a> {
     pub global_aliases: &'a HashSet<String>,
     pub dialect: Option<SurfaceQuery<'a>>,
     pub ssa: &'a crate::ssa::SsaFunction,
+    /// [`crate::cfg::Function::finally_exits`].
+    pub finally_exits: &'a [crate::cfg::FinallyExit],
     /// The definitions a route's outcome preserved, each with the version
     /// it read ([`crate::sccp::SccpResult::preserved`]).
     pub preserved: &'a std::collections::HashMap<crate::ssa::ValueKey, crate::ssa::Version>,
     /// Where code the module cannot see runs that may set any name
     /// ([`w210_unseen`]).
     pub unseen: UnseenView<'a>,
+}
+
+/// Marks a phi of the block a `finally` clause starts from as the code after
+/// the `try` sees it: merged over the completing ways into the clause only.
+const COMPLETED: crate::ssa::Version = 1 << 31;
+
+impl PhiUndefCtx<'_> {
+    /// [`completed_version`] of the binding `version` reads in `block`.
+    fn reaching(
+        &self,
+        symbol: crate::ssa::Symbol,
+        version: crate::ssa::Version,
+        block: BlockId,
+    ) -> crate::ssa::Version {
+        let origin = binding_origin(self.ssa, self.preserved, symbol, version);
+        completed_version(self.ssa, self.finally_exits, (symbol, origin), block)
+    }
+}
+
+/// What `block` sees of `version`: the version itself, or, where it is a
+/// merge of the ways into a `finally` clause and `block` runs only after the
+/// `try` completed, that merge without the ways that go elsewhere (#3535).
+fn completed_version(
+    ssa: &crate::ssa::SsaFunction,
+    finally_exits: &[crate::cfg::FinallyExit],
+    (symbol, version): VersionKey,
+    block: BlockId,
+) -> crate::ssa::Version {
+    let completed = finally_exits.iter().any(|exit| {
+        ssa.blocks.get(&exit.entry).is_some_and(|entry| {
+            entry
+                .phis
+                .iter()
+                .any(|phi| (phi.name, phi.version) == (symbol, version))
+        }) && crate::loops::dominates(ssa, exit.after, block)
+    });
+    if completed {
+        version | COMPLETED
+    } else {
+        version
+    }
+}
+
+/// The version of `name` a read of `version` in `block` reaches.
+pub(super) fn version_read_in(
+    fu: &crate::compilation_unit::FunctionUnit,
+    name: &str,
+    version: crate::ssa::Version,
+    block: BlockId,
+) -> crate::ssa::Version {
+    if fu.cfg.finally_exits.is_empty() {
+        return version;
+    }
+    let Some(symbol) = fu.ssa.var_symbol(name) else {
+        return version;
+    };
+    let origin = binding_origin(&fu.ssa, &fu.sccp.preserved, symbol, version);
+    let reached = completed_version(&fu.ssa, &fu.cfg.finally_exits, (symbol, origin), block);
+    if reached == origin { version } else { reached }
 }
 
 /// The version whose binding a read of `version` reads: through the
@@ -518,7 +579,7 @@ impl PhiUndefIndex {
                 // A definition a route preserved, and the fresh version a call
                 // to code the module cannot see leaves, read the binding of an
                 // earlier version.
-                let incoming = binding_origin(ctx.ssa, ctx.preserved, symbol, incoming);
+                let incoming = ctx.reaching(symbol, incoming, pred);
                 // An entry binding that reaches the edge only after code the
                 // module cannot see may be one that code set, as a version-0
                 // read after it is.
@@ -563,6 +624,7 @@ impl PhiUndefIndex {
                 .entry(symbol)
                 .or_insert_with(|| StartupFacts::for_name(&key.0, ctx));
             let prior = through_preserved(ctx.preserved, symbol, prior);
+            let prior = completed_version(ctx.ssa, ctx.finally_exits, (symbol, prior), block);
             walk.take(
                 node,
                 (symbol, prior),
@@ -1091,6 +1153,18 @@ pub(super) fn build_phi_undef_index(
             let phi_name = ssa.var_name(phi.name).to_owned();
             let phi = drop_failures(phi, caught_failures.get(&(bn, phi.name)));
             phi_block.insert((phi_name.clone(), phi.version), bn);
+            for exit in &fu.cfg.finally_exits {
+                if exit.entry == bn {
+                    let mut completed = phi.clone();
+                    completed.version |= COMPLETED;
+                    completed
+                        .incoming
+                        .retain(|pred, _| exit.completing.contains(pred));
+                    let key = (phi_name.clone(), completed.version);
+                    phi_block.insert(key.clone(), bn);
+                    phi_def.insert(key, completed);
+                }
+            }
             phi_def.insert((phi_name, phi.version), phi);
         }
         for (index, s) in sblock.statements.iter().enumerate() {
@@ -1738,6 +1812,7 @@ pub(super) fn build_undef_suppression(
         global_aliases,
         dialect,
         ssa: &fu.ssa,
+        finally_exits: &fu.cfg.finally_exits,
         preserved: &fu.sccp.preserved,
         unseen: w210_unseen(fu, considered, initial_global),
     };
@@ -1895,7 +1970,7 @@ fn build_loop_entry_only_undef(
                     if out.contains_key(&(name.clone(), binding)) {
                         return true;
                     }
-                    !phi_can_undef(&name, ver_in, ctx, memo)
+                    !phi_can_undef(&name, ctx.reaching(phi.name, ver_in, pred), ctx, memo)
                 });
                 if entry_only {
                     out.insert(key, body_blocks.clone());

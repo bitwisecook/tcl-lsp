@@ -35,7 +35,9 @@ use std::collections::HashSet;
 use rustc_hash::FxHashMap;
 use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView};
 
-use super::super::helpers::{PhiUndefCtx, PhiUndefMemo, UndefSuppression, phi_can_undef};
+use super::super::helpers::{
+    PhiUndefCtx, PhiUndefMemo, UndefSuppression, phi_can_undef, version_read_in,
+};
 use super::same_frame_links;
 use super::{
     ArrayDefaults, array_base_may_be_defined, barrier_body_locally_sets,
@@ -136,11 +138,11 @@ pub(in crate::analyser::diagnostics) struct ReadState<'a> {
     links: same_frame_links::ReadFacts,
     array_defaults: ArrayDefaults<'a>,
     memo: PhiUndefMemo,
-    names: FxHashMap<(String, Version, bool), Option<NameFacts>>,
+    names: FxHashMap<(String, Version, Version, bool), Option<NameFacts>>,
 }
 
-/// The facts of one `(name, version)` the verdict reads at each of its
-/// reads; `None` in [`ReadState::names`] where no read of it can report.
+/// The facts of one name, by the version a read names and the one it reaches
+/// ([`version_read_in`]), that the verdict reads at each of its reads; `None` in [`ReadState::names`] where no read of it can report.
 #[derive(Clone, Copy)]
 struct NameFacts {
     startup: StartupReadFacts,
@@ -283,7 +285,10 @@ impl Analyser {
         let projected = match fact {
             Existence::MayBound
                 if binding != 0
-                    && !frame.supp.can_undef.contains(&key)
+                    && !frame.supp.can_undef.contains(&(
+                        name.to_owned(),
+                        version_read_in(fu, name, binding, block),
+                    ))
                     && !frame.supp.killed.contains(&key)
                     && !frame.supp.may_defs.contains_key(&key)
                     && (entry == OrderedEntry::SelectedScript
@@ -567,11 +572,17 @@ impl Analyser {
         state: &mut ReadState<'_>,
         read: &Read<'_>,
     ) -> Option<NameFacts> {
-        let key = (read.name.to_owned(), read.version, read.chain.is_some());
+        let reached = version_read_in(fu, read.name, read.version, read.block);
+        let key = (
+            read.name.to_owned(),
+            read.version,
+            reached,
+            read.chain.is_some(),
+        );
         if let Some(facts) = state.names.get(&key) {
             return *facts;
         }
-        let facts = self.compute_name_facts(fu, frame, state, read);
+        let facts = self.compute_name_facts(fu, frame, state, read, reached);
         state.names.insert(key, facts);
         facts
     }
@@ -582,6 +593,7 @@ impl Analyser {
         frame: &ReadFrame<'_>,
         state: &mut ReadState<'_>,
         read: &Read<'_>,
+        reached: Version,
     ) -> Option<NameFacts> {
         let (name, version) = (read.name, read.version);
         let key = (name.to_owned(), version);
@@ -594,9 +606,9 @@ impl Analyser {
             Some(chain) => {
                 chain.definition.kind == DefKind::Parameter
                     || killed
-                    || supp.can_undef.contains(&key)
+                    || supp.can_undef.contains(&(name.to_owned(), reached))
             }
-            None => self.return_version_can_undef(fu, frame, &mut state.memo, name, version),
+            None => self.return_version_can_undef(fu, frame, &mut state.memo, name, reached),
         };
         let link_read = state.links.tracks(name);
         if (!undef || frame.params.contains(name)) && !link_read {
@@ -669,6 +681,7 @@ impl Analyser {
             global_aliases: frame.global_aliases,
             dialect: Some(context.context().authoring_query()),
             ssa: &fu.ssa,
+            finally_exits: &fu.cfg.finally_exits,
             preserved: &fu.sccp.preserved,
             unseen: frame.unseen,
         };

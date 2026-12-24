@@ -3592,3 +3592,61 @@ fn w210_a_quoted_script_or_a_caught_uplevel_sets_its_names_3148() {
         assert_eq!(!found.is_empty(), reported, "{source}");
     }
 }
+
+/// #3535: a failure or a jump that runs a `finally` clause does not go on to
+/// the code after the `try`, so only the clause itself reads what it left
+/// unset.
+#[test]
+fn w210_only_a_completed_try_reaches_the_code_after_finally_3535() {
+    for (body, reported) in [
+        ("try {puts x; set a 1} finally {puts z}", false),
+        (
+            "set f [open x]\ntry {set a [read $f]} finally {close $f}",
+            false,
+        ),
+        ("try {puts x} finally {set a 1}", false),
+        ("try {puts x} on ok {} {set a 1} finally {puts z}", false),
+        (
+            "try {puts x; set a 1} finally {if {$c} {puts z}; regexp x y a}",
+            false,
+        ),
+        ("try {if {$c} {return}; set a 1} finally {puts z}", false),
+        (
+            "try {try {puts x; set a 1} finally {puts z}} finally {puts w}",
+            false,
+        ),
+        (
+            "if {$c} {try {puts x; set a 1} finally {puts z}} else {set a 2}",
+            false,
+        ),
+        (
+            "while 1 {try {puts x; if {$c} break; set a 1} finally {puts z}; puts $a}\nset a 1",
+            false,
+        ),
+        ("try {puts x; set a 1} finally {puts $a}", true),
+        ("try {puts x; if {$c} {set a 1}} finally {puts z}", true),
+        (
+            "try {puts x; set a 1} on error {} {} finally {puts z}",
+            true,
+        ),
+        (
+            "catch {try {puts x; error e; set a 1} finally {puts z}}",
+            true,
+        ),
+        ("try {puts x; set a 1} finally {unset -nocomplain a}", true),
+        (
+            "while 1 {try {puts x; if {!$c} break; set a 1} finally {puts z}; break}",
+            true,
+        ),
+        (
+            "try {try {puts x; set a 1} finally {puts z}} on error {} {}",
+            true,
+        ),
+    ] {
+        for read in ["puts $a", "return $a"] {
+            let source = format!("proc p c {{\n{body}\n{read}\n}}\np 0\n");
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), reported, "{source}");
+        }
+    }
+}
