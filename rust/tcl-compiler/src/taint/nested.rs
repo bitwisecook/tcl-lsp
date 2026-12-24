@@ -987,6 +987,21 @@ fn reports_on_script(registry: &CommandRegistry, command: &str, args: &[&str]) -
     traits.contains(Traits::DYNAMIC_EVAL_BODY) && !traits.contains(Traits::EVALUATES_CODE)
 }
 
+/// The names `text` writes, or none where one has a brace or a backslash.
+fn written_with_arrays(text: &str, registry: &CommandRegistry) -> Option<Vec<String>> {
+    let mut names = written_names(text, registry);
+    if names.iter().any(|name| name.contains(['{', '}', '\\'])) {
+        return None;
+    }
+    // A write of an element is one of its array too.
+    let arrays = names.iter().filter_map(|name| name.split_once('('));
+    let arrays: BTreeSet<String> = arrays.map(|(array, _)| array.to_owned()).collect();
+    names.extend(arrays);
+    names.sort_unstable();
+    names.dedup();
+    Some(names)
+}
+
 impl NestedScript {
     /// `tested` for a script in a branch's condition.
     fn new(
@@ -998,16 +1013,7 @@ impl NestedScript {
         let registry = ctx.registry;
         let dialect = registry.profile();
         let config = tcl_lexer::LexerConfig::for_profile(dialect);
-        let mut names = written_names(text, registry);
-        if names.iter().any(|name| name.contains(['{', '}', '\\'])) {
-            return None;
-        }
-        // A write of an element is one of its array too.
-        let arrays = names.iter().filter_map(|name| name.split_once('('));
-        let arrays: BTreeSet<String> = arrays.map(|(array, _)| array.to_owned()).collect();
-        names.extend(arrays);
-        names.sort_unstable();
-        names.dedup();
+        let names = written_with_arrays(text, registry)?;
         // The function has a version for each name some statement of it reads,
         // so the last one reads the names of the scripts inside this one too.
         let mut read: BTreeSet<&str> = names.iter().map(String::as_str).collect();

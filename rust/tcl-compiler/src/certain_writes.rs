@@ -29,7 +29,7 @@ use tcl_registry::{CommandRegistry, InterpreterScope, ScriptTiming};
 use crate::command_binding::ReboundBuiltins;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::expr_ast::ExprNode;
-use crate::ir::{ForeachIterator, Script, Statement, SwitchArm, SwitchMode};
+use crate::ir::{ForeachIterator, IfClause, Script, Statement, SwitchArm, SwitchMode};
 use crate::ir_helpers::{WordStep, expression_word_steps, statement_word_steps};
 
 type Names = BTreeSet<String>;
@@ -176,34 +176,7 @@ impl Walk<'_> {
         match statement {
             Statement::If {
                 clauses, else_body, ..
-            } => {
-                let mut arms = Vec::new();
-                let mut tests = Outcome::default();
-                let mut decided = false;
-                for clause in clauses {
-                    let (test, truth) = self.condition(&clause.condition);
-                    tests.then(test);
-                    if truth == Some(false) {
-                        continue;
-                    }
-                    let mut arm = Outcome {
-                        names: tests.names.clone(),
-                        ..Outcome::default()
-                    };
-                    arm.then(self.script(&clause.body));
-                    arms.push(arm);
-                    if truth == Some(true) {
-                        decided = true;
-                        break;
-                    }
-                }
-                if !decided {
-                    let last = else_body.as_ref().map(|body| self.script(body));
-                    tests.then(last.unwrap_or_default());
-                    arms.push(tests);
-                }
-                any_of(arms)
-            }
+            } => self.branches(clauses, else_body.as_ref()),
             Statement::Switch {
                 subject,
                 arms,
@@ -222,8 +195,7 @@ impl Walk<'_> {
                         .map(|body| self.script(body))
                         .chain([default_body
                             .as_ref()
-                            .map(|body| self.script(body))
-                            .unwrap_or_default()])
+                            .map_or_default(|body| self.script(body))])
                         .collect(),
                 }));
                 outcome
@@ -278,8 +250,8 @@ impl Walk<'_> {
                 }
                 outcome
             }
-            Statement::Block { body, .. } => self.script(body),
-            Statement::UpFrame {
+            Statement::Block { body, .. }
+            | Statement::UpFrame {
                 frame_shift: 0,
                 absolute: false,
                 body,
@@ -288,6 +260,32 @@ impl Walk<'_> {
             Statement::UpFrame { .. } => Outcome::default(),
             _ => self.command(statement),
         }
+    }
+
+    fn branches(self, clauses: &[IfClause], else_body: Option<&Script>) -> Outcome {
+        let mut arms = Vec::new();
+        let mut tests = Outcome::default();
+        for clause in clauses {
+            let (test, truth) = self.condition(&clause.condition);
+            tests.then(test);
+            if truth == Some(false) {
+                continue;
+            }
+            let mut arm = Outcome {
+                names: tests.names.clone(),
+                ..Outcome::default()
+            };
+            arm.then(self.script(&clause.body));
+            arms.push(arm);
+            if truth == Some(true) {
+                return any_of(arms);
+            }
+        }
+        if let Some(body) = else_body {
+            tests.then(self.script(body));
+        }
+        arms.push(tests);
+        any_of(arms)
     }
 
     /// The first pass of a loop, where its condition is constant.

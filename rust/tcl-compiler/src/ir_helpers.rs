@@ -2293,6 +2293,23 @@ impl FrameExpressionWalk<'_> {
     }
 }
 
+/// Whether the command gives its script to another interpreter
+/// (`interp eval child {…}`), where `written` gives the word of an argument.
+fn runs_in_a_child<'w>(
+    registry: &CommandRegistry,
+    (command, args): (&str, &[&str]),
+    written: impl Fn(usize) -> Option<&'w CommandWord>,
+) -> bool {
+    let interpreter = registry
+        .body_interpreter(command, args)
+        .resolve_with(|index| {
+            let word = written(index)?;
+            word.literal()
+                .or_else(|| word.braced_literal.then_some(word.text.as_str()))
+        });
+    matches!(interpreter, tcl_registry::InterpreterScope::Named(_))
+}
+
 /// Descend the scripts a recovered command runs in this frame: a protected
 /// script, any other plain body (`if`, `foreach`, `time`), the words `eval`
 /// and `uplevel 0` join, and the command regions of a `subst` template. Any
@@ -2347,18 +2364,7 @@ fn walk_frame_scripts(
         }
         return;
     }
-    // `interp eval child {…}` runs nothing in this interpreter.
-    let elsewhere = matches!(
-        registry
-            .body_interpreter(lookup, args)
-            .resolve_with(|index| {
-                let word = written(index)?;
-                word.literal()
-                    .or_else(|| word.braced_literal.then_some(word.text.as_str()))
-            }),
-        tcl_registry::InterpreterScope::Named(_)
-    );
-    let mut bodies = if unresolved || elsewhere {
+    let mut bodies = if unresolved || runs_in_a_child(registry, (lookup, args), written) {
         Vec::new()
     } else {
         registry.plain_body_arg_indices(lookup, args)
