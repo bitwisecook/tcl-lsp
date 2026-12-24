@@ -284,6 +284,7 @@ mod re_execution;
 pub use body_template::{BodyProofScope, BodySourceProofs, NativeBodyTemplate};
 pub use re_execution::{ReExecutionDecline, re_executable_body};
 mod command_publication;
+mod compiled_child_cover;
 mod compiled_invocation;
 mod ensemble_compilation;
 mod ensemble_dispatch;
@@ -1087,6 +1088,10 @@ pub struct SourceCommandBindings {
     unentered: bool,
     lexer_config: Option<tcl_lexer::LexerConfig>,
     declaration_layouts: SharedSourceInventory<declaration_layout::DeclarationLayouts>,
+    incomplete_header_sites: shared_inventory::InventoryIndexCache<
+        declaration_layout::DeclarationLayouts,
+        Vec<CommandAllocationSite>,
+    >,
     original_script_activations: Vec<Arc<declaration_layout::OriginalDiagnosticFrameEntry>>,
     pre_handler_failures: SharedSourceInventory<pre_handler_failure::PreHandlerFailures>,
     unrepresented_entries: SharedSourceInventory<pre_handler_failure::UnrepresentedEntries>,
@@ -1191,6 +1196,7 @@ pub struct SourceCommandBindings {
     compiled_children: SharedSourceInventory<
         BTreeMap<CommandAllocationSite, Vec<compiled_preflight::SourceCompiledChild>>,
     >,
+    compiled_child_cover: compiled_child_cover::CompiledChildCoverCache,
     expression_syntax_children: SharedSourceInventory<
         BTreeMap<
             CommandAllocationSite,

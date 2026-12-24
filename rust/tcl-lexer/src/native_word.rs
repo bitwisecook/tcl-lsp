@@ -32,12 +32,13 @@ use crate::{LexerConfig, SourceImage, Span, Token, TokenType, WordKind, WordSpan
 /// compiler admission, object representation, visibility or effect authority.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct NativeWord {
+    // First, so that words at different places compare unequal at once.
+    written: Span,
+    operand: Span,
     arena: ExecutablePartArena,
     config: LexerConfig,
     group: WordSpan,
     tokens: Vec<Token>,
-    written: Span,
-    operand: Span,
 }
 
 /// An unavailable or malformed original grouped word.
