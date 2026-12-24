@@ -1,0 +1,5600 @@
+==== 8.4 file ====
+a-1294967255
+b3000000040
+c3000000001
+d2147483648
+e-2147483648
+f-1294967255
+g3000000041
+h3000000041
+i3000000041
+j2147483648
+k-1294967255
+m3000000041
+n3000000041
+o-1294967295
+p-1294967294
+q-1294967265
+r-1294967294
+s-1294967291
+t-8
+l-1294967255
+u-1294967255
+v-1294967255
+w3000000041
+set n $v; incr n|abc|expected integer but got "abc"|NONE
+expected integer but got "abc"
+    while executing
+"incr n"
+expected integer but got "abc"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|abc|expected integer but got "abc"|NONE
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1.5|expected integer but got "1.5"|NONE
+expected integer but got "1.5"
+    while executing
+"incr n"
+expected integer but got "1.5"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1.5|expected integer but got "1.5"|NONE
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1 2|expected integer but got "1 2"|NONE
+expected integer but got "1 2"
+    while executing
+"incr n"
+expected integer but got "1 2"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1 2|expected integer but got "1 2"|NONE
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|0x|expected integer but got "0x"|NONE
+expected integer but got "0x"
+    while executing
+"incr n"
+expected integer but got "0x"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|0x|expected integer but got "0x"|NONE
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+can't read "a(k)": no such variable
+    while executing
+"incr a(k)"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+can't read "a(k)": no such variable
+    while executing
+"incr a($k)"
+    (procedure "p" line 1)
+    invoked from within
+"p k"
+can't read "a(k)": no such variable
+    (reading value of variable to increment)
+    invoked from within
+"incr ${name}(k)"
+    (procedure "p" line 1)
+    invoked from within
+"p a"
+can't read "a(k)": no such element in array
+    (reading value of variable to increment)
+    invoked from within
+"incr a(k)"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+set a(nope): 1 couldn't find search "s-1-a"
+info exists a(nope): 1 couldn't find search "s-1-a"
+incr a(nope): 1 couldn't find search "s-1-a"
+unset a(nope): 0 x
+append a(x) b: 0 x
+info exists a(x): 0 x
+beta zeta q mid alpha
+beta 1 zeta 1 q 1 mid 1 alpha 1
+beta zeta alpha
+1bad option "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+1can't set "b(k)": variable isn't array
+== unset d(x)
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set k x; unset d($k)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set n d(x); unset $n
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr d {} unset
+tr ::d x unset
+|X
+tr d {} unset
+tr d {} unset
+P can't unset "::d(x)": no such variable|NONE
+tr ::d x unset
+== unset -nocomplain d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset -nocomplain d(x) d(y)
+tr d {} unset
+tr d x unset
+tr d y unset
+|X
+tr d {} unset
+tr d x unset
+tr d y unset
+tr d {} unset
+P |X
+tr d x unset
+tr d y unset
+== eval {unset d(x)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== eval unset d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset d(q)
+tr d {} unset
+can't unset "d(q)": no such element in array|NONE
+tr d {} unset
+tr d {} unset
+P can't unset "d(q)": no such element in array|NONE
+== unset d
+tr d {} unset
+tr d {} unset
+|X
+tr d {} unset
+P |X
+tr d {} unset
+== if 1 {unset d(x)}
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== foreach q x {unset d($q)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set r [unset d(x)]
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set k x; unset ::d($k)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set n ::d(x); unset $n
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x) ::d(y)
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+|X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+== eval {unset ::d(x)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== eval unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(q)
+tr ::d {} unset
+can't unset "::d(q)": no such element in array|NONE
+tr ::d {} unset
+P can't unset "::d(q)": no such element in array|NONE
+tr ::d {} unset
+== unset ::d
+tr ::d {} unset
+tr ::d {} unset
+|X
+tr ::d {} unset
+P |X
+tr ::d {} unset
+== if 1 {unset ::d(x)}
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== foreach q x {unset ::d($q)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set r [unset ::d(x)]
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::ns::d(x)
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set k x; unset ::ns::d($k)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set n ::ns::d(x); unset $n
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x) ::ns::d(y)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+== eval {unset ::ns::d(x)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== eval unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(q)
+tr ::ns::d {} unset
+can't unset "::ns::d(q)": no such element in array|NONE
+tr ::ns::d {} unset
+P can't unset "::ns::d(q)": no such element in array|NONE
+tr ::ns::d {} unset
+== unset ::ns::d
+tr ::ns::d {} unset
+tr ::ns::d {} unset
+|X
+tr ::ns::d {} unset
+P |X
+tr ::ns::d {} unset
+== if 1 {unset ::ns::d(x)}
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== foreach q x {unset ::ns::d($q)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set r [unset ::ns::d(x)]
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+==== 8.4 stdin ====
+a3000000041
+b3000000040
+c3000000001
+d2147483648
+e2147483648
+f3000000041
+g3000000041
+h3000000041
+i3000000041
+j2147483648
+k-1294967255
+m3000000041
+n3000000041
+o3000000001
+p3000000002
+q3000000031
+r3000000002
+s3000000005
+t-8
+l-1294967255
+u3000000041
+v3000000041
+w3000000041
+set n $v; incr n|abc|expected integer but got "abc"|NONE
+expected integer but got "abc"
+    while executing
+"incr n"
+expected integer but got "abc"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|abc|expected integer but got "abc"|NONE
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1.5|expected integer but got "1.5"|NONE
+expected integer but got "1.5"
+    while executing
+"incr n"
+expected integer but got "1.5"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1.5|expected integer but got "1.5"|NONE
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1 2|expected integer but got "1 2"|NONE
+expected integer but got "1 2"
+    while executing
+"incr n"
+expected integer but got "1 2"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1 2|expected integer but got "1 2"|NONE
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|0x|expected integer but got "0x"|NONE
+expected integer but got "0x"
+    while executing
+"incr n"
+expected integer but got "0x"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|0x|expected integer but got "0x"|NONE
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+can't read "a(k)": no such variable
+    while executing
+"incr a(k)"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+can't read "a(k)": no such variable
+    while executing
+"incr a($k)"
+    (procedure "p" line 1)
+    invoked from within
+"p k"
+can't read "a(k)": no such variable
+    (reading value of variable to increment)
+    invoked from within
+"incr ${name}(k)"
+    (procedure "p" line 1)
+    invoked from within
+"p a"
+can't read "a(k)": no such element in array
+    (reading value of variable to increment)
+    invoked from within
+"incr a(k)"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+set a(nope): 1 couldn't find search "s-1-a"
+info exists a(nope): 1 couldn't find search "s-1-a"
+incr a(nope): 1 couldn't find search "s-1-a"
+unset a(nope): 0 x
+append a(x) b: 0 x
+info exists a(x): 0 x
+beta zeta q mid alpha
+beta 1 zeta 1 q 1 mid 1 alpha 1
+beta zeta alpha
+1bad option "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+1can't set "b(k)": variable isn't array
+== unset d(x)
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set k x; unset d($k)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set n d(x); unset $n
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr d {} unset
+tr ::d x unset
+|X
+tr d {} unset
+tr d {} unset
+P can't unset "::d(x)": no such variable|NONE
+tr ::d x unset
+== unset -nocomplain d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset -nocomplain d(x) d(y)
+tr d {} unset
+tr d x unset
+tr d y unset
+|X
+tr d {} unset
+tr d x unset
+tr d y unset
+tr d {} unset
+P |X
+tr d x unset
+tr d y unset
+== eval {unset d(x)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== eval unset d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset d(q)
+tr d {} unset
+can't unset "d(q)": no such element in array|NONE
+tr d {} unset
+tr d {} unset
+P can't unset "d(q)": no such element in array|NONE
+== unset d
+tr d {} unset
+tr d {} unset
+|X
+tr d {} unset
+P |X
+tr d {} unset
+== if 1 {unset d(x)}
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== foreach q x {unset d($q)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set r [unset d(x)]
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set k x; unset ::d($k)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set n ::d(x); unset $n
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x) ::d(y)
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+|X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+== eval {unset ::d(x)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== eval unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(q)
+tr ::d {} unset
+can't unset "::d(q)": no such element in array|NONE
+tr ::d {} unset
+P can't unset "::d(q)": no such element in array|NONE
+tr ::d {} unset
+== unset ::d
+tr ::d {} unset
+tr ::d {} unset
+|X
+tr ::d {} unset
+P |X
+tr ::d {} unset
+== if 1 {unset ::d(x)}
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== foreach q x {unset ::d($q)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set r [unset ::d(x)]
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::ns::d(x)
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set k x; unset ::ns::d($k)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set n ::ns::d(x); unset $n
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x) ::ns::d(y)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+== eval {unset ::ns::d(x)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== eval unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(q)
+tr ::ns::d {} unset
+can't unset "::ns::d(q)": no such element in array|NONE
+tr ::ns::d {} unset
+P can't unset "::ns::d(q)": no such element in array|NONE
+tr ::ns::d {} unset
+== unset ::ns::d
+tr ::ns::d {} unset
+tr ::ns::d {} unset
+|X
+tr ::ns::d {} unset
+P |X
+tr ::ns::d {} unset
+== if 1 {unset ::ns::d(x)}
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== foreach q x {unset ::ns::d($q)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set r [unset ::ns::d(x)]
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+==== 8.5 file ====
+a3000000041
+b3000000040
+c3000000001
+d2147483648
+e2147483648
+f3000000041
+g3000000041
+h3000000041
+i3000000041
+j2147483648
+k3000000041
+m3000000041
+n3000000041
+o3000000001
+p3000000002
+q3000000031
+r3000000002
+s3000000005
+t9223372036854775808
+l3000000041
+u3000000041
+v3000000041
+w3000000041
+set n $v; incr n|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    while executing
+"incr n"
+expected integer but got "abc"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1.5|expected integer but got "1.5"|NONE
+expected integer but got "1.5"
+    while executing
+"incr n"
+expected integer but got "1.5"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1.5|expected integer but got "1.5"|NONE
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1.5|expected integer but got "1.5"|NONE
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1.5|expected integer but got "1.5"|NONE
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+expected integer but got "1 2"
+    while executing
+"incr n"
+expected integer but got "1 2"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+expected integer but got "1 2"
+    while executing
+"dict incr d k"
+expected integer but got "1 2"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    while executing
+"incr n"
+expected integer but got "0x"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set a(nope): 1 couldn't find search "s-1-a"
+info exists a(nope): 1 couldn't find search "s-1-a"
+incr a(nope): 1 couldn't find search "s-1-a"
+unset a(nope): 0 x
+append a(x) b: 0 x
+info exists a(x): 0 x
+beta zeta q mid alpha
+beta 1 zeta 1 q 1 mid 1 alpha 1
+beta zeta alpha
+1bad option "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+1can't set "b(k)": variable isn't array
+== unset d(x)
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set k x; unset d($k)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set n d(x); unset $n
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr d {} unset
+tr ::d x unset
+|X
+tr d {} unset
+tr d {} unset
+P can't unset "::d(x)": no such variable|NONE
+tr ::d x unset
+== unset -nocomplain d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset -nocomplain d(x) d(y)
+tr d {} unset
+tr d x unset
+tr d y unset
+|X
+tr d {} unset
+tr d x unset
+tr d y unset
+tr d {} unset
+P |X
+tr d x unset
+tr d y unset
+== eval {unset d(x)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== eval unset d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset d(q)
+tr d {} unset
+can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr d {} unset
+tr d {} unset
+P can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+== unset d
+tr d {} unset
+tr d {} unset
+|X
+tr d {} unset
+P |X
+tr d {} unset
+== if 1 {unset d(x)}
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== foreach q x {unset d($q)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set r [unset d(x)]
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set k x; unset ::d($k)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set n ::d(x); unset $n
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x) ::d(y)
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+|X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+== eval {unset ::d(x)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== eval unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(q)
+tr ::d {} unset
+can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+P can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+== unset ::d
+tr ::d {} unset
+tr ::d {} unset
+|X
+tr ::d {} unset
+P |X
+tr ::d {} unset
+== if 1 {unset ::d(x)}
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== foreach q x {unset ::d($q)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set r [unset ::d(x)]
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::ns::d(x)
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set k x; unset ::ns::d($k)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set n ::ns::d(x); unset $n
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x) ::ns::d(y)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+== eval {unset ::ns::d(x)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== eval unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(q)
+tr ::ns::d {} unset
+can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+P can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+== unset ::ns::d
+tr ::ns::d {} unset
+tr ::ns::d {} unset
+|X
+tr ::ns::d {} unset
+P |X
+tr ::ns::d {} unset
+== if 1 {unset ::ns::d(x)}
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== foreach q x {unset ::ns::d($q)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set r [unset ::ns::d(x)]
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+==== 8.5 stdin ====
+a3000000041
+b3000000040
+c3000000001
+d2147483648
+e2147483648
+f3000000041
+g3000000041
+h3000000041
+i3000000041
+j2147483648
+k3000000041
+m3000000041
+n3000000041
+o3000000001
+p3000000002
+q3000000031
+r3000000002
+s3000000005
+t9223372036854775808
+l3000000041
+u3000000041
+v3000000041
+w3000000041
+set n $v; incr n|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    while executing
+"incr n"
+expected integer but got "abc"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1.5|expected integer but got "1.5"|NONE
+expected integer but got "1.5"
+    while executing
+"incr n"
+expected integer but got "1.5"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1.5|expected integer but got "1.5"|NONE
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1.5|expected integer but got "1.5"|NONE
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1.5|expected integer but got "1.5"|NONE
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+expected integer but got "1 2"
+    while executing
+"incr n"
+expected integer but got "1 2"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+expected integer but got "1 2"
+    while executing
+"dict incr d k"
+expected integer but got "1 2"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    while executing
+"incr n"
+expected integer but got "0x"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set a(nope): 1 couldn't find search "s-1-a"
+info exists a(nope): 1 couldn't find search "s-1-a"
+incr a(nope): 1 couldn't find search "s-1-a"
+unset a(nope): 0 x
+append a(x) b: 0 x
+info exists a(x): 0 x
+beta zeta q mid alpha
+beta 1 zeta 1 q 1 mid 1 alpha 1
+beta zeta alpha
+1bad option "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+1can't set "b(k)": variable isn't array
+== unset d(x)
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set k x; unset d($k)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set n d(x); unset $n
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr d {} unset
+tr ::d x unset
+|X
+tr d {} unset
+tr d {} unset
+P can't unset "::d(x)": no such variable|NONE
+tr ::d x unset
+== unset -nocomplain d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset -nocomplain d(x) d(y)
+tr d {} unset
+tr d x unset
+tr d y unset
+|X
+tr d {} unset
+tr d x unset
+tr d y unset
+tr d {} unset
+P |X
+tr d x unset
+tr d y unset
+== eval {unset d(x)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== eval unset d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset d(q)
+tr d {} unset
+can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr d {} unset
+tr d {} unset
+P can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+== unset d
+tr d {} unset
+tr d {} unset
+|X
+tr d {} unset
+P |X
+tr d {} unset
+== if 1 {unset d(x)}
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== foreach q x {unset d($q)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set r [unset d(x)]
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set k x; unset ::d($k)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set n ::d(x); unset $n
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x) ::d(y)
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+|X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+== eval {unset ::d(x)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== eval unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(q)
+tr ::d {} unset
+can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+P can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+== unset ::d
+tr ::d {} unset
+tr ::d {} unset
+|X
+tr ::d {} unset
+P |X
+tr ::d {} unset
+== if 1 {unset ::d(x)}
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== foreach q x {unset ::d($q)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set r [unset ::d(x)]
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::ns::d(x)
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set k x; unset ::ns::d($k)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set n ::ns::d(x); unset $n
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x) ::ns::d(y)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+== eval {unset ::ns::d(x)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== eval unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(q)
+tr ::ns::d {} unset
+can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+P can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+== unset ::ns::d
+tr ::ns::d {} unset
+tr ::ns::d {} unset
+|X
+tr ::ns::d {} unset
+P |X
+tr ::ns::d {} unset
+== if 1 {unset ::ns::d(x)}
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== foreach q x {unset ::ns::d($q)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set r [unset ::ns::d(x)]
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+==== 8.6 file ====
+a3000000041
+b3000000040
+c3000000001
+d2147483648
+e2147483648
+f3000000041
+g3000000041
+h3000000041
+i3000000041
+j2147483648
+k3000000041
+m3000000041
+n3000000041
+o3000000001
+p3000000002
+q3000000031
+r3000000002
+s3000000005
+t9223372036854775808
+l3000000041
+u3000000041
+v3000000041
+w3000000041
+set n $v; incr n|abc|expected integer but got "abc"|TCL VALUE INTEGER
+expected integer but got "abc"
+    while executing
+"incr n"
+expected integer but got "abc"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|abc|expected integer but got "abc"|TCL VALUE INTEGER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|abc|expected integer but got "abc"|TCL VALUE INTEGER
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|abc|expected integer but got "abc"|TCL VALUE INTEGER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    while executing
+"incr n"
+expected integer but got "1.5"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+expected integer but got "1 2"
+    while executing
+"incr n"
+expected integer but got "1 2"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+expected integer but got "1 2"
+    while executing
+"dict incr d k"
+expected integer but got "1 2"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|0x|expected integer but got "0x"|TCL VALUE INTEGER
+expected integer but got "0x"
+    while executing
+"incr n"
+expected integer but got "0x"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|0x|expected integer but got "0x"|TCL VALUE INTEGER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|0x|expected integer but got "0x"|TCL VALUE INTEGER
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|0x|expected integer but got "0x"|TCL VALUE INTEGER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set a(nope): 1 couldn't find search "s-1-a"
+info exists a(nope): 1 couldn't find search "s-1-a"
+incr a(nope): 1 couldn't find search "s-1-a"
+unset a(nope): 0 x
+append a(x) b: 0 x
+info exists a(x): 0 x
+beta zeta q mid alpha
+beta 1 zeta 1 q 1 mid 1 alpha 1
+beta zeta alpha
+1unknown or ambiguous subcommand "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+1can't set "b(k)": variable isn't array
+== unset d(x)
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set k x; unset d($k)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set n d(x); unset $n
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr d {} unset
+tr ::d x unset
+|X
+tr d {} unset
+tr d {} unset
+P can't unset "::d(x)": no such variable|TCL LOOKUP VARNAME ::d
+tr ::d x unset
+== unset -nocomplain d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset -nocomplain d(x) d(y)
+tr d {} unset
+tr d x unset
+tr d y unset
+|X
+tr d {} unset
+tr d x unset
+tr d y unset
+tr d {} unset
+P |X
+tr d x unset
+tr d y unset
+== eval {unset d(x)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== eval unset d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset d(q)
+tr d {} unset
+can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr d {} unset
+tr d {} unset
+P can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+== unset d
+tr d {} unset
+tr d {} unset
+|X
+tr d {} unset
+P |X
+tr d {} unset
+== if 1 {unset d(x)}
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== foreach q x {unset d($q)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set r [unset d(x)]
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set k x; unset ::d($k)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set n ::d(x); unset $n
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x) ::d(y)
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+|X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+== eval {unset ::d(x)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== eval unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(q)
+tr ::d {} unset
+can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+P can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+== unset ::d
+tr ::d {} unset
+tr ::d {} unset
+|X
+tr ::d {} unset
+P |X
+tr ::d {} unset
+== if 1 {unset ::d(x)}
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== foreach q x {unset ::d($q)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set r [unset ::d(x)]
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::ns::d(x)
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set k x; unset ::ns::d($k)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set n ::ns::d(x); unset $n
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x) ::ns::d(y)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+== eval {unset ::ns::d(x)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== eval unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(q)
+tr ::ns::d {} unset
+can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+P can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+== unset ::ns::d
+tr ::ns::d {} unset
+tr ::ns::d {} unset
+|X
+tr ::ns::d {} unset
+P |X
+tr ::ns::d {} unset
+== if 1 {unset ::ns::d(x)}
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== foreach q x {unset ::ns::d($q)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set r [unset ::ns::d(x)]
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+==== 8.6 stdin ====
+a3000000041
+b3000000040
+c3000000001
+d2147483648
+e2147483648
+f3000000041
+g3000000041
+h3000000041
+i3000000041
+j2147483648
+k3000000041
+m3000000041
+n3000000041
+o3000000001
+p3000000002
+q3000000031
+r3000000002
+s3000000005
+t9223372036854775808
+l3000000041
+u3000000041
+v3000000041
+w3000000041
+set n $v; incr n|abc|expected integer but got "abc"|TCL VALUE INTEGER
+expected integer but got "abc"
+    while executing
+"incr n"
+expected integer but got "abc"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|abc|expected integer but got "abc"|TCL VALUE INTEGER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|abc|expected integer but got "abc"|TCL VALUE INTEGER
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|abc|expected integer but got "abc"|TCL VALUE INTEGER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    while executing
+"incr n"
+expected integer but got "1.5"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+expected integer but got "1 2"
+    while executing
+"incr n"
+expected integer but got "1 2"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+expected integer but got "1 2"
+    while executing
+"dict incr d k"
+expected integer but got "1 2"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "1 2"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|0x|expected integer but got "0x"|TCL VALUE INTEGER
+expected integer but got "0x"
+    while executing
+"incr n"
+expected integer but got "0x"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|0x|expected integer but got "0x"|TCL VALUE INTEGER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|0x|expected integer but got "0x"|TCL VALUE INTEGER
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|0x|expected integer but got "0x"|TCL VALUE INTEGER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set a(nope): 1 couldn't find search "s-1-a"
+info exists a(nope): 1 couldn't find search "s-1-a"
+incr a(nope): 1 couldn't find search "s-1-a"
+unset a(nope): 0 x
+append a(x) b: 0 x
+info exists a(x): 0 x
+beta zeta q mid alpha
+beta 1 zeta 1 q 1 mid 1 alpha 1
+beta zeta alpha
+1unknown or ambiguous subcommand "bogus": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, or unset
+1can't set "b(k)": variable isn't array
+== unset d(x)
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set k x; unset d($k)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set n d(x); unset $n
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr d {} unset
+tr ::d x unset
+|X
+tr d {} unset
+tr d {} unset
+P can't unset "::d(x)": no such variable|TCL LOOKUP VARNAME ::d
+tr ::d x unset
+== unset -nocomplain d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset -nocomplain d(x) d(y)
+tr d {} unset
+tr d x unset
+tr d y unset
+|X
+tr d {} unset
+tr d x unset
+tr d y unset
+tr d {} unset
+P |X
+tr d x unset
+tr d y unset
+== eval {unset d(x)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== eval unset d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset d(q)
+tr d {} unset
+can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr d {} unset
+tr d {} unset
+P can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+== unset d
+tr d {} unset
+tr d {} unset
+|X
+tr d {} unset
+P |X
+tr d {} unset
+== if 1 {unset d(x)}
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== foreach q x {unset d($q)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set r [unset d(x)]
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set k x; unset ::d($k)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set n ::d(x); unset $n
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x) ::d(y)
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+|X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+== eval {unset ::d(x)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== eval unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(q)
+tr ::d {} unset
+can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+P can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+== unset ::d
+tr ::d {} unset
+tr ::d {} unset
+|X
+tr ::d {} unset
+P |X
+tr ::d {} unset
+== if 1 {unset ::d(x)}
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== foreach q x {unset ::d($q)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set r [unset ::d(x)]
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::ns::d(x)
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set k x; unset ::ns::d($k)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set n ::ns::d(x); unset $n
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x) ::ns::d(y)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+== eval {unset ::ns::d(x)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== eval unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(q)
+tr ::ns::d {} unset
+can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+P can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+== unset ::ns::d
+tr ::ns::d {} unset
+tr ::ns::d {} unset
+|X
+tr ::ns::d {} unset
+P |X
+tr ::ns::d {} unset
+== if 1 {unset ::ns::d(x)}
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== foreach q x {unset ::ns::d($q)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set r [unset ::ns::d(x)]
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+==== 9.0 file ====
+a3000000041
+b3000000040
+c3000000001
+d2147483648
+e2147483648
+f3000000041
+g3000000041
+h3000000041
+i3000000041
+j2147483648
+k3000000041
+m3000000041
+n3000000041
+o3000000001
+p3000000002
+q3000000031
+r3000000002
+s3000000005
+t9223372036854775808
+l3000000041
+u3000000041
+v3000000041
+w3000000041
+set n $v; incr n|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    while executing
+"incr n"
+expected integer but got "abc"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    while executing
+"incr n"
+expected integer but got "1.5"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    while executing
+"incr n"
+expected integer but got a list
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    while executing
+"dict incr d k"
+expected integer but got a list
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    while executing
+"incr n"
+expected integer but got "0x"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set a(nope): 1 couldn't find search "s-1-a"
+info exists a(nope): 1 couldn't find search "s-1-a"
+incr a(nope): 1 couldn't find search "s-1-a"
+unset a(nope): 0 x
+append a(x) b: 0 x
+info exists a(x): 0 x
+beta zeta q mid alpha
+beta 1 zeta 1 q 1 mid 1 alpha 1
+beta zeta alpha
+1unknown or ambiguous subcommand "bogus": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset
+1can't set "b(k)": variable isn't array
+== unset d(x)
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set k x; unset d($k)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set n d(x); unset $n
+tr d {} unset
+tr d(x) x unset
+|X
+tr d {} unset
+tr d(x) x unset
+tr d {} unset
+P |X
+tr d(x) x unset
+== unset ::d(x)
+tr d {} unset
+tr ::d x unset
+|X
+tr d {} unset
+tr d {} unset
+P can't unset "::d(x)": no such variable|TCL LOOKUP VARNAME ::d
+tr ::d x unset
+== unset -nocomplain d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset -nocomplain d(x) d(y)
+tr d {} unset
+tr d x unset
+tr d y unset
+|X
+tr d {} unset
+tr d x unset
+tr d y unset
+tr d {} unset
+P |X
+tr d x unset
+tr d y unset
+== eval {unset d(x)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== eval unset d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset d(q)
+tr d {} unset
+can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr d {} unset
+tr d {} unset
+P can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+== unset d
+tr d {} unset
+tr d {} unset
+|X
+tr d {} unset
+P |X
+tr d {} unset
+== if 1 {unset d(x)}
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== foreach q x {unset d($q)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set r [unset d(x)]
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set k x; unset ::d($k)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set n ::d(x); unset $n
+tr ::d {} unset
+tr ::d(x) x unset
+|X
+tr ::d {} unset
+tr ::d(x) x unset
+P |X
+tr ::d {} unset
+tr ::d(x) x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x) ::d(y)
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+|X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+== eval {unset ::d(x)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== eval unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(q)
+tr ::d {} unset
+can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+P can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+== unset ::d
+tr ::d {} unset
+tr ::d {} unset
+|X
+tr ::d {} unset
+P |X
+tr ::d {} unset
+== if 1 {unset ::d(x)}
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== foreach q x {unset ::d($q)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set r [unset ::d(x)]
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::ns::d(x)
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set k x; unset ::ns::d($k)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set n ::ns::d(x); unset $n
+tr ::ns::d {} unset
+tr ::ns::d(x) x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d(x) x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d(x) x unset
+== unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x) ::ns::d(y)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+== eval {unset ::ns::d(x)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== eval unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(q)
+tr ::ns::d {} unset
+can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+P can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+== unset ::ns::d
+tr ::ns::d {} unset
+tr ::ns::d {} unset
+|X
+tr ::ns::d {} unset
+P |X
+tr ::ns::d {} unset
+== if 1 {unset ::ns::d(x)}
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== foreach q x {unset ::ns::d($q)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set r [unset ::ns::d(x)]
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+==== 9.0 stdin ====
+a3000000041
+b3000000040
+c3000000001
+d2147483648
+e2147483648
+f3000000041
+g3000000041
+h3000000041
+i3000000041
+j2147483648
+k3000000041
+m3000000041
+n3000000041
+o3000000001
+p3000000002
+q3000000031
+r3000000002
+s3000000005
+t9223372036854775808
+l3000000041
+u3000000041
+v3000000041
+w3000000041
+set n $v; incr n|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    while executing
+"incr n"
+expected integer but got "abc"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    while executing
+"incr n"
+expected integer but got "1.5"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    while executing
+"incr n"
+expected integer but got a list
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    while executing
+"dict incr d k"
+expected integer but got a list
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    while executing
+"incr n"
+expected integer but got "0x"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set a(nope): 1 couldn't find search "s-1-a"
+info exists a(nope): 1 couldn't find search "s-1-a"
+incr a(nope): 1 couldn't find search "s-1-a"
+unset a(nope): 0 x
+append a(x) b: 0 x
+info exists a(x): 0 x
+beta zeta q mid alpha
+beta 1 zeta 1 q 1 mid 1 alpha 1
+beta zeta alpha
+1unknown or ambiguous subcommand "bogus": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset
+1can't set "b(k)": variable isn't array
+== unset d(x)
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set k x; unset d($k)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set n d(x); unset $n
+tr d {} unset
+tr d(x) x unset
+|X
+tr d {} unset
+tr d(x) x unset
+tr d {} unset
+P |X
+tr d(x) x unset
+== unset ::d(x)
+tr d {} unset
+tr ::d x unset
+|X
+tr d {} unset
+tr d {} unset
+P can't unset "::d(x)": no such variable|TCL LOOKUP VARNAME ::d
+tr ::d x unset
+== unset -nocomplain d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset -nocomplain d(x) d(y)
+tr d {} unset
+tr d x unset
+tr d y unset
+|X
+tr d {} unset
+tr d x unset
+tr d y unset
+tr d {} unset
+P |X
+tr d x unset
+tr d y unset
+== eval {unset d(x)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== eval unset d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset d(q)
+tr d {} unset
+can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr d {} unset
+tr d {} unset
+P can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+== unset d
+tr d {} unset
+tr d {} unset
+|X
+tr d {} unset
+P |X
+tr d {} unset
+== if 1 {unset d(x)}
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== foreach q x {unset d($q)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set r [unset d(x)]
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set k x; unset ::d($k)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set n ::d(x); unset $n
+tr ::d {} unset
+tr ::d(x) x unset
+|X
+tr ::d {} unset
+tr ::d(x) x unset
+P |X
+tr ::d {} unset
+tr ::d(x) x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x) ::d(y)
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+|X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+== eval {unset ::d(x)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== eval unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(q)
+tr ::d {} unset
+can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+P can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+== unset ::d
+tr ::d {} unset
+tr ::d {} unset
+|X
+tr ::d {} unset
+P |X
+tr ::d {} unset
+== if 1 {unset ::d(x)}
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== foreach q x {unset ::d($q)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set r [unset ::d(x)]
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::ns::d(x)
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set k x; unset ::ns::d($k)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set n ::ns::d(x); unset $n
+tr ::ns::d {} unset
+tr ::ns::d(x) x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d(x) x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d(x) x unset
+== unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x) ::ns::d(y)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+== eval {unset ::ns::d(x)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== eval unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(q)
+tr ::ns::d {} unset
+can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+P can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+== unset ::ns::d
+tr ::ns::d {} unset
+tr ::ns::d {} unset
+|X
+tr ::ns::d {} unset
+P |X
+tr ::ns::d {} unset
+== if 1 {unset ::ns::d(x)}
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== foreach q x {unset ::ns::d($q)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set r [unset ::ns::d(x)]
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+==== 9.1 file ====
+a3000000041
+b3000000040
+c3000000001
+d2147483648
+e2147483648
+f3000000041
+g3000000041
+h3000000041
+i3000000041
+j2147483648
+k3000000041
+m3000000041
+n3000000041
+o3000000001
+p3000000002
+q3000000031
+r3000000002
+s3000000005
+t9223372036854775808
+l3000000041
+u3000000041
+v3000000041
+w3000000041
+set n $v; incr n|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    while executing
+"incr n"
+expected integer but got "abc"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    while executing
+"incr n"
+expected integer but got "1.5"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    while executing
+"incr n"
+expected integer but got a list
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    while executing
+"dict incr d k"
+expected integer but got a list
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    while executing
+"incr n"
+expected integer but got "0x"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set a(nope): 1 couldn't find search "s-1-a"
+info exists a(nope): 1 couldn't find search "s-1-a"
+incr a(nope): 1 couldn't find search "s-1-a"
+unset a(nope): 0 x
+append a(x) b: 0 x
+info exists a(x): 0 x
+beta zeta q mid alpha
+beta 1 zeta 1 q 1 mid 1 alpha 1
+beta zeta alpha
+1unknown or ambiguous subcommand "bogus": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset
+1can't set "b(k)": variable isn't array
+== unset d(x)
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set k x; unset d($k)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set n d(x); unset $n
+tr d {} unset
+tr d(x) x unset
+|X
+tr d {} unset
+tr d(x) x unset
+tr d {} unset
+P |X
+tr d(x) x unset
+== unset ::d(x)
+tr d {} unset
+tr ::d x unset
+|X
+tr d {} unset
+tr d {} unset
+P can't unset "::d(x)": no such variable|TCL LOOKUP VARNAME ::d
+tr ::d x unset
+== unset -nocomplain d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset -nocomplain d(x) d(y)
+tr d {} unset
+tr d x unset
+tr d y unset
+|X
+tr d {} unset
+tr d x unset
+tr d y unset
+tr d {} unset
+P |X
+tr d x unset
+tr d y unset
+== eval {unset d(x)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== eval unset d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset d(q)
+tr d {} unset
+can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr d {} unset
+tr d {} unset
+P can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+== unset d
+tr d {} unset
+tr d {} unset
+|X
+tr d {} unset
+P |X
+tr d {} unset
+== if 1 {unset d(x)}
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== foreach q x {unset d($q)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set r [unset d(x)]
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set k x; unset ::d($k)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set n ::d(x); unset $n
+tr ::d {} unset
+tr ::d(x) x unset
+|X
+tr ::d {} unset
+tr ::d(x) x unset
+P |X
+tr ::d {} unset
+tr ::d(x) x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x) ::d(y)
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+|X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+== eval {unset ::d(x)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== eval unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(q)
+tr ::d {} unset
+can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+P can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+== unset ::d
+tr ::d {} unset
+tr ::d {} unset
+|X
+tr ::d {} unset
+P |X
+tr ::d {} unset
+== if 1 {unset ::d(x)}
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== foreach q x {unset ::d($q)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set r [unset ::d(x)]
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::ns::d(x)
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set k x; unset ::ns::d($k)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set n ::ns::d(x); unset $n
+tr ::ns::d {} unset
+tr ::ns::d(x) x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d(x) x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d(x) x unset
+== unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x) ::ns::d(y)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+== eval {unset ::ns::d(x)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== eval unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(q)
+tr ::ns::d {} unset
+can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+P can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+== unset ::ns::d
+tr ::ns::d {} unset
+tr ::ns::d {} unset
+|X
+tr ::ns::d {} unset
+P |X
+tr ::ns::d {} unset
+== if 1 {unset ::ns::d(x)}
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== foreach q x {unset ::ns::d($q)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set r [unset ::ns::d(x)]
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+==== 9.1 stdin ====
+a3000000041
+b3000000040
+c3000000001
+d2147483648
+e2147483648
+f3000000041
+g3000000041
+h3000000041
+i3000000041
+j2147483648
+k3000000041
+m3000000041
+n3000000041
+o3000000001
+p3000000002
+q3000000031
+r3000000002
+s3000000005
+t9223372036854775808
+l3000000041
+u3000000041
+v3000000041
+w3000000041
+set n $v; incr n|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    while executing
+"incr n"
+expected integer but got "abc"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+expected integer but got "abc"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|abc|expected integer but got "abc"|TCL VALUE NUMBER
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "abc"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    while executing
+"incr n"
+expected integer but got "1.5"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+expected integer but got "1.5"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1.5|expected integer but got "1.5"|TCL VALUE INTEGER
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "1.5"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    while executing
+"incr n"
+expected integer but got a list
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    while executing
+"dict incr d k"
+expected integer but got a list
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|1 2|expected integer but got a list|TCL VALUE NUMBER
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got a list
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n $v; incr n|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    while executing
+"incr n"
+expected integer but got "0x"
+    while executing
+"incr n"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set n 1; incr n $v|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"incr n $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d [list k $v]; dict incr d k|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+expected integer but got "0x"
+    while executing
+"dict incr d k"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set d {k 1}; dict incr d k $v|0x|expected integer but got "0x"|TCL VALUE NUMBER
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+expected integer but got "0x"
+    (reading increment)
+    invoked from within
+"dict incr d k $v"
+    (procedure "p" line 1)
+    invoked from within
+"p $v"
+set a(nope): 1 couldn't find search "s-1-a"
+info exists a(nope): 1 couldn't find search "s-1-a"
+incr a(nope): 1 couldn't find search "s-1-a"
+unset a(nope): 0 x
+append a(x) b: 0 x
+info exists a(x): 0 x
+beta zeta q mid alpha
+beta 1 zeta 1 q 1 mid 1 alpha 1
+beta zeta alpha
+1unknown or ambiguous subcommand "bogus": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset
+1can't set "b(k)": variable isn't array
+== unset d(x)
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set k x; unset d($k)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set n d(x); unset $n
+tr d {} unset
+tr d(x) x unset
+|X
+tr d {} unset
+tr d(x) x unset
+tr d {} unset
+P |X
+tr d(x) x unset
+== unset ::d(x)
+tr d {} unset
+tr ::d x unset
+|X
+tr d {} unset
+tr d {} unset
+P can't unset "::d(x)": no such variable|TCL LOOKUP VARNAME ::d
+tr ::d x unset
+== unset -nocomplain d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset -nocomplain d(x) d(y)
+tr d {} unset
+tr d x unset
+tr d y unset
+|X
+tr d {} unset
+tr d x unset
+tr d y unset
+tr d {} unset
+P |X
+tr d x unset
+tr d y unset
+== eval {unset d(x)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== eval unset d(x)
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset d(q)
+tr d {} unset
+can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr d {} unset
+tr d {} unset
+P can't unset "d(q)": no such element in array|TCL LOOKUP ELEMENT q
+== unset d
+tr d {} unset
+tr d {} unset
+|X
+tr d {} unset
+P |X
+tr d {} unset
+== if 1 {unset d(x)}
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== foreach q x {unset d($q)}
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== set r [unset d(x)]
+tr d {} unset
+tr d x unset
+|X
+tr d {} unset
+tr d x unset
+tr d {} unset
+P |X
+tr d x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set k x; unset ::d($k)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set n ::d(x); unset $n
+tr ::d {} unset
+tr ::d(x) x unset
+|X
+tr ::d {} unset
+tr ::d(x) x unset
+P |X
+tr ::d {} unset
+tr ::d(x) x unset
+== unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset -nocomplain ::d(x) ::d(y)
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+|X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+tr ::d y unset
+== eval {unset ::d(x)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== eval unset ::d(x)
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::d(q)
+tr ::d {} unset
+can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+P can't unset "::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::d {} unset
+== unset ::d
+tr ::d {} unset
+tr ::d {} unset
+|X
+tr ::d {} unset
+P |X
+tr ::d {} unset
+== if 1 {unset ::d(x)}
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== foreach q x {unset ::d($q)}
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== set r [unset ::d(x)]
+tr ::d {} unset
+tr ::d x unset
+|X
+tr ::d {} unset
+tr ::d x unset
+P |X
+tr ::d {} unset
+tr ::d x unset
+== unset ::ns::d(x)
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set k x; unset ::ns::d($k)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set n ::ns::d(x); unset $n
+tr ::ns::d {} unset
+tr ::ns::d(x) x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d(x) x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d(x) x unset
+== unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset -nocomplain ::ns::d(x) ::ns::d(y)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+tr ::ns::d y unset
+== eval {unset ::ns::d(x)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== eval unset ::ns::d(x)
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== unset ::ns::d(q)
+tr ::ns::d {} unset
+can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+P can't unset "::ns::d(q)": no such element in array|TCL LOOKUP ELEMENT q
+tr ::ns::d {} unset
+== unset ::ns::d
+tr ::ns::d {} unset
+tr ::ns::d {} unset
+|X
+tr ::ns::d {} unset
+P |X
+tr ::ns::d {} unset
+== if 1 {unset ::ns::d(x)}
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== foreach q x {unset ::ns::d($q)}
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+== set r [unset ::ns::d(x)]
+tr ::ns::d {} unset
+tr ::ns::d x unset
+|X
+tr ::ns::d {} unset
+tr ::ns::d x unset
+P |X
+tr ::ns::d {} unset
+tr ::ns::d x unset

@@ -10240,7 +10240,7 @@ impl Vm {
         &mut self,
         name: &str,
     ) -> Result<Result<Value, Option<VarMiss>>, Completion<Value>> {
-        if let Some((base, _)) = elem_ref(name) {
+        if let Some((base, key)) = elem_ref(name) {
             // Only a trace can change what the read selected, so the
             // pre-trace snapshot is taken only where one may fire; without
             // one the state after the read is the state before it, and a
@@ -10258,11 +10258,15 @@ impl Vm {
                 }) => self.read_elem_cell_value(id, array),
                 _ => self.var_get(name),
             };
-            return Ok(value.ok_or_else(|| {
-                snapshot
-                    .unwrap_or_else(|| self.selected_array(base).is_some())
-                    .then(|| self.selected_array_miss(base))
-            }));
+            if let Some(value) = value {
+                return Ok(Ok(value));
+            }
+            let selected = snapshot.unwrap_or_else(|| self.selected_array(base).is_some());
+            if !selected {
+                return Ok(Err(None));
+            }
+            self.look_up_absent_element(base, key);
+            return Ok(Err(Some(self.selected_array_miss(base))));
         }
         let cell = self.trace_cell(name).and_then(|cell| cell.id);
         self.fire_var_traces(name, "read")?;
@@ -10303,7 +10307,11 @@ impl Vm {
         // anyway; its answer is the selection, so the read costs no second
         // lookup.
         let (selected, value) = self.read_elem_traced_from(name, key, self.current_level());
-        Ok(value?.ok_or_else(|| selected.then(|| self.selected_array_miss(name))))
+        let value = value?;
+        if value.is_none() && selected {
+            self.look_up_absent_element(name, key);
+        }
+        Ok(value.ok_or_else(|| selected.then(|| self.selected_array_miss(name))))
     }
 
     /// The array cell `base` names before an element read's traces run.
@@ -10401,14 +10409,26 @@ impl Vm {
     pub(crate) fn exists_var_traced(&mut self, name: &str) -> bool {
         let cell = self.trace_cell(name).and_then(|cell| cell.id);
         let _ = self.fire_var_traces(name, "read");
-        cell.map_or_else(
+        let exists = cell.map_or_else(
             || self.exists_var(name),
             |id| {
                 self.var_arena
                     .get(id)
                     .is_some_and(|cell| matches!(cell.state(), Local::Scalar(_) | Local::Array(_)))
             },
-        )
+        );
+        if !exists && let Some((base, key)) = elem_ref(name) {
+            self.look_up_absent_element(base, key);
+        }
+        exists
+    }
+
+    /// Note that a read of the element `key` of the array `base` found no
+    /// value.
+    fn look_up_absent_element(&mut self, base: &str, key: &str) {
+        if let Some(id) = self.selected_array(base) {
+            self.var_arena.look_up_absent_element(id, key);
+        }
     }
 
     /// Fire the `array` operation traces checked by every `array` subcommand.
@@ -13405,11 +13425,14 @@ impl Vm {
     /// refuses a non-number before a non-integer, the stored value before the
     /// increment at each step, so `incr v abc` on `1.5` refuses `abc`. A
     /// refused increment adds `(reading increment)` to `errorInfo` and a failed
-    /// read `(reading value of variable to increment)`, on every release.
+    /// read `(reading value of variable to increment)`, on every release. 8.4
+    /// stores the sum of a held integer as a C `int` (`TclPtrIncrVar`), unless
+    /// compiled bytecode adds to an untraced variable itself.
     pub(crate) fn incr_by(
         &mut self,
         name: &str,
         amount: &Value,
+        evaluation: CommandEvaluation,
     ) -> Result<Value, Completion<Value>> {
         const READING_INCREMENT: &str = "\n    (reading increment)";
         const READING_VALUE: &str = "\n    (reading value of variable to increment)";
@@ -13434,13 +13457,33 @@ impl Vm {
                 refusal
             });
         }
-        let sum = tcl_syntax::value::ValueOps::int_add(self, current.as_ref(), amount)
+        let narrows = self.runtime_version() == tcl_dialect::TclVersion::V8_4
+            && current.as_ref().is_some_and(Value::holds_integer)
+            && (evaluation == CommandEvaluation::Direct || self.var_is_traced(name));
+        let mut sum = tcl_syntax::value::ValueOps::int_add(self, current.as_ref(), amount)
             .map_err(|e| self.cmd_error(e.into()))?;
+        if narrows && let Some(wide) = sum.held_int() {
+            #[expect(clippy::cast_possible_truncation, reason = "C's `(int)` of a `long`")]
+            let narrowed = wide as i32;
+            sum = Value::int(i64::from(narrowed));
+        }
         self.store_var_result(name, sum)
     }
 
+    /// Whether the variable or element `name`, or the element's array, has a
+    /// trace of any kind.
+    fn var_is_traced(&self, name: &str) -> bool {
+        self.trace_cell(name).is_some_and(|cell| {
+            [cell.id, cell.array].into_iter().flatten().any(|id| {
+                self.var_traces
+                    .get(&id)
+                    .is_some_and(|list| !list.is_empty())
+            })
+        })
+    }
+
     /// `refusal` with `frame` added to `errorInfo` (`Tcl_AddErrorInfo`).
-    fn with_error_info_frame(
+    pub(crate) fn with_error_info_frame(
         &mut self,
         refusal: Completion<Value>,
         frame: &str,
@@ -13451,7 +13494,7 @@ impl Vm {
         refusal
     }
 
-    fn incr_creates_absent(&self) -> bool {
+    pub(crate) fn incr_creates_absent(&self) -> bool {
         let rows = tcl_registry::default_registry()
             .get("incr")
             .and_then(|spec| spec.safe_on_uninit);
@@ -13816,17 +13859,18 @@ impl Vm {
         let Local::Array(elements) = self.var_arena.get(id)?.state() else {
             return None;
         };
-        Some(
+        let mut keys = self
+            .var_arena
+            .ordered_element_keys(id)
+            .unwrap_or_else(|| elements.keys().cloned().collect());
+        keys.retain(|key| {
             elements
-                .iter()
-                .filter_map(|(key, raw)| {
-                    self.var_arena
-                        .resolve(*raw)
-                        .and_then(|id| self.read_resolved_cell(id))
-                        .map(|_| key.clone())
-                })
-                .collect(),
-        )
+                .get(key)
+                .and_then(|raw| self.var_arena.resolve(*raw))
+                .and_then(|id| self.read_resolved_cell(id))
+                .is_some()
+        });
+        Some(keys)
     }
 
     fn array_search_keys_at_id(&self, id: VarId) -> Option<Vec<String>> {

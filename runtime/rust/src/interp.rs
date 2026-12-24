@@ -7104,6 +7104,20 @@ impl Interp {
         self.error_with_code(&error.message, error.code)
     }
 
+    /// Report a refused `incr` operand, noting in `errorInfo` one that is the
+    /// increment.
+    pub(crate) fn report_incr_refusal(
+        &mut self,
+        error: &crate::typed_value::TypedError,
+        is_increment: bool,
+    ) -> Code {
+        let code = self.report_typed_error(error);
+        if is_increment {
+            self.append_frame_noline(b"reading increment");
+        }
+        code
+    }
+
     /// Publish a list parse failure using the shared list owner's message and
     /// structured code.
     pub(crate) fn report_list_error(&mut self, source: &[u8], error: parse::ListError) -> Code {
@@ -8812,6 +8826,7 @@ impl Interp {
         // words; any other `{*}` leaves the command to the generic
         // invocation, as does a substituted command word.
         let mut literals: Vec<usize> = Vec::new();
+        let mut elements: Vec<usize> = Vec::new();
         let mut compiled = self.evaluation.get() == CommandEvaluation::Compiled;
 
         for w in words {
@@ -8873,6 +8888,8 @@ impl Interp {
                 }
                 if is_literal {
                     literals.push(idx);
+                } else if compiled && w.is_computed_element() {
+                    elements.push(idx | COMPUTED_ELEMENT);
                 }
             }
         }
@@ -8905,7 +8922,7 @@ impl Interp {
         let code = if literals.is_empty() {
             self.dispatch(&argv)
         } else {
-            self.dispatch_with_literals(&argv, literals.into_iter())
+            self.dispatch_with_literals(&argv, literals.into_iter().chain(elements))
         };
         if pushed > 0 {
             let mut locs = self.arg_locs.borrow_mut();
@@ -9043,6 +9060,18 @@ impl Interp {
                 .map(|idx| literals.contains(&(base, idx)))
                 .collect()
         })
+    }
+
+    /// Which words of `argv` name an array literally, whole or up to a
+    /// substituted key, where [`Self::compiled_words`] answers.
+    pub(crate) fn compiled_variable_words(&self, argv: &[*mut TclObj]) -> Option<Vec<bool>> {
+        let mut named = self.compiled_words(argv)?;
+        let literals = self.compiled_literals.borrow();
+        let base = argv.as_ptr() as usize;
+        for (idx, named) in named.iter_mut().enumerate() {
+            *named |= literals.contains(&(base, idx | COMPUTED_ELEMENT));
+        }
+        Some(named)
     }
 
     /// Compiler inputs for an exception command that runs without tracing.
@@ -12270,8 +12299,19 @@ impl Interp {
         index: Option<&[u8]>,
         miss: VarMiss,
     ) -> Code {
-        let (message, code) =
-            tcl_cmd_core::CmdError::variable_bytes(op, base, index, miss, VarLookup::Name);
+        self.report_variable_miss_as(op, base, index, miss, VarLookup::Name)
+    }
+
+    /// [`Self::report_variable_miss`] for a variable found by `lookup`.
+    pub(crate) fn report_variable_miss_as(
+        &mut self,
+        op: VarOp,
+        base: &[u8],
+        index: Option<&[u8]>,
+        miss: VarMiss,
+        lookup: VarLookup,
+    ) -> Code {
+        let (message, code) = tcl_cmd_core::CmdError::variable_bytes(op, base, index, miss, lookup);
         self.error_with_code(&message, &code)
     }
 
@@ -12397,6 +12437,10 @@ fn proc_usage(called: &[u8], params: &[Param], quote_name: bool) -> Vec<u8> {
 fn invoked_word(argv: &[*mut TclObj]) -> Vec<u8> {
     argv.first().map_or_else(Vec::new, |&word| obj_bytes(word))
 }
+
+/// Marks a word index of `Interp::compiled_literals` as
+/// [`parse::Word::is_computed_element`].
+const COMPUTED_ELEMENT: usize = 1 << (usize::BITS - 1);
 
 /// Discard a freshly created (`rc 0`) object that is not going to be stored
 /// (the error path of a builtin that already minted its result object).

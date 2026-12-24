@@ -348,7 +348,10 @@ impl Value {
                 "TCL VALUE INTEGER",
             )),
             _ => Err(TclError::with_error_code(
-                format!("expected integer but got {}", list::describe_bad_value(&s)),
+                format!(
+                    "expected integer but got {}",
+                    list::describe_bad_integer(&s)
+                ),
                 "TCL VALUE NUMBER",
             )),
         }
@@ -361,6 +364,11 @@ impl Value {
             IntRep::Int(n) => Some(*n),
             _ => None,
         }
+    }
+
+    /// Whether the value holds an integer as its internal rep.
+    pub(crate) fn holds_integer(&self) -> bool {
+        matches!(&*self.0.intrep.borrow(), IntRep::Int(_) | IntRep::Bool(_))
     }
 
     /// The value as a C `int` (`Tcl_GetIntFromObj`): [`Self::as_int`] narrowed
@@ -458,7 +466,7 @@ impl Value {
             }
             _ => Err(TclError::new(format!(
                 "expected floating-point number but got {}",
-                list::describe_bad_value(&s)
+                list::describe_bad_number(&s, number::runtime_release())
             ))),
         }
     }
@@ -507,6 +515,14 @@ impl Value {
                 )),
             };
         }
+        // 8.4 reads any number with `strtod`, a bad octal in decimal.
+        if number::runtime_release() == Some(tcl_dialect::TclVersion::V8_4)
+            && let Ok(f) = NumberRead::for_runtime().double_word(&s)
+        {
+            *self.0.intrep.borrow_mut() = IntRep::Double(f);
+            self.0.string_typed.set(false);
+            return Ok(f != 0.0);
+        }
         // The canonical word acceptor (`ParseBoolean`, tclObj.c): any
         // unambiguous case-insensitive prefix of the six boolean words —
         // one home in `tcl_syntax::boolean`, oracle-table-pinned.
@@ -515,7 +531,7 @@ impl Value {
             None => Err(TclError::with_error_code(
                 format!(
                     "expected boolean value but got {}",
-                    list::describe_bad_value(&s)
+                    list::describe_bad_number(&s, number::runtime_release())
                 ),
                 "TCL VALUE NUMBER",
             )),

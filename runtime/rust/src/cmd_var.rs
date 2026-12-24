@@ -38,6 +38,7 @@
 //! (`Tcl_GlobalObjCmd` / `Tcl_VariableObjCmd` / `Tcl_UpvarObjCmd`) and
 //! `namespace-tree.md` §5.3 for the modelled semantics.
 
+use tcl_cmd_core::error::{VarMiss, VarOp};
 use tcl_syntax::naming::is_qualified;
 
 use crate::frame::split_array_ref;
@@ -158,15 +159,39 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return c;
     }
 
+    let release = interp.runtime_version();
+    let compiled = interp.compiled_variable_words(argv);
+    let increment = argv.get(2).copied();
+    if release.incr_reads_increment_first() {
+        if let Err((error, is_increment)) = crate::typed_value::incr_operands(None, increment) {
+            return interp.report_incr_refusal(&error, is_increment);
+        }
+        // 8.4's bytecode looks a compiled local's element up before it reads
+        // it, and says nothing about reading where there is no such array.
+        let local_element = elem.is_some()
+            && interp.compiles_locals()
+            && compiled.as_ref().is_some_and(|named| named[1])
+            && !crate::compiled_locals::is_qualified(&base);
+        if local_element && !interp.var_exists(&base) {
+            return interp.report_variable_miss(
+                VarOp::Read,
+                &base,
+                elem.as_deref(),
+                VarMiss::NoSuchVariable,
+            );
+        }
+    }
     let cur = match interp.read_for_incr(&base, elem.as_deref()) {
         Ok(cur) => cur,
         Err(code) => return code,
     };
-    // `TclIncrObj` checks the current value, then the increment.
-    for operand in cur.iter().chain(argv.get(2)) {
-        if let Err(error) = crate::typed_value::incr_operand(*operand) {
-            return interp.report_typed_error(&error);
-        }
+    // 8.4 stores the sum of a held integer as a C `int` (`TclPtrIncrVar`),
+    // unless its bytecode adds to an untraced variable itself.
+    let narrows = release == tcl_dialect::TclVersion::V8_4
+        && cur.is_some_and(|cur| crate::typed_value::held_wide(cur).is_some())
+        && (compiled.is_none() || interp.var_is_traced(&name));
+    if let Err((error, is_increment)) = crate::typed_value::incr_operands(cur, increment) {
+        return interp.report_incr_refusal(&error, is_increment);
     }
     let one = crate::obj::new_wide_int_obj(1);
     let amount = if argv.len() == 3 { argv[2] } else { one };
@@ -176,6 +201,16 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let sum = match sum {
         Ok(s) => s, // rc 0
         Err(e) => return interp.report_cmd_error(e.into()),
+    };
+
+    let sum = match crate::typed_value::held_wide(sum) {
+        Some(wide) if narrows => {
+            crate::interp::drop_fresh(sum);
+            #[expect(clippy::cast_possible_truncation, reason = "C's `(int)` of a `long`")]
+            let narrowed = wide as i32;
+            crate::obj::new_wide_int_obj(i64::from(narrowed))
+        }
+        _ => sum,
     };
 
     match interp.store_var_result(&base, elem.as_deref(), sum) {

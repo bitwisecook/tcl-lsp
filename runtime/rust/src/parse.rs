@@ -114,6 +114,18 @@ impl Word<'_> {
             }
         }
     }
+
+    /// Whether the word is an element of a literally named array whose key is
+    /// substituted (`a($k)`), which a compiled command reads as two words.
+    pub(crate) fn is_computed_element(&self) -> bool {
+        let WordBody::Parts(parts) = &self.body else {
+            return false;
+        };
+        let literal = |part: Option<&WordPart>, holds: fn(&[u8]) -> bool| matches!(part, Some(WordPart::Text(text)) if holds(text));
+        parts.len() > 1
+            && literal(parts.first(), |text| text.contains(&b'('))
+            && literal(parts.last(), |text| text.ends_with(b")"))
+    }
 }
 
 /// One parsed command: its words and where to resume parsing the next command.

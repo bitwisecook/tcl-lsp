@@ -56,7 +56,8 @@
 use std::borrow::Cow;
 use std::ops::Range;
 
-use tcl_dialect::EscapeSyntax;
+use crate::expr::errors::{BAD_OCTAL_NOTE, check_bad_octal};
+use tcl_dialect::{EscapeSyntax, TclVersion};
 use tcl_lexer::{backslash_subst, backslash_subst_in};
 
 /// Why splitting a string as a Tcl list failed (the `tclUtil.c` error set).
@@ -589,15 +590,41 @@ pub fn max_list_length(s: &str) -> usize {
 /// Describe a value that failed a numeric/boolean coercion, for the
 /// `expected <type> but got <here>` error. Matches C (`tclStrToD.c` `formaterr`
 /// and `tclObj.c` `TclSetBooleanFromAny`): a multi-token, well-formed list is
-/// reported as `a list`; any other value is quoted, truncated to 50 bytes with
-/// no ellipsis (`Tcl_AppendLimitedToObj(..., 50, "")`).
+/// reported as `a list` from 9.0; any other value is quoted, truncated to 50
+/// bytes with no ellipsis (`Tcl_AppendLimitedToObj(..., 50, "")`).
 #[must_use]
 pub fn describe_bad_value(s: &str) -> String {
-    if max_list_length(s) > 1 && split_list(s).is_ok() {
+    describe(s, crate::number::runtime_release())
+}
+
+fn describe(s: &str, release: Option<TclVersion>) -> String {
+    let names_lists = release.is_none_or(|release| release >= TclVersion::V9_0);
+    if names_lists && max_list_length(s) > 1 && split_list(s).is_ok() {
         "a list".to_string()
     } else {
         quoted_head(s)
     }
+}
+
+/// [`describe_bad_value`] for a refused integer read, which in 8.4 also notes
+/// a leading-zero octal's bad digit (`TclCheckBadOctal`).
+#[must_use]
+pub fn describe_bad_integer(s: &str) -> String {
+    let release = crate::number::runtime_release();
+    let bad_octal = release == Some(TclVersion::V8_4) && check_bad_octal(s, false);
+    let note = if bad_octal { BAD_OCTAL_NOTE } else { "" };
+    format!("{}{note}", describe(s, release))
+}
+
+/// [`describe_bad_value`] under `release` for a refused read of a number of
+/// any kind, which in 8.5 and 8.6 also notes a leading-zero octal's bad digit
+/// (`TclParseNumber`'s `BAD_OCTAL`).
+#[must_use]
+pub fn describe_bad_number(s: &str, release: Option<TclVersion>) -> String {
+    let bad_octal = matches!(release, Some(TclVersion::V8_5 | TclVersion::V8_6))
+        && crate::number::stops_at_bad_octal(s);
+    let note = if bad_octal { BAD_OCTAL_NOTE } else { "" };
+    format!("{}{note}", describe(s, release))
 }
 
 /// `s` quoted and cut to its first 50 bytes at a character boundary, as C

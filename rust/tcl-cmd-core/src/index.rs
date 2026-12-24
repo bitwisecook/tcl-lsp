@@ -26,7 +26,9 @@
 //! reads it (`read`).
 
 use tcl_dialect::TclVersion;
-use tcl_syntax::expr::errors::{IOVERFLOW_CODE, IOVERFLOW_MESSAGE, check_bad_octal};
+use tcl_syntax::expr::errors::{
+    BAD_OCTAL_NOTE, IOVERFLOW_CODE, IOVERFLOW_MESSAGE, check_bad_octal,
+};
 use tcl_syntax::list::quoted_head;
 use tcl_syntax::value::{ValueError, ValueOps};
 
@@ -91,7 +93,7 @@ impl IndexReading {
 pub fn resolve_with(spec: &str, len: usize, numbers: NumberSyntax) -> Result<i64, CmdError> {
     read_with(spec, len, numbers)
         .on_this_host()
-        .ok_or_else(|| bad_index_with(spec.trim(), numbers))
+        .ok_or_else(|| bad_index_with(spec, numbers))
 }
 
 /// [`resolve_with`] under the grammar this thread's interpreter installed
@@ -237,15 +239,31 @@ pub fn reads_as_wide(text: &str, release: TclVersion) -> bool {
         .is_some_and(|number| reader.fits_wide(&number))
 }
 
-fn expected_integer_84(text: &str) -> CmdError {
-    let note = if check_bad_octal(text, false) {
-        " (looks like invalid octal number)"
+fn bad_octal_note(text: &str, octal_prefix: bool) -> &'static str {
+    if check_bad_octal(text, octal_prefix) {
+        BAD_OCTAL_NOTE
     } else {
         ""
-    };
+    }
+}
+
+/// What an index error before 9.0 adds about a leading-zero octal's bad digit
+/// (`TclGetIntForIndex`), read past an `end` in 8.4 and an `end-` from 8.5.
+#[must_use]
+pub fn index_octal_note(spec: &str, release: TclVersion) -> &'static str {
+    if release >= TclVersion::V9_0 {
+        return "";
+    }
+    let eight_four = release < TclVersion::V8_5;
+    let end = if eight_four { "end" } else { "end-" };
+    bad_octal_note(spec.strip_prefix(end).unwrap_or(spec), !eight_four)
+}
+
+fn expected_integer_84(text: &str) -> CmdError {
     CmdError::new(format!(
-        "expected integer but got {}{note}",
-        quoted_head(text)
+        "expected integer but got {}{}",
+        quoted_head(text),
+        bad_octal_note(text, false)
     ))
 }
 
@@ -1070,11 +1088,12 @@ fn parse_int_whole(s: &str, numbers: NumberSyntax) -> Option<i64> {
     tail.trim_matches(is_space).is_empty().then_some(val)
 }
 
-/// The canonical `bad index "<spec>": …` error, as Tcl 8.6 and later raise it
-/// ([`bad_index_under`]).
+/// The `bad index "<spec>": …` error of the release this thread's runtime
+/// emulates, else of 9.0 ([`bad_index_under`]).
 #[must_use]
 pub fn bad_index(spec: &str) -> CmdError {
-    bad_index_under(spec, TclVersion::V8_6)
+    let release = tcl_syntax::number::runtime_release().unwrap_or(TclVersion::V9_0);
+    bad_index_under(spec, release)
 }
 
 /// The `bad index` error for `spec` a caller reading it under `numbers`
@@ -1113,10 +1132,14 @@ pub fn bad_index_parts(spec: &[u8]) -> (Vec<u8>, Option<&'static [u8]>) {
 pub fn bad_index_under(spec: &str, release: TclVersion) -> CmdError {
     if release < TclVersion::V8_5 {
         return CmdError::new(format!(
-            "bad index \"{spec}\": must be integer or end?-integer?"
+            "bad index \"{spec}\": must be integer or end?-integer?{}",
+            index_octal_note(spec, release)
         ));
     }
-    let message = format!("bad index \"{spec}\": must be integer?[+-]integer? or end?[+-]integer?");
+    let message = format!(
+        "bad index \"{spec}\": must be integer?[+-]integer? or end?[+-]integer?{}",
+        index_octal_note(spec, release)
+    );
     if release < TclVersion::V8_6 {
         CmdError::new(message)
     } else {

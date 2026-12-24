@@ -940,9 +940,15 @@ fn lappend_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 /// (compiled locals) or `unsetStk` (qualified / dynamic names); the command's
 /// empty-string result is then `push ""; pop` (folded to `nop`s mid-body, or
 /// the bare `push ""` return in tail position). Mirrors C Tcl's
-/// `TclCompileUnsetCmd`. Toplevel falls back to the generic invoke.
+/// `TclCompileUnsetCmd`, which before 9.0 compiles none outside a procedure
+/// body. There, only one that names an element, which a trace callback sees
+/// split, departs from the generic invoke.
 fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
-    if !ctx.compiles_locals() {
+    if !ctx.compiles_locals()
+        && (ctx.in_direct_command()
+            || ctx.vm_release() < tcl_dialect::TclVersion::V9_0
+            || !(0..args.len()).any(|i| literal_element(ctx, i, &args[i]).is_some()))
+    {
         return false;
     }
     // A leading word built at run time may turn out to be an option.
@@ -990,6 +996,9 @@ fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
                     &format!("var \"{name}\""),
                 );
             }
+        } else if let Some((name, key_is_literal)) = literal_element(ctx, i, word) {
+            ctx.push_name_halves(&name, key_is_literal);
+            ctx.emit(Op::UNSET_ARRAY_STK, vec![Operand::Imm(flags)]);
         } else {
             // Qualified or dynamic name: push it and use the stack form.
             ctx.emit_word_arg(i, word);
@@ -999,6 +1008,16 @@ fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     ctx.push_lit("");
     ctx.emit(Op::POP, vec![]);
     true
+}
+
+/// The element of a literally named array that `word`, argument `index`,
+/// spells, with whether its key is literal too.
+fn literal_element(ctx: &CodegenCtx, index: usize, word: &str) -> Option<(String, bool)> {
+    let braced = ctx.cmd_arg_braced.get(index).copied().unwrap_or(false);
+    let target = ctx.store_target(word, braced);
+    let (base, _) = split_array_ref(&target.name)?;
+    (target.key_is_literal || !ctx.has_unescaped_subst(base))
+        .then_some((target.name, target.key_is_literal))
 }
 
 // tailcall

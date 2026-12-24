@@ -571,20 +571,18 @@ fn incr(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
     // (current value, then increment); a new key only checks the increment is
     // an integer of any size.
     let checked = match cur {
-        Some(cur) => [Some(cur), argv.get(4).copied()]
-            .into_iter()
-            .flatten()
-            .try_for_each(crate::typed_value::incr_operand),
+        Some(cur) => crate::typed_value::incr_operands(Some(cur), argv.get(4).copied()),
         None => argv
             .get(4)
             .copied()
-            .map_or(Ok(()), crate::typed_value::integer),
+            .map_or(Ok(()), crate::typed_value::integer)
+            .map_err(|error| (error, false)),
     };
-    if let Err(error) = checked {
+    if let Err((error, is_increment)) = checked {
         if is_new {
             drop_fresh(target);
         }
-        return interp.report_typed_error(&error);
+        return interp.report_incr_refusal(&error, is_increment);
     }
     let one = obj::new_wide_int_obj(1);
     let amount = if argv.len() == 5 { argv[4] } else { one };

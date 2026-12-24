@@ -65,7 +65,10 @@ fn num_or_nan(v: &Value) -> Result<f64, String> {
         Some(Number::Big { .. }) => {
             Ok(crate::expr::value_as_bigint(v).map_or(f64::NAN, |b| crate::expr::big_to_f64(&b)))
         }
-        _ => Err(format!("expected number but got \"{}\"", v.to_str())),
+        _ => Err(format!(
+            "expected number but got {}",
+            tcl_syntax::list::describe_bad_number(&v.to_str(), number::runtime_release())
+        )),
     }
 }
 

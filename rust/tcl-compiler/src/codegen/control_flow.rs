@@ -246,6 +246,18 @@ impl CodegenCtx<'_> {
             return None;
         }
         let binding = self.command_binding_identity(command, resolved.spec.name);
+        if resolved.lowering_hook == Some(LoweringHookId::Incr) {
+            if !self.release_admits_arity(command, args.len()) {
+                return None;
+            }
+            let shape = self.invocation_shape(&arg_refs, |index| args[index].1);
+            self.require_invocation_binding(&binding, &shape);
+            return Some(tcl_bytecode::ReleaseCompiled {
+                script_word: None,
+                frame_local_words: 0,
+                in_procedure_only: false,
+            });
+        }
         let mut in_procedure_only = false;
         let frame_local_words = match resolved.lowering_hook {
             Some(LoweringHookId::Catch) => {

@@ -30,7 +30,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_syntax::text::TclText;
-use tcl_syntax::value::ValueOps;
+use tcl_syntax::value::{ValueError, ValueOps};
 
 use crate::error::CmdError;
 use crate::index::{self, IndexReading};
@@ -192,7 +192,7 @@ pub fn lrepeat<O: ValueOps>(
     values: &[O::Value],
     release: TclVersion,
 ) -> Result<O::Value, CmdError> {
-    let n = ops.as_int(count)?;
+    let n = ops.as_int(count).map_err(ValueError::of_int_read)?;
     if release < TclVersion::V8_6 && n < 1 {
         return Err(CmdError::new("must have a count of at least 1"));
     }

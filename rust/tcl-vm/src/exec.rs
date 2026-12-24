@@ -3263,6 +3263,24 @@ impl Vm {
         Ok(())
     }
 
+    /// [`Self::slot_element_lookup`] for `incr`, which before 8.5 fails on an
+    /// absent array too, with no word about reading the value.
+    fn incr_element_lookup(&self, name: &str, key: &str) -> Result<(), Completion<Value>> {
+        self.slot_element_lookup(name, key, VarOp::Read)?;
+        if self.incr_creates_absent() || self.has_var(name) {
+            return Ok(());
+        }
+        Err(crate::command::completion_from_cmd_error(
+            CmdError::variable(
+                VarOp::Read,
+                name,
+                Some(key),
+                VarMiss::NoSuchVariable,
+                VarLookup::Slot,
+            ),
+        ))
+    }
+
     /// One scan step of a subst activation: append the next literal / `$…` run and
     /// either finish (`Return` with the accumulated output), pause for a top-level
     /// `[…]` (compile it and push a yieldable child script frame), or fail. The
@@ -3941,12 +3959,17 @@ impl Vm {
             }
             Op::INCR_STK_IMM | Op::INCR_SCALAR_STK_IMM => {
                 let name = pop(f).to_str();
-                try_op!(self.incr_var(f, &name, &Value::int(i64::from(imm0(instr)))));
+                try_op!(self.incr_var(
+                    f,
+                    &name,
+                    &Value::int(i64::from(imm0(instr))),
+                    instr.evaluation
+                ));
             }
             Op::INCR_STK | Op::INCR_SCALAR_STK => {
                 let amount = pop(f);
                 let name = pop(f).to_str();
-                try_op!(self.incr_var(f, &name, &amount));
+                try_op!(self.incr_var(f, &name, &amount, instr.evaluation));
             }
 
             // Variables (LVT form, proc bodies)
@@ -3973,41 +3996,46 @@ impl Vm {
             Op::INCR_SCALAR1 => {
                 let name = lvt_name(imm0(instr));
                 let amount = pop(f);
-                try_op!(self.incr_var(f, &name, &amount));
+                try_op!(self.incr_var(f, &name, &amount, instr.evaluation));
             }
             Op::INCR_SCALAR1_IMM => {
                 let name = lvt_name(imm0(instr));
-                try_op!(self.incr_var(f, &name, &Value::int(i64::from(imm_at(instr, 1)))));
+                try_op!(self.incr_var(
+                    f,
+                    &name,
+                    &Value::int(i64::from(imm_at(instr, 1))),
+                    instr.evaluation
+                ));
             }
             Op::INCR_ARRAY_STK_IMM => {
                 // Stack: [name, key]; operand is the immediate increment.
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
                 let amount = Value::int(i64::from(imm0(instr)));
-                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr.evaluation));
             }
             Op::INCR_ARRAY_STK => {
                 // Stack: [name, key, amount].
                 let amount = pop(f);
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr.evaluation));
             }
             Op::INCR_ARRAY1 => {
                 // Operand is the array's slot; stack: [key, amount].
                 let name = lvt_name(imm0(instr));
                 let amount = pop(f);
                 let key = pop(f).to_str();
-                try_op!(self.slot_element_lookup(&name, &key, VarOp::Read));
-                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
+                try_op!(self.incr_element_lookup(&name, &key));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr.evaluation));
             }
             Op::INCR_ARRAY1_IMM => {
                 // Operands [slot, increment]; the element key is on the stack.
                 let name = lvt_name(imm0(instr));
                 let key = pop(f).to_str();
-                try_op!(self.slot_element_lookup(&name, &key, VarOp::Read));
+                try_op!(self.incr_element_lookup(&name, &key));
                 let amount = Value::int(i64::from(imm_at(instr, 1)));
-                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr.evaluation));
             }
             Op::EXIST_SCALAR => {
                 // The slot name may be an `arr(key)` element reference baked
@@ -7568,13 +7596,14 @@ impl Vm {
         f: &mut Frame,
         name: &str,
         amount: &Value,
+        evaluation: CommandEvaluation,
     ) -> Result<(), Completion<Value>> {
         if self.is_constant(name) {
             return Err(crate::command::completion_from_cmd_error(
                 CmdError::variable(VarOp::Incr, name, None, VarMiss::Constant, VarLookup::Name),
             ));
         }
-        let stored = self.incr_by(name, amount)?;
+        let stored = self.incr_by(name, amount, evaluation)?;
         f.stack.push(stored);
         Ok(())
     }
