@@ -154,6 +154,23 @@ pub fn in_effect_within(established: u32, call_off: u32, enclosing_body: Option<
     enclosing_body.is_some_and(|body| !(body.start() <= established && established < body.end()))
 }
 
+/// Whether a statement at `established` **certainly** ran before the one at
+/// `call_off`: [`in_effect_within`], except that a statement inside a body
+/// counts only for a later point of that same body. Nothing proves that
+/// another body ever ran.
+#[must_use]
+pub fn surely_in_effect_within(
+    established: u32,
+    established_body: Option<Span>,
+    call_off: u32,
+    enclosing_body: Option<Span>,
+) -> bool {
+    match established_body {
+        None => in_effect_within(established, call_off, enclosing_body),
+        Some(body) => enclosing_body == Some(body) && established < call_off,
+    }
+}
+
 /// The binding a command name's slot holds, as of `as_of` — the later of its
 /// `rename` and `interp alias` records among those already in effect.
 ///

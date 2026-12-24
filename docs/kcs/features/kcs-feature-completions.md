@@ -19,7 +19,7 @@ all-editors, MCP, analyser
 
 ## Operational context
 
-The completion provider offers context-sensitive suggestions based on the cursor position: command names, subcommands after a known command, variable names after `$`, proc arguments, switch flags, and package names after `package require`.
+The completion provider offers context-sensitive suggestions based on the cursor position: command names, subcommands after a known command (also inside `[…]`, wherever that is nested), variable names after `$`, proc arguments, switch flags, and package names after `package require`.
 
 When what you have typed matches nothing by prefix and is at least two
 characters long, the provider falls back to fuzzy matching, so a small typo
@@ -55,6 +55,20 @@ body and visibility.  A body real Tcl would reject outright still completes
 normally — the partial class is kept for exactly that reason — but the
 offending word carries a
 [`W315`](../codes/kcs-diagnostic-w315-class-definition-cannot-run.md).
+
+### On the current object
+
+Inside a method body, `my ` offers every method the object can reach,
+unexported ones such as `variable` included. So do `callback ` and
+`mymethod `, which build a command prefix for later use. `[self] ` goes through
+the object command, so it offers the exported methods only.
+
+### Inside an unclosed bracket
+
+A command is often completed before its `]` is typed. The provider reads the
+source as if the brackets, quotes and braces open at the cursor were closed
+there, so `puts [string le` and `puts "$a([string le` both offer `length`.
+Brackets that Tcl reads as text, such as those in a braced word, offer nothing.
 
 ### Inside an `expr` expression
 

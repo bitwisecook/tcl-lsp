@@ -91,6 +91,9 @@ struct FamilyClasses {
 struct MethodFamily {
     pub(super) by_uri: Vec<(String, FamilyClasses)>,
     classmethod_cmd_names: Vec<String>,
+    /// The definers whose plain `next` reaches the seed class's copy of the
+    /// method, per the workspace dispatch chain.
+    next_reaches_seed: std::collections::HashSet<String>,
     /// The inheriting receivers that can dispatch the method **externally**,
     /// so a captured `[self]` object command written in their bodies really
     /// reaches the family's declaration.

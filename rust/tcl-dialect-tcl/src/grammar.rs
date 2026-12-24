@@ -22,7 +22,7 @@ use tcl_dialect::model::SpecSurface;
 use tcl_registry::arg_role::ArgRole;
 use tcl_registry::definer::{
     BODY0_ROLES, BuiltinMethodReceiver, BuiltinObjectMethod, BuiltinObjectMethodOperation,
-    CONSTRUCTOR, CTOR_ROLES, DESTRUCTOR, DeclaredMemberVisibility, DefinerFamily,
+    CLASS_ROLES, CONSTRUCTOR, CTOR_ROLES, DESTRUCTOR, DeclaredMemberVisibility, DefinerFamily,
     DefinitionBodyGrammar, FORWARD_ROLES, INIT_AT_DEFINITION, INSTANCE_METHOD, METHOD_ROLES,
     ManufacturerMethod, MemberEffect, MemberOptionValue, MemberReceiver, MemberRefKind,
     MemberRetraction, MemberSpec, MemberVisibility, OptionalMemberArgument, RelationSlot, SlotOp,
@@ -96,6 +96,10 @@ const TCLOO_MEMBERS: &[MemberSpec] = &[
     .slot_spec(SlotOp::Set, false),
     MemberSpec::all_refs("mixin", MemberRefKind::Class, relation(RelationSlot::Mixin))
         .slot_spec(SlotOp::Set, false),
+    // `class CLS` changes the object's class. The named class must exist
+    // (tclsh 8.6.18 / 9.0.4). It replaces the object's ancestry rather than
+    // extending it, so it records no hierarchy edge.
+    MemberSpec::flat("class", CLASS_ROLES, MemberEffect::Configuration),
     MemberSpec::all_refs(
         "filter",
         MemberRefKind::Method,

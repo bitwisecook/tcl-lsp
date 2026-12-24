@@ -37,10 +37,11 @@ pub use clobber::is_clobber_with_metadata_context;
 pub use clobber::registry_resolution_with_metadata_context;
 pub use original_read_source::{ArgumentReadInput, argument_calls, evaluates_arguments};
 
+use std::collections::{HashMap, HashSet};
 use tcl_registry::facts::FactView;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
-use crate::command_binding::cfg::{Function, Terminator};
+use crate::command_binding::cfg::{BlockId, Function, Terminator};
 use crate::command_binding::ir::{CommandTokens, Statement};
 use crate::ir_helpers::structural_body_indices;
 use crate::var_refs::{
@@ -1526,89 +1527,137 @@ pub fn element_writes_observed_with_contexts(
     out
 }
 
-/// Whether a reachable later access may consume a bound store before its
-/// contents are replaced. Read addresses and observer effects come from the
-/// point owner; a must replacement ends exposure on that normal path.
-#[must_use]
-pub fn write_observed_by_unknown_access(
-    cfg: &Function,
-    block: crate::command_binding::cfg::BlockId,
-    statement_index: usize,
-    written: &Place,
-    points: &PointResolveContexts,
-    registry: FactView<'_>,
-) -> bool {
-    let mut pending = vec![(block, statement_index.saturating_add(1))];
-    let mut visited = std::collections::HashSet::new();
-    'paths: while let Some((block, start)) = pending.pop() {
-        if !visited.insert((block, start)) {
-            continue;
+/// Which stores of one function a reachable later access may consume.
+///
+/// Every store walks the statements after it, so the places each statement
+/// touches are resolved once and kept for the next store.
+pub struct StoreExposure<'a> {
+    cfg: &'a Function,
+    points: &'a PointResolveContexts,
+    registry: FactView<'a>,
+    statements: HashMap<(BlockId, usize), StatementAccess>,
+    terminators: HashMap<BlockId, Vec<Place>>,
+}
+
+struct StatementAccess {
+    reads: Vec<Place>,
+    clobbers: bool,
+    replacements: Vec<Place>,
+}
+
+impl<'a> StoreExposure<'a> {
+    #[must_use]
+    pub fn new(
+        cfg: &'a Function,
+        points: &'a PointResolveContexts,
+        registry: FactView<'a>,
+    ) -> Self {
+        Self {
+            cfg,
+            points,
+            registry,
+            statements: HashMap::new(),
+            terminators: HashMap::new(),
         }
-        let Some(contents) = cfg.blocks.get(&block) else {
-            continue;
-        };
-        for (index, statement) in contents.statements.iter().enumerate().skip(start) {
-            if read_places_at(statement, block, index, points, registry)
-                .iter()
-                .any(|read| overlap(read, written))
-            {
-                return true;
-            }
-            if points.after_statement(block, index).dynamic_bindings
-                && is_clobber(
-                    statement,
-                    registry,
-                    registry
-                        .profile()
-                        .map(tcl_registry::model::semantic::SemanticContext::for_profile),
-                )
-            {
-                return true;
-            }
-            let replacements = def_places_with_continuation(
-                statement,
-                points.before_statement(block, index),
-                points.after_statement(block, index),
-                registry,
-            );
-            // An element store observes whether the root is already scalar:
-            // removing that scalar store would remove the element-store error.
-            if written.kind == PlaceKind::Scalar
-                && replacements.iter().any(|replacement| {
-                    matches!(
-                        replacement.kind,
-                        PlaceKind::ArrayElem | PlaceKind::ArrayWhole
-                    ) && overlap(replacement, written)
-                })
-            {
-                return true;
-            }
-            if replacements
-                .iter()
-                .any(|replacement| must_replace_contents(replacement, written))
-            {
-                pending.extend(
-                    cfg.exception_edges
-                        .iter()
-                        .filter_map(|&(from, to)| (from == block).then_some((to, 0))),
-                );
-                continue 'paths;
-            }
-        }
-        if contents.terminator.as_ref().is_some_and(|terminator| {
-            terminator_read_places_at(terminator, block, points, registry)
-                .iter()
-                .any(|read| overlap(read, written))
-        }) {
-            return true;
-        }
-        pending.extend(
-            cfg.block_successors(block)
-                .into_iter()
-                .map(|successor| (successor, 0)),
-        );
     }
-    false
+
+    /// Whether a reachable later access may consume a bound store before its
+    /// contents are replaced. Read addresses and observer effects come from the
+    /// point owner; a must replacement ends exposure on that normal path.
+    #[must_use]
+    pub fn is_observed(&mut self, block: BlockId, statement_index: usize, written: &Place) -> bool {
+        let cfg = self.cfg;
+        let mut pending = vec![(block, statement_index.saturating_add(1))];
+        let mut visited = HashSet::new();
+        'paths: while let Some((block, start)) = pending.pop() {
+            if !visited.insert((block, start)) {
+                continue;
+            }
+            let Some(contents) = cfg.blocks.get(&block) else {
+                continue;
+            };
+            for (index, statement) in contents.statements.iter().enumerate().skip(start) {
+                let access = self.statement_access(statement, block, index);
+                if access.clobbers || access.reads.iter().any(|read| overlap(read, written)) {
+                    return true;
+                }
+                // An element store observes whether the root is already scalar:
+                // removing that scalar store would remove the element-store error.
+                if written.kind == PlaceKind::Scalar
+                    && access.replacements.iter().any(|replacement| {
+                        matches!(
+                            replacement.kind,
+                            PlaceKind::ArrayElem | PlaceKind::ArrayWhole
+                        ) && overlap(replacement, written)
+                    })
+                {
+                    return true;
+                }
+                if access
+                    .replacements
+                    .iter()
+                    .any(|replacement| must_replace_contents(replacement, written))
+                {
+                    pending.extend(
+                        cfg.exception_edges
+                            .iter()
+                            .filter_map(|&(from, to)| (from == block).then_some((to, 0))),
+                    );
+                    continue 'paths;
+                }
+            }
+            if let Some(terminator) = &contents.terminator
+                && self
+                    .terminator_reads(terminator, block)
+                    .iter()
+                    .any(|read| overlap(read, written))
+            {
+                return true;
+            }
+            pending.extend(
+                cfg.block_successors(block)
+                    .into_iter()
+                    .map(|successor| (successor, 0)),
+            );
+        }
+        false
+    }
+
+    fn statement_access(
+        &mut self,
+        statement: &Statement,
+        block: BlockId,
+        index: usize,
+    ) -> &StatementAccess {
+        let (points, registry) = (self.points, self.registry);
+        self.statements.entry((block, index)).or_insert_with(|| {
+            let after = points.after_statement(block, index);
+            StatementAccess {
+                reads: read_places_at(statement, block, index, points, registry),
+                clobbers: after.dynamic_bindings
+                    && is_clobber(
+                        statement,
+                        registry,
+                        registry
+                            .profile()
+                            .map(tcl_registry::model::semantic::SemanticContext::for_profile),
+                    ),
+                replacements: def_places_with_continuation(
+                    statement,
+                    points.before_statement(block, index),
+                    after,
+                    registry,
+                ),
+            }
+        })
+    }
+
+    fn terminator_reads(&mut self, terminator: &Terminator, block: BlockId) -> &[Place] {
+        let (points, registry) = (self.points, self.registry);
+        self.terminators
+            .entry(block)
+            .or_insert_with(|| terminator_read_places_at(terminator, block, points, registry))
+    }
 }
 
 fn must_replace_contents(replacement: &Place, original: &Place) -> bool {

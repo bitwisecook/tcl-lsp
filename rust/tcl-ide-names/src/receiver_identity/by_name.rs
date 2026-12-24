@@ -1,0 +1,541 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Method dispatches read by name, for a document whose command proof has
+//! stopped. The receiver's class comes from what the source writes, never from
+//! a retained receipt, so only a [`AnalysisResult::for_name_advice`] view asks.
+
+mod object_methods;
+
+use tcl_binding::declarations::ClassDef;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::indirection::in_effect;
+use tcl_lexer::{LexerConfig, SourceImage, Token, TokenType};
+use tcl_model::class_members::MemberSide;
+use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, ClassObjectReceiver, MethodDispatchKind, Traits};
+use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
+
+use super::{RetainedReceiverMethod, SourceMethodReceiver};
+use crate::call_resolution::{
+    CallResolution, command_indirection, import_chain_target, namespace_context_at,
+};
+use crate::method_receivers::{enclosing_class_at, lattice_singleton_class};
+
+pub use object_methods::{
+    ObjectMethodRename, ObjectMethodSites, object_method_rename_at, object_method_sites_at,
+};
+
+/// The class and member table a written receiver dispatches on.
+struct NamedReceiver<'a> {
+    class: &'a ClassDef,
+    side: MemberSide,
+    /// Dispatch from inside the object, which reaches unexported methods.
+    internal: bool,
+}
+
+/// The one command a word is proved to run.
+struct ProvedCommand {
+    /// Its name, unless a written receiver cannot be this command.
+    receiver: Option<String>,
+}
+
+struct NamedScan<'a, 's> {
+    analysis: &'a AnalysisResult,
+    source: &'s str,
+    config: LexerConfig,
+    registry: FactView<'a>,
+}
+
+/// The method `command` dispatches to, read by name.
+pub(super) fn dispatched_method<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    command: &SegmentedCommand,
+) -> Option<RetainedReceiverMethod<'a>> {
+    NamedScan::new(analysis, source)?.method_at_word(command, 0)
+}
+
+/// The methods the callback words of `command` name, read by name: `after 10
+/// [list $o m]`, `after 10 obj m`, `-command [list obj m]`.
+pub(super) fn captured_methods<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    command: &SegmentedCommand,
+) -> Vec<RetainedReceiverMethod<'a>> {
+    NamedScan::new(analysis, source).map_or_default(|scan| scan.callback_methods(command))
+}
+
+fn literal_through(command: &SegmentedCommand, last: usize) -> bool {
+    command
+        .expand_word
+        .as_ref()
+        .is_none_or(|flags| flags.iter().take(last + 1).all(|expanded| !expanded))
+}
+
+fn sole_token(command: &SegmentedCommand, word: usize) -> Option<Token> {
+    (command.single_token_word.get(word) == Some(&true) && literal_through(command, word))
+        .then(|| command.argv.get(word).copied())
+        .flatten()
+}
+
+impl<'a, 's> NamedScan<'a, 's> {
+    fn new(analysis: &'a AnalysisResult, source: &'s str) -> Option<Self> {
+        Some(Self {
+            analysis,
+            source,
+            config: analysis.body_lexer_config?,
+            registry: analysis.resolved_registry()?,
+        })
+    }
+
+    fn text(&self, token: Token) -> Option<&'s str> {
+        self.source.get(token.span.as_range())
+    }
+
+    /// The method named by the word after the receiver at `receiver`.
+    fn method_at_word(
+        &self,
+        command: &SegmentedCommand,
+        receiver: usize,
+    ) -> Option<RetainedReceiverMethod<'a>> {
+        let selector = sole_token(command, receiver + 1)?;
+        if !matches!(selector.kind, TokenType::Esc | TokenType::Str) {
+            return None;
+        }
+        let name = command.texts.get(receiver + 1)?;
+        let receiver = sole_token(command, receiver)?;
+        if self.object_overrides(receiver, name) {
+            return None;
+        }
+        let target = self.receiver(receiver)?;
+        let (class, metadata) = self.provider(&target, name)?;
+        let image = SourceImage::document(self.source);
+        let selector_input = self
+            .analysis
+            .retained_command_realm()
+            .and_then(|realm| {
+                realm.original_written_name_input_at_span_in_source(
+                    &image,
+                    selector.span,
+                    self.config,
+                )
+            })
+            // An unread body keeps no words; the declaration spells the same.
+            .unwrap_or_else(|| metadata.original_name_input().clone());
+        Some(RetainedReceiverMethod {
+            class,
+            receiver_class: target.class,
+            method: metadata.metadata(),
+            metadata,
+            own_entry: None,
+            receiver: match target.side {
+                MemberSide::Instance => SourceMethodReceiver::Instance,
+                MemberSide::ClassObject => SourceMethodReceiver::Class,
+            },
+            selector: selector.span,
+            editable_selector: self.text(selector) == Some(name.as_str()),
+            selector_input,
+        })
+    }
+
+    fn receiver(&self, token: Token) -> Option<NamedReceiver<'a>> {
+        match token.kind {
+            TokenType::Var => {
+                let name = whole_variable(self.text(token)?, self.config)?;
+                self.instance(self.variable_class(name, token.span.start())?)
+            }
+            TokenType::Cmd => self.substituted_receiver(token),
+            TokenType::Esc => self.command_receiver(self.text(token)?, token.span.start()),
+            _ => None,
+        }
+    }
+
+    fn instance(&self, class: &str) -> Option<NamedReceiver<'a>> {
+        self.object(class, MemberSide::Instance)
+    }
+
+    fn object(&self, class: &str, side: MemberSide) -> Option<NamedReceiver<'a>> {
+        Some(NamedReceiver {
+            class: self.analysis.all_classes.get(class)?,
+            side,
+            internal: false,
+        })
+    }
+
+    fn variable_class(&self, name: &str, offset: u32) -> Option<&'a String> {
+        lattice_singleton_class(self.analysis, name, offset).or_else(|| {
+            (!self.analysis.ambiguous_instance_names.contains(name))
+                .then(|| self.analysis.instance_classes.get(name))
+                .flatten()
+        })
+    }
+
+    fn command_receiver(&self, word: &str, offset: u32) -> Option<NamedReceiver<'a>> {
+        if self.registry.method_dispatch_keyword(word) == Some(MethodDispatchKind::SelfDispatch)
+            || self
+                .registry
+                .invocation_traits(word, &[], None)
+                .contains(Traits::BUILDS_SELF_METHOD_PREFIX)
+        {
+            return self.enclosing_object(offset).map(|object| NamedReceiver {
+                internal: true,
+                ..object
+            });
+        }
+        let winner = self.command_name(word, offset)?;
+        if self.analysis.all_procs.contains_key(&winner) {
+            return None;
+        }
+        let mut created = self
+            .analysis
+            .instance_command_bindings
+            .iter()
+            .filter(|binding| binding.qualified_name == winner)
+            .map(|binding| binding.class_q.as_str());
+        if let Some(class) = created.next() {
+            return created
+                .all(|other| other == class)
+                .then(|| self.instance(class))
+                .flatten();
+        }
+        self.object(&winner, MemberSide::ClassObject)
+    }
+
+    /// The command `word` names at `offset`: the retained identity while the
+    /// proof still holds, else the first name the source has declared, moved
+    /// or imported by then.
+    fn command_name(&self, word: &str, offset: u32) -> Option<String> {
+        if let Some(proved) = self.proved_command(word, offset) {
+            return proved.receiver;
+        }
+        let analysis = self.analysis;
+        let namespace = namespace_context_at(
+            &analysis.global_scope,
+            offset,
+            &analysis.namespace_overrides,
+        );
+        let path = analysis
+            .namespace_paths
+            .get(&namespace)
+            .map_or(&[][..], Vec::as_slice);
+        for candidate in tcl_syntax::naming::command_resolution_candidates_from_namespace_keys(
+            &namespace, path, word,
+        ) {
+            if self.prepends_arguments(&candidate, offset) {
+                return None;
+            }
+            if let Some(moved) = command_indirection(analysis, &candidate, offset) {
+                return moved.lookup_spelling().is_some().then_some(moved.target);
+            }
+            if self.is_declared(&candidate) && !self.renamed_away(&candidate, offset) {
+                return Some(candidate);
+            }
+            let (holder, tail) = tcl_syntax::naming::key_holder_and_tail(&candidate);
+            let holder = if holder.is_empty() { "::" } else { holder };
+            if let Some(imported) =
+                import_chain_target(analysis, CallResolution::default(), holder, tail, offset)
+                    .map(|source| tcl_syntax::naming::qualify(&source, tail))
+                    .filter(|name| self.is_declared(name))
+            {
+                return Some(imported);
+            }
+        }
+        None
+    }
+
+    /// `None` when the proof does not say.
+    fn proved_command(&self, word: &str, offset: u32) -> Option<ProvedCommand> {
+        let binding = self
+            .analysis
+            .retained_command_realm()?
+            .invocation_at_source(word, offset);
+        let mut targets = binding.execution_targets();
+        let target = targets.next()?;
+        if binding.execution_is_unknown() || targets.next().is_some() {
+            return None;
+        }
+        let receiver = target.prepended.is_empty().then(|| {
+            target
+                .identity
+                .as_ref()
+                .map(|identity| &identity.origin)
+                .filter(|origin| self.is_declared(origin))
+                .unwrap_or(&target.command)
+                .clone()
+        });
+        Some(ProvedCommand { receiver })
+    }
+
+    fn is_declared(&self, name: &str) -> bool {
+        self.analysis.all_classes.contains_key(name)
+            || self.analysis.all_procs.contains_key(name)
+            || self
+                .analysis
+                .instance_command_bindings
+                .iter()
+                .any(|binding| binding.qualified_name == name)
+    }
+
+    fn prepends_arguments(&self, name: &str, offset: u32) -> bool {
+        self.analysis
+            .command_aliases
+            .get(name)
+            .is_some_and(|alias| !alias.extras.is_empty())
+            && self
+                .analysis
+                .alias_offsets
+                .get(name)
+                .is_some_and(|&at| in_effect(self.analysis, at, offset))
+    }
+
+    fn renamed_away(&self, name: &str, offset: u32) -> bool {
+        self.analysis.renamed_commands.iter().any(|(new, old)| {
+            old == name
+                && self
+                    .analysis
+                    .rename_offsets
+                    .get(new)
+                    .is_some_and(|&at| in_effect(self.analysis, at, offset))
+        })
+    }
+
+    /// The object whose member body holds `offset`.
+    fn enclosing_object(&self, offset: u32) -> Option<NamedReceiver<'a>> {
+        let class_q = enclosing_class_at(self.analysis, offset)?;
+        let class = self.analysis.all_classes.get(class_q)?;
+        let holds = |method: &tcl_binding::declarations::MethodDef| {
+            method.body_span.start() <= offset && offset < method.body_span.end()
+        };
+        let side = if class.class_methods.values().any(holds) {
+            MemberSide::ClassObject
+        } else if class
+            .methods
+            .values()
+            .chain(class.constructors.iter())
+            .chain(class.destructor.iter())
+            .any(holds)
+        {
+            MemberSide::Instance
+        } else {
+            return None;
+        };
+        self.object(class_q, side)
+    }
+
+    fn substituted_receiver(&self, token: Token) -> Option<NamedReceiver<'a>> {
+        let inner = self.sole_substitution(token)?;
+        let head = self.text(sole_token(&inner, 0)?)?;
+        let words: Vec<&str> = inner.texts.iter().skip(1).map(String::as_str).collect();
+        if !literal_through(&inner, words.len()) {
+            return None;
+        }
+        let offset = token.span.start();
+        if words.len() <= 1
+            && self
+                .registry
+                .is_self_receiver_call(head, words.first().copied())
+        {
+            return self.enclosing_object(offset);
+        }
+        match self.registry.class_object_receiver(head, &words) {
+            Some(ClassObjectReceiver::DefiningClass) => {
+                let object = self.enclosing_object(offset)?;
+                (object.side == MemberSide::Instance).then_some(NamedReceiver {
+                    side: MemberSide::ClassObject,
+                    ..object
+                })
+            }
+            Some(ClassObjectReceiver::ClassOfObject { object_arg }) => {
+                let object = self.receiver(sole_token(&inner, object_arg + 1)?)?;
+                (object.side == MemberSide::Instance).then_some(NamedReceiver {
+                    side: MemberSide::ClassObject,
+                    ..object
+                })
+            }
+            None => self.constructed_object(&inner, words.first()?),
+        }
+    }
+
+    /// `[Class new …]`: a fresh instance, unless the class replaces or hides
+    /// the manufacturer.
+    fn constructed_object(
+        &self,
+        inner: &SegmentedCommand,
+        manufacturer: &str,
+    ) -> Option<NamedReceiver<'a>> {
+        let head = sole_token(inner, 0).filter(|head| head.kind == TokenType::Esc)?;
+        let class = self.command_receiver(self.text(head)?, head.span.start())?;
+        let own = &class.class.qualified_name;
+        let replaced =
+            self.analysis
+                .class_hierarchy()
+                .mro_or_self(own)
+                .iter()
+                .filter_map(|name| self.analysis.all_classes.get(name))
+                .any(|class| {
+                    class.class_methods.get(manufacturer).is_some_and(|method| {
+                        !method.is_self_method || &class.qualified_name == own
+                    }) || class.class_unexports.contains(manufacturer)
+                });
+        (class.side == MemberSide::ClassObject
+            && !class.internal
+            && !replaced
+            && class.class.class_filters.is_empty()
+            && class.class.class_object_relations.is_empty()
+            && !self.object_overrides(head, manufacturer)
+            && self.registry.is_manufacturer_method(manufacturer))
+        .then_some(NamedReceiver {
+            side: MemberSide::Instance,
+            ..class
+        })
+    }
+
+    fn sole_substitution(&self, token: Token) -> Option<SegmentedCommand> {
+        if token.kind != TokenType::Cmd {
+            return None;
+        }
+        let regions = tcl_ide_model::executable_regions::command_substitution_regions(
+            self.source,
+            self.config,
+            token,
+        );
+        let [(start, end)] = regions.as_slice() else {
+            return None;
+        };
+        let commands = segment_commands_with_offset_and_config(
+            self.source.get(*start..*end)?,
+            u32::try_from(*start).ok()?,
+            self.config.nested(),
+        );
+        <[SegmentedCommand; 1]>::try_from(commands)
+            .ok()
+            .map(|[command]| command)
+    }
+
+    /// The declaration `name` reaches on `target`.
+    fn provider(
+        &self,
+        target: &NamedReceiver<'a>,
+        name: &str,
+    ) -> Option<(
+        &'a ClassDef,
+        &'a tcl_binding::declarations::OriginalSourceMethodMetadata,
+    )> {
+        let hierarchy = self.analysis.class_hierarchy();
+        let (class, method) = hierarchy.dispatch_provider(
+            &target.class.qualified_name,
+            name,
+            !target.internal,
+            target.side,
+        )?;
+        let class = self.analysis.all_classes.get(class)?;
+        let declaration = class.original_members.declarations().find(|declaration| {
+            declaration.side() == target.side
+                && declaration.metadata().name_span == method.name_span
+        })?;
+        Some((class, declaration))
+    }
+
+    fn callback_methods(&self, command: &SegmentedCommand) -> Vec<RetainedReceiverMethod<'a>> {
+        self.callback_prefixes(command)
+            .iter()
+            .filter_map(|(prefix, receiver)| self.method_at_word(prefix, *receiver))
+            .collect()
+    }
+
+    /// The commands that write a callback of `command`, each with the index of
+    /// its receiver word.
+    fn callback_prefixes(&self, command: &SegmentedCommand) -> Vec<(SegmentedCommand, usize)> {
+        let Some(head) = command.texts.first() else {
+            return Vec::new();
+        };
+        if self
+            .command_name(head, command.span.start())
+            .is_some_and(|name| self.analysis.all_procs.contains_key(&name))
+        {
+            return Vec::new();
+        }
+        let words: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+        let slots = self.script_slots(head, &words);
+        if slots.is_empty() {
+            return self
+                .concatenated_script_slot(head, &words)
+                .map(|slot| (command.clone(), slot + 1))
+                .into_iter()
+                .collect();
+        }
+        slots
+            .into_iter()
+            .filter_map(|slot| self.built_prefix(sole_token(command, slot + 1)?))
+            .map(|builder| (builder, 1))
+            .collect()
+    }
+
+    fn script_slots(&self, head: &str, words: &[&str]) -> Vec<usize> {
+        let mut slots = self
+            .registry
+            .arg_indices_for_role(head, words, ArgRole::Body);
+        slots.extend(
+            self.registry
+                .arg_indices_for_role(head, words, ArgRole::CommandPrefix),
+        );
+        slots.sort_unstable();
+        slots.dedup();
+        slots
+    }
+
+    /// Where a script written as several words starts (`after 10 obj m`): the
+    /// first position the command would take as a script were it one word.
+    fn concatenated_script_slot(&self, head: &str, words: &[&str]) -> Option<usize> {
+        (0..words.len().saturating_sub(1)).find(|&first| {
+            let joined = words[first..].join(" ");
+            let mut one_word = words[..first].to_vec();
+            one_word.push(&joined);
+            self.registry
+                .arg_indices_for_role(head, &one_word, ArgRole::Body)
+                .contains(&first)
+        })
+    }
+
+    /// The command that builds a callback value, through any prefix wrapper.
+    fn built_prefix(&self, token: Token) -> Option<SegmentedCommand> {
+        let mut inner = self.sole_substitution(token)?;
+        loop {
+            let head = inner.texts.first()?;
+            let words: Vec<&str> = inner.texts.iter().skip(1).map(String::as_str).collect();
+            let traits = self.registry.invocation_traits(head, &words, None);
+            if traits.contains(Traits::BUILDS_COMMAND_PREFIX) {
+                return Some(inner);
+            }
+            if !traits.contains(Traits::WRAPS_COMMAND_PREFIX) {
+                return None;
+            }
+            let [slot] = self.script_slots(head, &words)[..] else {
+                return None;
+            };
+            inner = self.sole_substitution(sole_token(&inner, slot + 1)?)?;
+        }
+    }
+}
+
+fn whole_variable(written: &str, config: LexerConfig) -> Option<&str> {
+    tcl_lexer::word_parts::whole_var_ref(written.as_bytes(), config).ok()??;
+    let name = tcl_syntax::naming::var_reference_for_style(written, config.braced_var);
+    (!name.is_empty()).then_some(name)
+}

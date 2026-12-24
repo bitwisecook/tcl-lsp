@@ -22,7 +22,7 @@ use super::super::documents::DocumentSourceResult;
 use super::super::rename::merge_span_edits;
 use super::super::{Backend, DocumentState};
 use super::consumer_scans::ConsumerCoverage;
-use super::family::{DefinerSpans, family_spans_in_document};
+use super::family::{DefinerSpans, family_spans_in_document, named_view};
 use super::{ConsumerTarget, FamilyClasses, FamilySpanScan};
 use std::str::FromStr;
 use tcl_diagnostics::analyser::AnalysisResult;
@@ -152,6 +152,7 @@ impl Backend {
                     tcl_registry::model::ingress::profile_for_dialect(&target_doc.dialect),
                 )
                 .await?;
+            let target_analysis = named_view(target_analysis);
             if let Some(refusal) = core_rename_safety::method_rename_hazard(
                 &target_doc.text,
                 tcl_registry::model::ingress::profile_for_dialect(&target_doc.dialect),
@@ -230,6 +231,7 @@ impl Backend {
             let analysis = self
                 .analysis_for(&parsed, target_doc.text.clone(), target_doc.dialect.clone())
                 .await?;
+            let analysis = named_view(analysis);
             let src = target_doc.text.clone();
             let dialect = target_doc.dialect.clone();
             let method_owned = method.to_owned();

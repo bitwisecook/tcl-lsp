@@ -20,7 +20,7 @@
 
 use crate::{
     LeadingBom, Lexer, LexerConfig, NativeWord, NativeWordError, NestedBodyCutMemo, ParseCut,
-    ParseCutUnavailable, SourceImage, SourceSegmentationPurpose, Span, Token,
+    ParseCutUnavailable, SourceImage, SourceSegmentationPurpose, Span, Token, TokenType,
     first_parse_cut_image_in_checked, group_commands_bytes,
     parse_cut::first_parse_cut_region_in_checked_with_memo,
 };
@@ -154,12 +154,12 @@ pub fn source_region_tokens_in(
     Ok(tokens)
 }
 
-fn local_region_tokens(
+fn local_region(
     image: &SourceImage,
     region: Span,
     config: LexerConfig,
     purpose: SourceSegmentationPurpose,
-) -> Result<(SourceImage, LexerConfig, Vec<Token>), NativeScriptWordsUnavailable> {
+) -> Result<(SourceImage, LexerConfig), NativeScriptWordsUnavailable> {
     let original = image
         .bytes()
         .get(region.as_range())
@@ -169,12 +169,51 @@ fn local_region_tokens(
     if region.start() != 0 {
         config.leading_bom = LeadingBom::Content;
     }
+    Ok((local, config))
+}
+
+fn local_region_tokens(
+    image: &SourceImage,
+    region: Span,
+    config: LexerConfig,
+    purpose: SourceSegmentationPurpose,
+) -> Result<(SourceImage, LexerConfig, Vec<Token>), NativeScriptWordsUnavailable> {
+    let (local, config) = local_region(image, region, config, purpose)?;
     let tokens = Lexer::with_source_image(&local, config)
         .tokenise_all()
         .map_err(|error| {
             NativeScriptWordsUnavailable::ParseOwnership(ParseCutUnavailable::LexicalStream(error))
         })?;
     Ok((local, config, tokens))
+}
+
+/// Whether lexing `region` reaches a word after its first command has ended.
+///
+/// Stops at that word, so asking about each command of a long script does not
+/// lex the rest of the script each time. A lexical failure before it is `false`.
+#[must_use]
+pub fn region_continues_past_first_command(
+    image: &SourceImage,
+    region: Span,
+    config: LexerConfig,
+) -> bool {
+    let Ok((local, config)) =
+        local_region(image, region, config, SourceSegmentationPurpose::WholeInput)
+    else {
+        return false;
+    };
+    let mut in_command = false;
+    let mut ended = false;
+    for token in Lexer::with_source_image(&local, config) {
+        match token.map(|token| token.kind) {
+            Ok(TokenType::Sep | TokenType::Comment) => {}
+            Ok(TokenType::Eol) => ended = in_command,
+            Ok(TokenType::Eof) | Err(_) => return false,
+            Ok(_) if ended => return true,
+            Ok(_) => in_command = true,
+        }
+    }
+    false
 }
 
 /// Capture original words in `region` with global spans in the same `image`.

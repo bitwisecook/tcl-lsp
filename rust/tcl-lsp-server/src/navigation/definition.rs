@@ -32,7 +32,7 @@ use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::{DocumentSourceResult, canonical_file_uri};
 use crate::{Backend, DocumentState};
-use tcl_lsp_session::positions::lift_lsp_range;
+use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
 
 use super::{
     LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, ReadonlyDeclarationLocation,
@@ -299,6 +299,17 @@ impl Backend {
             if !locations.is_empty() {
                 return Ok(locations);
             }
+            let advised = Box::pin(self.advised_definition_locations(
+                uri,
+                pos,
+                &doc,
+                &analysis,
+                (source_epoch, source_generation),
+            ))
+            .await?;
+            if !advised.is_empty() {
+                return Ok(advised);
+            }
             let Some(observation) = observation else {
                 return Ok(locations);
             };
@@ -310,6 +321,44 @@ impl Backend {
             }
         }
         Ok(Vec::new())
+    }
+
+    /// The declaration the word at `pos` names, where a native profile's
+    /// proof reached none.
+    async fn advised_definition_locations(
+        &self,
+        uri: &Uri,
+        pos: Position,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        revisions: (u64, u64),
+    ) -> jsonrpc::Result<Vec<Location>> {
+        let missing = line_col_to_byte_offset(&doc.text, pos.line, pos.character)
+            .and_then(|offset| u32::try_from(offset).ok())
+            .is_some_and(|offset| analysis.command_is_proved_missing_at(offset));
+        if analysis.allows_lexical_declaration_advice()
+            || tcl_ide_names::variable_queries::original_variable_cursor_retained(
+                &doc.text,
+                analysis,
+                pos.line,
+                pos.character,
+            )
+        {
+            return Ok(Vec::new());
+        }
+        let advice = Arc::new(if missing {
+            analysis.for_workspace_name_advice()
+        } else {
+            analysis.for_name_advice()
+        });
+        let mut locations = self
+            .compute_definition_for_snapshot(uri, pos, doc, &advice, revisions)
+            .await?;
+        if missing {
+            // Nothing this file declares is live at the call.
+            locations.retain(|location| location.uri != *uri);
+        }
+        Ok(locations)
     }
 
     async fn autoload_query_requires_recapture(
@@ -436,6 +485,7 @@ impl Backend {
                 source_epoch,
             ))
             .await?
+            && !(locations.is_empty() && analysis.is_name_advice())
         {
             return Ok(locations);
         }

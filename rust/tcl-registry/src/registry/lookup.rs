@@ -203,6 +203,15 @@ impl CommandRegistry {
     /// Canonical authored names across the compiled universe and actual store.
     /// Availability, source identity and runtime binding remain separate queries.
     pub fn command_names_in_any_dialect(&self) -> impl Iterator<Item = &'static str> {
+        self.command_names_in_any_dialect_where(|_| true)
+    }
+
+    /// The [`Self::command_names_in_any_dialect`] that `keep` accepts, sorting
+    /// only those. `keep` may see one name more than once.
+    pub fn command_names_in_any_dialect_where(
+        &self,
+        keep: impl Fn(&str) -> bool,
+    ) -> impl Iterator<Item = &'static str> {
         // naming.diagnostic.original-command-source-unavailability
         // docs/design/analysis/name-resolution-proofs/diagnostic-original-command-source-unavailability.md
         all_dialect_command_names()
@@ -222,6 +231,7 @@ impl CommandRegistry {
                     .map(|spec| spec.name),
             )
             .map(|name| tcl_syntax::naming::unroot_rooted_key(name).unwrap_or(name))
+            .filter(|name| keep(name))
             .collect::<std::collections::BTreeSet<_>>()
             .into_iter()
     }

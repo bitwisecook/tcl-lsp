@@ -27,7 +27,7 @@ use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::DocumentState;
 use crate::documents::DocumentSourceResult;
-use tcl_lsp_session::positions::lift_lsp_range;
+use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
 
 use super::{LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, dedup_locations};
 use crate::Backend;
@@ -448,13 +448,86 @@ impl Backend {
             ))
             .await?
         {
+            let mut locations = locations;
+            if !analysis.allows_lexical_declaration_advice() {
+                locations.extend(
+                    self.advised_reference_locations(
+                        uri,
+                        doc,
+                        analysis,
+                        position,
+                        include_declaration,
+                    )
+                    .await?,
+                );
+                dedup_locations(&mut locations);
+            }
             return Ok(locations);
         }
         if !analysis.allows_lexical_declaration_advice() {
-            return self
+            let mut locations = self
                 .retained_reference_locations(uri, doc, analysis, position, include_declaration)
-                .await;
+                .await?;
+            if tcl_ide_names::variable_queries::original_variable_cursor_retained(
+                &doc.text,
+                analysis,
+                position.line,
+                position.character,
+            ) {
+                return Ok(locations);
+            }
+            locations.extend(
+                self.advised_reference_locations(uri, doc, analysis, position, include_declaration)
+                    .await?,
+            );
+            dedup_locations(&mut locations);
+            return Ok(locations);
         }
+        self.lexical_reference_locations(uri, doc, analysis, position, include_declaration)
+            .await
+    }
+
+    /// What the document's words name at `position`, beside a native
+    /// profile's proved answer. A listing only.
+    async fn advised_reference_locations(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        position: Position,
+        include_declaration: bool,
+    ) -> DocumentSourceResult<Vec<Location>> {
+        let missing = line_col_to_byte_offset(&doc.text, position.line, position.character)
+            .and_then(|offset| u32::try_from(offset).ok())
+            .is_some_and(|offset| analysis.command_is_proved_missing_at(offset));
+        let advice = if missing {
+            analysis.for_workspace_name_advice()
+        } else {
+            analysis.for_name_advice()
+        };
+        let locations = Box::pin(self.lexical_reference_locations(
+            uri,
+            doc,
+            &advice,
+            position,
+            include_declaration,
+        ))
+        .await?;
+        // Nothing this file declares is live at a call proved missing.
+        if missing && locations.iter().all(|location| location.uri == *uri) {
+            return Ok(Vec::new());
+        }
+        Ok(locations)
+    }
+
+    async fn lexical_reference_locations(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        position: Position,
+        include_declaration: bool,
+    ) -> DocumentSourceResult<Vec<Location>> {
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
         let analysis_for_worker = analysis.clone();

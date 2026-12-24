@@ -129,12 +129,15 @@ rust/tcl-binding/src/stubs/directives.rs	scripts	strip_tcl_lsp_prefix:trim_start
 rust/tcl-diagnostics/src/auto_path_eval.rs	elements	is_plain_scalar_name:contains	-	1
 rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs	elements	collect_assignments:contains	-	1
 rust/tcl-binding/src/command_binding/declaration_flow/evaluation.rs	elements	transfer_declared_state:contains	-	1
+rust/tcl-ide-edit/src/named_variable_rename.rs	scripts	unrelated_mention:trim_start	-	1
+rust/tcl-ide-edit/src/refactor/extract_variable.rs	scripts	written_extraction:trim	-	1
 rust/tcl-lowering/src/const_subst.rs	scripts	head_may_fold:trim_start	-	1
 rust/tcl-lowering/src/deferred_writes.rs	scripts	substitution_word:trim	-	1
 rust/tcl-analysis/src/dispatch_proof.rs	scripts	interpreter_may_be_current:trim	-	1
 rust/tcl-analysis/src/dispatch_proof.rs	scripts	scope_may_be_current:trim	-	1
 rust/tcl-analysis/src/dispatch_proof/block_transfer.rs	scripts	definitely_current:trim	-	1
 rust/tcl-binding/src/dynamic_names.rs	scripts	scan_expr:trim	-	1
+rust/tcl-lsp-server/src/rename/advised.rs	scripts	whole_words:trim_start	-	1
 rust/tcl-lsp-server/src/issue_report.rs	scripts	report_dialect:trim	-	1
 rust/tcl-lsp-server/src/issue_report/load_tree.rs	encodings	line_column:chars	-	1
 rust/tcl-lsp-server/src/issue_report/markdown.rs	scripts	bundle_from_markdown:trim	-	1
@@ -284,6 +287,7 @@ rust/tcl-analysis/src/condition_facts.rs	elements	variable_name:contains	-	1
 rust/tcl-source/src/text.rs	encodings	edit_distance:chars	Sizes strsim work rows by Rust scalar count.	2
 rust/tcl-source/src/text.rs	encodings	scaled_max_distance:chars	-	1
 rust/tcl-source/src/text.rs	encodings	scaled_max_distance_strict:chars	-	1
+rust/tcl-source/src/text.rs	encodings	suggest_similar:chars	Compares scalar counts, the unit edit distance is measured in.	1
 rust/tcl-analysis/src/type_infer/caller_safe_factories.rs	scripts	empty_source_class:trim	-	1
 rust/tcl-analysis/src/type_infer/container_elements.rs	scripts	build_exact_elements:trim	-	1
 rust/tcl-analysis/src/type_infer/container_elements.rs	scripts	constant_index:trim	-	1

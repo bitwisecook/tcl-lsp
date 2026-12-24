@@ -869,6 +869,7 @@ impl Analyser {
             );
             idx += 1;
         }
+        self.refresh_export_ensembles(&exporting_ns);
     }
 
     fn original_source_namespace_operand(

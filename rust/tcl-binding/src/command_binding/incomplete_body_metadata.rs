@@ -95,6 +95,13 @@ fn header_uncached(
     if region.end().checked_sub(region.start())? > 64 * 1024 {
         return None;
     }
+    // The unclosed command must be the region's only one. F5 grammars may still
+    // join a later `else` line to it, so they take the full parse.
+    if !config.brace_line_continuation.continues()
+        && tcl_lexer::region_continues_past_first_command(image, region, config)
+    {
+        return None;
+    }
     let plan = tcl_lexer::native_script_words_in(image.clone(), region, config).ok()?;
     header_for_cut(image, region, config, plan.fatal_tail?)
 }

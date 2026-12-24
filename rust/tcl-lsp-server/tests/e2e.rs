@@ -112,6 +112,10 @@ mod issue2021_exit_watchdog;
 mod issue2021_workspace_scan_cap;
 #[path = "e2e/issue2992_ensembles.rs"]
 mod issue2992_ensembles;
+#[path = "e2e/issue3109_import_lifetime.rs"]
+mod issue3109_import_lifetime;
+#[path = "e2e/issue3110_failed_rename.rs"]
+mod issue3110_failed_rename;
 #[path = "e2e/issue923_class_refs.rs"]
 mod issue923_class_refs;
 #[path = "e2e/issue923_crossdoc.rs"]
@@ -142,6 +146,8 @@ mod naming_source_views;
 mod navigation;
 #[path = "e2e/navigation_extras.rs"]
 mod navigation_extras;
+#[path = "e2e/object_methods.rs"]
+mod object_methods;
 #[path = "e2e/precision_review.rs"]
 mod precision_review;
 #[path = "e2e/recovery.rs"]
@@ -150,6 +156,8 @@ mod recovery;
 mod references;
 #[path = "e2e/rename.rs"]
 mod rename;
+#[path = "e2e/rename_advice.rs"]
+mod rename_advice;
 #[path = "e2e/rename_safety.rs"]
 mod rename_safety;
 #[path = "e2e/request_growth.rs"]
@@ -170,6 +178,10 @@ mod sslictcl;
 mod structure;
 #[path = "e2e/tcl91.rs"]
 mod tcl91;
+#[path = "e2e/tcloo_class_references.rs"]
+mod tcloo_class_references;
+#[path = "e2e/tcloo_dispatch_references.rs"]
+mod tcloo_dispatch_references;
 #[path = "e2e/tcloo_navigation.rs"]
 mod tcloo_navigation;
 #[path = "e2e/tcloo_navigation_uncalled.rs"]

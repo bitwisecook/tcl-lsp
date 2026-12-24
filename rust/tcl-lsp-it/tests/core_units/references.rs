@@ -1472,3 +1472,36 @@ mod loaded_call_sites;
 
 #[path = "references/object_own_methods.rs"]
 mod object_own_methods;
+
+/// tclsh 8.6 and 9.0 run `::helper` through this alias, never `::a::helper`.
+#[test]
+fn an_alias_target_is_no_reference_to_the_namesake_of_its_namespace() {
+    let source = "proc ::helper {} { return 1 }\nnamespace eval ::a {\n    proc helper {} { return 2 }\n    interp alias {} ::a::al {} helper\n}\nputs [::a::al]\n";
+    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let view = analysis.for_name_advice();
+    let profile = analysis.resolved_profile().expect("a known dialect");
+    let found = references(source, profile, 2, 10, &view, true);
+    assert_eq!(
+        found
+            .iter()
+            .map(|range| range.start_line)
+            .collect::<Vec<_>>(),
+        [2]
+    );
+}
+
+/// `oo::class create A` defines the class `oo::class create A {}` does.
+#[test]
+fn a_class_created_without_a_body_keeps_its_references() {
+    let source = "oo::class create A\noo::define A method m {} {}\nnamespace eval ns { oo::class create A }\nA new\n";
+    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let profile = analysis.resolved_profile().expect("a known dialect");
+    let found = references(source, profile, 0, 17, &analysis, true);
+    assert_eq!(
+        found
+            .iter()
+            .map(|range| (range.start_line, range.start_character))
+            .collect::<Vec<_>>(),
+        [(0, 17), (1, 11), (3, 0)]
+    );
+}

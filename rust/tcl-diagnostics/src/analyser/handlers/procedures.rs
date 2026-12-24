@@ -1011,6 +1011,8 @@ impl Analyser {
         self.result
             .proc_declaration_sites
             .push((qualified.to_string(), name_span));
+        let (namespace, _) = tcl_syntax::naming::key_holder_and_tail(qualified);
+        self.refresh_export_ensembles(namespace);
     }
 
     /// Register the same physical procedure scope for ordinary and optlist
