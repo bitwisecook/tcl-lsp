@@ -3698,3 +3698,57 @@ fn two_elements_of_an_array_are_not_one_operand() {
         }
     }
 }
+
+/// #3447: `array for` reads the array it names, in a compiled body, in an arm
+/// kept whole and under a guard.
+#[test]
+fn a_store_only_array_for_reads_stays() {
+    let programs = [
+        "proc p {} {set a(x) 50; set r {}; array for {k q} a {lappend r $k $q}; puts $r}\np",
+        "proc p {} {array set a {x 1}; array for {k q} {a} {puts $k$q}}\np",
+        "proc p {c} {set a(x) 5; switch -glob $c {a* {array for {k v} a {puts $k$v}} default {puts none}}}\np abc; p b",
+        "proc p {c} {set a(x) 5; if {$c} {array for {k v} a {puts $k$v}} else {puts none}}\np 1; p 0",
+        "proc p {} {set a 5; puts [catch {array for {k v} a {puts $k}} m]; puts $m}\np",
+    ];
+    for (series, tclsh) in tclshs_from("9.0") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+}
+
+/// #3472: a `try` handler that shares its body by `-` may leave its names, and
+/// those of the handler that holds the body, as they were.
+#[test]
+fn a_store_a_shared_handler_may_keep_stays() {
+    let programs = [
+        "set n 41\ntry {error a} on error {n q} - on ok {} {puts ft}\nputs $n",
+        "proc p {} {set n 41; try {error a} on error {m q} - on ok {n} {puts $n}}\np",
+        "proc p {} {set n 41; set m 7; try {error a} on error {m o} - on ok {n} {puts $m}; puts $n; unset n}\np",
+        "proc p {} {set n 41; try {set z 1} trap {A B} {n} - on error {k} - on ok {v} {puts done}; puts $n}\np",
+    ];
+    // Both handlers bind `n`, so nothing reads the store.
+    let bound = "proc p {} {set n 41; try {error a} on error {n} - on return {n} {puts $n}}\np";
+    for (series, tclsh) in tclshs_from("8.6") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+        let optimised = rewrite_behaves_alike(bound, series, &tclsh);
+        assert!(!optimised.contains("41"), "tcl{series}: {optimised}");
+    }
+}
+
+/// #3403: `array set` fails on a scalar, so it reads the store that made one.
+#[test]
+fn a_scalar_store_ahead_of_array_set_stays() {
+    let programs = [
+        "proc p {} {set k 1; puts [catch {array set k {}} m]; puts $m}\np",
+        "proc p {} {set k 1; array set k {a 1}; puts done}\nputs [catch p m]; puts $m",
+        "proc p {} {set k(b) 1; array set k {a 1}; puts [lsort [array names k]]}\np",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+}

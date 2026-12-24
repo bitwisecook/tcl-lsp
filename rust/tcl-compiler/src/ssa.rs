@@ -311,12 +311,12 @@ impl VarInterner {
 }
 
 impl SsaStatement {
-    /// Whether the statement is a loop header that keeps `sym` where its list
-    /// is empty, and reads nothing of it.
+    /// Whether the statement is a loop header or a handler's binding that may
+    /// keep `sym` as it is, and reads nothing of it.
     pub(crate) fn only_keeps(&self, sym: Symbol) -> bool {
         self.quoted_uses.contains(&sym)
             && self.defs.contains_key(&sym)
-            && is_foreach_header(&self.statement)
+            && may_keep_its_names(&self.statement)
     }
 }
 
@@ -2053,7 +2053,6 @@ fn uses_in_call(
         reads,
         reads_own_defs,
         tokens,
-        foreach_groups,
         ..
     } = stmt
     else {
@@ -2115,9 +2114,9 @@ fn uses_in_call(
         }
     }
     if *reads_own_defs {
-        // A loop header over a list that may be empty keeps each variable's
-        // value without reading it.
-        let kept = if foreach_groups.is_some() {
+        // A loop header over a list that may be empty, or a `try` handler that
+        // shares its body, keeps each variable's value without reading it.
+        let kept = if may_keep_its_names(stmt) {
             &mut found.quoted
         } else {
             &mut found.by_name
@@ -2162,14 +2161,16 @@ fn uses_in_call(
     // `invocation_traits` rather than `get`, because `binary scan` carries the
     // trait on its *subcommand*.
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-    let conditionally_writes = registry
-        .invocation_traits(
-            canonical_command.as_deref().unwrap_or(command),
-            &arg_strs,
-            registry.own_surface_query(),
-        )
-        .contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE);
-    if conditionally_writes {
+    let traits = registry.invocation_traits(
+        canonical_command.as_deref().unwrap_or(command),
+        &arg_strs,
+        registry.own_surface_query(),
+    );
+    // `array set k …` fails where `k` is a scalar, so it observes the store
+    // that made it one (#3403).
+    if traits.contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE)
+        || traits.contains(tcl_registry::Traits::WHOLE_ARRAY_ARG)
+    {
         for name in defs {
             found.by_name.insert(name.clone());
             reads_own_def.insert(name.clone());
@@ -2879,6 +2880,9 @@ fn reads_in_stmt(
                 };
                 sink.extend(scanner.scan_word(&it.list_arg, registry));
             }
+            reads
+                .by_name
+                .extend(stmt.iterated_array().map(str::to_owned));
             reads.merge(reads_in_script(body, scanner, registry));
         }
         Statement::Catch { body, .. } => {
@@ -3439,9 +3443,9 @@ impl RenameWalk {
                 class_of.get(base).copied()
             });
             match class {
-                // No store feeds a loop variable's first version, so a header
-                // that may bind nothing keeps none.
-                Some(UseClass::Quoted) if v == 0 && is_foreach_header(stmt) => {
+                // No store feeds the first version, so a header that may bind
+                // nothing keeps none.
+                Some(UseClass::Quoted) if v == 0 && may_keep_its_names(stmt) => {
                     uses_map.remove(&sym);
                 }
                 Some(UseClass::Quoted) => {
@@ -4021,6 +4025,22 @@ pub(crate) fn is_foreach_header(stmt: &Statement) -> bool {
             ..
         }
     )
+}
+
+/// Whether `stmt` may leave each name it defines as it was, without reading it:
+/// the header of a loop that may run no pass, or the names a `try` handler that
+/// shares its body may bind.
+fn may_keep_its_names(stmt: &Statement) -> bool {
+    let is_handler_binding = matches!(
+        stmt,
+        Statement::Call {
+            args,
+            tokens: None,
+            reads_own_defs: true,
+            ..
+        } if args.is_empty()
+    );
+    is_foreach_header(stmt) || is_handler_binding
 }
 
 /// Whether `stmt` is a statement the CFG builder synthesised to carry an
