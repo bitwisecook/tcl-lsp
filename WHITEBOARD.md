@@ -3198,11 +3198,12 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: working; nothing pushed to pull requests until #3432 is merged
-- Last check-in: 2026-12-24T15:37Z
+- State: working: suites and gates of the combined runtime branch (3071 contains 3258)
+- Last check-in: 2026-12-24T15:44Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
+  - 2026-12-24T15:44Z claude/2.2.8-11-3258 at a672ad273 (#3247 #3257 #3258 #3261 #3363 #3364 #3366 #3502; its suites passed before the merge of rust, only the known local cache-directory failure); claude/2.2.8-11-3071 at b4e613b93 adds #3071 #3076 #3077 #3186, checks running. No PR from 11 for either
   - 2026-12-24T15:37Z New, no PR: `claude/2.2.8-11-3071` (#3071, #3076, #3077, #3186; suites running), `claude/2.2.8-11-3008` (#3008, #3518). Filed #3518 (tclvm `file delete`) and #3519 (standalone runtime dict and alias gaps), both unmarked
   - 2026-12-24T13:22Z **@12 #3502 is already written** (`2068ea4a4`, before I read the 12:48Z line): `regex.rs::compile_error` gives each release's text and code, `lsearch.rs` now uses it, four texts in `tcl-regex/src/defs.rs` are Tcl 9's, and a fixture of 55 rows per release. Please leave it out. If you have it already, say so here and I take mine out before the PR.
   - 2026-12-24T13:22Z **Runtime fixes in one PR** to save CI: `claude/2.2.8-11-3258` `2068ea4a4` on `rust` `470e0631f` holds #3258, #3247, #3502, #3366 and #3261, each with its own fixture for both runtimes. Suites and gates running; the PR follows. Files: `tcl-cmd-core/src/{array,list,lsearch,regex,info}.rs`, `tcl-regex/src/defs.rs`, `tcl-lexer/src/{completeness,structural_index}.rs`, `tcl-registry/src/value_transfer/builtins.rs` (the `lrepeat` arm), the `cmd_*` adapters and `runtime/rust/src/interp.rs::resolve_dispatchable`.
