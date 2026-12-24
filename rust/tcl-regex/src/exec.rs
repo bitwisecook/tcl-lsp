@@ -34,7 +34,9 @@
 //! and is ordered to honour the same longest/shortest preferences.
 
 use crate::ast::{Anchor, CharSet, Node, Pref, case_variants};
-use crate::defs::{Chr, DUPINF, REG_EMPTYSTAR, REG_ICASE, REG_NLANCH, REG_NOTBOL, REG_NOTEOL, REG_SPLITSTAR};
+use crate::defs::{
+    Chr, DUPINF, REG_EMPTYSTAR, REG_ICASE, REG_NLANCH, REG_NOTBOL, REG_NOTEOL, REG_SPLITSTAR,
+};
 use std::cell::{Cell, RefCell};
 // A `BTreeMap` (not `HashMap`) keeps the engine free of any RNG/entropy
 // dependency, so it embeds cleanly in freestanding / wasm / C-linked builds.
@@ -1287,17 +1289,7 @@ impl Bt<'_> {
                 *self.caps.borrow_mut() = saved;
                 return false;
             }
-            if self.m_chunks(
-                sub,
-                max,
-                chunk_pref,
-                0,
-                pos,
-                end,
-                depth + 1,
-                &mut || true,
-            ) && k(end)
-            {
+            if self.m_chunks(sub, max, chunk_pref, 0, pos, end, depth + 1, &mut || true) && k(end) {
                 return true;
             }
             *self.caps.borrow_mut() = saved;
