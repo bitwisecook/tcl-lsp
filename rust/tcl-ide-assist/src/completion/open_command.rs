@@ -23,7 +23,9 @@
 //! missing delimiters written at the cursor; every position up to it stays.
 
 use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
-use tcl_lexer::{SourceImage, Span};
+use tcl_lexer::{
+    Lexer, LexerConfig, ParseCut, ParseIssueKind, SourceImage, Span, group_commands, parse_cuts_in,
+};
 
 /// The source with the delimiters open at `cursor` closed there, and its
 /// analysis. `None` when no `[` is open at the cursor.
@@ -33,9 +35,9 @@ pub(super) fn closed_at(
     cursor: u32,
 ) -> Option<(String, AnalysisResult)> {
     let (before, after) = source.split_at_checked(cursor as usize)?;
-    let closers = open_closers(before);
-    let bracket = closers.iter().position(|&closer| closer == ']')?;
     let input = analysis.resolved_input.as_ref()?;
+    let closers = open_closers(before, input.lexer_config());
+    let bracket = closers.iter().position(|&closer| closer == ']')?;
     // The text after the cursor may already hold the outer delimiters, as it
     // does in an editor that writes closing quotes and braces.
     let closed = (bracket + 1..=closers.len())
@@ -64,104 +66,49 @@ pub(super) fn closed_at(
     Some((closed, result))
 }
 
-/// The closing delimiters `text` still needs, innermost first. A brace that
-/// `text` closes is one word; an open one is read as a script or expression.
-fn open_closers(text: &str) -> Vec<char> {
-    let bytes = text.as_bytes();
-    let mut open = Vec::new();
-    let (mut at, mut word_start, mut command_start) = (0, true, true);
-    while let Some(&byte) = bytes.get(at) {
-        let code = !matches!(open.last(), Some('"' | ')'));
-        let (word, command) = (word_start, command_start);
-        (word_start, command_start) = (false, false);
-        at += 1;
-        match byte {
-            b'\\' => at += 1,
-            b'[' => {
-                open.push(']');
-                (word_start, command_start) = (true, true);
+/// The closing delimiters `text` still needs, innermost first. A brace word
+/// that stays open is read as a script; an expression's operands lex alike.
+fn open_closers(text: &str, config: LexerConfig) -> Vec<char> {
+    let mut closed = text.to_owned();
+    let mut closers = Vec::new();
+    while let Some(cut) = last_command_cut(&closed, config) {
+        let added = match cut.kind {
+            ParseIssueKind::MissingBrace => {
+                let inner = closed.get(cut.term as usize + 1..).unwrap_or_default();
+                let mut added = open_closers(inner, config.nested());
+                added.push('}');
+                added
             }
-            b'$' => at = after_variable(bytes, at, &mut open),
-            b'"' if open.last() == Some(&'"') => {
-                open.pop();
-            }
-            b')' if open.last() == Some(&')') => {
-                open.pop();
-            }
-            _ if !code => {}
-            b']' if open.last() == Some(&']') => {
-                open.pop();
-            }
-            b'"' if word => open.push('"'),
-            b'{' if word => {
-                if let Some(end) = closing_brace(bytes, at) {
-                    at = end;
-                } else {
-                    open.push('}');
-                    (word_start, command_start) = (true, true);
-                }
-            }
-            b'#' if command => {
-                while bytes.get(at).is_some_and(|&byte| byte != b'\n') {
-                    at += 1 + usize::from(bytes[at] == b'\\');
-                }
-            }
-            b'\n' | b';' => (word_start, command_start) = (true, true),
-            _ if byte.is_ascii_whitespace() => (word_start, command_start) = (true, command),
-            // An operand of an expression starts after an operator.
-            _ => word_start = b"(,=<>!&|+-*/%?:~^".contains(&byte) && open.last() == Some(&'}'),
-        }
+            ParseIssueKind::MissingVariableBrace => vec!['}'],
+            ParseIssueKind::MissingBracket => vec![']'],
+            ParseIssueKind::MissingQuote => vec!['"'],
+            ParseIssueKind::MissingArrayIndexParenthesis
+            | ParseIssueKind::MissingParenthesis
+            | ParseIssueKind::MissingExpressionParenthesis => vec![')'],
+            ParseIssueKind::InvalidArrayIndexCharacter
+            | ParseIssueKind::ExtraAfterQuote
+            | ParseIssueKind::ExtraAfterBrace => break,
+        };
+        closed.extend(&added);
+        closers.extend(added);
     }
-    open.reverse();
-    open
+    closers
 }
 
-/// The offset after the variable name that starts at `at`, opening its index.
-fn after_variable(bytes: &[u8], mut at: usize, open: &mut Vec<char>) -> usize {
-    if bytes.get(at) == Some(&b'{') {
-        let rest = bytes.get(at..).unwrap_or_default();
-        return at
-            + rest
-                .iter()
-                .position(|&byte| byte == b'}')
-                .map_or(rest.len(), |end| end + 1);
-    }
-    while bytes
-        .get(at)
-        .is_some_and(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b':'))
-    {
-        at += 1;
-    }
-    if bytes.get(at) == Some(&b'(') {
-        open.push(')');
-        at += 1;
-    }
-    at
-}
-
-/// The offset after the brace that closes the word whose content starts at `at`.
-fn closing_brace(bytes: &[u8], mut at: usize) -> Option<usize> {
-    let mut depth = 1_u32;
-    while let Some(&byte) = bytes.get(at) {
-        at += 1;
-        match byte {
-            b'\\' => at += 1,
-            b'{' => depth += 1,
-            b'}' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(at);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
+/// Where the last command of `text` stops parsing. An error in an earlier
+/// command leaves no delimiter open at the end.
+fn last_command_cut(text: &str, config: LexerConfig) -> Option<ParseCut> {
+    let tokens = Lexer::with_config(text, config).tokenise_all().ok()?;
+    let commands = group_commands(&tokens, text, config);
+    parse_cuts_in(&commands, &tokens, text, config)
+        .ok()?
+        .pop()
+        .filter(|cut| cut.command + 1 == commands.len())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::open_closers;
+    use super::{LexerConfig, open_closers};
 
     #[test]
     fn open_delimiters_are_listed_innermost_first() {
@@ -177,7 +124,9 @@ mod tests {
             ("puts a\"[b]", ""),
         ] {
             assert_eq!(
-                open_closers(text).into_iter().collect::<String>(),
+                open_closers(text, LexerConfig::default())
+                    .into_iter()
+                    .collect::<String>(),
                 closers,
                 "{text}"
             );
