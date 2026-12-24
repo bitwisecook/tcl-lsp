@@ -3480,7 +3480,7 @@ STOPPED 2026-12-24T10:26Z: all work pushed
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3HJF7a7bKRA1kFQWj9 (takes over from session_017u5g3K7BAav2it6Yhwrbpm, done 2026-12-18)
 - State: **stopped** (maintainer's order, 10:17Z). Three draft PRs open, nothing merged since #3388; see the 2026-12-24 handoff at the end of Notes
-- Last check-in: 2026-12-24T10:29Z
+- Last check-in: 2026-12-24T10:34Z
 - Synced to rust at: `b1337f041` (#3432 on its `-wip` branch, #3445), `87e5bca46` (#3432 as pushed, #3442)
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
@@ -3598,7 +3598,8 @@ STOPPED 2026-12-24T10:26Z: all work pushed
     - **M14.1: answered.** The maintainer approved a Tcl-wide warning for a `!`, `-`, `~` or `+` operand that is known not to be a number (C179, [#3010](https://github.com/bitwisecook/tcl-lsp/issues/3010)), for after 2.2.8. Not started. [Recorded on the issue](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-8029596109).
   - 2026-12-24T10:24Z **Order of work when the maintainer says go:** 1. #3432; 2. #3452, (2.2.8); 3. #3442, after #3391, #3424 and #3430; 4. #3445, any time; 5. #3089, after #3419; 6. C179, after 2.2.8. The exact steps are in the 10:19Z handoff above. All six CI runs of the three PRs are completed (cancelled).
   - 2026-12-24T10:29Z **Finds without an issue: none left** (the maintainer asked for a sweep of my notes). Filed, both unmarked, @00 to route: [#3454](https://github.com/bitwisecook/tcl-lsp/issues/3454) (`expr {(1.50)}`, split from #3426) and [#3455](https://github.com/bitwisecook/tcl-lsp/issues/3455) (alias variables of two files from `tcl minify --aggressive`). Already right on `10c475824`, so not filed: the two `call` forms where the proc writes the variable (comment on #3393; add them as tests in #3432) and self-recursion through a computed command name.
-STOPPED 2026-12-24T10:29Z: all work pushed
+  - 2026-12-24T10:34Z **The LAB items are on the BIG-IP register now** (`bigip-21-question-answers` `1bec61c5a3`, all `open`), at the maintainer's request. Run the rules from there; they replace the ones in the LAB list above, isolate each form and carry `tclsh8.4` control values: L14.1 and L14.2 are [`proc-call-frame-in-later-event`](https://github.com/bitwisecook/tcl-lsp/blob/bigip-21-question-answers/evidence/bigip/questions/proc-call-frame-in-later-event.md); L14.3 is [`rule-loader-minified-spelling`](https://github.com/bitwisecook/tcl-lsp/blob/bigip-21-question-answers/evidence/bigip/questions/rule-loader-minified-spelling.md); L14.4 is [`builtin-option-prefixes`](https://github.com/bitwisecook/tcl-lsp/blob/bigip-21-question-answers/evidence/bigip/questions/builtin-option-prefixes.md). L14.3 matters most.
+STOPPED 2026-12-24T10:34Z: all work pushed
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
