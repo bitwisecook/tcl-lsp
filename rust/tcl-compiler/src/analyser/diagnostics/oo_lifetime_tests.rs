@@ -134,6 +134,11 @@ fn an_object_that_may_survive_destroy_stays_known_3224() {
              K create obj\nobj destroy\nf build obj\nobj alpha\n"
         ),
         format!("{class}K create obj\nrename obj {{}}\noo::copy [K new] obj\nobj alpha\n"),
+        format!("{class}set c {{K create obj}}\nK create obj\nobj destroy\ncatch $c\nobj alpha\n"),
+        format!(
+            "{class}proc mk {{}} {{uplevel #0 {{K create obj}}}}\nK create obj\n\
+             after 0 mk\nobj destroy\nupdate\nobj alpha\n"
+        ),
         "proc mk {} {uplevel #0 {oo::class create K {method alpha {} {return hit}}}}\n\
          mk\nK create obj\nK destroy\nmk\nK create obj\nobj alpha\n"
             .to_owned(),
@@ -171,6 +176,23 @@ fn a_call_that_creates_nothing_keeps_a_destroyed_object_unknown_3224() {
     assert_eq!(places(src, "W123"), [(8, 1)]);
 }
 
+#[test]
+fn a_literal_script_or_name_shows_what_it_creates_3224() {
+    // A factory the calls in between never reach changes nothing either.
+    let class = "oo::class create K {method alpha {} {return hit}}\n\
+                 proc mk {} {uplevel #0 {K create obj}}\n";
+    for between in [
+        "namespace eval other {variable x 1}",
+        "time {puts hi} 1",
+        "eval {puts hi}",
+        "interp alias {} zz {} puts",
+    ] {
+        let src = format!("{class}K create obj\nobj destroy\n{between}\nobj alpha\n");
+        assert_eq!(places(&src, "W123"), [(6, 1)], "{src}");
+        assert_eq!(places(&src, "W128"), [(6, 1)], "{src}");
+    }
+}
+
 // ---- #2956: the helper commands exist inside methods ----------------------
 
 const CALLBACK: &str = "proc ::oo::Helpers::callback {method args} {\n\
@@ -181,6 +203,7 @@ fn a_helper_command_outside_a_method_is_unknown_2956() {
     for (body, at) in [
         ("after 300 [callback Runtime x]\n", (4, 12)),
         ("proc q {} {callback H}\n", (4, 12)),
+        ("puts [namespace eval ::app {callback H}]\n", (4, 29)),
     ] {
         let src = format!("{CALLBACK}{body}");
         assert_eq!(places(&src, "W123"), [at], "{src}");

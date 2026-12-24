@@ -1201,7 +1201,8 @@ impl Analyser {
     /// that calling it still fails "invalid command name".  Reuses
     /// `fact_live_for_call` rather than re-deriving the same question.
     fn is_known_command(&self, known: &W307KnownNames, v: &str, call_off: u32) -> bool {
-        let live_at = |qualified: &str, off: u32| self.fact_live_for_call(qualified, off, call_off);
+        let live_at =
+            |qualified: &str, off: u32| self.fact_may_be_live_for_call(qualified, off, call_off);
         let by_tail_live = |defs_by_tail: &HashMap<String, Vec<(String, u32)>>| {
             defs_by_tail
                 .get(v)
@@ -1975,6 +1976,20 @@ impl Analyser {
                         self.result.diagnostics.push(diag);
                     }
                 }
+                continue;
+            }
+
+            // `[C new]` where `C` was destroyed and may exist again: nothing
+            // types the object, but the class name was readable.
+            let class_may_be_back = self
+                .command_written_at(site.cmd_span.start() + 1)
+                .and_then(|command| command.texts.into_iter().next())
+                .is_some_and(|head| {
+                    let class = self.canonicalise_class_name(&head);
+                    self.result.all_classes.contains_key(&class)
+                        && self.retired_name_may_be_back(&class, site.cmd_span.start())
+                });
+            if class_may_be_back {
                 continue;
             }
 
@@ -2891,12 +2906,12 @@ impl Analyser {
             let proc_tail_live = |name: &str| {
                 proc_defs_by_tail.get(name).is_some_and(|defs| {
                     defs.iter()
-                        .any(|(qn, off)| self.fact_live_for_call(qn, *off, call_off))
+                        .any(|(qn, off)| self.fact_may_be_live_for_call(qn, *off, call_off))
                 })
             };
             let proc_qualified_live = |qualified: &str| {
                 self.result.all_procs.get(qualified).is_some_and(|p| {
-                    self.fact_live_for_call(qualified, p.name_span.start(), call_off)
+                    self.fact_may_be_live_for_call(qualified, p.name_span.start(), call_off)
                 })
             };
             let all_known = resolved.iter().all(|name| {

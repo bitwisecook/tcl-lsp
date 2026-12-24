@@ -35,7 +35,7 @@
 
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
-use tcl_lexer::{LexerConfig, Span, SubstFlags, command_subst_close};
+use tcl_lexer::Span;
 use tcl_registry::ArgRole;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -544,10 +544,22 @@ impl Analyser {
             .copied()
             .filter(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
             .max();
-        latest_deletion.is_none_or(|deleted_at| {
-            (deleted_at < fact_off && fact_off < call_off)
-                || self.may_be_created_unseen(deleted_at, call_off)
-        })
+        latest_deletion.is_none_or(|deleted_at| deleted_at < fact_off && fact_off < call_off)
+    }
+
+    /// [`Self::fact_live_for_call`] for a check that warns when the command is
+    /// gone: also true where a call since the deletion may have created it
+    /// again without showing its name.
+    pub(super) fn fact_may_be_live_for_call(
+        &self,
+        qualified: &str,
+        fact_off: u32,
+        call_off: u32,
+    ) -> bool {
+        self.fact_live_for_call(qualified, fact_off, call_off)
+            || ((!self.offset_is_inside_definition_body(call_off)
+                || self.runs_with_class_definition(call_off))
+                && self.retired_name_may_be_back(qualified, call_off))
     }
 
     /// Whether the command last deleted before `at` may exist again there
@@ -1048,7 +1060,7 @@ impl Analyser {
                         self.establishment_in_effect_at(qualified, call_off, *fact_off)
                     };
                     qualified_candidates.is_none_or(|candidates| candidates.contains(qualified))
-                        && self.fact_live_for_call(qualified, fact_off, call_off)
+                        && self.fact_may_be_live_for_call(qualified, fact_off, call_off)
                 })
                 .map(|(qualified, _)| BindingTarget::document(qualified));
             for target in targets {
@@ -1121,40 +1133,32 @@ impl Analyser {
         })
     }
 
-    /// The command substitutions that run a script in a namespace they name
-    /// (`[namespace eval $ns {…}]`). Such a script has no scope of its own.
+    /// The command substitutions that run a script where the member helpers may
+    /// resolve: in their own namespace or a computed one (`[namespace eval $ns
+    /// {…}]`). Such a script has no scope of its own.
     pub(in crate::analyser) fn nested_namespace_scripts(&self) -> Vec<Span> {
         let Some(registry) = self.registry.as_deref() else {
             return Vec::new();
         };
         let source = self.source.as_bytes();
-        let runs_in_named_namespace = |name: &str, word: &str| {
-            let words = [word, "ns", "script"];
-            let at = |role| registry.arg_indices_for_role(name, &words, role);
-            at(ArgRole::NamespaceName).contains(&1) && at(ArgRole::Body).contains(&2)
-        };
         self.result
             .command_invocations
             .iter()
             .filter_map(|call| {
-                let open = (call.range.start() as usize).checked_sub(1)?;
-                if source.get(open) != Some(&b'[') {
+                let start = call.range.start();
+                let open = (start as usize).checked_sub(1)?;
+                if source.get(open) != Some(&b'[') || call.subcommand_word.is_none() {
                     return None;
                 }
-                let word = call.subcommand_word?;
-                let word = self
-                    .source
-                    .get(word.start() as usize..word.end() as usize)?;
-                if !runs_in_named_namespace(&call.name, word) {
-                    return None;
-                }
-                let config = LexerConfig::from_grammar(self.profile.grammar);
-                let close =
-                    command_subst_close(source, open, SubstFlags::default(), config).ok()?;
-                Some(Span::new(
-                    call.range.start(),
-                    u32::try_from(close).unwrap_or(u32::MAX),
-                ))
+                let command = self.command_written_at(start)?;
+                let args: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+                let at = |role| registry.arg_indices_for_role(&call.name, &args, role);
+                let script = *at(ArgRole::Body).last()?;
+                let namespace = args[*at(ArgRole::NamespaceName).first()?];
+                let reaches_helpers = crate::naming::is_dynamic_word(namespace)
+                    || tcl_registry::definer::TCLOO_MEMBER_BODY_NAMESPACE_PATH
+                        .contains(&crate::naming::normalise_qualified_name(namespace).as_str());
+                reaches_helpers.then(|| command.argv[script + 1].span)
             })
             .collect()
     }
@@ -1429,7 +1433,7 @@ impl Analyser {
             .peekable();
         bindings.peek().is_none()
             || bindings.any(|binding| {
-                self.load_level_fact_live_at(&binding.qualified_name, binding.creation_offset, at)
+                self.fact_may_be_live_for_call(&binding.qualified_name, binding.creation_offset, at)
                     && !self
                         .result
                         .destroyed_commands
@@ -1502,11 +1506,13 @@ impl Analyser {
     fn global_definition_live_for_call(&self, absolute: &str, call_off: u32) -> bool {
         self.result
             .proc_def_in_effect_at(absolute, call_off)
-            .is_some_and(|def| self.fact_live_for_call(absolute, def.name_span.start(), call_off))
+            .is_some_and(|def| {
+                self.fact_may_be_live_for_call(absolute, def.name_span.start(), call_off)
+            })
             || self.result.all_classes.get(absolute).is_some_and(|def| {
                 let created =
                     self.establishment_in_effect_at(absolute, call_off, def.name_span.start());
-                !def.via_define && self.fact_live_for_call(absolute, created, call_off)
+                !def.via_define && self.fact_may_be_live_for_call(absolute, created, call_off)
             })
     }
 
