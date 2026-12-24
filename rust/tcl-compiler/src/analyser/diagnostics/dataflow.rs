@@ -378,11 +378,11 @@ impl Analyser {
                 if command.is_empty() {
                     continue;
                 }
-                if binding.binding_at(block_id, idx, command).kind != BindingKind::Opaque {
-                    continue;
-                }
                 if !rebound.contains(&nqn(command)) {
                     continue; // never bound here → an ordinary external command
+                }
+                if binding.binding_at(block_id, idx, command).kind != BindingKind::Opaque {
+                    continue;
                 }
                 self.result
                     .diagnostics
