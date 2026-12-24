@@ -3387,7 +3387,7 @@ STOPPED 2026-12-24T10:23Z: all work pushed
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3HJF7a7bKRA1kFQWj9 (takes over from session_017u5g3K7BAav2it6Yhwrbpm, done 2026-12-18)
 - State: **stopped** (maintainer's order, 10:17Z). Three draft PRs open, nothing merged since #3388; see the 2026-12-24 handoff at the end of Notes
-- Last check-in: 2026-12-24T10:22Z
+- Last check-in: 2026-12-24T10:24Z
 - Synced to rust at: `b1337f041` (#3432 on its `-wip` branch, #3445), `87e5bca46` (#3432 as pushed, #3442)
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
@@ -3463,15 +3463,48 @@ STOPPED 2026-12-24T10:23Z: all work pushed
     - **#3442**, `-wip` `7228b875f` = `d2faceed2` + the answer to Codex's P1. On `7228b875f`: `rust-check` 0, `tcl-compiler` 10,868 passed and 0 failed, the new Jim tests pass; the `tcl-cli` suite was stopped part-way (44 passed, none failed) and `prep-pr` has not run. `ctx.py` was stopped before its end with nothing wrong so far; run it again. **Open thread** 5043960321 (`value_transfer.rs:4377`), not answered yet. The answer: right, and there was a third path, `call_defs`; every evaluator route in `value_transfer.rs` now asks `may_evaluate`; `[string length [concat abc {}]]` in a loop condition gave `3` for Jim's `4` and is a test now; the loops were not folded for Jim on `rust` either. **Next:** `tcl-cli` suite, `prep-pr`, `ctx.py`; re-sync after #3391 (shares `ir_helpers.rs`, `expr_simplify.rs`, `var_refs.rs`, `word_subst.rs`) and #3424 and #3430 (`value_transfer.rs`); fast-forward `claude/2.2.8-14-3409`, answer and resolve the thread, new review, merge. `expr {(1.50)}` of #3426 is not covered and is recorded on the issue.
     - **#3445**: `rust-check`, `prep-pr` and `tcl-lsp-core` (3,796) pass on `16d6e51d9`, which contains `b1337f041`; Codex clean, no threads. **Next:** its batch (4), then ready, CI, merge, replay, close #3327. Tell the size search that `compress_expr` and `reconstruct_raw` changed.
     - **Not started:** [#3089](https://github.com/bitwisecook/tcl-lsp/issues/3089), after #3419.
-    - Unfiled finds: none. BIG-IP questions: none open. Programs, results and PR bodies: audit `a914bca4b`, `notes/3409/wip-20261224/`. No CI run is active on my branches as far as I started them; the runs of 24 December were cancelled. Scheduled tasks, subagents and background commands: none left; unsubscribed from the three PRs.
+    - Unfiled finds: none; [#3452](https://github.com/bitwisecook/tcl-lsp/issues/3452) (O124 and `call $name`) was filed on 2026-12-24 while this section was written. BIG-IP questions: none open. Programs, results and PR bodies: audit `a914bca4b`, `notes/3409/wip-20261224/`. No CI run is active on my branches as far as I started them; the runs of 24 December were cancelled. Scheduled tasks, subagents and background commands: none left; unsubscribed from the three PRs.
     - Correction: at 08:30Z and 09:31Z my script also changed the "Synced to rust at" line of section 03; restored at 09:35Z.
-  - 2026-12-24T10:21Z **LAB:** (all on 21.x; the texts come from `10c475824`, #3432)
-    - **L14.1, decides #3393 (#3432).** Load `proc p {n} { upvar 1 $n x; log local0. "LAB3393 $x" }`, `when HTTP_REQUEST { set d 0; call p d }`, `when HTTP_RESPONSE { call p d }` on a virtual server with an HTTP profile and a pool; send one request. Expect `LAB3393 0` twice. Then load it without `set d 0`, which is what v2.2.7 and `rust` write today: expect a Tcl error `can't read "x"` in the log and a reset connection. Already measured on 21.1.0.1: `upvar 1` through `call` reaches the variable of the `HTTP_REQUEST` handler (`questions/proc-upvar-frame.md`). Not measured by me: the read from a later event, and the two whole rules.
-    - **L14.2, same rule, other forms of #3393.** `proc p {} { set c uplevel; $c 1 { log local0. "LAB3393 $d" } }` with `set d 0; call p`, and `set q p; call $q d`. Expect each to load and log `0`. If the loader refuses a form, the kept store is only a lost optimisation, not a bug.
-    - **L14.3, #3352 (closed, #3388) and the minifier in general.** The premise is measured: a bare top-level `set …` is refused before the rule loader (`questions/rule-loader-top-level-statements.md`). Not run: that minified rules load. Load these one-line rules, through tmsh and REST: (a) `when HTTP_REQUEST {log local0. [HTTP::uri];log local0. [HTTP::uri]}`; (b) `proc p {n}{upvar 1 $n x;log local0. "LAB3393 $x"};when HTTP_REQUEST {set d 0;call p d};when HTTP_RESPONSE {call p d}`. (b) has `}{` with no space after a top-level `proc` argument list, and `};when` on one line. I found no evidence for either; only `if {1}{…}` inside a body is measured (`bigip-bq-context-parity-tmm.md`). Expect both to load and behave as the originals. If (b) is refused, every minified iRule with two top-level declarations, or with a `proc`, fails to load: file that as a new (2.2.8) issue.
-  - 2026-12-24T10:21Z **FOR THE MAINTAINER:**
-    - **M14.1 answered by the maintainer, 2026-12-24T10:22Z: option (a), after 2.2.8** ([recorded](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-8029596109)); not started, no other question open. C179 on [#3010](https://github.com/bitwisecook/tcl-lsp/issues/3010). `! [HTTP::uri] contains "/admin"` is grouped as `(! uri) contains …` and raises on TMM; nothing reports it. May we add a new warning code? Options: (a) a Tcl-wide warning for a `!`, `-`, `~` or `+` operand that is known not to be a number, with a precedence hint for iRules; (b) an iRules-only warning for this one pattern; (c) no warning, close C179. Recommendation: (a), after 2.2.8 ([proposal](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-7826710506)). It blocks only the closing of #3010, not the release.
-STOPPED 2026-12-24T10:22Z: all work pushed
+  - 2026-12-24T10:24Z **LAB:** device: any 21.x, a virtual server with an HTTP profile and a pool with one live web server. The files are on the audit branch in `notes/3409/wip-20261224/lab/`.
+    - **L14.1, decides #3393 (PR #3432).** Load `L14.1-original.irule`:
+      ```tcl
+      proc p {n} { upvar 1 $n x; log local0. "LAB3393 $x" }
+      when HTTP_REQUEST {
+          set d 0
+          call p d
+      }
+      when HTTP_RESPONSE {
+          call p d
+      }
+      ```
+      Send one `GET /`. Expect `LAB3393 0` twice in `/var/log/ltm`. Then remove the line `set d 0`, which is what v2.2.7 and `rust` do to this rule, and send it again: expect `can't read "x"` and a reset. **Otherwise:** if the original logs nothing or fails, `call` does not reach the variable that way and #3393 is only a lost optimisation; if the second rule works, #3393 is no bug. Already measured: `upvar 1` through `call` reaches the variable of `HTTP_REQUEST` (`questions/proc-upvar-frame.md`). Not measured: the read from the later event.
+    - **L14.2, decides the computed forms of #3393 (PR #3432).** Load `L14.2.irule`:
+      ```tcl
+      proc p {} { set c uplevel; $c 1 { log local0. "LAB3393 $d" } }
+      proc r {n} { upvar 1 $n x; log local0. "LAB3393 $x" }
+      when HTTP_REQUEST {
+          set d 0
+          call p
+          set q r
+          call $q d
+      }
+      ```
+      Send one `GET /`. Expect `LAB3393 0` twice. **Otherwise:** if the loader refuses `$c 1 {…}`, that form cannot occur and keeping `set d 0` for it is needless but harmless. `call $q` itself is measured (`questions/bigip-name-046.md`).
+    - **L14.3, decides whether minified iRules load at all (#3352 and every tier of `tcl minify`).** Load `L14.3-minified.irule`, one line:
+      ```tcl
+      proc p {n}{upvar 1 $n x;log local0. "LAB3393 $x"};when HTTP_REQUEST {set d 0;call p d};when HTTP_RESPONSE {call p d}
+      ```
+      Load it through tmsh and through REST, then send one `GET /`. Expect it to load and log `LAB3393 0` twice. **Otherwise:** a refusal at `{n}{` means the minifier must keep the space after a top-level `proc` argument list; a refusal at `};when` means it must keep line ends between top-level declarations. Either is a new (2.2.8) bug, because the minified rule cannot be loaded. The premise of #3352 is measured: a top-level `set` is refused (`questions/rule-loader-top-level-statements.md`). `if {1}{…}` inside a body is measured too.
+    - **L14.4, decides the shortened words in iRules (`tcl minify`, option words from #3388).** Load `L14.4-minified.irule`, one line:
+      ```tcl
+      when HTTP_REQUEST {set x [clock se];switch -g -- [HTTP::uri] {"/a*" {HTTP::header insert X [string tol $x]} default {HTTP::respond 200 content ok noserver}};if {[info ex x] and not ([HTTP::uri] starts_with "/b")}{log local0. "x=[string le $x]"} else {reject};if {[regexp -nocase {a} $x]}{set y [lsearch -e {a b} $x]}}
+      ```
+      Send `GET /a1` and `GET /c`. Expect it to load; `/a1` reaches the server with a header `X:` of ten digits, `/c` is answered `ok`, and both log `x=10`. **Otherwise:** a refusal or a `bad option` names the word that must stay whole: `switch -g`, `lsearch -e`, `clock se`, `info ex`, `string tol` or `string le`; a new (2.2.8) bug. Prefixes of some subcommands (`string len`, `info exi`, `namespace cur`, `array nam`) are measured (`questions/bigip-name-016.md`); option words and `clock` are not.
+  - 2026-12-24T10:24Z **FOR THE MAINTAINER:**
+    - **M14.2: does [#3452](https://github.com/bitwisecook/tcl-lsp/issues/3452) block 2.2.8?** `tcl opt` comments out a proc that an iRule runs by a computed name (`set q r; call $q d`), so the optimised rule fails with `proc r not found`. Found and filed today. Options: (a) fix it before 2.2.8; (b) fix it after. Recommendation: (a): it is the same kind of bug as #3393, choosing a proc by name is ordinary code, and the fix should be small (keep all procs when a `call` has an unknown name). It blocks the release only if you choose (a).
+    - **M14.1: answered.** The maintainer approved a Tcl-wide warning for a `!`, `-`, `~` or `+` operand that is known not to be a number (C179, [#3010](https://github.com/bitwisecook/tcl-lsp/issues/3010)), for after 2.2.8. Not started. [Recorded on the issue](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-8029596109).
+  - 2026-12-24T10:24Z **Order of work when the maintainer says go:** 1. #3432; 2. #3452, if M14.2 is (a); 3. #3442, after #3391, #3424 and #3430; 4. #3445, any time; 5. #3089, after #3419; 6. C179, after 2.2.8. The exact steps are in the 10:19Z handoff above. All six CI runs of the three PRs are completed (cancelled).
+STOPPED 2026-12-24T10:24Z: all work pushed
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
