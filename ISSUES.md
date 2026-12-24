@@ -11,15 +11,15 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | Lane | fails | check | unproven | passes | covered | total |
 | --- | --- | --- | --- | --- | --- | --- |
 | A | 4 | 2 | 0 | 174 | 0 | 180 |
-| B | 17 | 18 | 29 | 50 | 0 | 114 |
+| B | 17 | 18 | 29 | 51 | 0 | 115 |
 | C | 1 | 1 | 6 | 11 | 1 | 20 |
-| D | 17 | 1 | 53 | 59 | 0 | 130 |
-| E | 42 | 3 | 14 | 17 | 8 | 84 |
+| D | 18 | 1 | 53 | 59 | 0 | 131 |
+| E | 42 | 4 | 14 | 18 | 8 | 86 |
 | F | 0 | 5 | 41 | 131 | 0 | 177 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
 | H | 0 | 1 | 13 | 2 | 0 | 16 |
 | J | 1 | 0 | 0 | 0 | 0 | 1 |
-| all | 82 | 31 | 174 | 445 | 9 | 741 |
+| all | 83 | 32 | 174 | 447 | 9 | 745 |
 
 ## Lane A
 
@@ -231,6 +231,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) W210 false positive after a caller-binding `upvar` helper called inside `catch` (#3075 regression) | closed | check | W210 still reported |
 | [#2663](https://github.com/bitwisecook/tcl-lsp/issues/2663) W210 diagnoses code after an escaping namespace return | closed | check | same diagnostics as `rust` |
 | [#2660](https://github.com/bitwisecook/tcl-lsp/issues/2660) I230 and W210 treat a rebound if as control flow | closed | check | same diagnostics as `rust` |
+| [#3541](https://github.com/bitwisecook/tcl-lsp/issues/3541) False W210 since v2.2.7: a variable set and read in a `switch` arm of a script given to an object method (`$t walk root n {…}`) (2.2.8) | open | passes | no W210 on the example on `93a6e506fe`; needs a named test |
 | [#3535](https://github.com/bitwisecook/tcl-lsp/issues/3535) W210 false positive: a variable set in a `try` body and read after `try … finally` | open | passes | no W210 on the example, an `on ok` handler or a nested `try` in a loop; needs a named test |
 | [#3513](https://github.com/bitwisecook/tcl-lsp/issues/3513) False W210 since #3391: a loop variable set by an object method (`$t walk root n {…}`) (2.2.8) | open | passes | no W210 for `$t walk root n {…}` or `$q query … over n {…}`; needs a named test |
 | [#2658](https://github.com/bitwisecook/tcl-lsp/issues/2658) W210 and W213 lose a same-frame upvar binding | closed | passes | covered by `tcl-cli/tests/value_transfers_cli`, PR [3449](https://github.com/bitwisecook/tcl-lsp/pull/3449) |
@@ -354,6 +355,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3542](https://github.com/bitwisecook/tcl-lsp/issues/3542) tclvm: `file copy`, `rename`, `attributes`, `stat` and ten more subcommands are missing | open | fails | `tclvm` on `63b75378f7` with PR 3534: `file copy` and twelve more report themselves as unknown; `file channels` works |
 | [#3536](https://github.com/bitwisecook/tcl-lsp/issues/3536) tclvm has no timerate command, and the standalone runtime defines it before 9.0 | open | fails | `tclvm --tcl-version 9.0` has no `timerate`; `runtime/rust/src/cmd_control.rs` registers it for every release |
 | [#3530](https://github.com/bitwisecook/tcl-lsp/issues/3530) Standalone runtime: coroutine error traces, `tailcall` in methods and recursive methods differ from C Tcl | open | fails | by reading `runtime/rust/src/cmd_oo/method_context.rs`: `self` outside a method gives the wrong message. The other rows were not run |
 | [#3519](https://github.com/bitwisecook/tcl-lsp/issues/3519) Standalone runtime: `dict map`, `dict with`, `dict update`, `dict filter` and alias calls differ from C Tcl | open | fails | by reading `map` in `runtime/rust/src/cmd_dict.rs`: it stores the original key, and `break` returns what was collected. The other rows were not checked |
@@ -489,7 +491,9 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
-| [#3511](https://github.com/bitwisecook/tcl-lsp/issues/3511) Renaming a global procedure defined as `proc ::name` inside a namespace drops the `::` | open | fails | by reading `qualified_and_decl_text` in `rust/tcl-ide-edit/src/rename/commands.rs`: with an empty prefix the declaration loses its `::`. Not run in an editor |
+| [#3540](https://github.com/bitwisecook/tcl-lsp/issues/3540) Completion offers no subcommands after `;`, in one-line bodies, and in the bodies of `try`, `time`, `after`, `oo::define` and a bracketed `catch` | open | fails | run over JSON-RPC on `93a6e506fe`: nine of the ten places offer `length`; `if {1} {set c [expr {[string le` offers nothing |
+| [#3511](https://github.com/bitwisecook/tcl-lsp/issues/3511) Renaming a global procedure defined as `proc ::name` inside a namespace drops the `::` | open | passes | run over JSON-RPC on `93a6e506fe`: `proc ::zed` in a namespace becomes `proc ::fresh`, the call follows, and the program still works. Needs a named test |
+| [#3539](https://github.com/bitwisecook/tcl-lsp/issues/3539) Rename breaks the program: exported and imported names, a braced procedure name, a method called through `my` or an object, and a variable read in `namespace eval` | open | check | run over JSON-RPC on `93a6e506fe`: the braced name, `eval helper`, the method and the `namespace eval` variable are renamed and the programs still work. The `namespace export`/`import` program is refused, but the message does not name the use |
 | [#3460](https://github.com/bitwisecook/tcl-lsp/issues/3460) A diagnostics run that panics never settles: no publication and no timing line | open | covered | [PR 3429](https://github.com/bitwisecook/tcl-lsp/pull/3429), `a_worker_panic_still_logs_a_settled_marker_3460` |
 | [#3459](https://github.com/bitwisecook/tcl-lsp/issues/3459) Find References misses calls in files the workspace scan has not reached yet | open | covered | [PR 3429](https://github.com/bitwisecook/tcl-lsp/pull/3429), `references_wait_for_the_first_workspace_scan` |
 | [#3458](https://github.com/bitwisecook/tcl-lsp/issues/3458) Completion offers nothing in a procedure defined inside a TclOO method | open | covered | [PR 3429](https://github.com/bitwisecook/tcl-lsp/pull/3429), `a_subcommand_completes_in_a_procedure_defined_by_a_method_3458` |

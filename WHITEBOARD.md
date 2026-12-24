@@ -61,7 +61,7 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 | G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | [PR 3427](https://github.com/bitwisecook/tcl-lsp/pull/3427) merged; runs the merge queue |
 | H | F5 code out to the external repositories | four iRules analyses, below | catch-up thread | `claude/project-thread-v02vn0` | F5 crates removed ([PR 3427](https://github.com/bitwisecook/tcl-lsp/pull/3427), merged); companions wait for lane C's checks |
 | I | Final merge of `rust` into `work`, gates | all | | | waiting |
-| J | Speed of whole-file analysis (#3462, #3180, #3181) | | [Review newly opened tcl-lsp issues](https://claude.ai/code/session_017u5g3JurH2KH5yqV7Daab7), claimed 2026-12-24 11:40 UTC | `claude/project-thread-o9rnb3` | [PR 3510](https://github.com/bitwisecook/tcl-lsp/pull/3510) merged; [PR 3534](https://github.com/bitwisecook/tcl-lsp/pull/3534) ready to merge |
+| J | Speed of whole-file analysis (#3462, #3180, #3181) | | [Review newly opened tcl-lsp issues](https://claude.ai/code/session_017u5g3JurH2KH5yqV7Daab7), claimed 2026-12-24 11:40 UTC | `claude/project-thread-o9rnb3` | [PR 3510](https://github.com/bitwisecook/tcl-lsp/pull/3510) merged; [PR 3534](https://github.com/bitwisecook/tcl-lsp/pull/3534) merged; third speed batch in progress |
 
 ## `rust` CLI tests on `work`
 
@@ -188,3 +188,5 @@ Board items there with no issue number: QSS.3 is #3351 and #3352 (lane F, PR 343
 - 2026-12-24: for lanes A and B: letting `puts` keep the analysis open (`ChannelHandler` in `unmodelled_native_reentry`) fixes 14 `core_units` tests, but shows old-value folds that `work` already has with `lindex` in place of `puts` (#3295, #3085). It can go in after PR 3431.
 - 2026-12-24: lane J: [PR 3534](https://github.com/bitwisecook/tcl-lsp/pull/3534) is final at `4b9b0ffa1` on `63b75378f7`: #3497, #3499 and the second speed batch. F5 code now has its own escape grammar, `EscapeSyntax::F5Tcl84`. Compare escapes with `protocol.reads_escapes(escapes)`, not with `protocol.escape_syntax()`, or F5 sources are refused without a compile error.
 - 2026-12-24: #3511 to #3524 and #3528 to #3538 (23 issues) are in `ISSUES.md`, checked on `63b75378f7` with PR 3534: 14 pass or do not apply, 7 fail (#3531 for lane A; #3512, #3518, #3519, #3530 and #3536 for lane D; #3511 for lane E), #3537 was not run, and #3538 shows a false T101 for lane C.
+- 2026-12-24: #3539 to #3542 are in `ISSUES.md`, checked on `93a6e506fe`: #3541 passes, #3540 (lane E) and #3542 (lane D) fail in part, and #3539 is right except that one rename is refused without naming the use. #3511 passes when run in the language server; the earlier "fails" was from reading the code only.
+- 2026-12-24: lane J: #3462 is still open. On `work` with PR 3534, 2,000 `if` commands take about 77 s and `filetypes.tcl` does not finish in 5 minutes. A third batch is in progress.
