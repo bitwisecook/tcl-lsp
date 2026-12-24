@@ -27,7 +27,10 @@ For each event, walk SSA blocks and record:
   of `while {$n < 3} {incr n}`. The reads come from the def-use chains, so one in
   a condition, or in a `[…]` inside it, counts as one in a statement does. A
   script inside a command (`[catch {pool $v}]`) is asked instead which of the
-  variables any event writes it may read (`script_mentions.rs`)
+  variables any event writes it may read (`script_mentions.rs`). A
+  handler that may read a name nothing lists, through a computed name or a
+  procedure it runs (`call $name`), reads every connection variable some event
+  writes (`reads_unlisted_names`)
 - `unsets`: variables explicitly unset
 
 When an iRule defines multiple `when` blocks for the same event (possibly
