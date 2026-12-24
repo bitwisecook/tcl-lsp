@@ -308,6 +308,9 @@ fn run_load_forwarding(
         let Some(def_stmt) = block.statements.get(idx) else {
             continue;
         };
+        if fu.cfg.rebound_command_bindings.contains(&def_stmt.span()) {
+            continue;
+        }
         // Which code claims the rewrite follows from *why* the value is known,
         // and the two contracts are different: O102 forwards a variable whose
         // single reaching definition is written out as a literal, O100 inlines
@@ -765,7 +768,10 @@ fn forward_candidate(
     }
 
     let def_name = chain.key.0.as_str();
-    if ctx.cross_event_vars.contains(def_name) || env.aliased.contains(def_name) {
+    if ctx.cross_event_vars.contains(def_name)
+        || env.aliased.contains(def_name)
+        || fu.cfg.rebound_command_bindings.contains(&def_stmt.span())
+    {
         return None;
     }
     // Names the def expression reads — used for alias + version safety.

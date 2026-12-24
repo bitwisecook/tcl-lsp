@@ -56,6 +56,20 @@ command's name, which keeps its own spelling when the target is renamed. When
 a name carries both a `rename` and an `interp alias`, the one written later is
 the one whose call sites are attributed.
 
+A call through an **ensemble** is a call of the proc it runs. With `namespace
+eval tool { proc work …; namespace export wo*; namespace ensemble create }`,
+every `tool work` is a reference to `::tool::work`, in this file or any other
+file of the workspace, and from inside `::tool` itself. An ensemble reads its
+subcommands when it is called, so a proc body may be written above the
+ensemble, and a `namespace export -clear` in a proc nothing calls hides
+nothing. Rename rewrites `work` in those calls, unless the ensemble has a
+`-map`: a `-map` key is a name of its own and stays as it is.
+
+A call belongs to an object and not to the ensemble when the workspace creates
+an object command of that name, as `Conn create tool` does, or when the same
+file passes the name first to a command nothing defines, as `sqlite3 tool x`
+does.
+
 The reverse is true as well: a proc whose own name an alias has **taken
 over** loses those call sites. After `interp alias {} ::ttk::spinbox {}
 ::tk::spinbox`, a later `::ttk::spinbox` call runs `::tk::spinbox`'s body, so

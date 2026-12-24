@@ -381,8 +381,17 @@ impl Analyser {
                 if binding.binding_at(block_id, idx, command).kind != BindingKind::Opaque {
                     continue;
                 }
-                if !rebound.contains(&nqn(command)) {
+                let qualified = nqn(command);
+                if !rebound.contains(&qualified) {
                     continue; // never bound here → an ordinary external command
+                }
+                if !self.result.retired_commands.contains_key(&qualified)
+                    && self.object_overrides_teardown(&qualified)
+                {
+                    continue;
+                }
+                if self.retired_name_may_be_back(&qualified, span.start()) {
+                    continue;
                 }
                 self.result
                     .diagnostics

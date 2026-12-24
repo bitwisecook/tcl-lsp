@@ -418,6 +418,11 @@ pub enum AnalyserHookId {
     /// `interp delete ?path ...?` — removes the recorded interpreter
     /// state (stamped on `interp`'s `delete` subcommand).
     InterpDelete,
+    /// `interp exists ?path?`, `interp children ?path?` — a question about
+    /// which interpreters exist, so code after it may run only where one
+    /// does (stamped on `interp`'s `exists`, `children` and `slaves`
+    /// subcommands).
+    InterpQuery,
     /// `interp hide path cmdName ?hiddenName?` — marks the command
     /// hidden in the target interpreter's domain (stamped on `interp`'s
     /// `hide` subcommand).

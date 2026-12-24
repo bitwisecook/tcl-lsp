@@ -1910,12 +1910,12 @@ fn dynamic_name_write_blocks_o125_sinking_issue_1374() {
 // O119 moves and deletes `set` statements, so the same barrier applies.
 #[test]
 fn dynamic_name_write_blocks_o119_packing_issue_1374() {
-    let src = "set $name q\nset a 1\nset b 2\nset c 3\n";
+    let src = "set $name q\nset a 1\nset b 2\nset c 3\nputs done\n";
     assert!(!opt_fires(src, TCL, "O119"));
     // Control: the clean top-level sibling still packs under tcl8.6 (top
     // level, because inside a proc the unused-variable O126 deletions win
     // overlap selection over the pack either way).
-    let clean = "set a 1\nset b 2\nset c 3\n";
+    let clean = "set a 1\nset b 2\nset c 3\nputs done\n";
     assert!(opt_fires(clean, TCL, "O119"));
 }
 
