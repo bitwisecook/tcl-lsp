@@ -1018,6 +1018,8 @@ dependencies = [
  "tcl-core-types",
  "tcl-diagnostics",
  "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
  "tcl-lexer",
  "tcl-lowering",
  "tcl-model",

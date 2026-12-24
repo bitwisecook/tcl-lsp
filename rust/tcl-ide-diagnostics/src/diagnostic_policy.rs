@@ -1471,7 +1471,7 @@ impl PolicyBuilder {
 /// concern rather than a policy-step constant — the table's `default_on`
 /// column declares the set, and `default_off_codes_match_the_catalogue`
 /// pins this list to it.
-const DEFAULT_OFF_CODES: &[DiagCode] = &[DiagCode::W242];
+const DEFAULT_OFF_CODES: &[DiagCode] = &[DiagCode::Irule2102, DiagCode::W242];
 
 /// Map a `tclLsp.diagnosticSeverity.<CODE>` config value to a severity
 /// (case-insensitive). `"error"`, `"warning"`, `"information"` / `"info"`,

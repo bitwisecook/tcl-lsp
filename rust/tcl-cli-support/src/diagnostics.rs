@@ -23,7 +23,7 @@ use std::sync::Arc;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
-use tcl_ide_diagnostics::diagnostic_policy::Finding;
+use tcl_ide_diagnostics::diagnostic_policy::{Directives, Finding, Policy, Report, apply};
 use tcl_ide_diagnostics::diagnostic_report::brace_expr_hints;
 use tcl_irules::run_all_checks;
 use tcl_lexer::LexerConfig;
@@ -50,6 +50,9 @@ pub struct StandaloneDocument<'a> {
     /// The script encoding the text was decoded with
     /// ([`DecodeReport::encoding`](tcl_source_store::source_decode::DecodeReport)).
     pub script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
+    /// `Analyser::with_deferred_file_suppressions`: keep the findings a
+    /// top-of-file directive names, for a policy that ignores or lists them.
+    pub defer_file_suppressions: bool,
 }
 
 /// What [`standalone_findings`] produced.
@@ -124,6 +127,55 @@ pub fn standalone_findings(
     doc: &StandaloneDocument<'_>,
     skip: &BTreeSet<DiagCode>,
 ) -> StandaloneFindings {
+    analyse_document(doc, skip, None)
+}
+
+/// The findings of one iRule under the caller's policy, in the rule's own
+/// coordinates. `show_suppressed` keeps the findings that a directive hides, so
+/// that the caller can list them with their reason.
+#[must_use]
+pub fn irule_source_report(
+    source: &str,
+    file_path: Option<&str>,
+    bigip_version: Option<&str>,
+    policy: &Policy,
+    show_suppressed: bool,
+    ignore_source_suppressions: bool,
+) -> Report {
+    let dialect = crate::environment::profile_for_dialect("f5-irules");
+    let registry = crate::registry_for_dialect(dialect.name);
+    let document = StandaloneDocument {
+        source,
+        file_path,
+        dialect,
+        registry: registry.facts(),
+        pack_overlay: crate::spec_pack_key(dialect.name),
+        external_call_sites: None,
+        script_encoding: tcl_cmd_core::encoding::ScriptEncoding::default(),
+        defer_file_suppressions: show_suppressed || ignore_source_suppressions,
+    };
+    let StandaloneFindings {
+        analysis, produced, ..
+    } = analyse_document(&document, &BTreeSet::new(), bigip_version);
+    let directives = if ignore_source_suppressions {
+        Directives::none()
+    } else {
+        Directives::from_analysis(&analysis, source)
+    };
+    apply(
+        produced,
+        &Policy {
+            directives,
+            ..policy.clone()
+        },
+    )
+}
+
+fn analyse_document(
+    doc: &StandaloneDocument<'_>,
+    skip: &BTreeSet<DiagCode>,
+    bigip_version: Option<&str>,
+) -> StandaloneFindings {
     let environment = tcl_registry::model::resolve_environment(doc.dialect.name);
     let context = match environment.context_registry(
         &tcl_registry::model::KeyedVersions::default(),
@@ -153,8 +205,10 @@ pub fn standalone_findings(
         Analyser::with_disabled_diagnostics(skip.iter().map(ToString::to_string).collect())
             .with_rules(tcl_irules::rules())
             .with_file_path(doc.file_path.map(str::to_owned))
+            .with_bigip_version(bigip_version.map(str::to_owned))
             .with_pack_overlay(doc.pack_overlay)
             .with_script_encoding(doc.script_encoding)
+            .with_deferred_file_suppressions(doc.defer_file_suppressions)
             .with_resolved_input(input.clone());
     let settings = analyser.source_compilation_settings();
     let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(

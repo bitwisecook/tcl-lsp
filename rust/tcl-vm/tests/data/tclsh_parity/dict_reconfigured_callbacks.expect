@@ -1,0 +1,148 @@
+==== 8.4 file ====
+legacy
+==== 8.4 stdin ====
+legacy
+==== 8.5 file ====
+original 1 from_callback 0
+no_op 1 from_callback 0
+changed_map replaced {a 1 b 2} {a 1 b 2}
+mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+target_arity 1 {wrong # args: should be "dict mapped"} NONE
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key key ...?"} NONE
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+alias_fixed 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+alias_forwarded 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+alias_wrapper 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+alias_eval 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+eval_success 2
+eval_list_success 3
+alias_success {key value}
+restored 1 from_callback 0
+==== 8.5 stdin ====
+original 1 from_callback 0
+no_op 1 from_callback 0
+changed_map replaced {a 1 b 2} {a 1 b 2}
+mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+target_arity 1 {wrong # args: should be "dict mapped"} NONE
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key key ...?"} NONE
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+alias_fixed 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+alias_forwarded 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+alias_wrapper 1 {wrong # args: should be "::tcl::dict::set varName key ?key ...? value"} NONE
+alias_eval 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} NONE
+eval_success 2
+eval_list_success 3
+alias_success {key value}
+restored 1 from_callback 0
+==== 8.6 file ====
+original 1 from_callback 0
+no_op 1 from_callback 0
+changed_map replaced {a 1 b 2} {a 1 b 2}
+mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+alias_fixed 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_forwarded 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_wrapper 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_eval 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_success 2
+eval_list_success 3
+alias_success {key value}
+restored 1 from_callback 0
+==== 8.6 stdin ====
+original 1 from_callback 0
+no_op 1 from_callback 0
+changed_map replaced {a 1 b 2} {a 1 b 2}
+mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+alias_fixed 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_forwarded 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_wrapper 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_eval 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_success 2
+eval_list_success 3
+alias_success {key value}
+restored 1 from_callback 0
+==== 9.0 file ====
+original 1 from_callback 0
+no_op 1 from_callback 0
+changed_map replaced {a 1 b 2} {a 1 b 2}
+mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+alias_fixed 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_forwarded 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_wrapper 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_eval 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_success 2
+eval_list_success 3
+alias_success {key value}
+restored 1 from_callback 0
+==== 9.0 stdin ====
+original 1 from_callback 0
+no_op 1 from_callback 0
+changed_map replaced {a 1 b 2} {a 1 b 2}
+mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+alias_fixed 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_forwarded 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_wrapper 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_eval 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_success 2
+eval_list_success 3
+alias_success {key value}
+restored 1 from_callback 0
+==== 9.1 file ====
+original 1 from_callback 0
+no_op 1 from_callback 0
+changed_map replaced {a 1 b 2} {a 1 b 2}
+mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+alias_fixed 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_forwarded 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_wrapper 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_eval 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_success 2
+eval_list_success 3
+alias_success {key value}
+restored 1 from_callback 0
+==== 9.1 stdin ====
+original 1 from_callback 0
+no_op 1 from_callback 0
+changed_map replaced {a 1 b 2} {a 1 b 2}
+mapped 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+fixed 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+target_arity 1 {wrong # args: should be "dict mapped"} {TCL WRONGARGS}
+eval_qualified 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_ensemble 1 {wrong # args: should be "dict get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_list 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+alias_fixed 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_forwarded 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_wrapper 1 {wrong # args: should be "::tcl::dict::set dictVarName key ?key ...? value"} {TCL WRONGARGS}
+alias_eval 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} {TCL WRONGARGS}
+eval_success 2
+eval_list_success 3
+alias_success {key value}
+restored 1 from_callback 0

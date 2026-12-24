@@ -842,6 +842,9 @@ pub struct CommandSpec {
     /// Stateful iRules file-level effect owned by this declaration command.
     pub irules_top_level_effect: Option<crate::events::IrulesTopLevelEffect>,
 
+    /// How this command selects or reselects an iRules pool member.
+    pub irules_pool_selection: Option<crate::events::IrulesPoolSelection>,
+
     /// Options declared on the command (for completion and arity adjustment).
     pub options: &'static [OptionSpec],
 

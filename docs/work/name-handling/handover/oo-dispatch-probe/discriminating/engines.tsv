@@ -10,11 +10,11 @@ k01-create-typo.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "pac
 k01-create-typo.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k01-create-typo.tcl" line 1)
 k01-create-typo.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k01-create-typo.tcl" line 1)
 k01-create-typo.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k01-create-typo.tcl" line 1)
-k01-create-typo.tcl	rt8.4	1	error: can't find package Tk
-k01-create-typo.tcl	rt8.5	1	error: can't find package Tk
-k01-create-typo.tcl	rt8.6	1	error: can't find package Tk
-k01-create-typo.tcl	rt9.0	1	error: can't find package Tk
-k01-create-typo.tcl	rt9.1	1	error: can't find package Tk
+k01-create-typo.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k01-create-typo.tcl" line 1)
+k01-create-typo.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k01-create-typo.tcl" line 1)
+k01-create-typo.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k01-create-typo.tcl" line 1)
+k01-create-typo.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k01-create-typo.tcl" line 1)
+k01-create-typo.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k01-create-typo.tcl" line 1)
 k02-configure-typo.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k02-configure-typo.tcl" line 1)
 k02-configure-typo.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k02-configure-typo.tcl" line 1)
 k02-configure-typo.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k02-configure-typo.tcl" line 1)
@@ -26,11 +26,11 @@ k02-configure-typo.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "
 k02-configure-typo.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k02-configure-typo.tcl" line 1)
 k02-configure-typo.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k02-configure-typo.tcl" line 1)
 k02-configure-typo.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k02-configure-typo.tcl" line 1)
-k02-configure-typo.tcl	rt8.4	1	error: can't find package Tk
-k02-configure-typo.tcl	rt8.5	1	error: can't find package Tk
-k02-configure-typo.tcl	rt8.6	1	error: can't find package Tk
-k02-configure-typo.tcl	rt9.0	1	error: can't find package Tk
-k02-configure-typo.tcl	rt9.1	1	error: can't find package Tk
+k02-configure-typo.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k02-configure-typo.tcl" line 1)
+k02-configure-typo.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k02-configure-typo.tcl" line 1)
+k02-configure-typo.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k02-configure-typo.tcl" line 1)
+k02-configure-typo.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k02-configure-typo.tcl" line 1)
+k02-configure-typo.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k02-configure-typo.tcl" line 1)
 k03-var-configure.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k03-var-configure.tcl" line 1)
 k03-var-configure.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k03-var-configure.tcl" line 1)
 k03-var-configure.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k03-var-configure.tcl" line 1)
@@ -42,11 +42,11 @@ k03-var-configure.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "p
 k03-var-configure.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k03-var-configure.tcl" line 1)
 k03-var-configure.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k03-var-configure.tcl" line 1)
 k03-var-configure.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k03-var-configure.tcl" line 1)
-k03-var-configure.tcl	rt8.4	1	error: can't find package Tk
-k03-var-configure.tcl	rt8.5	1	error: can't find package Tk
-k03-var-configure.tcl	rt8.6	1	error: can't find package Tk
-k03-var-configure.tcl	rt9.0	1	error: can't find package Tk
-k03-var-configure.tcl	rt9.1	1	error: can't find package Tk
+k03-var-configure.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k03-var-configure.tcl" line 1)
+k03-var-configure.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k03-var-configure.tcl" line 1)
+k03-var-configure.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k03-var-configure.tcl" line 1)
+k03-var-configure.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k03-var-configure.tcl" line 1)
+k03-var-configure.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k03-var-configure.tcl" line 1)
 k04-var-literal.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k04-var-literal.tcl" line 1)
 k04-var-literal.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k04-var-literal.tcl" line 1)
 k04-var-literal.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k04-var-literal.tcl" line 1)
@@ -58,11 +58,11 @@ k04-var-literal.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "pac
 k04-var-literal.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k04-var-literal.tcl" line 1)
 k04-var-literal.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k04-var-literal.tcl" line 1)
 k04-var-literal.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k04-var-literal.tcl" line 1)
-k04-var-literal.tcl	rt8.4	1	error: can't find package Tk
-k04-var-literal.tcl	rt8.5	1	error: can't find package Tk
-k04-var-literal.tcl	rt8.6	1	error: can't find package Tk
-k04-var-literal.tcl	rt9.0	1	error: can't find package Tk
-k04-var-literal.tcl	rt9.1	1	error: can't find package Tk
+k04-var-literal.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k04-var-literal.tcl" line 1)
+k04-var-literal.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k04-var-literal.tcl" line 1)
+k04-var-literal.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k04-var-literal.tcl" line 1)
+k04-var-literal.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k04-var-literal.tcl" line 1)
+k04-var-literal.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k04-var-literal.tcl" line 1)
 k05-sub-typo.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k05-sub-typo.tcl" line 1)
 k05-sub-typo.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k05-sub-typo.tcl" line 1)
 k05-sub-typo.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k05-sub-typo.tcl" line 1)
@@ -74,11 +74,11 @@ k05-sub-typo.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "packag
 k05-sub-typo.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k05-sub-typo.tcl" line 1)
 k05-sub-typo.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k05-sub-typo.tcl" line 1)
 k05-sub-typo.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k05-sub-typo.tcl" line 1)
-k05-sub-typo.tcl	rt8.4	1	error: can't find package Tk
-k05-sub-typo.tcl	rt8.5	1	error: can't find package Tk
-k05-sub-typo.tcl	rt8.6	1	error: can't find package Tk
-k05-sub-typo.tcl	rt9.0	1	error: can't find package Tk
-k05-sub-typo.tcl	rt9.1	1	error: can't find package Tk
+k05-sub-typo.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k05-sub-typo.tcl" line 1)
+k05-sub-typo.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k05-sub-typo.tcl" line 1)
+k05-sub-typo.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k05-sub-typo.tcl" line 1)
+k05-sub-typo.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k05-sub-typo.tcl" line 1)
+k05-sub-typo.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k05-sub-typo.tcl" line 1)
 k06-ttk-configure.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k06-ttk-configure.tcl" line 1)
 k06-ttk-configure.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k06-ttk-configure.tcl" line 1)
 k06-ttk-configure.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k06-ttk-configure.tcl" line 1)
@@ -90,11 +90,11 @@ k06-ttk-configure.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "p
 k06-ttk-configure.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k06-ttk-configure.tcl" line 1)
 k06-ttk-configure.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k06-ttk-configure.tcl" line 1)
 k06-ttk-configure.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k06-ttk-configure.tcl" line 1)
-k06-ttk-configure.tcl	rt8.4	1	error: can't find package Tk
-k06-ttk-configure.tcl	rt8.5	1	error: can't find package Tk
-k06-ttk-configure.tcl	rt8.6	1	error: can't find package Tk
-k06-ttk-configure.tcl	rt9.0	1	error: can't find package Tk
-k06-ttk-configure.tcl	rt9.1	1	error: can't find package Tk
+k06-ttk-configure.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k06-ttk-configure.tcl" line 1)
+k06-ttk-configure.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k06-ttk-configure.tcl" line 1)
+k06-ttk-configure.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k06-ttk-configure.tcl" line 1)
+k06-ttk-configure.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k06-ttk-configure.tcl" line 1)
+k06-ttk-configure.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k06-ttk-configure.tcl" line 1)
 k07-proc-path.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k07-proc-path.tcl" line 1)
 k07-proc-path.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k07-proc-path.tcl" line 1)
 k07-proc-path.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k07-proc-path.tcl" line 1)
@@ -106,11 +106,11 @@ k07-proc-path.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "packa
 k07-proc-path.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k07-proc-path.tcl" line 1)
 k07-proc-path.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k07-proc-path.tcl" line 1)
 k07-proc-path.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k07-proc-path.tcl" line 1)
-k07-proc-path.tcl	rt8.4	1	error: can't find package Tk
-k07-proc-path.tcl	rt8.5	1	error: can't find package Tk
-k07-proc-path.tcl	rt8.6	1	error: can't find package Tk
-k07-proc-path.tcl	rt9.0	1	error: can't find package Tk
-k07-proc-path.tcl	rt9.1	1	error: can't find package Tk
+k07-proc-path.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k07-proc-path.tcl" line 1)
+k07-proc-path.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k07-proc-path.tcl" line 1)
+k07-proc-path.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k07-proc-path.tcl" line 1)
+k07-proc-path.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k07-proc-path.tcl" line 1)
+k07-proc-path.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k07-proc-path.tcl" line 1)
 k08-sticky.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k08-sticky.tcl" line 1)
 k08-sticky.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k08-sticky.tcl" line 1)
 k08-sticky.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k08-sticky.tcl" line 1)
@@ -122,11 +122,11 @@ k08-sticky.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "package 
 k08-sticky.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k08-sticky.tcl" line 1)
 k08-sticky.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k08-sticky.tcl" line 1)
 k08-sticky.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k08-sticky.tcl" line 1)
-k08-sticky.tcl	rt8.4	1	error: can't find package Tk
-k08-sticky.tcl	rt8.5	1	error: can't find package Tk
-k08-sticky.tcl	rt8.6	1	error: can't find package Tk
-k08-sticky.tcl	rt9.0	1	error: can't find package Tk
-k08-sticky.tcl	rt9.1	1	error: can't find package Tk
+k08-sticky.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k08-sticky.tcl" line 1)
+k08-sticky.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k08-sticky.tcl" line 1)
+k08-sticky.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k08-sticky.tcl" line 1)
+k08-sticky.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k08-sticky.tcl" line 1)
+k08-sticky.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "k08-sticky.tcl" line 1)
 m01-my-uncalled.tcl	tclsh8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method a {} { my b }; method b {} {} }" ¶     (file "m01-my-uncalled.tcl" line 1)
 m01-my-uncalled.tcl	tclsh8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method a {} { my b }; method b {} {} }" ¶     (file "m01-my-uncalled.tcl" line 1)
 m01-my-uncalled.tcl	tclsh8.6	0	
@@ -138,8 +138,8 @@ m01-my-uncalled.tcl	vm8.5	1	invalid command name "oo::class" ¶     while execut
 m01-my-uncalled.tcl	vm8.6	0	
 m01-my-uncalled.tcl	vm9.0	0	
 m01-my-uncalled.tcl	vm9.1	0	
-m01-my-uncalled.tcl	rt8.4	1	error: invalid command name "oo::class"
-m01-my-uncalled.tcl	rt8.5	1	error: invalid command name "oo::class"
+m01-my-uncalled.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method a {} { my b }; method b {} {} }" ¶     (file "m01-my-uncalled.tcl" line 1)
+m01-my-uncalled.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method a {} { my b }; method b {} {} }" ¶     (file "m01-my-uncalled.tcl" line 1)
 m01-my-uncalled.tcl	rt8.6	0	
 m01-my-uncalled.tcl	rt9.0	0	
 m01-my-uncalled.tcl	rt9.1	0	
@@ -154,8 +154,8 @@ m02-my-created.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executi
 m02-my-created.tcl	vm8.6	0	
 m02-my-created.tcl	vm9.0	0	
 m02-my-created.tcl	vm9.1	0	
-m02-my-created.tcl	rt8.4	1	error: invalid command name "oo::class"
-m02-my-created.tcl	rt8.5	1	error: invalid command name "oo::class"
+m02-my-created.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method a {} { my b }; method b {} {} }" ¶     (file "m02-my-created.tcl" line 1)
+m02-my-created.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method a {} { my b }; method b {} {} }" ¶     (file "m02-my-created.tcl" line 1)
 m02-my-created.tcl	rt8.6	0	
 m02-my-created.tcl	rt9.0	0	
 m02-my-created.tcl	rt9.1	0	
@@ -170,8 +170,8 @@ m03-my-called.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executin
 m03-my-called.tcl	vm8.6	0	
 m03-my-called.tcl	vm9.0	0	
 m03-my-called.tcl	vm9.1	0	
-m03-my-called.tcl	rt8.4	1	error: invalid command name "oo::class"
-m03-my-called.tcl	rt8.5	1	error: invalid command name "oo::class"
+m03-my-called.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method a {} { my b }; method b {} {} }" ¶     (file "m03-my-called.tcl" line 1)
+m03-my-called.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method a {} { my b }; method b {} {} }" ¶     (file "m03-my-called.tcl" line 1)
 m03-my-called.tcl	rt8.6	0	
 m03-my-called.tcl	rt9.0	0	
 m03-my-called.tcl	rt9.1	0	
@@ -186,8 +186,8 @@ m04-my-ctor.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing 
 m04-my-ctor.tcl	vm8.6	0	
 m04-my-ctor.tcl	vm9.0	0	
 m04-my-ctor.tcl	vm9.1	0	
-m04-my-ctor.tcl	rt8.4	1	error: invalid command name "oo::class"
-m04-my-ctor.tcl	rt8.5	1	error: invalid command name "oo::class"
+m04-my-ctor.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { constructor {} { my b }; method b {} {} }" ¶     (file "m04-my-ctor.tcl" line 1)
+m04-my-ctor.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { constructor {} { my b }; method b {} {} }" ¶     (file "m04-my-ctor.tcl" line 1)
 m04-my-ctor.tcl	rt8.6	0	
 m04-my-ctor.tcl	rt9.0	0	
 m04-my-ctor.tcl	rt9.1	0	
@@ -202,8 +202,8 @@ m05-self-called.tcl	vm8.5	1	invalid command name "oo::class" ¶     while execut
 m05-self-called.tcl	vm8.6	0	
 m05-self-called.tcl	vm9.0	0	
 m05-self-called.tcl	vm9.1	0	
-m05-self-called.tcl	rt8.4	1	error: invalid command name "oo::class"
-m05-self-called.tcl	rt8.5	1	error: invalid command name "oo::class"
+m05-self-called.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method a {} { self } }" ¶     (file "m05-self-called.tcl" line 1)
+m05-self-called.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method a {} { self } }" ¶     (file "m05-self-called.tcl" line 1)
 m05-self-called.tcl	rt8.6	0	
 m05-self-called.tcl	rt9.0	0	
 m05-self-called.tcl	rt9.1	0	
@@ -218,8 +218,8 @@ m06-next-called.tcl	vm8.5	1	invalid command name "oo::class" ¶     while execut
 m06-next-called.tcl	vm8.6	0	
 m06-next-called.tcl	vm9.0	0	
 m06-next-called.tcl	vm9.1	0	
-m06-next-called.tcl	rt8.4	1	error: invalid command name "oo::class"
-m06-next-called.tcl	rt8.5	1	error: invalid command name "oo::class"
+m06-next-called.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B { method a {} {} }" ¶     (file "m06-next-called.tcl" line 1)
+m06-next-called.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B { method a {} {} }" ¶     (file "m06-next-called.tcl" line 1)
 m06-next-called.tcl	rt8.6	0	
 m06-next-called.tcl	rt9.0	0	
 m06-next-called.tcl	rt9.1	0	
@@ -234,11 +234,11 @@ n01-create-named.tcl	vm8.5	1	invalid command name "oo::class" ¶     while execu
 n01-create-named.tcl	vm8.6	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "n01-create-named.tcl" line 3)
 n01-create-named.tcl	vm9.0	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "n01-create-named.tcl" line 3)
 n01-create-named.tcl	vm9.1	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "n01-create-named.tcl" line 3)
-n01-create-named.tcl	rt8.4	1	error: invalid command name "oo::class"
-n01-create-named.tcl	rt8.5	1	error: invalid command name "oo::class"
-n01-create-named.tcl	rt8.6	1	error: wrong # args: should be "o m a"
-n01-create-named.tcl	rt9.0	1	error: wrong # args: should be "o m a"
-n01-create-named.tcl	rt9.1	1	error: wrong # args: should be "o m a"
+n01-create-named.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n01-create-named.tcl" line 1)
+n01-create-named.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n01-create-named.tcl" line 1)
+n01-create-named.tcl	rt8.6	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "n01-create-named.tcl" line 3)
+n01-create-named.tcl	rt9.0	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "n01-create-named.tcl" line 3)
+n01-create-named.tcl	rt9.1	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "n01-create-named.tcl" line 3)
 n02-create-qualified.tcl	tclsh8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n02-create-qualified.tcl" line 1)
 n02-create-qualified.tcl	tclsh8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n02-create-qualified.tcl" line 1)
 n02-create-qualified.tcl	tclsh8.6	1	wrong # args: should be "::o m a" ¶     while executing ¶ "::o m" ¶     (file "n02-create-qualified.tcl" line 3)
@@ -250,11 +250,11 @@ n02-create-qualified.tcl	vm8.5	1	invalid command name "oo::class" ¶     while e
 n02-create-qualified.tcl	vm8.6	1	wrong # args: should be "::o m a" ¶     while executing ¶ "::o m" ¶     (file "n02-create-qualified.tcl" line 3)
 n02-create-qualified.tcl	vm9.0	1	wrong # args: should be "::o m a" ¶     while executing ¶ "::o m" ¶     (file "n02-create-qualified.tcl" line 3)
 n02-create-qualified.tcl	vm9.1	1	wrong # args: should be "::o m a" ¶     while executing ¶ "::o m" ¶     (file "n02-create-qualified.tcl" line 3)
-n02-create-qualified.tcl	rt8.4	1	error: invalid command name "oo::class"
-n02-create-qualified.tcl	rt8.5	1	error: invalid command name "oo::class"
-n02-create-qualified.tcl	rt8.6	1	error: wrong # args: should be "o m a"
-n02-create-qualified.tcl	rt9.0	1	error: wrong # args: should be "o m a"
-n02-create-qualified.tcl	rt9.1	1	error: wrong # args: should be "o m a"
+n02-create-qualified.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n02-create-qualified.tcl" line 1)
+n02-create-qualified.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n02-create-qualified.tcl" line 1)
+n02-create-qualified.tcl	rt8.6	1	wrong # args: should be "o m a" ¶     while executing ¶ "::o m" ¶     (file "n02-create-qualified.tcl" line 3)
+n02-create-qualified.tcl	rt9.0	1	wrong # args: should be "o m a" ¶     while executing ¶ "::o m" ¶     (file "n02-create-qualified.tcl" line 3)
+n02-create-qualified.tcl	rt9.1	1	wrong # args: should be "o m a" ¶     while executing ¶ "::o m" ¶     (file "n02-create-qualified.tcl" line 3)
 n03-create-captured.tcl	tclsh8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n03-create-captured.tcl" line 1)
 n03-create-captured.tcl	tclsh8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n03-create-captured.tcl" line 1)
 n03-create-captured.tcl	tclsh8.6	1	wrong # args: should be "::o m a" ¶     while executing ¶ "$o m" ¶     (file "n03-create-captured.tcl" line 3)
@@ -266,11 +266,11 @@ n03-create-captured.tcl	vm8.5	1	invalid command name "oo::class" ¶     while ex
 n03-create-captured.tcl	vm8.6	1	wrong # args: should be "::o m a" ¶     while executing ¶ "$o m" ¶     (file "n03-create-captured.tcl" line 3)
 n03-create-captured.tcl	vm9.0	1	wrong # args: should be "::o m a" ¶     while executing ¶ "$o m" ¶     (file "n03-create-captured.tcl" line 3)
 n03-create-captured.tcl	vm9.1	1	wrong # args: should be "::o m a" ¶     while executing ¶ "$o m" ¶     (file "n03-create-captured.tcl" line 3)
-n03-create-captured.tcl	rt8.4	1	error: invalid command name "oo::class"
-n03-create-captured.tcl	rt8.5	1	error: invalid command name "oo::class"
-n03-create-captured.tcl	rt8.6	1	error: wrong # args: should be "o m a"
-n03-create-captured.tcl	rt9.0	1	error: wrong # args: should be "o m a"
-n03-create-captured.tcl	rt9.1	1	error: wrong # args: should be "o m a"
+n03-create-captured.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n03-create-captured.tcl" line 1)
+n03-create-captured.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n03-create-captured.tcl" line 1)
+n03-create-captured.tcl	rt8.6	1	wrong # args: should be "o m a" ¶     while executing ¶ "$o m" ¶     (file "n03-create-captured.tcl" line 3)
+n03-create-captured.tcl	rt9.0	1	wrong # args: should be "o m a" ¶     while executing ¶ "$o m" ¶     (file "n03-create-captured.tcl" line 3)
+n03-create-captured.tcl	rt9.1	1	wrong # args: should be "o m a" ¶     while executing ¶ "$o m" ¶     (file "n03-create-captured.tcl" line 3)
 n04-new-var.tcl	tclsh8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n04-new-var.tcl" line 1)
 n04-new-var.tcl	tclsh8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n04-new-var.tcl" line 1)
 n04-new-var.tcl	tclsh8.6	1	wrong # args: should be "::oo::Obj# m a" ¶     while executing ¶ "$o m" ¶     (file "n04-new-var.tcl" line 3)
@@ -282,11 +282,11 @@ n04-new-var.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing 
 n04-new-var.tcl	vm8.6	1	wrong # args: should be "::oo::Obj# m a" ¶     while executing ¶ "$o m" ¶     (file "n04-new-var.tcl" line 3)
 n04-new-var.tcl	vm9.0	1	wrong # args: should be "::oo::Obj# m a" ¶     while executing ¶ "$o m" ¶     (file "n04-new-var.tcl" line 3)
 n04-new-var.tcl	vm9.1	1	wrong # args: should be "::oo::Obj# m a" ¶     while executing ¶ "$o m" ¶     (file "n04-new-var.tcl" line 3)
-n04-new-var.tcl	rt8.4	1	error: invalid command name "oo::class"
-n04-new-var.tcl	rt8.5	1	error: invalid command name "oo::class"
-n04-new-var.tcl	rt8.6	1	error: wrong # args: should be "oo::Obj19 m a"
-n04-new-var.tcl	rt9.0	1	error: wrong # args: should be "oo::Obj20 m a"
-n04-new-var.tcl	rt9.1	1	error: wrong # args: should be "oo::Obj20 m a"
+n04-new-var.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n04-new-var.tcl" line 1)
+n04-new-var.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n04-new-var.tcl" line 1)
+n04-new-var.tcl	rt8.6	1	wrong # args: should be "oo::Obj19 m a" ¶     while executing ¶ "$o m" ¶     (file "n04-new-var.tcl" line 3)
+n04-new-var.tcl	rt9.0	1	wrong # args: should be "oo::Obj20 m a" ¶     while executing ¶ "$o m" ¶     (file "n04-new-var.tcl" line 3)
+n04-new-var.tcl	rt9.1	1	wrong # args: should be "oo::Obj20 m a" ¶     while executing ¶ "$o m" ¶     (file "n04-new-var.tcl" line 3)
 n05-create-nosuch.tcl	tclsh8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n05-create-nosuch.tcl" line 1)
 n05-create-nosuch.tcl	tclsh8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n05-create-nosuch.tcl" line 1)
 n05-create-nosuch.tcl	tclsh8.6	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "o nosuch" ¶     (file "n05-create-nosuch.tcl" line 3)
@@ -298,11 +298,11 @@ n05-create-nosuch.tcl	vm8.5	1	invalid command name "oo::class" ¶     while exec
 n05-create-nosuch.tcl	vm8.6	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "o nosuch" ¶     (file "n05-create-nosuch.tcl" line 3)
 n05-create-nosuch.tcl	vm9.0	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "o nosuch" ¶     (file "n05-create-nosuch.tcl" line 3)
 n05-create-nosuch.tcl	vm9.1	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "o nosuch" ¶     (file "n05-create-nosuch.tcl" line 3)
-n05-create-nosuch.tcl	rt8.4	1	error: invalid command name "oo::class"
-n05-create-nosuch.tcl	rt8.5	1	error: invalid command name "oo::class"
-n05-create-nosuch.tcl	rt8.6	1	error: unknown method "nosuch": must be destroy or m
-n05-create-nosuch.tcl	rt9.0	1	error: unknown method "nosuch": must be destroy or m
-n05-create-nosuch.tcl	rt9.1	1	error: unknown method "nosuch": must be destroy or m
+n05-create-nosuch.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n05-create-nosuch.tcl" line 1)
+n05-create-nosuch.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n05-create-nosuch.tcl" line 1)
+n05-create-nosuch.tcl	rt8.6	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "o nosuch" ¶     (file "n05-create-nosuch.tcl" line 3)
+n05-create-nosuch.tcl	rt9.0	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "o nosuch" ¶     (file "n05-create-nosuch.tcl" line 3)
+n05-create-nosuch.tcl	rt9.1	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "o nosuch" ¶     (file "n05-create-nosuch.tcl" line 3)
 n06-new-nosuch.tcl	tclsh8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n06-new-nosuch.tcl" line 1)
 n06-new-nosuch.tcl	tclsh8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n06-new-nosuch.tcl" line 1)
 n06-new-nosuch.tcl	tclsh8.6	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "$o nosuch" ¶     (file "n06-new-nosuch.tcl" line 3)
@@ -314,11 +314,11 @@ n06-new-nosuch.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executi
 n06-new-nosuch.tcl	vm8.6	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "$o nosuch" ¶     (file "n06-new-nosuch.tcl" line 3)
 n06-new-nosuch.tcl	vm9.0	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "$o nosuch" ¶     (file "n06-new-nosuch.tcl" line 3)
 n06-new-nosuch.tcl	vm9.1	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "$o nosuch" ¶     (file "n06-new-nosuch.tcl" line 3)
-n06-new-nosuch.tcl	rt8.4	1	error: invalid command name "oo::class"
-n06-new-nosuch.tcl	rt8.5	1	error: invalid command name "oo::class"
-n06-new-nosuch.tcl	rt8.6	1	error: unknown method "nosuch": must be destroy or m
-n06-new-nosuch.tcl	rt9.0	1	error: unknown method "nosuch": must be destroy or m
-n06-new-nosuch.tcl	rt9.1	1	error: unknown method "nosuch": must be destroy or m
+n06-new-nosuch.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n06-new-nosuch.tcl" line 1)
+n06-new-nosuch.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "n06-new-nosuch.tcl" line 1)
+n06-new-nosuch.tcl	rt8.6	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "$o nosuch" ¶     (file "n06-new-nosuch.tcl" line 3)
+n06-new-nosuch.tcl	rt9.0	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "$o nosuch" ¶     (file "n06-new-nosuch.tcl" line 3)
+n06-new-nosuch.tcl	rt9.1	1	unknown method "nosuch": must be destroy or m ¶     while executing ¶ "$o nosuch" ¶     (file "n06-new-nosuch.tcl" line 3)
 p01-plain.tcl	tclsh8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { variable v; method m {} {} }" ¶     (file "p01-plain.tcl" line 1)
 p01-plain.tcl	tclsh8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { variable v; method m {} {} }" ¶     (file "p01-plain.tcl" line 1)
 p01-plain.tcl	tclsh8.6	0	
@@ -330,8 +330,8 @@ p01-plain.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing ¶
 p01-plain.tcl	vm8.6	0	
 p01-plain.tcl	vm9.0	0	
 p01-plain.tcl	vm9.1	0	
-p01-plain.tcl	rt8.4	1	error: invalid command name "oo::class"
-p01-plain.tcl	rt8.5	1	error: invalid command name "oo::class"
+p01-plain.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { variable v; method m {} {} }" ¶     (file "p01-plain.tcl" line 1)
+p01-plain.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { variable v; method m {} {} }" ¶     (file "p01-plain.tcl" line 1)
 p01-plain.tcl	rt8.6	0	
 p01-plain.tcl	rt9.0	0	
 p01-plain.tcl	rt9.1	0	
@@ -346,8 +346,8 @@ p02-superclass.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executi
 p02-superclass.tcl	vm8.6	0	
 p02-superclass.tcl	vm9.0	0	
 p02-superclass.tcl	vm9.1	0	
-p02-superclass.tcl	rt8.4	1	error: invalid command name "oo::class"
-p02-superclass.tcl	rt8.5	1	error: invalid command name "oo::class"
+p02-superclass.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B {}" ¶     (file "p02-superclass.tcl" line 1)
+p02-superclass.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B {}" ¶     (file "p02-superclass.tcl" line 1)
 p02-superclass.tcl	rt8.6	0	
 p02-superclass.tcl	rt9.0	0	
 p02-superclass.tcl	rt9.1	0	
@@ -362,8 +362,8 @@ p03-define-after.tcl	vm8.5	1	invalid command name "oo::class" ¶     while execu
 p03-define-after.tcl	vm8.6	0	
 p03-define-after.tcl	vm9.0	0	
 p03-define-after.tcl	vm9.1	0	
-p03-define-after.tcl	rt8.4	1	error: invalid command name "oo::class"
-p03-define-after.tcl	rt8.5	1	error: invalid command name "oo::class"
+p03-define-after.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {} }" ¶     (file "p03-define-after.tcl" line 1)
+p03-define-after.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {} }" ¶     (file "p03-define-after.tcl" line 1)
 p03-define-after.tcl	rt8.6	0	
 p03-define-after.tcl	rt9.0	0	
 p03-define-after.tcl	rt9.1	0	
@@ -378,8 +378,8 @@ p04-define-after-var.tcl	vm8.5	1	invalid command name "oo::class" ¶     while e
 p04-define-after-var.tcl	vm8.6	0	
 p04-define-after-var.tcl	vm9.0	0	
 p04-define-after-var.tcl	vm9.1	0	
-p04-define-after-var.tcl	rt8.4	1	error: invalid command name "oo::class"
-p04-define-after-var.tcl	rt8.5	1	error: invalid command name "oo::class"
+p04-define-after-var.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {} }" ¶     (file "p04-define-after-var.tcl" line 1)
+p04-define-after-var.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {} }" ¶     (file "p04-define-after-var.tcl" line 1)
 p04-define-after-var.tcl	rt8.6	0	
 p04-define-after-var.tcl	rt9.0	0	
 p04-define-after-var.tcl	rt9.1	0	
@@ -391,11 +391,11 @@ p05-filter.tcl	tclsh9.1	0
 p05-filter.tcl	jim	1	p05-filter.tcl:1: Error: invalid command name "oo::class" ¶ Traceback (most recent call last): ¶   File "p05-filter.tcl", line 1
 p05-filter.tcl	vm8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {}; method f args { next {*}$args }; filter f }" ¶     (file "p05-filter.tcl" line 1)
 p05-filter.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {}; method f args { next {*}$args }; filter f }" ¶     (file "p05-filter.tcl" line 1)
-p05-filter.tcl	vm8.6	1	invalid command name "filter" ¶     while executing ¶ "filter f " ¶     (in definition script for class "::C" line 1) ¶     invoked from within ¶ "oo::class create C { method m {} {}; method f args { next {*}$args }; filter f }" ¶     (file "p05-filter.tcl" line 1)
-p05-filter.tcl	vm9.0	1	invalid command name "filter" ¶     while executing ¶ "filter f " ¶     (in definition script for class "::C" line 1) ¶     invoked from within ¶ "oo::class create C { method m {} {}; method f args { next {*}$args }; filter f }" ¶     (file "p05-filter.tcl" line 1)
-p05-filter.tcl	vm9.1	1	invalid command name "filter" ¶     while executing ¶ "filter f " ¶     (in definition script for class "::C" line 1) ¶     invoked from within ¶ "oo::class create C { method m {} {}; method f args { next {*}$args }; filter f }" ¶     (file "p05-filter.tcl" line 1)
-p05-filter.tcl	rt8.4	1	error: invalid command name "oo::class"
-p05-filter.tcl	rt8.5	1	error: invalid command name "oo::class"
+p05-filter.tcl	vm8.6	0	
+p05-filter.tcl	vm9.0	0	
+p05-filter.tcl	vm9.1	0	
+p05-filter.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {}; method f args { next {*}$args }; filter f }" ¶     (file "p05-filter.tcl" line 1)
+p05-filter.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {}; method f args { next {*}$args }; filter f }" ¶     (file "p05-filter.tcl" line 1)
 p05-filter.tcl	rt8.6	0	
 p05-filter.tcl	rt9.0	0	
 p05-filter.tcl	rt9.1	0	
@@ -410,8 +410,8 @@ q01-nested-superclass.tcl	vm8.5	1	invalid command name "oo::class" ¶     while 
 q01-nested-superclass.tcl	vm8.6	0	
 q01-nested-superclass.tcl	vm9.0	0	
 q01-nested-superclass.tcl	vm9.1	0	
-q01-nested-superclass.tcl	rt8.4	1	error: invalid command name "oo::class"
-q01-nested-superclass.tcl	rt8.5	1	error: invalid command name "oo::class"
+q01-nested-superclass.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B {}" ¶     (file "q01-nested-superclass.tcl" line 1)
+q01-nested-superclass.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B {}" ¶     (file "q01-nested-superclass.tcl" line 1)
 q01-nested-superclass.tcl	rt8.6	0	
 q01-nested-superclass.tcl	rt9.0	0	
 q01-nested-superclass.tcl	rt9.1	0	
@@ -426,8 +426,8 @@ q02-nested-define.tcl	vm8.5	1	invalid command name "oo::class" ¶     while exec
 q02-nested-define.tcl	vm8.6	0	
 q02-nested-define.tcl	vm9.0	0	
 q02-nested-define.tcl	vm9.1	0	
-q02-nested-define.tcl	rt8.4	1	error: invalid command name "oo::class"
-q02-nested-define.tcl	rt8.5	1	error: invalid command name "oo::class"
+q02-nested-define.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {} }" ¶     (file "q02-nested-define.tcl" line 1)
+q02-nested-define.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {} }" ¶     (file "q02-nested-define.tcl" line 1)
 q02-nested-define.tcl	rt8.6	0	
 q02-nested-define.tcl	rt9.0	0	
 q02-nested-define.tcl	rt9.1	0	
@@ -442,8 +442,8 @@ q03-nested-plain.tcl	vm8.5	1	invalid command name "oo::class" ¶     while execu
 q03-nested-plain.tcl	vm8.6	0	
 q03-nested-plain.tcl	vm9.0	0	
 q03-nested-plain.tcl	vm9.1	0	
-q03-nested-plain.tcl	rt8.4	1	error: invalid command name "oo::class"
-q03-nested-plain.tcl	rt8.5	1	error: invalid command name "oo::class"
+q03-nested-plain.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {} }" ¶     (file "q03-nested-plain.tcl" line 1)
+q03-nested-plain.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} {} }" ¶     (file "q03-nested-plain.tcl" line 1)
 q03-nested-plain.tcl	rt8.6	0	
 q03-nested-plain.tcl	rt9.0	0	
 q03-nested-plain.tcl	rt9.1	0	
@@ -458,8 +458,8 @@ q04-set-superclass.tcl	vm8.5	1	invalid command name "oo::class" ¶     while exe
 q04-set-superclass.tcl	vm8.6	0	
 q04-set-superclass.tcl	vm9.0	0	
 q04-set-superclass.tcl	vm9.1	0	
-q04-set-superclass.tcl	rt8.4	1	error: invalid command name "oo::class"
-q04-set-superclass.tcl	rt8.5	1	error: invalid command name "oo::class"
+q04-set-superclass.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B {}" ¶     (file "q04-set-superclass.tcl" line 1)
+q04-set-superclass.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B {}" ¶     (file "q04-set-superclass.tcl" line 1)
 q04-set-superclass.tcl	rt8.6	0	
 q04-set-superclass.tcl	rt9.0	0	
 q04-set-superclass.tcl	rt9.1	0	
@@ -474,8 +474,8 @@ q05-top-superclass-filter-free.tcl	vm8.5	1	invalid command name "oo::class" ¶  
 q05-top-superclass-filter-free.tcl	vm8.6	0	
 q05-top-superclass-filter-free.tcl	vm9.0	0	
 q05-top-superclass-filter-free.tcl	vm9.1	0	
-q05-top-superclass-filter-free.tcl	rt8.4	1	error: invalid command name "oo::class"
-q05-top-superclass-filter-free.tcl	rt8.5	1	error: invalid command name "oo::class"
+q05-top-superclass-filter-free.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B { method f {} {} }" ¶     (file "q05-top-superclass-filter-free.tcl" line 1)
+q05-top-superclass-filter-free.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B { method f {} {} }" ¶     (file "q05-top-superclass-filter-free.tcl" line 1)
 q05-top-superclass-filter-free.tcl	rt8.6	0	
 q05-top-superclass-filter-free.tcl	rt9.0	0	
 q05-top-superclass-filter-free.tcl	rt9.1	0	
@@ -490,11 +490,11 @@ r01-after-good-call.tcl	vm8.5	1	invalid command name "oo::class" ¶     while ex
 r01-after-good-call.tcl	vm8.6	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "r01-after-good-call.tcl" line 4)
 r01-after-good-call.tcl	vm9.0	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "r01-after-good-call.tcl" line 4)
 r01-after-good-call.tcl	vm9.1	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "r01-after-good-call.tcl" line 4)
-r01-after-good-call.tcl	rt8.4	1	error: invalid command name "oo::class"
-r01-after-good-call.tcl	rt8.5	1	error: invalid command name "oo::class"
-r01-after-good-call.tcl	rt8.6	1	error: wrong # args: should be "o m a"
-r01-after-good-call.tcl	rt9.0	1	error: wrong # args: should be "o m a"
-r01-after-good-call.tcl	rt9.1	1	error: wrong # args: should be "o m a"
+r01-after-good-call.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r01-after-good-call.tcl" line 1)
+r01-after-good-call.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r01-after-good-call.tcl" line 1)
+r01-after-good-call.tcl	rt8.6	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "r01-after-good-call.tcl" line 4)
+r01-after-good-call.tcl	rt9.0	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "r01-after-good-call.tcl" line 4)
+r01-after-good-call.tcl	rt9.1	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "r01-after-good-call.tcl" line 4)
 r02-in-catch.tcl	tclsh8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r02-in-catch.tcl" line 1)
 r02-in-catch.tcl	tclsh8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r02-in-catch.tcl" line 1)
 r02-in-catch.tcl	tclsh8.6	0	
@@ -506,8 +506,8 @@ r02-in-catch.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing
 r02-in-catch.tcl	vm8.6	0	
 r02-in-catch.tcl	vm9.0	0	
 r02-in-catch.tcl	vm9.1	0	
-r02-in-catch.tcl	rt8.4	1	error: invalid command name "oo::class"
-r02-in-catch.tcl	rt8.5	1	error: invalid command name "oo::class"
+r02-in-catch.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r02-in-catch.tcl" line 1)
+r02-in-catch.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r02-in-catch.tcl" line 1)
 r02-in-catch.tcl	rt8.6	0	
 r02-in-catch.tcl	rt9.0	0	
 r02-in-catch.tcl	rt9.1	0	
@@ -522,8 +522,8 @@ r03-in-puts-catch.tcl	vm8.5	1	invalid command name "oo::class" ¶     while exec
 r03-in-puts-catch.tcl	vm8.6	0	1
 r03-in-puts-catch.tcl	vm9.0	0	1
 r03-in-puts-catch.tcl	vm9.1	0	1
-r03-in-puts-catch.tcl	rt8.4	1	error: invalid command name "oo::class"
-r03-in-puts-catch.tcl	rt8.5	1	error: invalid command name "oo::class"
+r03-in-puts-catch.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r03-in-puts-catch.tcl" line 1)
+r03-in-puts-catch.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r03-in-puts-catch.tcl" line 1)
 r03-in-puts-catch.tcl	rt8.6	0	1
 r03-in-puts-catch.tcl	rt9.0	0	1
 r03-in-puts-catch.tcl	rt9.1	0	1
@@ -538,11 +538,11 @@ r04-body-return.tcl	vm8.5	1	invalid command name "oo::class" ¶     while execut
 r04-body-return.tcl	vm8.6	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "r04-body-return.tcl" line 3)
 r04-body-return.tcl	vm9.0	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "r04-body-return.tcl" line 3)
 r04-body-return.tcl	vm9.1	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "r04-body-return.tcl" line 3)
-r04-body-return.tcl	rt8.4	1	error: invalid command name "oo::class"
-r04-body-return.tcl	rt8.5	1	error: invalid command name "oo::class"
-r04-body-return.tcl	rt8.6	1	error: wrong # args: should be "o m a"
-r04-body-return.tcl	rt9.0	1	error: wrong # args: should be "o m a"
-r04-body-return.tcl	rt9.1	1	error: wrong # args: should be "o m a"
+r04-body-return.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} { return $a } }" ¶     (file "r04-body-return.tcl" line 1)
+r04-body-return.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} { return $a } }" ¶     (file "r04-body-return.tcl" line 1)
+r04-body-return.tcl	rt8.6	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "r04-body-return.tcl" line 3)
+r04-body-return.tcl	rt9.0	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "r04-body-return.tcl" line 3)
+r04-body-return.tcl	rt9.1	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     (file "r04-body-return.tcl" line 3)
 r05-in-puts.tcl	tclsh8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r05-in-puts.tcl" line 1)
 r05-in-puts.tcl	tclsh8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r05-in-puts.tcl" line 1)
 r05-in-puts.tcl	tclsh8.6	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     invoked from within ¶ "puts [o m]" ¶     (file "r05-in-puts.tcl" line 3)
@@ -554,11 +554,11 @@ r05-in-puts.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing 
 r05-in-puts.tcl	vm8.6	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     invoked from within ¶ "puts [o m]" ¶     (file "r05-in-puts.tcl" line 3)
 r05-in-puts.tcl	vm9.0	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     invoked from within ¶ "puts [o m]" ¶     (file "r05-in-puts.tcl" line 3)
 r05-in-puts.tcl	vm9.1	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     invoked from within ¶ "puts [o m]" ¶     (file "r05-in-puts.tcl" line 3)
-r05-in-puts.tcl	rt8.4	1	error: invalid command name "oo::class"
-r05-in-puts.tcl	rt8.5	1	error: invalid command name "oo::class"
-r05-in-puts.tcl	rt8.6	1	error: wrong # args: should be "o m a"
-r05-in-puts.tcl	rt9.0	1	error: wrong # args: should be "o m a"
-r05-in-puts.tcl	rt9.1	1	error: wrong # args: should be "o m a"
+r05-in-puts.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r05-in-puts.tcl" line 1)
+r05-in-puts.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r05-in-puts.tcl" line 1)
+r05-in-puts.tcl	rt8.6	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     invoked from within ¶ "puts [o m]" ¶     (file "r05-in-puts.tcl" line 3)
+r05-in-puts.tcl	rt9.0	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     invoked from within ¶ "puts [o m]" ¶     (file "r05-in-puts.tcl" line 3)
+r05-in-puts.tcl	rt9.1	1	wrong # args: should be "o m a" ¶     while executing ¶ "o m" ¶     invoked from within ¶ "puts [o m]" ¶     (file "r05-in-puts.tcl" line 3)
 r06-catch-var-m.tcl	tclsh8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r06-catch-var-m.tcl" line 1)
 r06-catch-var-m.tcl	tclsh8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r06-catch-var-m.tcl" line 1)
 r06-catch-var-m.tcl	tclsh8.6	0	1
@@ -570,8 +570,8 @@ r06-catch-var-m.tcl	vm8.5	1	invalid command name "oo::class" ¶     while execut
 r06-catch-var-m.tcl	vm8.6	0	1
 r06-catch-var-m.tcl	vm9.0	0	1
 r06-catch-var-m.tcl	vm9.1	0	1
-r06-catch-var-m.tcl	rt8.4	1	error: invalid command name "oo::class"
-r06-catch-var-m.tcl	rt8.5	1	error: invalid command name "oo::class"
+r06-catch-var-m.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r06-catch-var-m.tcl" line 1)
+r06-catch-var-m.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r06-catch-var-m.tcl" line 1)
 r06-catch-var-m.tcl	rt8.6	0	1
 r06-catch-var-m.tcl	rt9.0	0	1
 r06-catch-var-m.tcl	rt9.1	0	1
@@ -586,8 +586,8 @@ r07-new-in-puts-catch.tcl	vm8.5	1	invalid command name "oo::class" ¶     while 
 r07-new-in-puts-catch.tcl	vm8.6	0	1
 r07-new-in-puts-catch.tcl	vm9.0	0	1
 r07-new-in-puts-catch.tcl	vm9.1	0	1
-r07-new-in-puts-catch.tcl	rt8.4	1	error: invalid command name "oo::class"
-r07-new-in-puts-catch.tcl	rt8.5	1	error: invalid command name "oo::class"
+r07-new-in-puts-catch.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r07-new-in-puts-catch.tcl" line 1)
+r07-new-in-puts-catch.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {a} {} }" ¶     (file "r07-new-in-puts-catch.tcl" line 1)
 r07-new-in-puts-catch.tcl	rt8.6	0	1
 r07-new-in-puts-catch.tcl	rt9.0	0	1
 r07-new-in-puts-catch.tcl	rt9.1	0	1
@@ -602,11 +602,11 @@ s01-lb-top.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "package 
 s01-lb-top.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s01-lb-top.tcl" line 1)
 s01-lb-top.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s01-lb-top.tcl" line 1)
 s01-lb-top.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s01-lb-top.tcl" line 1)
-s01-lb-top.tcl	rt8.4	1	error: can't find package Tk
-s01-lb-top.tcl	rt8.5	1	error: can't find package Tk
-s01-lb-top.tcl	rt8.6	1	error: can't find package Tk
-s01-lb-top.tcl	rt9.0	1	error: can't find package Tk
-s01-lb-top.tcl	rt9.1	1	error: can't find package Tk
+s01-lb-top.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s01-lb-top.tcl" line 1)
+s01-lb-top.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s01-lb-top.tcl" line 1)
+s01-lb-top.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s01-lb-top.tcl" line 1)
+s01-lb-top.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s01-lb-top.tcl" line 1)
+s01-lb-top.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s01-lb-top.tcl" line 1)
 s02-lb-nested.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s02-lb-nested.tcl" line 1)
 s02-lb-nested.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s02-lb-nested.tcl" line 1)
 s02-lb-nested.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s02-lb-nested.tcl" line 1)
@@ -618,11 +618,11 @@ s02-lb-nested.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "packa
 s02-lb-nested.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s02-lb-nested.tcl" line 1)
 s02-lb-nested.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s02-lb-nested.tcl" line 1)
 s02-lb-nested.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s02-lb-nested.tcl" line 1)
-s02-lb-nested.tcl	rt8.4	1	error: can't find package Tk
-s02-lb-nested.tcl	rt8.5	1	error: can't find package Tk
-s02-lb-nested.tcl	rt8.6	1	error: can't find package Tk
-s02-lb-nested.tcl	rt9.0	1	error: can't find package Tk
-s02-lb-nested.tcl	rt9.1	1	error: can't find package Tk
+s02-lb-nested.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s02-lb-nested.tcl" line 1)
+s02-lb-nested.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s02-lb-nested.tcl" line 1)
+s02-lb-nested.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s02-lb-nested.tcl" line 1)
+s02-lb-nested.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s02-lb-nested.tcl" line 1)
+s02-lb-nested.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s02-lb-nested.tcl" line 1)
 s03-after-top.tcl	tclsh8.4	0	
 s03-after-top.tcl	tclsh8.5	0	
 s03-after-top.tcl	tclsh8.6	0	
@@ -666,11 +666,11 @@ s05-relief-configure.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶
 s05-relief-configure.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s05-relief-configure.tcl" line 1)
 s05-relief-configure.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s05-relief-configure.tcl" line 1)
 s05-relief-configure.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s05-relief-configure.tcl" line 1)
-s05-relief-configure.tcl	rt8.4	1	error: can't find package Tk
-s05-relief-configure.tcl	rt8.5	1	error: can't find package Tk
-s05-relief-configure.tcl	rt8.6	1	error: can't find package Tk
-s05-relief-configure.tcl	rt9.0	1	error: can't find package Tk
-s05-relief-configure.tcl	rt9.1	1	error: can't find package Tk
+s05-relief-configure.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s05-relief-configure.tcl" line 1)
+s05-relief-configure.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s05-relief-configure.tcl" line 1)
+s05-relief-configure.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s05-relief-configure.tcl" line 1)
+s05-relief-configure.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s05-relief-configure.tcl" line 1)
+s05-relief-configure.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s05-relief-configure.tcl" line 1)
 s06-lsort-option.tcl	tclsh8.4	1	bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique ¶     while executing ¶ "lsort -inreger {1 2}" ¶     (file "s06-lsort-option.tcl" line 1)
 s06-lsort-option.tcl	tclsh8.5	1	bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique ¶     while executing ¶ "lsort -inreger {1 2}" ¶     (file "s06-lsort-option.tcl" line 1)
 s06-lsort-option.tcl	tclsh8.6	1	bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique ¶     while executing ¶ "lsort -inreger {1 2}" ¶     (file "s06-lsort-option.tcl" line 1)
@@ -682,11 +682,11 @@ s06-lsort-option.tcl	vm8.5	1	bad option "-inreger": must be -ascii, -command, -d
 s06-lsort-option.tcl	vm8.6	1	bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique ¶     while executing ¶ "lsort -inreger {1 2}" ¶     (file "s06-lsort-option.tcl" line 1)
 s06-lsort-option.tcl	vm9.0	1	bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique ¶     while executing ¶ "lsort -inreger {1 2}" ¶     (file "s06-lsort-option.tcl" line 1)
 s06-lsort-option.tcl	vm9.1	1	bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique ¶     while executing ¶ "lsort -inreger {1 2}" ¶     (file "s06-lsort-option.tcl" line 1)
-s06-lsort-option.tcl	rt8.4	1	error: bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
-s06-lsort-option.tcl	rt8.5	1	error: bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
-s06-lsort-option.tcl	rt8.6	1	error: bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique
-s06-lsort-option.tcl	rt9.0	1	error: bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique
-s06-lsort-option.tcl	rt9.1	1	error: bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique
+s06-lsort-option.tcl	rt8.4	1	bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique ¶     while executing ¶ "lsort -inreger {1 2}" ¶     (file "s06-lsort-option.tcl" line 1)
+s06-lsort-option.tcl	rt8.5	1	bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique ¶     while executing ¶ "lsort -inreger {1 2}" ¶     (file "s06-lsort-option.tcl" line 1)
+s06-lsort-option.tcl	rt8.6	1	bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique ¶     while executing ¶ "lsort -inreger {1 2}" ¶     (file "s06-lsort-option.tcl" line 1)
+s06-lsort-option.tcl	rt9.0	1	bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique ¶     while executing ¶ "lsort -inreger {1 2}" ¶     (file "s06-lsort-option.tcl" line 1)
+s06-lsort-option.tcl	rt9.1	1	bad option "-inreger": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique ¶     while executing ¶ "lsort -inreger {1 2}" ¶     (file "s06-lsort-option.tcl" line 1)
 s07-widget-top.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s07-widget-top.tcl" line 1)
 s07-widget-top.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s07-widget-top.tcl" line 1)
 s07-widget-top.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s07-widget-top.tcl" line 1)
@@ -698,11 +698,11 @@ s07-widget-top.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "pack
 s07-widget-top.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s07-widget-top.tcl" line 1)
 s07-widget-top.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s07-widget-top.tcl" line 1)
 s07-widget-top.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s07-widget-top.tcl" line 1)
-s07-widget-top.tcl	rt8.4	1	error: can't find package Tk
-s07-widget-top.tcl	rt8.5	1	error: can't find package Tk
-s07-widget-top.tcl	rt8.6	1	error: can't find package Tk
-s07-widget-top.tcl	rt9.0	1	error: can't find package Tk
-s07-widget-top.tcl	rt9.1	1	error: can't find package Tk
+s07-widget-top.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s07-widget-top.tcl" line 1)
+s07-widget-top.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s07-widget-top.tcl" line 1)
+s07-widget-top.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s07-widget-top.tcl" line 1)
+s07-widget-top.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s07-widget-top.tcl" line 1)
+s07-widget-top.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s07-widget-top.tcl" line 1)
 s08-widget-nested.tcl	tclsh8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s08-widget-nested.tcl" line 1)
 s08-widget-nested.tcl	tclsh8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s08-widget-nested.tcl" line 1)
 s08-widget-nested.tcl	tclsh8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s08-widget-nested.tcl" line 1)
@@ -714,11 +714,11 @@ s08-widget-nested.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "p
 s08-widget-nested.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s08-widget-nested.tcl" line 1)
 s08-widget-nested.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s08-widget-nested.tcl" line 1)
 s08-widget-nested.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s08-widget-nested.tcl" line 1)
-s08-widget-nested.tcl	rt8.4	1	error: can't find package Tk
-s08-widget-nested.tcl	rt8.5	1	error: can't find package Tk
-s08-widget-nested.tcl	rt8.6	1	error: can't find package Tk
-s08-widget-nested.tcl	rt9.0	1	error: can't find package Tk
-s08-widget-nested.tcl	rt9.1	1	error: can't find package Tk
+s08-widget-nested.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s08-widget-nested.tcl" line 1)
+s08-widget-nested.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s08-widget-nested.tcl" line 1)
+s08-widget-nested.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s08-widget-nested.tcl" line 1)
+s08-widget-nested.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s08-widget-nested.tcl" line 1)
+s08-widget-nested.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "s08-widget-nested.tcl" line 1)
 s09-proc-arity-nested.tcl	tclsh8.4	0	1
 s09-proc-arity-nested.tcl	tclsh8.5	0	1
 s09-proc-arity-nested.tcl	tclsh8.6	0	1
@@ -746,8 +746,8 @@ s10-proc-arity-subst.tcl	vm8.5	1	wrong # args: should be "f a" ¶     while exec
 s10-proc-arity-subst.tcl	vm8.6	1	wrong # args: should be "f a" ¶     while executing ¶ "f" ¶     invoked from within ¶ "puts [f]" ¶     (file "s10-proc-arity-subst.tcl" line 2)
 s10-proc-arity-subst.tcl	vm9.0	1	wrong # args: should be "f a" ¶     while executing ¶ "f" ¶     invoked from within ¶ "puts [f]" ¶     (file "s10-proc-arity-subst.tcl" line 2)
 s10-proc-arity-subst.tcl	vm9.1	1	wrong # args: should be "f a" ¶     while executing ¶ "f" ¶     invoked from within ¶ "puts [f]" ¶     (file "s10-proc-arity-subst.tcl" line 2)
-s10-proc-arity-subst.tcl	rt8.4	1	error: wrong # args: should be "f a"
-s10-proc-arity-subst.tcl	rt8.5	1	error: wrong # args: should be "f a"
-s10-proc-arity-subst.tcl	rt8.6	1	error: wrong # args: should be "f a"
-s10-proc-arity-subst.tcl	rt9.0	1	error: wrong # args: should be "f a"
-s10-proc-arity-subst.tcl	rt9.1	1	error: wrong # args: should be "f a"
+s10-proc-arity-subst.tcl	rt8.4	1	wrong # args: should be "f a" ¶     while executing ¶ "f" ¶     invoked from within ¶ "puts [f]" ¶     (file "s10-proc-arity-subst.tcl" line 2)
+s10-proc-arity-subst.tcl	rt8.5	1	wrong # args: should be "f a" ¶     while executing ¶ "f" ¶     invoked from within ¶ "puts [f]" ¶     (file "s10-proc-arity-subst.tcl" line 2)
+s10-proc-arity-subst.tcl	rt8.6	1	wrong # args: should be "f a" ¶     while executing ¶ "f" ¶     invoked from within ¶ "puts [f]" ¶     (file "s10-proc-arity-subst.tcl" line 2)
+s10-proc-arity-subst.tcl	rt9.0	1	wrong # args: should be "f a" ¶     while executing ¶ "f" ¶     invoked from within ¶ "puts [f]" ¶     (file "s10-proc-arity-subst.tcl" line 2)
+s10-proc-arity-subst.tcl	rt9.1	1	wrong # args: should be "f a" ¶     while executing ¶ "f" ¶     invoked from within ¶ "puts [f]" ¶     (file "s10-proc-arity-subst.tcl" line 2)

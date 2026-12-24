@@ -133,7 +133,7 @@ fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
         if path.is_dir() {
             if path
                 .file_name()
-                .is_some_and(|n| n == "target" || n == "node_modules" || n == "out")
+                .is_some_and(|n| n == "target" || n == "node_modules" || n == "out" || n == ".deps")
             {
                 continue;
             }

@@ -1,0 +1,280 @@
+==== 8.4 file ====
+issue-alias: 0 foo
+issue-aliases: 0 foo
+issue-eval: 0 {x y}
+interp-alias-describe: 0 list
+interp-aliases: 0 foo
+interp-aliases-top: 0 {}
+child-alias-describe: 0 list
+child-alias-prefix: 0 bar
+child-eval-bar: 0 {p q r}
+child-aliases-2: 0 {bar foo}
+child-alias-delete: 0 {}
+child-aliases-3: 0 bar
+child-eval-foo-gone: 1 {invalid command name "foo"}
+child-alias-describe-missing: 0 {}
+child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?args..?"}
+child-rename: 0 {}
+child-aliases-renamed: 0 bar
+child-baz: 0 {p q s}
+child-delete-original-token: 0 {}
+child-aliased-command-retired: 0 {}
+child-delete-missing: 1 {alias "missing" not found}
+aliases-missing-interpreter: 1 {could not find interpreter "missing"}
+child-delete-via-interp: 0 fn
+child-delete-via-interp: 0 {}
+child-list-after-delete: 0 {}
+alias_code NONE
+path_code NONE
+==== 8.4 stdin ====
+issue-alias: 0 foo
+issue-aliases: 0 foo
+issue-eval: 0 {x y}
+interp-alias-describe: 0 list
+interp-aliases: 0 foo
+interp-aliases-top: 0 {}
+child-alias-describe: 0 list
+child-alias-prefix: 0 bar
+child-eval-bar: 0 {p q r}
+child-aliases-2: 0 {bar foo}
+child-alias-delete: 0 {}
+child-aliases-3: 0 bar
+child-eval-foo-gone: 1 {invalid command name "foo"}
+child-alias-describe-missing: 0 {}
+child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?args..?"}
+child-rename: 0 {}
+child-aliases-renamed: 0 bar
+child-baz: 0 {p q s}
+child-delete-original-token: 0 {}
+child-aliased-command-retired: 0 {}
+child-delete-missing: 1 {alias "missing" not found}
+aliases-missing-interpreter: 1 {could not find interpreter "missing"}
+child-delete-via-interp: 0 fn
+child-delete-via-interp: 0 {}
+child-list-after-delete: 0 {}
+alias_code NONE
+path_code NONE
+==== 8.5 file ====
+issue-alias: 0 foo
+issue-aliases: 0 foo
+issue-eval: 0 {x y}
+interp-alias-describe: 0 list
+interp-aliases: 0 foo
+interp-aliases-top: 0 {}
+child-alias-describe: 0 list
+child-alias-prefix: 0 bar
+child-eval-bar: 0 {p q r}
+child-aliases-2: 0 {bar foo}
+child-alias-delete: 0 {}
+child-aliases-3: 0 bar
+child-eval-foo-gone: 1 {invalid command name "foo"}
+child-alias-describe-missing: 0 {}
+child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?args..?"}
+child-rename: 0 {}
+child-aliases-renamed: 0 bar
+child-baz: 0 {p q s}
+child-delete-original-token: 0 {}
+child-aliased-command-retired: 0 {}
+child-delete-missing: 1 {alias "missing" not found}
+aliases-missing-interpreter: 1 {could not find interpreter "missing"}
+child-delete-via-interp: 0 fn
+child-delete-via-interp: 0 {}
+child-list-after-delete: 0 {}
+alias_code {TCL LOOKUP ALIAS missing}
+path_code {TCL LOOKUP INTERP missing}
+==== 8.5 stdin ====
+issue-alias: 0 foo
+issue-aliases: 0 foo
+issue-eval: 0 {x y}
+interp-alias-describe: 0 list
+interp-aliases: 0 foo
+interp-aliases-top: 0 {}
+child-alias-describe: 0 list
+child-alias-prefix: 0 bar
+child-eval-bar: 0 {p q r}
+child-aliases-2: 0 {bar foo}
+child-alias-delete: 0 {}
+child-aliases-3: 0 bar
+child-eval-foo-gone: 1 {invalid command name "foo"}
+child-alias-describe-missing: 0 {}
+child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?args..?"}
+child-rename: 0 {}
+child-aliases-renamed: 0 bar
+child-baz: 0 {p q s}
+child-delete-original-token: 0 {}
+child-aliased-command-retired: 0 {}
+child-delete-missing: 1 {alias "missing" not found}
+aliases-missing-interpreter: 1 {could not find interpreter "missing"}
+child-delete-via-interp: 0 fn
+child-delete-via-interp: 0 {}
+child-list-after-delete: 0 {}
+alias_code {TCL LOOKUP ALIAS missing}
+path_code {TCL LOOKUP INTERP missing}
+==== 8.6 file ====
+issue-alias: 0 foo
+issue-aliases: 0 foo
+issue-eval: 0 {x y}
+interp-alias-describe: 0 list
+interp-aliases: 0 foo
+interp-aliases-top: 0 {}
+child-alias-describe: 0 list
+child-alias-prefix: 0 bar
+child-eval-bar: 0 {p q r}
+child-aliases-2: 0 {bar foo}
+child-alias-delete: 0 {}
+child-aliases-3: 0 bar
+child-eval-foo-gone: 1 {invalid command name "foo"}
+child-alias-describe-missing: 0 {}
+child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?arg ...?"}
+child-rename: 0 {}
+child-aliases-renamed: 0 bar
+child-baz: 0 {p q s}
+child-delete-original-token: 0 {}
+child-aliased-command-retired: 0 {}
+child-delete-missing: 1 {alias "missing" not found}
+aliases-missing-interpreter: 1 {could not find interpreter "missing"}
+child-delete-via-interp: 0 fn
+child-delete-via-interp: 0 {}
+child-list-after-delete: 0 {}
+alias_code {TCL LOOKUP ALIAS missing}
+path_code {TCL LOOKUP INTERP missing}
+==== 8.6 stdin ====
+issue-alias: 0 foo
+issue-aliases: 0 foo
+issue-eval: 0 {x y}
+interp-alias-describe: 0 list
+interp-aliases: 0 foo
+interp-aliases-top: 0 {}
+child-alias-describe: 0 list
+child-alias-prefix: 0 bar
+child-eval-bar: 0 {p q r}
+child-aliases-2: 0 {bar foo}
+child-alias-delete: 0 {}
+child-aliases-3: 0 bar
+child-eval-foo-gone: 1 {invalid command name "foo"}
+child-alias-describe-missing: 0 {}
+child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?arg ...?"}
+child-rename: 0 {}
+child-aliases-renamed: 0 bar
+child-baz: 0 {p q s}
+child-delete-original-token: 0 {}
+child-aliased-command-retired: 0 {}
+child-delete-missing: 1 {alias "missing" not found}
+aliases-missing-interpreter: 1 {could not find interpreter "missing"}
+child-delete-via-interp: 0 fn
+child-delete-via-interp: 0 {}
+child-list-after-delete: 0 {}
+alias_code {TCL LOOKUP ALIAS missing}
+path_code {TCL LOOKUP INTERP missing}
+==== 9.0 file ====
+issue-alias: 0 foo
+issue-aliases: 0 foo
+issue-eval: 0 {x y}
+interp-alias-describe: 0 list
+interp-aliases: 0 foo
+interp-aliases-top: 0 {}
+child-alias-describe: 0 list
+child-alias-prefix: 0 bar
+child-eval-bar: 0 {p q r}
+child-aliases-2: 0 {bar foo}
+child-alias-delete: 0 {}
+child-aliases-3: 0 bar
+child-eval-foo-gone: 1 {invalid command name "foo"}
+child-alias-describe-missing: 0 {}
+child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?arg ...?"}
+child-rename: 0 {}
+child-aliases-renamed: 0 bar
+child-baz: 0 {p q s}
+child-delete-original-token: 0 {}
+child-aliased-command-retired: 0 {}
+child-delete-missing: 1 {alias "missing" not found}
+aliases-missing-interpreter: 1 {could not find interpreter "missing"}
+child-delete-via-interp: 0 fn
+child-delete-via-interp: 0 {}
+child-list-after-delete: 0 {}
+alias_code {TCL LOOKUP ALIAS missing}
+path_code {TCL LOOKUP INTERP missing}
+==== 9.0 stdin ====
+issue-alias: 0 foo
+issue-aliases: 0 foo
+issue-eval: 0 {x y}
+interp-alias-describe: 0 list
+interp-aliases: 0 foo
+interp-aliases-top: 0 {}
+child-alias-describe: 0 list
+child-alias-prefix: 0 bar
+child-eval-bar: 0 {p q r}
+child-aliases-2: 0 {bar foo}
+child-alias-delete: 0 {}
+child-aliases-3: 0 bar
+child-eval-foo-gone: 1 {invalid command name "foo"}
+child-alias-describe-missing: 0 {}
+child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?arg ...?"}
+child-rename: 0 {}
+child-aliases-renamed: 0 bar
+child-baz: 0 {p q s}
+child-delete-original-token: 0 {}
+child-aliased-command-retired: 0 {}
+child-delete-missing: 1 {alias "missing" not found}
+aliases-missing-interpreter: 1 {could not find interpreter "missing"}
+child-delete-via-interp: 0 fn
+child-delete-via-interp: 0 {}
+child-list-after-delete: 0 {}
+alias_code {TCL LOOKUP ALIAS missing}
+path_code {TCL LOOKUP INTERP missing}
+==== 9.1 file ====
+issue-alias: 0 foo
+issue-aliases: 0 foo
+issue-eval: 0 {x y}
+interp-alias-describe: 0 list
+interp-aliases: 0 foo
+interp-aliases-top: 0 {}
+child-alias-describe: 0 list
+child-alias-prefix: 0 bar
+child-eval-bar: 0 {p q r}
+child-aliases-2: 0 {bar foo}
+child-alias-delete: 0 {}
+child-aliases-3: 0 bar
+child-eval-foo-gone: 1 {invalid command name "foo"}
+child-alias-describe-missing: 0 {}
+child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?arg ...?"}
+child-rename: 0 {}
+child-aliases-renamed: 0 bar
+child-baz: 0 {p q s}
+child-delete-original-token: 0 {}
+child-aliased-command-retired: 0 {}
+child-delete-missing: 1 {alias "missing" not found}
+aliases-missing-interpreter: 1 {could not find interpreter "missing"}
+child-delete-via-interp: 0 fn
+child-delete-via-interp: 0 {}
+child-list-after-delete: 0 {}
+alias_code {TCL LOOKUP ALIAS missing}
+path_code {TCL LOOKUP INTERP missing}
+==== 9.1 stdin ====
+issue-alias: 0 foo
+issue-aliases: 0 foo
+issue-eval: 0 {x y}
+interp-alias-describe: 0 list
+interp-aliases: 0 foo
+interp-aliases-top: 0 {}
+child-alias-describe: 0 list
+child-alias-prefix: 0 bar
+child-eval-bar: 0 {p q r}
+child-aliases-2: 0 {bar foo}
+child-alias-delete: 0 {}
+child-aliases-3: 0 bar
+child-eval-foo-gone: 1 {invalid command name "foo"}
+child-alias-describe-missing: 0 {}
+child-alias-args: 1 {wrong # args: should be "child alias aliasName ?targetName? ?arg ...?"}
+child-rename: 0 {}
+child-aliases-renamed: 0 bar
+child-baz: 0 {p q s}
+child-delete-original-token: 0 {}
+child-aliased-command-retired: 0 {}
+child-delete-missing: 1 {alias "missing" not found}
+aliases-missing-interpreter: 1 {could not find interpreter "missing"}
+child-delete-via-interp: 0 fn
+child-delete-via-interp: 0 {}
+child-list-after-delete: 0 {}
+alias_code {TCL LOOKUP ALIAS missing}
+path_code {TCL LOOKUP INTERP missing}

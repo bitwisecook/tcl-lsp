@@ -176,6 +176,7 @@ fn an_unavailable_overlay_is_not_a_successfully_empty_report() {
             pack_overlay: u64::MAX,
             external_call_sites: None,
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+            defer_file_suppressions: false,
         },
         &BTreeSet::new(),
     );
@@ -210,6 +211,7 @@ fn an_unavailable_overlay_is_not_a_successfully_empty_report() {
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+            defer_file_suppressions: false,
         },
         &BTreeSet::new(),
     );
@@ -335,6 +337,7 @@ fn original_standalone_candidates_keep_the_shared_unit_and_source_currency() {
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+            defer_file_suppressions: false,
         },
         &BTreeSet::new(),
     );
@@ -400,6 +403,7 @@ fn original_standalone_candidates_refuse_current_foreign_availability_config_and
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+            defer_file_suppressions: false,
         },
         &BTreeSet::new(),
     );
@@ -481,6 +485,7 @@ fn standalone_findings_keep_actual_file_boundary_for_directives_and_unit() {
                 pack_overlay: 0,
                 external_call_sites: None,
                 script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+                defer_file_suppressions: false,
             },
             &BTreeSet::new(),
         );
@@ -535,6 +540,7 @@ fn standalone_optimiser_group_keeps_actual_producer_settings() {
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+            defer_file_suppressions: false,
         },
         &BTreeSet::new(),
     );
@@ -901,4 +907,31 @@ fn w107_sits_at_the_replacement_character_in_a_lone_cr_file() {
         Some(Span::new(at, at + 3)),
         "W107 covers the U+FFFD, not the end of the first line: {report:?}"
     );
+}
+
+#[test]
+fn an_irule_report_applies_the_directives_of_the_rule() {
+    use tcl_cli_support::diagnostics::irule_source_report;
+    use tcl_ide_diagnostics::diagnostic_policy::Outcome;
+
+    tcl_catalogue::install().expect("the shipped surface set installs");
+    let source = "when HTTP_REQUEST {\n    # noqa: W101\n    eval [HTTP::host]\n}\n";
+    let codes = |show, ignore| {
+        let report = irule_source_report(
+            source,
+            None,
+            Some("16.1.0"),
+            &Policy::default(),
+            show,
+            ignore,
+        );
+        let (shown, hidden): (Vec<_>, Vec<_>) = report
+            .iter()
+            .partition(|(_, outcome)| matches!(outcome, Outcome::Shown { .. }));
+        (shown.len(), hidden.len())
+    };
+    let (shown, _) = codes(false, false);
+    let (_, hidden) = codes(true, false);
+    let (all, _) = codes(true, true);
+    assert_eq!((shown, hidden, all), (0, 1, 1));
 }

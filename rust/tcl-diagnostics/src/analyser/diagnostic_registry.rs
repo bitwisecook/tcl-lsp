@@ -384,6 +384,28 @@ impl OriginalDiagnosticInvocation {
         Some(projected)
     }
 
+    /// This invocation with a literal for each substitution-free word whose
+    /// native value the dialect leaves open, such as a non-ASCII word under
+    /// iRules.
+    pub(super) fn with_source_literals(&self) -> Option<Self> {
+        let added = (0..self.words.arguments().len())
+            .filter(|&argument| self.literal(argument).is_none())
+            .filter_map(|argument| {
+                let value = tcl_syntax::word_rules::original_static_word_unicode_value(
+                    self.word(argument)?,
+                )?;
+                Some((argument, String::from_utf8(value).ok()?))
+            })
+            .collect::<Vec<_>>();
+        if added.is_empty() {
+            return None;
+        }
+        let mut projected = self.clone();
+        projected.supplemental_literals.extend(added);
+        projected.with_schema(|_| ())?;
+        Some(projected)
+    }
+
     /// Effective original operands with separately retained advisory values.
     pub(super) fn supplemental_literals(&self) -> &[(usize, String)] {
         &self.supplemental_literals

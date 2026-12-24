@@ -119,7 +119,7 @@ j19-proc-statics.tcl	tcl8.6	folded	same
 j19-proc-statics.tcl	tcl9.0	analyser	E003@2
 j19-proc-statics.tcl	tcl9.0	folder	O107
 j19-proc-statics.tcl	tcl9.0	folded	same
-j19-proc-statics.tcl	jimtcl	analyser	E003@2 W210@4
+j19-proc-statics.tcl	jimtcl	analyser	E003@2
 j19-proc-statics.tcl	jimtcl	folder	
 j20-octal-and-expr.tcl	tcl8.6	analyser	W155@3
 j20-octal-and-expr.tcl	tcl8.6	folder	O101,hint:O110,O101

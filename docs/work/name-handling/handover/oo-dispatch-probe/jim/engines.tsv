@@ -10,11 +10,11 @@ j01-ref-getref-setref.tcl	vm8.5	1	invalid command name "ref" ¶     while execut
 j01-ref-getref-setref.tcl	vm8.6	1	invalid command name "ref" ¶     while executing ¶ "ref hello mytag" ¶     invoked from within ¶ "set r [ref hello mytag]" ¶     (file "j01-ref-getref-setref.tcl" line 2)
 j01-ref-getref-setref.tcl	vm9.0	1	invalid command name "ref" ¶     while executing ¶ "ref hello mytag" ¶     invoked from within ¶ "set r [ref hello mytag]" ¶     (file "j01-ref-getref-setref.tcl" line 2)
 j01-ref-getref-setref.tcl	vm9.1	1	invalid command name "ref" ¶     while executing ¶ "ref hello mytag" ¶     invoked from within ¶ "set r [ref hello mytag]" ¶     (file "j01-ref-getref-setref.tcl" line 2)
-j01-ref-getref-setref.tcl	rt8.4	1	error: invalid command name "ref"
-j01-ref-getref-setref.tcl	rt8.5	1	error: invalid command name "ref"
-j01-ref-getref-setref.tcl	rt8.6	1	error: invalid command name "ref"
-j01-ref-getref-setref.tcl	rt9.0	1	error: invalid command name "ref"
-j01-ref-getref-setref.tcl	rt9.1	1	error: invalid command name "ref"
+j01-ref-getref-setref.tcl	rt8.4	1	invalid command name "ref" ¶     while executing ¶ "ref hello mytag" ¶     invoked from within ¶ "set r [ref hello mytag]" ¶     (file "j01-ref-getref-setref.tcl" line 2)
+j01-ref-getref-setref.tcl	rt8.5	1	invalid command name "ref" ¶     while executing ¶ "ref hello mytag" ¶     invoked from within ¶ "set r [ref hello mytag]" ¶     (file "j01-ref-getref-setref.tcl" line 2)
+j01-ref-getref-setref.tcl	rt8.6	1	invalid command name "ref" ¶     while executing ¶ "ref hello mytag" ¶     invoked from within ¶ "set r [ref hello mytag]" ¶     (file "j01-ref-getref-setref.tcl" line 2)
+j01-ref-getref-setref.tcl	rt9.0	1	invalid command name "ref" ¶     while executing ¶ "ref hello mytag" ¶     invoked from within ¶ "set r [ref hello mytag]" ¶     (file "j01-ref-getref-setref.tcl" line 2)
+j01-ref-getref-setref.tcl	rt9.1	1	invalid command name "ref" ¶     while executing ¶ "ref hello mytag" ¶     invoked from within ¶ "set r [ref hello mytag]" ¶     (file "j01-ref-getref-setref.tcl" line 2)
 j02-collect-finalize.tcl	tclsh8.4	1	invalid command name "ref" ¶     while executing ¶ "ref val tag fin" ¶     invoked from within ¶ "set r [ref val tag fin]" ¶     (file "j02-collect-finalize.tcl" line 3)
 j02-collect-finalize.tcl	tclsh8.5	1	invalid command name "ref" ¶     while executing ¶ "ref val tag fin" ¶     invoked from within ¶ "set r [ref val tag fin]" ¶     (file "j02-collect-finalize.tcl" line 3)
 j02-collect-finalize.tcl	tclsh8.6	1	invalid command name "ref" ¶     while executing ¶ "ref val tag fin" ¶     invoked from within ¶ "set r [ref val tag fin]" ¶     (file "j02-collect-finalize.tcl" line 3)
@@ -26,11 +26,11 @@ j02-collect-finalize.tcl	vm8.5	1	invalid command name "ref" ¶     while executi
 j02-collect-finalize.tcl	vm8.6	1	invalid command name "ref" ¶     while executing ¶ "ref val tag fin" ¶     invoked from within ¶ "set r [ref val tag fin]" ¶     (file "j02-collect-finalize.tcl" line 3)
 j02-collect-finalize.tcl	vm9.0	1	invalid command name "ref" ¶     while executing ¶ "ref val tag fin" ¶     invoked from within ¶ "set r [ref val tag fin]" ¶     (file "j02-collect-finalize.tcl" line 3)
 j02-collect-finalize.tcl	vm9.1	1	invalid command name "ref" ¶     while executing ¶ "ref val tag fin" ¶     invoked from within ¶ "set r [ref val tag fin]" ¶     (file "j02-collect-finalize.tcl" line 3)
-j02-collect-finalize.tcl	rt8.4	1	error: invalid command name "ref"
-j02-collect-finalize.tcl	rt8.5	1	error: invalid command name "ref"
-j02-collect-finalize.tcl	rt8.6	1	error: invalid command name "ref"
-j02-collect-finalize.tcl	rt9.0	1	error: invalid command name "ref"
-j02-collect-finalize.tcl	rt9.1	1	error: invalid command name "ref"
+j02-collect-finalize.tcl	rt8.4	1	invalid command name "ref" ¶     while executing ¶ "ref val tag fin" ¶     invoked from within ¶ "set r [ref val tag fin]" ¶     (file "j02-collect-finalize.tcl" line 3)
+j02-collect-finalize.tcl	rt8.5	1	invalid command name "ref" ¶     while executing ¶ "ref val tag fin" ¶     invoked from within ¶ "set r [ref val tag fin]" ¶     (file "j02-collect-finalize.tcl" line 3)
+j02-collect-finalize.tcl	rt8.6	1	invalid command name "ref" ¶     while executing ¶ "ref val tag fin" ¶     invoked from within ¶ "set r [ref val tag fin]" ¶     (file "j02-collect-finalize.tcl" line 3)
+j02-collect-finalize.tcl	rt9.0	1	invalid command name "ref" ¶     while executing ¶ "ref val tag fin" ¶     invoked from within ¶ "set r [ref val tag fin]" ¶     (file "j02-collect-finalize.tcl" line 3)
+j02-collect-finalize.tcl	rt9.1	1	invalid command name "ref" ¶     while executing ¶ "ref val tag fin" ¶     invoked from within ¶ "set r [ref val tag fin]" ¶     (file "j02-collect-finalize.tcl" line 3)
 j03-local-proc.tcl	tclsh8.4	1	invalid command name "local" ¶     while executing ¶ "local proc helper {} {return local-helper}" ¶     (procedure "outer" line 2) ¶     invoked from within ¶ "outer" ¶     invoked from within ¶ "puts [outer]" ¶     (file "j03-local-proc.tcl" line 6)
 j03-local-proc.tcl	tclsh8.5	1	invalid command name "local" ¶     while executing ¶ "local proc helper {} {return local-helper}" ¶     (procedure "outer" line 2) ¶     invoked from within ¶ "outer" ¶     invoked from within ¶ "puts [outer]" ¶     (file "j03-local-proc.tcl" line 6)
 j03-local-proc.tcl	tclsh8.6	1	invalid command name "local" ¶     while executing ¶ "local proc helper {} {return local-helper}" ¶     (procedure "outer" line 2) ¶     invoked from within ¶ "outer" ¶     invoked from within ¶ "puts [outer]" ¶     (file "j03-local-proc.tcl" line 6)
@@ -42,11 +42,11 @@ j03-local-proc.tcl	vm8.5	1	invalid command name "local" ¶     while executing �
 j03-local-proc.tcl	vm8.6	1	invalid command name "local" ¶     while executing ¶ "local proc helper {} {return local-helper}" ¶     (procedure "outer" line 2) ¶     invoked from within ¶ "outer" ¶     invoked from within ¶ "puts [outer]" ¶     (file "j03-local-proc.tcl" line 6)
 j03-local-proc.tcl	vm9.0	1	invalid command name "local" ¶     while executing ¶ "local proc helper {} {return local-helper}" ¶     (procedure "outer" line 2) ¶     invoked from within ¶ "outer" ¶     invoked from within ¶ "puts [outer]" ¶     (file "j03-local-proc.tcl" line 6)
 j03-local-proc.tcl	vm9.1	1	invalid command name "local" ¶     while executing ¶ "local proc helper {} {return local-helper}" ¶     (procedure "outer" line 2) ¶     invoked from within ¶ "outer" ¶     invoked from within ¶ "puts [outer]" ¶     (file "j03-local-proc.tcl" line 6)
-j03-local-proc.tcl	rt8.4	1	error: invalid command name "local"
-j03-local-proc.tcl	rt8.5	1	error: invalid command name "local"
-j03-local-proc.tcl	rt8.6	1	error: invalid command name "local"
-j03-local-proc.tcl	rt9.0	1	error: invalid command name "local"
-j03-local-proc.tcl	rt9.1	1	error: invalid command name "local"
+j03-local-proc.tcl	rt8.4	1	invalid command name "local" ¶     while executing ¶ "local proc helper {} {return local-helper}" ¶     (procedure "outer" line 2) ¶     invoked from within ¶ "outer" ¶     invoked from within ¶ "puts [outer]" ¶     (file "j03-local-proc.tcl" line 6)
+j03-local-proc.tcl	rt8.5	1	invalid command name "local" ¶     while executing ¶ "local proc helper {} {return local-helper}" ¶     (procedure "outer" line 2) ¶     invoked from within ¶ "outer" ¶     invoked from within ¶ "puts [outer]" ¶     (file "j03-local-proc.tcl" line 6)
+j03-local-proc.tcl	rt8.6	1	invalid command name "local" ¶     while executing ¶ "local proc helper {} {return local-helper}" ¶     (procedure "outer" line 2) ¶     invoked from within ¶ "outer" ¶     invoked from within ¶ "puts [outer]" ¶     (file "j03-local-proc.tcl" line 6)
+j03-local-proc.tcl	rt9.0	1	invalid command name "local" ¶     while executing ¶ "local proc helper {} {return local-helper}" ¶     (procedure "outer" line 2) ¶     invoked from within ¶ "outer" ¶     invoked from within ¶ "puts [outer]" ¶     (file "j03-local-proc.tcl" line 6)
+j03-local-proc.tcl	rt9.1	1	invalid command name "local" ¶     while executing ¶ "local proc helper {} {return local-helper}" ¶     (procedure "outer" line 2) ¶     invoked from within ¶ "outer" ¶     invoked from within ¶ "puts [outer]" ¶     (file "j03-local-proc.tcl" line 6)
 j04-upcall.tcl	tclsh8.4	1	invalid command name "local" ¶     while executing ¶ "local proc greet {} {return "new+[upcall greet]"}" ¶     (procedure "wrap" line 2) ¶     invoked from within ¶ "wrap" ¶     invoked from within ¶ "puts [wrap]" ¶     (file "j04-upcall.tcl" line 7)
 j04-upcall.tcl	tclsh8.5	1	invalid command name "local" ¶     while executing ¶ "local proc greet {} {return "new+[upcall greet]"}" ¶     (procedure "wrap" line 2) ¶     invoked from within ¶ "wrap" ¶     invoked from within ¶ "puts [wrap]" ¶     (file "j04-upcall.tcl" line 7)
 j04-upcall.tcl	tclsh8.6	1	invalid command name "local" ¶     while executing ¶ "local proc greet {} {return "new+[upcall greet]"}" ¶     (procedure "wrap" line 2) ¶     invoked from within ¶ "wrap" ¶     invoked from within ¶ "puts [wrap]" ¶     (file "j04-upcall.tcl" line 7)
@@ -58,11 +58,11 @@ j04-upcall.tcl	vm8.5	1	invalid command name "local" ¶     while executing ¶ "l
 j04-upcall.tcl	vm8.6	1	invalid command name "local" ¶     while executing ¶ "local proc greet {} {return "new+[upcall greet]"}" ¶     (procedure "wrap" line 2) ¶     invoked from within ¶ "wrap" ¶     invoked from within ¶ "puts [wrap]" ¶     (file "j04-upcall.tcl" line 7)
 j04-upcall.tcl	vm9.0	1	invalid command name "local" ¶     while executing ¶ "local proc greet {} {return "new+[upcall greet]"}" ¶     (procedure "wrap" line 2) ¶     invoked from within ¶ "wrap" ¶     invoked from within ¶ "puts [wrap]" ¶     (file "j04-upcall.tcl" line 7)
 j04-upcall.tcl	vm9.1	1	invalid command name "local" ¶     while executing ¶ "local proc greet {} {return "new+[upcall greet]"}" ¶     (procedure "wrap" line 2) ¶     invoked from within ¶ "wrap" ¶     invoked from within ¶ "puts [wrap]" ¶     (file "j04-upcall.tcl" line 7)
-j04-upcall.tcl	rt8.4	1	error: invalid command name "local"
-j04-upcall.tcl	rt8.5	1	error: invalid command name "local"
-j04-upcall.tcl	rt8.6	1	error: invalid command name "local"
-j04-upcall.tcl	rt9.0	1	error: invalid command name "local"
-j04-upcall.tcl	rt9.1	1	error: invalid command name "local"
+j04-upcall.tcl	rt8.4	1	invalid command name "local" ¶     while executing ¶ "local proc greet {} {return "new+[upcall greet]"}" ¶     (procedure "wrap" line 2) ¶     invoked from within ¶ "wrap" ¶     invoked from within ¶ "puts [wrap]" ¶     (file "j04-upcall.tcl" line 7)
+j04-upcall.tcl	rt8.5	1	invalid command name "local" ¶     while executing ¶ "local proc greet {} {return "new+[upcall greet]"}" ¶     (procedure "wrap" line 2) ¶     invoked from within ¶ "wrap" ¶     invoked from within ¶ "puts [wrap]" ¶     (file "j04-upcall.tcl" line 7)
+j04-upcall.tcl	rt8.6	1	invalid command name "local" ¶     while executing ¶ "local proc greet {} {return "new+[upcall greet]"}" ¶     (procedure "wrap" line 2) ¶     invoked from within ¶ "wrap" ¶     invoked from within ¶ "puts [wrap]" ¶     (file "j04-upcall.tcl" line 7)
+j04-upcall.tcl	rt9.0	1	invalid command name "local" ¶     while executing ¶ "local proc greet {} {return "new+[upcall greet]"}" ¶     (procedure "wrap" line 2) ¶     invoked from within ¶ "wrap" ¶     invoked from within ¶ "puts [wrap]" ¶     (file "j04-upcall.tcl" line 7)
+j04-upcall.tcl	rt9.1	1	invalid command name "local" ¶     while executing ¶ "local proc greet {} {return "new+[upcall greet]"}" ¶     (procedure "wrap" line 2) ¶     invoked from within ¶ "wrap" ¶     invoked from within ¶ "puts [wrap]" ¶     (file "j04-upcall.tcl" line 7)
 j05-expr-sugar.tcl	tclsh8.4	1	can't read "(3*2)": no such variable ¶     while executing ¶ "puts $($x*2)" ¶     (file "j05-expr-sugar.tcl" line 3)
 j05-expr-sugar.tcl	tclsh8.5	1	can't read "(3*2)": no such variable ¶     while executing ¶ "puts $($x*2)" ¶     (file "j05-expr-sugar.tcl" line 3)
 j05-expr-sugar.tcl	tclsh8.6	1	can't read "(3*2)": no such variable ¶     while executing ¶ "puts $($x*2)" ¶     (file "j05-expr-sugar.tcl" line 3)
@@ -74,11 +74,11 @@ j05-expr-sugar.tcl	vm8.5	1	can't read "(3*2)": no such variable ¶     while exe
 j05-expr-sugar.tcl	vm8.6	1	can't read "(3*2)": no such variable ¶     while executing ¶ "puts $($x*2)" ¶     (file "j05-expr-sugar.tcl" line 3)
 j05-expr-sugar.tcl	vm9.0	1	can't read "(3*2)": no such variable ¶     while executing ¶ "puts $($x*2)" ¶     (file "j05-expr-sugar.tcl" line 3)
 j05-expr-sugar.tcl	vm9.1	1	can't read "(3*2)": no such variable ¶     while executing ¶ "puts $($x*2)" ¶     (file "j05-expr-sugar.tcl" line 3)
-j05-expr-sugar.tcl	rt8.4	1	error: can't read "(3*2)": no such variable
-j05-expr-sugar.tcl	rt8.5	1	error: can't read "(3*2)": no such variable
-j05-expr-sugar.tcl	rt8.6	1	error: can't read "(3*2)": no such variable
-j05-expr-sugar.tcl	rt9.0	1	error: can't read "(3*2)": no such variable
-j05-expr-sugar.tcl	rt9.1	1	error: can't read "(3*2)": no such variable
+j05-expr-sugar.tcl	rt8.4	1	can't read "(3*2)": no such variable ¶     while executing ¶ "puts $($x*2)" ¶     (file "j05-expr-sugar.tcl" line 3)
+j05-expr-sugar.tcl	rt8.5	1	can't read "(3*2)": no such variable ¶     while executing ¶ "puts $($x*2)" ¶     (file "j05-expr-sugar.tcl" line 3)
+j05-expr-sugar.tcl	rt8.6	1	can't read "(3*2)": no such variable ¶     while executing ¶ "puts $($x*2)" ¶     (file "j05-expr-sugar.tcl" line 3)
+j05-expr-sugar.tcl	rt9.0	1	can't read "(3*2)": no such variable ¶     while executing ¶ "puts $($x*2)" ¶     (file "j05-expr-sugar.tcl" line 3)
+j05-expr-sugar.tcl	rt9.1	1	can't read "(3*2)": no such variable ¶     while executing ¶ "puts $($x*2)" ¶     (file "j05-expr-sugar.tcl" line 3)
 j06-dict-sugar.tcl	tclsh8.4	1	can't read "d(a)": variable isn't array ¶     while executing ¶ "puts $d(a)" ¶     (file "j06-dict-sugar.tcl" line 3)
 j06-dict-sugar.tcl	tclsh8.5	1	can't read "d(a)": variable isn't array ¶     while executing ¶ "puts $d(a)" ¶     (file "j06-dict-sugar.tcl" line 3)
 j06-dict-sugar.tcl	tclsh8.6	1	can't read "d(a)": variable isn't array ¶     while executing ¶ "puts $d(a)" ¶     (file "j06-dict-sugar.tcl" line 3)
@@ -90,11 +90,11 @@ j06-dict-sugar.tcl	vm8.5	1	can't read "d(a)": variable isn't array ¶     while 
 j06-dict-sugar.tcl	vm8.6	1	can't read "d(a)": variable isn't array ¶     while executing ¶ "puts $d(a)" ¶     (file "j06-dict-sugar.tcl" line 3)
 j06-dict-sugar.tcl	vm9.0	1	can't read "d(a)": variable isn't array ¶     while executing ¶ "puts $d(a)" ¶     (file "j06-dict-sugar.tcl" line 3)
 j06-dict-sugar.tcl	vm9.1	1	can't read "d(a)": variable isn't array ¶     while executing ¶ "puts $d(a)" ¶     (file "j06-dict-sugar.tcl" line 3)
-j06-dict-sugar.tcl	rt8.4	1	error: can't read "d(a)": variable isn't array
-j06-dict-sugar.tcl	rt8.5	1	error: can't read "d(a)": variable isn't array
-j06-dict-sugar.tcl	rt8.6	1	error: can't read "d(a)": variable isn't array
-j06-dict-sugar.tcl	rt9.0	1	error: can't read "d(a)": variable isn't array
-j06-dict-sugar.tcl	rt9.1	1	error: can't read "d(a)": variable isn't array
+j06-dict-sugar.tcl	rt8.4	1	can't read "d(a)": variable isn't array ¶     while executing ¶ "puts $d(a)" ¶     (file "j06-dict-sugar.tcl" line 3)
+j06-dict-sugar.tcl	rt8.5	1	can't read "d(a)": variable isn't array ¶     while executing ¶ "puts $d(a)" ¶     (file "j06-dict-sugar.tcl" line 3)
+j06-dict-sugar.tcl	rt8.6	1	can't read "d(a)": variable isn't array ¶     while executing ¶ "puts $d(a)" ¶     (file "j06-dict-sugar.tcl" line 3)
+j06-dict-sugar.tcl	rt9.0	1	can't read "d(a)": variable isn't array ¶     while executing ¶ "puts $d(a)" ¶     (file "j06-dict-sugar.tcl" line 3)
+j06-dict-sugar.tcl	rt9.1	1	can't read "d(a)": variable isn't array ¶     while executing ¶ "puts $d(a)" ¶     (file "j06-dict-sugar.tcl" line 3)
 j07-lambda-statics.tcl	tclsh8.4	1	invalid command name "lambda" ¶     while executing ¶ "lambda {x} {expr {$x * 2}}" ¶     invoked from within ¶ "set f [lambda {x} {expr {$x * 2}}]" ¶     (file "j07-lambda-statics.tcl" line 2)
 j07-lambda-statics.tcl	tclsh8.5	1	invalid command name "lambda" ¶     while executing ¶ "lambda {x} {expr {$x * 2}}" ¶     invoked from within ¶ "set f [lambda {x} {expr {$x * 2}}]" ¶     (file "j07-lambda-statics.tcl" line 2)
 j07-lambda-statics.tcl	tclsh8.6	1	invalid command name "lambda" ¶     while executing ¶ "lambda {x} {expr {$x * 2}}" ¶     invoked from within ¶ "set f [lambda {x} {expr {$x * 2}}]" ¶     (file "j07-lambda-statics.tcl" line 2)
@@ -106,11 +106,11 @@ j07-lambda-statics.tcl	vm8.5	1	invalid command name "lambda" ¶     while execut
 j07-lambda-statics.tcl	vm8.6	1	invalid command name "lambda" ¶     while executing ¶ "lambda {x} {expr {$x * 2}}" ¶     invoked from within ¶ "set f [lambda {x} {expr {$x * 2}}]" ¶     (file "j07-lambda-statics.tcl" line 2)
 j07-lambda-statics.tcl	vm9.0	1	invalid command name "lambda" ¶     while executing ¶ "lambda {x} {expr {$x * 2}}" ¶     invoked from within ¶ "set f [lambda {x} {expr {$x * 2}}]" ¶     (file "j07-lambda-statics.tcl" line 2)
 j07-lambda-statics.tcl	vm9.1	1	invalid command name "lambda" ¶     while executing ¶ "lambda {x} {expr {$x * 2}}" ¶     invoked from within ¶ "set f [lambda {x} {expr {$x * 2}}]" ¶     (file "j07-lambda-statics.tcl" line 2)
-j07-lambda-statics.tcl	rt8.4	1	error: invalid command name "lambda"
-j07-lambda-statics.tcl	rt8.5	1	error: invalid command name "lambda"
-j07-lambda-statics.tcl	rt8.6	1	error: invalid command name "lambda"
-j07-lambda-statics.tcl	rt9.0	1	error: invalid command name "lambda"
-j07-lambda-statics.tcl	rt9.1	1	error: invalid command name "lambda"
+j07-lambda-statics.tcl	rt8.4	1	invalid command name "lambda" ¶     while executing ¶ "lambda {x} {expr {$x * 2}}" ¶     invoked from within ¶ "set f [lambda {x} {expr {$x * 2}}]" ¶     (file "j07-lambda-statics.tcl" line 2)
+j07-lambda-statics.tcl	rt8.5	1	invalid command name "lambda" ¶     while executing ¶ "lambda {x} {expr {$x * 2}}" ¶     invoked from within ¶ "set f [lambda {x} {expr {$x * 2}}]" ¶     (file "j07-lambda-statics.tcl" line 2)
+j07-lambda-statics.tcl	rt8.6	1	invalid command name "lambda" ¶     while executing ¶ "lambda {x} {expr {$x * 2}}" ¶     invoked from within ¶ "set f [lambda {x} {expr {$x * 2}}]" ¶     (file "j07-lambda-statics.tcl" line 2)
+j07-lambda-statics.tcl	rt9.0	1	invalid command name "lambda" ¶     while executing ¶ "lambda {x} {expr {$x * 2}}" ¶     invoked from within ¶ "set f [lambda {x} {expr {$x * 2}}]" ¶     (file "j07-lambda-statics.tcl" line 2)
+j07-lambda-statics.tcl	rt9.1	1	invalid command name "lambda" ¶     while executing ¶ "lambda {x} {expr {$x * 2}}" ¶     invoked from within ¶ "set f [lambda {x} {expr {$x * 2}}]" ¶     (file "j07-lambda-statics.tcl" line 2)
 j08-alias-curry.tcl	tclsh8.4	1	invalid command name "alias" ¶     while executing ¶ "alias e info exists" ¶     (file "j08-alias-curry.tcl" line 2)
 j08-alias-curry.tcl	tclsh8.5	1	invalid command name "alias" ¶     while executing ¶ "alias e info exists" ¶     (file "j08-alias-curry.tcl" line 2)
 j08-alias-curry.tcl	tclsh8.6	1	invalid command name "alias" ¶     while executing ¶ "alias e info exists" ¶     (file "j08-alias-curry.tcl" line 2)
@@ -122,11 +122,11 @@ j08-alias-curry.tcl	vm8.5	1	invalid command name "alias" ¶     while executing 
 j08-alias-curry.tcl	vm8.6	1	invalid command name "alias" ¶     while executing ¶ "alias e info exists" ¶     (file "j08-alias-curry.tcl" line 2)
 j08-alias-curry.tcl	vm9.0	1	invalid command name "alias" ¶     while executing ¶ "alias e info exists" ¶     (file "j08-alias-curry.tcl" line 2)
 j08-alias-curry.tcl	vm9.1	1	invalid command name "alias" ¶     while executing ¶ "alias e info exists" ¶     (file "j08-alias-curry.tcl" line 2)
-j08-alias-curry.tcl	rt8.4	1	error: invalid command name "alias"
-j08-alias-curry.tcl	rt8.5	1	error: invalid command name "alias"
-j08-alias-curry.tcl	rt8.6	1	error: invalid command name "alias"
-j08-alias-curry.tcl	rt9.0	1	error: invalid command name "alias"
-j08-alias-curry.tcl	rt9.1	1	error: invalid command name "alias"
+j08-alias-curry.tcl	rt8.4	1	invalid command name "alias" ¶     while executing ¶ "alias e info exists" ¶     (file "j08-alias-curry.tcl" line 2)
+j08-alias-curry.tcl	rt8.5	1	invalid command name "alias" ¶     while executing ¶ "alias e info exists" ¶     (file "j08-alias-curry.tcl" line 2)
+j08-alias-curry.tcl	rt8.6	1	invalid command name "alias" ¶     while executing ¶ "alias e info exists" ¶     (file "j08-alias-curry.tcl" line 2)
+j08-alias-curry.tcl	rt9.0	1	invalid command name "alias" ¶     while executing ¶ "alias e info exists" ¶     (file "j08-alias-curry.tcl" line 2)
+j08-alias-curry.tcl	rt9.1	1	invalid command name "alias" ¶     while executing ¶ "alias e info exists" ¶     (file "j08-alias-curry.tcl" line 2)
 j09-namespace.tcl	tclsh8.4	0	::ns ¶ 5
 j09-namespace.tcl	tclsh8.5	0	::ns ¶ 5
 j09-namespace.tcl	tclsh8.6	0	::ns ¶ 5
@@ -154,11 +154,11 @@ j10-stackdump.tcl	vm8.5	1	boom ¶ -code -errorcode -errorinfo -errorline -level 
 j10-stackdump.tcl	vm8.6	1	boom ¶ -code -errorcode -errorinfo -errorline -errorstack -level ¶ invalid command name "stackdump" ¶     while executing ¶ "stackdump [dict get $opts -errorinfo]" ¶     invoked from within ¶ "llength [stackdump [dict get $opts -errorinfo]]" ¶     invoked from within ¶ "puts [llength [stackdump [dict get $opts -errorinfo]]]" ¶     (file "j10-stackdump.tcl" line 7)
 j10-stackdump.tcl	vm9.0	1	boom ¶ -code -errorcode -errorinfo -errorline -errorstack -level ¶ invalid command name "stackdump" ¶     while executing ¶ "stackdump [dict get $opts -errorinfo]" ¶     invoked from within ¶ "llength [stackdump [dict get $opts -errorinfo]]" ¶     invoked from within ¶ "puts [llength [stackdump [dict get $opts -errorinfo]]]" ¶     (file "j10-stackdump.tcl" line 7)
 j10-stackdump.tcl	vm9.1	1	boom ¶ -code -errorcode -errorinfo -errorline -errorstack -level ¶ invalid command name "stackdump" ¶     while executing ¶ "stackdump [dict get $opts -errorinfo]" ¶     invoked from within ¶ "llength [stackdump [dict get $opts -errorinfo]]" ¶     invoked from within ¶ "puts [llength [stackdump [dict get $opts -errorinfo]]]" ¶     (file "j10-stackdump.tcl" line 7)
-j10-stackdump.tcl	rt8.4	1	error: wrong # args: should be "catch command ?varName?"
-j10-stackdump.tcl	rt8.5	1	boom ¶ -code -errorcode -errorinfo -errorline -level ¶ error: invalid command name "stackdump"
-j10-stackdump.tcl	rt8.6	1	boom ¶ -code -errorcode -errorinfo -errorline -errorstack -level ¶ error: invalid command name "stackdump"
-j10-stackdump.tcl	rt9.0	1	boom ¶ -code -errorcode -errorinfo -errorline -errorstack -level ¶ error: invalid command name "stackdump"
-j10-stackdump.tcl	rt9.1	1	boom ¶ -code -errorcode -errorinfo -errorline -errorstack -level ¶ error: invalid command name "stackdump"
+j10-stackdump.tcl	rt8.4	1	wrong # args: should be "catch command ?varName?" ¶     while executing ¶ "catch {a} msg opts" ¶     (file "j10-stackdump.tcl" line 4)
+j10-stackdump.tcl	rt8.5	1	boom ¶ -code -errorcode -errorinfo -errorline -level ¶ invalid command name "stackdump" ¶     while executing ¶ "stackdump [dict get $opts -errorinfo]" ¶     invoked from within ¶ "llength [stackdump [dict get $opts -errorinfo]]" ¶     invoked from within ¶ "puts [llength [stackdump [dict get $opts -errorinfo]]]" ¶     (file "j10-stackdump.tcl" line 7)
+j10-stackdump.tcl	rt8.6	1	boom ¶ -code -errorcode -errorinfo -errorline -errorstack -level ¶ invalid command name "stackdump" ¶     while executing ¶ "stackdump [dict get $opts -errorinfo]" ¶     invoked from within ¶ "llength [stackdump [dict get $opts -errorinfo]]" ¶     invoked from within ¶ "puts [llength [stackdump [dict get $opts -errorinfo]]]" ¶     (file "j10-stackdump.tcl" line 7)
+j10-stackdump.tcl	rt9.0	1	boom ¶ -code -errorcode -errorinfo -errorline -errorstack -level ¶ invalid command name "stackdump" ¶     while executing ¶ "stackdump [dict get $opts -errorinfo]" ¶     invoked from within ¶ "llength [stackdump [dict get $opts -errorinfo]]" ¶     invoked from within ¶ "puts [llength [stackdump [dict get $opts -errorinfo]]]" ¶     (file "j10-stackdump.tcl" line 7)
+j10-stackdump.tcl	rt9.1	1	boom ¶ -code -errorcode -errorinfo -errorline -errorstack -level ¶ invalid command name "stackdump" ¶     while executing ¶ "stackdump [dict get $opts -errorinfo]" ¶     invoked from within ¶ "llength [stackdump [dict get $opts -errorinfo]]" ¶     invoked from within ¶ "puts [llength [stackdump [dict get $opts -errorinfo]]]" ¶     (file "j10-stackdump.tcl" line 7)
 j11-exists.tcl	tclsh8.4	1	invalid command name "exists" ¶     while executing ¶ "exists x" ¶     invoked from within ¶ "puts [exists x]:[exists y]:[exists -command puts]:[exists -proc puts]:[exists -proc q]" ¶     (file "j11-exists.tcl" line 4)
 j11-exists.tcl	tclsh8.5	1	invalid command name "exists" ¶     while executing ¶ "exists x" ¶     invoked from within ¶ "puts [exists x]:[exists y]:[exists -command puts]:[exists -proc puts]:[exists -proc q]" ¶     (file "j11-exists.tcl" line 4)
 j11-exists.tcl	tclsh8.6	1	invalid command name "exists" ¶     while executing ¶ "exists x" ¶     invoked from within ¶ "puts [exists x]:[exists y]:[exists -command puts]:[exists -proc puts]:[exists -proc q]" ¶     (file "j11-exists.tcl" line 4)
@@ -170,11 +170,11 @@ j11-exists.tcl	vm8.5	1	invalid command name "exists" ¶     while executing ¶ "
 j11-exists.tcl	vm8.6	1	invalid command name "exists" ¶     while executing ¶ "exists x" ¶     invoked from within ¶ "puts [exists x]:[exists y]:[exists -command puts]:[exists -proc puts]:[exists -proc q]" ¶     (file "j11-exists.tcl" line 4)
 j11-exists.tcl	vm9.0	1	invalid command name "exists" ¶     while executing ¶ "exists x" ¶     invoked from within ¶ "puts [exists x]:[exists y]:[exists -command puts]:[exists -proc puts]:[exists -proc q]" ¶     (file "j11-exists.tcl" line 4)
 j11-exists.tcl	vm9.1	1	invalid command name "exists" ¶     while executing ¶ "exists x" ¶     invoked from within ¶ "puts [exists x]:[exists y]:[exists -command puts]:[exists -proc puts]:[exists -proc q]" ¶     (file "j11-exists.tcl" line 4)
-j11-exists.tcl	rt8.4	1	error: invalid command name "exists"
-j11-exists.tcl	rt8.5	1	error: invalid command name "exists"
-j11-exists.tcl	rt8.6	1	error: invalid command name "exists"
-j11-exists.tcl	rt9.0	1	error: invalid command name "exists"
-j11-exists.tcl	rt9.1	1	error: invalid command name "exists"
+j11-exists.tcl	rt8.4	1	invalid command name "exists" ¶     while executing ¶ "exists x" ¶     invoked from within ¶ "puts [exists x]:[exists y]:[exists -command puts]:[exists -proc puts]:[exists -proc q]" ¶     (file "j11-exists.tcl" line 4)
+j11-exists.tcl	rt8.5	1	invalid command name "exists" ¶     while executing ¶ "exists x" ¶     invoked from within ¶ "puts [exists x]:[exists y]:[exists -command puts]:[exists -proc puts]:[exists -proc q]" ¶     (file "j11-exists.tcl" line 4)
+j11-exists.tcl	rt8.6	1	invalid command name "exists" ¶     while executing ¶ "exists x" ¶     invoked from within ¶ "puts [exists x]:[exists y]:[exists -command puts]:[exists -proc puts]:[exists -proc q]" ¶     (file "j11-exists.tcl" line 4)
+j11-exists.tcl	rt9.0	1	invalid command name "exists" ¶     while executing ¶ "exists x" ¶     invoked from within ¶ "puts [exists x]:[exists y]:[exists -command puts]:[exists -proc puts]:[exists -proc q]" ¶     (file "j11-exists.tcl" line 4)
+j11-exists.tcl	rt9.1	1	invalid command name "exists" ¶     while executing ¶ "exists x" ¶     invoked from within ¶ "puts [exists x]:[exists y]:[exists -command puts]:[exists -proc puts]:[exists -proc q]" ¶     (file "j11-exists.tcl" line 4)
 j12-lmap.tcl	tclsh8.4	1	invalid command name "lmap" ¶     while executing ¶ "lmap x {1 2 3} {expr {$x * $x}}" ¶     invoked from within ¶ "puts [lmap x {1 2 3} {expr {$x * $x}}]" ¶     (file "j12-lmap.tcl" line 1)
 j12-lmap.tcl	tclsh8.5	1	invalid command name "lmap" ¶     while executing ¶ "lmap x {1 2 3} {expr {$x * $x}}" ¶     invoked from within ¶ "puts [lmap x {1 2 3} {expr {$x * $x}}]" ¶     (file "j12-lmap.tcl" line 1)
 j12-lmap.tcl	tclsh8.6	0	1 4 9 ¶ 1 3
@@ -186,8 +186,8 @@ j12-lmap.tcl	vm8.5	1	invalid command name "lmap" ¶     while executing ¶ "lmap
 j12-lmap.tcl	vm8.6	0	1 4 9 ¶ 1 3
 j12-lmap.tcl	vm9.0	0	1 4 9 ¶ 1 3
 j12-lmap.tcl	vm9.1	0	1 4 9 ¶ 1 3
-j12-lmap.tcl	rt8.4	1	error: invalid command name "lmap"
-j12-lmap.tcl	rt8.5	1	error: invalid command name "lmap"
+j12-lmap.tcl	rt8.4	1	invalid command name "lmap" ¶     while executing ¶ "lmap x {1 2 3} {expr {$x * $x}}" ¶     invoked from within ¶ "puts [lmap x {1 2 3} {expr {$x * $x}}]" ¶     (file "j12-lmap.tcl" line 1)
+j12-lmap.tcl	rt8.5	1	invalid command name "lmap" ¶     while executing ¶ "lmap x {1 2 3} {expr {$x * $x}}" ¶     invoked from within ¶ "puts [lmap x {1 2 3} {expr {$x * $x}}]" ¶     (file "j12-lmap.tcl" line 1)
 j12-lmap.tcl	rt8.6	0	1 4 9 ¶ 1 3
 j12-lmap.tcl	rt9.0	0	1 4 9 ¶ 1 3
 j12-lmap.tcl	rt9.1	0	1 4 9 ¶ 1 3
@@ -202,11 +202,11 @@ j13-info-differences.tcl	vm8.5	1	wrong # args: should be "proc name args body" �
 j13-info-differences.tcl	vm8.6	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc p {} {{s 7}} {return [info statics p]}" ¶     (file "j13-info-differences.tcl" line 2)
 j13-info-differences.tcl	vm9.0	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc p {} {{s 7}} {return [info statics p]}" ¶     (file "j13-info-differences.tcl" line 2)
 j13-info-differences.tcl	vm9.1	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc p {} {{s 7}} {return [info statics p]}" ¶     (file "j13-info-differences.tcl" line 2)
-j13-info-differences.tcl	rt8.4	1	error: wrong # args: should be "proc name args body"
-j13-info-differences.tcl	rt8.5	1	error: wrong # args: should be "proc name args body"
-j13-info-differences.tcl	rt8.6	1	error: wrong # args: should be "proc name args body"
-j13-info-differences.tcl	rt9.0	1	error: wrong # args: should be "proc name args body"
-j13-info-differences.tcl	rt9.1	1	error: wrong # args: should be "proc name args body"
+j13-info-differences.tcl	rt8.4	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc p {} {{s 7}} {return [info statics p]}" ¶     (file "j13-info-differences.tcl" line 2)
+j13-info-differences.tcl	rt8.5	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc p {} {{s 7}} {return [info statics p]}" ¶     (file "j13-info-differences.tcl" line 2)
+j13-info-differences.tcl	rt8.6	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc p {} {{s 7}} {return [info statics p]}" ¶     (file "j13-info-differences.tcl" line 2)
+j13-info-differences.tcl	rt9.0	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc p {} {{s 7}} {return [info statics p]}" ¶     (file "j13-info-differences.tcl" line 2)
+j13-info-differences.tcl	rt9.1	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc p {} {{s 7}} {return [info statics p]}" ¶     (file "j13-info-differences.tcl" line 2)
 j14-error-return.tcl	tclsh8.4	1	wrong # args: should be "catch command ?varName?" ¶     while executing ¶ "catch {error msg {custom stack}} r opts" ¶     invoked from within ¶ "puts [catch {error msg {custom stack}} r opts]:[dict get $opts -errorinfo]" ¶     (file "j14-error-return.tcl" line 2)
 j14-error-return.tcl	tclsh8.5	0	1:custom stack ¶ 2:x ¶ 1:-code 1 -level 0 -errorcode NONE -errorinfo {invalid command name "-error" ¶     while executing ¶ "-error"} -errorline 1 ¶ 1:-code 1 -level 0 -errorcode NONE -errorinfo {invalid command name "-break" ¶     while executing ¶ "-break"} -errorline 1 ¶ deep
 j14-error-return.tcl	tclsh8.6	0	1:custom stack ¶ 2:x ¶ 1:-errorcode {TCL LOOKUP COMMAND -error} -code 1 -level 0 -errorstack {INNER {invokeStk1 -error}} -errorinfo {invalid command name "-error" ¶     while executing ¶ "-error"} -errorline 1 ¶ 1:-errorcode {TCL LOOKUP COMMAND -break} -code 1 -level 0 -errorstack {INNER {invokeStk1 -break}} -errorinfo {invalid command name "-break" ¶     while executing ¶ "-break"} -errorline 1 ¶ deep
@@ -218,7 +218,7 @@ j14-error-return.tcl	vm8.5	0	1:custom stack ¶ 2:x ¶ 1:-code 1 -level 0 -errorc
 j14-error-return.tcl	vm8.6	0	1:custom stack ¶ 2:x ¶ 1:-errorcode {TCL LOOKUP COMMAND -error} -code 1 -level 0 -errorstack {INNER {invokeStk1 -error}} -errorinfo {invalid command name "-error" ¶     while executing ¶ "-error"} -errorline 1 ¶ 1:-errorcode {TCL LOOKUP COMMAND -break} -code 1 -level 0 -errorstack {INNER {invokeStk1 -break}} -errorinfo {invalid command name "-break" ¶     while executing ¶ "-break"} -errorline 1 ¶ deep
 j14-error-return.tcl	vm9.0	0	1:custom stack ¶ 2:x ¶ 1:-errorcode {TCL LOOKUP COMMAND -error} -code 1 -level 0 -errorstack {INNER {invokeStk1 -error}} -errorinfo {invalid command name "-error" ¶     while executing ¶ "-error"} -errorline 1 ¶ 1:-errorcode {TCL LOOKUP COMMAND -break} -code 1 -level 0 -errorstack {INNER {invokeStk1 -break}} -errorinfo {invalid command name "-break" ¶     while executing ¶ "-break"} -errorline 1 ¶ deep
 j14-error-return.tcl	vm9.1	0	1:custom stack ¶ 2:x ¶ 1:-errorcode {TCL LOOKUP COMMAND -error} -code 1 -level 0 -errorstack {INNER {invokeStk -error}} -errorinfo {invalid command name "-error" ¶     while executing ¶ "-error"} -errorline 1 ¶ 1:-errorcode {TCL LOOKUP COMMAND -break} -code 1 -level 0 -errorstack {INNER {invokeStk -break}} -errorinfo {invalid command name "-break" ¶     while executing ¶ "-break"} -errorline 1 ¶ deep
-j14-error-return.tcl	rt8.4	1	error: wrong # args: should be "catch command ?varName?"
+j14-error-return.tcl	rt8.4	1	wrong # args: should be "catch command ?varName?" ¶     while executing ¶ "catch {error msg {custom stack}} r opts" ¶     invoked from within ¶ "puts [catch {error msg {custom stack}} r opts]:[dict get $opts -errorinfo]" ¶     (file "j14-error-return.tcl" line 2)
 j14-error-return.tcl	rt8.5	0	1:custom stack ¶ 2:x ¶ 1:-code 1 -level 0 -errorcode NONE -errorinfo {invalid command name "-error" ¶     while executing ¶ "-error"} -errorline 1 ¶ 1:-code 1 -level 0 -errorcode NONE -errorinfo {invalid command name "-break" ¶     while executing ¶ "-break"} -errorline 1 ¶ deep
 j14-error-return.tcl	rt8.6	0	1:custom stack ¶ 2:x ¶ 1:-code 1 -level 0 -errorstack {INNER -error} -errorcode {TCL LOOKUP COMMAND -error} -errorinfo {invalid command name "-error" ¶     while executing ¶ "-error"} -errorline 1 ¶ 1:-code 1 -level 0 -errorstack {INNER -break} -errorcode {TCL LOOKUP COMMAND -break} -errorinfo {invalid command name "-break" ¶     while executing ¶ "-break"} -errorline 1 ¶ deep
 j14-error-return.tcl	rt9.0	0	1:custom stack ¶ 2:x ¶ 1:-code 1 -level 0 -errorstack {INNER -error} -errorcode {TCL LOOKUP COMMAND -error} -errorinfo {invalid command name "-error" ¶     while executing ¶ "-error"} -errorline 1 ¶ 1:-code 1 -level 0 -errorstack {INNER -break} -errorcode {TCL LOOKUP COMMAND -break} -errorinfo {invalid command name "-break" ¶     while executing ¶ "-break"} -errorline 1 ¶ deep
@@ -266,11 +266,11 @@ j17-defer.tcl	vm8.5	1	invalid command name "defer" ¶     while executing ¶ "de
 j17-defer.tcl	vm8.6	1	invalid command name "defer" ¶     while executing ¶ "defer {puts deferred}" ¶     (procedure "p" line 2) ¶     invoked from within ¶ "p" ¶     (file "j17-defer.tcl" line 5)
 j17-defer.tcl	vm9.0	1	invalid command name "defer" ¶     while executing ¶ "defer {puts deferred}" ¶     (procedure "p" line 2) ¶     invoked from within ¶ "p" ¶     (file "j17-defer.tcl" line 5)
 j17-defer.tcl	vm9.1	1	invalid command name "defer" ¶     while executing ¶ "defer {puts deferred}" ¶     (procedure "p" line 2) ¶     invoked from within ¶ "p" ¶     (file "j17-defer.tcl" line 5)
-j17-defer.tcl	rt8.4	1	error: invalid command name "defer"
-j17-defer.tcl	rt8.5	1	error: invalid command name "defer"
-j17-defer.tcl	rt8.6	1	error: invalid command name "defer"
-j17-defer.tcl	rt9.0	1	error: invalid command name "defer"
-j17-defer.tcl	rt9.1	1	error: invalid command name "defer"
+j17-defer.tcl	rt8.4	1	invalid command name "defer" ¶     while executing ¶ "defer {puts deferred}" ¶     (procedure "p" line 2) ¶     invoked from within ¶ "p" ¶     (file "j17-defer.tcl" line 5)
+j17-defer.tcl	rt8.5	1	invalid command name "defer" ¶     while executing ¶ "defer {puts deferred}" ¶     (procedure "p" line 2) ¶     invoked from within ¶ "p" ¶     (file "j17-defer.tcl" line 5)
+j17-defer.tcl	rt8.6	1	invalid command name "defer" ¶     while executing ¶ "defer {puts deferred}" ¶     (procedure "p" line 2) ¶     invoked from within ¶ "p" ¶     (file "j17-defer.tcl" line 5)
+j17-defer.tcl	rt9.0	1	invalid command name "defer" ¶     while executing ¶ "defer {puts deferred}" ¶     (procedure "p" line 2) ¶     invoked from within ¶ "p" ¶     (file "j17-defer.tcl" line 5)
+j17-defer.tcl	rt9.1	1	invalid command name "defer" ¶     while executing ¶ "defer {puts deferred}" ¶     (procedure "p" line 2) ¶     invoked from within ¶ "p" ¶     (file "j17-defer.tcl" line 5)
 j18-loop-range.tcl	tclsh8.4	0	1:invalid command name "loop" ¶  ¶ 1:invalid command name "range"
 j18-loop-range.tcl	tclsh8.5	0	1:invalid command name "loop" ¶  ¶ 1:invalid command name "range"
 j18-loop-range.tcl	tclsh8.6	0	1:invalid command name "loop" ¶  ¶ 1:invalid command name "range"
@@ -298,11 +298,11 @@ j19-proc-statics.tcl	vm8.5	1	wrong # args: should be "proc name args body" ¶   
 j19-proc-statics.tcl	vm8.6	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc counter {} {{count 0}} {incr count}" ¶     (file "j19-proc-statics.tcl" line 2)
 j19-proc-statics.tcl	vm9.0	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc counter {} {{count 0}} {incr count}" ¶     (file "j19-proc-statics.tcl" line 2)
 j19-proc-statics.tcl	vm9.1	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc counter {} {{count 0}} {incr count}" ¶     (file "j19-proc-statics.tcl" line 2)
-j19-proc-statics.tcl	rt8.4	1	error: wrong # args: should be "proc name args body"
-j19-proc-statics.tcl	rt8.5	1	error: wrong # args: should be "proc name args body"
-j19-proc-statics.tcl	rt8.6	1	error: wrong # args: should be "proc name args body"
-j19-proc-statics.tcl	rt9.0	1	error: wrong # args: should be "proc name args body"
-j19-proc-statics.tcl	rt9.1	1	error: wrong # args: should be "proc name args body"
+j19-proc-statics.tcl	rt8.4	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc counter {} {{count 0}} {incr count}" ¶     (file "j19-proc-statics.tcl" line 2)
+j19-proc-statics.tcl	rt8.5	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc counter {} {{count 0}} {incr count}" ¶     (file "j19-proc-statics.tcl" line 2)
+j19-proc-statics.tcl	rt8.6	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc counter {} {{count 0}} {incr count}" ¶     (file "j19-proc-statics.tcl" line 2)
+j19-proc-statics.tcl	rt9.0	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc counter {} {{count 0}} {incr count}" ¶     (file "j19-proc-statics.tcl" line 2)
+j19-proc-statics.tcl	rt9.1	1	wrong # args: should be "proc name args body" ¶     while executing ¶ "proc counter {} {{count 0}} {incr count}" ¶     (file "j19-proc-statics.tcl" line 2)
 j20-octal-and-expr.tcl	tclsh8.4	1	8 ¶ 1:syntax error in expression "0o10": extra tokens at end of expression ¶ 3:-4 ¶ syntax error in expression "2 ** -1": unexpected operator * ¶     while executing ¶ "expr {2 ** -1}" ¶     invoked from within ¶ "puts [expr {2 ** -1}]" ¶     (file "j20-octal-and-expr.tcl" line 4)
 j20-octal-and-expr.tcl	tclsh8.5	0	8 ¶ 0:8 ¶ 3:-4 ¶ 0
 j20-octal-and-expr.tcl	tclsh8.6	0	8 ¶ 0:8 ¶ 3:-4 ¶ 0
@@ -314,11 +314,11 @@ j20-octal-and-expr.tcl	vm8.5	0	8 ¶ 0:8 ¶ 3:-4 ¶ 0
 j20-octal-and-expr.tcl	vm8.6	0	8 ¶ 0:8 ¶ 3:-4 ¶ 0
 j20-octal-and-expr.tcl	vm9.0	0	10 ¶ 0:8 ¶ 3:-4 ¶ 0
 j20-octal-and-expr.tcl	vm9.1	0	10 ¶ 0:8 ¶ 3:-4 ¶ 0
-j20-octal-and-expr.tcl	rt8.4	1	8 ¶ 1:syntax error in expression "0o10": extra tokens at end of expression ¶ 3:-4 ¶ error: syntax error in expression "2 ** -1": unexpected operator *
-j20-octal-and-expr.tcl	rt8.5	0	8 ¶ 0:0o10 ¶ 3:-4 ¶ 0
-j20-octal-and-expr.tcl	rt8.6	0	8 ¶ 0:0o10 ¶ 3:-4 ¶ 0
-j20-octal-and-expr.tcl	rt9.0	0	10 ¶ 0:0o10 ¶ 3:-4 ¶ 0
-j20-octal-and-expr.tcl	rt9.1	0	10 ¶ 0:0o10 ¶ 3:-4 ¶ 0
+j20-octal-and-expr.tcl	rt8.4	1	8 ¶ 1:syntax error in expression "0o10": extra tokens at end of expression ¶ 3:-4 ¶ syntax error in expression "2 ** -1": unexpected operator * ¶     while executing ¶ "expr {2 ** -1}" ¶     invoked from within ¶ "puts [expr {2 ** -1}]" ¶     (file "j20-octal-and-expr.tcl" line 4)
+j20-octal-and-expr.tcl	rt8.5	0	8 ¶ 0:8 ¶ 3:-4 ¶ 0
+j20-octal-and-expr.tcl	rt8.6	0	8 ¶ 0:8 ¶ 3:-4 ¶ 0
+j20-octal-and-expr.tcl	rt9.0	0	10 ¶ 0:8 ¶ 3:-4 ¶ 0
+j20-octal-and-expr.tcl	rt9.1	0	10 ¶ 0:8 ¶ 3:-4 ¶ 0
 j21-upvar-global.tcl	tclsh8.4	0	2 ¶ 9 ¶ 0:9
 j21-upvar-global.tcl	tclsh8.5	0	2 ¶ 9 ¶ 0:9
 j21-upvar-global.tcl	tclsh8.6	0	2 ¶ 9 ¶ 0:9
@@ -362,8 +362,8 @@ j23-rt-expr-literal-in-catch.tcl	vm8.5	0	8 ¶ 0:8 ¶ 0:16
 j23-rt-expr-literal-in-catch.tcl	vm8.6	0	8 ¶ 0:8 ¶ 0:16
 j23-rt-expr-literal-in-catch.tcl	vm9.0	0	8 ¶ 0:8 ¶ 0:16
 j23-rt-expr-literal-in-catch.tcl	vm9.1	0	8 ¶ 0:8 ¶ 0:16
-j23-rt-expr-literal-in-catch.tcl	rt8.4	1	error: syntax error in expression "0o10": extra tokens at end of expression
-j23-rt-expr-literal-in-catch.tcl	rt8.5	0	8 ¶ 0:0o10 ¶ 0:0x10
-j23-rt-expr-literal-in-catch.tcl	rt8.6	0	8 ¶ 0:0o10 ¶ 0:0x10
-j23-rt-expr-literal-in-catch.tcl	rt9.0	0	8 ¶ 0:0o10 ¶ 0:0x10
-j23-rt-expr-literal-in-catch.tcl	rt9.1	0	8 ¶ 0:0o10 ¶ 0:0x10
+j23-rt-expr-literal-in-catch.tcl	rt8.4	1	syntax error in expression "0o10": extra tokens at end of expression ¶     while executing ¶ "expr {0o10}" ¶     invoked from within ¶ "puts [expr {0o10}]" ¶     (file "j23-rt-expr-literal-in-catch.tcl" line 2)
+j23-rt-expr-literal-in-catch.tcl	rt8.5	0	8 ¶ 0:8 ¶ 0:16
+j23-rt-expr-literal-in-catch.tcl	rt8.6	0	8 ¶ 0:8 ¶ 0:16
+j23-rt-expr-literal-in-catch.tcl	rt9.0	0	8 ¶ 0:8 ¶ 0:16
+j23-rt-expr-literal-in-catch.tcl	rt9.1	0	8 ¶ 0:8 ¶ 0:16

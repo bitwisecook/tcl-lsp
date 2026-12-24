@@ -7,7 +7,7 @@
 
 ## Why it is asked
 
-The `call` spec gives its first argument `ArgRole::Name`; the resolver must know which spellings name a rule proc and which are refused (`rust/tcl-registry/src/commands/irules/call.rs`, `rust/tcl-bigip` object-name policies in `docs/design/contracts/bigip-object-name-resolution.md`).
+The `call` spec gives its first argument `ArgRole::Name`; the resolver must know which spellings name a rule proc and which are refused (`rust/tcl-registry/src/commands/irules/call.rs`, `bigip-conf-tree-rs/crates/bigip-conf-tree` object-name policies in `docs/design/contracts/bigip-object-name-resolution.md`).
 
 ## What is needed
 
@@ -37,7 +37,7 @@ From `docs/work/name-handling/bigip-name-checks.md` BIGIP-NAME-046:
 #### BIGIP-NAME-046 — `call` name forms across iRules
 
 - **Question.** Which target spellings does `call` accept: bare, `rule::proc`, `/partition/rule::proc`, a Tcl-rooted `::rule::proc`, a computed target?
-- **Why the toolchain needs it.** The `call` spec gives its first argument `ArgRole::Name`; the resolver must know which spellings name a rule proc and which are refused (`rust/tcl-registry/src/commands/irules/call.rs`, `rust/tcl-bigip` object-name policies in `docs/design/contracts/bigip-object-name-resolution.md`).
+- **Why the toolchain needs it.** The `call` spec gives its first argument `ArgRole::Name`; the resolver must know which spellings name a rule proc and which are refused (`rust/tcl-registry/src/commands/irules/call.rs`, `bigip-conf-tree-rs/crates/bigip-conf-tree` object-name policies in `docs/design/contracts/bigip-object-name-resolution.md`).
 - **Environments.** TMM `RULE_INIT` (two rules; load the provider first).
 - **Already on record.** 21.1.0.1 (build 0.0.26 for the r2286 runs): bare name selects the calling rule's proc; `rule::proc` resolves at the caller's partition root; `/partition/[folder/]rule::proc` reaches the named rule; `::rule::proc` fails with `… - invalid namespace`; a rule in a folder is not found by leaf name; computed targets behave like literal ones (`docs/design/analysis/name-resolution-proofs/bigip-procedure-owner-route.md`; `evidence/tcl/bigip-log-nh20261012native1-*.md`, `…native2-*.md`, `…pat1-*.md`).
 

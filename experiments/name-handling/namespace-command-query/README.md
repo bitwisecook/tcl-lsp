@@ -44,3 +44,6 @@ parent measurement. This experiment does not use Tcltest, measure F5 or VM
 behavior, establish native C object allocation equivalence, or derive identity
 from output. Compiler selection is separately measured under
 `../namespace-which-compiler/`.
+
+The `9.0.5` captures were recorded on 24 December 2026 with the pinned Tcl
+9.0.5 build. Only the reported patch level differs from 9.0.4.

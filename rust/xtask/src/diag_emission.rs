@@ -66,7 +66,8 @@ const SEARCH_ROOTS: &[&str] = &[
     // Distributed Cloud translator, not by the analyser.
     "rust/f5-xc/src",
     "rust/tcl-analysis/src",
-    "rust/tcl-bigip/src",
+    "rust/.deps/bigip-conf-rs/crates/bigip-conf/src",
+    "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src",
     "rust/tcl-codegen/src",
     "rust/tcl-compile/src",
     "rust/tcl-unit/src",

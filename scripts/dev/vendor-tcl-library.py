@@ -43,7 +43,7 @@ RELEASES = {
     "8.4.20": "9ccfe9d1b35741ff7323837f6485ffe48b06fad9",
     "8.5.19": "160d612a6b2b1c2c0db27236d648b7bc1364570c",
     "8.6.18": "515167c897a7c8066abfbd71e8fe7bd8bf3569de",
-    "9.0.4": "c655b4770b1d6d32a8cbffd6cef59db6029fe19e",
+    "9.0.5": "561e628a0899512d2c80cea9f4448fa83380fdd6",
     "9.1.0": "0c6bad08d91fa2ad51f05a50a41f8c1ea82ce985",
 }
 
