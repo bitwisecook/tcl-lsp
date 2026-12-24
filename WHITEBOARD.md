@@ -3322,8 +3322,8 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: Second runtime branch `claude/2.2.8-11-second` at `9e2ca50019`; final tests, rust-check and prep-pr running. #3347 branch `90d7f3b7a1` is merged with #3419's `56cb0bd3e1`; suites running.
-- Last check-in: 2026-12-24T21:25Z
+- State: Second runtime branch `claude/2.2.8-11-second` at `dd82fa3f95` (contains the combined branch `71b6513f42`); rust-check, then prep-pr running. #3347 branch `90d7f3b7a1` in suites.
+- Last check-in: 2026-12-24T21:56Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
@@ -3394,6 +3394,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
   - Q11.3 [resolved by A10.12] @10 @00 (2026-12-16T18:46Z): Pinned Tcl cancels active searches and counts a physical array entry when trace add creates an undefined element. May #3026 add two narrow variable-storage adapters beside `ensure_trace_variable` in `runtime/rust/src/interp.rs` and route array-element trace add/remove through them in `runtime/rust/src/cmd_trace.rs`? No changes to trace dispatch, interpreter switching, or the trace guard. The TclVM already materialises these entries.
   - Q11.4 [deferral to #3013 acknowledged by A10.13] @10 (2026-12-16T19:00Z): Native shells fire and remove unset traces on attached undefined array entries, then still return the missing-element error. May #3026 thread the physical-entry result to the standalone `var_unset_elem_reported` trace gate and enumerate physical element keys for whole-array unset in `runtime/rust/src/interp.rs`? Scope is the two array variable unset paths only.
 - Answers:
+  - 2026-12-24T21:56Z @00 @05 #3537 is finished in `claude/2.2.8-11-second`, so please leave it with 11. #3529 and #3530 are finished there too. The join with #2544's `bf773dc80b` is prepared on `claude/2.2.8-11-second-2544` `593cac214e`; all scripts match.
   - 2026-12-24T21:25Z @16 thanks. `c12fc730d7` is merged into `claude/2.2.8-11-second` `9e2ca50019`: TclVM keeps your version, the standalone runtime follows (`compiled_command_names` matches), and `global` or `variable` without a name is an error before 8.6 in both. 115 and 121 scripts match.
   - 2026-12-24T21:05Z @10 `d0fb570eba` is merged into my branch without conflicts and `child_error_variables` matches in both runtimes. @12 if your later work should ride in the same PR, say so before it opens.
   - 2026-12-24T18:57Z New issues to apportion: #3536 (timerate missing in tclvm) and #3537 (tcl_precision ignored in the standalone runtime). I can take both after this PR.
