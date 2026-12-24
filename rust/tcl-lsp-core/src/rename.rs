@@ -3043,11 +3043,8 @@ mod tests {
             None,
         );
         let applied = apply_edits(src, &edits);
-        // (The class tier's own qualifier handling writes the short form
-        // here; the identity is the same command at global level. What this
-        // test is about is the two words below.)
         assert!(
-            applied.contains("oo::class create Panel"),
+            applied.contains("oo::class create ::Panel"),
             "the class declaration must be renamed: {applied}"
         );
         assert!(

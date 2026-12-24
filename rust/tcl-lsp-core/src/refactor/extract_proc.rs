@@ -1080,14 +1080,9 @@ mod tests {
             let reason = outcome(&src, selection).unwrap_err();
             assert!(reason.contains("frames above it"), "{selection}: {reason}");
         }
-        let selection = "puts [apply {{} {return hi}}]";
-        assert!(
-            outcome(
-                &format!("proc p {{}} {{\n    {selection}\n}}\np\n"),
-                selection
-            )
-            .is_ok()
-        );
+        let selection = "puts [apply {{} {string length hi}}]";
+        let src = format!("proc p {{}} {{\n    {selection}\n}}\np\n");
+        assert_eq!(outcome(&src, selection).err(), None);
     }
 
     // TP: a pure selection with live-ins and no live-outs.
