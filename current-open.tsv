@@ -1,3 +1,111 @@
+2129	Script encoding is an unmodelled release axis: the front end decodes UTF-8 where Tcl 8.4–8.6 read the system encoding
+2143	A proc materialised from a `subst -nocommands` factory has no span: its W214 is anchored at line 1, column 1
+2189	tclvm: portable package command validation and discovery differ from Tcl 9
+2290	Another W210 false positive
+2299	Security floor does not reach subcommand and command-form hooks: a workspace override can swap `array for`'s lowering hook or drop `string length`'s intrinsic
+2324	A computed command head inside a command substitution is not resolved: `puts [$e configure]` with `$e` a known widget path
+2453	A pack command's declared option relations (W147/W152) read only literal option words, not a proven `$o`
+2543	server: memory grows without bound while open documents are re-analysed after pack changes
+2544	Bytecode: the Tcl 9.1 profile dispatches `try` handlers as 9.0 does; tclsh 9.1 uses a `jumpTableNum`
+2545	Bytecode: codegen corpus matches tclsh on 62/63/64/63 of 72 snippets (8.5/8.6/9.0/9.1)
+2546	server: a request that touches no document can take 18–20 s while many open documents are re-analysed
+2551	Analyse script arguments to procedures that run them (uplevel/eval wrappers)
+2559	Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage)
+2577	False positive T100 diagnostic for numeric comparison in a for loop condition
+2723	Publish versioned non-root CLI images and verify reproducible release builds
+2740	Update Tcl/Tk 9.0 reference toolchains and embedded standard library to 9.0.5
+2741	Match Tcl 9.0.5 regexp and regsub iteration semantics
+2742	Model Tcl 9.0.5 bundled packages and tcltest 2.6 options
+2743	Implement Tcl hexadecimal float formatting and 9.0.5 padding fixes
+2744	Bring free-form clock scan and timezone handling up to Tcl 9.0.5
+2745	Verify Tcl 9.0.5 abstract-list and lset failure parity
+2746	Verify Tcl 9.0.5 leave and leavestep result preservation
+2747	Verify Tcl 9.0.5 interpreter state, alias errors and time-limit callbacks
+2748	Invalidate compiled imported commands when their targets change
+2749	Verify Unicode 18 and tzdata 2026f against Rust data providers
+2750	Audit Tcl 9.0.5 socket, channel and zipfs fixes against runtime capabilities
+2751	Implement Tcl 9.1 positive subst options in both runtimes
+2752	Implement Tcl 9.1 interp set and child variable access
+2753	Implement Tcl 9.1 lfilter and correct its registry synopsis
+2754	Implement Tcl 9.1 monotonic timer commands in both runtimes
+2755	Implement Tcl 9.1 unicode normalization and grapheme operations
+2756	Implement Tcl 9.1 multi-result math commands
+2757	Audit Tcl 9.1 public C API and bootstrap compatibility
+2758	Verify Tcl 9.1 macOS paths and Windows command discovery
+2759	Check Tcl/Tk 9.0.5 widget command contracts
+2911	W140 misses `interp eval` inside a command substitution
+2933	[audit S1] Unify release-specific numeric reads
+2940	[audit S11] Complete interpreter profile and pin inheritance
+2948	[audit P21] Avoid materialising all character units for one string index read
+2949	[audit P22] Make Tcl string first and last scale on repeated prefixes
+2950	[audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation
+2951	[audit P58] Reuse a line index when advancing standalone source frames
+2955	[audit C218] Bind formal parameters in loadable SpecTcl procedure bodies
+2956	[audit C219] Resolve qualified TclOO helpers at their actual call site
+2957	[audit] Provide command hover for packs with no authored hover block
+2961	[audit P1/P5/P10/P14] Measure and reduce repeated work in multi-file CLI diagnostics
+2962	[audit P4/P17] Use indexed SSA definitions for diagnostic queries
+2963	[audit P6/P18] Reuse positioned variable and existence facts within one diagnostic statement
+2964	[audit P7] Avoid rebuilding export-derived ensemble tables after each proc declaration
+2965	[audit P9] Reuse inherited property sets across configure diagnostics
+2966	[audit P12/P68] Reuse analysed TclOO callback and method reference sites
+2967	[audit P13] Index object-method code lens targets once per request
+2968	[audit P15/P52] Reuse command syntax and registry snapshots across code actions
+2969	[audit P16/P23/P24/P27] Remove repeated whole-unit work in minifier name compaction
+2970	[audit P19] Skip self-call scans when O122 has no tail candidate
+2971	[audit P25] Reuse compilation-unit memo keys in editor checks
+2972	[audit P28/P40] Measure focused report latency with large workspace roots
+2973	[audit P32/P41] Reuse regexp scan plans and shared release-unit projections
+2974	[audit P33/P49] Index package candidates and reuse parsed requirements
+2975	[audit P34/P60] Reuse registry argument roles across script timing and variable analysis
+2976	[audit P35/P36] Reduce duplicate parsing and compilation in Cargo smoke selection
+2977	[audit P37] Drain differential backend output before waiting for child exit
+2978	[audit P38] Profile source compilation during SCF load
+2979	[audit P39] Reuse positioned decomposition for nested template array indices
+2980	[audit P45] Avoid repeated ancestor-prefix work in fresh VM namespaces
+2981	[audit P46] Avoid collecting variable spans for command-only expression queries
+2982	[audit P47/P48/P54] Reuse line indexes and normalized text across document snapshots
+2983	[audit P50] Avoid cooking every channel-write argument for arity checks
+2985	[audit P53] Measure and consolidate shared source-decoder scans
+2986	[audit P55/P56/P59] Measure cold and warm completion syntax capture
+2987	[audit P61] Index registry wildcard imports for scoped highlighting
+2988	[audit P62] Use dense block IDs throughout BPF cycle detection
+2989	[audit P63] Reuse branch and join facts during bytecode return emission
+2990	[audit P64] Use retained word parts for interpolation escape checks
+2991	[audit P67] Explain diagnostic build differences after workspace test runs
+2992	[audit C6/C202/C203/C209/C210] Resolve ensemble subcommands across files and load order
+2993	[audit C7/C201] Identify the actual TclOO configure override in property diagnostics
+2994	[audit C11/C32/C40/C137/C197/C200] Unify TclOO receiver and target facts for editor navigation
+2997	[audit C28/C94/C183/C205/C207] Complete runtime encoding names, source text and channel input parity
+2998	[audit C29/C30] Recheck the remaining upstream TclVM suite failures by release
+2999	[audit C35] Complete release-sensitive binary format behaviour
+3000	[audit C36/C56/C57/C66/C67/C165] Match string command value representation across Tcl releases
+3002	[audit C44/C79/C80/C81/C84/C118] Match package command version, ordering and error parity
+3003	[audit C53/C153] Use release-aware collection command results in constant folding
+3004	[audit C54/C159] Match substitution completion and expression result semantics in the runtimes
+3005	[audit C69/C70/C71/C72/C103] Match interpreter namespace and coroutine publication order
+3007	[audit C77/C204] Propagate resolved command identity into nested editor dispatch
+3008	[audit C95/C96/C97/C104/C105/C106/C107/C108/C122/C171] Match runtime script and frame introspection and error metadata
+3010	[audit C141/C149/C179] Preserve native iRules expression and cross-event call semantics
+3011	[audit C144/C145] Recheck runtime numeric and list value conversions in Tcl commands
+3012	[audit C148] Derive Tcltest namespace exports from the shipped package surface
+3014	[audit C160/C208] Respect profile-specific builtin availability in folds and bytecode
+3015	[audit C161] Make cross-version Tcl runtime oracle tests locale-independent
+3016	[audit C182] Use the Tcl release's regexp hex escape grammar
+3017	[audit C193/C194] Make namespace-variable rename consistent before and after workspace indexing
+3019	[audit C93/C99] Preserve subcommand completion in nested executable and array-index positions
+3071	TclVM incr parity: 8.4 top-level 32-bit wrap, 8.6 errorCode, 8.4 error wording, literal array-element bytecode
+3074	Background error reports: standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child bgerror, non-error after codes
+3076	A failed array element lookup must end active array searches (both runtimes)
+3077	array parity: names/get order, 8.4 bad-option wording, TclVM 9.x subcommand list, unset trace name via eval
+3083	W210 reports `info exists` as a read when it is nested inside another command substitution
+3089	O109 deletes a store before a write in a short-circuited operand of a plain `expr` command
+3093	Extend source-mapped Tcltest analysis after 2.2.8
+3094	Analysis lowerer folds `eval $x` across a later write in the same loop body (missed T100)
+3095	T100 same-frame aliases: drop the own value only behind a proven builtin link (follow-up to #2823)
+3097	Unqualified rename inside namespace eval is keyed as a global rename
+3099	W210 false positive: a computed command call inside a proc does not taint its locals
+3100	W123 and navigation: retirement, rename and import shapes deferred from #3056
 3101	Realm and rename navigation: import, namespace-delete and instance shapes deferred from #3081
 3106	W210 treats a user-defined or unimported `test` command as tcltest
 3108	Factory reachability ignores command-substitution errors at load level and in the factory procedure
@@ -173,3 +281,5 @@
 3451	Miscompile: `[array exists a]` in a condition folds to 0 after `incr a($i)`, a loop or a `catch` that binds an element with a computed key
 3452	Miscompile: O124 comments out a proc that an iRule runs with `call $name`
 3453	Miscompile: O126 deletes an iRule variable that another iRule on the same virtual server reads
+3454	`tcl opt` changes the spelling of a parenthesised number, `expr {(1.50)}`
+3455	Miscompile: two files from `tcl minify --aggressive` overwrite each other's alias variables
