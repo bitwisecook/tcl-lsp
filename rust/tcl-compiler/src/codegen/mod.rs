@@ -696,9 +696,9 @@ impl<'r> CodegenCtx<'r> {
         stamp: tcl_registry::codegen_stamp::CodegenStamp,
     ) -> SiteBinding {
         let identity = resolved.stamp_identity(self.registry, stamp);
-        let member = literal_member_word(&identity, args);
+        let member = literal_member_word(identity, args);
         let binding = self
-            .command_binding_identity(cmd, &*identity)
+            .command_binding_identity(cmd, identity)
             .with_member(member);
         let claim = crate::site_claims::builtin_alias_claim(self.registry, resolved, &binding);
         SiteBinding { binding, claim }

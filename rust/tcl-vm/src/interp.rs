@@ -596,6 +596,14 @@ struct NamespaceDeferral {
     /// it. A frame may hold a retained *descendant*, when the delete recursion
     /// never reached it.
     owners: HashMap<NsId, NsId>,
+    /// Namespace tokens currently inside `TclTeardownNamespace`. Each exact
+    /// namespace is already non-existent to Tcl callbacks, but its command
+    /// table remains live until token deletion completes. Descendants are not
+    /// marked dying until their own recursive teardown begins.
+    dying: HashSet<NsId>,
+    /// The dying namespaces whose own commands are gone and whose children are
+    /// being torn down.
+    deleting_children: HashSet<NsId>,
 }
 
 impl RetainedNamespace {
@@ -1127,14 +1135,6 @@ pub struct InterpState {
     ns_id_stack: Vec<NsId>,
     /// Existing namespaces (canonical names; `""` global is implicit).
     namespaces: std::collections::HashSet<NamespacePath>,
-    /// Namespace tokens currently inside `TclTeardownNamespace`. Each exact
-    /// namespace is already non-existent to Tcl callbacks, but its command
-    /// table remains live until token deletion completes. Descendants are not
-    /// marked dying until their own recursive teardown begins.
-    dying_namespaces: HashSet<NsId>,
-    /// The dying namespaces whose own commands are gone and whose children are
-    /// being torn down.
-    child_teardown_namespaces: HashSet<NsId>,
     /// Namespace-owned ensemble tokens in C's intrusive-list order: oldest at
     /// the front, newest at the back. `Tcl_CreateEnsemble` pushes at the head
     /// and `Tcl_DeleteNamespace` repeatedly removes that live head, so a token
@@ -2415,8 +2415,6 @@ impl InterpState {
             ns_stack: vec![String::new()],
             ns_id_stack: vec![ROOT_NS],
             namespaces: std::collections::HashSet::new(),
-            dying_namespaces: HashSet::new(),
-            child_teardown_namespaces: HashSet::new(),
             namespace_ensembles: HashMap::new(),
             ns_exports: HashMap::new(),
             imported_commands: HashMap::new(),
@@ -6825,7 +6823,7 @@ impl Vm {
         let path = self.namespace_path_from_written(self.current_ns_id(), written);
         self.ns_intern
             .get(&path)
-            .is_some_and(|id| self.dying_namespaces.contains(id))
+            .is_some_and(|id| self.ns_deferral.dying.contains(id))
     }
 
     pub(crate) fn activate_namespace_written(&mut self, written: &str) -> NsId {
@@ -7150,7 +7148,7 @@ impl InterpState {
                         // but those callbacks can still reach commands in the
                         // exact dying token. Select it by immutable arena
                         // parent/tail edges, never by reconstructed display.
-                        self.dying_namespaces.iter().find_map(|candidate| {
+                        self.ns_deferral.dying.iter().find_map(|candidate| {
                             (self.ns_parents.get(candidate.0 as usize).copied().flatten()
                                 == Some(current)
                                 && self
@@ -7487,7 +7485,7 @@ impl Vm {
 
     fn namespace_exists_path(&self, path: &[String]) -> bool {
         let id = self.ns_intern.get(path).copied();
-        id.is_some_and(|id| !self.dying_namespaces.contains(&id))
+        id.is_some_and(|id| !self.ns_deferral.dying.contains(&id))
             && (path.is_empty() || self.namespaces.contains(path))
     }
 
@@ -7496,7 +7494,7 @@ impl Vm {
         let path = tcl_syntax::naming::key_segments(ns);
         self.ns_intern
             .get(&path)
-            .is_some_and(|id| self.dying_namespaces.contains(id))
+            .is_some_and(|id| self.ns_deferral.dying.contains(id))
     }
 
     /// Whether no namespace can be created at `ns` because of a teardown in
@@ -7505,9 +7503,9 @@ impl Vm {
     /// gone, and the child teardown then takes that one too.
     fn namespace_path_is_closed(&self, ns: &[String]) -> bool {
         let id_of = |path: &[String]| self.ns_intern.get(path);
-        id_of(ns).is_some_and(|id| self.dying_namespaces.contains(id))
+        id_of(ns).is_some_and(|id| self.ns_deferral.dying.contains(id))
             || (0..ns.len()).any(|end| {
-                id_of(&ns[..end]).is_some_and(|id| self.child_teardown_namespaces.contains(id))
+                id_of(&ns[..end]).is_some_and(|id| self.ns_deferral.deleting_children.contains(id))
             })
     }
 
@@ -8745,7 +8743,7 @@ impl Vm {
         // commands remain table-visible while their delete callbacks run, and
         // existing child namespace tokens remain live until recursion reaches
         // each child.
-        self.dying_namespaces.insert(id);
+        self.ns_deferral.dying.insert(id);
         if id != ROOT_NS {
             self.dead_namespaces.insert(id);
         }
@@ -8799,14 +8797,14 @@ impl Vm {
 
         // Parent commands have finished while children were still live. Now
         // each child gets its own full ensemble-before-dying lifecycle.
-        self.child_teardown_namespaces.insert(id);
+        self.ns_deferral.deleting_children.insert(id);
         let children = self.child_namespace_ids_hash_order(id);
         for child in children {
             if self.namespaces.contains(&self.ns_path(child)) {
                 self.delete_namespace_token(child, false);
             }
         }
-        self.child_teardown_namespaces.remove(&id);
+        self.ns_deferral.deleting_children.remove(&id);
         self.finish_namespace_variables(&canonical, id);
 
         self.ns_exports.remove(&id);
@@ -8820,7 +8818,7 @@ impl Vm {
         } else if self.ns_intern.get(&path) == Some(&id) {
             self.ns_intern.remove(&path);
         }
-        self.dying_namespaces.remove(&id);
+        self.ns_deferral.dying.remove(&id);
     }
 
     // Deferred teardown: retaining a token for its live frames.
@@ -8975,7 +8973,7 @@ impl Vm {
         // Variable tables remain attached to their stable namespace tokens,
         // so this final teardown cannot touch a same-spelled live recreation.
         let canonical = self.ns_name(id);
-        self.dying_namespaces.insert(id);
+        self.ns_deferral.dying.insert(id);
         self.teardown_namespace_variables(&canonical, id);
         loop {
             let frontier = self.retained_command_hash_order(record, id);
@@ -9008,7 +9006,7 @@ impl Vm {
         record.exports.remove(&id);
         record.child_orders.remove(&id);
         record.command_orders.remove(&id);
-        self.dying_namespaces.remove(&id);
+        self.ns_deferral.dying.remove(&id);
     }
 
     /// Retire one retained command token. The shared lifecycle
@@ -15766,7 +15764,7 @@ impl Namespaces for Vm {
     }
 
     fn namespace_is_live(&self, ns: NsId) -> bool {
-        !self.dead_namespaces.contains(&ns) && !self.dying_namespaces.contains(&ns)
+        !self.dead_namespaces.contains(&ns) && !self.ns_deferral.dying.contains(&ns)
     }
 
     fn parent(&self, ns: NsId) -> Option<NsId> {

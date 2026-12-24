@@ -133,19 +133,15 @@ fn binary_encode_wrapped(args: &[Value], uu: bool) -> Completion<Value> {
     }
     let mut i = 0;
     while i + 1 < args.len() {
-        match words[i] {
-            "-maxlen" => match args[i + 1].as_int() {
-                Ok(n) if n >= 0 => {
-                    maxlen = usize::try_from(n).unwrap_or(usize::MAX);
-                    i += 2;
-                }
+        if words[i] == "-maxlen" {
+            match args[i + 1].as_int() {
+                Ok(n) if n >= 0 => maxlen = usize::try_from(n).unwrap_or(usize::MAX),
                 _ => return err("line length out of range"),
-            },
-            _ => {
-                wrapchar = value_to_bytes(&args[i + 1]);
-                i += 2;
             }
+        } else {
+            wrapchar = value_to_bytes(&args[i + 1]);
         }
+        i += 2;
     }
     let bytes = value_to_bytes(&args[i]);
     let out = if uu {

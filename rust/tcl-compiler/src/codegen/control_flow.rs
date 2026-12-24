@@ -196,6 +196,34 @@ struct DictMapPatch {
 }
 
 impl CodegenCtx<'_> {
+    /// The frame-local words of a `catch` the release compiles, its locals made.
+    fn release_compiled_catch(&mut self, command: &str, words: &[ReleaseWord<'_>]) -> Option<u8> {
+        let admitted = self.release_admits_arity(command, words.len());
+        let mask = admitted
+            .then(|| self.release_compiles_catch(words))
+            .flatten();
+        // A procedure body's `catch` makes each variable a local
+        // (`LocalScalarFromToken`: an element names its array's, and
+        // stops the compile), and compiles a literal script with it.
+        if admitted && self.compiles_locals() {
+            for var in words.iter().skip(1) {
+                if !var.simple() || is_qualified(var.text) {
+                    break;
+                }
+                self.intern_compiled_local(var.text);
+                if super::values::is_array_ref(var.text) {
+                    break;
+                }
+            }
+        }
+        if mask == Some(0)
+            && let Some(script) = words.first().filter(|script| script.simple())
+        {
+            self.intern_script_locals(script.text);
+        }
+        mask
+    }
+
     /// How the release compiles a generic invocation of `command` it compiles
     /// where the VM leaves the command to run, following C's
     /// `TclCompileCatchCmd`, `TclCompileTryCmd` and `TclCompileForCmd`. Their
@@ -253,32 +281,7 @@ impl CodegenCtx<'_> {
             .with_member(literal_member_word(resolved.spec.name, &arg_refs));
         let mut in_procedure_only = false;
         let frame_local_words = match resolved.lowering_hook {
-            Some(LoweringHookId::Catch) => {
-                let admitted = self.release_admits_arity(command, args.len());
-                let mask = admitted
-                    .then(|| self.release_compiles_catch(&words))
-                    .flatten();
-                // A procedure body's `catch` makes each variable a local
-                // (`LocalScalarFromToken`: an element names its array's, and
-                // stops the compile), and compiles a literal script with it.
-                if admitted && self.compiles_locals() {
-                    for var in words.iter().skip(1) {
-                        if !var.simple() || is_qualified(var.text) {
-                            break;
-                        }
-                        self.intern_compiled_local(var.text);
-                        if super::values::is_array_ref(var.text) {
-                            break;
-                        }
-                    }
-                }
-                if mask == Some(0)
-                    && let Some(script) = words.first().filter(|script| script.simple())
-                {
-                    self.intern_script_locals(script.text);
-                }
-                mask
-            }
+            Some(LoweringHookId::Catch) => self.release_compiled_catch(command, &words),
             Some(LoweringHookId::Try) => {
                 let invocation = self.try_control_invocation_for_codegen(command, &arg_refs)?;
                 self.release_compiles_try(&words, &invocation).then(|| {

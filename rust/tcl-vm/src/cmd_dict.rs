@@ -655,8 +655,8 @@ fn cmd_dict_map(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value>
 /// dict variable (the body may have changed it) and runs even when the body
 /// raises, after which the body's completion is returned.
 fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
-    let compiled = vm.pending.release_compiled.take().is_some();
     const ARGUMENTS: &str = "dictVarName key varName ?key varName ...? script";
+    let compiled = vm.pending.release_compiled.take().is_some();
     let [dictvar, pairs_and_body @ ..] = rest else {
         return dict_wrong_args(invoked, ARGUMENTS);
     };
