@@ -79,13 +79,7 @@ mod retained_member_source;
 mod snit;
 mod unknown_proc;
 
-#[cfg(test)]
-use definition_body::collect_var_decl_spans;
 pub(super) use definition_body::parse_oo_define_inline_in;
-#[cfg(test)]
-pub(super) use member_effects::apply_oo_subcommand;
-#[cfg(test)]
-use member_effects::extract_method_def;
 pub(super) use member_effects::{apply_oo_subcommand_in, extract_method_def_in};
 pub(super) use member_references::loop_installer_pair;
 
@@ -399,7 +393,7 @@ pub(super) struct MemberDialect<'a> {
 /// the subcommand name (``superclass`` / ``method`` / etc.).
 /// `oo::define Cls private <subcmd> ...` — wraps a method-defining
 /// subcommand with `visibility = "private"`.  Extracted from
-/// [`apply_oo_subcommand`] to keep the dispatch under threshold.
+/// [`apply_oo_subcommand_in`] to keep the dispatch under threshold.
 /// Display text stays separate from the actual source class declaration.
 #[derive(Clone, Copy)]
 struct MethodBodyClass<'a> {

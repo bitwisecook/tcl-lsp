@@ -257,6 +257,7 @@ const FLOOR_CASES: &[FloorCase] = &[
     },
 ];
 
+// #2299: the floor reaches subcommand and command-form hooks.
 #[test]
 fn a_workspace_override_keeps_the_shipped_floor_under_tcl_8_6_and_bpf() {
     crate::install_surfaces();

@@ -161,3 +161,189 @@ fn configurable_class_knows_configure_but_not_cget() {
     assert!(known.contains(&"configure".to_owned()), "{known:?}");
     assert!(!known.contains(&"cget".to_owned()), "{known:?}");
 }
+
+type Analysis = tcl_diagnostics::analyser::types::AnalysisResult;
+
+/// Analyse `oo::class create ::C` with one definition-body command per line.
+fn class_body(body: &str) -> Analysis {
+    crate::install_surfaces();
+    let source = format!("oo::class create ::C {{\n{body}\n}}\n");
+    Analyser::new().analyse(&source, "tcl9.0").clone()
+}
+
+macro_rules! class_of {
+    ($body:expr) => {
+        class_body($body).all_classes["::C"].clone()
+    };
+}
+
+// Slot defaults and operations: tclOODefineCmds.c 9.0.4, and tclsh 9.0.4.
+
+#[test]
+fn a_filter_slot_appends_and_takes_an_operation_only_first() {
+    for (body, want) in [
+        ("filter log trace", &["log", "trace"][..]),
+        ("filter a\nfilter b", &["a", "b"]),
+        ("filter a b\nfilter -set x", &["x"]),
+        ("filter a b\nfilter -clear", &[]),
+        ("filter a\nfilter -prepend b", &["b", "a"]),
+        ("filter b a\nfilter -remove b", &["a"]),
+        ("filter a -set b", &["a", "-set", "b"]),
+        // Tcl rejects the operation, so the slot keeps its value.
+        ("filter a\nfilter -bogus x", &["a"]),
+    ] {
+        let class = class_of!(body);
+        assert_eq!(class.filters, want, "{body}");
+        assert_eq!(class.class_filters.len(), 0, "{body}");
+    }
+}
+
+#[test]
+fn superclass_and_mixin_slots_replace_unless_told_to_append() {
+    for (body, want) in [
+        ("superclass ::A ::B", &["::A", "::B"][..]),
+        ("superclass ::A\nsuperclass ::B", &["::B"]),
+        ("superclass ::B\nsuperclass -append ::A", &["::B", "::A"]),
+    ] {
+        assert_eq!(class_of!(body).superclasses, want, "{body}");
+    }
+    for (body, want) in [
+        ("mixin -append ::M1 ::M2", &["::M1", "::M2"][..]),
+        ("mixin ::M1\nmixin ::M2", &["::M2"]),
+    ] {
+        assert_eq!(class_of!(body).mixins, want, "{body}");
+    }
+}
+
+#[test]
+fn a_variable_slot_appends_each_name_once() {
+    for (body, want) in [
+        ("variable x y", &["x", "y"][..]),
+        ("variable funct m\nvariable Pars", &["funct", "m", "Pars"]),
+        ("variable a\nvariable a b", &["a", "b"]),
+        ("variable a b\nvariable -remove a", &["b"]),
+        ("variable a b\nvariable -set c", &["c"]),
+    ] {
+        assert_eq!(class_of!(body).variables, want, "{body}");
+    }
+}
+
+/// A braced or quoted name is the variable's literal name, and a method body
+/// sees it declared there; a computed name declares nothing readable.
+#[test]
+fn only_a_literal_variable_name_is_declared_where_it_is_written() {
+    let body = "variable {$literal} {${braced}}\nvariable $computed\nmethod m {} {}";
+    let analysis = class_body(body);
+    let source = format!("oo::class create ::C {{\n{body}\n}}\n");
+    let mut scopes = vec![&analysis.global_scope];
+    let mut declared = std::collections::BTreeMap::new();
+    while let Some(scope) = scopes.pop() {
+        scopes.extend(&scope.children);
+        for (name, var) in &scope.variables {
+            let span = var.definition_span;
+            declared.insert(name.clone(), source[span.as_range()].to_owned());
+        }
+    }
+    for name in ["$literal", "${braced}"] {
+        assert!(
+            declared.get(name).is_some_and(|text| text.contains(name)),
+            "{name}: {declared:?}"
+        );
+    }
+    for name in ["literal", "braced", "computed"] {
+        assert!(!declared.contains_key(name), "{name}: {declared:?}");
+    }
+}
+
+#[test]
+fn a_method_records_its_side_kind_and_visibility() {
+    let class = class_of!(
+        "method greet name {puts $name}\n\
+         method internal -private arg {puts $arg}\n\
+         private method hidden args {puts hi}\n\
+         forward delegate ::other::cmd\n\
+         classmethod build args {return $args}\n\
+         self method make n {return made}\n\
+         self { method block {n} { return made } }"
+    );
+    for (name, kind, visibility) in [
+        ("greet", "method", "public"),
+        ("internal", "method", "private"),
+        ("hidden", "method", "private"),
+        ("delegate", "forward", "public"),
+    ] {
+        let method = &class.methods[name];
+        assert_eq!(method.kind, kind, "{name}");
+        assert_eq!(method.visibility, visibility, "{name}");
+        assert!(!class.class_methods.contains_key(name), "{name}");
+    }
+    assert_eq!(class.methods["internal"].params[0].name, "arg");
+    // Only `self` keeps a method on this one class object.
+    for (name, own_object) in [("build", false), ("make", true), ("block", true)] {
+        let method = &class.class_methods[name];
+        assert_eq!(method.kind, "classmethod", "{name}");
+        assert_eq!(method.is_self_method, own_object, "{name}");
+        assert_eq!(method.visibility, "public", "{name}");
+        assert!(!class.methods.contains_key(name), "{name}");
+    }
+}
+
+#[test]
+fn constructors_and_destructors_are_not_methods() {
+    let body = "constructor args {puts ctor}\ndestructor {puts dtor}";
+    let class = class_of!(body);
+    let source = format!("oo::class create ::C {{\n{body}\n}}\n");
+    let [constructor] = class.constructors.as_slice() else {
+        panic!("one constructor");
+    };
+    let destructor = class.destructor.as_ref().expect("a destructor");
+    for (member, word) in [(constructor, "constructor"), (destructor, "destructor")] {
+        assert_eq!(member.kind, word);
+        assert_eq!(&source[member.name_span.as_range()], word);
+    }
+    assert_eq!(class.methods.len(), 0);
+}
+
+#[test]
+fn a_malformed_or_unknown_member_declares_nothing() {
+    for body in ["whatever x", "method foo"] {
+        let class = class_of!(body);
+        assert_eq!(class.methods.len(), 0, "{body}");
+        assert_eq!(class.superclasses.len(), 0, "{body}");
+        assert_eq!(class.mixins.len(), 0, "{body}");
+    }
+}
+
+#[test]
+fn export_and_unexport_record_the_names_they_change() {
+    let class = class_of!("export foo bar\nunexport baz");
+    assert!(class.exports.contains("foo") && class.exports.contains("bar"));
+    assert!(class.unexports.contains("baz"));
+}
+
+/// tclsh 9.0.4, `property x y -kind writable`: `$o configure -x` reads, and
+/// `configure -y` raises `property "-y" is write only`.
+#[test]
+fn property_options_belong_to_the_name_before_them() {
+    crate::install_surfaces();
+    let analysis = Analyser::new()
+        .analyse(
+            "oo::configurable create ::C {\n\
+             property colour -kind readable -get {return red}\n\
+             property x y -kind writable\n}\n",
+            "tcl9.0",
+        )
+        .clone();
+    let properties = &analysis.all_classes["::C"].properties;
+    assert_eq!(properties.len(), 3);
+    for (name, kind, getter) in [
+        ("colour", "readable", true),
+        ("x", "readwrite", false),
+        ("y", "writable", false),
+    ] {
+        let property = &properties[name];
+        assert_eq!(property.kind, kind, "{name}");
+        assert_eq!(property.has_getter, getter, "{name}");
+        assert!(!property.has_setter, "{name}");
+    }
+}

@@ -18,11 +18,14 @@
 
 //! Whether a method is callable on a class through its hierarchy, and whether a call's argument count fits it.
 
-use crate::analyser::state::Analyser;
+use crate::analyser::state::{Analyser, ReceiverKind};
+use tcl_model::class_members::MemberSide;
+use tcl_registry::definer::MethodReach;
 
 impl Analyser {
     /// Hold a proved `$obj method …` dispatch's argument count to the
-    /// providing class's own method definition; a method binds its
+    /// providing class's own method definition, the first one `reach` can
+    /// call; a method binds its
     /// arguments exactly as a procedure does (tclsh 8.6.18 and 9.0.4:
     /// `wrong # args: should be "::oo::Obj12 bar x y"`).
     ///
@@ -34,20 +37,25 @@ impl Analyser {
     /// describes.
     pub(super) fn method_arity_diagnostic(
         &self,
-        site: &crate::analyser::state::VarCommandSite,
+        call: super::MethodCall<'_>,
         method_name: &str,
         receiver_class: &str,
+        reach: MethodReach,
         hierarchy: &super::super::class_hierarchy::ClassHierarchy,
     ) -> Option<super::super::types::Diagnostic> {
         const MAX_HOPS: u8 = 8;
-        if site.has_expand {
+        if call.has_expand {
             return None;
         }
-        let providing_class = hierarchy.method_target(receiver_class, method_name)?;
-        let class_def = self.result.all_classes.get(providing_class)?;
+        let external = reach == MethodReach::ObjectCommand;
         // Only an instance method is reachable from an instance: a class
         // method is called on the class object.
-        let mut method_def = class_def.methods.get(method_name)?;
+        let (_, mut method_def) = hierarchy.dispatch_provider(
+            receiver_class,
+            method_name,
+            external,
+            MemberSide::Instance,
+        )?;
         let mut prepended_total: u16 = 0;
         let mut arity = None;
         for _ in 0..MAX_HOPS {
@@ -65,19 +73,20 @@ impl Analyser {
                     == Some(tcl_registry::MethodDispatchKind::SelfDispatch)
             }) {
                 let (next_method, rest) = prepended.split_first()?;
-                let next_provider = hierarchy.method_target(receiver_class, next_method)?;
-                method_def = self
-                    .result
-                    .all_classes
-                    .get(next_provider)
-                    .and_then(|class| class.methods.get(next_method))?;
+                // The forward calls it as `my`, which reaches hidden methods.
+                (_, method_def) = hierarchy.dispatch_provider(
+                    receiver_class,
+                    next_method,
+                    false,
+                    MemberSide::Instance,
+                )?;
                 prepended_total =
                     prepended_total.saturating_add(u16::try_from(rest.len()).unwrap_or(u16::MAX));
                 continue;
             }
             prepended_total =
                 prepended_total.saturating_add(u16::try_from(prepended.len()).unwrap_or(u16::MAX));
-            if !self.command_slot_is_present(target, site.cmd_span.start()) {
+            if !self.command_slot_is_present(target, call.cmd_span.start()) {
                 return None;
             }
             arity = self
@@ -103,13 +112,13 @@ impl Analyser {
         }
         let arity = super::super::validity::shift_arity(arity?, prepended_total);
         // `argc` counts the method-name word too.
-        let nargs = site.argc.saturating_sub(1);
+        let nargs = call.argc.saturating_sub(1);
         super::super::validity::arity_verdict(
-            &format!("{} {method_name}", site.var_name),
+            &format!("{} {method_name}", call.receiver),
             arity,
             nargs,
             false,
-            site.cmd_span,
+            call.cmd_span,
             None,
             None,
         )
@@ -145,19 +154,23 @@ impl Analyser {
         method: &str,
         cd: Option<&tcl_binding::declarations::ClassDef>,
         hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
-        reach: tcl_registry::definer::MethodReach,
+        (reach, receiver): (tcl_registry::definer::MethodReach, ReceiverKind),
     ) -> bool {
-        if hierarchy.is_some_and(|h| h.method_target(class_name, method).is_some()) {
+        let hidden = hierarchy.is_some_and(|h| {
+            self.hidden_method(class_name, method, h, reach, MemberSide::Instance)
+                .is_some()
+        });
+        if !hidden && hierarchy.is_some_and(|h| h.method_target(class_name, method).is_some()) {
             return true;
         }
         let Some(cd) = cd else {
             // External class — can't validate.
             return true;
         };
-        if cd.methods.contains_key(method) || cd.class_methods.contains_key(method) {
+        if !hidden && (cd.methods.contains_key(method) || cd.class_methods.contains_key(method)) {
             return true;
         }
-        if self.builtin_object_method_reachable(cd, method, reach) {
+        if self.builtin_object_method_reachable(cd, method, (reach, receiver), hierarchy) {
             return true;
         }
         // A method the class system generates from declared properties —
@@ -207,16 +220,16 @@ impl Analyser {
     /// its own, and a class system the registry gains later is covered
     /// without touching this function.
     ///
+    /// # Receiver kind
+    ///
+    /// `new` / `create` are declared
+    /// [`BuiltinMethodReceiver::ClassObject`](tcl_registry::definer::BuiltinMethodReceiver::ClassObject)
+    /// and are absent from an instance (tclsh 8.6.18 / 9.0.4: `[C new] new`
+    /// → `unknown method "new": must be destroy`), unless its class makes
+    /// classes, when the instance *is* a class.
+    ///
     /// # Deliberate abstentions
     ///
-    /// * **Receiver kind is not filtered.** `new` / `create` are declared
-    ///   [`BuiltinMethodReceiver::ClassObject`](tcl_registry::definer::BuiltinMethodReceiver::ClassObject)
-    ///   and really are absent from an instance (tclsh 9.0.4: `[C new] new`
-    ///   → `unknown method "new"`), but a receiver here may equally be a
-    ///   *class* command held in a variable (`set cls C; $cls new`), which
-    ///   the analyser cannot always tell apart from one of its instances.
-    ///   Accepting both is the abstention; narrowing it needs receiver-kind
-    ///   facts this pass does not have.
     /// * **`oo::configurable`'s `configure` is not in the shared `TclOO`
     ///   grammar**, because it is contributed by a specific metaclass rather
     ///   than by `oo::object` — every `TclOO` metaclass shares the one
@@ -233,15 +246,61 @@ impl Analyser {
         &self,
         cd: &tcl_binding::declarations::ClassDef,
         method: &str,
-        reach: tcl_registry::definer::MethodReach,
+        (reach, receiver): (tcl_registry::definer::MethodReach, ReceiverKind),
+        hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
     ) -> bool {
         self.class_definer_grammar(&cd.qualified_name)
-            .is_some_and(|grammar| grammar.builtin_object_method(method, reach).is_some())
+            .and_then(|grammar| grammar.builtin_object_method(method, reach))
+            .is_some_and(|builtin| {
+                self.builtin_on_receiver(builtin, &cd.qualified_name, receiver, hierarchy)
+            })
+    }
+
+    /// Whether `builtin` is carried by a receiver of this kind whose class is
+    /// `class_q`.
+    pub(super) fn builtin_on_receiver(
+        &self,
+        builtin: &tcl_registry::definer::BuiltinObjectMethod,
+        class_q: &str,
+        receiver: ReceiverKind,
+        hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
+    ) -> bool {
+        builtin.receiver == tcl_registry::definer::BuiltinMethodReceiver::AnyObject
+            || receiver != ReceiverKind::Instance
+            || self.instances_are_classes(class_q, hierarchy)
+    }
+
+    /// Whether an instance of `class_q` is itself a class: some ancestor on
+    /// its MRO is a metaclass the registry knows, as in `oo::class create
+    /// Meta { superclass oo::class }`.
+    fn instances_are_classes(
+        &self,
+        class_q: &str,
+        hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
+    ) -> bool {
+        hierarchy
+            .and_then(|h| h.mro_map.get(class_q))
+            .is_none_or(|mro| {
+                mro.iter()
+                    .any(|ancestor| match self.result.all_classes.get(ancestor) {
+                        Some(class) => class.superclasses.iter().any(|written| {
+                            super::super::class_hierarchy::resolved_relation(
+                                ancestor,
+                                class,
+                                written,
+                                &self.result.all_classes,
+                            )
+                            .is_none_or(|key| !self.result.all_classes.contains_key(&key))
+                                && self.definition_grammar(written).is_some()
+                        }),
+                        None => self.definition_grammar(ancestor).is_some(),
+                    })
+            })
     }
 
     /// True when `cd`'s callable method set cannot be enumerated from what
     /// the analyser recorded, so W308 must abstain rather than call a method
-    /// missing.  Three independent reasons, all "the tables are a lower
+    /// missing.  Four independent reasons, all "the tables are a lower
     /// bound", never "this method does not exist":
     ///
     /// * a superclass **or mixin**, of the class or of any ancestor, that
@@ -253,7 +312,9 @@ impl Analyser {
     ///   metaclass whose `create` override could not be read, so the
     ///   spliced superclass list itself is unknown;
     /// * [`ClassDef::member_set_incomplete`] — the class's own body installs
-    ///   members reflectively.
+    ///   members reflectively;
+    /// * an instance-side `filter`, which runs before method resolution and
+    ///   need not call `next`, so an unknown name can still answer.
     ///
     /// Used by the class-definition assistance path; source-owned instance
     /// receipts retain their independent method-inventory completeness.
@@ -278,7 +339,8 @@ impl Analyser {
         let mut visited = std::collections::HashSet::from([cd.qualified_name.as_str()]);
         let mut pending = vec![(cd.qualified_name.as_str(), cd)];
         while let Some((qname, class)) = pending.pop() {
-            if class.inheritance_unknown || class.member_set_incomplete {
+            if class.inheritance_unknown || class.member_set_incomplete || !class.filters.is_empty()
+            {
                 return true;
             }
             for written in class.superclasses.iter().chain(&class.mixins) {
@@ -306,4 +368,4 @@ impl Analyser {
 /// superclasses / mixins for W308 / W308-related gates, as
 /// [`tcl_syntax::naming::normalise_qualified_name`] spells them: a written
 /// `oo::object` and `::oo::object` both name the root class.
-const OO_BASE: [&str; 2] = ["::oo::object", "::oo::class"];
+pub(super) const OO_BASE: [&str; 2] = ["::oo::object", "::oo::class"];

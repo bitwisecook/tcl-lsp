@@ -19,13 +19,14 @@
 //! W308 and E001 on `$obj` and `[cmd]` receivers: an unknown method, or no method word at all.
 
 use super::W308DiagnosticSite;
-use crate::analyser::state::Analyser;
+use crate::analyser::state::{Analyser, ReceiverKind};
 use crate::analyser::types::Severity;
 use rustc_hash::FxHashSet;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::{BodyFrameId, DiagCode};
+use tcl_model::class_members::MemberSide;
 
 impl Analyser {
     /// Source-only classification of one selected method's actual body.
@@ -166,20 +167,51 @@ impl Analyser {
         if !Self::method_word_is_literal(method) {
             return None;
         }
-        if instance.instance_method_names()?.contains(input.bytes()) {
-            return self.method_arity_diagnostic(site, method, class, hierarchy?);
+        let names = instance.instance_method_names()?;
+        if names.contains(input.bytes()) {
+            if let Some(diagnostic) = self.w308_for_hidden_method(site, method, class, hierarchy?) {
+                return Some(diagnostic);
+            }
+            return self.method_arity_diagnostic(
+                super::MethodCall::of_site(site),
+                method,
+                class,
+                site.receiver.method_reach(),
+                hierarchy?,
+            );
         }
         if self.disabled_diagnostics.contains("W308") {
             return None;
         }
-        // The receipt includes private names only to avoid false absence
-        // claims. It cannot safely supply public-method suggestions either.
-        Some(super::super::types::Diagnostic::new(
-            DiagCode::W308,
-            site.method_span.unwrap_or(site.cmd_span),
-            format!("Unknown method '{method}' on class '{class}'"),
-            Severity::Warning,
-        ))
+        Some(self.w308_diagnostic(method, class, &[class], hierarchy, site.into()))
+    }
+
+    /// W308 for a method the object's class declares but this head cannot
+    /// reach (#2604). A per-object `export` or mixin can lift the class's
+    /// answer, so a receiver this document `oo::objdefine`s abstains.
+    fn w308_for_hidden_method(
+        &self,
+        site: &crate::analyser::state::VarCommandSite,
+        method: &str,
+        class: &str,
+        hierarchy: &super::super::class_hierarchy::ClassHierarchy,
+    ) -> Option<super::super::types::Diagnostic> {
+        if self.disabled_diagnostics.contains("W308")
+            || self.objdefined_vars.contains(&site.var_name)
+            || self.objdefine_unresolved_receiver
+        {
+            return None;
+        }
+        let why = self.hidden_method(
+            class,
+            method,
+            hierarchy,
+            site.receiver.method_reach(),
+            MemberSide::Instance,
+        )?;
+        let class_def = self.result.all_classes.get(class)?;
+        (!self.method_set_unknowable(class_def))
+            .then(|| Self::w308_hidden(method, &why, site.into()))
     }
 
     /// The classes a profile without a native name protocol holds for a
@@ -227,13 +259,19 @@ impl Analyser {
                 method,
                 self.result.all_classes.get(class),
                 hierarchy,
-                reach,
+                (reach, site.receiver.receiver_kind()),
             )
         }) {
             let [class] = classes else {
                 return None;
             };
-            return self.method_arity_diagnostic(site, method, class, hierarchy?);
+            return self.method_arity_diagnostic(
+                super::MethodCall::of_site(site),
+                method,
+                class,
+                site.receiver.method_reach(),
+                hierarchy?,
+            );
         }
         if self.disabled_diagnostics.contains("W308") {
             return None;
@@ -256,14 +294,31 @@ impl Analyser {
         hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
         site: W308DiagnosticSite,
     ) -> super::super::types::Diagnostic {
-        let reach = site.reach;
-        // Candidate methods for the suggestion: MRO methods of every
-        // candidate class, locally-declared methods (for classes the
-        // hierarchy may not index), and the implicit object builtins.
-        let mut candidates: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+        if let Some(hierarchy) = hierarchy
+            && let [class] = class_names
+            && let Some(why) =
+                self.hidden_method(class, method, hierarchy, site.reach, MemberSide::Instance)
+        {
+            return Self::w308_hidden(method, &why, site);
+        }
+        let candidates = self.w308_instance_candidates(class_names, hierarchy, site);
+        self.w308_with_candidates(method, cls_display, &candidates, site)
+    }
+
+    /// The methods an instance-side W308 suggests: every method the candidate
+    /// classes' linearisations declare that this head can reach, and the
+    /// class system's own.
+    fn w308_instance_candidates(
+        &self,
+        class_names: &[&str],
+        hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
+        site: W308DiagnosticSite,
+    ) -> BTreeSet<String> {
+        let mut candidates = BTreeSet::new();
         for cls in class_names {
+            let mut declared = BTreeSet::new();
             if let Some(h) = hierarchy {
-                candidates.extend(
+                declared.extend(
                     h.known_methods(
                         self.registry
                             .as_deref()
@@ -273,28 +328,69 @@ impl Analyser {
                 );
             }
             if let Some(cd) = self.result.all_classes.get(*cls) {
-                candidates.extend(cd.methods.keys().cloned());
-                candidates.extend(cd.class_methods.keys().cloned());
-                if let Some(grammar) = self.class_definer_grammar(cls) {
-                    candidates.extend(
-                        grammar
-                            .builtin_object_methods
-                            .iter()
-                            .filter(|builtin| {
-                                grammar.builtin_object_method(builtin.name, reach).is_some()
-                            })
-                            .map(|builtin| builtin.name.to_string()),
-                    );
-                }
+                declared.extend(cd.methods.keys().cloned());
+                declared.extend(cd.class_methods.keys().cloned());
+            }
+            declared.retain(|name| {
+                hierarchy.is_none_or(|h| {
+                    self.hidden_method(cls, name, h, site.reach, MemberSide::Instance)
+                        .is_none()
+                })
+            });
+            candidates.extend(declared);
+            if let Some(grammar) = self.class_definer_grammar(cls) {
+                candidates.extend(
+                    grammar
+                        .builtin_object_methods
+                        .iter()
+                        .filter(|builtin| {
+                            grammar
+                                .builtin_object_method(builtin.name, site.reach)
+                                .is_some()
+                                && self.builtin_on_receiver(builtin, cls, site.receiver, hierarchy)
+                        })
+                        .map(|builtin| builtin.name.to_string()),
+                );
             }
         }
+        candidates
+    }
+
+    /// A W308 for a method that exists but is not callable from the site.
+    pub(super) fn w308_hidden(
+        method: &str,
+        why: &super::visibility::HiddenMethod,
+        site: W308DiagnosticSite,
+    ) -> super::super::types::Diagnostic {
+        super::super::types::Diagnostic::new(
+            DiagCode::W308,
+            site.method_span.unwrap_or(site.cmd_span),
+            why.message(method),
+            Severity::Warning,
+        )
+    }
+
+    /// A W308 with a "did you mean…?" drawn from `candidates`, anchored on the
+    /// method word (else the command head), with a replace fix on that word.
+    pub(super) fn w308_with_candidates(
+        &self,
+        method: &str,
+        cls_display: &str,
+        candidates: &BTreeSet<String>,
+        site: W308DiagnosticSite,
+    ) -> super::super::types::Diagnostic {
         let suggestions = tcl_source::text::suggest_similar(
             method,
             candidates.iter().map(String::as_str),
             1,
             tcl_source::text::scaled_max_distance(method),
         );
-        let mut message = format!("Unknown method '{method}' on class '{cls_display}'");
+        let receiver = if site.receiver == ReceiverKind::ClassObject {
+            "class object"
+        } else {
+            "class"
+        };
+        let mut message = format!("Unknown method '{method}' on {receiver} '{cls_display}'");
         let mut fixes: Vec<tcl_model::diagnostic::CodeFix> = Vec::new();
         let span = site.method_span.unwrap_or(site.cmd_span);
         if let Some(best) = suggestions.first() {
@@ -496,10 +592,10 @@ impl Analyser {
     pub(super) fn emit_cmd_command_diagnostics(
         &mut self,
         registry: tcl_registry::facts::FactView<'_>,
-        hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
+        flow: super::method_result::DeclaredFlow<'_>,
         object_returning: &FxHashSet<BodyFrameId>,
-        module: &tcl_binding::command_binding::ir::Module,
     ) {
+        let hierarchy = flow.hierarchy;
         let mut cmd_sites = std::mem::take(&mut self.cmd_command_sites);
         // A per-item body initially owns an isolated command world. Its
         // carriers have since been rebased into this document, but rebasing
@@ -537,9 +633,19 @@ impl Analyser {
                 continue;
             };
             let effective = tcl_binding::registry_invocation::effective_command_words(tokens);
-            let words = effective
-                .as_ref()
-                .map_or(&[][..], |effective| effective.words.as_slice());
+            // A call the command table leaves open has no completed words;
+            // the written ones stand in unless an expansion hides their count.
+            let words = match &effective {
+                Some(effective) => effective.words.as_slice(),
+                None if !tokens
+                    .words()
+                    .iter()
+                    .any(|word| matches!(word, tcl_source::words::WordExpr::Expand { .. })) =>
+                {
+                    tokens.words()
+                }
+                None => &[],
+            };
             let spellings = words
                 .iter()
                 .map(tcl_source::words::WordExpr::legacy_text)
@@ -565,23 +671,25 @@ impl Analyser {
             // object handle by default. Both kinds come from the registry;
             // `next`/`nextto` are deliberately *not* included — they return
             // the next implementation's result, not a handle.
-            if invocation
+            let keyword = invocation
                 .as_ref()
                 .and_then(|invocation| {
-                    attached.and_then(|registry| {
-                        registry
-                            .facts()
-                            .method_dispatch_keyword(&invocation.facts.canonical_command)
-                    })
+                    attached?
+                        .facts()
+                        .method_dispatch_keyword(&invocation.facts.canonical_command)
                 })
-                .is_some_and(|kind| {
-                    matches!(
-                        kind,
-                        tcl_registry::MethodDispatchKind::SelfDispatch
-                            | tcl_registry::MethodDispatchKind::Introspection
-                    )
-                })
-            {
+                .or_else(|| {
+                    site.in_method
+                        .then(|| self.undisturbed_method_context_keyword(head))
+                        .flatten()
+                });
+            if matches!(
+                keyword,
+                Some(
+                    tcl_registry::MethodDispatchKind::SelfDispatch
+                        | tcl_registry::MethodDispatchKind::Introspection
+                )
+            ) {
                 let returns_literal = self.oo_self_method_returns_literal(tokens);
                 if returns_literal {
                     self.result
@@ -612,7 +720,19 @@ impl Analyser {
                 continue;
             }
 
-            let ret_type = self.cmd_head_return_type(tokens, registry);
+            if self.expanded_head_builds_prefix(site, head, &arg_strs) {
+                continue;
+            }
+
+            let mut ret_type = self.cmd_head_return_type(tokens, registry);
+            if ret_type.class_name().is_none()
+                && let Some(object) = self.declared_call_result(tokens, flow)
+            {
+                let Some(class) = object.class() else {
+                    continue;
+                };
+                ret_type = tcl_model::types::TypeLattice::object_of(class.to_owned());
+            }
 
             // ``Object`` return type — suppress W307; if the
             // class is known, validate the method (W308), and a dispatch
@@ -643,7 +763,10 @@ impl Analyser {
                         method,
                         cd.as_ref(),
                         hierarchy,
-                        tcl_registry::definer::MethodReach::ObjectCommand,
+                        (
+                            tcl_registry::definer::MethodReach::ObjectCommand,
+                            ReceiverKind::Instance,
+                        ),
                     );
                     if !method_ok && Self::method_word_is_literal(method) {
                         let diag = self.w308_diagnostic(
@@ -653,6 +776,7 @@ impl Analyser {
                             hierarchy,
                             W308DiagnosticSite {
                                 reach: tcl_registry::definer::MethodReach::ObjectCommand,
+                                receiver: ReceiverKind::Instance,
                                 method_span: site.method_span,
                                 cmd_span: site.cmd_span,
                             },
@@ -665,7 +789,8 @@ impl Analyser {
 
             // Nominal candidate metadata can suppress a type warning; it
             // cannot establish an object class or validate an outer method.
-            let (object, callee) = self.nominal_tokens_object_result(tokens, registry, module);
+            let (object, callee) =
+                self.nominal_tokens_object_result(tokens, registry, &flow.cu.ir_module);
             if object || callee.is_some_and(|callee| object_returning.contains(&callee)) {
                 continue;
             }

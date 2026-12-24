@@ -734,6 +734,26 @@
       "notes": ""
     },
     {
+      "id": "tcl/time/dynamic-timing",
+      "family": "tcl",
+      "owner": "time",
+      "location": "dynamic-script-timing",
+      "kind": "dynamic",
+      "timing": "dynamic",
+      "appended_arity": null,
+      "dialects": [
+        "tcl8.4",
+        "tcl8.5",
+        "tcl8.6",
+        "tcl9.0",
+        "tcl9.1"
+      ],
+      "source": "Tcl time(n): script runs count times before the command returns, and not at all for a count of zero or less",
+      "oracle": null,
+      "imprecision": null,
+      "notes": ""
+    },
+    {
       "id": "tcl/trace-add/dynamic",
       "family": "tcl",
       "owner": "trace add",
@@ -1300,6 +1320,22 @@
         "tk"
       ],
       "source": "Tk ttk_treeview(n) sort: the comparison prefix is called with two item values during the sort",
+      "oracle": null,
+      "imprecision": null,
+      "notes": ""
+    },
+    {
+      "id": "tk/ttk-style-theme/dynamic",
+      "family": "tk",
+      "owner": "ttk::style theme",
+      "location": "dynamic-arg-role",
+      "kind": "dynamic",
+      "timing": "dynamic",
+      "appended_arity": null,
+      "dialects": [
+        "tk"
+      ],
+      "source": "Tk ttk::style(n) theme: the script is the last word of `theme settings` and the value of `theme create -settings`, run before the command returns",
       "oracle": null,
       "imprecision": null,
       "notes": ""

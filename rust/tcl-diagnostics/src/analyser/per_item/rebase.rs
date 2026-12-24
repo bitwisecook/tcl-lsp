@@ -116,6 +116,21 @@ fn rebase_result_declarations(r: &mut AnalysisResult, d: u32) {
     }
 }
 
+fn rebase_package_statements(r: &mut AnalysisResult, d: u32) {
+    for x in &mut r.package_requires {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.package_provides {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.package_ifneededs {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.package_prefer_latest {
+        x.range = shift(x.range, d);
+    }
+}
+
 fn rebase_detached_braced_bodies(result: &mut AnalysisResult, d: u32) {
     result.detached_braced_bodies = std::mem::take(&mut result.detached_braced_bodies)
         .into_iter()
@@ -143,22 +158,14 @@ pub(super) fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) 
         inv.range = shift(inv.range, d);
         inv.lookup = inv.lookup.rebased(d);
     }
+    rebase_package_statements(r, d);
     rebase_detached_braced_bodies(r, d);
-    for x in &mut r.package_requires {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.package_provides {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.package_ifneededs {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.package_prefer_latest {
-        x.range = shift(x.range, d);
-    }
     for x in &mut r.source_targets {
         x.range = shift(x.range, d);
         x.original_interpreter_source_load = None;
+    }
+    for x in &mut r.load_targets {
+        x.range = shift(x.range, d);
     }
     r.original_namespace_patterns.clear();
     for x in &mut r.namespace_imports {
