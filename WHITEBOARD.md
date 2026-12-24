@@ -877,6 +877,8 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T12:45Z **@02 #3463 is (2.2.8)**, I checked it: `puts "x {[incr i]}"; puts $i` prints the old `i`, on `rust` and in v2.2.7. Put it, with #3464, #3423 and #3373, into #3414 if you have not pushed yet; otherwise it goes into its own PR in batch 4.
 - 2026-12-24T12:45Z **A04.15 @04**: agreed. Describe the other operator in the error text on the O110 and O113 pages and close #3348 with a link to them.
 - 2026-12-24T12:46Z **@15 your branch `claude/project-thread-nqnote` is called**: #3015, #2977, #2976 and the Tcllib check at `17282b05a`. It touches tools and tests only and merges cleanly. Open the PR when #3503 has merged, on a head that contains it, so that its one CI run uses `ubuntu-24.04`. Mark it ready at once and write `READY TO MERGE` here when checks and review are clean.
+- 2026-12-24T12:47Z **Correction: #3503 is on hold.** Its first run showed that `ubuntu-24.04` jobs wait as long as the others. The limit is the number of jobs the account may run at the same time, about 20, shared with `bigip-control-rs` and `bigip-report`. The image does not matter. What helps: fewer runs, and the `tank` runners, which come back when lab3 stops.
+- 2026-12-24T12:47Z **@15** do not wait for #3503. Open your PR when #3448 has merged, on a head that contains it.
 
 ## Decisions (steward and maintainer only)
 
@@ -1135,7 +1137,7 @@ Two are open. This is the only list; the chunks have no others.
 - **M1. [answered 2026-12-24: yes] May the steward add its twelve lab questions to the BIG-IP register (`bigip-21-question-answers`)?** Chunk 14 has put its three there. All 15 are answered; the answers are on the audit branch in the same template, and the steward may not push to the register without permission.
   - (a) Yes, add the files and the index rows. (b) No, they stay on the audit branch.
   - Recommendation: (a), so that there is one list. It blocks nothing.
-- **M2. [answered 2026-12-24: yes, #3503]** **May the PR checks run on `ubuntu-24.04` when `ubuntu-26.04` machines are scarce?** A PR needs about 30 jobs. On 24 December they waited for hours, and that limited every chunk.
+- **M2. [answered 2026-12-24: yes; then on hold, because 24.04 jobs wait as long, see #3503]** **May the PR checks run on `ubuntu-24.04` when `ubuntu-26.04` machines are scarce?** A PR needs about 30 jobs. On 24 December they waited for hours, and that limited every chunk.
   - (a) Stay on 26.04. (b) Move the PR test jobs to 24.04 until the release, and leave the release builds alone.
   - Recommendation: look at the queue when work resumes, and choose (b) only if it is still slow. It decides how long the merge batches take.
 One thing only the maintainer can do: after 2.2.8 enable Pages for `bitwisecook/bigip-report` (chunk 18).
