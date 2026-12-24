@@ -202,6 +202,9 @@ pub(crate) fn register_builtins(vm: &mut Vm) {
     vm.register("const", cmd_const);
     vm.register("tailcall", cmd_tailcall);
     vm.register("time", cmd_time);
+    vm.register("timerate", cmd_timerate);
+    vm.register("::tcl::unsupported::timerate", cmd_timerate);
+    vm.declare_namespace_exports("tcl::unsupported", &["*"]);
     vm.register("encoding", cmd_encoding);
     vm.register("error", cmd_error);
     vm.register("break", cmd_break);
@@ -1308,6 +1311,10 @@ fn cmd_auto_load(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         .expect("subslice of valid UTF-8");
     let src = match simple {
         "parray" => PARRAY_SRC,
+        // The entry in 8.6's `tclIndex`; from 9.0 the command is built in.
+        "timerate" if vm.runtime_version() == tcl_dialect::TclVersion::V8_6 => {
+            "namespace eval :: {namespace import ::tcl::unsupported::timerate}"
+        }
         _ => return ok(Value::int(0)),
     };
     match vm.eval_source(src) {
@@ -2147,6 +2154,50 @@ fn cmd_time(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         ])),
         tcl_runtime_api::completion_options::ControlOptionPolicy::FRESH_SETTLED,
     )
+}
+
+/// `timerate ?options? command ?time ?max-count??`, measured by
+/// [`tcl_cmd_core::timerate`]. The script runs in the current frame; `break`
+/// ends the measurement, and an error or `return` propagates.
+fn cmd_timerate(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    use tcl_cmd_core::timerate::{Iteration, ParseError, USAGE, parse, run};
+
+    let texts: Vec<_> = args.iter().map(|word| word.to_str().to_string()).collect();
+    let request = match parse(
+        &texts,
+        |index| {
+            args[index]
+                .command_double()
+                .map_err(|error| completion_from_cmd_error(error.into()))
+        },
+        |index| args[index].as_int().map_err(completion_from_tcl_error),
+    ) {
+        Ok(request) => request,
+        Err(ParseError::Usage) => {
+            let called = vm.invoked_name().unwrap_or("timerate");
+            return err_wrong_args(&format!("{called} {USAGE}"));
+        }
+        Err(ParseError::Number(refused)) => return refused,
+    };
+    let script = &texts[request.script];
+    let host = vm.host_rc();
+    let measured = run(
+        &request,
+        || host.clock().now_micros(),
+        || match vm.eval_source(script) {
+            Ok(c) if matches!(c.code, Code::Ok | Code::Continue) => Ok(Iteration::Done),
+            Ok(c) if c.code == Code::Break => Ok(Iteration::Break),
+            Ok(c) => Err(c),
+            Err(error) => Err(err(error.message)),
+        },
+    );
+    match measured {
+        Ok(words) => settle_control_options(
+            ok(Value::list(words.into_iter().map(Value::string).collect())),
+            tcl_runtime_api::completion_options::ControlOptionPolicy::FRESH_SETTLED,
+        ),
+        Err(completion) => completion,
+    }
 }
 
 /// `encoding subcommand ?arg …?` — matches the tree-walking runtime

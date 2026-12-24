@@ -7816,7 +7816,17 @@ impl Vm {
                 namespace: self.ns_id_stack.last().copied().unwrap_or(ROOT_NS),
                 simple: tail.clone(),
             };
-            let existing_key = self.command_identity.by_slot.get(&destination).cloned();
+            // A built-in command the release does not have is no command.
+            let existing_key = self
+                .command_identity
+                .by_slot
+                .get(&destination)
+                .filter(|key| {
+                    self.commands.get(key.as_str()).is_none_or(|command| {
+                        self.builtin_command_visible_for_surface(key, command)
+                    })
+                })
+                .cloned();
             let overwritten = existing_key.as_ref().and_then(|key| {
                 self.command_token_identity(&CommandSidecarKey::visible(key.as_str()))
             });

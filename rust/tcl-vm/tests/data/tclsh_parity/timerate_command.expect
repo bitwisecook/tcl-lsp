@@ -1,0 +1,580 @@
+==== 8.4 file ====
+info commands timerate: 0 
+info commands ::tcl::unsupported::timerate: 0 
+timerate {} 1: 1 invalid command name "timerate"
+==== 8.4 stdin ====
+info commands timerate: 0 
+info commands ::tcl::unsupported::timerate: 0 
+timerate {} 1: 1 invalid command name "timerate"
+==== 8.5 file ====
+info commands timerate: 0 
+info commands ::tcl::unsupported::timerate: 0 
+timerate {} 1: 1 invalid command name "timerate"
+==== 8.5 stdin ====
+info commands timerate: 0 
+info commands ::tcl::unsupported::timerate: 0 
+timerate {} 1: 1 invalid command name "timerate"
+==== 8.6 file ====
+info commands timerate: 0 
+info commands ::tcl::unsupported::timerate: 0 ::tcl::unsupported::timerate
+namespace eval :: {namespace import ::tcl::unsupported::timerate}: 0 
+namespace origin timerate: 0 ::tcl::unsupported::timerate
+tcl::unsupported::timerate: 1 wrong # args: should be "tcl::unsupported::timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+timerate {} 5: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate {set x 1} 5 3: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate -direct -overhead 0.5 {set x 1} 5: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate -calibrate {} 5: 8
+1 µs/#-overhead
+1 µs/#
+1 #
+1 #/sec
+timerate -calibrate -- {} -5: 8
+1 µs/#-overhead
+1 µs/#
+1 #
+1 #/sec
+timerate -calibrate {} 0: 0 0
+timerate {error no} 100 0: 0 0 µs/# 0 # 0 #/sec 0 net-ms
+timerate {incr n} 100000 7: 0 7
+set n: 0 7
+timerate {if {[incr n] > 9} break} 100000: 0 3
+set n: 0 10
+timerate {incr n; continue; incr n} 100000 4: 0 4
+set n: 0 14
+timerate {after 1} 0: 0 1
+timerate {after 1} -10: 0 1
+r: 0 early
+local: 0 6
+timerate: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate a b c d: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate -direct: 1 invalid command name "-direct"
+TCL LOOKUP COMMAND -direct
+timerate -overhead 1: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate -overhead x {} 1: 1 expected floating-point number but got "x"
+TCL VALUE NUMBER
+timerate -overhead x a b c d: 1 expected floating-point number but got "x"
+TCL VALUE NUMBER
+timerate {} x: 1 expected integer but got "x"
+TCL VALUE NUMBER
+timerate {} 1 x: 1 expected integer but got "x"
+TCL VALUE NUMBER
+timerate {} 1.5: 1 expected integer but got "1.5"
+TCL VALUE NUMBER
+timerate {} "": 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -claibrate {} 10: 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -cal {} 10: 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -- -direct 1: 1 invalid command name "-direct"
+TCL LOOKUP COMMAND -direct
+timerate {error boom} 10: 1 boom
+NONE
+timerate -direct {error boom} 10: 1 boom
+NONE
+timerate {return -code 7 x} 10: 2 x
+NONE
+inner
+    while executing
+"error inner"
+    invoked from within
+"timerate {
+        error inner
+    } 10"
+    (procedure "deep" line 2)
+    invoked from within
+"deep"
+inner
+    while executing
+"error inner"
+    invoked from within
+"timerate -direct {
+        error inner
+    } 10"
+    (procedure "direct" line 2)
+    invoked from within
+"direct"
+coroutine c apply {{} {timerate {yield 1} 10}}: 1 cannot yield: C stack busy
+==== 8.6 stdin ====
+info commands timerate: 0 
+info commands ::tcl::unsupported::timerate: 0 ::tcl::unsupported::timerate
+namespace eval :: {namespace import ::tcl::unsupported::timerate}: 0 
+namespace origin timerate: 0 ::tcl::unsupported::timerate
+tcl::unsupported::timerate: 1 wrong # args: should be "tcl::unsupported::timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+timerate {} 5: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate {set x 1} 5 3: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate -direct -overhead 0.5 {set x 1} 5: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate -calibrate {} 5: 8
+1 µs/#-overhead
+1 µs/#
+1 #
+1 #/sec
+timerate -calibrate -- {} -5: 8
+1 µs/#-overhead
+1 µs/#
+1 #
+1 #/sec
+timerate -calibrate {} 0: 0 0
+timerate {error no} 100 0: 0 0 µs/# 0 # 0 #/sec 0 net-ms
+timerate {incr n} 100000 7: 0 7
+set n: 0 7
+timerate {if {[incr n] > 9} break} 100000: 0 3
+set n: 0 10
+timerate {incr n; continue; incr n} 100000 4: 0 4
+set n: 0 14
+timerate {after 1} 0: 0 1
+timerate {after 1} -10: 0 1
+r: 0 early
+local: 0 6
+timerate: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate a b c d: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate -direct: 1 invalid command name "-direct"
+TCL LOOKUP COMMAND -direct
+timerate -overhead 1: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate -overhead x {} 1: 1 expected floating-point number but got "x"
+TCL VALUE NUMBER
+timerate -overhead x a b c d: 1 expected floating-point number but got "x"
+TCL VALUE NUMBER
+timerate {} x: 1 expected integer but got "x"
+TCL VALUE NUMBER
+timerate {} 1 x: 1 expected integer but got "x"
+TCL VALUE NUMBER
+timerate {} 1.5: 1 expected integer but got "1.5"
+TCL VALUE NUMBER
+timerate {} "": 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -claibrate {} 10: 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -cal {} 10: 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -- -direct 1: 1 invalid command name "-direct"
+TCL LOOKUP COMMAND -direct
+timerate {error boom} 10: 1 boom
+NONE
+timerate -direct {error boom} 10: 1 boom
+NONE
+timerate {return -code 7 x} 10: 2 x
+NONE
+inner
+    while executing
+"error inner"
+    invoked from within
+"timerate {
+        error inner
+    } 10"
+    (procedure "deep" line 2)
+    invoked from within
+"deep"
+inner
+    while executing
+"error inner"
+    invoked from within
+"timerate -direct {
+        error inner
+    } 10"
+    (procedure "direct" line 2)
+    invoked from within
+"direct"
+coroutine c apply {{} {timerate {yield 1} 10}}: 1 cannot yield: C stack busy
+==== 9.0 file ====
+info commands timerate: 0 timerate
+info commands ::tcl::unsupported::timerate: 0 
+timerate {} 5: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate {set x 1} 5 3: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate -direct -overhead 0.5 {set x 1} 5: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate -calibrate {} 5: 8
+1 µs/#-overhead
+1 µs/#
+1 #
+1 #/sec
+timerate -calibrate -- {} -5: 8
+1 µs/#-overhead
+1 µs/#
+1 #
+1 #/sec
+timerate -calibrate {} 0: 0 0
+timerate {error no} 100 0: 0 0 µs/# 0 # 0 #/sec 0 net-ms
+timerate {incr n} 100000 7: 0 7
+set n: 0 7
+timerate {if {[incr n] > 9} break} 100000: 0 3
+set n: 0 10
+timerate {incr n; continue; incr n} 100000 4: 0 4
+set n: 0 14
+timerate {after 1} 0: 0 1
+timerate {after 1} -10: 0 1
+r: 0 early
+local: 0 6
+timerate: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate a b c d: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate -direct: 1 invalid command name "-direct"
+TCL LOOKUP COMMAND -direct
+timerate -overhead 1: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate -overhead x {} 1: 1 expected floating-point number but got "x"
+TCL VALUE NUMBER
+timerate -overhead x a b c d: 1 expected floating-point number but got "x"
+TCL VALUE NUMBER
+timerate {} x: 1 expected integer but got "x"
+TCL VALUE NUMBER
+timerate {} 1 x: 1 expected integer but got "x"
+TCL VALUE NUMBER
+timerate {} 1.5: 1 expected integer but got "1.5"
+TCL VALUE NUMBER
+timerate {} "": 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -claibrate {} 10: 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -cal {} 10: 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -- -direct 1: 1 invalid command name "-direct"
+TCL LOOKUP COMMAND -direct
+timerate {error boom} 10: 1 boom
+NONE
+timerate -direct {error boom} 10: 1 boom
+NONE
+timerate {return -code 7 x} 10: 2 x
+NONE
+inner
+    while executing
+"error inner"
+    invoked from within
+"timerate {
+        error inner
+    } 10"
+    (procedure "deep" line 2)
+    invoked from within
+"deep"
+inner
+    while executing
+"error inner"
+    invoked from within
+"timerate -direct {
+        error inner
+    } 10"
+    (procedure "direct" line 2)
+    invoked from within
+"direct"
+coroutine c apply {{} {timerate {yield 1} 10}}: 1 cannot yield: C stack busy
+==== 9.0 stdin ====
+info commands timerate: 0 timerate
+info commands ::tcl::unsupported::timerate: 0 
+timerate {} 5: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate {set x 1} 5 3: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate -direct -overhead 0.5 {set x 1} 5: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate -calibrate {} 5: 8
+1 µs/#-overhead
+1 µs/#
+1 #
+1 #/sec
+timerate -calibrate -- {} -5: 8
+1 µs/#-overhead
+1 µs/#
+1 #
+1 #/sec
+timerate -calibrate {} 0: 0 0
+timerate {error no} 100 0: 0 0 µs/# 0 # 0 #/sec 0 net-ms
+timerate {incr n} 100000 7: 0 7
+set n: 0 7
+timerate {if {[incr n] > 9} break} 100000: 0 3
+set n: 0 10
+timerate {incr n; continue; incr n} 100000 4: 0 4
+set n: 0 14
+timerate {after 1} 0: 0 1
+timerate {after 1} -10: 0 1
+r: 0 early
+local: 0 6
+timerate: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate a b c d: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate -direct: 1 invalid command name "-direct"
+TCL LOOKUP COMMAND -direct
+timerate -overhead 1: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate -overhead x {} 1: 1 expected floating-point number but got "x"
+TCL VALUE NUMBER
+timerate -overhead x a b c d: 1 expected floating-point number but got "x"
+TCL VALUE NUMBER
+timerate {} x: 1 expected integer but got "x"
+TCL VALUE NUMBER
+timerate {} 1 x: 1 expected integer but got "x"
+TCL VALUE NUMBER
+timerate {} 1.5: 1 expected integer but got "1.5"
+TCL VALUE NUMBER
+timerate {} "": 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -claibrate {} 10: 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -cal {} 10: 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -- -direct 1: 1 invalid command name "-direct"
+TCL LOOKUP COMMAND -direct
+timerate {error boom} 10: 1 boom
+NONE
+timerate -direct {error boom} 10: 1 boom
+NONE
+timerate {return -code 7 x} 10: 2 x
+NONE
+inner
+    while executing
+"error inner"
+    invoked from within
+"timerate {
+        error inner
+    } 10"
+    (procedure "deep" line 2)
+    invoked from within
+"deep"
+inner
+    while executing
+"error inner"
+    invoked from within
+"timerate -direct {
+        error inner
+    } 10"
+    (procedure "direct" line 2)
+    invoked from within
+"direct"
+coroutine c apply {{} {timerate {yield 1} 10}}: 1 cannot yield: C stack busy
+==== 9.1 file ====
+info commands timerate: 0 timerate
+info commands ::tcl::unsupported::timerate: 0 
+timerate {} 5: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate {set x 1} 5 3: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate -direct -overhead 0.5 {set x 1} 5: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate -calibrate {} 5: 8
+1 µs/#-overhead
+1 µs/#
+1 #
+1 #/sec
+timerate -calibrate -- {} -5: 8
+1 µs/#-overhead
+1 µs/#
+1 #
+1 #/sec
+timerate -calibrate {} 0: 0 0
+timerate {error no} 100 0: 0 0 µs/# 0 # 0 #/sec 0 net-ms
+timerate {incr n} 100000 7: 0 7
+set n: 0 7
+timerate {if {[incr n] > 9} break} 100000: 0 3
+set n: 0 10
+timerate {incr n; continue; incr n} 100000 4: 0 4
+set n: 0 14
+timerate {after 1} 0: 0 1
+timerate {after 1} -10: 0 1
+r: 0 early
+local: 0 6
+timerate: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate a b c d: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate -direct: 1 invalid command name "-direct"
+TCL LOOKUP COMMAND -direct
+timerate -overhead 1: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate -overhead x {} 1: 1 expected floating-point number but got "x"
+TCL VALUE NUMBER
+timerate -overhead x a b c d: 1 expected floating-point number but got "x"
+TCL VALUE NUMBER
+timerate {} x: 1 expected integer but got "x"
+TCL VALUE NUMBER
+timerate {} 1 x: 1 expected integer but got "x"
+TCL VALUE NUMBER
+timerate {} 1.5: 1 expected integer but got "1.5"
+TCL VALUE NUMBER
+timerate {} "": 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -claibrate {} 10: 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -cal {} 10: 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -- -direct 1: 1 invalid command name "-direct"
+TCL LOOKUP COMMAND -direct
+timerate {error boom} 10: 1 boom
+NONE
+timerate -direct {error boom} 10: 1 boom
+NONE
+timerate {return -code 7 x} 10: 2 x
+NONE
+inner
+    while executing
+"error inner"
+    invoked from within
+"timerate {
+        error inner
+    } 10"
+    (procedure "deep" line 2)
+    invoked from within
+"deep"
+inner
+    while executing
+"error inner"
+    invoked from within
+"timerate -direct {
+        error inner
+    } 10"
+    (procedure "direct" line 2)
+    invoked from within
+"direct"
+coroutine c apply {{} {timerate {yield 1} 10}}: 1 cannot yield: C stack busy
+==== 9.1 stdin ====
+info commands timerate: 0 timerate
+info commands ::tcl::unsupported::timerate: 0 
+timerate {} 5: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate {set x 1} 5 3: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate -direct -overhead 0.5 {set x 1} 5: 8
+1 µs/#
+1 #
+1 #/sec
+1 net-ms
+timerate -calibrate {} 5: 8
+1 µs/#-overhead
+1 µs/#
+1 #
+1 #/sec
+timerate -calibrate -- {} -5: 8
+1 µs/#-overhead
+1 µs/#
+1 #
+1 #/sec
+timerate -calibrate {} 0: 0 0
+timerate {error no} 100 0: 0 0 µs/# 0 # 0 #/sec 0 net-ms
+timerate {incr n} 100000 7: 0 7
+set n: 0 7
+timerate {if {[incr n] > 9} break} 100000: 0 3
+set n: 0 10
+timerate {incr n; continue; incr n} 100000 4: 0 4
+set n: 0 14
+timerate {after 1} 0: 0 1
+timerate {after 1} -10: 0 1
+r: 0 early
+local: 0 6
+timerate: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate a b c d: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate -direct: 1 invalid command name "-direct"
+TCL LOOKUP COMMAND -direct
+timerate -overhead 1: 1 wrong # args: should be "timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??"
+TCL WRONGARGS
+timerate -overhead x {} 1: 1 expected floating-point number but got "x"
+TCL VALUE NUMBER
+timerate -overhead x a b c d: 1 expected floating-point number but got "x"
+TCL VALUE NUMBER
+timerate {} x: 1 expected integer but got "x"
+TCL VALUE NUMBER
+timerate {} 1 x: 1 expected integer but got "x"
+TCL VALUE NUMBER
+timerate {} 1.5: 1 expected integer but got "1.5"
+TCL VALUE NUMBER
+timerate {} "": 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -claibrate {} 10: 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -cal {} 10: 1 expected integer but got ""
+TCL VALUE NUMBER
+timerate -- -direct 1: 1 invalid command name "-direct"
+TCL LOOKUP COMMAND -direct
+timerate {error boom} 10: 1 boom
+NONE
+timerate -direct {error boom} 10: 1 boom
+NONE
+timerate {return -code 7 x} 10: 2 x
+NONE
+inner
+    while executing
+"error inner"
+    invoked from within
+"timerate {
+        error inner
+    } 10"
+    (procedure "deep" line 2)
+    invoked from within
+"deep"
+inner
+    while executing
+"error inner"
+    invoked from within
+"timerate -direct {
+        error inner
+    } 10"
+    (procedure "direct" line 2)
+    invoked from within
+"direct"
+coroutine c apply {{} {timerate {yield 1} 10}}: 1 cannot yield: C stack busy

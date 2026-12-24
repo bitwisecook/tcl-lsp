@@ -2466,7 +2466,9 @@ impl CommandRegistry {
     ) -> bool {
         let (visible, declared) = self.lookup_for_surface(name, dialect);
         if declared || visible.is_some() {
-            return visible.is_some();
+            // A command the library loads on first use is not built in.
+            return visible
+                .is_some_and(|spec| !spec.traits.contains(Traits::AUTOLOADED_LIBRARY_PROC));
         }
         let Some((ensemble, member, member_surface)) =
             crate::commands::tcl::release_gated_runtime_member(name)

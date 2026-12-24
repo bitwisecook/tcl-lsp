@@ -73,6 +73,7 @@ pub mod string;
 pub mod string_is;
 pub mod subst;
 pub mod switch;
+pub mod timerate;
 pub mod trace;
 pub mod unicode;
 pub mod value_size;

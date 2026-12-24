@@ -287,3 +287,22 @@ pub fn spec_tcl86() -> CommandSpec {
         ..base
     }
 }
+
+fn unsupported(name: &'static str) -> CommandSpec {
+    CommandSpec {
+        name,
+        runtime_backing: RuntimeBacking::shipped(name),
+        surface: Some(SpecSurface::TCL86),
+        ..spec()
+    }
+}
+
+/// The command under the name Tcl 8.6 installs it by; Tcl 9.0 has only
+/// `::timerate`.
+pub fn spec_unsupported() -> CommandSpec {
+    unsupported("tcl::unsupported::timerate")
+}
+
+pub fn spec_unsupported_qualified() -> CommandSpec {
+    unsupported("::tcl::unsupported::timerate")
+}

@@ -573,9 +573,19 @@ fn ns_not_found(interp: &mut Interp, name: &[u8]) -> Code {
     interp.error_with_code(&m, &code)
 }
 
-/// Does the dest namespace hold a command of this name?
+/// Does the dest namespace hold a command of this name that the release has?
 fn dest_has_own(interp: &Interp, dest: NsId, simple: &[u8]) -> bool {
-    interp.namespaces().command_names(dest).contains(&simple)
+    let namespaces = interp.namespaces();
+    let Some(command) = namespaces.command_in(dest, simple) else {
+        return false;
+    };
+    let mut fqn = namespaces.qualified_name(dest);
+    if dest != crate::namespace::GLOBAL {
+        fqn.extend_from_slice(b"::");
+    }
+    fqn.extend_from_slice(simple);
+    let generation = namespaces.command_generation(dest, simple);
+    interp.command_visible_for_surface_at(&command, &fqn, generation)
 }
 
 /// `namespace qualifiers` text op: everything before the last `::` separator,
