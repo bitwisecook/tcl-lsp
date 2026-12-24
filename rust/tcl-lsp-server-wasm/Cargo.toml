@@ -88,3 +88,25 @@ codegen-units = 1
 wasm-opt = false
 
 # NOTE: no `[lints] workspace = true` — must not inherit `unsafe_code = "forbid"`.
+
+# The pinned BIG-IP crates must use this checkout's Tcl crates.
+[patch."https://github.com/bitwisecook/tcl-lsp"]
+tcl-bigip-schema = { path = "../tcl-bigip-schema" }
+tcl-binding = { path = "../tcl-binding" }
+tcl-catalogue = { path = "../tcl-catalogue" }
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-dialect-tcl = { path = "../tcl-dialect-tcl" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-ide-format = { path = "../tcl-ide-format" }
+tcl-irules = { path = "../tcl-irules" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-lib-iapps = { path = "../tcl-lib-iapps" }
+tcl-lib-irules = { path = "../tcl-lib-irules" }
+tcl-lib-tmsh = { path = "../tcl-lib-tmsh" }
+tcl-lowering = { path = "../tcl-lowering" }
+tcl-model = { path = "../tcl-model" }
+tcl-registry = { path = "../tcl-registry" }
+tcl-source-store = { path = "../tcl-source-store" }
+tcl-sslictcl = { path = "../tcl-sslictcl" }
+tcl-syntax = { path = "../tcl-syntax" }

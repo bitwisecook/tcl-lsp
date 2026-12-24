@@ -15,9 +15,9 @@ s03-lonecr.tcl	tcl8.6	folded	same
 s03-lonecr.tcl	tcl9.0	analyser	
 s03-lonecr.tcl	tcl9.0	folder	O109,hint:O102,O100,O129
 s03-lonecr.tcl	tcl9.0	folded	same
-s04-invalid-utf8.tcl	tcl8.6	analyser	W211@3
+s04-invalid-utf8.tcl	tcl8.6	analyser	W210@3
 s04-invalid-utf8.tcl	tcl8.6	folder	
-s04-invalid-utf8.tcl	tcl9.0	analyser	W211@3
+s04-invalid-utf8.tcl	tcl9.0	analyser	W210@3
 s04-invalid-utf8.tcl	tcl9.0	folder	
 s05-latin1.tcl	tcl8.6	analyser	
 s05-latin1.tcl	tcl8.6	folder	

@@ -82,10 +82,7 @@ struct Package {
 
 impl Package {
     fn is_binary_dependency(&self) -> bool {
-        if matches!(
-            self.name.as_str(),
-            "tcl-cli" | "f5-cli" | "tcl-mcp" | "tcl-vm-cli"
-        ) {
+        if matches!(self.name.as_str(), "tcl-cli" | "tcl-mcp" | "tcl-vm-cli") {
             return true;
         }
         let kinds = || {

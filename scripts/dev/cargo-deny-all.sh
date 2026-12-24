@@ -51,7 +51,7 @@ for lockfile in "${lockfiles[@]}"; do
         for target in "${targets[@]}"; do
             extra=()
             if [[ "$target" == wasm32-* ]]; then
-                extra=(--exclude f5-cli --exclude tcl-mcp)
+                extra=(--exclude tcl-mcp)
             fi
             echo "==> cargo deny: $manifest ($lockfile), $target"
             if ! cargo deny --locked --all-features --manifest-path "$manifest" \

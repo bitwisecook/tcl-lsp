@@ -18,6 +18,10 @@ Cargo.toml
 Cargo.lock
 Makefile
 rust-toolchain.toml
+rust/bigip-control-rs.rev
+rust/bigip-conf-rs.rev
+rust/f5q-rs.rev
+scripts/dev/sync-bigip-control-rs.sh
 .claude/skills/fetch-tcl-source/fetch_tcl_source.sh
 scripts/dev/ensure-test-deps.sh
 scripts/dev/already-green.sh
@@ -70,11 +74,6 @@ editors/sublime-text/sublime-package.json
 editors/zed/languages
 editors/helix/README.md
 INSTALL-editors.md
-rust/bigip-report-gen/frontend/src
-rust/bigip-report-gen/frontend/dist
-rust/bigip-report-gen/assets
-rust/bigip-report-gen/templates
-rust/bigip-report-gen/python/tests/data
 rust/tcl-cli/gui
 rust/tcl-cli/tests/fixtures
 rust/tcl-vm-wasm
@@ -84,7 +83,6 @@ samples
 specs
 tests/external/backend_constraints.tcl
 tests/fixtures/spec-packs
-rust/bigip-report-gen/python/deploy/github-pages.yml
-rust/bigip-report-gen/python/deploy/report-pyz.yml
 .github/workflows/github-pages.yml
-.github/workflows/report-pyz.yml
+rust/bigip-conf-tree-rs.rev
+rust/bigip-archive-rs.rev

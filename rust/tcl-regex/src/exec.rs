@@ -34,7 +34,9 @@
 //! and is ordered to honour the same longest/shortest preferences.
 
 use crate::ast::{Anchor, CharSet, Node, Pref, case_variants};
-use crate::defs::{Chr, DUPINF, REG_ICASE, REG_NLANCH, REG_NOTBOL, REG_NOTEOL, REG_SPLITSTAR};
+use crate::defs::{
+    Chr, DUPINF, REG_EMPTYSTAR, REG_ICASE, REG_NLANCH, REG_NOTBOL, REG_NOTEOL, REG_SPLITSTAR,
+};
 use std::cell::{Cell, RefCell};
 // A `BTreeMap` (not `HashMap`) keeps the engine free of any RNG/entropy
 // dependency, so it embeds cleanly in freestanding / wasm / C-linked builds.
@@ -102,6 +104,31 @@ pub struct ExecLimits<'c> {
     pub fuel: u64,
     /// Set by the caller to stop the search.
     pub cancel: Option<&'c AtomicBool>,
+}
+
+/// How one search spent the `tcl-regex` work budget. These are fuel charges,
+/// independent of wall time. They exclude compilation and command processing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ExecWork {
+    /// The regular program's preliminary scan for a leftmost start.
+    pub start_scan: u64,
+    /// Reachability work to decide the match extent.
+    pub extent: u64,
+    /// Additional reachability work to recover exact submatch spans.
+    pub captures: u64,
+    /// Work in the separate matcher used for backreference patterns.
+    pub backreference: u64,
+}
+
+impl ExecWork {
+    /// The same budget charge returned by `Regex::exec_metered`.
+    #[must_use]
+    pub fn total(self) -> u64 {
+        self.start_scan
+            .saturating_add(self.extent)
+            .saturating_add(self.captures)
+            .saturating_add(self.backreference)
+    }
 }
 
 impl Default for ExecLimits<'_> {
@@ -172,6 +199,9 @@ pub(crate) struct Matcher<'a> {
     fuel: u64,
     /// The budget the search started with, so a stop can say what it spent.
     budget: u64,
+    /// Budget charges at the boundaries of a regular search.
+    start_scan: u64,
+    before_captures: Option<u64>,
     /// The caller's cancellation token.
     cancel: Option<&'a AtomicBool>,
     /// Why the search stopped, once it has: its sets may be partial, so its
@@ -204,6 +234,8 @@ impl<'a> Matcher<'a> {
             captures: BTreeMap::new(),
             fuel: limits.fuel,
             budget: limits.fuel,
+            start_scan: 0,
+            before_captures: None,
             cancel: limits.cancel,
             stop: None,
         }
@@ -217,6 +249,23 @@ impl<'a> Matcher<'a> {
     /// whole budget once it ran out.
     pub(crate) fn spent(&self) -> u64 {
         self.budget.saturating_sub(self.fuel)
+    }
+
+    pub(crate) fn work(&self, has_backref: bool) -> ExecWork {
+        let spent = self.spent();
+        if has_backref {
+            return ExecWork {
+                backreference: spent,
+                ..ExecWork::default()
+            };
+        }
+        let before_captures = self.before_captures.unwrap_or(spent);
+        ExecWork {
+            start_scan: self.start_scan,
+            extent: before_captures.saturating_sub(self.start_scan),
+            captures: spent.saturating_sub(before_captures),
+            backreference: 0,
+        }
     }
 
     /// Charge one unit of work against the reach budget, returning `false` once
@@ -276,7 +325,7 @@ impl<'a> Matcher<'a> {
             // enters one.
             Node::Empty
             | Node::Set(_)
-            | Node::Anchor(_)
+            | Node::Anchor(..)
             | Node::Backref { .. }
             | Node::Look { .. } => false,
             Node::Repeat { sub, .. } => self.has_capture(sub),
@@ -349,7 +398,7 @@ impl<'a> Matcher<'a> {
     fn reach_uncached(&mut self, node: &Node, pos: usize) -> Vec<usize> {
         match node {
             Node::Empty => vec![pos],
-            Node::Anchor(a) => {
+            Node::Anchor(a, _) => {
                 if self.anchor_ok(*a, pos) {
                     vec![pos]
                 } else {
@@ -510,15 +559,19 @@ impl<'a> Matcher<'a> {
         // starts: no start before it can match, so none is simulated, and a
         // pattern that matches nowhere is answered by the scan alone.
         let from = match crate::nfa::Program::compile(root) {
-            Some(program) => match self.leftmost_start(&program, from) {
-                Some(start) => start,
-                None => {
-                    return match self.stop {
-                        Some(stop) => ExecOutcome::Stopped(stop),
-                        None => ExecOutcome::NoMatch,
-                    };
+            Some(program) => {
+                let start = self.leftmost_start(&program, from);
+                self.start_scan = self.spent();
+                match start {
+                    Some(start) => start,
+                    None => {
+                        return match self.stop {
+                            Some(stop) => ExecOutcome::Stopped(stop),
+                            None => ExecOutcome::NoMatch,
+                        };
+                    }
                 }
-            },
+            }
             None => from,
         };
         for start in from..=self.len() {
@@ -541,6 +594,7 @@ impl<'a> Matcher<'a> {
             if let Some(&hi) = pick {
                 let mut caps: Vec<Option<Span>> = vec![None; nsub + 1];
                 caps[0] = Some(Span { start, end: hi });
+                self.before_captures = Some(self.spent());
                 self.dissect(root, start, hi, 0, &mut caps);
                 return match self.stop {
                     Some(stop) => ExecOutcome::Stopped(stop),
@@ -654,7 +708,7 @@ impl<'a> Matcher<'a> {
         }
         match node {
             Node::Empty
-            | Node::Anchor(_)
+            | Node::Anchor(..)
             | Node::Set(_)
             | Node::Look { .. }
             | Node::Backref { .. } => {}
@@ -676,6 +730,7 @@ impl<'a> Matcher<'a> {
                 min,
                 max,
                 pref,
+                ..
             } => {
                 self.dissect_repeat(sub, lo, hi, *min, *max, *pref, depth + 1, caps);
             }
@@ -748,7 +803,15 @@ impl<'a> Matcher<'a> {
             return;
         }
         if lo == hi && min == 0 {
-            // Zero iterations: inner captures do not participate.
+            // Zero iterations: inner captures do not participate, unless the
+            // release prefers one empty iteration.
+            if self.cflags & REG_EMPTYSTAR != 0
+                && max > 0
+                && crate::ast::leading_pref(sub) != Some(Pref::Shorter)
+                && self.reach(sub, lo).contains(&lo)
+            {
+                self.dissect(sub, lo, lo, depth, caps);
+            }
             return;
         }
         // POSIX records only the *final* iteration's submatches.
@@ -1063,7 +1126,7 @@ impl Bt<'_> {
         }
         match node {
             Node::Empty => k(pos),
-            Node::Anchor(a) => self.anchor_ok(*a, pos) && k(pos),
+            Node::Anchor(a, _) => self.anchor_ok(*a, pos) && k(pos),
             Node::Set(s) => pos < hi && s.matches(self.subj[pos]) && k(pos + 1),
             Node::Look { positive, sub } => {
                 let mut matched = false;
@@ -1103,6 +1166,7 @@ impl Bt<'_> {
                 min,
                 max,
                 pref,
+                ..
             } => match sub.as_ref() {
                 Node::Set(set) => self.m_run(set, *min, *max, *pref, pos, hi, k),
                 _ => self.m_repeat(sub, *min, *max, *pref, pos, hi, depth + 1, k),
@@ -1215,7 +1279,7 @@ impl Bt<'_> {
             let last = &mut |mid| self.m(sub, mid, hi, depth + 1, k);
             // The prefix copy is a plain repeat, never split again.
             if min == 1 {
-                self.m_star(sub, pmax, pref, 0, pos, hi, depth + 1, last)
+                self.m_star(sub, pmax, pref, false, pos, hi, depth + 1, last)
             } else {
                 self.m_repeat(sub, min - 1, pmax, pref, pos, hi, depth + 1, last)
             }
@@ -1227,7 +1291,10 @@ impl Bt<'_> {
                 || k(pos)
                 || (!greedy && self.m_repeat(sub, 1, max, pref, pos, hi, depth + 1, k))
         } else {
-            self.m_star(sub, max, pref, 0, pos, hi, depth + 1, k)
+            let empty_star = self.cflags & REG_EMPTYSTAR != 0
+                && max > 0
+                && crate::ast::leading_pref(sub) != Some(Pref::Shorter);
+            self.m_star(sub, max, pref, empty_star, pos, hi, depth + 1, k)
         }
     }
 
@@ -1238,12 +1305,14 @@ impl Bt<'_> {
     /// lets the rest fill the extent (`citerdissect` / `creviterdissect`).
     /// The first complete cut of an extent is final, so `(a+|b+)*\1` on
     /// "aabbbb" settles on "aa" then "bb", not "aa", "bb", "b".
+    /// With `empty_star`, an empty extent is one empty iteration if `sub`
+    /// allows it.
     fn m_star(
         &self,
         sub: &Node,
         max: i32,
         pref: Pref,
-        count: i32,
+        empty_star: bool,
         pos: usize,
         hi: usize,
         depth: u32,
@@ -1263,17 +1332,18 @@ impl Bt<'_> {
                 return true;
             }
             let saved = self.caps.borrow().clone();
-            if self.m_chunks(
-                sub,
-                max,
-                chunk_pref,
-                count,
-                pos,
-                end,
-                depth + 1,
-                &mut || true,
-            ) && k(end)
-            {
+            if empty_star && end == pos {
+                let cut = self.m(sub, pos, pos, depth + 1, &mut |_| true);
+                if !cut {
+                    self.caps.borrow_mut().clone_from(&saved);
+                }
+                if self.stop.get().is_some() || k(end) {
+                    return true;
+                }
+                *self.caps.borrow_mut() = saved;
+                return false;
+            }
+            if self.m_chunks(sub, max, chunk_pref, 0, pos, end, depth + 1, &mut || true) && k(end) {
                 return true;
             }
             *self.caps.borrow_mut() = saved;

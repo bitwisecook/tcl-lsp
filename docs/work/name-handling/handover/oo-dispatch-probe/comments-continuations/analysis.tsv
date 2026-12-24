@@ -75,7 +75,7 @@ c17-hash-in-quoted-string.tcl	tcl8.6	analyser
 c17-hash-in-quoted-string.tcl	tcl8.6	folder	
 c17-hash-in-quoted-string.tcl	tcl9.0	analyser	
 c17-hash-in-quoted-string.tcl	tcl9.0	folder	
-c18-expr-continuation-and-comment.tcl	tcl8.6	analyser	
+c18-expr-continuation-and-comment.tcl	tcl8.6	analyser	W003@3
 c18-expr-continuation-and-comment.tcl	tcl8.6	folder	
 c18-expr-continuation-and-comment.tcl	tcl9.0	analyser	
 c18-expr-continuation-and-comment.tcl	tcl9.0	folder	

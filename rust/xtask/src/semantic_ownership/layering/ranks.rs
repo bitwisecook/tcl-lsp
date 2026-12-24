@@ -25,6 +25,8 @@ use super::roles::EdgeKind;
 use crate::util::tsv;
 
 pub(super) const LEDGER: &str = "docs/work/name-handling/ownership/crate-layers.tsv";
+/// The directory of the pinned BIG-IP checkouts, whose crates have no row.
+const COMPANIONS: &str = ".deps";
 pub(super) const EXCEPTIONS: &str = "docs/work/name-handling/ownership/crate-layer-exceptions.tsv";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -104,11 +106,12 @@ pub(super) fn coverage(
         )
         .collect();
     for package in packages.values() {
-        for dependency in package
-            .dependencies
-            .iter()
-            .filter(|dependency| dependency.path.is_some())
-        {
+        for dependency in package.dependencies.iter().filter(|dependency| {
+            dependency
+                .path
+                .as_ref()
+                .is_some_and(|path| !path.components().any(|part| part.as_os_str() == COMPANIONS))
+        }) {
             if !packages.contains_key(dependency.name.as_str()) {
                 problems.push(format!(
                     "{} -> {} has a path dependency outside the audited workspaces",

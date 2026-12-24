@@ -1,6 +1,6 @@
 # Vendored Tcl 9 standard library (subset)
 
-These are **unmodified** files from the C Tcl 9.0.4 `library/` tree, vendored so
+These are **unmodified** files from the C Tcl 9.0.5 `library/` tree, vendored so
 the Rust runtime can embed them in the WASM binary (`--features wasm_stdlib`) and
 seed them into the in-memory VFS — letting a self-contained `wasm32-wasip1`
 module bootstrap the real standard library with no host filesystem. See

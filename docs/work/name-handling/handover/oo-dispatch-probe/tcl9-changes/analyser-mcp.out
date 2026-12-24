@@ -4,7 +4,7 @@ t01-octal-literals.tcl	tcl9.0	W230@4	review
 t02-number-underscores.tcl	tcl8.6	W148@2 W148@3 W148@4	review
 t02-number-underscores.tcl	tcl9.0	-	review
 t03-tilde.tcl	tcl8.6	W002@5	review
-t03-tilde.tcl	tcl9.0	-	review
+t03-tilde.tcl	tcl9.0	W146@2 W146@4	review
 t04-case-removed.tcl	tcl8.6	-	review
 t04-case-removed.tcl	tcl9.0	W002@2	review
 t05-trace-variable.tcl	tcl8.6	W144@3 W144@4	review
@@ -24,9 +24,9 @@ t11-array-default.tcl	tcl9.0	-	review
 t12-array-for.tcl	tcl8.6	W002@2	review
 t12-array-for.tcl	tcl9.0	-	review
 t13-const.tcl	tcl8.6	W002@2	review
-t13-const.tcl	tcl9.0	-	review
+t13-const.tcl	tcl9.0	E007@3	review
 t14-lseq.tcl	tcl8.6	W002@2	review
-t14-lseq.tcl	tcl9.0	-	review
+t14-lseq.tcl	tcl9.0	W146@5	review
 t15-string-insert.tcl	tcl8.6	W002@1	review
 t15-string-insert.tcl	tcl9.0	-	review
 t16-list-mutators.tcl	tcl8.6	W002@3	review
@@ -37,7 +37,7 @@ t18-unqualified-var-ns.tcl	tcl8.6	W210@4	review
 t18-unqualified-var-ns.tcl	tcl9.0	-	review
 t19-expr-string-cmp.tcl	tcl8.6	W003@2 W003@3	review
 t19-expr-string-cmp.tcl	tcl9.0	-	review
-t20-expr-comments.tcl	tcl8.6	-	review
+t20-expr-comments.tcl	tcl8.6	W003@2	review
 t20-expr-comments.tcl	tcl9.0	-	review
 t21-mathfuncs-9.tcl	tcl8.6	W002@1 W123@1	review
 t21-mathfuncs-9.tcl	tcl9.0	W002@5 W123@5	review
@@ -59,10 +59,10 @@ t29-91-switch-integer.tcl	tcl8.6	W004@2	review
 t29-91-switch-integer.tcl	tcl9.0	W004@2	review
 t30-91-lfilter-unicode.tcl	tcl8.6	W002@2	review
 t30-91-lfilter-unicode.tcl	tcl9.0	W002@2	review
-t31-91-regexp-z.tcl	tcl8.6	-	review
-t31-91-regexp-z.tcl	tcl9.0	-	review
+t31-91-regexp-z.tcl	tcl8.6	W137@1	review
+t31-91-regexp-z.tcl	tcl9.0	W137@1	review
 t32-91-lseq-expr.tcl	tcl8.6	W002@2	review
-t32-91-lseq-expr.tcl	tcl9.0	-	review
+t32-91-lseq-expr.tcl	tcl9.0	W146@2	review
 t33-tcloo-9.tcl	tcl8.6	-	review
 t33-tcloo-9.tcl	tcl9.0	-	review
 t34-scan-format-L.tcl	tcl8.6	-	review

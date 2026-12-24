@@ -20,8 +20,8 @@
 
 use std::ops::Range;
 
+use bigip_conf::rule_extract::{self, EmbeddedRule};
 use serde_json::Value;
-use tcl_bigip::rule_extract::{self, EmbeddedRule};
 
 /// All embedded rules in the supplied document snapshot.
 #[must_use]

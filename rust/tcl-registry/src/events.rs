@@ -51,7 +51,7 @@ pub(crate) fn event_props_table() -> Vec<(&'static str, EventProps)> {
 pub use top_level_declarations::{
     BIGIP_EVENT_HANDLER_PRIORITY, EventHandlerPriority, IRULES_EVENT_CLAUSES,
     IRULES_PRIORITY_CLAUSE, IRULES_TIMING_CLAUSE, IRULES_TIMING_SPELLINGS, IrulesCommandPlacement,
-    IrulesDeclarationArguments, IrulesDeclarationSlot, IrulesExecutionContext,
+    IrulesDeclarationArguments, IrulesDeclarationSlot, IrulesExecutionContext, IrulesPoolSelection,
     IrulesTopLevelDeclaration, IrulesTopLevelEffect, closed_braced_argument_words,
 };
 pub use when_handlers::{

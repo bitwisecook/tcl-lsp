@@ -1,0 +1,62 @@
+==== 8.4 file ====
+legacy
+==== 8.4 stdin ====
+legacy
+==== 8.5 file ====
+legacy
+==== 8.5 stdin ====
+legacy
+==== 8.6 file ====
+class ::D method m
+object ::o2 method m
+class ::E method m
+class ::H2 method <constructor>
+class ::H3 method <destructor>
+{class ::I method m} {class ::I method m}
+class ::Q method m
+class ::Q method m
+==== 8.6 stdin ====
+class ::D method m
+object ::o2 method m
+class ::E method m
+class ::H2 method <constructor>
+class ::H3 method <destructor>
+{class ::I method m} {class ::I method m}
+class ::Q method m
+class ::Q method m
+==== 9.0 file ====
+class ::D method m
+object ::o2 method m
+class ::E method m
+class ::H2 method <constructor>
+class ::H3 method <destructor>
+{class ::I method m} {class ::I method m}
+class ::Q method m
+class ::Q method m
+==== 9.0 stdin ====
+class ::D method m
+object ::o2 method m
+class ::E method m
+class ::H2 method <constructor>
+class ::H3 method <destructor>
+{class ::I method m} {class ::I method m}
+class ::Q method m
+class ::Q method m
+==== 9.1 file ====
+class ::D method m
+object ::o2 method m
+class ::E method m
+class ::H2 method <constructor>
+class ::H3 method <destructor>
+{class ::I method m} {class ::I method m}
+class ::Q method m
+class ::Q method m
+==== 9.1 stdin ====
+class ::D method m
+object ::o2 method m
+class ::E method m
+class ::H2 method <constructor>
+class ::H3 method <destructor>
+{class ::I method m} {class ::I method m}
+class ::Q method m
+class ::Q method m

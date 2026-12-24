@@ -262,6 +262,11 @@ impl Analyser {
             .extend(super::super::source_integrity::bidi_control_diagnostics(
                 source,
             ));
+        if self.profile.is_irules() {
+            self.result
+                .diagnostics
+                .extend(super::super::source_integrity::irule_source_size_diagnostic(source));
+        }
         // Replay the `<ensemble> <subcommand>` call sites the shell pass met
         // before the deferred body that declares the ensemble was walked
         // — before `finalise_invocation_resolutions`, so

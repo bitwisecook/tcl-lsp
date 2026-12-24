@@ -31,8 +31,6 @@ same	errors-returns	e30-after-return-level0.tcl	tcl8.6
 same	errors-returns	e30-after-return-level0.tcl	tcl9.0
 same	event-loop	ev08-deferred-variable.tcl	tcl8.6
 same	event-loop	ev08-deferred-variable.tcl	tcl9.0
-same	event-loop	ev12-callback-in-proc-local.tcl	tcl8.6
-same	event-loop	ev12-callback-in-proc-local.tcl	tcl9.0
 same	regex-patterns	r03-match-vars.tcl	tcl8.6
 same	regex-patterns	r03-match-vars.tcl	tcl9.0
 same	regex-patterns	r04-regsub.tcl	tcl8.6

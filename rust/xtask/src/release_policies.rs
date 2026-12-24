@@ -44,6 +44,8 @@ const OBSERVATIONS: &[&str] = &[
     "expr-comments",
     "namespace-fallback",
     "regex-z-anchor",
+    "regex-initial-subject",
+    "leave-trace-command-result",
     "uplevel-plus",
     "uplevel-negative",
     "upvar-parity",
@@ -292,6 +294,20 @@ fn render_policy(rows: &Observations, text: &mut String) -> Result<()> {
     ] {
         writeln!(text, "{field}: {},", boolean(rows, key)?)?;
     }
+    let subject = if boolean(rows, "regex-initial-subject")? {
+        "RequestedStart"
+    } else {
+        "ResumePoint"
+    };
+    let leave_result = if boolean(rows, "leave-trace-command-result")? {
+        "Command"
+    } else {
+        "PreviousCallback"
+    };
+    writeln!(
+        text,
+        "regex_subject: crate::RegexSubjectStart::{subject}, leave_trace_result: crate::LeaveTraceResult::{leave_result},"
+    )?;
     writeln!(text, "compiled_locals: CompiledLocalPolicy {{")?;
     for (field, key) in [
         ("borrow_frame_slots", "compiled-borrowed-frame-slots"),

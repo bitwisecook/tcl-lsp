@@ -53,7 +53,7 @@ tr04-trace-error.tcl	tclsh8.6	0	1 {can't set "x": nope-write} ¶ x=2 ¶ 1 {can't
 tr04-trace-error.tcl	tclsh9.0	0	1 {can't set "x": nope-write} ¶ x=2 ¶ 1 {can't read "x": nope-read} ¶ 0
 tr04-trace-error.tcl	tclsh9.1	0	1 {can't set "x": nope-write} ¶ x=2 ¶ 1 {can't read "x": nope-read} ¶ 0
 tr04-trace-error.tcl	jim	1	tr04-trace-error.tcl:4: Error: invalid command name "trace" ¶ Traceback (most recent call last): ¶   File "tr04-trace-error.tcl", line 4
-tr04-trace-error.tcl	vm8.4	1	1 {can't set "x": nope-write} ¶ x=2 ¶ nope-read ¶     while executing ¶ "error "nope-$op" " ¶     (procedure "boom" line 1) ¶     invoked from within ¶ "boom x {} read"
+tr04-trace-error.tcl	vm8.4	0	1 {can't set "x": nope-write} ¶ x=2 ¶ 1 {can't read "x": nope-read} ¶ 0
 tr04-trace-error.tcl	vm8.5	0	1 {can't set "x": nope-write} ¶ x=2 ¶ 1 {can't read "x": nope-read} ¶ 0
 tr04-trace-error.tcl	vm8.6	0	1 {can't set "x": nope-write} ¶ x=2 ¶ 1 {can't read "x": nope-read} ¶ 0
 tr04-trace-error.tcl	vm9.0	0	1 {can't set "x": nope-write} ¶ x=2 ¶ 1 {can't read "x": nope-read} ¶ 0
@@ -325,7 +325,7 @@ tr21-read-error-top-level.tcl	tclsh8.6	0	proc {1 {can't read "::x": nope-read}} 
 tr21-read-error-top-level.tcl	tclsh9.0	0	proc {1 {can't read "::x": nope-read}} ¶ top 1 {can't read "x": nope-read}
 tr21-read-error-top-level.tcl	tclsh9.1	0	proc {1 {can't read "::x": nope-read}} ¶ top 1 {can't read "x": nope-read}
 tr21-read-error-top-level.tcl	jim	1	tr21-read-error-top-level.tcl:4: Error: invalid command name "trace" ¶ Traceback (most recent call last): ¶   File "tr21-read-error-top-level.tcl", line 4
-tr21-read-error-top-level.tcl	vm8.4	1	nope-read ¶     while executing ¶ "error "nope-$op" " ¶     (procedure "boom" line 1) ¶     invoked from within ¶ "boom ::x {} read"
+tr21-read-error-top-level.tcl	vm8.4	0	proc {1 {can't read "::x": nope-read}} ¶ top 1 {can't read "x": nope-read}
 tr21-read-error-top-level.tcl	vm8.5	0	proc {1 {can't read "::x": nope-read}} ¶ top 1 {can't read "x": nope-read}
 tr21-read-error-top-level.tcl	vm8.6	0	proc {1 {can't read "::x": nope-read}} ¶ top 1 {can't read "x": nope-read}
 tr21-read-error-top-level.tcl	vm9.0	0	proc {1 {can't read "::x": nope-read}} ¶ top 1 {can't read "x": nope-read}

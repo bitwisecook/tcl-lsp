@@ -39,8 +39,8 @@ tr19-leave-cannot-change-result.tcl	tcl8.6	W214@3 W214@3 W214@3 W214@3	review
 tr19-leave-cannot-change-result.tcl	tcl9.0	W214@3 W214@3 W214@3 W214@3	review
 tr20-builtin-exec-trace.tcl	tcl8.6	W214@2	W214 false
 tr20-builtin-exec-trace.tcl	tcl9.0	W214@2	review
-tr21-read-error-top-level.tcl	tcl8.6	W214@2 W214@2 W210@5	review
-tr21-read-error-top-level.tcl	tcl9.0	W214@2 W214@2 W210@5	review
+tr21-read-error-top-level.tcl	tcl8.6	W214@2 W214@2	review
+tr21-read-error-top-level.tcl	tcl9.0	W214@2 W214@2	review
 tr22-exec-trace-writes-variable.optimised.tcl	tcl8.6	W214@1 W214@1	review
 tr22-exec-trace-writes-variable.optimised.tcl	tcl9.0	W214@1 W214@1	review
 tr22-exec-trace-writes-variable.tcl	tcl8.6	W214@2 W214@2	review

@@ -176,15 +176,12 @@ pub struct CmdTrace {
 /// until that command returns (C's `tcmdPtr->stepTrace` + `startLevel`/
 /// `startCmd`). Our call stack brackets the window: it is installed on entry to
 /// the step-traced command's `dispatch_traced` and removed on its exit, so
-/// recursion installs only the outermost (dedup by `owner`/`command`).
+/// recursion installs only the outermost (dedup by registration ID).
 pub struct StepActive {
-    /// The FQN of the command whose execution we are stepping (for dedup).
-    pub owner: Vec<u8>,
-    /// Exact command generation whose trace installed this step observer.
-    pub token: Option<u64>,
-    /// The step ops (`ENTERSTEP`/`LEAVESTEP`) and the callback prefix.
+    /// The step ops (`ENTERSTEP`/`LEAVESTEP`).
     pub ops: u8,
-    pub command: Vec<u8>,
+    /// The owning registration, checked before each step callback.
+    pub id: u64,
 }
 
 /// One variable **cell**, as the callback re-entrancy rule counts them: C sets

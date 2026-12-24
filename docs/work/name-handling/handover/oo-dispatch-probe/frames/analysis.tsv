@@ -47,10 +47,10 @@ f07-uplevel-global.tcl	tcl9.0	folder
 f07-uplevel-global.tcl	tcl9.0	editor	helper | def=["L1c5"] | refs=[] | rename=[] | hover=**Possible procedure**
 f08-inscope.tcl	tcl8.6	analyser	
 f08-inscope.tcl	tcl8.6	folder	
-f08-inscope.tcl	tcl8.6	editor	helper | def=[] | refs=[] | rename=[] | hover=**Possible procedure**
+f08-inscope.tcl	tcl8.6	editor	helper | def=["L2c28"] | refs=["L2c28", "L3c32"] | rename=[] | hover=proc ::lib::helper {} {...}
 f08-inscope.tcl	tcl9.0	analyser	
 f08-inscope.tcl	tcl9.0	folder	
-f08-inscope.tcl	tcl9.0	editor	helper | def=[] | refs=[] | rename=[] | hover=**Possible procedure**
+f08-inscope.tcl	tcl9.0	editor	helper | def=["L2c28"] | refs=["L2c28", "L3c32"] | rename=[] | hover=proc ::lib::helper {} {...}
 f09-ns-eval.tcl	tcl8.6	analyser	
 f09-ns-eval.tcl	tcl8.6	folder	
 f09-ns-eval.tcl	tcl8.6	editor	helper | def=["L2c26"] | refs=["L2c26", "L3c27"] | rename=["L2c26", "L3c27"] | hover=proc ::a::helper {} {...}

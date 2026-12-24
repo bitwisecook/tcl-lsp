@@ -256,12 +256,7 @@ tcl-lib-websocket	surface
 tcl-lib-yaml	surface
 tcl-lib-yencode	surface
 tcl-lib-zipfile-decode	surface
-bigip-query-wasm	entry
-bigip-report-gen-py	entry
-bigip-report-gen-rust	entry
-bigip-report-wasm	entry
 bpf-tcl	entry
-f5-cli	entry
 tcl-cli	entry
 tcl-debugger	entry
 tcl-explorer-wasm	entry
@@ -284,8 +279,6 @@ xtask-backing	entry
 bpf-tcl-codegen-it	test
 bpf-tcl-ir-it	test
 f5-xc-it	test
-tcl-bigip-it	test
-tcl-bigip-query-it	test
 tcl-cli-support-it	test
 tcl-codegen-it	test
 tcl-compiler-it	test
@@ -308,9 +301,6 @@ bpf-tcl-codegen	generic
 bpf-tcl-ir	generic
 f5-explain	generic
 f5-xc	generic
-tcl-bigip	generic
-tcl-bigip-io	generic
-tcl-bigip-query	generic
 tcl-bytecode	generic
 tcl-bytecode-tables	generic
 tcl-cli-support	generic
@@ -327,7 +317,6 @@ tcl-engine-api	generic
 tcl-engine-tclvm	generic
 tcl-engine-wasm	generic
 tcl-explorer	generic
-tcl-f5mku	generic
 tcl-host-c-abi	generic
 tcl-host-native	generic
 tcl-irule-test	generic

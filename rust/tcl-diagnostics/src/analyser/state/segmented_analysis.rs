@@ -76,19 +76,7 @@ impl Analyser {
         self.resolve_declared_targets(source);
         self.unresolved_commands_emitted = false;
 
-        let file_codes = super::super::utils::parse_file_suppression(source);
-        for code in &file_codes {
-            self.disabled_diagnostics.insert(code.clone());
-        }
-        if !file_codes.is_empty() {
-            // Record the same ``result.suppressed_lines[-1]`` sentinel
-            // as ``analyse`` so downstream consumers see file-wide
-            // ``# tcl-lsp: disable=`` directives via the same surface
-            // regardless of which entry point dispatched the analyse.
-            self.result
-                .suppressed_lines
-                .insert(-1, file_codes.iter().cloned().collect());
-        }
+        self.record_file_suppressions(source);
 
         // Build + stash the dialect-aware registry so
         // ``process_command`` 's body-iteration loop has access
@@ -184,17 +172,7 @@ impl Analyser {
         self.resolve_declared_targets(source);
         self.unresolved_commands_emitted = false;
 
-        let file_codes = super::super::utils::parse_file_suppression(source);
-        for code in &file_codes {
-            self.disabled_diagnostics.insert(code.clone());
-        }
-        if !file_codes.is_empty() {
-            // The same ``-1`` sentinel ``analyse`` uses — see the
-            // matching block in ``analyse_chunked``.
-            self.result
-                .suppressed_lines
-                .insert(-1, file_codes.iter().cloned().collect());
-        }
+        self.record_file_suppressions(source);
 
         // Same registry + line-index prelude as
         // ``analyse_chunked`` — see that doc-comment.  Without
@@ -364,6 +342,7 @@ impl Analyser {
         dialect: &str,
     ) -> AnalysisResult {
         let mut fresh = Analyser::with_disabled_diagnostics(self.disabled_diagnostics.clone())
+            .with_deferred_file_suppressions(self.defer_file_suppressions)
             .with_resolved_input(self.resolved_analysis_input())
             .with_non_ascii_mode(self.non_ascii_mode)
             .with_file_path(self.file_path.clone());
@@ -461,6 +440,7 @@ impl Analyser {
             // segmented command before dispatch — chunked analysis keeps
             // the original snapshot copies untouched so re-runs are
             // deterministic.
+            self.note_detached_braced_body(commands, cmd_idx);
             let mut cmd = cmd_ref.clone();
             self.recover_stray_close_bracket(&mut cmd);
             let consumed = self.recover_missing_open_brace(&mut cmd, commands, cmd_idx);

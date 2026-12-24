@@ -83,7 +83,7 @@ extern "C" {
 #if TCL_MAJOR_VERSION > 8
 #   define TCL_MINOR_VERSION 0
 #   define TCL_VERSION "9.0"
-#   define TCL_PATCH_LEVEL "9.0.4"
+#   define TCL_PATCH_LEVEL "9.0.5"
 #else
 #   define TCL_MINOR_VERSION 6
 #   define TCL_VERSION "8.6"
