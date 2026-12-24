@@ -477,6 +477,9 @@ mod tests {
     const LOOP_VAR: &str = "binds a loop variable, which empty input leaves unset";
     const UNMEASURED: &str = "writes only on some paths; not measured, so left conservative";
 
+    const RESULTS_ON_RETURN: &str =
+        "sets its results only on return, and a peek past the end may set none";
+
     /// Writers left deliberately without a class, so every consumer treats
     /// their target as possibly unset afterwards.
     const LEFT_POSSIBLY_UNSET: &[(&str, &str)] = &[
@@ -506,6 +509,27 @@ mod tests {
         ("struct::list filterfor", LOOP_VAR),
         ("struct::list foreachperm", LOOP_VAR),
         ("struct::list mapfor", LOOP_VAR),
+        ("asn::asnGetApplication", RESULTS_ON_RETURN),
+        ("asn::asnGetBMPString", RESULTS_ON_RETURN),
+        ("asn::asnGetBitString", RESULTS_ON_RETURN),
+        ("asn::asnGetBoolean", RESULTS_ON_RETURN),
+        ("asn::asnGetContext", RESULTS_ON_RETURN),
+        ("asn::asnGetEnumeration", RESULTS_ON_RETURN),
+        ("asn::asnGetIA5String", RESULTS_ON_RETURN),
+        ("asn::asnGetInteger", RESULTS_ON_RETURN),
+        ("asn::asnGetLength", RESULTS_ON_RETURN),
+        ("asn::asnGetNumericString", RESULTS_ON_RETURN),
+        ("asn::asnGetObjectIdentifier", RESULTS_ON_RETURN),
+        ("asn::asnGetOctetString", RESULTS_ON_RETURN),
+        ("asn::asnGetPrintableString", RESULTS_ON_RETURN),
+        ("asn::asnGetResponse", RESULTS_ON_RETURN),
+        ("asn::asnGetSequence", RESULTS_ON_RETURN),
+        ("asn::asnGetSet", RESULTS_ON_RETURN),
+        ("asn::asnGetString", RESULTS_ON_RETURN),
+        ("asn::asnGetUTCTime", RESULTS_ON_RETURN),
+        ("asn::asnGetUTF8String", RESULTS_ON_RETURN),
+        ("asn::asnPeekByte", RESULTS_ON_RETURN),
+        ("asn::asnPeekTag", RESULTS_ON_RETURN),
         ("base32::core::define", UNMEASURED),
         ("base32::core::valid", UNMEASURED),
         ("fileutil::test", UNMEASURED),

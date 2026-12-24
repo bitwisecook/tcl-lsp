@@ -283,6 +283,70 @@ pub(crate) fn parse_switch_options(args: &[String]) -> (usize, SwitchMode, bool,
     (i, mode, nocase, unknown, ended)
 }
 
+/// The pattern/body pairs of `switch`'s one-word form, the case list in
+/// argument `index`; `Err` is the reason the whole `switch` defers to the
+/// runtime command.
+fn listed_switch_pairs(
+    seg: &SegmentedCommand,
+    index: usize,
+    config: &tcl_lexer::LexerConfig,
+) -> Result<Vec<SwitchPair>, &'static str> {
+    let body_text = &seg.args()[index];
+    // Outside braces the list is the word's value; where backslashes make it
+    // differ from the source text, only the runtime reads it.
+    if body_text.contains('\\') && !word_is_braced(seg.arg_tokens(), seg.arg_single_token(), index)
+    {
+        return Err("switch with an escaped case list");
+    }
+    // The content begins one byte after the opening `{`.
+    let body_base = seg
+        .arg_tokens()
+        .get(index)
+        .map_or(seg.span, |t| t.span)
+        .start()
+        .saturating_add(1);
+    // Not a well-formed Tcl list: the runtime `switch` reports the list error
+    // exactly as C Tcl does.
+    let elements =
+        switch_body_elements(body_text, config).ok_or("switch case list is not a list")?;
+    // An empty arm list (`switch x {}`) is a "wrong # args" error, not a no-op.
+    if elements.is_empty() {
+        return Err("switch with no arms");
+    }
+    if !elements.len().is_multiple_of(2) {
+        return Err("switch odd pattern count");
+    }
+    let relocate = |local: Span| {
+        Span::new(
+            body_base.saturating_add(local.start()),
+            body_base.saturating_add(local.end()),
+        )
+    };
+    elements
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|[pattern, body]| {
+            // The script is the element's value; where backslashes make it
+            // differ from the source text, only the runtime reads it.
+            if body.raw != body.value {
+                return Err("switch with non-literal arm body");
+            }
+            Ok(SwitchPair {
+                // The pattern is the element's decoded list value (`a\ b`
+                // matches the subject `a b`), and always literal; the body
+                // keeps its raw spelling for script lowering.
+                pattern: pattern.value.clone(),
+                pattern_braced: true,
+                pattern_span: relocate(pattern.span),
+                body_text: body.raw.clone(),
+                body_span: Some(relocate(body.span)),
+                body_arg_idx: None,
+            })
+        })
+        .collect()
+}
+
 /// The pattern/body pairs of `switch`'s multi-word form, from word `start`
 /// on; `Err` is the reason the whole `switch` defers to the runtime command.
 fn inline_switch_pairs(
@@ -750,6 +814,7 @@ impl Lowerer<'_> {
             raw_args: args.to_vec(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: Some(cmd_tokens),
         }
     }
@@ -771,10 +836,8 @@ impl Lowerer<'_> {
     /// semantics of `foreachLine` are different: it reads lines from
     /// a file rather than iterating a Tcl list.
     ///
-    /// **Downstream codegen / runtime-emission consumers MUST NOT
-    /// treat this IR as a real list-iteration `foreach`.**  A codegen
-    /// consumer must detect `raw_args[0] == "foreachLine"` (or
-    /// equivalent) before treating this as a list iteration.
+    /// `is_file_iteration` records that: `list_arg` is the file's name, not a
+    /// list to read values from, and codegen calls the command.
     pub(super) fn lower_foreach_line(
         &mut self,
         seg: &SegmentedCommand,
@@ -799,20 +862,13 @@ impl Lowerer<'_> {
             return self.barrier(seg, "foreachLine with dynamic body");
         }
 
-        // Single iterator binding the loop variable.  `list_arg`
-        // semantically carries "the iteration source" — for plain
-        // `foreach` that's the list; for `foreachLine` it's the
-        // filename (the runtime reads lines from it).  Downstream
-        // dataflow doesn't care: the lattice-propagation matters,
-        // not the literal value.  See the type-level doc-comment
-        // above for the runtime-semantics caveat.
         let cmd_tokens = self.cmd_tokens(seg);
-        let Some(vars) = parse_var_list_names(&args[0], WordValueRules::from_config(&self.config))
-        else {
-            return self.barrier(seg, "foreachLine with malformed variable list");
-        };
+        // One name, spaces included.
+        if args[0].contains('\\') {
+            return self.barrier(seg, "foreachLine with an escaped variable name");
+        }
         let iterators = vec![ForeachIterator {
-            vars,
+            vars: vec![args[0].clone()],
             list_arg: args[1].clone(),
             list_braced: cmd_tokens.arg_is_braced_literal(1),
         }];
@@ -828,6 +884,7 @@ impl Lowerer<'_> {
             raw_args: args.to_vec(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: true,
             raw_tokens: Some(cmd_tokens),
         }
     }
@@ -1232,7 +1289,7 @@ impl Lowerer<'_> {
         // space plus an optional `body_arg_idx` into
         // `arg_tokens` so the body lowerer can still pick up
         // the right content offset / encoding flags.
-        let mut pairs: Vec<SwitchPair> = Vec::new();
+        let pairs: Vec<SwitchPair>;
 
         // Patterns from a single braced body are literal list elements;
         // patterns supplied as separate words undergo runtime
@@ -1242,54 +1299,9 @@ impl Lowerer<'_> {
 
         // Single braced body form: switch subject { pat1 body1 pat2 body2 ... }
         if i == args.len() - 1 && i < arg_single.len() && arg_single[i] {
-            let body_text = &args[i];
-            // Starting offset of the body *content* inside the
-            // outer source. For a braced word the content begins
-            // one byte after the opening `{`.
-            let outer_arg_span = arg_tokens.get(i).map_or(seg.span, |t| t.span);
-            let content_shift = 1_u32; // skip leading `{`
-            let body_base = outer_arg_span.start().saturating_add(content_shift);
-
-            // Not a well-formed Tcl list — bail to the runtime `switch`,
-            // which reports the list error exactly as C Tcl does.
-            let Some(elements) = switch_body_elements(body_text, &self.config) else {
-                return self.barrier(seg, "switch case list is not a list");
-            };
-            // An empty arm list (`switch x {}`) is a "wrong # args" error, not a
-            // no-op — bail to the runtime command, which reports it.
-            if elements.is_empty() {
-                return self.barrier(seg, "switch with no arms");
-            }
-            if !elements.len().is_multiple_of(2) {
-                return self.barrier(seg, "switch odd pattern count");
-            }
-            let relocate = |local: Span| {
-                let start = body_base.saturating_add(local.start());
-                let end = body_base.saturating_add(local.end());
-                Span::new(start, end)
-            };
-            let mut j = 0;
-            while j + 1 < elements.len() {
-                let pat = &elements[j];
-                let body = &elements[j + 1];
-                // The script is the element's value; where backslashes make it
-                // differ from the source text, only the runtime reads it.
-                if body.raw != body.value {
-                    return self.barrier(seg, "switch with non-literal arm body");
-                }
-                pairs.push(SwitchPair {
-                    // The pattern is the element's decoded list VALUE
-                    // (`a\ b` matches the subject `a b`); the body keeps
-                    // its raw spelling for script lowering.
-                    pattern: pat.value.clone(),
-                    // Every element of a single braced arm list is literal.
-                    pattern_braced: true,
-                    pattern_span: relocate(pat.span),
-                    body_text: body.raw.clone(),
-                    body_span: Some(relocate(body.span)),
-                    body_arg_idx: None,
-                });
-                j += 2;
+            match listed_switch_pairs(seg, i, &self.config) {
+                Ok(listed) => pairs = listed,
+                Err(reason) => return self.barrier(seg, reason),
             }
         } else {
             // Multi-arg form: remaining args are pattern body pairs —
@@ -1387,6 +1399,7 @@ impl Lowerer<'_> {
                     raw_args: args.to_vec(),
                     is_dict_iteration: true,
                     is_array_iteration: false,
+                    is_file_iteration: false,
                     raw_tokens: Some(self.cmd_tokens(seg)),
                 }
             }

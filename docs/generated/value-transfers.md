@@ -351,6 +351,27 @@ Every command, subcommand, and declaring form, resolved through the value-transf
 | `array unset` | subcommand | bpf, cadence-eda-tcl, expect, f5-iapps, f5-irules, f5-tmsh, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.4, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (subcommand) · `array-unset` | none (unauthored) | — | no | `VarWrite@0` | descriptor without a route | — |
 | `ascii85::decode` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:unauthored` | none (unauthored) | — | no | — | — | — |
 | `ascii85::encode` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:unauthored` | none (unauthored) | — | no | — | — | — |
+| `asn::asnGetApplication` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1`, `VarWrite@2`, `VarWrite@3` | descriptor without a route | — |
+| `asn::asnGetBMPString` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetBitString` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetBoolean` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetContext` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1`, `VarWrite@2`, `VarWrite@3` | descriptor without a route | — |
+| `asn::asnGetEnumeration` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetIA5String` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetInteger` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetLength` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetNumericString` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetObjectIdentifier` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetOctetString` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetPrintableString` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetResponse` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetSequence` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetSet` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetString` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetUTCTime` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnGetUTF8String` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnPeekByte` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1` | descriptor without a route | — |
+| `asn::asnPeekTag` | command | bpf, expect, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `may_write` | none (unauthored) | — | no | `VarWrite@1`, `VarWrite@2`, `VarWrite@3` | descriptor without a route | — |
 | `auto_qualify` | command | bpf, cadence-eda-tcl, expect, f5-iapps, f5-tmsh, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.4, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (command) · `no-route:unauthored` | none (unauthored) | — | no | — | — | — |
 | `b64decode` | command | f5-irules | declared (command) · `base64-decode` | direct `base64-decode` | registry | yes | — | — | — |
 | `b64encode` | command | f5-irules | declared (command) · `base64-encode` | direct `base64-encode` | registry | yes | — | — | — |
@@ -1161,25 +1182,25 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 
 | Dialect | Rows |
 |---|---|
-| bpf | 2637 |
+| bpf | 2616 |
 | cadence-eda-tcl | 1125 |
-| expect | 2456 |
+| expect | 2435 |
 | f5-iapps | 951 |
 | f5-irules | 1047 |
 | f5-tmsh | 932 |
-| intel-quartus-eda-tcl | 2503 |
-| mentor-eda-tcl | 2753 |
-| microchip-libero-eda-tcl | 2684 |
-| spectcl | 2730 |
-| sslictcl | 2675 |
-| synopsys-eda-tcl | 2658 |
+| intel-quartus-eda-tcl | 2482 |
+| mentor-eda-tcl | 2732 |
+| microchip-libero-eda-tcl | 2663 |
+| spectcl | 2709 |
+| sslictcl | 2654 |
+| synopsys-eda-tcl | 2637 |
 | tcl8.4 | 902 |
-| tcl8.5 | 2278 |
-| tcl8.6 | 2442 |
-| tcl9.0 | 2613 |
-| tcl9.1 | 2628 |
-| tk | 2658 |
-| xilinx-eda-tcl | 3216 |
+| tcl8.5 | 2257 |
+| tcl8.6 | 2421 |
+| tcl9.0 | 2592 |
+| tcl9.1 | 2607 |
+| tk | 2637 |
+| xilinx-eda-tcl | 3195 |
 
 ## Hand-written command knowledge outside the registry
 

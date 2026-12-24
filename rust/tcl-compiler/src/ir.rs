@@ -243,6 +243,26 @@ impl WordExpr {
         (source.provenance == Provenance::Source).then_some(source.span)
     }
 
+    /// The spelling of each `$name` this word substitutes itself, in order:
+    /// not those inside a `[…]`.
+    pub(crate) fn for_each_variable(&self, visit: &mut impl FnMut(&str)) {
+        match self {
+            Self::Variable { spelling, .. } => visit(spelling),
+            Self::Template { parts, .. } => {
+                for part in parts {
+                    if let WordPart::Variable { spelling, .. } = part {
+                        visit(spelling);
+                    }
+                }
+            }
+            Self::Expand { word, .. } => word.for_each_variable(visit),
+            Self::Literal { .. }
+            | Self::BracedLiteral { .. }
+            | Self::CommandSubstitution { .. }
+            | Self::Opaque { .. } => {}
+        }
+    }
+
     /// Recover the compatibility argv text used by existing consumers.
     #[must_use]
     pub fn legacy_text(&self) -> String {
@@ -1475,6 +1495,10 @@ pub enum Statement {
         /// loop vars) while codegen barriers it to the `::tcl::array::for`
         /// ensemble invoke — see `lower_foreach_dispatch`.
         is_array_iteration: bool,
+        /// Whether this is `foreachLine var file body` (Tcl 9.0), whose word is
+        /// a file's name and not a list: the values are unknown and there may be
+        /// none. Codegen calls the command.
+        is_file_iteration: bool,
         /// Per-word source token metadata for the generic runtime fallback
         /// (the `dict for`/`map` barrier and the runtime `foreach`/`lmap`
         /// call), so braced var-lists / bodies are pushed verbatim and
@@ -2782,6 +2806,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: true,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         };
         if let Statement::Foreach {

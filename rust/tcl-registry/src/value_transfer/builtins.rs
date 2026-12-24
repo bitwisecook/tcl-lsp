@@ -2215,10 +2215,7 @@ impl CommandSemantics for ForeachLineSemantics {
     fn structure(&self, input: &dyn AnalysisInputs) -> PlanAnswer {
         let view = input.invocation();
         let InvocationLayout::Source = view.layout else {
-            // The CFG's own synthetic loop header always names its command
-            // `foreach`/`lmap`/`dict for`/`dict map` (`cfg_lower.rs`), never
-            // the originating surface command, so this specialisation is
-            // never asked for a `LoopHeader` plan today.
+            // Nothing is known of the values a loop header binds.
             return PlanAnswer::NoStructure;
         };
         let first = view.argument_offset;

@@ -143,8 +143,9 @@ const GRAMMAR_TCL9X: LexerGrammar = LexerGrammar {
 };
 
 /// The `f5-tcl` **trunk** lexing grammar: a Tcl 8.4 base (no `{*}`, no
-/// `expr` comments) plus the two measured fork axes — the implicit word
-/// break (R-rules) and the brace-line continuation (N-rules), both
+/// `expr` comments) plus the measured fork axes — the two digits of `\x`
+/// ([`EscapeSyntax::F5`]), the implicit word
+/// break (R-rules) and the brace-line continuation (N-rules), the last two
 /// live-measured on TMM 21.1.0.1 with same-host stock controls
 /// (`docs/design/f5/bigip-irule-parser-measurements.md` §1-§3). Measured
 /// **byte-identical in all three BIG-IP execution contexts** (§4a):
@@ -161,7 +162,7 @@ const GRAMMAR_F5_TCL: LexerGrammar = LexerGrammar {
     script_skips_leading_bom: false,
     expr_comments: ExprCommentStyle::None,
     numbers: NumberSyntax::Tcl84,
-    escapes: EscapeSyntax::Tcl84,
+    escapes: EscapeSyntax::F5,
     word_separators: WordSeparators::Tcl,
     brace_backslash_newline: BraceBackslashNewline::Folds,
     quote_termination: QuoteTermination::Strict,
@@ -2505,6 +2506,7 @@ mod tests {
             // widths and raises `TCL_UTF_MAX` to 4, so a decoded scalar past
             // U+FFFF stops degrading to U+FFFD.
             let expected_escapes = match p.runtime_base {
+                Some(TclVersion::V8_4) if p.name.starts_with("f5-") => EscapeSyntax::F5,
                 Some(TclVersion::V8_4 | TclVersion::V8_5) => EscapeSyntax::Tcl84,
                 Some(TclVersion::V8_6) => EscapeSyntax::Tcl86,
                 _ => EscapeSyntax::Tcl90,
@@ -2542,13 +2544,13 @@ mod tests {
                 .grammar
                 .numbers
         );
-        // iRules is a genuine embedded 8.4.6, so it takes the 8.4 escapes.
+        // iRules is an embedded 8.4.6, but its `\x` stops at two digits.
         assert_eq!(
             DialectProfile::find("f5-irules")
                 .expect("catalogue profile")
                 .grammar
                 .escapes,
-            EscapeSyntax::Tcl84
+            EscapeSyntax::F5
         );
     }
 
