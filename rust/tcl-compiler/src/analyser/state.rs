@@ -183,37 +183,6 @@ pub(super) struct PendingInstanceClassSite {
     pub target_name: String,
 }
 
-/// One `<ensemble> <subcommand> …` call site the shell pass could not
-/// resolve yet, held until every deferred proc/method
-/// body has been walked.
-///
-/// The whole-file DFS walks a proc body at its *definition* point, so a
-/// `namespace ensemble create -map` written inside `proc ::app::widget::Setup`
-/// is on the books long before a top-level `::app::widget show` further down
-/// the file. The per-item shell pass defers that body, so the identical call
-/// site is walked while `ensemble_subcommand_targets` is still empty and the
-/// subcommand reference is silently never recorded — go-to-definition
-/// (an on-demand lookup against the *finished* analysis) answered, but
-/// find-references / rename / code-lens / call-hierarchy (which enumerate
-/// recorded invocations) could not. Deferring the miss and replaying it in
-/// [`Analyser::flush_pending_ensemble_subcommand_invocations`] restores the
-/// whole-file result exactly.
-#[derive(Debug, Clone, PartialEq)]
-pub(super) struct PendingEnsembleSubcommand {
-    /// The ensemble's own resolved command name — the
-    /// [`super::types::AnalysisResult::ensemble_subcommand_targets`] key the
-    /// walk would have looked up, computed exactly as the immediate path
-    /// computes it so the replay cannot resolve differently.
-    pub ensemble: String,
-    /// The static subcommand word.
-    pub sub: String,
-    /// The subcommand word's span — the reference this records.
-    pub span: Span,
-    /// Arguments *after* the consumed subcommand word (`None` when any is
-    /// `{*}`-expanded), the same convention the immediate path uses.
-    pub argc: Option<usize>,
-}
-
 #[derive(Debug, Clone, Default)]
 pub(super) struct LoadTimeEnsembleMap {
     /// Keys proved by the last map write. `None` means no reachable map write.
@@ -424,6 +393,8 @@ pub(super) enum InterpreterExecution {
     /// This step runs, but its completion can stop the enclosing protected script.
     Protected,
     Possible,
+    /// Stored now and run later, by the event loop, a trace or an alias.
+    Deferred,
     Skipped,
 }
 
@@ -431,6 +402,7 @@ impl InterpreterExecution {
     pub(super) const fn within(self, parent: Self) -> Self {
         match (self, parent) {
             (Self::Skipped, _) | (_, Self::Skipped) => Self::Skipped,
+            (Self::Deferred, _) | (_, Self::Deferred) => Self::Deferred,
             (Self::Possible, _) | (_, Self::Possible) => Self::Possible,
             (Self::Protected, _) | (_, Self::Protected) => Self::Protected,
             (Self::Definite, Self::Definite) => Self::Definite,
@@ -456,7 +428,65 @@ pub(super) struct PossibleInterpCreation {
     pub(super) load_deletion_epoch: u32,
 }
 
-/// One `interp eval` into a literal child the walk had not seen created.
+/// What an [`InterpEvent`] does to the child it names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum InterpEventKind {
+    Create(InterpreterExecution),
+    /// A deletion its script surely reaches: no child is left whether or not
+    /// it finds one.
+    Delete,
+    /// A question about whether the child, or one at or under it, exists.
+    Query,
+}
+
+/// One creation or deletion of a named child, or question about one, in
+/// source order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct InterpEvent {
+    pub(super) key: String,
+    pub(super) offset: u32,
+    /// The end of the command's last word.
+    pub(super) end: u32,
+    pub(super) in_body: bool,
+    pub(super) kind: InterpEventKind,
+}
+
+impl InterpEvent {
+    /// Whether this deletion removes the child at `key`, itself or with the
+    /// ancestor it names.
+    pub(super) fn deletes(&self, key: &str) -> bool {
+        self.kind == InterpEventKind::Delete
+            && key
+                .strip_prefix(self.key.as_str())
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+    }
+
+    /// Whether this question's answer tells whether the child at `key` exists.
+    pub(super) fn asks_about(&self, key: &str) -> bool {
+        let at_or_under = |path: &str, root: &str| {
+            root.is_empty()
+                || path
+                    .strip_prefix(root)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+        };
+        self.kind == InterpEventKind::Query
+            && (at_or_under(key, &self.key) || at_or_under(&self.key, key))
+    }
+
+    /// How surely this event creates the child at `key`, where it may.
+    pub(super) fn creates(&self, key: &str) -> Option<InterpreterExecution> {
+        match self.kind {
+            InterpEventKind::Create(execution)
+                if self.key == key && execution != InterpreterExecution::Skipped =>
+            {
+                Some(execution)
+            }
+            _ => None,
+        }
+    }
+}
+
+/// One `interp eval` into a literal child.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingInterpEval {
     /// Qualified interpreter key the eval names.
@@ -473,6 +503,11 @@ pub struct PendingInterpEval {
     /// The eval sits in a procedure or method body, so it runs at call
     /// time and any creation in the document may precede it.
     pub in_body: bool,
+    /// The walk had seen the child created, so only a deletion in a
+    /// procedure body can have removed it.
+    pub live: bool,
+    /// The eval sits in a script stored for later.
+    pub deferred: bool,
 }
 
 /// Diagnostic sites queued during a walk or graft. Each phase drains
@@ -485,10 +520,11 @@ pub(super) struct DeferredDiagnostics {
     /// ([`Analyser::resolve_loop_terminations`]); what no unit decides is
     /// reported by [`Analyser::flush_loop_terminations`] as its text says.
     pub(super) loop_candidates: Vec<super::bounds_checks::LoopTerminationCandidate>,
-    /// `interp eval` sites into a literal child the walk had not seen
-    /// created. [`Analyser::flush_w140_diagnostics`] decides them once every
+    /// `interp eval` sites into a literal child. [`Analyser::flush_w140_diagnostics`] decides them once every
     /// creation and call in the document is known.
     pub(super) pending_w140: Vec<PendingInterpEval>,
+    /// The creations and deletions those sites are decided against.
+    pub(super) interp_events: Vec<InterpEvent>,
     /// Deferred W304 (missing `--` option terminator) diagnostics whose
     /// severity/message depend on resolving a `$var` against the **most recent
     /// literal `set` in the whole file** ([`last_literal_set_value_for_var`],
@@ -511,6 +547,7 @@ impl DeferredDiagnostics {
     pub(super) fn append(&mut self, other: Self) {
         self.loop_candidates.extend(other.loop_candidates);
         self.pending_w140.extend(other.pending_w140);
+        self.interp_events.extend(other.interp_events);
         self.pending_w304.extend(other.pending_w304);
     }
 }
@@ -1117,32 +1154,6 @@ pub struct Analyser {
     /// their tail names become valid commands.
     pub ensemble_namespaces: HashSet<String>,
 
-    /// Source offset of the **latest** `namespace ensemble` list token that
-    /// (re)filed each [`super::types::AnalysisResult::ensemble_subcommand_targets`]
-    /// key.  Analyser-side book-keeping for the per-item path only: the
-    /// snapshot attached to a deferred body includes an ensemble exactly
-    /// when its recording precedes the body in source order — the same
-    /// visibility the whole-file DFS gives a body walked at its definition
-    /// point.  Never merged into the result.
-    pub(super) ensemble_record_offsets: HashMap<String, u32>,
-    /// `(namespace, ensemble key)` for every ensemble created **without**
-    /// `-map` / `-subcommands`, whose subcommands are therefore the
-    /// namespace's exported commands (#2611).  Re-derived into
-    /// [`super::types::AnalysisResult::ensemble_subcommand_targets`] whenever
-    /// the namespace gains a proc or an export pattern — see
-    /// `ensemble_exports.rs`.  Never merged into the result.
-    pub(super) export_ensembles: Vec<(String, String)>,
-    /// Start offsets of the literal `namespace export` words already recorded
-    /// as references by `ensemble_exports.rs`, so a later refresh of the same
-    /// namespace does not record one twice.
-    pub(super) export_word_references: HashSet<u32>,
-    /// `<ensemble> <subcommand> …` call sites the **shell pass** met before
-    /// the ensemble that maps them was known, replayed against the finished
-    /// map by [`Self::flush_pending_ensemble_subcommand_invocations`].
-    /// Only the shell pass fills this: the whole-file
-    /// DFS and the isolated body pass both resolve at walk time against a
-    /// map that already holds everything their own walk order could see.
-    pub(super) pending_ensemble_subcommands: Vec<PendingEnsembleSubcommand>,
     /// `namespace ensemble create|configure ... -map {sub target ...}`
     /// subcommand-to-target maps, keyed by the ensemble's own qualified
     /// command name (`-command NAME`, or the enclosing namespace's own
@@ -1570,6 +1581,14 @@ pub struct Analyser {
     /// DFS had at that walk point.  `None` on the whole-file path
     /// (instances resolve inline).
     pub(super) pending_instances: Option<Vec<PendingInstanceCreation>>,
+    /// Sorted offsets of calls that may create commands the walk did not
+    /// name; filled by [`Self::retire_destroyed_objects`].
+    pub(super) unseen_creation_sites: Vec<u32>,
+    /// See [`Self::nested_namespace_scripts`]; kept here because the walk that
+    /// asks has drained the invocation list.
+    pub(super) nested_namespace_scripts: Vec<tcl_lexer::Span>,
+    /// `NAME destroy` calls awaiting [`Self::retire_destroyed_objects`].
+    pub(super) object_teardowns: Vec<super::object_teardown::ObjectTeardown>,
     /// Constructor bindings from the walk or per-item replay, keyed by
     /// source offset so the diagnostic tail can assign synthetic body scopes.
     pub(super) positioned_variable_constructors: std::collections::BTreeMap<u32, (String, String)>,
@@ -2076,10 +2095,6 @@ impl Analyser {
             ensemble_namespaces: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
             load_time_ensemble_maps: HashMap::new(),
-            ensemble_record_offsets: HashMap::new(),
-            export_ensembles: Vec::new(),
-            export_word_references: HashSet::new(),
-            pending_ensemble_subcommands: Vec::new(),
             objdefined_vars: HashSet::new(),
             objdefine_bindings: HashMap::new(),
             objdefine_abort_candidates: Vec::new(),
@@ -2128,6 +2143,9 @@ impl Analyser {
             pending_w143: Vec::new(),
             pending_var_literal_checks: Vec::new(),
             pending_instances: None,
+            object_teardowns: Vec::new(),
+            unseen_creation_sites: Vec::new(),
+            nested_namespace_scripts: Vec::new(),
             positioned_variable_constructors: std::collections::BTreeMap::new(),
             subcommand_instance_creations: Vec::new(),
             deferred_instance_replays: Vec::new(),
@@ -3778,17 +3796,17 @@ impl Analyser {
     }
 
     fn finalise_index_records(&mut self) {
-        // Replay the `<ensemble> <subcommand>` call sites the shell pass met
-        // before the deferred body that declares the ensemble was walked
-        // — before `finalise_invocation_resolutions`, so
-        // the replayed invocations go through exactly the same settlement
-        // the walk-time ones do. A no-op on every other entry point.
-        self.flush_pending_ensemble_subcommand_invocations();
+        // Before `finalise_invocation_resolutions`, which settles the
+        // references this records like any other.
+        self.settle_ensemble_dispatches();
         // Settle every invocation's `resolved_qualified_name` with Tcl's
         // existence-checked two-step rule now that the walk has recorded
         // every definition in the file (a local candidate defined later in
         // the file still wins; an absent one falls back to global).
+        self.retire_destroyed_objects();
+        self.nested_namespace_scripts = self.nested_namespace_scripts();
         self.finalise_invocation_resolutions();
+        self.publish_open_ensemble_dispatches();
         self.publish_load_level_destructions();
         // Attach every namespace-qualified occurrence to the cell it names,
         // now that the whole file's `namespace eval` bodies have been walked
@@ -3955,6 +3973,7 @@ impl Analyser {
         self.interp_load_deletion_epochs.clear();
         self.created_interp_keys.clear();
         self.deferred_diagnostics.pending_w140.clear();
+        self.deferred_diagnostics.interp_events.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
         self.load_time_ensemble_maps.clear();
         self.context = None;
@@ -3969,6 +3988,7 @@ impl Analyser {
         self.recovery_known_commands.clear();
         self.minted_synthetic_names.clear();
         self.pending_instances = None;
+        self.object_teardowns.clear();
         self.positioned_variable_constructors.clear();
         self.subcommand_instance_creations.clear();
         self.namespace_path_writes.clear();
@@ -6649,6 +6669,28 @@ mod tests {
 
     fn span_text(src: &str, span: tcl_lexer::Span) -> &str {
         &src[span.start() as usize..span.end() as usize]
+    }
+
+    #[test]
+    fn a_procedure_named_if_takes_its_own_words_3007() {
+        for (src, lines) in [
+            ("proc if args {}\nif a b c d e\n", &[][..]),
+            ("if a\nproc if args {}\nif a\n", &[0]),
+            (
+                "proc p {} {\nif a\nproc if args {}\nif a\neval {if a b c d}\n}\nif a\n",
+                &[1, 6],
+            ),
+            (
+                "namespace eval n {\nproc if args {}\nif a\n::if a\n}\nif a\n",
+                &[3, 5],
+            ),
+        ] {
+            let found: Vec<usize> = e004_diags(src)
+                .iter()
+                .map(|d| src[..d.span.start() as usize].matches('\n').count())
+                .collect();
+            assert_eq!(found, lines, "{src}");
+        }
     }
 
     // -- TP: genuinely malformed shapes, with the precise message and a

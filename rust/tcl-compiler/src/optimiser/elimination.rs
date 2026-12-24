@@ -741,6 +741,45 @@ impl<'a> RaiseProof<'a> {
     }
 }
 
+/// The spans of `fu`'s stores that raise nothing where they stand. A store
+/// that may raise cannot move to a path that may not run (#3386).
+pub(super) fn stores_that_cannot_raise(
+    ctx: &PassContext<'_>,
+    fu: &FunctionUnit,
+    identity: FunctionUnitIdentity<'_>,
+) -> HashSet<tcl_lexer::Span> {
+    let proof = RaiseProof::new(ctx, fu, identity, None);
+    let mut safe = HashSet::new();
+    let mut may_raise = HashSet::new();
+    for (&block, ssa_block) in &fu.ssa.blocks {
+        for (idx, stmt) in ssa_block.statements.iter().enumerate() {
+            let (Statement::AssignConst { name, .. }
+            | Statement::AssignValue { name, .. }
+            | Statement::AssignExpr { name, .. }) = &stmt.statement
+            else {
+                continue;
+            };
+            let proved = stmt
+                .defs
+                .iter()
+                .find(|&(&symbol, _)| fu.ssa.var_name(symbol) == name)
+                .is_some_and(|(_, &version)| {
+                    let def = (name.clone(), version);
+                    proof.value_cannot_raise(block, idx, &stmt.statement, &def)
+                });
+            let span = stmt.statement.span();
+            if proved {
+                safe.insert(span);
+            } else {
+                may_raise.insert(span);
+            }
+        }
+    }
+    // A body lowered more than once has a statement for each copy.
+    safe.retain(|span| !may_raise.contains(span));
+    safe
+}
+
 /// Whether a word runs a command substitution: an unescaped `[`. A bracket
 /// inside a braced part of the word is text, which a false positive only
 /// treats as a command and so keeps a store.
@@ -2430,8 +2469,7 @@ mod tests {
     /// nested cell update in a statement's words, or in a `return` word, are
     /// uses of the version they read — on the statement itself or on its
     /// word effects, the definition point the lowering pairs with it — so
-    /// they leave the scan; a braced `expr` body in an `incr` amount,
-    /// which nothing records, stays.
+    /// they leave the scan, as a braced `expr` body in an `incr` amount does.
     #[test]
     fn hidden_reads_are_what_the_ssa_does_not_record() {
         let reg = registry();
@@ -2457,7 +2495,7 @@ mod tests {
             ("proc p {} {set n 1; return [incr n]}", vec![]),
             (
                 "proc p {w} {set i 0; incr i [expr {$w}]; return $i}",
-                vec!["w"],
+                vec![],
             ),
         ] {
             let cu = CompilationUnit::build_for(src, &reg, false);

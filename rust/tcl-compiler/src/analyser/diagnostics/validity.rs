@@ -973,7 +973,7 @@ fn dialect_availability_suffix_for_rows(rows: &[SpecSurface]) -> String {
 /// a bare `Esc` word (`content_offset == 0`). Shared by the W001 diagnostic
 /// span and its "did you mean" [`CodeFix`](super::types::CodeFix) span so the
 /// squiggle and the quick-fix target the same text.
-fn subcommand_content_span(tok: tcl_lexer::Token) -> tcl_lexer::Span {
+pub(in crate::analyser) fn subcommand_content_span(tok: tcl_lexer::Token) -> tcl_lexer::Span {
     let content_start = tok.span.start() + u32::from(tok.content_offset);
     tcl_lexer::Span::new(content_start, tok.span.end())
 }
@@ -1050,12 +1050,30 @@ pub(super) struct UserResolutionFacts {
     stub_names: std::collections::HashSet<String>,
 }
 
+/// Registry classes whose class object gains members from an `oo::objdefine`
+/// here or an `oo::define` in another workspace document. Their registry
+/// subcommand table no longer lists everything the class answers to.
+fn extended_registry_classes(a: &Analyser) -> impl Iterator<Item = String> + '_ {
+    let elsewhere = a.workspace_class_defs.iter().flat_map(|defs| defs.keys());
+    a.objdefined_vars
+        .iter()
+        .chain(a.result.object_member_state.keys())
+        .chain(elsewhere)
+        .filter(|name| {
+            a.registry
+                .as_deref()
+                .is_some_and(|r| r.object_class(name).is_some())
+        })
+        .map(|name| crate::naming::normalise_qualified_name(name))
+}
+
 impl UserResolutionFacts {
     pub(super) fn build(a: &Analyser) -> Self {
         let mut non_proc_qnames: FxHashSet<String> = FxHashSet::default();
         non_proc_qnames.extend(a.result.all_classes.keys().cloned());
         non_proc_qnames.extend(a.result.command_aliases.keys().cloned());
         non_proc_qnames.extend(a.ensemble_namespaces.iter().cloned());
+        non_proc_qnames.extend(extended_registry_classes(a));
         let proc_offsets: FxHashMap<String, u32> = a
             .result
             .all_procs
@@ -1948,6 +1966,7 @@ impl Analyser {
                     .ensemble_subcommand_targets
                     .get(&cand)
                     .is_some_and(|subs| subs.contains_key(subcommand_name))
+                    || self.exports_ensemble_subcommand(&cand, subcommand_name)
             })
     }
 
@@ -3741,12 +3760,26 @@ impl Analyser {
     pub(in crate::analyser) fn emit_e004_clause_shape_diagnostic(
         &mut self,
         cmd_name: &str,
-        error: tcl_registry::ClauseShapeError,
         args: &[String],
         cmd_tok: tcl_lexer::Token,
         arg_tokens: &[tcl_lexer::Token],
     ) {
         use tcl_registry::ClauseShapeError;
+
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let defect = self
+            .registry
+            .as_ref()
+            .and_then(|registry| registry.clause_shape_defect(cmd_name, &words));
+        let Some(error) = defect else {
+            return;
+        };
+        let binding = self
+            .head_identities
+            .binding_at(cmd_name, cmd_tok.span.start());
+        if binding == crate::realm::RealmBindingFact::Rebound {
+            return;
+        }
 
         let word_span = |i: usize| {
             arg_tokens.get(i).map_or(cmd_tok.span, |t| {

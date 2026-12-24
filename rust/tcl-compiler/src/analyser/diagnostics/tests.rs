@@ -1268,6 +1268,31 @@ fn apply_lambda_in_command_substitution_records_its_namespace() {
     );
 }
 
+/// #3403: `array set` reads its target to check that it is no scalar. The
+/// first one has no store to read, so an array nothing reads is still unused.
+#[test]
+fn w211_sees_an_unused_array_past_the_array_set_that_makes_it() {
+    let unused = |source: &str| {
+        codes_for_dialect(source, "tcl8.6")
+            .iter()
+            .any(|code| code == "W211")
+    };
+    let made = "array set seen {}\nforeach d $l {set seen($d) .}";
+    assert!(unused(&format!("proc f {{l}} {{\n{made}\nreturn 1\n}}\n")));
+    assert!(unused(&format!(
+        "proc f {{l}} {{\nif {{$l eq {{}}}} {{return 0}}\n{made}\nreturn 1\n}}\n"
+    )));
+    assert!(!unused(&format!(
+        "proc f {{l}} {{\n{made}\nreturn [array size seen]\n}}\n"
+    )));
+    assert!(!unused(
+        "proc f {} {\nset k 1\narray set k {}\nreturn 1\n}\n"
+    ));
+    assert!(!unused(
+        "proc f {q} {\nif {$q} {set k 1}\narray set k {}\nreturn 1\n}\n"
+    ));
+}
+
 #[test]
 fn w211_deliberately_skips_destructuring_writer_outputs() {
     // Policy pin: a command-output variable the script
@@ -12191,6 +12216,7 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
             existence_probe: false,
             is_mathfunc_call: false,
             ensemble_dispatch: None,
+            subcommand_word: None,
         });
     let registry = tcl_registry::CommandRegistry::build_default();
     a.emit_unresolved_command_diagnostics(&registry);
@@ -17738,5 +17764,31 @@ fn w123_spares_a_failed_rename_onto_a_command_called_earlier_issue_3110() {
         "proc a {} {return 1}\ncatch {close nosuch}\ncatch {rename a close}\na\n",
     ] {
         assert_eq!(w123_codes(src), Vec::<String>::new(), "{src}");
+    }
+}
+
+/// A `return` value reads what its array indexes read, and its guarded or
+/// by-name words claim no read before a set (#3337).
+#[test]
+fn a_return_value_reads_its_array_index_3337() {
+    for (body, expected) in [
+        ("set i $k; return $a($i)", None),
+        ("set i $k; return \"x$a($i)\"", None),
+        ("set i 0; return $a([expr {$i}])", None),
+        ("return $a([info exists u])", None),
+        ("return [info exists u]", None),
+        ("return \"set u\"", None),
+        ("return ${a(k)}", None),
+        ("return [format %d [expr {[info exists u] ? $u : 0}]]", None),
+        ("return $a($u)", Some("W210")),
+        ("return $a([string length $u])", Some("W210")),
+        ("set i 0; return x", Some("W211")),
+    ] {
+        let source = format!("proc p {{k}} {{global a; {body}}}");
+        let codes: Vec<String> = codes_for_dialect(&source, "tcl8.6")
+            .into_iter()
+            .filter(|code| ["W210", "W211", "W220"].contains(&code.as_str()))
+            .collect();
+        assert_eq!(codes, Vec::from_iter(expected), "{body}");
     }
 }
