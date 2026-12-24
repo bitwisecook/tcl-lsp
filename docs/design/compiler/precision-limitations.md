@@ -145,9 +145,7 @@ on a path that meets no sunk copy first, or such a trace fires on it
 (`StoreObservers::unseen_observes_move`). A command substitution in the
 decision's condition that runs unseen code blocks the sink; a call in the
 branch after the sunk store does not. A callee that writes a name its summary
-cannot state (`set ::$nm 7`) blocks it in the same places (#3441), except that
-one which reaches only globals does not matter to a procedure's local once no
-sunk copy can follow it.
+cannot state (`set ::$nm 7`) blocks it in the same places (#3441).
 
 Before S17 code sinking asked none of these: it moved `set x 1` past `if
 {[show x] eq "9"}` where `show` reads `x` through `upvar`, past a later `puts

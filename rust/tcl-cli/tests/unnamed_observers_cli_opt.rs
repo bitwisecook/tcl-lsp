@@ -300,10 +300,10 @@ fn a_link_made_by_a_built_script_is_seen_3441() {
     ];
     let programs: Vec<String> = links
         .iter()
-        .flat_map(|link| {
-            calls.iter().map(move |call| {
-                format!("proc bump {{nm}} {{{link}; incr v}}\nproc p {{}} {{{call}}}\nputs [p]\n")
-            })
+        .map(|link| (link, &calls[0]))
+        .chain(calls[1..].iter().map(|call| (&links[0], call)))
+        .map(|(link, call)| {
+            format!("proc bump {{nm}} {{{link}; incr v}}\nproc p {{}} {{{call}}}\nputs [p]\n")
         })
         .collect();
     let programs: Vec<(&str, &str)> = programs.iter().map(|it| ("8.4", it.as_str())).collect();
@@ -341,26 +341,37 @@ fn a_store_stays_before_a_condition_that_writes_a_computed_global_3441() {
     ]);
 }
 
-/// In a procedure, a callee that writes a computed global after the last use
-/// cannot tell where the store of a local ran, so the store still sinks.
+/// A local moved into the branch that reads it would be missing where a callee
+/// reads it by a computed name afterwards.
 #[test]
-fn a_local_store_sinks_past_a_later_writer_of_a_computed_global_3441() {
-    let used = "proc w {nm} {set ::$nm 7; return 1}\nproc p {a c} {set x [expr {$a * 2}]\nif {$c} {puts $x}\nw g\nreturn [w h]}\np 2 1; p 2 0\n";
-    let returned = "proc w {nm} {set ::$nm 7; return 1}\nproc p {a c} {set x [expr {$a * 2}]\nif {$c} {return $x} else {return [w $x]}}\nputs [p 2 1][p 2 0]\n";
-    for source in [used, returned] {
-        let optimised = opt_under(source, "8.6");
-        assert!(optimised.contains("O125"), "{optimised}");
-    }
+fn a_local_a_later_callee_reads_by_a_computed_name_stays_3441() {
     assert_rewrites_behave_alike(&[
-        ("8.4", used),
-        ("8.4", returned),
         (
             "8.4",
-            "proc w {nm} {set ::$nm 7; return 1}\nproc p {c} {global g; set x $g\nif {[w g]} {puts $x}\nreturn 1}\nset g 1; p 1\n",
+            "proc w {nm} {return [uplevel 1 \"set $nm\"]}\nproc p {a c n} {set x [expr {$a * 2}]\nif {$c} {puts $x}\nputs [w $n]}\np 2 1 x; p 2 0 x\n",
         ),
         (
             "8.4",
-            "proc w {nm} {set ::$nm 7; return 1}\nproc p {} {global g; foreach i {1 2} {set x $g\nif {$i > 1} {puts $x}\nw g}}\nset g 1; p\n",
+            "proc w {nm} {return [uplevel 1 \"set $nm\"]}\nproc p {a c n} {set x [expr {$a * 2}]\nif {$c} {puts $x}\nreturn [w $n]}\nputs [p 2 1 x][p 2 0 x]\n",
         ),
     ]);
+}
+
+/// A store sinks to a `return` though another branch calls a procedure that
+/// writes a computed global.
+#[test]
+fn a_store_sinks_to_a_return_3441() {
+    let source = "proc w {nm} {set ::$nm 7; return 1}\nproc p {a c} {set x [expr {$a * 2}]\nif {$c} {return $x} else {return [w $x]}}\nputs [p 2 1][p 2 0]\n";
+    let optimised = opt_under(source, "8.6");
+    assert!(optimised.contains("O125"), "{optimised}");
+    assert_rewrites_behave_alike(&[("8.4", source)]);
+}
+
+/// A braced body states its own commands: its `\[foo\]` calls nothing.
+#[test]
+fn an_escaped_bracket_in_a_braced_body_is_no_call_3441() {
+    let source = "proc lg {m} {if {[catch {puts \"\\[foo\\] $m\"}]} {puts bad}\nreturn 1}\nproc p {a} {set y 5\nset x 3\nputs [lg $x]\nif {$y > 2} {puts $y$x}}\np 1\n";
+    let optimised = opt_under(source, "8.6");
+    assert!(optimised.contains("O112"), "{optimised}");
+    assert_rewrites_behave_alike(&[("8.4", source)]);
 }

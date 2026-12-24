@@ -174,7 +174,7 @@ impl<'r> Frame<'r> {
                         .collect();
                     let words = InvocationWords::structured(words.head(), &arguments);
                     self.invocation(target, words, command_namespace);
-                    self.constructed(target, &written_texts(stmt), command_namespace);
+                    self.constructed(target, words, &written_texts(stmt), command_namespace);
                 });
                 let embedded: Vec<_> = self
                     .substitutions
@@ -189,7 +189,7 @@ impl<'r> Frame<'r> {
                         command_namespace,
                         |target, words| {
                             self.invocation(target, words, command_namespace);
-                            self.constructed(target, &texts, command_namespace);
+                            self.constructed(target, words, &texts, command_namespace);
                         },
                     );
                 }
@@ -248,11 +248,19 @@ impl<'r> Frame<'r> {
     /// this frame: `eval [list upvar 1 $nm v]`, `catch "upvar 1 $nm v"`. The
     /// text is read as if it stood here, so `$nm` is still a parameter there.
     /// It is one reading: the caller also counts such a script as computed.
-    fn constructed(&mut self, target: &ResolvedCommandTarget, texts: &[&str], namespace: &str) {
+    /// A script that substitutes nothing is left to [`Self::invocation`].
+    fn constructed(
+        &mut self,
+        target: &ResolvedCommandTarget,
+        values: InvocationWords<'_>,
+        texts: &[&str],
+        namespace: &str,
+    ) {
         if !target.registry_backed {
             return;
         }
         let registry = self.registry;
+        let values = values.arguments();
         let words: Vec<&str> = target
             .prepended
             .iter()
@@ -263,8 +271,9 @@ impl<'r> Frame<'r> {
         if let Some(start) =
             effect.and_then(|effect| effect.current_frame_script_start(&words, registry))
         {
-            let script = words[start..].join(" ");
-            self.constructed_script(&script, namespace);
+            if (start..words.len()).any(|index| values.literal_at(index).is_none()) {
+                self.constructed_script(&words[start..].join(" "), namespace);
+            }
             return;
         }
         let surface = registry.own_surface_query();
@@ -278,6 +287,7 @@ impl<'r> Frame<'r> {
         for index in registry.arg_indices_for_role(&target.command, &words, ArgRole::Body) {
             if registry.script_timing(&target.command, &words, index, surface)
                 == Some(ScriptTiming::SameInvocation)
+                && values.literal_at(index).is_none()
                 && let Some(script) = words.get(index)
             {
                 self.constructed_script(script, namespace);
