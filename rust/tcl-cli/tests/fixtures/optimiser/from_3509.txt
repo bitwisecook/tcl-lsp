@@ -110,3 +110,41 @@ p
 === #3532
 proc p {} {set z 4; foreach q {1 2} {if {[catch {error [set z $q]}]} continue}; puts $z}
 p
+=== #3532
+proc p {} {set z 4; catch {error [set z 9]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {error "a[set z 9]"}; puts $z}; p
+=== #3532
+proc p {} {set z 4; foreach q {1 2} {if {[catch {error [set z $q]}]} continue}; puts $z}; p
+=== #3532
+proc f {x} {error x}; proc p {} {set z 4; catch {f [set z 9]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {nosuch [set z 9]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {error [set z 9][expr {1/0}]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {puts [set z 9][expr {1/0}]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {incr z [set z x]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; set y 1; catch {incr y [set z x]}; puts $z$y}; p
+=== #3532
+proc p {} {set z 4; catch {lindex [set z 9] a b c}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {error [unset z]}; puts [info exists z]}; p
+=== #3532
+proc p {} {set z 4; catch {error [append z 9]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {error $z}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {error [string length abc]}; puts $z}; p
+=== #3532
+proc p {} {catch {error [set z 9]}; puts [info exists z]}; p
+=== #3532
+proc p {} {set z 4; catch {return [set z 9]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; catch {set q [error [set z 9]]}; puts $z}; p
+=== #3532
+proc p {} {set z 4; try {error [set z 9]} on error {} {puts $z}; puts $z}; p
+=== #3532
+proc p {} {set z 4; if {[catch {error [set z 9]}]} {puts $z}}; p

@@ -31,6 +31,7 @@ use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey};
 use tcl_registry::value_transfer::Existence;
 use tcl_values::lattice::LatticeValue;
@@ -218,7 +219,14 @@ pub(in super::super) fn sccp_process_statements(
             })
             .or_else(|| pair_answer(&mut prepared, (ssa_block, index), values, (ssa, driver)))
             .or_else(|| driver.procedure_answer((ssa_block, index), values, ssa))
-            .or_else(|| path_ending_answer(stmt_ssa, values, ssa, driver));
+            .or_else(|| path_ending_answer(stmt_ssa, values, ssa, driver))
+            .map(|answer| match &stmt_ssa.statement {
+                Statement::Call {
+                    tokens: Some(tokens),
+                    ..
+                } if !tokens.nested_bindings().is_empty() => answer.after_word_commands(),
+                _ => answer,
+            });
         let raised = raised_writes(evaluated.as_ref());
         driver.record_raised((block, index), raised.is_some());
         let site = StatementSite {
