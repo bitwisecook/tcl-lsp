@@ -1004,6 +1004,25 @@ impl Analyser {
         result.prefixless_ensembles.extend(prefixless);
     }
 
+    fn merge_binding_history(
+        result: &mut AnalysisResult,
+        aliases: std::collections::HashMap<String, Vec<u32>>,
+        replacements: std::collections::HashMap<String, Vec<u32>>,
+    ) {
+        for (name, offsets) in aliases {
+            let history = result.alias_history.entry(name).or_default();
+            history.extend(offsets);
+            history.sort_unstable();
+        }
+        for (name, offsets) in replacements {
+            result
+                .command_replacements
+                .entry(name)
+                .or_default()
+                .extend(offsets);
+        }
+    }
+
     /// The [`Self::graft_proc_body`] half that merges a rebased fragment's
     /// `AnalysisResult` collections into the shell's.  Split out only to
     /// keep each function within the line budget.
@@ -1030,20 +1049,9 @@ impl Analyser {
         self.merge_body_variables(r.all_variables, shell_var_keys);
         self.result.command_aliases.extend(r.command_aliases);
         self.result.alias_offsets.extend(r.alias_offsets);
-        for (name, offsets) in r.alias_history {
-            let history = self.result.alias_history.entry(name).or_default();
-            history.extend(offsets);
-            history.sort_unstable();
-        }
         self.result.renamed_commands.extend(r.renamed_commands);
         self.result.rename_offsets.extend(r.rename_offsets);
-        for (name, offsets) in r.command_replacements {
-            self.result
-                .command_replacements
-                .entry(name)
-                .or_default()
-                .extend(offsets);
-        }
+        Self::merge_binding_history(&mut self.result, r.alias_history, r.command_replacements);
         self.result.object_copies.extend(r.object_copies);
         Self::merge_ensembles(
             &mut self.result,
@@ -2068,6 +2076,29 @@ fn rebase_scope_names(s: &mut super::types::Scope, fix: &impl Fn(&mut String)) {
     }
 }
 
+fn rebase_ensemble_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
+    fix_string_keys(&mut r.ensemble_subcommand_targets, fix);
+    // Same key space as the map's outer keys, so it rebases with it.
+    fix_string_set(&mut r.prefixless_ensembles, fix);
+    fix_string_keys(&mut r.ensemble_parameters, fix);
+    for subs in r.ensemble_subcommand_targets.values_mut() {
+        for entry in subs.values_mut() {
+            fix(&mut entry.target);
+        }
+    }
+    for record in &mut r.ensembles {
+        fix(&mut record.ensemble);
+        match &mut record.table {
+            EnsembleTable::Exports(ns) => fix(ns),
+            EnsembleTable::Explicit(entries) => {
+                for (_, entry) in entries {
+                    fix(&mut entry.target);
+                }
+            }
+        }
+    }
+}
+
 /// [`rebase_fragment_synthetic_names`] over the fragment's `AnalysisResult`
 /// fields the graft merges into the shell.
 fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
@@ -2120,26 +2151,7 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
     }
     fix_string_keys(&mut r.rename_offsets, fix);
     fix_string_keys(&mut r.object_copies, fix);
-    fix_string_keys(&mut r.ensemble_subcommand_targets, fix);
-    // Same key space as the map's outer keys, so it rebases with it.
-    fix_string_set(&mut r.prefixless_ensembles, fix);
-    fix_string_keys(&mut r.ensemble_parameters, fix);
-    for subs in r.ensemble_subcommand_targets.values_mut() {
-        for entry in subs.values_mut() {
-            fix(&mut entry.target);
-        }
-    }
-    for record in &mut r.ensembles {
-        fix(&mut record.ensemble);
-        match &mut record.table {
-            EnsembleTable::Exports(ns) => fix(ns),
-            EnsembleTable::Explicit(entries) => {
-                for (_, entry) in entries {
-                    fix(&mut entry.target);
-                }
-            }
-        }
-    }
+    rebase_ensemble_names(r, fix);
     for imp in &mut r.namespace_imports {
         fix(&mut imp.ns);
         fix(&mut imp.pattern);

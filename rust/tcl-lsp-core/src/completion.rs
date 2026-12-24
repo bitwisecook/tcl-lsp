@@ -788,37 +788,8 @@ pub fn completions(
             }
         }
     }
-    // Workspace-wide proc enumeration: surface procs defined in
-    // *other* analysed documents that aren't already in the
-    // result.  Deduped by label against the current set so the
-    // current document's procs (already present above) and
-    // any same-named workspace proc don't double up.
     if let Some(index) = workspace {
-        let present: FxHashSet<String> = items.iter().map(|i| i.label.clone()).collect();
-        let mut ws: Vec<&crate::workspace_index::WorkspaceProc> =
-            index.procs_matching(&partial, "");
-        // Stable, name-sorted order so cross-doc results don't
-        // jitter between requests.
-        ws.sort_unstable_by(|a, b| a.qualified_name.cmp(&b.qualified_name));
-        let mut seen_ws: FxHashSet<String> = FxHashSet::default();
-        for proc in ws {
-            if present.contains(&proc.name) || !seen_ws.insert(proc.name.clone()) {
-                continue;
-            }
-            items.push(CompletionItem {
-                label: proc.name.clone(),
-                insert_text: proc.qualified_name.clone(),
-                kind: CompletionKind::Function,
-                detail: Some(workspace_proc_detail(proc)),
-                // Sort cross-document procs after local procs
-                // (`A…`) and built-ins (`B…`): `C0_<name>`.
-                sort_text: Some(format!("C0_{}", proc.name)),
-                is_snippet: false,
-                filter_text: None,
-                text_edit: None,
-                documentation: None,
-            });
-        }
+        add_workspace_procs(&mut items, index, &partial);
     }
 
     // Context-aware snippet templates (`tcl-proc`, `tcl-if`,
@@ -863,6 +834,40 @@ pub fn completions(
         );
     }
     items
+}
+
+/// Add the procs of the other analysed documents. A label `items` already has
+/// is left out, so the current document's procs and any same-named workspace
+/// proc don't double up.
+fn add_workspace_procs(
+    items: &mut Vec<CompletionItem>,
+    index: &crate::workspace_index::WorkspaceIndex,
+    partial: &str,
+) {
+    let present: FxHashSet<String> = items.iter().map(|i| i.label.clone()).collect();
+    let mut ws: Vec<&crate::workspace_index::WorkspaceProc> = index.procs_matching(partial, "");
+    // Stable, name-sorted order so cross-doc results don't
+    // jitter between requests.
+    ws.sort_unstable_by(|a, b| a.qualified_name.cmp(&b.qualified_name));
+    let mut seen_ws: FxHashSet<String> = FxHashSet::default();
+    for proc in ws {
+        if present.contains(&proc.name) || !seen_ws.insert(proc.name.clone()) {
+            continue;
+        }
+        items.push(CompletionItem {
+            label: proc.name.clone(),
+            insert_text: proc.qualified_name.clone(),
+            kind: CompletionKind::Function,
+            detail: Some(workspace_proc_detail(proc)),
+            // Sort cross-document procs after local procs
+            // (`A…`) and built-ins (`B…`): `C0_<name>`.
+            sort_text: Some(format!("C0_{}", proc.name)),
+            is_snippet: false,
+            filter_text: None,
+            text_edit: None,
+            documentation: None,
+        });
+    }
 }
 
 /// Detail line for a workspace (cross-document) proc

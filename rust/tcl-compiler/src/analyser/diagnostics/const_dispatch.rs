@@ -185,49 +185,36 @@ fn settle_one_site(
     }
     for winner in order {
         let group = &by_target[&winner];
-        let rename_safe = group.iter().all(|c| c.literal_span.is_some());
-        let written = &group[0].value;
-        settled.push(SignatureCommandInvocation {
-            name: written.clone(),
-            range: site.span,
+        let resolved_user_definition = user_definition(&winner);
+        let reference = |name: &str, range| SignatureCommandInvocation {
+            name: name.to_owned(),
+            range,
             resolved_qualified_name: Some(winner.clone()),
-            resolved_user_definition: user_definition(&winner),
+            resolved_user_definition,
             resolution_candidates: crate::naming::command_resolution_candidates(
-                &site.ns, path, written,
+                &site.ns, path, name,
             ),
             argc: None,
             callback_arity: None,
             callback_baked_args: 0,
-            indirect: true,
-            rename_safe,
+            indirect: false,
+            rename_safe: true,
             existence_probe: false,
             is_mathfunc_call: false,
             ensemble_dispatch: None,
             subcommand_word: None,
             command_end: None,
+        };
+        settled.push(SignatureCommandInvocation {
+            indirect: true,
+            rename_safe: group.iter().all(|c| c.literal_span.is_some()),
+            ..reference(&group[0].value, site.span)
         });
-        for c in group {
-            let Some(span) = c.literal_span else { continue };
-            settled.push(SignatureCommandInvocation {
-                name: c.value.clone(),
-                range: span,
-                resolved_qualified_name: Some(winner.clone()),
-                resolved_user_definition: user_definition(&winner),
-                resolution_candidates: crate::naming::command_resolution_candidates(
-                    &site.ns, path, &c.value,
-                ),
-                argc: None,
-                callback_arity: None,
-                callback_baked_args: 0,
-                indirect: false,
-                rename_safe: true,
-                existence_probe: false,
-                is_mathfunc_call: false,
-                ensemble_dispatch: None,
-                subcommand_word: None,
-                command_end: None,
-            });
-        }
+        settled.extend(
+            group
+                .iter()
+                .filter_map(|c| Some(reference(&c.value, c.literal_span?))),
+        );
     }
 }
 

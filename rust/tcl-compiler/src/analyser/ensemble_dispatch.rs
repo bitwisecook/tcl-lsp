@@ -214,7 +214,7 @@ struct DocumentTables<'r> {
     namespaces: HashMap<&'r str, NamespaceCommands<'r>>,
 }
 
-impl<'r> DocumentTables<'r> {
+impl DocumentTables<'_> {
     /// The command `ensemble` runs for `sub` at `call`.
     fn resolve(
         &mut self,
@@ -461,10 +461,7 @@ impl Analyser {
             let mut ensemble = ensemble.to_owned();
             let mut words = self.call_words(inv);
             let mut argc = inv.argc;
-            loop {
-                let Some(parameters) = result.parameters_of_ensemble(&ensemble) else {
-                    break;
-                };
+            while let Some(parameters) = result.parameters_of_ensemble(&ensemble) {
                 let at = parameters as usize;
                 let Some(word) = words.get(at).copied().flatten() else {
                     break;
