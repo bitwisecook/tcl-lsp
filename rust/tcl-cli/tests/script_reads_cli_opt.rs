@@ -462,5 +462,23 @@ fn a_helper_reads_the_variable_a_variable_names_3516() {
              puts [catch {{f 1}} m]$m\nputs [catch {{f 0}} m]$m\n"
         )
     }));
+    // The level is computed too, or the words are expanded.
+    for alias in [
+        "proc bump {nm {l 1}} {upvar $l $nm v; incr v}",
+        "proc bump {nm} {upvar #[expr {[info level]-1}] $nm v; incr v}",
+    ] {
+        for call in ["bump $n", "outer $n", "bump x"] {
+            programs.push(format!(
+                "{alias}\nproc outer {{m}} {{set y 1; bump y; return $y}}\n\
+                 proc p {{}} {{set x 9; set n x; puts [{call}]; return ok}}\nputs [p]\n"
+            ));
+        }
+    }
     behave_alike("8.4", &programs);
+    behave_alike(
+        "8.5",
+        &["proc bump {nm} {upvar 1 {*}[list $nm v]; incr v}\n\
+           proc p {} {set x 9; set n x; puts [bump $n]}\np\n"
+            .to_owned()],
+    );
 }

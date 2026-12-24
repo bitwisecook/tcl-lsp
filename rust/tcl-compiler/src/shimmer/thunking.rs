@@ -237,7 +237,8 @@ fn copied_versions(ssa: &SsaFunction) -> HashMap<ValueKey, ValueKey> {
 
 /// Whether `text` is already the string form of a `built` value.
 fn spells(text: &str, built: TclType) -> bool {
-    tcl_syntax::list::split_list(text)
+    tcl_syntax::word_rules::WordValueRules::TCL
+        .split_list(text)
         .is_ok_and(|elements| built == TclType::List || elements.len().is_multiple_of(2))
 }
 

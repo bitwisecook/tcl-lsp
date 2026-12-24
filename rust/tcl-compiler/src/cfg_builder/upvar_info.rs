@@ -1667,13 +1667,16 @@ fn record_plain_call(command: &str, info: &mut UpvarInfo) {
 /// place.
 ///
 /// The call-site barrier preserves the opaque write. The selected level
-/// carries its remaining distance through ordinary call edges.
+/// carries its remaining distance through ordinary call edges. A computed or
+/// absolute level may be the direct caller's, which the callee then reads
+/// (#3516).
 pub(super) fn widen_beyond_caller(info: &mut UpvarInfo, level: FrameLevel) {
     debug_assert!(
         !level.is_current_frame() && !level.is_caller_frame() && !level.is_global_frame()
     );
     info.beyond_caller.insert(level);
     info.caller_frame_opaque_writes = true;
+    info.caller_frame_opaque_reads |= !matches!(level, FrameLevel::Relative(_));
     info.frame_reach = FrameReach::PastTheCaller;
 }
 
