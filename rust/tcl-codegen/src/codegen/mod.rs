@@ -283,6 +283,9 @@ pub struct CodegenCtx<'r> {
     pub pending_cond_end_label: Option<String>,
     /// Label targeting the trailing proc `done` (dead-code jumps after return).
     pub proc_exit_label: Option<String>,
+    /// The layout index an `if` join was last looked up from, and the join's
+    /// own index (the layout's length when there is none).
+    following_if_join: Option<(usize, usize)>,
     /// Pending `startCommand` end labels for constant-folded branches.
     pub pending_join_labels: HashMap<String, String>,
     /// 1-based source line of the current statement (for `errorInfo`).
@@ -526,6 +529,7 @@ impl<'r> CodegenCtx<'r> {
             expr_func_depth: 0,
             pending_cond_end_label: None,
             proc_exit_label: None,
+            following_if_join: None,
             pending_join_labels: HashMap::new(),
             current_source_line: 0,
             current_span: None,

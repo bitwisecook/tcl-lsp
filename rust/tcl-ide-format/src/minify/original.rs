@@ -272,7 +272,7 @@ pub fn minify_with_analysis(
         }
         let transformed = match options.tier {
             MinifyTier::Compact if LEXICAL_NAMING_PASSES => {
-                super::lexical_compact(source, input, options.isolated, host).map(
+                super::lexical_compact(source, analysis, input, options.isolated, host).map(
                     |(output, symbols)| {
                         result.source = output;
                         result.symbol_map = symbols;
@@ -282,6 +282,7 @@ pub fn minify_with_analysis(
             }
             MinifyTier::Aggressive if LEXICAL_NAMING_PASSES => super::lexical_aggressive(
                 source,
+                analysis,
                 input,
                 options.isolated,
                 options.abbreviations,

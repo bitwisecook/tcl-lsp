@@ -38,10 +38,8 @@ struct MemberCensus<'a> {
     analysis: &'a AnalysisResult,
     context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
     syntax: tcl_ide_model::source_structure::SourceSyntaxStructure,
-    name: &'a [u8],
-    protocol: NativeStringProtocol,
-    /// Literal operand text naming the member, with its whole word extent.
-    mentions: Vec<(Span, Span)>,
+    /// Operand words whose literal text may name a member.
+    scanned: Vec<tcl_lexer::NativeWord>,
 }
 
 /// A complete readonly census of one member's source occurrences. The
@@ -63,27 +61,17 @@ struct MemberCensus<'a> {
 ///
 /// Unknown or dynamic heads, unavailable member geometry and dynamic
 /// selectors stay incomplete. The census covers this one document only.
-pub fn complete_member_source_census(
-    identity: &OriginalDeclarationIdentity,
-    source: &str,
-    analysis: &AnalysisResult,
-    methods: &[tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference],
-    properties: &[tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference],
-) -> bool {
-    identity.input().is_some_and(|input| {
-        complete_member_name_census(
-            input.bytes(),
-            input.policy().string_protocol(),
-            source,
-            analysis,
-            methods,
-            properties,
-        )
-    })
+///
+/// The commands are classified once for the document; [`Self::covers`] then
+/// looks for each member's name.
+pub struct MemberCommandCensus<'a> {
+    source: &'a str,
+    scanned: Vec<tcl_lexer::NativeWord>,
+    /// Walked script regions, which excuse a mention nested in their word.
+    regions: Vec<Span>,
 }
 
-/// [`complete_member_source_census`] for one member name, independently of
-/// the declaration that spells it.
+/// [`MemberCommandCensus`] for one member name.
 pub fn complete_member_name_census(
     name: &[u8],
     protocol: NativeStringProtocol,
@@ -92,74 +80,101 @@ pub fn complete_member_name_census(
     methods: &[tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference],
     properties: &[tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference],
 ) -> bool {
-    if name.is_empty() || !name.is_ascii() {
-        return false;
-    }
-    let Some(input) = analysis.resolved_input.as_ref() else {
-        return false;
-    };
-    let Some(syntax) =
-        tcl_ide_model::source_structure::SourceSyntaxStructure::capture(source, analysis)
-    else {
-        return false;
-    };
-    let mut census = MemberCensus {
-        source,
-        analysis,
-        context: input.context_registry(),
-        syntax,
-        name,
-        protocol,
-        mentions: Vec::new(),
-    };
-    let mut walked = Vec::new();
-    let mut uncertain = false;
-    let mut regions = Vec::new();
-    let status =
-        tcl_ide_model::executable_regions::visit_checked_analysis_executable_commands_with_regions(
+    MemberCommandCensus::capture(source, analysis, methods, properties)
+        .is_some_and(|census| census.covers(name, protocol))
+}
+
+impl<'a> MemberCommandCensus<'a> {
+    /// Classify every command of the document. `None` when one of them stays
+    /// uncertain, which leaves the census of every member incomplete.
+    #[must_use]
+    pub fn capture(
+        source: &'a str,
+        analysis: &AnalysisResult,
+        methods: &[tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference],
+        properties: &[tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference],
+    ) -> Option<Self> {
+        use tcl_ide_model::executable_regions::{
+            ExecutableContext, PotentialSourceVisit,
+            visit_checked_analysis_executable_commands_with_regions,
+        };
+        let mut census = MemberCensus {
+            source,
+            analysis,
+            context: analysis.resolved_input.as_ref()?.context_registry(),
+            syntax: tcl_ide_model::source_structure::SourceSyntaxStructure::capture(
+                source, analysis,
+            )?,
+            scanned: Vec::new(),
+        };
+        let mut walked = Vec::new();
+        let mut uncertain = false;
+        let mut regions = Vec::new();
+        let status = visit_checked_analysis_executable_commands_with_regions(
             source,
             analysis,
             &mut |command, _head, execution_context| {
                 match census.classify(command) {
-                Some(MemberCensusCommand::Other) => {}
-                Some(MemberCensusCommand::SelfDispatch)
-                    if execution_context
-                        == tcl_ide_model::executable_regions::ExecutableContext::PotentialBody =>
-                {
-                    walked.push(command.span);
+                    Some(MemberCensusCommand::Other) => {}
+                    Some(MemberCensusCommand::SelfDispatch)
+                        if execution_context == ExecutableContext::PotentialBody =>
+                    {
+                        walked.push(command.span);
+                    }
+                    Some(MemberCensusCommand::SelfDispatch) | None => uncertain = true,
                 }
-                Some(MemberCensusCommand::SelfDispatch) | None => uncertain = true,
-            }
                 false
             },
             &mut regions,
         );
-    if status != tcl_ide_model::executable_regions::PotentialSourceVisit::Complete || uncertain {
-        return false;
+        if status != PotentialSourceVisit::Complete || uncertain {
+            return None;
+        }
+        walked.sort_by_key(|span| (span.start(), span.end()));
+        let mut recorded = methods
+            .iter()
+            .map(tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference::command_span)
+            .collect::<Option<Vec<_>>>()?;
+        recorded.extend(properties.iter().map(tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference::command_span));
+        recorded.sort_by_key(|span| (span.start(), span.end()));
+        (walked == recorded && !recorded.windows(2).any(|pair| pair[0] == pair[1])).then_some(
+            Self {
+                source,
+                scanned: census.scanned,
+                regions: regions.into_iter().map(|(region, _)| region).collect(),
+            },
+        )
     }
-    // A mention is excused only inside a walked script nested in its own
-    // word, whose commands were classified one by one.
-    if census.mentions.iter().any(|&(mention, word)| {
-        !regions.iter().any(|&(region, _)| {
-            word.start() <= region.start()
-                && region.end() <= word.end()
-                && region.start() <= mention.start()
-                && mention.end() <= region.end()
-        })
-    }) {
-        return false;
+
+    /// Whether the census is complete for the member `identity` declares.
+    #[must_use]
+    pub fn covers_member(&self, identity: &OriginalDeclarationIdentity) -> bool {
+        identity
+            .input()
+            .is_some_and(|input| self.covers(input.bytes(), input.policy().string_protocol()))
     }
-    walked.sort_by_key(|span| (span.start(), span.end()));
-    let Some(mut recorded) = methods
-        .iter()
-        .map(tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference::command_span)
-        .collect::<Option<Vec<_>>>()
-    else {
-        return false;
-    };
-    recorded.extend(properties.iter().map(tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference::command_span));
-    recorded.sort_by_key(|span| (span.start(), span.end()));
-    walked == recorded && !recorded.windows(2).any(|pair| pair[0] == pair[1])
+
+    /// Whether the census is complete for members called `name`: no literal
+    /// text names one outside a walked script nested in its own word, whose
+    /// commands were classified one by one.
+    #[must_use]
+    pub fn covers(&self, name: &[u8], protocol: NativeStringProtocol) -> bool {
+        !name.is_empty()
+            && name.is_ascii()
+            && self.scanned.iter().all(|word| {
+                let extent = word.span();
+                word_member_mentions(self.source, word, name, protocol).is_some_and(|mentions| {
+                    mentions.iter().all(|mention| {
+                        self.regions.iter().any(|region| {
+                            extent.start() <= region.start()
+                                && region.end() <= extent.end()
+                                && region.start() <= mention.start()
+                                && mention.end() <= region.end()
+                        })
+                    })
+                })
+            })
+    }
 }
 
 impl MemberCensus<'_> {
@@ -241,7 +256,7 @@ impl MemberCensus<'_> {
             // The selector is reconciled with the typed tape; passed values
             // may still carry a captured selector.
             return self
-                .record_mentions(&words.operands, |position| position == 0)
+                .record_scanned_words(&words.operands, |position| position == 0)
                 .then_some(selected);
         }
         let roles = words.roles.as_deref()?;
@@ -266,16 +281,16 @@ impl MemberCensus<'_> {
             })
             .map(|(position, _)| *position)
             .collect::<Vec<_>>();
-        self.record_mentions(&words.operands, |position| exempt.contains(&position))
+        self.record_scanned_words(&words.operands, |position| exempt.contains(&position))
             .then_some(selected)
     }
 
-    /// Record literal operand text naming the member. This is a conservative
-    /// lexical token scan of literal parts, not a list or script parse;
-    /// command substitutions are classified as commands of their own. An
+    /// Record the operand words to scan for a member's name. The scan is a
+    /// conservative lexical token scan of literal parts, not a list or script
+    /// parse; command substitutions are classified as commands of their own. An
     /// operand without an original word (a captured or expanded argument)
     /// cannot be scanned, so the command stays unclassified.
-    fn record_mentions(
+    fn record_scanned_words(
         &mut self,
         operands: &[Option<tcl_ide_model::original_invocation::OriginalOperandSource>],
         skip: impl Fn(usize) -> bool,
@@ -287,12 +302,7 @@ impl MemberCensus<'_> {
             let Some(word) = operand.as_ref().and_then(|operand| operand.word.as_ref()) else {
                 return false;
             };
-            let Some(mentions) = word_member_mentions(self.source, word, self.name, self.protocol)
-            else {
-                return false;
-            };
-            self.mentions
-                .extend(mentions.into_iter().map(|mention| (mention, word.span())));
+            self.scanned.push(word.clone());
         }
         true
     }

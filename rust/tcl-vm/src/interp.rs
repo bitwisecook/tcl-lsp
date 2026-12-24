@@ -35,6 +35,7 @@ mod bootstrap;
 mod commands;
 mod compilation;
 mod configuration;
+pub(crate) use configuration::InterpreterWorld;
 mod errors;
 mod evaluation;
 mod expressions;

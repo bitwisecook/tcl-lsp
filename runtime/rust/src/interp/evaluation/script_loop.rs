@@ -25,7 +25,7 @@ use super::super::{
     native_compilation, native_operation_currency, new_string, obj_bytes, release_all, CmdFrame,
     Code, FrameKind, Interp, OriginalJimEvaluationFrame,
 };
-use super::{count_newlines, line_of, scan_list_offsets};
+use super::{count_newlines, scan_list_offsets, LineCursor};
 use crate::obj::TclObj;
 use crate::parse::{WordBody, WordPart};
 use crate::{obj, parse};
@@ -197,11 +197,12 @@ impl Interp {
             // {}`, or an `lmap`/`foreach` body that produces nothing).
             self.set_result_bytes(b"");
         }
+        let mut lines = LineCursor::new(src);
         for cmd in &commands {
             if last != Code::Ok {
                 break;
             }
-            last = self.eval_command(src, cmd, owns_frame);
+            last = self.eval_command(src, cmd, owns_frame, &mut lines);
             if self.host_refusal_pending() {
                 last = Code::Error;
             }
@@ -298,6 +299,7 @@ impl Interp {
         src: &[u8],
         cmd: &parse::Command,
         owns_frame: bool,
+        lines: &mut LineCursor<'_>,
     ) -> Code {
         // Update the current `info frame` level to this command — the innermost
         // command executing at this level. A `[cmd]` substitution (and an inline
@@ -309,7 +311,7 @@ impl Interp {
             if owns_frame {
                 // `line_base` shifts a source-defined proc's body lines to be
                 // file-absolute; it is 0 elsewhere (body-relative).
-                top.line = top.line_base + line_of(src, cmd.start);
+                top.line = top.line_base + lines.line_at(cmd.start);
             }
             top.cmd = src[cmd.start..cmd.end].to_vec();
             top.original_command = None;
@@ -321,7 +323,7 @@ impl Interp {
                 .last()
                 .map(|frame| JimScriptLocation {
                     file: frame.file.as_deref().unwrap_or(b"").to_vec(),
-                    line: frame.line_base + line_of(src, cmd.start),
+                    line: frame.line_base + lines.line_at(cmd.start),
                 });
             self.jim_evaluation_frames
                 .borrow_mut()

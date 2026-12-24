@@ -709,3 +709,25 @@ fn the_help_says_what_a_report_carries() {
         assert!(help.contains(words), "{words}: {help}");
     }
 }
+
+/// #2972: the other files of a workspace are read several at a time, and the
+/// report names the uses in each of them, in the files' order.
+#[test]
+fn a_report_names_the_uses_in_every_file_of_the_workspace() {
+    let scratch = Scratch::new("many-files");
+    scratch.write("ws/main.tcl", "proc shared {a} { return $a }\n");
+    let callers: Vec<String> = (0..6).map(|index| format!("caller{index}.tcl")).collect();
+    for caller in &callers {
+        scratch.write(&format!("ws/{caller}"), "source main.tcl\nshared 1\n");
+    }
+    let (_, bundle) = scratch.report(&["main.tcl:1:7", "--root", "."]);
+    let used_in: Vec<&str> = bundle["outputs"]["references"]
+        .as_array()
+        .expect("references")
+        .iter()
+        .filter_map(|reference| reference["uri"].as_str())
+        .filter_map(|uri| uri.rsplit('/').next())
+        .filter(|name| name.starts_with("caller"))
+        .collect();
+    assert_eq!(used_in, callers);
+}

@@ -29,6 +29,13 @@ mod host_integration;
 mod profiles_and_protocols;
 mod providers;
 
+/// The pinned context and spec-pack facts an interpreter hands to one it
+/// starts, which runs the same compiler's units.
+pub(crate) struct InterpreterWorld {
+    pin: tcl_registry::model::PinnedContext,
+    pack_facts: Vec<tcl_runtime_api::PackFactStamp>,
+}
+
 impl Vm {
     /// Actual owner and current interpreter identity for retained object bridges.
     /// A bridge must authenticate its private carrier before using these values.
@@ -160,14 +167,18 @@ impl Vm {
         self.pin.identity()
     }
 
-    /// The pin this VM stands on, for an interpreter built to share its world.
-    pub(crate) fn pinned_context(&self) -> tcl_registry::model::PinnedContext {
-        self.pin.clone()
+    /// What this VM stands on, for an interpreter built to share its world.
+    pub(crate) fn interpreter_world(&self) -> InterpreterWorld {
+        InterpreterWorld {
+            pin: self.pin.clone(),
+            pack_facts: self.pack_facts.clone(),
+        }
     }
 
-    /// Stand on `pin`, a pin another interpreter of this build already holds.
-    pub(crate) fn inherit_pin(&mut self, pin: tcl_registry::model::PinnedContext) {
-        self.install_pin(pin);
+    /// Stand on the world another interpreter of this build already holds.
+    pub(crate) fn inherit_world(&mut self, world: InterpreterWorld) {
+        self.set_pack_facts(world.pack_facts);
+        self.install_pin(world.pin);
     }
 
     pub(super) fn install_pin(&mut self, pin: tcl_registry::model::PinnedContext) {

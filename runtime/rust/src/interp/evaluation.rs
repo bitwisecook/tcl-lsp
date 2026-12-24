@@ -40,6 +40,34 @@ pub(super) fn line_of(src: &[u8], offset: usize) -> u32 {
         .count() as u32
 }
 
+/// [`line_of`] for the commands of one script in turn: each lookup counts only
+/// the bytes since the one before it, so a script is scanned once.
+pub(super) struct LineCursor<'a> {
+    src: &'a [u8],
+    offset: usize,
+    line: u32,
+}
+
+impl<'a> LineCursor<'a> {
+    pub(super) fn new(src: &'a [u8]) -> Self {
+        Self {
+            src,
+            offset: 0,
+            line: 1,
+        }
+    }
+
+    pub(super) fn line_at(&mut self, offset: usize) -> u32 {
+        let offset = offset.min(self.src.len());
+        if offset < self.offset {
+            *self = Self::new(self.src);
+        }
+        self.line += count_newlines(&self.src[self.offset..offset]);
+        self.offset = offset;
+        self.line
+    }
+}
+
 /// `(compiling body of proc "NAME", line N)`: the frame `TclProcCompileProc`
 /// adds where a body fails to compile, the name cut at 50 bytes.
 pub(super) fn compiling_body_frame(name: &[u8], line: u32) -> Vec<u8> {

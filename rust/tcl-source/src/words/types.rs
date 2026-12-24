@@ -149,6 +149,25 @@ impl WordExpr {
         }
     }
 
+    /// Whether [`Self::legacy_text`] is `text`, compared without building it.
+    #[must_use]
+    pub fn legacy_text_is(&self, text: &str) -> bool {
+        match self {
+            Self::Literal { text: own, .. }
+            | Self::BracedLiteral { text: own, .. }
+            | Self::Opaque { text: own, .. }
+            | Self::CommandSubstitution { spelling: own, .. } => own == text,
+            Self::Variable { spelling, .. } => {
+                crate::words::compatibility_variable_spelling(spelling) == text
+            }
+            Self::Template { parts, .. } => parts
+                .iter()
+                .try_fold(text, |rest, part| part.strip_legacy_text(rest))
+                .is_some_and(str::is_empty),
+            Self::Expand { word, .. } => word.legacy_text_is(text),
+        }
+    }
+
     /// Build opaque geometry when original source-word evidence is unavailable.
     #[must_use]
     pub fn from_lossy_snapshot(
@@ -239,6 +258,17 @@ impl WordPart {
                 crate::words::compatibility_variable_spelling(spelling)
             }
             Self::CommandSubstitution { spelling, .. } => spelling.clone(),
+        }
+    }
+
+    fn strip_legacy_text<'t>(&self, text: &'t str) -> Option<&'t str> {
+        match self {
+            Self::Text { text: own, .. }
+            | Self::Opaque { text: own, .. }
+            | Self::CommandSubstitution { spelling: own, .. } => text.strip_prefix(own.as_str()),
+            Self::Variable { spelling, .. } => {
+                text.strip_prefix(&crate::words::compatibility_variable_spelling(spelling))
+            }
         }
     }
 }

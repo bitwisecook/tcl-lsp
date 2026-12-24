@@ -18,7 +18,7 @@
 
 //! Evaluating the words of a body: regions, arenas, substitution targets, syntax objects and concatenation.
 
-use super::super::{line_of, obj, Code, Interp, Rc};
+use super::super::{obj, Code, Interp, Rc};
 use super::{
     native_list_conversion, unavailable, ArenaInstruction, BodyExecution, CommandInstruction,
     EvaluatedTarget, NamespaceOperand, NativeArenaFrame, NativeBodyArtifact, WordInstruction,
@@ -57,11 +57,7 @@ impl Interp {
                 return Code::Error;
             }
             if let Some(frame) = self.cmd_frames.borrow_mut().last_mut() {
-                frame.line = frame.line_base
-                    + line_of(
-                        artifact.image.bytes(),
-                        command.source_extent.start() as usize,
-                    );
+                frame.line = frame.line_base + artifact.line_at(command.source_extent.start());
                 frame.cmd = artifact.image.bytes()[command.source_extent.as_range()].to_vec();
                 frame.original_command = None;
             }
@@ -90,10 +86,7 @@ impl Interp {
             if code != Code::Ok || self.host_refusal_pending() {
                 if code == Code::Error && !self.host_refusal_pending() {
                     self.log_evaluated_command_bytes(
-                        line_of(
-                            artifact.image.bytes(),
-                            command.source_extent.start() as usize,
-                        ),
+                        artifact.line_at(command.source_extent.start()),
                         &artifact.image.bytes()[command.source_extent.as_range()],
                     );
                 }
@@ -147,7 +140,7 @@ impl Interp {
             }
             if code == Code::Error {
                 self.log_command_bytes(
-                    line_of(artifact.image.bytes(), fatal.cut.command_start as usize),
+                    artifact.line_at(fatal.cut.command_start),
                     &artifact.image.bytes()
                         [fatal.cut.command_start as usize..region.end() as usize],
                 );

@@ -83,34 +83,65 @@ impl Vm {
         path: NamespacePath,
         from_root: bool,
     ) {
-        if path.is_empty()
-            || self.namespace_in_dying_subtree_path(&path)
-            // A name the current frame reaches only through its retained token
-            // is that token's, and must not republish the spelling. An absolute
-            // lookup is rooted outside that activation and may recreate it.
-            || (!from_root && self.retained_owner_of_namespace(&path).is_some())
-        {
+        if path.is_empty() || self.namespace_in_dying_subtree_path(&path) {
             return;
         }
-        let mut parent = path.clone();
-        let tail = parent.pop().expect("non-root namespace has a tail");
-        self.declare_namespace_path_with_origin(parent.clone(), from_root);
-        let parent_id = self
+        // A name the current frame reaches only through its retained token
+        // is that token's, and must not republish the spelling. An absolute
+        // lookup is rooted outside that activation and may recreate it.
+        self.publish_missing_namespaces(path, |vm, path| {
+            !from_root && vm.retained_owner_of_namespace(path).is_some()
+        });
+    }
+
+    /// Publish `path` and the ancestors it lacks, outermost first. The walk stops at
+    /// the nearest namespace that exists, whose ancestors exist too, or that
+    /// `withheld` names. The caller has checked that `path` lies in no dying
+    /// subtree, which holds for every ancestor as well.
+    pub(super) fn publish_missing_namespaces(
+        &mut self,
+        path: NamespacePath,
+        withheld: impl Fn(&Self, &NamespacePath) -> bool,
+    ) {
+        let mut missing = Vec::new();
+        let mut candidate = path;
+        while !candidate.is_empty()
+            && !withheld(self, &candidate)
+            && self.declared_namespace_token(&candidate).is_none()
+        {
+            missing.push(candidate.clone());
+            candidate.pop();
+        }
+        let mut parent = self
             .name_world
             .borrow()
             .ns_intern
-            .get(&parent)
+            .get(&candidate)
             .copied()
             .unwrap_or(ROOT_NS);
-        let created = self.name_world.borrow_mut().namespaces.insert(path.clone());
-        let id = self.intern_ns_path(path);
-        if created {
-            self.name_world
-                .borrow_mut()
-                .ns_children
-                .insert((parent_id, tail.clone()), id);
-            self.note_namespace_created(parent_id, &tail);
+        for path in missing.into_iter().rev() {
+            let tail = path.last().expect("non-root namespace has a tail").clone();
+            let created = self.name_world.borrow_mut().namespaces.insert(path.clone());
+            let id = self.intern_ns_path(path);
+            if created {
+                self.name_world
+                    .borrow_mut()
+                    .ns_children
+                    .insert((parent, tail.clone()), id);
+                self.note_namespace_created(parent, &tail);
+            }
+            parent = id;
         }
+    }
+
+    /// The token of a namespace that is both published and interned.
+    pub(super) fn declared_namespace_token(&self, path: &NamespacePath) -> Option<NsId> {
+        let world = self.name_world.borrow();
+        world
+            .namespaces
+            .contains(path)
+            .then(|| world.ns_intern.get(path).copied())
+            .flatten()
     }
 
     pub(crate) fn declare_namespace(&mut self, ns: &str) {

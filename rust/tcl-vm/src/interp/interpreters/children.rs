@@ -53,13 +53,13 @@ impl Vm {
             self.bootstrap.clone(),
         );
         child.compiler.clone_from(&self.compiler);
+        // The packs the shared compiler specialises against, so its units are
+        // admitted here as they are in the parent.
+        child.pack_facts.clone_from(&self.pack_facts);
         child.host = Rc::clone(&self.host);
         child.runtime_version = self.runtime_version;
         child.actual_engine_profile = self.actual_engine_profile;
         child.native_core_pin.clone_from(&self.native_core_pin);
-        if let Some(core) = &mut child.native_core_pin {
-            core.restate(&child.pack_facts);
-        }
         child.logical_providers.quote = self.logical_providers.quote;
         child.logical_providers.expression_parse = self.logical_providers.expression_parse;
         child.logical_providers.source_words = self.logical_providers.source_words;
@@ -92,7 +92,6 @@ impl Vm {
         // the profile: a child that kept the unpinned context would state an
         // identity no module compiled for its profile agrees with.
         child.pin = self.pin.clone();
-        child.pin.restate(&child.pack_facts);
         Box::new(child)
     }
 

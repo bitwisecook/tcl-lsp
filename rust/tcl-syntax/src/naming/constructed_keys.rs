@@ -105,6 +105,16 @@ pub fn key_tail(name: &str) -> &str {
     if bytes.len() < 2 {
         return name;
     }
+    if separators_are_unambiguous(name) {
+        return name.rfind("::").map_or(name, |at| &name[at + 2..]);
+    }
+    tail_beside_colon_names(name)
+}
+
+/// [`key_tail`] for any key of two bytes or more, whose colon runs may hold a
+/// literal colon.
+fn tail_beside_colon_names(name: &str) -> &str {
+    let bytes = name.as_bytes();
     if bytes.iter().all(|&b| b == b':') {
         // All-colon key.  The construction grammar — `"::"` root (2), plus 3
         // per `:`-named namespace level (`"::" + ":"`), plus a final `":"`
@@ -148,6 +158,12 @@ pub fn key_tail(name: &str) -> &str {
         i -= 1;
     }
     if saw_empty_suffix { "" } else { name }
+}
+
+/// Whether every `::` in `key` can only be a separator: no colon run is long
+/// enough to hold a literal colon beside one.
+fn separators_are_unambiguous(key: &str) -> bool {
+    !key.contains(":::")
 }
 
 /// Whether `path` is a non-empty sequence of constructed namespace segments.
@@ -233,6 +249,19 @@ pub fn key_holder_and_tail(key: &str) -> (&str, &str) {
 /// ```
 #[must_use]
 pub fn key_segments(key: &str) -> Vec<String> {
+    if separators_are_unambiguous(key) {
+        let path = key.strip_prefix("::").unwrap_or(key);
+        return if path.is_empty() {
+            Vec::new()
+        } else {
+            path.split("::").map(str::to_owned).collect()
+        };
+    }
+    segments_beside_colon_names(key)
+}
+
+/// [`key_segments`] for any key, one [`key_holder_and_tail`] step per level.
+fn segments_beside_colon_names(key: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cursor: String = if key.starts_with("::") || key.bytes().all(|b| b == b':') {
         key.to_owned()
@@ -287,4 +316,28 @@ pub fn key_suffixes(key: &str) -> Vec<String> {
 pub fn is_absolutely_addressable(ns_segments: &[&str], simple_name: &str) -> bool {
     let all_colons = |s: &str| !s.is_empty() && s.bytes().all(|b| b == b':');
     !all_colons(simple_name) && !ns_segments.iter().any(|seg| all_colons(seg))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{key_segments, key_tail, segments_beside_colon_names, tail_beside_colon_names};
+
+    /// #2980: a key without a literal colon beside a separator is split at its
+    /// separators, which must agree with the full grammar.
+    #[test]
+    fn splitting_at_separators_agrees_with_the_key_grammar() {
+        let mut keys = vec![String::new()];
+        for _ in 0..9 {
+            for key in &keys {
+                if key.len() > 1 {
+                    assert_eq!(key_tail(key), tail_beside_colon_names(key), "{key}");
+                }
+                assert_eq!(key_segments(key), segments_beside_colon_names(key), "{key}");
+            }
+            keys = keys
+                .iter()
+                .flat_map(|key| ["a", "b", ":"].map(|next| format!("{key}{next}")))
+                .collect();
+        }
+    }
 }

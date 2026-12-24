@@ -149,6 +149,7 @@ fn test_backend_state_over(
         bigip_version: Mutex::new(None),
         declared_targets: Mutex::new(Vec::new()),
         generic_variable_patterns: Mutex::new(None),
+        code_action_checks: Arc::default(),
         optimiser_enabled: Mutex::new(true),
         diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
         edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),

@@ -53,7 +53,8 @@ struct Loader {
 pub struct PackageState {
     provided: BTreeMap<Vec<u8>, Vec<u8>>,
     version_objects: BTreeMap<Vec<u8>, obj::Owned>,
-    ifneeded: BTreeMap<(Vec<u8>, Vec<u8>), Loader>,
+    /// Registered loaders by package name, then by version spelling.
+    ifneeded: BTreeMap<Vec<u8>, BTreeMap<Vec<u8>, Loader>>,
     unknown: Vec<u8>,
     loading: Vec<(Vec<u8>, Vec<u8>)>,
     prefer: PackagePrefer,
@@ -88,8 +89,8 @@ impl PackageState {
                     .entry(name.clone())
                     .or_default()
                     .push(version.clone());
-                self.ifneeded.insert(
-                    (name, version),
+                self.ifneeded.entry(name).or_default().insert(
+                    version,
                     Loader {
                         script: b"# Already present, OK?".to_vec(),
                         origin: None,
@@ -106,8 +107,7 @@ impl PackageState {
                 self.version_objects.remove(core.name.as_bytes());
                 self.entry_order.remove(core.name.as_bytes());
                 self.version_order.remove(core.name.as_bytes());
-                self.ifneeded
-                    .retain(|(name, _), _| name != core.name.as_bytes());
+                self.ifneeded.remove(core.name.as_bytes());
             }
         }
     }
@@ -650,7 +650,7 @@ fn package_lookup(
         if let Some(version) = best_ifneeded(interp, &name, exact, &requirements, release) {
             let (script, origin) = {
                 let state = interp.packages.borrow();
-                let loader = &state.ifneeded[&(name.clone(), version.clone())];
+                let loader = &state.ifneeded[&name][&version];
                 (loader.script.clone(), loader.origin.clone())
             };
             {
@@ -856,9 +856,9 @@ fn best_ifneeded(
     let state = interp.packages.borrow();
     let candidates = state
         .ifneeded
+        .get(name)?
         .keys()
-        .filter(|(key, _)| key == name)
-        .map(|(_, version)| version.clone())
+        .map(Vec::as_slice)
         .collect::<Vec<_>>();
     let selected = if exact {
         select_package_version_exact_bytes_for(&candidates, &requirements[0], release)
@@ -870,7 +870,7 @@ fn best_ifneeded(
             release,
         )
     }?;
-    Some(candidates[selected].clone())
+    Some(candidates[selected].to_vec())
 }
 
 fn check_provided(
@@ -931,25 +931,26 @@ fn ifneeded(
     if !validate_version_bytes_for(&version, release) {
         return invalid_version(interp, protocol, &version);
     }
-    let key = interp
+    let version = interp
         .packages
         .borrow()
         .ifneeded
-        .keys()
-        .find(|(key, known)| {
-            key == &name
-                && compare_versions_bytes_for(known, &version, release) == std::cmp::Ordering::Equal
+        .get(&name)
+        .and_then(|versions| {
+            versions.keys().find(|known| {
+                compare_versions_bytes_for(known, &version, release) == std::cmp::Ordering::Equal
+            })
         })
         .cloned()
-        .unwrap_or((name, version));
+        .unwrap_or(version);
     if argv.len() == 5 {
         let script = counted!(interp, protocol, argv[4]);
         {
             let mut state = interp.packages.borrow_mut();
-            state.entry_order.insert(&key.0);
-            let versions = state.version_order.entry(key.0.clone()).or_default();
-            if !versions.contains(&key.1) {
-                versions.push(key.1.clone());
+            state.entry_order.insert(&name);
+            let versions = state.version_order.entry(name.clone()).or_default();
+            if !versions.contains(&version) {
+                versions.push(version.clone());
             }
         }
         let origin = interp.package_source_origin();
@@ -957,14 +958,17 @@ fn ifneeded(
             .packages
             .borrow_mut()
             .ifneeded
-            .insert(key, Loader { script, origin });
+            .entry(name)
+            .or_default()
+            .insert(version, Loader { script, origin });
         interp.set_result_bytes(b"");
     } else {
         let script = interp
             .packages
             .borrow()
             .ifneeded
-            .get(&key)
+            .get(&name)
+            .and_then(|versions| versions.get(&version))
             .map(|loader| loader.script.clone())
             .unwrap_or_default();
         interp.set_result_bytes(protocol.c_word(&script));
@@ -1003,10 +1007,7 @@ fn names(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         };
         order
             .into_iter()
-            .filter(|key| {
-                state.provided.contains_key(*key)
-                    || state.ifneeded.keys().any(|(name, _)| name == key)
-            })
+            .filter(|key| state.provided.contains_key(*key) || state.ifneeded.contains_key(*key))
             .map(crate::interp::new_string)
             .collect::<Vec<_>>()
     };
@@ -1038,7 +1039,7 @@ fn forget(interp: &mut Interp, argv: &[*mut TclObj], protocol: NativePackageProt
         let mut state = interp.packages.borrow_mut();
         state.provided.remove(&name);
         state.version_objects.remove(&name);
-        state.ifneeded.retain(|(key, _), _| key != &name);
+        state.ifneeded.remove(&name);
         state.files.remove(&name);
         state.entry_order.remove(&name);
         state.version_order.remove(&name);

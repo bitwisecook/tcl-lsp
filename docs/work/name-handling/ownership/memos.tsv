@@ -216,3 +216,4 @@ rust/tcl-lsp-session/src/db_state.rs	analysis-memo	DbState:Mutex	-	3	state
 rust/tcl-lsp-session/src/token_state.rs	analysis-memo	ConvergenceInFlight:Mutex	-	1	state
 rust/tcl-lsp-session/src/workspace_evidence.rs	analysis-memo	capture_cross_file_evidence_snapshot:Mutex	-	1	state
 rust/tcl-lsp-session/src/workspace_state.rs	analysis-memo	WorkspaceState:Mutex	-	1	state
+rust/tcl-ide-nav/src/references/readonly_references.rs	analysis-memo	SelfMemberReferences:OnceCell	-	4	state

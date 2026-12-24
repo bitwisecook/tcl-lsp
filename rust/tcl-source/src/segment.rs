@@ -22,6 +22,8 @@
 //! boundaries. Both the analyser and lowerer consume these structures
 //! instead of running their own token-iteration loops.
 
+use std::collections::BTreeMap;
+
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType};
 
 /// One lexical fragment that contributes to a segmented Tcl word.
@@ -486,11 +488,17 @@ pub fn segment_script_image_with_offset_and_config(
     base_offset
         .checked_add(source_len)
         .ok_or_else(unavailable)?;
-    let cut = tcl_lexer::first_parse_cut_image_checked(image, config)?;
     let sm = SourceMap::from_image(image);
-    let (document, _) =
-        crate::cst::build::build_document_image(image, config).ok_or_else(unavailable)?;
-    let mut commands = crate::cst::segment::segments_from_document(document, &sm);
+    let lexed = crate::cst::build::LexedDocument::new(&sm, config, BTreeMap::new())
+        .map_err(tcl_lexer::ParseCutUnavailable::LexicalStream)?;
+    let cut = tcl_lexer::first_parse_cut_image_in_checked(
+        &lexed.commands,
+        &lexed.tokens,
+        image,
+        lexed.config,
+    )?;
+    let mut commands =
+        crate::cst::segment::segments_from_document(lexed.document(source, &sm), &sm);
     let fatal_tail = if let Some(mut cut) = cut {
         if cut.command >= commands.len() {
             return Err(unavailable());

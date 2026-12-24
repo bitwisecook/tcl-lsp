@@ -431,7 +431,7 @@ pub(super) fn visit_string_interpolation_cmd_subs(
         return;
     }
     let roots = outermost_calls_in(&calls, tcl_lexer::Span::new(content_base, content_end));
-    let mut out = String::with_capacity(inside.len());
+    let mut out = SplicedInterpolation::with_capacity(inside.len());
     let mut last = 0;
     let mut folded_any = false;
     let lattice = (ctx.dialect, Some(constants), module_script_encoding(cu));
@@ -458,21 +458,13 @@ pub(super) fn visit_string_interpolation_cmd_subs(
         let Some(prefix) = inside.get(last..start) else {
             return;
         };
-        let mut next = out.clone();
-        next.push_str(prefix);
-        if !interpolation_splice_preserves_escapes(
-            &next,
-            &result,
-            &inside[end..],
-            ctx.lexer_config(),
-            ctx.dialect,
-        ) {
-            continue;
-        }
-        next.push_str(&result);
-        out = next;
+        out.push_str(prefix);
         last = end;
-        folded_any = true;
+        if out.splice(&result, &inside[end..], ctx.lexer_config(), ctx.dialect) {
+            folded_any = true;
+        } else {
+            out.push_str(&inside[start..end]);
+        }
     }
     if !folded_any {
         return;
@@ -482,32 +474,90 @@ pub(super) fn visit_string_interpolation_cmd_subs(
         DiagCode::O129,
         "Fold constant builtin command substitution in interpolation",
         rewrite_span,
-        format!("\"{out}\""),
+        format!("\"{}\"", out.text),
     ));
 }
 
-/// Substitution boundaries terminate variable-width escapes. No preceding
-/// escape may consume bytes across a boundary removed by this splice.
-fn interpolation_splice_preserves_escapes(
-    prefix: &str,
-    result: &str,
-    suffix: &str,
-    config: tcl_lexer::LexerConfig,
-    dialect: Option<&tcl_dialect::DialectProfile>,
-) -> bool {
-    let selected_escapes = [config.escapes];
-    let escapes = if dialect
-        .and_then(tcl_dialect::DialectProfile::runtime_version)
-        .is_some()
-    {
-        selected_escapes.as_slice()
-    } else {
-        tcl_dialect::EscapeSyntax::ALL
-    };
-    let joined = format!("{prefix}{result}{suffix}");
-    escapes.iter().all(|escapes| {
-        prefix.match_indices('\\').all(|(start, _)| {
-            tcl_syntax::backslash::escape_end_in(&joined, start, *escapes) <= prefix.len()
-        })
-    })
+/// How many characters after a splice can decide whether an escape before it
+/// runs on: the widest escape with a fixed form is `\UHHHHHHHH`.
+const ESCAPE_LOOKAHEAD: usize = 16;
+
+/// The rewritten interpolation so far. It keeps where its trailing run of
+/// escape digits starts, so that asking whether an escape is still open there
+/// reads the end of the text and never the whole of it.
+struct SplicedInterpolation {
+    text: String,
+    /// Where the trailing run of bytes that can continue an escape starts.
+    run_start: usize,
+    /// Every escape starting before this offset is known to end before it.
+    settled: usize,
+}
+
+impl SplicedInterpolation {
+    fn with_capacity(capacity: usize) -> Self {
+        Self {
+            text: String::with_capacity(capacity),
+            run_start: 0,
+            settled: 0,
+        }
+    }
+
+    /// Bytes that may follow a backslash's own character in one escape: digits
+    /// of any base, the braces around them, and the blanks after a newline.
+    const fn continues_escape(byte: u8) -> bool {
+        byte.is_ascii_hexdigit() || matches!(byte, b'{' | b'}' | b' ' | b'\t')
+    }
+
+    fn push_str(&mut self, piece: &str) {
+        if let Some(at) = piece
+            .bytes()
+            .rposition(|byte| !Self::continues_escape(byte))
+        {
+            self.run_start = self.text.len() + at + 1;
+        }
+        self.text.push_str(piece);
+    }
+
+    /// Splice `result` in, unless an escape before it would then run on into
+    /// it or into `suffix`. Substitution boundaries terminate variable-width
+    /// escapes, and the splice removes one.
+    fn splice(
+        &mut self,
+        result: &str,
+        suffix: &str,
+        config: tcl_lexer::LexerConfig,
+        dialect: Option<&tcl_dialect::DialectProfile>,
+    ) -> bool {
+        // An escape that reaches the end has only continuation bytes after its
+        // own character, so its backslash is at most two bytes before the run.
+        let from = self.run_start.saturating_sub(2).max(self.settled);
+        if let Some(open) = self.text.as_bytes()[from..self.run_start]
+            .iter()
+            .position(|byte| *byte == b'\\')
+        {
+            let selected_escapes = [config.escapes];
+            let escapes = if dialect
+                .and_then(tcl_dialect::DialectProfile::runtime_version)
+                .is_some()
+            {
+                selected_escapes.as_slice()
+            } else {
+                tcl_dialect::EscapeSyntax::ALL
+            };
+            let prefix = &self.text[from + open..];
+            let mut joined = prefix.to_owned();
+            joined.extend(result.chars().chain(suffix.chars()).take(ESCAPE_LOOKAHEAD));
+            let runs_on = escapes.iter().any(|escapes| {
+                prefix.match_indices('\\').any(|(start, _)| {
+                    tcl_syntax::backslash::escape_end_in(&joined, start, *escapes) > prefix.len()
+                })
+            });
+            if runs_on {
+                return false;
+            }
+        }
+        self.settled = self.text.len();
+        self.push_str(result);
+        true
+    }
 }

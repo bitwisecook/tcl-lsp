@@ -696,3 +696,69 @@ fn issue_2711_an_invalid_literal_pattern_is_reported() {
         &["E208"],
     );
 }
+
+/// A script passed to a procedure that runs it is analysed in the frame the
+/// procedure runs it in. Every tclsh from 8.4 to 9.1 agrees on the frames.
+#[test]
+fn issue_2551_a_script_argument_is_analysed_where_it_runs() {
+    let runners = "proc caller {label script} {\n\
+                   \x20   if {[catch {uplevel 1 $script} r]} { return \"ERR $r\" } else { return $r }\n\
+                   }\n\
+                   proc own {script} { eval $script }\n\
+                   proc global {script} { uplevel #0 $script }\n";
+    let in_caller = format!(
+        "{runners}proc p {{}} {{\n    caller a {{nosuchcommand 1; string length -bogus x y}}\n    \
+         caller b {{set x 1}}\n    puts $x\n}}\np\n"
+    );
+    assert_reported("tcl8.6", &in_caller, "W123", "nosuchcommand");
+    assert_reported("tcl8.6", &in_caller, "E003", "string length");
+    assert_silent("tcl8.6", &in_caller, &["W210"]);
+
+    let in_own =
+        format!("{runners}proc q {{}} {{\n    set local 1\n    own {{puts $local}}\n}}\nq\n");
+    assert_reported("tcl8.6", &in_own, "W210", "local");
+
+    let in_global =
+        format!("{runners}proc r {{}} {{\n    global {{set z 3}}\n    puts $::z\n}}\nr\n");
+    assert_silent("tcl8.6", &in_global, &["W210"]);
+
+    let channel = format!("{runners}set f [open /tmp/x w]\ncaller bad-dir {{close $f sideways}}\n");
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        assert_reported(dialect, &channel, "W127", "sideways");
+    }
+}
+
+/// `tcl diag` checks its files on every processor and still answers in the
+/// order they were named, with what each file gives on its own.
+#[test]
+fn issue_2961_many_files_answer_like_one_at_a_time() {
+    let scratch = Scratch::new("issue-2961");
+    let files: Vec<String> = (0..6)
+        .map(|index| {
+            let name = format!("f{index}.tcl");
+            let text = format!("proc p{index} {{}} {{ puts $missing{index} }}\np{index}\n");
+            let path = scratch.write(&name, &text);
+            path.to_str().expect("utf-8 path").to_owned()
+        })
+        .collect();
+    let diag = |files: &[String]| {
+        let mut args = vec!["diag", "--json", "--dialect", "tcl8.6"];
+        args.extend(files.iter().map(String::as_str));
+        diag_messages(&args)
+    };
+    let one_at_a_time: Vec<String> = files
+        .iter()
+        .flat_map(|file| diag(std::slice::from_ref(file)))
+        .collect();
+    assert!(one_at_a_time.len() >= files.len(), "{one_at_a_time:?}");
+    assert_eq!(diag(&files), one_at_a_time);
+}
+
+/// A document is read once for its commands and for the place Tcl stops
+/// parsing it: the commands before that place are still checked.
+#[test]
+fn issue_2950_a_document_cut_short_keeps_its_earlier_commands() {
+    let source = "string length -bogus x y\nproc p {} {\n    set a \"b\n}\nputs \"open\n";
+    assert_reported("tcl8.6", source, "E003", "string length");
+    assert_reported("tcl8.6", source, "E202", "missing");
+}

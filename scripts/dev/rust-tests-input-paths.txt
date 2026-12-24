@@ -21,6 +21,7 @@ rust-toolchain.toml
 rust/bigip-control-rs.rev
 rust/bigip-conf-rs.rev
 rust/f5q-rs.rev
+nix/dependencies.json
 scripts/dev/sync-bigip-control-rs.sh
 .claude/skills/fetch-tcl-source/fetch_tcl_source.sh
 scripts/dev/ensure-test-deps.sh

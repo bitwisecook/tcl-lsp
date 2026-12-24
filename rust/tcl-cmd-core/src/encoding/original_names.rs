@@ -332,13 +332,16 @@ fn decode_source_script(
         ChannelEncoding::Unicode => SystemEncoding::Unicode,
         ChannelEncoding::Identity => unreachable!("identity returned separately"),
     };
-    let text = decode_text(&bytes, system);
     let version = match protocol {
         NativeSourceFileProtocol::CSystem(version) | NativeSourceFileProtocol::CUtf8(version) => {
             version
         }
         NativeSourceFileProtocol::Jim => unreachable!("Jim returned separately"),
     };
+    if system == SystemEncoding::Utf8 && is_native_text(&bytes, version) {
+        return Ok(bytes);
+    }
+    let text = decode_text(&bytes, system);
     let units: Vec<u32> = if version < TclVersion::V9_0 {
         text.encode_utf16().map(u32::from).collect()
     } else {
@@ -347,6 +350,14 @@ fn decode_source_script(
     tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(version)
         .encode_units(&units)
         .ok_or_else(|| ValueError::CommandProtocolUnavailable("source text conversion").into())
+}
+
+/// Whether UTF-8 `bytes` are also `version`'s own form of the text: that form
+/// writes NUL in two bytes and, before 9.0, a character past U+FFFF as two
+/// surrogates.
+fn is_native_text(bytes: &[u8], version: TclVersion) -> bool {
+    let differs = |byte: u8| byte == 0 || (version < TclVersion::V9_0 && byte >= 0xF0);
+    !bytes.iter().any(|&byte| differs(byte)) && std::str::from_utf8(bytes).is_ok()
 }
 
 /// Obtain encoding String, open the actual file, select encoding, read, and always close it.

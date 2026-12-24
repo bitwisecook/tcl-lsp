@@ -202,6 +202,7 @@ impl Backend {
             bigip_version: _,
             declared_targets: _,
             generic_variable_patterns: _,
+            code_action_checks: _,
             optimiser_enabled: _,
             diag_inputs_epoch: _,
             edit_barrier_stall_reported: _,

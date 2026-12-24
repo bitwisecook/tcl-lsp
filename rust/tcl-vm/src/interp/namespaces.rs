@@ -146,23 +146,14 @@ impl Vm {
         if path.is_empty() {
             return ROOT_NS;
         }
-        let mut parent = path.clone();
-        let tail = parent.pop().expect("non-root namespace has a tail");
-        let parent_id = self.activate_namespace_path(parent);
         if self.namespace_in_dying_subtree_path(&path) {
-            let existing = self.name_world.borrow().ns_intern.get(&path).copied();
-            return existing.unwrap_or_else(|| self.intern_ns_path(path));
+            let mut parent = path.clone();
+            parent.pop();
+            self.activate_namespace_path(parent);
+        } else {
+            self.publish_missing_namespaces(path.clone(), |_, _| false);
         }
-        let created = self.name_world.borrow_mut().namespaces.insert(path.clone());
-        let id = self.intern_ns_path(path);
-        if created {
-            self.name_world
-                .borrow_mut()
-                .ns_children
-                .insert((parent_id, tail.clone()), id);
-            self.note_namespace_created(parent_id, &tail);
-        }
-        id
+        self.intern_ns_path(path)
     }
 
     /// Push a canonical, unrooted **constructed namespace key** onto the

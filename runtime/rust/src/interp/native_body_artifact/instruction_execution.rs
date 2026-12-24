@@ -18,7 +18,7 @@
 
 //! Executing one instruction: source revalidation, the generic invocation and the opcode dispatch.
 
-use super::super::{line_of, obj, Code, Interp};
+use super::super::{obj, Code, Interp};
 use super::native_list_conversion::{BodyListArguments, BodyListFrame};
 use super::{
     native_list_conversion, unavailable, BodyExecution, CommandInstruction, EvaluatedTarget,
@@ -176,10 +176,7 @@ impl Interp {
                             .borrow()
                             .last()
                             .map_or(0, |frame| frame.line_base)
-                            + line_of(
-                                artifact.image.bytes(),
-                                word.original.span().start() as usize,
-                            );
+                            + artifact.line_at(word.original.span().start());
                         self.arg_locs
                             .borrow_mut()
                             .push((value.as_ptr(), file.clone(), line));
@@ -298,13 +295,11 @@ impl Interp {
                             Some((
                                 Some(file),
                                 frame.line_base
-                                    + line_of(
-                                        artifact.image.bytes(),
+                                    + artifact.line_at(
                                         command.words[recipe.script_words.start]
                                             .original
                                             .span()
-                                            .start()
-                                            as usize,
+                                            .start(),
                                     ),
                             ))
                         })

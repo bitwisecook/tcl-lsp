@@ -130,6 +130,16 @@ impl CompileService for PackRestingCompilerSvc {
         self.inner
             .compile_plain_script_bytes_with_entry(target, profile, entry)
     }
+
+    fn script_command_plan_bytes_with_entry(
+        &self,
+        source: &tcl_lexer::SourceImage,
+        profile: &'static tcl_dialect::DialectProfile,
+        entry: &tcl_runtime_api::NativeCompilationEntry,
+    ) -> Result<tcl_runtime_api::ScriptCommandPlan, CompileError> {
+        self.inner
+            .script_command_plan_bytes_with_entry(source, profile, entry)
+    }
 }
 
 struct NativeOverride;
@@ -251,6 +261,30 @@ fn a_manifest_disagreeing_on_packs_refuses_only_rung_one_sites() {
         .expect("compiles");
     assert_eq!(invoke(&mut vm, &admitted), "1");
     assert_eq!(plain_calls.get(), 1, "agreeing manifests are admitted");
+}
+
+/// #2940: a child interpreter runs the parent's compiler, so it holds the
+/// parent's packs and admits a unit that rests on them as it was compiled.
+#[test]
+fn a_child_interpreter_holds_its_parents_packs() {
+    crate::install_surfaces();
+    let held = pack_stamp("held", 1);
+    let other = pack_stamp("other", 2);
+    let plain_calls = Rc::new(Cell::new(0));
+    let mut vm = tcl_vm::test_support::native_vm();
+    vm.set_compiler(Box::new(PackRestingCompilerSvc {
+        inner: BytecodeCompileService::default(),
+        claimed: held.clone(),
+        also_listed: other.clone(),
+        plain_calls: Rc::clone(&plain_calls),
+        plain_sources: Rc::default(),
+    }));
+    let script = "interp create c; c eval {# rests-on-pack\nset x 1}";
+    vm.set_pack_facts(vec![held, other]);
+    let completion = vm.eval_source_directly(script).expect("runs");
+    assert_eq!(completion.code, Code::Ok, "{completion:?}");
+    assert_eq!(completion.result.to_str().as_ref(), "1");
+    assert_eq!(plain_calls.get(), 0, "admitted as compiled");
 }
 
 /// A unit that rests on no pack states none, so no pack set the VM holds can

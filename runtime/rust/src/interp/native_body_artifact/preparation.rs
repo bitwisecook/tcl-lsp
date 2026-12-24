@@ -23,6 +23,7 @@ use super::{
     cache, install, native_list_conversion, next_layout_token, unavailable, BodyContext,
     BodyExecution, Builder, CacheStamp, NativeBodyArtifact, RetainedBodyLocalTable, BYTECODE_TYPE,
 };
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::rc::Weak;
 use tcl_bytecode_tables::{LiteralTable, LocalVarTable};
@@ -343,6 +344,7 @@ impl Interp {
                     BodyContext::Procedure(Rc::downgrade(procedure))
                 }),
                 image,
+                lines: OnceCell::new(),
                 region,
                 scripts: builder.scripts,
                 literals,
