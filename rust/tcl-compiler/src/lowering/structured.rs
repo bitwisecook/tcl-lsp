@@ -323,9 +323,10 @@ fn listed_switch_pairs(
         )
     };
     elements
-        .chunks_exact(2)
-        .map(|pair| {
-            let (pattern, body) = (&pair[0], &pair[1]);
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|[pattern, body]| {
             // The script is the element's value; where backslashes make it
             // differ from the source text, only the runtime reads it.
             if body.raw != body.value {
@@ -1295,7 +1296,7 @@ impl Lowerer<'_> {
         // space plus an optional `body_arg_idx` into
         // `arg_tokens` so the body lowerer can still pick up
         // the right content offset / encoding flags.
-        let mut pairs: Vec<SwitchPair> = Vec::new();
+        let pairs: Vec<SwitchPair>;
 
         // Patterns from a single braced body are literal list elements;
         // patterns supplied as separate words undergo runtime
