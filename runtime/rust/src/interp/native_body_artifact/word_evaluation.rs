@@ -138,8 +138,11 @@ impl Interp {
                 if let Err(error) = original.check(self) {
                     return self.report_cmd_error(error);
                 }
-                self.clear_error_logged();
                 if code == Code::Error {
+                    self.error_line.set(line_of(
+                        artifact.image.bytes(),
+                        fatal.cut.command_start as usize,
+                    ));
                     if let Err(first) = self.capture_original_return_instruction_context(
                         tcl_native_model::native_return_options::NativeReturnOptionsApplication::Syntax,
                         self.result.get(),
@@ -148,13 +151,6 @@ impl Interp {
                         return self.refuse_native_execution(first);
                     }
                 }
-            }
-            if code == Code::Error {
-                self.log_command_bytes(
-                    line_of(artifact.image.bytes(), fatal.cut.command_start as usize),
-                    &artifact.image.bytes()
-                        [fatal.cut.command_start as usize..region.end() as usize],
-                );
             }
             return code;
         }

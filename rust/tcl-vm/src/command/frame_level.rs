@@ -262,7 +262,7 @@ fn eval_original_uplevel(
             } else {
                 let completion = prepared.fatal_tail.map_or_else(
                     || ok(Value::empty()),
-                    |tail| vm.raise_script_parse_failure(tail, location),
+                    |tail| vm.raise_labelled_parse_failure(tail, location, "uplevel"),
                 );
                 vm.restore_execution_frame(selected);
                 completion

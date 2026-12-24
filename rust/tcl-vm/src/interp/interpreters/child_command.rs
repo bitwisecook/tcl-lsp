@@ -29,10 +29,7 @@ impl Vm {
     /// ensemble restricted to interpreter `id`. `name` is the command word
     /// (the child's own command name) used in error messages.
     fn child_wrong_arguments(&mut self, original: &Value, synopsis: &[u8]) -> Completion<Value> {
-        let prefix = tcl_cmd_core::ensemble::rewrite_argument_usage(
-            std::slice::from_ref(original),
-            &self.native_invocation.usage_rewrites,
-        );
+        let prefix = self.rewritten_usage_words(std::slice::from_ref(original));
         let mut usage = match self.native_argument_usage_header(&prefix) {
             Ok(usage) => usage,
             Err(completion) => return completion,

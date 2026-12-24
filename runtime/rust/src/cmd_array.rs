@@ -239,6 +239,14 @@ fn array_cmd_original(
     argv: &[*mut TclObj],
     arguments: &OriginalArguments,
 ) -> Code {
+    // Before Tcl 8.6 `array` is one command that asks for its array name too.
+    if matches!(
+        interp.native_invocation_dialect().tcl_version,
+        Some(tcl_dialect::TclVersion::V8_4 | tcl_dialect::TclVersion::V8_5)
+    ) && argv.len() < 3
+    {
+        return interp.wrong_args_for_invocation(argv, b"option arrayName ?arg ...?");
+    }
     if argv.len() < 2 {
         return interp.wrong_args_for_invocation(argv, b"subcommand ?arg ...?");
     }
@@ -352,7 +360,12 @@ fn array_cmd_after_trace(
     // The read-side + `unset` are the shared `tcl_cmd_core::array` core (over
     // this runtime's `VarStore`/`Frames`/`ValueOps`); a fresh-or-borrowed result
     // object is retained by `set_result`.
-    if let Some(result) = tcl_cmd_core::array::dispatch_bytes_at(interp, sub, &argv[2..], target) {
+    if let Some(result) = tcl_cmd_core::array::dispatch_bytes_at::<_, crate::cmd_regex::AreEngine, _>(
+        interp,
+        sub,
+        &argv[2..],
+        target,
+    ) {
         if let Err(error) = arguments.check() {
             return interp.report_cmd_error(error);
         }

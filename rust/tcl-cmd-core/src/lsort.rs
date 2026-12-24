@@ -187,9 +187,13 @@ pub fn prepare<O: NativeIndexOps>(
         ops,
         |ops| {
             if args.is_empty() {
-                return Err(LsortError::msg(
-                    "wrong # args: should be \"lsort ?-option value ...? list\"",
-                ));
+                return Err(LsortError::from_command(crate::CmdError::wrong_args(
+                    if release == tcl_dialect::TclVersion::V8_4 {
+                        "lsort ?options? list"
+                    } else {
+                        "lsort ?-option value ...? list"
+                    },
+                )));
             }
             let mut mode = SortMode::Ascii;
             let mut command = false;

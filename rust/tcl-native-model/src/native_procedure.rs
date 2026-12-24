@@ -156,9 +156,7 @@ impl NativeProcedureActivationProtocol {
         if line == 0 {
             return None;
         }
-        let recipe =
-            tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(tcl_dialect::TclVersion::V8_4);
-        let (command, command_ellipsis) = recipe.command_log_excerpt(command, command.len())?;
+        let recipe = compiler_log_recipe();
         let name = tcl_syntax::naming::native_procedure_compilation_name_input(
             tcl_syntax::naming::NativeNameProtocol::C(tcl_dialect::TclVersion::V8_4),
             invoked,
@@ -167,12 +165,8 @@ impl NativeProcedureActivationProtocol {
         let (name_excerpt, name_boundary_ellipsis) =
             recipe.command_log_excerpt(name, name.len().min(50))?;
         let mut information = message.to_vec();
-        information.extend_from_slice(b"\n    while compiling\n\"");
-        information.extend_from_slice(command);
-        if command_ellipsis {
-            information.extend_from_slice(b"...");
-        }
-        information.extend_from_slice(b"\"\n    (compiling body of proc \"");
+        information.extend_from_slice(&parse_failure_compilation_frame(command)?);
+        information.extend_from_slice(b"\n    (compiling body of proc \"");
         information.extend_from_slice(name_excerpt);
         if name.len() > 50 || name_boundary_ellipsis {
             information.extend_from_slice(b"...");
@@ -180,6 +174,24 @@ impl NativeProcedureActivationProtocol {
         information.extend_from_slice(format!("\", line {line})").as_bytes());
         Some(information)
     }
+}
+
+fn compiler_log_recipe() -> tcl_syntax::native_tcl_utf::NativeTclUtf {
+    tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(tcl_dialect::TclVersion::V8_4)
+}
+
+/// The `while compiling` frame C8.4 logs for a command of a compiled script
+/// that does not parse.
+#[must_use]
+pub fn parse_failure_compilation_frame(command: &[u8]) -> Option<Vec<u8>> {
+    let (text, ellipsis) = compiler_log_recipe().command_log_excerpt(command, command.len())?;
+    let mut frame = b"\n    while compiling\n\"".to_vec();
+    frame.extend_from_slice(text);
+    if ellipsis {
+        frame.extend_from_slice(b"...");
+    }
+    frame.push(b'"');
+    Some(frame)
 }
 
 /// Select procedure activation only from the actual native core issuer.

@@ -120,6 +120,7 @@ impl Vm {
             self.invoked_name_value()
                 .unwrap_or_else(|| Value::string(ens_name)),
         ];
+        words = self.rewritten_usage_words(&words);
         words.extend(
             parameters
                 .iter()

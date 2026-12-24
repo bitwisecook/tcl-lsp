@@ -192,6 +192,23 @@ impl Interp {
         self.log_evaluated_command_bytes(line_of(src, cmd.start), &src[cmd.start..cmd.end]);
     }
 
+    /// [`log_command_info`](Self::log_command_info) for a command that does not
+    /// parse.
+    pub(in super::super) fn log_parse_failure(&mut self, src: &[u8], cmd: &parse::Command) {
+        let text = tcl_lexer::first_parse_cut_bytes(&src[cmd.start..], self.lexer_config())
+            .filter(|cut| cut.command == 0)
+            .and_then(|cut| {
+                tcl_syntax::native_parse_context::parse_failure_extent(
+                    self.runtime_version(),
+                    src,
+                    cmd.start,
+                    cmd.start + cut.term as usize,
+                )
+            })
+            .unwrap_or(&src[cmd.start..cmd.end]);
+        self.log_evaluated_command_bytes(line_of(src, cmd.start), text);
+    }
+
     /// [`log_command_info`](Self::log_command_info) over the command's bytes
     /// and its 1-based line within the enclosing script.
     ///

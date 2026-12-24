@@ -828,12 +828,11 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             None => prepared.fatal_tail.map_or_else(
                 || ok(Value::empty()),
                 |tail| {
-                    vm.raise_script_parse_failure(
-                        tail,
-                        args.first()
-                            .filter(|_| args.len() == 1)
-                            .and_then(Value::source_location),
-                    )
+                    let location = args
+                        .first()
+                        .filter(|_| args.len() == 1)
+                        .and_then(Value::source_location);
+                    vm.raise_labelled_parse_failure(tail, location, "eval")
                 },
             ),
         },

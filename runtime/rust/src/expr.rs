@@ -1064,19 +1064,8 @@ impl ExprOps for TowerOps<'_> {
     }
 
     fn arith(&mut self, op: BinOp, left: Owned, right: Owned) -> Result<Owned, ExprError> {
-        // 8.4 refuses a double quotient by zero (`divide by zero`) where it
-        // computes one, and any non-finite result (`TclExprFloatError`).
-        let divisor = (op == BinOp::Div).then(|| right.clone());
         let value = native_numeric::binary(self.ctx, op, left, right)?;
-        if let Some(divisor) = divisor {
-            if tcl_syntax::expr::errors::ambient_release().raises_float_range_errors()
-                && !bignum::is_integer(value.ptr())
-                && bignum::read_double(value.ptr()).is_some_and(|f| !f.is_finite())
-                && bignum::read_double(divisor.ptr()) == Some(0.0)
-            {
-                return Err(arith_err(ArithError::DivideByZero));
-            }
-        }
+        // 8.4 refuses any non-finite result (`TclExprFloatError`).
         float_result(value)
     }
 

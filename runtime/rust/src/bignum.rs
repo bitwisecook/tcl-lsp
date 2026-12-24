@@ -605,6 +605,10 @@ fn divmod(a: *mut TclObj, b: *mut TclObj, want_quotient: bool) -> Result<*mut Tc
             return Err(ArithError::NonInteger);
         }
         let (p, q) = (as_f64(x), as_f64(y));
+        // 8.4 divides no double by zero.
+        if q == 0.0 && tcl_syntax::expr::errors::ambient_release().raises_float_range_errors() {
+            return Err(ArithError::DivideByZero);
+        }
         return Ok(obj::new_double_obj(double_result(p / q)?));
     }
     // The integer tier is the shared tower's (`int_div` / `int_mod` over the

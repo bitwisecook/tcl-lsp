@@ -275,10 +275,7 @@ fn array_default_usage(
     let mut header = vec![head.clone()];
     header.extend(member.cloned());
     header.extend(option.cloned());
-    let header = tcl_cmd_core::ensemble::rewrite_argument_usage(
-        &header,
-        &vm.native_invocation.usage_rewrites,
-    );
+    let header = vm.rewritten_usage_words(&header);
     let usage = match vm.native_argument_usage_header(&header) {
         Ok(usage) => usage,
         Err(refusal) => return refusal,
@@ -364,7 +361,12 @@ fn array_op_after_trace(
         };
     }
     // The read-side + `unset` live in the shared core.
-    if let Some(result) = tcl_cmd_core::array::dispatch_bytes_at(vm, sub.as_bytes(), rest, target) {
+    if let Some(result) = tcl_cmd_core::array::dispatch_bytes_at::<
+        _,
+        crate::cmd_regexp::CrateEngine,
+        _,
+    >(vm, sub.as_bytes(), rest, target)
+    {
         return match result {
             Ok(result) => settle_array_read_result(vm, result),
             Err(e) => completion_from_cmd_error(vm, e),

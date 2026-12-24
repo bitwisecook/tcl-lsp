@@ -1615,7 +1615,9 @@ fn parse_runtime_expr(
     ) {
         tcl_syntax::expr::parser::CheckedExprParse::Parsed(node) => node,
         tcl_syntax::expr::parser::CheckedExprParse::ProvedSyntaxFailure(failure) => {
-            let diagnostic = failure.native_diagnostic_bytes_with_context(source, &context).ok_or_else(||
+            let diagnostic = failure.native_diagnostic_bytes_with_context(source, &context)
+                .or_else(|| runtime_bareword_diagnostic(interp, failure, source, &context))
+                .ok_or_else(||
                 crate::expr_error::ExprError::host_refusal(tcl_syntax::raw_string::NativeValueAccessRefusal::CommandProtocolUnavailable("native expression syntax presentation")))?;
             return Err(crate::expr_error::ExprError::syntax(
                 diagnostic.message,
@@ -1641,6 +1643,32 @@ fn parse_runtime_expr(
             )
         })?;
     Ok(node)
+}
+
+/// Tcl 8.4 words a bareword by whether it names a math function, which the
+/// interpreter's own table says.
+#[cfg(have_tommath)]
+fn runtime_bareword_diagnostic(
+    interp: &Interp,
+    failure: tcl_syntax::expr::parser::ExprSyntaxFailure,
+    source: &[u8],
+    context: &tcl_syntax::expr::parser::ExprParseContext,
+) -> Option<tcl_syntax::expr::parser::NativeExprSyntaxDiagnostic<Vec<u8>>> {
+    use tcl_runtime_api::native_compilation::NativeMathFunctionResolution as Lookup;
+    use tcl_syntax::expr::parser::NativeFunctionNameResolution as Resolution;
+    let source = std::str::from_utf8(source).ok()?;
+    let name = failure.bareword_name(source, context)?;
+    let resolution = match interp.native_math_function_table()?.lookup(&name) {
+        Lookup::Present(_) => Resolution::Function(&name),
+        Lookup::Absent => Resolution::NonFunction(&name),
+        Lookup::Unknown => Resolution::Unknown,
+    };
+    let diagnostic =
+        failure.native_diagnostic_with_bareword_resolution(source, context, resolution)?;
+    Some(tcl_syntax::expr::parser::NativeExprSyntaxDiagnostic {
+        message: diagnostic.message.into_bytes(),
+        error_code: diagnostic.error_code.map(String::into_bytes),
+    })
 }
 
 #[cfg(have_tommath)]

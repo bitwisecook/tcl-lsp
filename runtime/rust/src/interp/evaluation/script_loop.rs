@@ -126,7 +126,21 @@ impl Interp {
         if self.eval_depth.get() == 0 {
             self.reset_native_compilation_admission();
         }
-        if let Err(failure) = self.enter_native_script(src) {
+        let pushed = owned.is_some();
+        let evaluation = self.next_evaluation.take().unwrap_or(if pushed {
+            CommandEvaluation::Compiled
+        } else {
+            self.evaluation.get()
+        });
+        // A release that compiles a script whole refuses it before any of it
+        // runs; a procedure body is compiled as its procedure is called, and
+        // stdin a chunk at a time.
+        if pushed && evaluation == CommandEvaluation::Compiled && !next_proc_body {
+            if let Some(failure) = self.compile_failure_84(src, false, self.current_ns.get()) {
+                return self.raise_compile_failure(&failure, b"");
+            }
+        }
+        if let Err(failure) = self.enter_native_script(src, evaluation) {
             return self.admit_native_compilation_error(&failure, None);
         }
         if let Err(code) = self.reset_native_ensemble_rewrite(
@@ -138,24 +152,9 @@ impl Interp {
         if self.uses_jim_error_stack() {
             self.jim_error_stack.borrow_mut().mark_reset();
         }
-        let pushed = owned.is_some();
-        let evaluation = self.next_evaluation.take().unwrap_or(if pushed {
-            CommandEvaluation::Compiled
-        } else {
-            self.evaluation.get()
-        });
         if let Some(code) = self.poll_cancellation() {
             self.leave_native_script();
             return code;
-        }
-        // A release that compiles a script whole refuses it before any of it
-        // runs; a procedure body is compiled as its procedure is called, and
-        // stdin a chunk at a time.
-        if pushed && evaluation == CommandEvaluation::Compiled && !next_proc_body {
-            if let Some(failure) = self.compile_failure_84(src, false, self.current_ns.get()) {
-                self.leave_native_script();
-                return self.raise_compile_failure(&failure, b"");
-            }
         }
         self.eval_depth.set(self.eval_depth.get() + 1);
         let outer_evaluation = self.evaluation.replace(evaluation);
@@ -328,10 +327,13 @@ impl Interp {
                     invocation: Vec::new(),
                 });
         }
+        let parses = parse::first_parse_error(&cmd.words, self.lexer_config()).is_none();
         let selected = self.native_command_selection(src, cmd);
         let code = self.eval_words(src, &cmd.words, selected);
-        if code == Code::Error {
+        if code == Code::Error && parses {
             self.log_command_info(src, cmd);
+        } else if code == Code::Error {
+            self.log_parse_failure(src, cmd);
         }
         if self.uses_jim_error_stack() {
             self.jim_evaluation_frames.borrow_mut().pop();

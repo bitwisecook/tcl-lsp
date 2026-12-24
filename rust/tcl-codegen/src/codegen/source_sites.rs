@@ -190,22 +190,20 @@ impl CodegenCtx<'_> {
     /// boundary that was already restamped while those instructions were
     /// produced.
     ///
-    /// The scoped command source supplies its module span and diagnostic text.
+    /// The scoped command source supplies its module span. `logged` is the text
+    /// errorInfo names the command by, with its trailing separators.
     /// This helper marks only its own replay points; deeper command owners keep
     /// their separate boundaries and source coordinates.
     pub(crate) fn restamp_emitted_inline_command_boundaries(
         &mut self,
         start: usize,
         text: &str,
+        logged: &str,
         line: u32,
     ) {
         let enclosing_span = self.current_span;
         let enclosing_text = self.command_span_text();
         let enclosing_line = self.span_line();
-        let logged = enclosing_span.map_or_else(
-            || text.to_owned(),
-            |span| String::from_utf8_lossy(self.error_info_source_text(span).bytes()).into_owned(),
-        );
         for instruction in self.instructions.iter_mut().skip(start) {
             if instruction.op == Op::START_CMD
                 && instruction.source_span == enclosing_span
@@ -228,7 +226,7 @@ impl CodegenCtx<'_> {
                 // errorInfo names the body command, which an enclosing
                 // substitution's stamp then keeps.
                 instruction.error_info_command = Some(tcl_bytecode::ErrorInfoCommand {
-                    text: logged.clone(),
+                    text: logged.to_owned(),
                     line,
                     nested: true,
                     enclosing: Vec::new(),

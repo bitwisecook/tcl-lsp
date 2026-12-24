@@ -130,10 +130,7 @@ fn info_command_listing(
         };
         let mut prefix = vec![head];
         prefix.extend(original_member.cloned());
-        let prefix = tcl_cmd_core::ensemble::rewrite_argument_usage(
-            &prefix,
-            &vm.native_invocation.usage_rewrites,
-        );
+        let prefix = vm.rewritten_usage_words(&prefix);
         let mut usage = match vm.native_argument_usage_header(&prefix) {
             Ok(usage) => usage,
             Err(refusal) => return refusal,

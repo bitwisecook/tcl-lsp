@@ -34,6 +34,7 @@
 
 use tcl_dialect::model::SurfaceQuery;
 use tcl_runtime_api::CompileFailure;
+use tcl_syntax::native_parse_context::c84_compilation_command_extent;
 
 use crate::clause_grammar::{ClauseGrammarSpec, ClauseRowShape};
 use crate::hooks::{CodegenHookId, InlineCodegenHookId, LoweringHookId};
@@ -117,8 +118,18 @@ pub struct Command<'s> {
 pub struct Script<'s> {
     /// The commands it parses.
     pub commands: Vec<Command<'s>>,
-    /// Where the first command it cannot parse starts, and why.
-    pub fatal: Option<(usize, String)>,
+    /// The first command it cannot parse.
+    pub fatal: Option<ParseFailure>,
+}
+
+/// Why a command does not parse.
+pub struct ParseFailure {
+    /// Where the command starts.
+    pub start: usize,
+    /// The byte C's parser stopped at, where the parser names one.
+    pub term: Option<usize>,
+    /// The error.
+    pub message: String,
 }
 
 /// How a runtime takes a script apart for [`compile_failure`]: its own
@@ -168,9 +179,13 @@ impl Compile<'_> {
                 return Err(failure);
             }
         }
-        if let Some((start, message)) = parsed.fatal {
-            let mut failure = failure(message);
-            log(&mut failure, src, start, src.len());
+        if let Some(fatal) = parsed.fatal {
+            let mut failure = failure(fatal.message);
+            let end = fatal
+                .term
+                .and_then(|term| c84_compilation_command_extent(src.as_bytes(), fatal.start, term))
+                .map_or(src.len(), |text| fatal.start + text.len());
+            log(&mut failure, src, fatal.start, end);
             return Err(failure);
         }
         Ok(())

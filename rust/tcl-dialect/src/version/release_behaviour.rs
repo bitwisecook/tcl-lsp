@@ -570,6 +570,14 @@ impl TclVersion {
         matches!(self, Self::V8_4)
     }
 
+    /// Whether `errorInfo` names a command that does not parse through to the
+    /// end of its script, less a last byte the parser stopped at; from 8.6 it
+    /// names the command through the byte the parser stopped at.
+    #[must_use]
+    pub fn parse_errors_name_remaining_source(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// Whether this release parses an expression with its own
     /// recursive-descent parser (`tclParseExpr.c`), whose syntax errors read
     /// `syntax error in expression "…": <reason>` and carry no `(parsing

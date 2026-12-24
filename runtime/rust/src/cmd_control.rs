@@ -112,6 +112,10 @@ fn time_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     while i > 0 {
         let code = interp.eval_generic_control_body(argv[1]);
         if code != Code::Ok {
+            // The `time` command logs its own frame around the script's.
+            if code == Code::Error {
+                interp.clear_error_logged();
+            }
             return code;
         }
         i -= 1;
@@ -439,7 +443,8 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // after the first true one are not evaluated (their side effects are skipped).
     let mut then_body: Option<*mut TclObj> = None;
     // The keyword before the expected expression — for the "no expression" error.
-    let mut clause: &[u8] = b"if";
+    let called = obj_bytes(argv[0]);
+    let mut clause: &[u8] = &called;
 
     loop {
         if i >= objc {

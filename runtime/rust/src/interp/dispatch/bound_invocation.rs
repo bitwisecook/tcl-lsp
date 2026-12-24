@@ -416,7 +416,9 @@ impl Interp {
         }
         CROSS_INTERP_DEPTH.with(|d| d.set(d.get() + 1));
         let code = match parent.begin_control_options_checked(policy) {
-            Ok(()) => parent.dispatch_in_lookup_namespace(GLOBAL, &new_argv),
+            Ok(()) => parent.with_alias_usage(argv, new_argv.len(), |parent| {
+                parent.dispatch_in_lookup_namespace(GLOBAL, &new_argv)
+            }),
             Err(first) => parent.refuse_native_execution(first),
         };
         CROSS_INTERP_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
@@ -446,6 +448,29 @@ impl Interp {
         self.set_result_bytes(&result);
         if let Err(error) = self.set_return_option_objects_checked(options) {
             return self.report_cmd_error(error);
+        }
+        code
+    }
+
+    /// Run an alias's target in this interpreter, naming the alias's own words
+    /// in an argument-count error where the release does. `argv` called the
+    /// alias and `target_words` is the length of the call it became.
+    fn with_alias_usage(
+        &mut self,
+        argv: &[*mut TclObj],
+        target_words: usize,
+        run: impl FnOnce(&mut Self) -> Code,
+    ) -> Code {
+        if self.native_invocation_dialect().argument_usage_rewriting() != Some(true) {
+            return run(self);
+        }
+        let source = argv.iter().map(|&word| obj::Owned::retain(word)).collect();
+        let is_root = self.begin_ensemble_rewrite(source, 1, target_words + 1 - argv.len());
+        let code = run(self);
+        if is_root {
+            if let Err(first) = self.clear_ensemble_rewrite_checked() {
+                return self.refuse_native_execution(first);
+            }
         }
         code
     }
@@ -525,7 +550,11 @@ impl Interp {
             GLOBAL
         };
         let code = match self.resolve_original_command_at(lookup, new_argv[0]) {
-            Ok(Some((command, generation))) => self.invoke_bound(command, generation, &new_argv),
+            Ok(Some((command, generation))) => {
+                self.with_alias_usage(argv, new_argv.len(), |interp| {
+                    interp.invoke_bound(command, generation, &new_argv)
+                })
+            }
             Ok(None) => self.dispatch_missing_command(
                 &new_argv,
                 lookup,

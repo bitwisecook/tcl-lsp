@@ -164,9 +164,9 @@ impl Interp {
                     .into(),
                 );
             };
-            let name = match arguments.bytes(0) {
+            let name = match self.argument_usage_prefix(argv, 1) {
                 Ok(name) => name,
-                Err(error) => return self.report_cmd_error(error),
+                Err(code) => return code,
             };
             let mut message = b"wrong # args: should be \"".to_vec();
             message.extend_from_slice(&name);

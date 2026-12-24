@@ -135,8 +135,10 @@ impl Builder<'_> {
     pub(super) fn syntax_instruction(
         &mut self,
         cut: tcl_lexer::NativeScriptWordCut,
+        region: Span,
     ) -> Result<SyntaxInstruction, tcl_cmd_core::CmdError> {
-        let (message, options) = self.syntax_literal_objects(cut.cut.message.as_bytes())?;
+        let (message, options) =
+            self.syntax_literal_objects(cut.cut.message.as_bytes(), Some((cut, region)))?;
         Ok(SyntaxInstruction {
             cut,
             message,
@@ -147,6 +149,7 @@ impl Builder<'_> {
     fn syntax_literal_objects(
         &mut self,
         message_bytes: &[u8],
+        failed: Option<(tcl_lexer::NativeScriptWordCut, Span)>,
     ) -> Result<(usize, usize), tcl_cmd_core::CmdError> {
         use tcl_native_model::native_return_options::{
             NativeReturnOptionsApplication::Syntax, NativeSyntaxMessageAllocation,
@@ -158,6 +161,26 @@ impl Builder<'_> {
             .ok_or_else(|| unavailable("native syntax instruction producer"))?;
         self.interp.error(message_bytes);
         self.interp.check_entered_native_operation()?;
+        // `TclCompileSyntaxError` logs the command through the byte its parse
+        // stopped at, so the instruction's options already hold that frame.
+        if let Some((cut, region)) = failed {
+            let image = self.image.clone();
+            let text = tcl_syntax::native_parse_context::parse_failure_extent(
+                self.interp.runtime_version(),
+                &image.bytes()[..region.end() as usize],
+                cut.command_start as usize,
+                cut.cut.term as usize,
+            )
+            .unwrap_or_default();
+            self.interp.log_command_bytes(
+                line_of(
+                    &image.bytes()[region.as_range()],
+                    (cut.command_start - region.start()) as usize,
+                ),
+                text,
+            );
+            self.interp.check_entered_native_operation()?;
+        }
         let message = match protocol
             .syntax_message_allocation()
             .ok_or_else(|| unavailable("native syntax message allocation"))?
@@ -430,7 +453,7 @@ impl Builder<'_> {
                     }
                     syntax.insert(
                         component.span,
-                        self.syntax_literal_objects(message.as_bytes())?,
+                        self.syntax_literal_objects(message.as_bytes(), None)?,
                     );
                 }
             }

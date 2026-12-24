@@ -21,7 +21,7 @@
 
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, TokenType};
-use tcl_registry::compile_84::{Command, Compile, Script, Segmenter, Word};
+use tcl_registry::compile_84::{Command, Compile, ParseFailure, Script, Segmenter, Word};
 use tcl_registry::facts::FactView;
 use tcl_runtime_api::{CompileFailure, CompileUnit};
 
@@ -85,11 +85,10 @@ impl Segmenter for Segments {
                     words: words(source, command),
                 })
                 .collect(),
-            fatal: parsed.fatal_tail.map(|tail| {
-                (
-                    tail.command.span.start() as usize,
-                    tail.cut.message.to_owned(),
-                )
+            fatal: parsed.fatal_tail.map(|tail| ParseFailure {
+                start: tail.command.span.start() as usize,
+                term: Some(tail.cut.term as usize),
+                message: tail.cut.message.to_owned(),
             }),
         }
     }

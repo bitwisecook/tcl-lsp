@@ -335,10 +335,7 @@ fn member_op(vm: &mut Vm, sub: &str, args: &[Value]) -> Completion<Value> {
     // restores the ensemble's own words in front of the member's usage.
     let invoked = match vm.invoked_name_value() {
         Some(original) => {
-            let prefix = tcl_cmd_core::ensemble::rewrite_argument_usage(
-                std::slice::from_ref(&original),
-                &vm.native_invocation.usage_rewrites,
-            );
+            let prefix = vm.rewritten_usage_words(std::slice::from_ref(&original));
             match vm.native_argument_usage_header(&prefix) {
                 Ok(header) => String::from_utf8_lossy(&header).into_owned(),
                 Err(completion) => return completion,

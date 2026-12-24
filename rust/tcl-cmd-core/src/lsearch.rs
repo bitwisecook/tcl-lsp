@@ -655,9 +655,13 @@ fn lsearch_with<O: NativeIndexOps, R>(
     let reached = (|ops: &mut O| {
         let n = args.len();
         if n < 2 {
-            return Err(LsearchError::msg(
-                "wrong # args: should be \"lsearch ?-option value ...? list pattern\"",
-            ));
+            return Err(LsearchError::from_command(crate::CmdError::wrong_args(
+                if version == TclVersion::V8_4 {
+                    "lsearch ?options? list pattern"
+                } else {
+                    "lsearch ?-option value ...? list pattern"
+                },
+            )));
         }
         let o = parse_options(ops, args)?;
 

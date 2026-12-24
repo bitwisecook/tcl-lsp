@@ -202,10 +202,7 @@ fn binary_wrong_args(
     {
         header.push(Value::string(codec));
     }
-    let header = tcl_cmd_core::ensemble::rewrite_argument_usage(
-        &header,
-        &vm.native_invocation.usage_rewrites,
-    );
+    let header = vm.rewritten_usage_words(&header);
     let Some(tail) = vm
         .native_invocation_dialect()
         .binary_argument_usage(operation)

@@ -108,10 +108,7 @@ impl Vm {
         if prefix_commands == 0
             && let Some(tail) = fatal_tail
         {
-            if !tail.command_text.is_empty() {
-                self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
-            }
-            return Err(TclError::new(tail.message));
+            return Err(self.raise_first_command_tail(tail));
         }
         let module = self.compile_direct_module(prefix)?;
         let mut comp = self.run_current_module_at(&module, None);
@@ -127,6 +124,19 @@ impl Vm {
             self.clear_error_logged();
         }
         Ok(comp)
+    }
+
+    /// The error of a script whose first command does not parse. Nothing ran,
+    /// but C still names that command, and the command that holds the script
+    /// logs itself in turn.
+    fn raise_first_command_tail(&mut self, tail: FatalTail) -> TclError {
+        let text = self.fatal_tail_text(&tail);
+        if !text.is_empty() {
+            let text = text.to_vec();
+            self.log_command_info_only(&text, &tail.message, tail.line);
+        }
+        self.clear_error_logged();
+        TclError::new(tail.message)
     }
 
     /// Compile a script whose own commands the release evaluates directly. A
@@ -555,10 +565,7 @@ impl Vm {
         if plan.complete_prefix_commands == 0
             && let Some(tail) = plan.fatal_tail
         {
-            if !tail.command_text.is_empty() {
-                self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
-            }
-            return Err(TclError::new(tail.message));
+            return Err(self.raise_first_command_tail(tail));
         }
         let prefix = tcl_lexer::SourceImage::from_bytes(
             source.bytes()[..plan.complete_prefix_len].to_vec(),
@@ -684,11 +691,7 @@ impl Vm {
         if prefix_commands == 0
             && let Some(tail) = fatal_tail
         {
-            // Nothing ran, but C still names the command that failed to parse.
-            if !tail.command_text.is_empty() {
-                self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
-            }
-            return Err(TclError::new(tail.message));
+            return Err(self.raise_first_command_tail(tail));
         }
         let module = self.compile_cached(prefix)?;
         let mut comp = self.run_current_module_at(&module, location);
@@ -1052,11 +1055,10 @@ impl Vm {
         self.jim_errors.stack.mark_reset();
         let namespace = self.source_namespace_path();
         let plan = self.native_script_command_plan(&source, &namespace)?;
-        if evaluation.parse_failure_precedes_commands(purpose) && plan.fatal_tail.is_some() {
-            return Ok(PreparedScript {
-                prefix: None,
-                fatal_tail: plan.fatal_tail,
-            });
+        if evaluation.parse_failure_precedes_commands(purpose)
+            && let Some(tail) = plan.fatal_tail
+        {
+            return Ok(PreparedScript::refused(tail));
         }
         let admitted_source = tcl_runtime_api::SourceImage::from_bytes(
             &source.bytes()[..plan.complete_prefix_len],
@@ -1095,6 +1097,20 @@ impl Vm {
             prefix,
             fatal_tail: plan.fatal_tail,
         })
+    }
+}
+
+impl PreparedScript {
+    /// A script whose compile fails whole, so none of it runs.
+    fn refused(mut tail: FatalTail) -> Self {
+        tail.compile_info = tail
+            .compilation_command_text
+            .as_deref()
+            .and_then(tcl_native_model::native_procedure::parse_failure_compilation_frame);
+        Self {
+            prefix: None,
+            fatal_tail: Some(tail),
+        }
     }
 }
 

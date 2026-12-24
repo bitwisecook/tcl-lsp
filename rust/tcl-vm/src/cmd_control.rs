@@ -69,7 +69,11 @@ fn no_script_following(token: &str) -> Completion<Value> {
 /// `if expr1 ?then? body1 elseif expr2 ?then? body2 ... ?else? ?bodyN?`.
 fn cmd_if(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take();
-    vm.pending.control = Some(ControlState::if_command(args.to_vec()).compiled_as(compiled));
+    let called = vm
+        .invoked_name_value()
+        .unwrap_or_else(|| Value::string("if"));
+    vm.pending.control =
+        Some(ControlState::if_command(called, args.to_vec()).compiled_as(compiled));
     ok(Value::empty())
 }
 
@@ -304,7 +308,8 @@ enum ControlKind {
     If {
         arguments: Vec<Value>,
         cursor: usize,
-        clause: &'static str,
+        /// The word an expression is expected after.
+        clause: Value,
         tail: bool,
         chosen: Option<Value>,
         condition_body: Option<Value>,
@@ -430,12 +435,12 @@ impl ControlState {
         }
     }
 
-    fn if_command(arguments: Vec<Value>) -> Self {
+    fn if_command(called: Value, arguments: Vec<Value>) -> Self {
         Self {
             kind: ControlKind::If {
                 arguments,
                 cursor: 0,
-                clause: "if",
+                clause: called,
                 tail: false,
                 chosen: None,
                 condition_body: None,
@@ -686,7 +691,7 @@ impl ControlState {
                 }
                 if &*arguments[*cursor].to_str() == "elseif" {
                     *cursor += 1;
-                    *clause = "elseif";
+                    *clause = Value::string("elseif");
                     *tail = false;
                     continue;
                 }
@@ -707,6 +712,7 @@ impl ControlState {
                 break;
             }
             if *cursor >= arguments.len() {
+                let clause = clause.to_str();
                 return ControlStep::Complete(wrong_arguments(format!(
                     "wrong # args: no expression after \"{clause}\" argument"
                 )));

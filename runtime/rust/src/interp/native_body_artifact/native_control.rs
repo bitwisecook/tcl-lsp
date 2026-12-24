@@ -1389,6 +1389,12 @@ impl Interp {
                     if skip_handler || self.host_refusal_pending() || execution.done {
                         return Ok(code);
                     }
+                    // An error leaving a substituted script logs the `catch`
+                    // before its range catches it.
+                    if code == Code::Error && dynamic.is_some() {
+                        self.clear_error_logged();
+                        self.log_current_command();
+                    }
                     obj::check_native_liveness(self.result_obj())
                         .map_err(|error| self.report_cmd_error_using(error.into(), Some(&stage)))?;
                     let empty = obj::Owned::fresh(obj::new_string_bytes(b""));

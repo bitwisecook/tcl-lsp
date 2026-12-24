@@ -735,8 +735,75 @@ pub struct ArgumentUsageRewrite<W = String> {
     pub removed_words: usize,
 }
 
+/// An argument-count message apart from the words it names its command by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BuiltinUsage<'m> {
+    /// The subcommand the message names after the command.
+    pub member: Option<&'m [u8]>,
+    /// The operands it asks for.
+    pub operands: &'m [u8],
+}
+
+impl<'m> BuiltinUsage<'m> {
+    /// Take apart `message`, raised by the builtin registered as `identity`,
+    /// where it names that builtin by its registered name. A command
+    /// `tcl::NAME::MEMBER` behind an ensemble raises the message of `NAME
+    /// MEMBER`. `None` where it already names the words of the call.
+    #[must_use]
+    pub fn of(message: &'m [u8], identity: &str, is_member: impl Fn(&str) -> bool) -> Option<Self> {
+        let usage = message
+            .strip_prefix(b"wrong # args: should be \"")?
+            .strip_suffix(b"\"")?;
+        let identity = identity.trim_start_matches(':');
+        if let Some(usage) = after_word(usage, identity.as_bytes()) {
+            let end = usage
+                .iter()
+                .position(|&byte| byte == b' ')
+                .unwrap_or(usage.len());
+            let member = std::str::from_utf8(&usage[..end])
+                .ok()
+                .filter(|word| is_member(word))
+                .map(str::as_bytes);
+            return Some(Self {
+                member,
+                operands: member.map_or(usage, |_| usage[end..].trim_ascii_start()),
+            });
+        }
+        let (command, member) = identity.strip_prefix("tcl::")?.split_once("::")?;
+        let usage = after_word(usage, command.as_bytes())?;
+        Some(Self {
+            member: None,
+            operands: after_word(usage, member.as_bytes())?,
+        })
+    }
+
+    /// The message with `header`, the rendered words of the call, in front of
+    /// the operands.
+    #[must_use]
+    pub fn respell(&self, header: &[u8]) -> Vec<u8> {
+        let mut message = b"wrong # args: should be \"".to_vec();
+        message.extend_from_slice(header);
+        if !self.operands.is_empty() {
+            message.push(b' ');
+            message.extend_from_slice(self.operands);
+        }
+        message.push(b'"');
+        message
+    }
+}
+
+/// What follows the whole word `word` at the start of `text`.
+fn after_word<'t>(text: &'t [u8], word: &[u8]) -> Option<&'t [u8]> {
+    match text.strip_prefix(word)? {
+        [] => Some(&[]),
+        [b' ', rest @ ..] => Some(rest),
+        _ => None,
+    }
+}
+
 /// Reconstruct a native usage header through retained outer-to-inner rewrites.
-/// A usage that omits a removed implementation parameter cannot be rewritten.
+/// A usage that omits a removed implementation parameter cannot be rewritten,
+/// so it names the implementation's own words.
 #[must_use]
 pub fn rewrite_argument_usage<W: Clone>(
     header: &[W],
@@ -745,7 +812,7 @@ pub fn rewrite_argument_usage<W: Clone>(
     let mut words = header.to_vec();
     for rewrite in rewrites.iter().rev() {
         if words.len() < rewrite.removed_words {
-            break;
+            return header.to_vec();
         }
         let mut next = rewrite.original_prefix.clone();
         next.extend_from_slice(&words[rewrite.removed_words..]);
@@ -756,7 +823,32 @@ pub fn rewrite_argument_usage<W: Clone>(
 
 #[cfg(test)]
 mod usage_tests {
-    use super::{ArgumentUsageRewrite, rewrite_argument_usage};
+    use super::{ArgumentUsageRewrite, BuiltinUsage, rewrite_argument_usage};
+
+    #[test]
+    fn a_builtin_usage_is_respelt_only_where_it_names_the_registered_command() {
+        let is_member = |word: &str| word == "length";
+        for (message, identity, header, expected) in [
+            ("llength list", "llength", "ll2", Some("ll2 list")),
+            ("string length string", "string", "sl", Some("sl string")),
+            (
+                "string length string",
+                "::tcl::string::length",
+                "l",
+                Some("l string"),
+            ),
+            ("pwd", "pwd", "::pwd", Some("::pwd")),
+            ("ll2 list", "llength", "ll2", None),
+            ("sets list", "set", "s", None),
+        ] {
+            let message = format!("wrong # args: should be \"{message}\"");
+            let respelt = BuiltinUsage::of(message.as_bytes(), identity, is_member)
+                .map(|usage| usage.respell(header.as_bytes()));
+            let expected =
+                expected.map(|usage| format!("wrong # args: should be \"{usage}\"").into_bytes());
+            assert_eq!(respelt, expected, "{message}");
+        }
+    }
 
     #[test]
     fn retained_rewrites_preserve_non_unicode_argument_values() {

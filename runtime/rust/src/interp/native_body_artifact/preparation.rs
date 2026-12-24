@@ -259,10 +259,16 @@ impl Interp {
                             unavailable("native body executable script geometry").into(),
                         )
                     })?;
+                // C8.4 compiles the complete body before entering its first
+                // command. A later command that does not compile therefore
+                // prevents an earlier return from executing and leaves no
+                // Bytecode.
+                if let Some(failure) =
+                    self.compile_failure_84(image.bytes(), procedure.is_some(), namespace)
+                {
+                    return Err(self.raise_compile_failure(&failure, b""));
+                }
                 if let Some(fatal) = plan.fatal_tail {
-                    // C8.4 parses the complete compiled body before entering its
-                    // first command. A later malformed command therefore prevents
-                    // an earlier return from executing and leaves no Bytecode.
                     return Err(self.error(fatal.cut.message.as_bytes()));
                 }
             }

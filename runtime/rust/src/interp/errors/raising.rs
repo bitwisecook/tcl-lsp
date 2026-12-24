@@ -386,7 +386,7 @@ impl Interp {
         let Ok(scope) = native_operation_currency::NativeOperationScope::enter(self) else {
             return Code::Error;
         };
-        let details = error.into_byte_details();
+        let mut details = error.into_byte_details();
         let explicit_code_store =
             matches!(details.error_code, tcl_cmd_core::CmdErrorCodeUpdate::Set(_));
         let wrong_arguments = matches!(
@@ -402,6 +402,13 @@ impl Interp {
             Ok(update) => update,
             Err(refusal) => return self.refuse_native_access(refusal),
         };
+        if wrong_arguments {
+            match self.respelt_builtin_usage(&details.message) {
+                Ok(Some(message)) => details.message = message,
+                Ok(None) => {}
+                Err(code) => return code,
+            }
+        }
         let string_result =
             match self.command_error_string_result(details.string_result, wrong_arguments) {
                 Ok(result) => result,
@@ -548,6 +555,44 @@ impl Interp {
             self.wrong_args(&usage)
         })();
         originals.finish(code)
+    }
+
+    /// The argument-count `message` of the running builtin naming it by the
+    /// words of the call, as `Tcl_WrongNumArgs` does, where it names it by its
+    /// registered name.
+    fn respelt_builtin_usage(&mut self, message: &[u8]) -> Result<Option<Vec<u8>>, Code> {
+        if !matches!(
+            self.native_invocation_dialect()
+                .native_source_string_protocol(),
+            Some(tcl_syntax::native_string::NativeStringProtocol::C(_))
+        ) {
+            return Ok(None);
+        }
+        let Some(identity) = self
+            .active_native_builtin_identity()
+            .and_then(|identity| String::from_utf8(identity).ok())
+        else {
+            return Ok(None);
+        };
+        let registry = self.0.profile_registry.get();
+        let Some(usage) = tcl_cmd_core::ensemble::BuiltinUsage::of(message, &identity, |word| {
+            registry
+                .and_then(|registry| registry.get(&identity))
+                .is_some_and(|spec| spec.subcommand(word).is_some())
+        }) else {
+            return Ok(None);
+        };
+        let mut words = self.active_native_builtin_arguments();
+        words.truncate(1);
+        if words.is_empty() {
+            return Ok(None);
+        }
+        let member = usage
+            .member
+            .map(|member| obj::Owned::fresh(new_string(member)));
+        words.extend(member.as_ref().map(obj::Owned::as_ptr));
+        let header = self.argument_usage_prefix(&words, words.len())?;
+        Ok(Some(usage.respell(&header)))
     }
 
     /// Render only the retained actual handler header, without touching operands.

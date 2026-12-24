@@ -87,7 +87,7 @@ pub(crate) fn completion_from_cmd_error(vm: &mut Vm, error: CmdError) -> Complet
     if let Some(error) = error.native_access_refusal() {
         return vm.refuse_tcl_host_failure(crate::error::TclHostFailure::ValueAccess(error));
     }
-    let details = error.into_byte_details();
+    let mut details = error.into_byte_details();
     let explicit_code_store =
         matches!(details.error_code, tcl_cmd_core::CmdErrorCodeUpdate::Set(_));
     let wrong_arguments = matches!(
@@ -105,6 +105,13 @@ pub(crate) fn completion_from_cmd_error(vm: &mut Vm, error: CmdError) -> Complet
             return vm.refuse_tcl_host_failure(crate::error::TclHostFailure::ValueAccess(refusal));
         }
     };
+    if wrong_arguments {
+        match respelt_builtin_usage(vm, &details.message) {
+            Ok(Some(message)) => details.message = message,
+            Ok(None) => {}
+            Err(refusal) => return refusal,
+        }
+    }
     let string_protocol = details.string_result.or_else(|| {
         wrong_arguments
             .then(|| {
@@ -161,6 +168,37 @@ pub(crate) fn completion_from_cmd_error(vm: &mut Vm, error: CmdError) -> Complet
         extra.push(("-errorline", Value::int(line)));
     }
     Completion::new_error_metadata(Code::Error, result, options_dict(Code::Error, 0, &extra))
+}
+
+/// The argument-count `message` of the running builtin naming it by the words
+/// of the call, as `Tcl_WrongNumArgs` does, where it names it by its
+/// registered name.
+fn respelt_builtin_usage(
+    vm: &mut Vm,
+    message: &[u8],
+) -> Result<Option<Vec<u8>>, Completion<Value>> {
+    if vm.native_invocation_dialect().tcl_version.is_none() {
+        return Ok(None);
+    }
+    let Some(identity) = vm.invoked_builtin_identity().map(str::to_owned) else {
+        return Ok(None);
+    };
+    let Some(usage) = tcl_cmd_core::ensemble::BuiltinUsage::of(message, &identity, |word| {
+        vm.command_surface_registry()
+            .0
+            .get(&identity)
+            .is_some_and(|spec| spec.subcommand(word).is_some())
+    }) else {
+        return Ok(None);
+    };
+    let Some(called) = vm.invoked_name_value() else {
+        return Ok(None);
+    };
+    let mut header = vec![called];
+    header.extend(usage.member.map(Value::new_native_string_bytes));
+    let header = vm.rewritten_usage_words(&header);
+    let header = vm.native_argument_usage_header(&header)?;
+    Ok(Some(usage.respell(&header)))
 }
 
 /// Convert an internal expression/helper failure into its Tcl completion
