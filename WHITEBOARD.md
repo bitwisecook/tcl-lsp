@@ -3454,7 +3454,7 @@ STOPPED 2026-12-24T10:23Z: all work pushed
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3HJF7a7bKRA1kFQWj9 (takes over from session_017u5g3K7BAav2it6Yhwrbpm, done 2026-12-18)
 - State: **stopped** (maintainer's order, 10:17Z). Three draft PRs open, nothing merged since #3388; see the 2026-12-24 handoff at the end of Notes
-- Last check-in: 2026-12-24T10:24Z
+- Last check-in: 2026-12-24T10:26Z
 - Synced to rust at: `b1337f041` (#3432 on its `-wip` branch, #3445), `87e5bca46` (#3432 as pushed, #3442)
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
@@ -3568,10 +3568,10 @@ STOPPED 2026-12-24T10:23Z: all work pushed
       ```
       Send `GET /a1` and `GET /c`. Expect it to load; `/a1` reaches the server with a header `X:` of ten digits, `/c` is answered `ok`, and both log `x=10`. **Otherwise:** a refusal or a `bad option` names the word that must stay whole: `switch -g`, `lsearch -e`, `clock se`, `info ex`, `string tol` or `string le`; a new (2.2.8) bug. Prefixes of some subcommands (`string len`, `info exi`, `namespace cur`, `array nam`) are measured (`questions/bigip-name-016.md`); option words and `clock` are not.
   - 2026-12-24T10:24Z **FOR THE MAINTAINER:**
-    - **M14.2: does [#3452](https://github.com/bitwisecook/tcl-lsp/issues/3452) block 2.2.8?** `tcl opt` comments out a proc that an iRule runs by a computed name (`set q r; call $q d`), so the optimised rule fails with `proc r not found`. Found and filed today. Options: (a) fix it before 2.2.8; (b) fix it after. Recommendation: (a): it is the same kind of bug as #3393, choosing a proc by name is ordinary code, and the fix should be small (keep all procs when a `call` has an unknown name). It blocks the release only if you choose (a).
+    - **M14.2: answered by the maintainer, 2026-12-24T10:26Z: (a), fix it before 2.2.8** ([recorded](https://github.com/bitwisecook/tcl-lsp/issues/3452#issuecomment-8029704462)); not started, waits for the go. No question is open now. The question was: **does [#3452](https://github.com/bitwisecook/tcl-lsp/issues/3452) block 2.2.8?** `tcl opt` comments out a proc that an iRule runs by a computed name (`set q r; call $q d`), so the optimised rule fails with `proc r not found`. Found and filed today. Options: (a) fix it before 2.2.8; (b) fix it after. Recommendation: (a): it is the same kind of bug as #3393, choosing a proc by name is ordinary code, and the fix should be small (keep all procs when a `call` has an unknown name). It blocks the release only if you choose (a).
     - **M14.1: answered.** The maintainer approved a Tcl-wide warning for a `!`, `-`, `~` or `+` operand that is known not to be a number (C179, [#3010](https://github.com/bitwisecook/tcl-lsp/issues/3010)), for after 2.2.8. Not started. [Recorded on the issue](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-8029596109).
-  - 2026-12-24T10:24Z **Order of work when the maintainer says go:** 1. #3432; 2. #3452, if M14.2 is (a); 3. #3442, after #3391, #3424 and #3430; 4. #3445, any time; 5. #3089, after #3419; 6. C179, after 2.2.8. The exact steps are in the 10:19Z handoff above. All six CI runs of the three PRs are completed (cancelled).
-STOPPED 2026-12-24T10:24Z: all work pushed
+  - 2026-12-24T10:24Z **Order of work when the maintainer says go:** 1. #3432; 2. #3452, (2.2.8); 3. #3442, after #3391, #3424 and #3430; 4. #3445, any time; 5. #3089, after #3419; 6. C179, after 2.2.8. The exact steps are in the 10:19Z handoff above. All six CI runs of the three PRs are completed (cancelled).
+STOPPED 2026-12-24T10:26Z: all work pushed
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
