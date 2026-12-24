@@ -340,6 +340,8 @@ impl Vm {
                 Err(completion) => completion,
             },
             "bgerror" => self.child_wrong_arguments(name, b"bgerror ?cmdPrefix?"),
+            "set" if matches!(rest.len(), 1 | 2) => self.set_in_interp(id, rest),
+            "set" => self.child_wrong_arguments(name, b"set varName ?value?"),
             _ => self.refuse_host_command("native child interpreter worker unavailable".to_owned()),
         }
     }

@@ -53,6 +53,7 @@ impl Interp {
     ) -> bool {
         self.begin_original_ensemble_rewrite(
             source.into_iter().map(EnsembleRewriteWord::Owned).collect(),
+            None,
             removed,
             inserted,
         )
@@ -61,6 +62,7 @@ impl Interp {
     fn begin_original_ensemble_rewrite(
         &self,
         source: Vec<EnsembleRewriteWord>,
+        written: Option<(usize, EnsembleRewriteWord)>,
         removed: usize,
         inserted: usize,
     ) -> bool {
@@ -70,6 +72,7 @@ impl Interp {
                 *rw = Some(EnsembleRewrite {
                     birth: Rc::new(()),
                     source,
+                    written,
                     removed,
                     inserted,
                 });
@@ -108,6 +111,65 @@ impl Interp {
             Err(first) => Err(first.clone()),
         };
         before.and(after)
+    }
+
+    /// The words a `namespace eval` or `namespace inscope` frame keeps for the
+    /// call `arguments`: from 8.6 those of the ensemble call behind it
+    /// (`TclFetchEnsembleRoot`), as written. `None` for a frame with no words.
+    pub(in super::super) fn namespace_frame_words(
+        &self,
+        arguments: &[*mut TclObj],
+        inscope: bool,
+    ) -> Option<Vec<crate::obj::Owned>> {
+        use tcl_native_model::native_eval_object::{
+            NativeNamespaceFrameArguments, NativeNamespaceFramePurpose,
+        };
+        let purpose = if inscope {
+            NativeNamespaceFramePurpose::Inscope
+        } else {
+            NativeNamespaceFramePurpose::Eval
+        };
+        let retain = |words: &[*mut TclObj]| -> Vec<_> {
+            words
+                .iter()
+                .map(|&word| crate::obj::Owned::retain(word))
+                .collect()
+        };
+        match self
+            .eval_object_protocol()
+            .map(|protocol| protocol.namespace_frame_arguments(purpose))
+        {
+            Some(NativeNamespaceFrameArguments::Empty) => return None,
+            Some(NativeNamespaceFrameArguments::EnsembleRoot) => {}
+            _ => return Some(retain(arguments)),
+        }
+        let mut words = Vec::new();
+        let handlers = self.handler_usage_adapters.borrow();
+        let handler = handlers
+            .iter()
+            .rev()
+            .find(|handler| arguments.starts_with(&handler.parse_prefix));
+        if let Some(handler) = handler {
+            words.extend(handler.original_prefix.iter().cloned());
+            words.extend(retain(&arguments[handler.parse_prefix.len()..]));
+        } else {
+            words.extend(retain(arguments));
+        }
+        if let Some(rewrite) = self.ensemble_rewrite.borrow().as_ref() {
+            if words.len() >= rewrite.inserted {
+                let mut root = Vec::with_capacity(words.len() + rewrite.removed);
+                for (index, word) in rewrite.source.iter().take(rewrite.removed).enumerate() {
+                    let word = match &rewrite.written {
+                        Some((at, written)) if *at == index => written,
+                        _ => word,
+                    };
+                    root.push(crate::obj::Owned::retain(word.as_ptr()));
+                }
+                root.extend(words.drain(rewrite.inserted..));
+                words = root;
+            }
+        }
+        Some(words)
     }
 
     #[cfg(test)]
@@ -488,8 +550,12 @@ impl Interp {
             if let Err(error) = originals.check() {
                 return self.report_cmd_error(error);
             }
+            let written = EnsembleRewriteWord::Borrowed(crate::obj::NativeObjectLifetime::retain(
+                argv[layout.subcommand],
+            ));
             let root = self.begin_original_ensemble_rewrite(
                 source,
+                Some((layout.subcommand, written)),
                 layout.arguments,
                 prefix_len + layout.parameters.len(),
             );

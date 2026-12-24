@@ -31,9 +31,9 @@
 use crate::ast::{Anchor, CharSet, ClassKind, Node, Pref};
 use crate::defs::{
     Chr, DUPINF, DUPMAX, Err, REG_ADVANCED, REG_ADVF, REG_EXPANDED, REG_EXTENDED, REG_ICASE,
-    REG_NEWLINE, REG_NLANCH, REG_NLSTOP, REG_NOSUB, REG_QUOTE, REG_UBACKREF, REG_UBBS, REG_UBOUNDS,
-    REG_UBRACES, REG_UBSALNUM, REG_ULOCALE, REG_ULOOKAHEAD, REG_UNONPOSIX, REG_UPBOTCH,
-    REG_UUNPORT, REG_UUNSPEC, REG_ZANCHOR,
+    REG_LONGHEX, REG_NEWLINE, REG_NLANCH, REG_NLSTOP, REG_NOSUB, REG_QUOTE, REG_UBACKREF, REG_UBBS,
+    REG_UBOUNDS, REG_UBRACES, REG_UBSALNUM, REG_ULOCALE, REG_ULOOKAHEAD, REG_UNONPOSIX,
+    REG_UPBOTCH, REG_UUNPORT, REG_UUNSPEC, REG_ZANCHOR,
 };
 
 /// Lexical token kinds, mirroring the C `nexttype` codes.
@@ -980,7 +980,7 @@ impl Parser<'_> {
             }
             Some(b't') => self.setv(Tok::Plain, i64::from(b'\t')),
             Some(b'u') => {
-                let v = self.lexdigits(16, 1, 4);
+                let v = self.hex_escape(4);
                 if self.iserr() {
                     self.fail(Err::Eescape);
                     return;
@@ -988,7 +988,7 @@ impl Parser<'_> {
                 self.setv(Tok::Plain, v);
             }
             Some(b'U') => {
-                let v = self.lexdigits(16, 1, 8);
+                let v = self.hex_escape(8);
                 if self.iserr() {
                     self.fail(Err::Eescape);
                     return;
@@ -1006,7 +1006,7 @@ impl Parser<'_> {
             }
             Some(b'x') => {
                 self.note(REG_UUNPORT);
-                let v = self.lexdigits(16, 1, 2);
+                let v = self.hex_escape(2);
                 if self.iserr() {
                     self.fail(Err::Eescape);
                     return;
@@ -1062,6 +1062,34 @@ impl Parser<'_> {
             v >>= 3;
         }
         self.setv(Tok::Plain, v);
+    }
+
+    /// The character of a hex escape of up to `digits` digits. 8.4 and 8.5
+    /// read all of `\x`'s digits into a 16-bit character and want each digit
+    /// of `\u` and `\U`.
+    fn hex_escape(&mut self, digits: usize) -> i64 {
+        if self.cflags & REG_LONGHEX == 0 {
+            return self.lexdigits(16, 1, digits);
+        }
+        let limits = if digits == 2 {
+            1..=255
+        } else {
+            digits..=digits
+        };
+        let digit = |c: &Chr| char::from_u32(*c).and_then(|c| c.to_digit(16));
+        let mut value = 0_u32;
+        let mut len = 0;
+        while len < *limits.end()
+            && let Some(d) = self.input.get(self.now).and_then(digit)
+        {
+            value = ((value << 4) | d) & 0xFFFF;
+            self.now += 1;
+            len += 1;
+        }
+        if !limits.contains(&len) {
+            self.fail(Err::Eescape);
+        }
+        i64::from(value)
     }
 
     fn lexdigits(&mut self, base: i64, minlen: usize, maxlen: usize) -> i64 {

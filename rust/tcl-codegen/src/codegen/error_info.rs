@@ -61,6 +61,7 @@ impl CodegenCtx<'_> {
             line: self.span_line(),
             nested: false,
             enclosing: Vec::new(),
+            script: false,
         })
     }
 
@@ -168,6 +169,7 @@ impl CodegenCtx<'_> {
                         line,
                         nested: true,
                         enclosing: direct.iter().cloned().collect(),
+                        script: false,
                     });
                 }
             }
@@ -287,6 +289,7 @@ impl CodegenCtx<'_> {
                         line: own_line,
                         nested: true,
                         enclosing,
+                        script: false,
                     });
                 }
             }
@@ -301,7 +304,7 @@ impl CodegenCtx<'_> {
 
     /// A substitution of several commands runs as a script of its own: in a
     /// directly evaluated statement, the statement logs its error again.
-    pub(crate) fn stamp_substitution_script(&mut self, start: usize) {
+    pub(crate) fn stamp_substitution_script(&mut self, start: usize, script: &str) {
         let Some(statement) = self.direct_statement_error_info() else {
             return;
         };
@@ -313,7 +316,13 @@ impl CodegenCtx<'_> {
             .skip(start)
             .filter(|instruction| instruction.source_cmd_text == text)
         {
-            if instruction
+            if let Some(command) = instruction
+                .error_info_command
+                .as_mut()
+                .filter(|command| command.script)
+            {
+                command.enclosing = vec![statement.clone()];
+            } else if instruction
                 .error_info_command
                 .as_ref()
                 .is_none_or(|command| !command.nested)
@@ -324,9 +333,12 @@ impl CodegenCtx<'_> {
                     line,
                     nested: true,
                     enclosing: vec![statement.clone()],
+                    script: false,
                 });
             }
         }
+        // Commands a native recipe compiled in place keep their own text.
+        self.stamp_native_substitution_except(start, script, Some(&text));
     }
 
     /// The whole Tcl command represented by [`Self::current_span`], or empty

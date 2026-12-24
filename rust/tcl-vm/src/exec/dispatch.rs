@@ -138,6 +138,7 @@ impl Vm {
                 }
                 let usage = vec![crate::command::NativeArgumentUsageRewrite {
                     original_prefix: words[..opnd.min(words.len())].to_vec(),
+                    written_member: None,
                     removed_words: 1,
                 }];
                 let rewritten = crate::NativeListItems::invocation_view(Rc::new(rewritten));

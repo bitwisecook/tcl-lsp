@@ -218,6 +218,7 @@ fn regex_release_behaviour_splits_after_8_4_and_8_5() {
     for v in TclVersion::ALL {
         let legacy = matches!(v, TclVersion::V8_4 | TclVersion::V8_5);
         assert_eq!(v.regex_star_is_iteration(), !legacy, "{v:?}");
+        assert_eq!(v.regex_hex_escapes_take_all_digits(), legacy, "{v:?}");
         assert_eq!(
             v.regexp_restart_after_newline_is_bol(),
             v != TclVersion::V8_4,

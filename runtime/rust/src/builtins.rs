@@ -65,6 +65,7 @@ fn install_for_bootstrap(
     interp.register_stock_builtin(b"exit", exit_cmd);
     interp.register_stock_builtin(b"subst", subst_cmd);
     crate::cmd_scan::install(interp);
+    crate::cmd_unicode::install(interp);
     crate::cmd_format::install(interp);
     if protocol.is_none_or(|protocol| protocol.registers_core_binary()) {
         crate::cmd_binary::install(interp);
@@ -73,6 +74,8 @@ fn install_for_bootstrap(
     // `expr` needs the numeric tower (libtommath); registered only when linked.
     #[cfg(have_tommath)]
     interp.register_stock_builtin(b"expr", expr_cmd);
+    #[cfg(have_tommath)]
+    crate::cmd_list_math::install(interp);
     // `::tcl::mathfunc::*` are real commands `expr`'s function path resolves
     // through (overridable); they need the tower too.
     #[cfg(have_tommath)]
@@ -347,7 +350,7 @@ fn make_constant_error(interp: &mut Interp, name: &[u8], reason: &[u8]) -> Code 
 // set
 
 /// `set varName ?value?` — write (returns the value) or read (returns it).
-fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if interp.observed_name_policy_selected() && matches!(argv.len(), 2 | 3) {
         let name = obj_bytes(argv[1]);
         let level = interp.frames.borrow().current_level();
@@ -1165,7 +1168,7 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
         // returns the code, which unwinds the `expr`-bearing command. For an
         // error the interp result already holds the message + `::errorInfo`; for
         // the others it holds the substitution's result value.
-        let code = self.interp.eval_str(script);
+        let code = self.interp.eval_expression_substitution(script);
         if code != Code::Ok {
             return Err(self.propagated_error(code));
         }
@@ -1413,6 +1416,7 @@ fn eval_expr_obj_at_original(
         interp.report_cmd_error(tcl_cmd_core::CmdError::from_execution_refusal(error))
     })?;
     let result = match result {
+        Ok(value) if crate::expr::keeps_unchecked_result(&node, &value) => Ok(value),
         Ok(value) => crate::typed_value::normalize_boolean_result_for_interp(
             interp,
             value.as_ptr(),

@@ -23,6 +23,7 @@ use super::{
     EvaluatedTarget, ExecutablePartArena, HashMap, Interp, NativeBodyArtifact, NativeCompilerWords,
     Span,
 };
+use std::collections::HashSet;
 #[cfg(have_tommath)]
 use std::rc::Rc;
 #[cfg(have_tommath)]
@@ -50,6 +51,12 @@ pub(super) struct PreparedNativeExpression {
     #[cfg_attr(not(have_tommath), allow(dead_code))]
     folded: HashMap<tcl_syntax::expr::NativeExprNode, Result<usize, (usize, usize)>>,
     logical_left84: HashMap<tcl_syntax::expr::NativeExprNode, [usize; 2]>,
+    /// The `!x` nodes a jump consumes by testing `x`.
+    jump_negations: HashSet<tcl_syntax::expr::NativeExprNode>,
+}
+
+fn is_negation(node: &tcl_syntax::expr::NativeExprNode) -> bool {
+    matches!(node, ExprNode::Unary { op, .. } if *op == tcl_syntax::expr::UnaryOp::Not)
 }
 
 enum BodyExpressionUse {
@@ -315,6 +322,7 @@ impl Builder<'_> {
             rejected: None,
             folded: HashMap::new(),
             logical_left84: HashMap::new(),
+            jump_negations: HashSet::new(),
         };
         let NativeExpressionTree::Parsed(tree) = &program.tree else {
             if self.stamp.physical == tcl_dialect::TclVersion::V8_4 {
@@ -358,6 +366,14 @@ impl Builder<'_> {
             prepared.rejected = Some((message, options));
             return Ok(prepared);
         };
+        if self.stamp.physical.jumps_on_negated_operand() {
+            prepared.jump_negations = tree
+                .jump_operands()
+                .into_iter()
+                .filter(|node| is_negation(node))
+                .cloned()
+                .collect();
+        }
         let physical = tcl_native_model::InvocationDialect::for_version(self.stamp.physical);
         if tcl_native_model::native_expression_program::expression_program_emission_for_policy(
             program,
@@ -393,10 +409,12 @@ impl Builder<'_> {
             )
             .is_some_and(|trees| trees.first().is_some_and(|tree| *tree == node))
             {
-                let value = crate::expr::eval_compiler_constant(
-                    node,
-                    &mut ConstantExpressionContext::prepare(node, self.interp)?,
-                );
+                let mut context = ConstantExpressionContext::prepare(node, self.interp)?;
+                let value = if node == tree && program.keeps_constant_spelling() {
+                    crate::expr::eval_compiled_expression_node(node, &mut context)
+                } else {
+                    crate::expr::eval_compiler_constant(node, &mut context)
+                };
                 let folded = match value {
                     Ok(original) => {
                         let index = if tcl_native_model::native_expression_program::native_expression_boolean_operator(node) {
@@ -704,6 +722,8 @@ struct CompiledExpressionContext<'a> {
     execution: &'a mut BodyExecution,
     propagated: Option<Code>,
     original: Rc<BodyObjectOperation>,
+    /// The whole expression, where it is a `!x` a jump consumes.
+    negated_root: Option<&'a tcl_syntax::expr::NativeExprNode>,
 }
 #[cfg(have_tommath)]
 impl CompiledExpressionContext<'_> {
@@ -737,6 +757,8 @@ impl crate::expr::ExprCtx for CompiledExpressionContext<'_> {
         self.execution.native_i64_add.is_some()
             || !self.prepared.folded.is_empty()
             || !self.prepared.logical_left84.is_empty()
+            || !self.prepared.jump_negations.is_empty()
+            || self.negated_root.is_some()
     }
     fn compiled_node(
         &mut self,
@@ -784,7 +806,26 @@ impl crate::expr::ExprCtx for CompiledExpressionContext<'_> {
                 )
             })());
         }
-        let folded = *self.prepared.folded.get(node)?;
+        let Some(folded) = self.prepared.folded.get(node).copied() else {
+            let ExprNode::Unary { operand, .. } = node else {
+                return None;
+            };
+            if self.negated_root != Some(node) && !self.prepared.jump_negations.contains(node) {
+                return None;
+            }
+            return Some((|| {
+                let value = crate::expr::eval_compiled_expression_node(operand, self)?;
+                let truth = self.original_boolean(
+                    value.as_ptr(),
+                    tcl_native_model::native_boolean_truth::NativeBooleanTruthPurpose::ConditionalJump,
+                )?;
+                crate::expr::native_integer_result(
+                    self.interp.native_invocation_dialect(),
+                    i64::from(!truth),
+                    &[],
+                )
+            })());
+        };
         Some(match folded {
             Ok(index) => Ok(obj::Owned::retain(
                 self.artifact
@@ -1054,15 +1095,24 @@ impl Interp {
                 execution,
                 propagated: None,
                 original: original.clone(),
+                negated_root: Some(tree).filter(|tree| {
+                    matches!(purpose, BodyExpressionUse::Condition)
+                        && artifact.stamp.physical.jumps_on_negated_operand()
+                        && is_negation(tree)
+                }),
             };
             let result =
                 crate::expr::eval_compiled_expression_node(tree, &mut context).and_then(|value| {
-                    let convert = matches!(purpose, BodyExpressionUse::Command)
-                        || prepared.program.context.native_syntax
+                    let converts = if matches!(purpose, BodyExpressionUse::Command) {
+                        prepared.program.converts_command_result()
+                    } else {
+                        prepared.program.context.native_syntax
                             == tcl_syntax::expr::parser::NativeExprSyntax::Tcl(
                                 tcl_dialect::TclVersion::V8_4,
-                            );
-                    if convert && tree.needs_numeric_result_conversion() {
+                            )
+                            && tree.needs_numeric_result_conversion()
+                    };
+                    if converts {
                         crate::expr::normalise_compiled_numeric_result(value, context.interp)
                     } else {
                         Ok(value)
@@ -1275,7 +1325,8 @@ impl Interp {
                         return Ok(code);
                     }
                     match code {
-                        Code::Ok | Code::Continue => {}
+                        Code::Ok => {}
+                        Code::Continue if !execution.leaves_loops => {}
                         Code::Break => break,
                         other => return Ok(other),
                     }
@@ -1325,7 +1376,8 @@ impl Interp {
                         return Ok(code);
                     }
                     match code {
-                        Code::Ok | Code::Continue => {}
+                        Code::Ok => {}
+                        Code::Continue if !execution.leaves_loops => {}
                         Code::Break => break,
                         other => return Ok(other),
                     }
@@ -1342,7 +1394,13 @@ impl Interp {
                     match code {
                         Code::Ok => {}
                         Code::Break => break,
-                        other => return Ok(other),
+                        other => {
+                            execution.leaves_loops |= other == Code::Continue
+                                && !self
+                                    .runtime_version()
+                                    .for_step_continue_reaches_outer_loop();
+                            return Ok(other);
+                        }
                     }
                 }
             }
@@ -1383,6 +1441,7 @@ impl Interp {
                                 )
                             }
                         });
+                    execution.leaves_loops = false;
                     variable_original
                         .check(self)
                         .map_err(|error| self.report_cmd_error_using(error, Some(&stage)))?;

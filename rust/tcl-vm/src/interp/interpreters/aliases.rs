@@ -723,6 +723,7 @@ impl Vm {
         if self.native_invocation_dialect().argument_usage_rewriting() == Some(true) {
             usage.push(crate::command::NativeArgumentUsageRewrite {
                 original_prefix: vec![original.clone()],
+                written_member: None,
                 removed_words: prefix_words,
             });
         }

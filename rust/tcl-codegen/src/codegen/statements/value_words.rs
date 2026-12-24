@@ -18,7 +18,11 @@
 
 //! Values in word position: interpolation, retained templates and expressions, and whole-word command substitutions.
 
-use super::super::cmd_subst::{is_pure_cmd_subst_with_config, parse_cmd_parts_with_config};
+use super::super::cmd_subst::{
+    has_command_separator_with_config, is_pure_cmd_subst_with_config,
+    parse_cmd_parts_expand_with_config, parse_cmd_parts_with_config, parse_time_expansion,
+    script_of_substitution,
+};
 use super::super::values::split_array_ref;
 use super::super::{CodegenCtx, Op, Operand};
 use super::has_escaped_subst_marker;
@@ -361,9 +365,8 @@ impl CodegenCtx<'_> {
     ///
     /// Conservative on shape: escaped brackets (`\[` / `\]`, which the parser
     /// cannot match — see [`Self::assign_value_inlines_cmd_subst`]), `{*}`
-    /// expansion, and multi-command bodies (a `;`/newline separator) keep the
-    /// runtime path. Those never carry the coroutine resume-value idiom, so
-    /// nothing yieldable is lost.
+    /// expansion keep the runtime path. Those never carry the coroutine
+    /// resume-value idiom, so nothing yieldable is lost.
     pub(crate) fn try_emit_whole_cmd_subst(&mut self, value: &str) -> bool {
         self.try_emit_whole_cmd_subst_with_tokens(value, None)
     }
@@ -393,6 +396,15 @@ impl CodegenCtx<'_> {
         value: &str,
         tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ) -> bool {
+        // A substitution of several commands is a script the VM evaluates on
+        // the activation stack, and the parser expands literal `{*}` words.
+        if is_pure_cmd_subst_with_config(value, self.lexer_config())
+            && (has_command_separator_with_config(value, self.lexer_config())
+                || self.expands_as_parsed(script_of_substitution(value)))
+        {
+            self.emit_inline_cmd_subst_with_tokens(value, tokens);
+            return true;
+        }
         let start = self.instructions.len();
         let emitted = self.with_invocation_tokens(tokens, |ctx| {
             ctx.try_emit_whole_cmd_subst_inner(value, tokens)
@@ -401,6 +413,21 @@ impl CodegenCtx<'_> {
             self.stamp_substitution_error_info(start, value.trim(), tokens);
         }
         emitted
+    }
+
+    /// Whether the parser expands every `{*}` word of the one command
+    /// `script`.
+    pub(super) fn expands_as_parsed(&self, script: &str) -> bool {
+        self.recognises_expand_syntax()
+            && script.contains("{*}")
+            && parse_cmd_parts_expand_with_config(script, self.lexer_config()).is_some_and(
+                |parts| {
+                    let words = parts
+                        .iter()
+                        .map(|(word, braced, expand)| (word.as_str(), *braced, *expand));
+                    parse_time_expansion(words).is_some()
+                },
+            )
     }
 
     fn try_emit_whole_cmd_subst_inner(

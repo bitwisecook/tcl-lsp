@@ -491,6 +491,11 @@ impl Interp {
         exc.already_logged = false;
         exc.primitive_getter = details.primitive_getter;
         exc.expression_error_stage = None;
+        if self.uses_c84_global_error_info() {
+            // A new error starts `errorInfo` over, even where a compiled
+            // `catch` left the last one in progress.
+            exc.native.legacy_copy = false;
+        }
         drop(exc);
         if let Some(original_info) = original_info {
             if self
@@ -532,7 +537,7 @@ impl Interp {
         let mut msg = b"unknown command \"".to_vec();
         msg.extend_from_slice(name);
         msg.push(b'"');
-        self.error(&msg)
+        self.report_cmd_error(tcl_cmd_core::CmdError::lookup(msg, "COMMAND", name))
     }
 
     /// Set an error result and return [`Code::Error`] — for builtins.

@@ -762,12 +762,7 @@ fn info_cmdtype_original(
             interp.set_result_bytes(t);
             Code::Ok
         }
-        None => {
-            let mut m = b"unknown command \"".to_vec();
-            m.extend_from_slice(&name);
-            m.push(b'"');
-            interp.set_error(&m)
-        }
+        None => interp.unknown_command(&name),
     }
 }
 

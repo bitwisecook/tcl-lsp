@@ -678,6 +678,12 @@ impl Vm {
         completion
     }
 
+    /// Read or write a variable of interpreter `id` (`ChildSet`), whatever its
+    /// own `set` command has become.
+    pub(crate) fn set_in_interp(&mut self, id: InterpId, words: &[Value]) -> Completion<Value> {
+        self.call_in_child(id, |vm| crate::command::cmd_set(vm, words))
+    }
+
     /// Give a child's error the options its parent adopts. An error no command
     /// has logged starts its `errorInfo` with its message.
     fn settle_child_error(&mut self, mut completion: Completion<Value>) -> Completion<Value> {

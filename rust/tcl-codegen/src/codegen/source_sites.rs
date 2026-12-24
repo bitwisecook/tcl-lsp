@@ -230,6 +230,7 @@ impl CodegenCtx<'_> {
                     line,
                     nested: true,
                     enclosing: Vec::new(),
+                    script: false,
                 });
             }
         }

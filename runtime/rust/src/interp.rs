@@ -1372,6 +1372,9 @@ pub(crate) struct EnsembleRewrite {
     /// The original command words as the user wrote them (e.g. `foo test 1 2 3`),
     /// with the subcommand spell-fixed to its resolved name.
     pub source: Vec<EnsembleRewriteWord>,
+    /// The position in `source` and the written word of an abbreviated
+    /// subcommand, which a call frame keeps.
+    written: Option<(usize, EnsembleRewriteWord)>,
     /// How many leading `source` words to print (C's `numRemovedObjs`).
     pub removed: usize,
     /// How many leading words of the rewritten call the inserted prefix occupies

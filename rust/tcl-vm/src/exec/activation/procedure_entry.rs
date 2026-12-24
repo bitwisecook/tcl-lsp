@@ -45,6 +45,7 @@ fn proc_usage(vm: &mut Vm, proc: &ProcDef, invoked: &Value) -> Result<Vec<u8>, C
             .iter()
             .map(|rewrite| tcl_cmd_core::ensemble::ArgumentUsageRewrite {
                 original_prefix: rewrite.original_prefix.iter().cloned().map(Some).collect(),
+                written_member: None,
                 removed_words: rewrite.removed_words,
             })
             .collect::<Vec<_>>();

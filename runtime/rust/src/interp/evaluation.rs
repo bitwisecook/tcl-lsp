@@ -68,7 +68,7 @@ fn count_newlines(s: &[u8]) -> u32 {
 /// is-literal)` — the offset-aware complement to `split_list`, used to line-track
 /// `{*}`-expanded literal elements (C's `TclListLines`). Returns `None` for a
 /// non-UTF-8 / malformed list (the caller then falls back to body-relative).
-fn scan_list_offsets(src: &[u8]) -> Option<Vec<(u32, bool)>> {
+pub(super) fn scan_list_offsets(src: &[u8]) -> Option<Vec<(u32, bool)>> {
     let s = core::str::from_utf8(src).ok()?;
     let mut out = Vec::new();
     let mut pos = 0;

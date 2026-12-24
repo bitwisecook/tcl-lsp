@@ -63,7 +63,7 @@ impl Vm {
 
     /// Build the generation-bearing empty unit used by scanner activations at
     /// the moment their native command hands control to the trampoline.
-    pub(in super::super) fn current_placeholder_unit(&mut self) -> crate::compiled::CompiledUnit {
+    pub(crate) fn current_placeholder_unit(&mut self) -> crate::compiled::CompiledUnit {
         if self.actual_native_string_protocol()
             == Some(tcl_syntax::native_string::NativeStringProtocol::Jim084)
         {

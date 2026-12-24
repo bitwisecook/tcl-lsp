@@ -363,7 +363,8 @@ pub struct CompileWord<'w> {
 /// run; `None` for a command not modelled here.
 ///
 /// Modelled from each release's `TclCompileIfCmd`, `TclCompileWhileCmd`,
-/// `TclCompileForCmd`, `TclCompileForeachCmd` (and 8.6's `lmap`),
+/// `TclCompileForCmd`, `TclCompileForeachCmd` (and 8.6's `lmap` and 9.1's
+/// `lfilter`),
 /// `TclCompileDictForCmd` (and 8.6's `dict map`) and
 /// `TclCompileSwitchCmd`; 8.4 has no compile procedure for `switch` or
 /// `dict`.
@@ -382,6 +383,9 @@ pub fn compiles_control(
         "for" => words.len() == 4 && literal(1) && literal(2) && literal(3),
         "foreach" => in_procedure && compiles_each_loop(version, words),
         "lmap" => version >= TclVersion::V8_6 && in_procedure && compiles_each_loop(version, words),
+        "lfilter" => {
+            version >= TclVersion::V9_1 && in_procedure && compiles_each_loop(version, words)
+        }
         "dict" => {
             let sub = words.first().filter(|word| word.literal)?;
             compiles_dict_each(version, sub.text, &words[1..], in_procedure)?
@@ -448,7 +452,7 @@ fn compiled_loop_variables_with(
 ) -> Vec<String> {
     let command = tcl_syntax::naming::unroot_rooted_key(command).unwrap_or(command);
     let lists: Vec<&str> = match command {
-        "foreach" | "lmap" => words
+        "foreach" | "lmap" | "lfilter" => words
             .split_last()
             .map_or_default(|(_, pairs)| pairs.iter().step_by(2).map(|word| word.text).collect()),
         "dict" => words.get(1).map_or_default(|word| vec![word.text]),

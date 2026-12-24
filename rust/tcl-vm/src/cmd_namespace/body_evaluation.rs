@@ -225,8 +225,13 @@ pub(super) fn namespace_frame_arguments(
                     .iter()
                     .map(Value::native_lifetime_lease)
                     .collect(),
+                written_member: rewrite
+                    .written_member
+                    .as_ref()
+                    .map(Value::native_lifetime_lease),
                 removed_words: rewrite.removed_words,
             })
+            .map(tcl_cmd_core::ensemble::ArgumentUsageRewrite::as_written)
             .collect();
         tcl_cmd_core::ensemble::rewrite_argument_usage(&words, &rewrites)
     } else {

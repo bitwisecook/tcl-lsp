@@ -137,7 +137,7 @@ fn cmd_switch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         .actual_native_invocation_dialect()
         .tcl_version
         .unwrap_or_else(|| vm.runtime_version());
-    let opts = match core_switch::parse_options(vm, args, version) {
+    let opts = match core_switch::parse_options(vm, args, version, false) {
         Ok(o) => o,
         Err(e) => return vm.cmd_error(e),
     };

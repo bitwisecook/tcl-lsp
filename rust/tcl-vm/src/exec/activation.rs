@@ -21,7 +21,7 @@
 use super::ActivationUnit;
 use super::instructions::frame_indexes;
 use super::{
-    ActivationErrorLog, BytecodeEntry, CatchCtx, CatchReq, EachLoopReq, EachLoopState,
+    ActivationErrorLog, BytecodeEntry, CatchBody, CatchCtx, CatchReq, EachLoopReq, EachLoopState,
     EnteredCommand, EvalReq, ExpressionReq, Frame, PolicyAtStamp, SubstReq, next_frame_serial,
 };
 use crate::cmd_frames::{FrameOwner, ScriptFrame};
@@ -310,7 +310,10 @@ impl Frame {
     /// but its completion is absorbed by the catch epilogue rather than delivered
     /// to the parent (see [`Frame::catch`]).
     pub(crate) fn new_catch(req: CatchReq) -> Self {
-        let mut f = Self::from_compiled_unit(req.script);
+        let mut f = match req.body {
+            CatchBody::Script(script) => Self::from_compiled_unit(script),
+            CatchBody::Command { state, placeholder } => Self::new_control(*state, placeholder),
+        };
         f.catch = Some(Box::new(CatchCtx {
             resvar: req.resvar,
             optvar: req.optvar,
@@ -376,6 +379,7 @@ impl Frame {
             request: req,
             body_owner: None,
             collected: Vec::new(),
+            first_value: None,
         }));
         f
     }

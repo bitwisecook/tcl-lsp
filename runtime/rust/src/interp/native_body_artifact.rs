@@ -280,6 +280,8 @@ struct SwitchOperation {
 #[derive(Default)]
 struct BodyExecution {
     done: bool,
+    /// A `continue` left a `for` step in 8.4: it ends every loop around it.
+    leaves_loops: bool,
     #[cfg(have_tommath)]
     native_i64_add: Option<Box<native_i64_add::EnteredI64AddPlan>>,
     #[cfg(have_tommath)]

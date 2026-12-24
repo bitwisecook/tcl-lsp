@@ -1,0 +1,40 @@
+==== 8.4 file ====
+invalid command name "coroutine"
+    while executing
+"coroutine first steps"
+    invoked from within
+"puts [coroutine first steps]"
+    (file "parity.tcl" line 4)
+==== 8.4 stdin ====
+--- stderr
+invalid command name "coroutine"
+invalid command name "first"
+==== 8.5 file ====
+invalid command name "coroutine"
+    while executing
+"coroutine first steps"
+    invoked from within
+"puts [coroutine first steps]"
+    (file "parity.tcl" line 4)
+==== 8.5 stdin ====
+--- stderr
+invalid command name "coroutine"
+invalid command name "first"
+==== 8.6 file ====
+a
+done
+==== 8.6 stdin ====
+a
+done
+==== 9.0 file ====
+a
+done
+==== 9.0 stdin ====
+a
+done
+==== 9.1 file ====
+a
+done
+==== 9.1 stdin ====
+a
+done

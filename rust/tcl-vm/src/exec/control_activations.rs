@@ -349,6 +349,7 @@ impl Vm {
                     variable,
                     value,
                 } => {
+                    let first = group == 0 && variable == 0;
                     let group = &st.request.groups[group];
                     let name = &group
                         .variable_items
@@ -366,16 +367,21 @@ impl Vm {
                                 root.value().native_lifetime_lease().into_value()
                             }),
                     };
+                    if first && st.request.protocol.kind() == NativeEachLoopKind::Lfilter {
+                        st.first_value = Some(assigned.clone().into_native_reference());
+                    }
                     let transient = recipe.pins_assignment_value().then(|| assigned.clone());
                     let stored = self.store_original_named_variable(name, assigned);
                     drop(transient);
                     if let Err(completion) = stored {
-                        return Tick::Return(self.each_loop_setter_failure(
+                        let failure = self.each_loop_setter_failure(
                             recipe,
                             name,
                             completion,
                             st.request.protocol.kind(),
-                        ));
+                        );
+                        f.error_log = super::ActivationErrorLog::InvokingCommand;
+                        return Tick::Return(failure);
                     }
                 }
                 EachLoopAction::Body => {
@@ -384,32 +390,41 @@ impl Vm {
                     }
                 }
                 EachLoopAction::Finish => {
-                    let st = f.each_loop.take().expect("finished each-loop");
-                    let collect = st.request.protocol.kind() == NativeEachLoopKind::Lmap;
-                    let result = if collect
-                        && (st.request.cursor.entered_body() || recipe.empty_lmap_publishes_list())
-                    {
-                        Value::native_list_constructor(st.collected, strings)
-                    } else {
-                        st.request
-                            .jim_empty
-                            .map_or_else(Value::empty, |root| match root {
-                                EachLoopRoot::Original(root) => root.into_value(),
-                                EachLoopRoot::Header(root) => root,
-                            })
-                    };
-                    return Tick::Return(Completion::new(
-                        Code::Ok,
-                        result,
-                        if collect {
-                            f.last_options.clone()
-                        } else {
-                            Value::empty()
-                        },
-                    ));
+                    return Tick::Return(Self::finish_each_loop(f, strings));
                 }
             }
         }
+    }
+
+    /// The completion of an each-loop that ran out of values.
+    fn finish_each_loop(
+        f: &mut Frame,
+        strings: tcl_syntax::native_string::NativeStringProtocol,
+    ) -> Completion<Value> {
+        let st = f.each_loop.take().expect("finished each-loop");
+        let recipe = st.request.protocol.recipe();
+        let collect = st.request.protocol.kind().collects();
+        let result = if collect
+            && (st.request.cursor.entered_body() || recipe.empty_lmap_publishes_list())
+        {
+            Value::native_list_constructor(st.collected, strings)
+        } else {
+            st.request
+                .jim_empty
+                .map_or_else(Value::empty, |root| match root {
+                    EachLoopRoot::Original(root) => root.into_value(),
+                    EachLoopRoot::Header(root) => root,
+                })
+        };
+        Completion::new(
+            Code::Ok,
+            result,
+            if collect {
+                f.last_options.clone()
+            } else {
+                Value::empty()
+            },
+        )
     }
 
     fn refresh_each_loop_group(
@@ -507,7 +522,7 @@ impl Vm {
                 .map_or_else(|| ok(Value::empty()), |tail| self.raise_fatal_tail(tail)),
             Err(error) => crate::command::completion_from_tcl_error(self, error),
         };
-        match Self::fold_each_loop(f, completion) {
+        match self.fold_each_loop(f, completion) {
             EachLoopFold::Resume => {}
             EachLoopFold::Unwind(completion) => return Err(Box::new(Tick::Return(completion))),
         }
@@ -710,7 +725,8 @@ impl Vm {
 
     fn complete_expression(&mut self, frame: &Frame, value: Value) -> Tick {
         let expression = frame.expression.as_ref().expect("expression state present");
-        let as_written = expression.first_power && value.resident_string_bytes().is_some();
+        let as_written = (expression.first_power && value.resident_string_bytes().is_some())
+            || crate::expr::keeps_unchecked_result(self, expression.converts, &value);
         let value = if expression.normalize && !as_written {
             match crate::expr::normalize_result_for_vm(self, &value, tcl_native_model::native_boolean_truth::NativeBooleanExpressionResultProduction::PublicExpressionApi) {
                 Ok(value) => value.with_native_double_format(self.native_invocation_dialect()),
@@ -799,7 +815,7 @@ impl Vm {
                 return Err(Box::new(Tick::Return(
                     crate::command::completion_from_tcl_error(
                         self,
-                        if self.runtime_version().has_lookup_error_code("COMMAND") {
+                        if self.runtime_version().tags_unknown_command_calls() {
                             crate::error::TclError::with_error_code(
                                 format!("invalid command name \"{name}\""),
                                 format!("TCL LOOKUP COMMAND {name}"),
@@ -873,14 +889,7 @@ impl Vm {
                     match self.prepare_original_expression_value(&expression) {
                         Ok(node) => {
                             return Tick::PushExpression {
-                                req: Box::new(ExpressionReq {
-                                    first_power: node.returns_first_power(),
-                                    state: tcl_syntax::expr::ExprEvalState::new(node),
-                                    awaiting_array: None,
-                                    normalize: false,
-                                    jim_objects: expression.native_jim_expression_objects(),
-                                    restore_primary: expression.retain_expression_primary(),
-                                }),
+                                req: Box::new(ExpressionReq::new(&expression, node, false)),
                                 placeholder: Box::new(self.current_placeholder_unit()),
                             };
                         }
@@ -935,6 +944,7 @@ impl Vm {
 
     /// Keep the original body completion and its selected error metadata.
     pub(super) fn fold_each_loop(
+        &mut self,
         parent: &mut Frame,
         completion: Completion<Value>,
     ) -> EachLoopFold {
@@ -955,6 +965,26 @@ impl Vm {
                 st.collected.push(completion.result.into_native_reference());
                 parent.last_options = completion.options;
                 EachLoopFold::Resume
+            }
+            BodyDecision::Filter => {
+                let first = st.first_value.take();
+                let accepts = crate::expr::boolean_for_vm(
+                    self,
+                    &completion.result,
+                    tcl_native_model::native_boolean_truth::NativeBooleanTruthPurpose::ConditionalJump,
+                );
+                match accepts {
+                    Ok(accepts) => {
+                        st.collected.extend(first.filter(|_| accepts));
+                        parent.last_options = completion.options;
+                        EachLoopFold::Resume
+                    }
+                    Err(error) => {
+                        parent.each_loop = None;
+                        parent.error_log = super::ActivationErrorLog::InvokingCommand;
+                        EachLoopFold::Unwind(crate::command::completion_from_tcl_error(self, error))
+                    }
+                }
             }
             BodyDecision::Continue => {
                 parent.last_options = completion.options;

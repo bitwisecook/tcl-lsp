@@ -95,6 +95,16 @@ impl CodegenCtx<'_> {
                     .map(tcl_runtime_api::CompiledNamespaceContext::Native)
             });
         }
+        // The parser expands a literal `{*}` word, and the command compiles
+        // from the words it leaves.
+        if command.words.iter().any(|word| word.group().expand)
+            && let Ok(text) = std::str::from_utf8(&self.source.bytes()[source_span.as_range()])
+            && self.expands_as_parsed(text)
+        {
+            let text = text.to_owned();
+            self.emit_inline_cmd_subst(&text);
+            return;
+        }
         // Plain dispatch invokes every command, nested substitutions
         // included, without native compiler selection.
         let plan = if self.plain_command_dispatch
@@ -189,6 +199,11 @@ impl CodegenCtx<'_> {
         &mut self,
         words: &[tcl_lexer::NativeWord],
     ) -> Option<tcl_bytecode::ReleaseCompiled> {
+        // A substitution in a statement the release evaluates directly is
+        // evaluated directly too.
+        if self.expr_depth == 0 && self.direct_statement_error_info().is_some() {
+            return None;
+        }
         let contents = words
             .iter()
             .map(|word| {

@@ -554,7 +554,7 @@ impl CommandFrame {
             })
             .collect();
         let elements = arguments()
-            .last()
+            .next_back()
             .and_then(|(_, tokens)| expanded_words(&source_map, tokens))
             .unwrap_or_default();
         lines.extend(elements.iter().filter_map(|element| match element {

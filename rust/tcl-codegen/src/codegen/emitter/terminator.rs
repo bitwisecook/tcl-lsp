@@ -123,6 +123,7 @@ impl CodegenCtx<'_> {
                     line,
                     nested: false,
                     enclosing: enclosing.clone(),
+                    script: false,
                 });
             }
         }
@@ -252,9 +253,7 @@ impl CodegenCtx<'_> {
         value_word: Option<&tcl_source::words::WordExpr>,
     ) {
         let start = self.instructions.len();
-        if !self.emit_expr(expr) {
-            self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
-        }
+        self.emit_expr_substitution(expr, value.unwrap_or_default());
         let config = self.lexer_config();
         if let Some(spelling) = value.filter(|v| is_pure_cmd_subst_with_config(v, config)) {
             let tokens = self.nested_command_tokens(value_word);

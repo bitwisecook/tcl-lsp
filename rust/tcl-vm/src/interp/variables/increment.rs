@@ -18,7 +18,9 @@
 
 //! `incr` through a captured cell: the read phase, the amount, the native integer errors and the store.
 
-use super::super::{CapturedVariableUpdate, PreparedIncrementAmount, ResolvedVar, Vm};
+use super::super::{
+    CapturedVariableUpdate, PreparedIncrementAmount, ResolvedVar, VarTraceCell, Vm,
+};
 use crate::value::Value;
 use crate::vars::VarState as Local;
 use tcl_native_model::native_rmw::{NativeRmwAmountError, NativeRmwOperation};
@@ -163,20 +165,30 @@ impl Vm {
                 Site::ValueWrite,
             ));
         }
-        let in_place = evaluation == tcl_runtime_api::CommandEvaluation::Compiled
-            && ![captured.cell.id, captured.cell.array_id()]
-                .into_iter()
-                .flatten()
-                .any(|id| self.variable_cell_observed(id));
-        let prepared = prepared.map(|prepared| match prepared {
-            PreparedIncrementAmount::Native(amount) => {
-                PreparedIncrementAmount::Native(amount.in_place(in_place))
-            }
-            authored @ PreparedIncrementAmount::Authored(_) => authored,
-        });
+        let prepared =
+            prepared.map(|prepared| self.amount_for_cell(prepared, &captured.cell, evaluation));
         self.with_variable_operation(&captured.cell, |vm| {
             vm.increment_captured_cell(name, key, &captured, amount, prepared.as_ref(), policy)
         })
+    }
+
+    /// Whether the prepared amount is added in place: compiled code does so
+    /// where nothing observes the variable.
+    fn amount_for_cell(
+        &self,
+        prepared: PreparedIncrementAmount,
+        cell: &VarTraceCell,
+        evaluation: tcl_runtime_api::CommandEvaluation,
+    ) -> PreparedIncrementAmount {
+        let PreparedIncrementAmount::Native(amount) = prepared else {
+            return prepared;
+        };
+        let in_place = evaluation == tcl_runtime_api::CommandEvaluation::Compiled
+            && ![cell.id, cell.array_id()]
+                .into_iter()
+                .flatten()
+                .any(|id| self.variable_cell_observed(id));
+        PreparedIncrementAmount::Native(amount.in_place(in_place))
     }
 
     /// The error of a variable that cannot be found, which 8.4 frames when the

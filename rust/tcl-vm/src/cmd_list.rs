@@ -583,17 +583,28 @@ fn vm_compare_original(
             // retired the options objects it issued; the interpreter already
             // holds that error's code (C restores nothing here), so only a
             // completion whose error code is still live is restored.
-            let live = crate::command::opt_get_checked(vm, &completion.options, b"-errorcode")
+            let code = crate::command::opt_get_checked(vm, &completion.options, b"-errorcode")
                 .ok()
-                .flatten()
-                .is_none_or(|code| code.native_object_is_live());
-            let restored = if live {
-                vm.restore_completion_error_state(&completion)
-            } else {
+                .flatten();
+            let live = code.as_ref().is_none_or(Value::native_object_is_live);
+            let restored = if !live {
                 Ok(())
+            } else if completion.code == tcl_runtime_api::Code::Error
+                && !carries_info
+                && trace.is_none()
+            {
+                // No command has logged this error, so its trace starts below.
+                if let Some(code) = code {
+                    vm.restore_guest_error_code(code);
+                }
+                Ok(())
+            } else {
+                vm.restore_completion_error_state(&completion)
             };
-            if !carries_info && let Some(trace) = trace {
-                vm.seed_error_info_original(&completion.result, &trace);
+            if (!carries_info || !live)
+                && let Some(trace) = trace
+            {
+                vm.seed_error_info_original(&Value::new_native_string_bytes(&*trace), &trace);
             }
             // C's `Tcl_EvalObjv` logs the comparator command it ran.
             if completion.code == tcl_runtime_api::Code::Error

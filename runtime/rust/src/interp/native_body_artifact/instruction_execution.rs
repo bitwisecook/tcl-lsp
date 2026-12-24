@@ -22,9 +22,21 @@ use super::super::{line_of, obj, ArgLoc, Code, Interp};
 use super::native_list_conversion::{BodyListArguments, BodyListFrame};
 use super::{
     native_list_conversion, unavailable, BodyExecution, CommandInstruction, EvaluatedTarget,
-    NamespaceOperand, NamespaceOperation, NativeBodyArtifact, Operation,
+    NamespaceOperand, NamespaceOperation, NativeBodyArtifact, Operation, WordInstruction,
 };
 use tcl_native_model::native_compiler_words::NativeCompiledListRecipe;
+
+/// Whether an expanded `word` is one literal token whose list elements are all
+/// literal, which the parser expands into literal words.
+fn literal_list_word(word: &WordInstruction, value: &obj::Owned) -> bool {
+    let value = super::super::obj_bytes(value.as_ptr());
+    let written = word.original.content_span().ok();
+    written.and_then(|span| word.original.image().bytes().get(span.as_range()))
+        == Some(value.as_slice())
+        && !matches!(value.first(), Some(b'$' | b'['))
+        && super::super::evaluation::scan_list_offsets(&value)
+            .is_some_and(|elements| elements.iter().all(|&(_, literal)| literal))
+}
 
 impl Interp {
     pub(super) fn execute_body_instruction(
@@ -113,7 +125,8 @@ impl Interp {
         let reached = (|| {
             let mut values = Vec::new();
             let mut original_words = Vec::new();
-            let mut expanded = false;
+            let mut parsed = true;
+            let mut literal = Vec::new();
             let written;
             let operands = if let Operation::NamespaceBindings(NamespaceOperation {
                 generic: Some(operands),
@@ -148,10 +161,14 @@ impl Interp {
                     let members = captured
                         .members(self, artifact.stamp.source_protocol)
                         .map_err(|first| self.report_cmd_error(first))?;
-                    expanded = true;
+                    // The parser expands a literal list of literal elements;
+                    // any other list leaves the command to run uncompiled.
+                    parsed &= word.is_some_and(|word| literal_list_word(word, &value));
+                    literal.extend(std::iter::repeat_n(true, members.len()));
                     original_words.extend(std::iter::repeat_n(None, members.len()));
                     values.extend(members.into_iter().map(obj::Owned::retain));
                 } else {
+                    literal.push(word.is_some_and(|word| word.literal.is_some()));
                     original_words.push(word);
                     values.push(value);
                 }
@@ -196,14 +213,12 @@ impl Interp {
                 .check(self, &arguments)
                 .map_err(|first| self.report_cmd_error(first))?;
             let base = argv.as_ptr() as usize;
-            let literals: Vec<_> = original_words
-                .iter()
-                .enumerate()
-                .filter(|(_, word)| word.is_some_and(|word| word.literal.is_some()))
-                .map(|(index, _)| (base, index))
+            let literals: Vec<_> = (0..literal.len())
+                .filter(|&index| literal[index])
+                .map(|index| (base, index))
                 .collect();
             // The compiler sees the words of a command it selects by a literal.
-            let compiled = if literals.first() == Some(&(base, 0)) && !expanded {
+            let compiled = if literals.first() == Some(&(base, 0)) && parsed {
                 literals.len()
             } else {
                 0

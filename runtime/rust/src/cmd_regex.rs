@@ -104,7 +104,20 @@ fn regexp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // abbreviation of `-nocase`.
     let full_switch = obj::Owned::fresh(obj::new_string_bytes(b"-nocase"));
     let mut words = argv[1..].to_vec();
-    if let Some(form) = compiled_form(interp, argv).filter(|form| form.nocase) {
+    let compiled = compiled_form(interp, argv);
+    if let Some(matched) = compiled
+        .as_ref()
+        .and_then(|form| compare_compiled(interp, form, argv[argv.len() - 1]))
+    {
+        return match matched {
+            Ok(matched) => {
+                set_int(interp, i64::from(matched));
+                Code::Ok
+            }
+            Err(error) => interp.report_cmd_error(error),
+        };
+    }
+    if let Some(form) = compiled.filter(|form| form.nocase) {
         for word in &mut words[..form.switches] {
             if obj_bytes(*word) != b"--" {
                 *word = full_switch.as_ptr();
@@ -129,7 +142,7 @@ fn regexp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         },
     );
     if outcome.is_ok() {
-        convert_regexp_operands(interp, argv);
+        convert_regexp_operands(argv);
     }
     match outcome {
         Ok(RegexpResult::Inline(v)) => {
@@ -168,20 +181,11 @@ fn regex_operands(argv: &[*mut TclObj]) -> &[*mut TclObj] {
 
 /// Leave `regexp`'s pattern a regular expression and its string read by
 /// character, as `Tcl_RegexpObjCmd` and `INST_REGEXP` do; a canonical list
-/// in either place is one no longer. Where the release compiles a literal
-/// pattern `TclReToGlob` converts, it compares the glob instead: exactly,
-/// reading nothing, or as `INST_STR_MATCH`, reading the string by character
-/// only where it already is a string.
-fn convert_regexp_operands(interp: &Interp, argv: &[*mut TclObj]) {
-    let [pattern, string, rest @ ..] = regex_operands(argv) else {
+/// in either place is one no longer.
+fn convert_regexp_operands(argv: &[*mut TclObj]) {
+    let [pattern, string, ..] = regex_operands(argv) else {
         return;
     };
-    if let Some(glob) = compiled_glob(interp, argv).filter(|_| rest.is_empty()) {
-        if !glob && crate::list::is_string_typed(*string) {
-            crate::list::read_as_string(*string);
-        }
-        return;
-    }
     crate::list::read_as_other_type(*pattern);
     crate::list::read_as_string(*string);
 }
@@ -203,14 +207,26 @@ fn compiled_form(interp: &Interp, argv: &[*mut TclObj]) -> Option<CompiledRegexp
     native_regexp_compilation::compiled_form(&words, interp.runtime_version())
 }
 
-/// Whether the release compiles this `regexp` over a glob of its literal
-/// pattern (one that `TclReToGlob` converts), and that comparison inexact
-/// (`INST_STR_MATCH` rather than `INST_STR_EQ`); `None` where it does not.
-fn compiled_glob(interp: &Interp, argv: &[*mut TclObj]) -> Option<bool> {
-    let form = compiled_form(interp, argv)?;
-    match form.pattern {
-        CompiledPattern::Glob(_, exact) => Some(!exact || form.nocase),
-        CompiledPattern::Always => Some(true),
+/// Compare `string` as the release compiles a literal pattern `TclReToGlob`
+/// converts: exactly (`INST_STR_EQ`), reading nothing by character, or as a
+/// glob (`INST_STR_MATCH`). `None` where it compiles a regular expression.
+fn compare_compiled(
+    interp: &mut Interp,
+    form: &CompiledRegexpForm,
+    string: *mut TclObj,
+) -> Option<Result<bool, tcl_cmd_core::CmdError>> {
+    match &form.pattern {
+        CompiledPattern::Glob(text, true) if !form.nocase => Some(Ok(obj_bytes(string) == *text)),
+        CompiledPattern::Glob(glob, _) => {
+            let glob = obj::Owned::fresh(obj::new_string_bytes(glob));
+            Some(tcl_cmd_core::string::glob_match(
+                interp,
+                &glob.as_ptr(),
+                &string,
+                form.nocase,
+            ))
+        }
+        CompiledPattern::Always => Some(Ok(true)),
         CompiledPattern::Regexp => None,
     }
 }

@@ -23,8 +23,11 @@ use crate::interp::{InterpId, Vm, err, ok};
 use crate::value::Value;
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
-use tcl_cmd_core::event::{EventCallback, EventKind};
+use std::time::Duration;
+use tcl_cmd_core::ensemble::select_subcommand;
+use tcl_cmd_core::event::{
+    Deadline, EventCallback, EventKind, EventTime, EventTrigger, TIMER_SUBCOMMANDS, TimerCall,
+};
 use tcl_native_model::native_event::{NativeEventProtocol, NativeEventWait};
 use tcl_runtime_api::native_variable_trace::{
     NativeVariableObserver, NativeVariableTraceAccess, NativeVariableTraceOperation,
@@ -36,6 +39,7 @@ pub(crate) type EventQueue = tcl_cmd_core::event::EventQueue<Value, InterpId>;
 pub(crate) type BackgroundErrors = tcl_cmd_core::event::BackgroundErrors<BackgroundReport>;
 pub(crate) fn register(vm: &mut Vm) {
     vm.register_stock_builtin("after", cmd_after);
+    vm.register_stock_builtin("timer", cmd_timer);
     vm.register_stock_builtin("vwait", cmd_vwait);
     vm.register_stock_builtin("update", cmd_update);
 }
@@ -54,6 +58,23 @@ fn failure(vm: &mut Vm, error: ValueError) -> Completion<Value> {
 }
 fn wrong(vm: &mut Vm, usage: &str) -> Completion<Value> {
     crate::command::native_wrong_arguments_message(vm, usage)
+}
+fn now(vm: &Vm) -> EventTime {
+    EventTime::read(vm.host_rc().clock())
+}
+/// The deadline `delay` from now, where the release can represent it.
+fn deadline(
+    vm: &mut Vm,
+    p: NativeEventProtocol,
+    delay: Duration,
+) -> Result<Deadline, Completion<Value>> {
+    let now = now(vm);
+    if p.refuses_distant_deadline() {
+        Deadline::checked_after(now, delay)
+            .map_err(|error| crate::command::completion_from_cmd_error(vm, error))
+    } else {
+        Ok(Deadline::after(now, delay))
+    }
 }
 fn script(vm: &mut Vm, p: NativeEventProtocol, args: &[Value]) -> Result<Value, Completion<Value>> {
     if p.retains_single_script() && args.len() == 1 {
@@ -180,11 +201,20 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         }
     };
     if let Some(ms) = delay {
+        let deadline = match deadline(vm, p, ms) {
+            Ok(deadline) => deadline,
+            Err(completion) => return completion,
+        };
         if args.len() == 1 {
             std::thread::sleep(ms);
             return ok(Value::empty());
         }
-        return schedule(vm, p, &args[1..], ms, EventKind::Timer);
+        let reported = if ms.is_zero() && p.zero_timer_reports_idle() {
+            EventKind::Idle
+        } else {
+            EventKind::Timer
+        };
+        return schedule(vm, p, &args[1..], EventTrigger::At(deadline), reported);
     }
     let Some(member) = member else {
         return after_miss(vm, p, first);
@@ -197,10 +227,19 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     "wrong # args: should be \"after idle script ?script ...?\"",
                 );
             }
-            schedule(vm, p, &args[1..], Duration::ZERO, EventKind::Idle)
+            let trigger = if p.idle_is_timer() {
+                EventTrigger::At(Deadline::after(now(vm), Duration::ZERO))
+            } else {
+                EventTrigger::Idle
+            };
+            schedule(vm, p, &args[1..], trigger, EventKind::Idle)
         }
         "cancel" => cancel(vm, p, &args[1..]),
-        "info" => info(vm, p, &args[1..]),
+        "info" => match &args[1..] {
+            [] => info(vm, p, None, false),
+            [id] => info(vm, p, Some(id), false),
+            _ => wrong(vm, "wrong # args: should be \"after info ?id?\""),
+        },
         _ => unreachable!("selected after table"),
     }
 }
@@ -208,29 +247,17 @@ fn schedule(
     vm: &mut Vm,
     p: NativeEventProtocol,
     args: &[Value],
-    delay: Duration,
-    kind: EventKind,
+    trigger: EventTrigger,
+    reported: EventKind,
 ) -> Completion<Value> {
-    // A deadline past the clock's range saturates in the queue
-    // (`tcl_cmd_core::event::deadline_after`), as C accepts any wide delay.
     let original = match script(vm, p, args) {
         Ok(s) => s,
         Err(c) => return c,
     };
-    let reported = if kind == EventKind::Idle || (delay.is_zero() && p.zero_timer_reports_idle()) {
-        EventKind::Idle
-    } else {
-        EventKind::Timer
-    };
-    let actual = if kind == EventKind::Idle && p.idle_is_timer() {
-        EventKind::Timer
-    } else {
-        kind
-    };
     let owner = vm.cur_interp();
     let id = vm
         .events
-        .push(owner, p.first_id(), delay, actual, reported, original);
+        .push(owner, p.first_id(), trigger, reported, original);
     ok(Value::string(format!("after#{id}")))
 }
 fn after_id(p: NativeEventProtocol, bytes: &[u8]) -> Result<Option<u64>, ValueError> {
@@ -286,12 +313,13 @@ fn cancel(vm: &mut Vm, p: NativeEventProtocol, args: &[Value]) -> Completion<Val
         }
     }
     if let Some(id) = id {
-        let remaining = vm.events.remaining(&owner, id);
+        let deadline = vm.events.deadline(&owner, id);
         let cancelled = vm.events.cancel(&owner, id);
         if p.cancel_id_first()
             && cancelled.is_some()
-            && let Some(remaining) = remaining
+            && let Some(deadline) = deadline
         {
+            let remaining = deadline.remaining(now(vm));
             return ok(Value::int(
                 i64::try_from(remaining.as_micros()).expect("selected Jim event deadline"),
             ));
@@ -299,9 +327,59 @@ fn cancel(vm: &mut Vm, p: NativeEventProtocol, args: &[Value]) -> Completion<Val
     }
     ok(Value::empty())
 }
-fn info(vm: &mut Vm, p: NativeEventProtocol, args: &[Value]) -> Completion<Value> {
+/// Tcl 9.1's `timer`, over the queue `after` uses.
+fn cmd_timer(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let p = match selected(vm) {
+        Ok(p) => p,
+        Err(c) => return c,
+    };
+    let command = crate::command::invoked_usage_name(vm, "timer");
+    let word = args.first().map(Value::to_str);
+    let now = now(vm);
+    let call = select_subcommand(&command, TIMER_SUBCOMMANDS, word.as_deref()).and_then(|sub| {
+        tcl_cmd_core::event::timer(vm, &format!("{command} {sub}"), sub, &args[1..], now)
+    });
+    match call {
+        Ok(TimerCall::Schedule(trigger, script)) => {
+            let reported = match trigger {
+                EventTrigger::At(_) => EventKind::Timer,
+                EventTrigger::Idle => EventKind::Idle,
+            };
+            schedule(vm, p, &[script], trigger, reported)
+        }
+        Ok(TimerCall::Cancel(id)) => {
+            let id = match event_id(vm, p, &id) {
+                Ok((_, id)) => id,
+                Err(error) => return failure(vm, error),
+            };
+            if let Some(id) = id {
+                let owner = vm.cur_interp();
+                vm.events.cancel(&owner, id);
+            }
+            ok(Value::empty())
+        }
+        Ok(TimerCall::Info(id)) => info(vm, p, id.as_ref(), true),
+        Ok(TimerCall::Sleep(deadline)) => {
+            tcl_cmd_core::event::sleep_until(deadline, vm.host_rc().clock());
+            ok(Value::empty())
+        }
+        Err(error) => crate::command::completion_from_cmd_error(vm, error),
+    }
+}
+/// The bytes of an event identifier, and the identifier they spell.
+fn event_id(
+    vm: &mut Vm,
+    p: NativeEventProtocol,
+    original: &Value,
+) -> Result<(Rc<[u8]>, Option<u64>), ValueError> {
+    let bytes = vm.native_string_bytes(original)?;
+    let id = after_id(p, &bytes)?;
+    Ok((bytes, id))
+}
+/// `after info`, or `timer info` where `timer` asks which clock an event is on.
+fn info(vm: &mut Vm, p: NativeEventProtocol, id: Option<&Value>, timer: bool) -> Completion<Value> {
     let owner = vm.cur_interp();
-    if args.is_empty() {
+    let Some(original) = id else {
         let values = vm
             .events
             .ids(&owner, p.deadline_order())
@@ -309,28 +387,28 @@ fn info(vm: &mut Vm, p: NativeEventProtocol, args: &[Value]) -> Completion<Value
             .map(|i| Value::string(format!("after#{i}")))
             .collect();
         return ok(vm.new_list(values));
-    }
-    let [original] = args else {
-        return wrong(vm, "wrong # args: should be \"after info ?id?\"");
     };
-    let bytes = match vm.native_string_bytes(original) {
-        Ok(b) => b,
-        Err(e) => return failure(vm, e),
-    };
-    let id = match after_id(p, &bytes) {
-        Ok(id) => id,
+    let (bytes, id) = match event_id(vm, p, original) {
+        Ok(event) => event,
         Err(error) => return failure(vm, error),
     };
     if let Some(id) = id
         && let Some((script, kind)) = vm.events.script(&owner, id)
     {
         let script = script.clone();
-        let kind = Value::string(if kind == EventKind::Idle {
-            "idle"
-        } else {
-            "timer"
-        });
-        return ok(vm.new_list(vec![script, kind]));
+        let deadline = vm.events.deadline(&owner, id).filter(|_| timer);
+        let mut words = vec![script];
+        match (kind, deadline) {
+            (EventKind::Idle, _) => words.push(Value::string("idle")),
+            (EventKind::Timer, None) => words.push(Value::string("timer")),
+            (EventKind::Timer, Some(Deadline::Monotonic { micros, .. })) => {
+                words.extend([Value::string("monotonic"), Value::int(micros)]);
+            }
+            (EventKind::Timer, Some(Deadline::Wallclock(micros))) => {
+                words.extend([Value::string("wallclock"), Value::int(micros)]);
+            }
+        }
+        return ok(vm.new_list(words));
     }
     let reported = tcl_core_types::c_string_extent(&bytes);
     let mut message = b"event \"".to_vec();
@@ -498,7 +576,7 @@ fn service_ready(vm: &mut Vm, idle_only: bool) -> bool {
     if crate::cmd_thread::deliver_async_replies(vm) {
         return true;
     }
-    let Some(turn) = vm.events.begin_turn(Instant::now(), idle_only) else {
+    let Some(turn) = vm.events.begin_turn(now(vm), idle_only) else {
         return false;
     };
     while let Some((owner, callback)) = vm.events.pop_turn(turn) {
@@ -513,17 +591,11 @@ fn process_one(vm: &mut Vm) {
     if service_ready(vm, false) {
         return;
     }
-    if vm.thread.awaits_reply() && vm.events.earliest_deadline().is_none() {
-        std::thread::sleep(Duration::from_millis(1));
-        return;
-    }
-    if let Some(deadline) = vm.events.earliest_deadline() {
-        std::thread::sleep(
-            deadline
-                .saturating_duration_since(Instant::now())
-                .min(Duration::from_millis(50)),
-        );
+    if let Some(remaining) = vm.events.next_due(now(vm)) {
+        std::thread::sleep(remaining.min(Duration::from_millis(50)));
         service_ready(vm, false);
+    } else if vm.thread.awaits_reply() {
+        std::thread::sleep(Duration::from_millis(1));
     }
 }
 fn run_event(vm: &mut Vm, owner: InterpId, callback: &EventCallback<Value>) {

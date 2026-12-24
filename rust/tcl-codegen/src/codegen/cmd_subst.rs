@@ -576,7 +576,7 @@ impl CodegenCtx<'_> {
         let start = self.instructions.len();
         self.with_invocation_tokens(tokens, |ctx| ctx.emit_inline_cmd_subst_inner(text, tokens));
         if has_command_separator_with_config(text, self.lexer_config()) {
-            self.stamp_substitution_script(start);
+            self.stamp_substitution_script(start, script_of_substitution(text));
         } else {
             self.stamp_substitution_error_info(start, text, tokens);
         }
@@ -627,9 +627,31 @@ impl CodegenCtx<'_> {
         // here would leave a dialect-only operator (`$x contains "a"`)
         // unrecognised and push it as a raw string.
         let node = self.parse_compile_expr(&word.0);
-        if !self.emit_expr(&node) {
+        self.emit_expr_command(&node, &word.0);
+    }
+
+    /// The value of the command `expr source`, whose parse is `node`.
+    pub(super) fn emit_expr_command(&mut self, node: &tcl_expr::ast::ExprNode, source: &str) {
+        let folds = self.vm_release() > tcl_dialect::TclVersion::V8_4
+            && node.is_parenthesised_constant(source.as_bytes());
+        if !self.emit_expr(node) && !folds {
             self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
         }
+    }
+
+    /// The value of `substitution`, an `[expr …]` whose parse is `node`.
+    pub(super) fn emit_expr_substitution(
+        &mut self,
+        node: &tcl_expr::ast::ExprNode,
+        substitution: &str,
+    ) {
+        let word = substitution
+            .trim()
+            .strip_prefix('[')
+            .and_then(|text| text.strip_suffix(']'))
+            .and_then(|text| parse_cmd_parts_with_config(text, self.lexer_config()))
+            .and_then(|parts| parts.into_iter().nth(1));
+        self.emit_expr_command(node, word.as_ref().map_or("", |(text, _)| text));
     }
 
     pub(super) fn original_inline_syntax(&self, text: &str) -> Option<CommandTokens> {
@@ -665,11 +687,24 @@ impl CodegenCtx<'_> {
             self.emit_source_script_eval(text);
             return;
         }
-        let Some((mut parts, expanded)) = self.cmd_subst_parts(text) else {
+        let Some((parts, expanded)) = self.cmd_subst_parts(text) else {
             return;
         };
-        // Words the parser expanded have no aligned original tokens.
-        let tokens = if expanded { None } else { tokens };
+        if expanded {
+            // Words the parser expanded have no aligned original tokens.
+            self.with_invocation_tokens(None, |ctx| ctx.emit_split_cmd_subst(text, None, parts));
+        } else {
+            self.emit_split_cmd_subst(text, tokens, parts);
+        }
+    }
+
+    /// The value of the one command `text` holds, split into `parts`.
+    fn emit_split_cmd_subst(
+        &mut self,
+        text: &str,
+        tokens: Option<&CommandTokens>,
+        mut parts: Vec<(String, bool)>,
+    ) {
         if parts.is_empty() {
             self.push_lit("");
             return;
@@ -686,6 +721,16 @@ impl CodegenCtx<'_> {
 
     pub(super) fn emit_source_script_eval(&mut self, text: &str) {
         self.emit_script_eval(script_of_substitution(text));
+        if let Some(instruction) = self.instructions.last_mut() {
+            let (text, line) = instruction.error_info_text();
+            instruction.error_info_command = Some(tcl_bytecode::ErrorInfoCommand {
+                text: text.to_owned(),
+                line,
+                nested: true,
+                enclosing: Vec::new(),
+                script: true,
+            });
+        }
     }
 
     pub(super) fn emit_script_eval(&mut self, text: &str) {
@@ -890,7 +935,7 @@ impl CodegenCtx<'_> {
 }
 
 /// The script inside a written `[…]`, or the whole text without its brackets.
-fn script_of_substitution(text: &str) -> &str {
+pub(super) fn script_of_substitution(text: &str) -> &str {
     text.strip_prefix('[')
         .and_then(|text| text.strip_suffix(']'))
         .unwrap_or(text)

@@ -73,7 +73,8 @@ fn original_source_argument_encoding_is_consumed_and_missing_file_precedes_looku
     assert_eq!(interpreter.result_bytes(), "é".as_bytes());
     assert_eq!(
         stages.events.borrow().as_slice(),
-        ["filesystem", "open", "read", "close"]
+        // C normalises the script's path for `info frame` as it evaluates it.
+        ["filesystem", "open", "read", "close", "filesystem"]
     );
     stages.events.borrow_mut().clear();
     assert_eq!(
@@ -271,7 +272,8 @@ fn original_filename_iso88591_selected_system_keeps_plain_source_working() {
     assert_eq!(interpreter.result_bytes(), b"YES");
     assert_eq!(
         stages.events.borrow().as_slice(),
-        ["filesystem", "open", "read", "close"]
+        // C normalises the script's path for `info frame` as it evaluates it.
+        ["filesystem", "open", "read", "close", "filesystem"]
     );
     assert!(interpreter.native_execution_refusal().is_none());
 }

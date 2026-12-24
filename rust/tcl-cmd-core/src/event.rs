@@ -23,6 +23,11 @@ use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 use tcl_core_types::Code;
+use tcl_platform::Clock;
+use tcl_syntax::value::ValueOps;
+
+use crate::CmdError;
+use crate::prefix::OptionTable;
 
 /// The actual registered kind, independently of source or script shape.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,6 +35,101 @@ pub enum EventKind {
     /// A deadline-driven event.
     Timer,
     /// An idle handler.
+    Idle,
+}
+
+/// One reading of the clocks that deadlines are measured against.
+#[derive(Debug, Clone, Copy)]
+pub struct EventTime {
+    instant: Instant,
+    monotonic_micros: i64,
+    wallclock_micros: i64,
+}
+
+impl EventTime {
+    /// Read the host's clocks.
+    #[must_use]
+    pub fn read(clock: &dyn Clock) -> Self {
+        let micros = |value| i64::try_from(value).unwrap_or(i64::MAX);
+        Self {
+            instant: Instant::now(),
+            monotonic_micros: micros(clock.monotonic_micros()),
+            wallclock_micros: micros(clock.now_micros()),
+        }
+    }
+}
+
+/// When a timer event is due.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Deadline {
+    /// A point on the monotonic clock, and the `clock monotonic` it stands for.
+    Monotonic { at: Instant, micros: i64 },
+    /// Microseconds since the Unix epoch, however the clock is set meanwhile.
+    Wallclock(i64),
+}
+
+impl Deadline {
+    /// `delay` from `now`. A delay past what the clock can represent
+    /// saturates (to `u32::MAX` seconds, else now) instead of overflowing the
+    /// clock, so `after 9223372036854775807 script` is accepted as C's is.
+    #[must_use]
+    pub fn after(now: EventTime, delay: Duration) -> Self {
+        Self::Monotonic {
+            at: now
+                .instant
+                .checked_add(delay)
+                .or_else(|| {
+                    now.instant
+                        .checked_add(Duration::from_secs(u64::from(u32::MAX)))
+                })
+                .unwrap_or(now.instant),
+            micros: now
+                .monotonic_micros
+                .saturating_add(i64::try_from(delay.as_micros()).unwrap_or(i64::MAX)),
+        }
+    }
+
+    /// [`Self::after`] for a release that refuses a time its microsecond
+    /// count cannot hold.
+    ///
+    /// # Errors
+    /// The deadline is out of range.
+    pub fn checked_after(now: EventTime, delay: Duration) -> Result<Self, CmdError> {
+        i64::try_from(delay.as_micros())
+            .ok()
+            .and_then(|micros| now.monotonic_micros.checked_add(micros))
+            .map(|_| Self::after(now, delay))
+            .ok_or_else(too_far)
+    }
+
+    /// The time left, zero once the deadline is due.
+    #[must_use]
+    pub fn remaining(self, now: EventTime) -> Duration {
+        match self {
+            Self::Monotonic { at, .. } => at.saturating_duration_since(now.instant),
+            Self::Wallclock(at) => Duration::from_micros(
+                u64::try_from(at.saturating_sub(now.wallclock_micros)).unwrap_or(0),
+            ),
+        }
+    }
+
+    fn is_due(self, now: EventTime) -> bool {
+        self.remaining(now).is_zero()
+    }
+
+    /// Monotonic timers run before wall-clock ones, each clock's earliest first.
+    fn rank(self) -> (bool, Option<Instant>, i64) {
+        match self {
+            Self::Monotonic { at, .. } => (false, Some(at), 0),
+            Self::Wallclock(at) => (true, None, at),
+        }
+    }
+}
+
+/// What makes a registered event ready.
+#[derive(Debug, Clone, Copy)]
+pub enum EventTrigger {
+    At(Deadline),
     Idle,
 }
 
@@ -45,7 +145,7 @@ pub enum EventCallback<S> {
 /// One native event-service turn; callbacks may cancel still-live later entries.
 #[derive(Clone, Copy)]
 pub struct EventTurn {
-    now: Instant,
+    now: EventTime,
     next_order: u64,
     kind: EventKind,
 }
@@ -53,7 +153,7 @@ pub struct EventTurn {
 struct Timer<S, O> {
     id: u64,
     order: u64,
-    deadline: Instant,
+    deadline: Deadline,
     reported: EventKind,
     owner: O,
     script: S,
@@ -88,17 +188,6 @@ impl<S, O> Default for EventQueue<S, O> {
     }
 }
 
-/// The instant `delay` from now; a delay past what the clock can represent
-/// saturates (to `u32::MAX` seconds, else now) instead of overflowing the
-/// clock, so `after 9223372036854775807 script` is accepted as C's is.
-#[must_use]
-pub fn deadline_after(delay: Duration) -> Instant {
-    let now = Instant::now();
-    now.checked_add(delay)
-        .or_else(|| now.checked_add(Duration::from_secs(u64::from(u32::MAX))))
-        .unwrap_or(now)
-}
-
 impl<S, O: PartialEq> EventQueue<S, O> {
     fn take_order(&mut self) -> u64 {
         let order = self.next_order;
@@ -106,29 +195,29 @@ impl<S, O: PartialEq> EventQueue<S, O> {
         order
     }
 
-    /// Register an original script under the selected first-id and kind rules.
+    /// Register an original script under the selected first-id rule. `reported`
+    /// is the kind `after info` names.
     pub fn push(
         &mut self,
         owner: O,
         first_id: u64,
-        delay: Duration,
-        kind: EventKind,
+        trigger: EventTrigger,
         reported: EventKind,
         script: S,
     ) -> u64 {
         let id = self.next_id.unwrap_or(first_id);
         self.next_id = Some(id + 1);
         let order = self.take_order();
-        match kind {
-            EventKind::Timer => self.timers.push(Timer {
+        match trigger {
+            EventTrigger::At(deadline) => self.timers.push(Timer {
                 id,
                 order,
-                deadline: deadline_after(delay),
+                deadline,
                 reported,
                 owner,
                 script,
             }),
-            EventKind::Idle => self.idle.push_back(Idle {
+            EventTrigger::Idle => self.idle.push_back(Idle {
                 id: Some(id),
                 order,
                 owner,
@@ -174,13 +263,13 @@ impl<S, O: PartialEq> EventQueue<S, O> {
         }
     }
 
-    /// Remaining deadline of a current time event, before releasing its original script.
+    /// Deadline of a current time event, before releasing its original script.
     #[must_use]
-    pub fn remaining(&self, owner: &O, id: u64) -> Option<Duration> {
+    pub fn deadline(&self, owner: &O, id: u64) -> Option<Deadline> {
         self.timers
             .iter()
             .find(|timer| timer.id == id && timer.owner == *owner)
-            .map(|timer| timer.deadline.saturating_duration_since(Instant::now()))
+            .map(|timer| timer.deadline)
     }
 
     /// Observe an original retained script; its getters remain port-owned.
@@ -207,7 +296,7 @@ impl<S, O: PartialEq> EventQueue<S, O> {
         let timers = self.timers.iter().filter(|t| t.owner == *owner);
         if deadline_order {
             let mut timers: Vec<_> = timers.collect();
-            timers.sort_unstable_by_key(|t| (t.deadline, t.order));
+            timers.sort_unstable_by_key(|t| (t.deadline.rank(), t.order));
             return timers.into_iter().map(|t| t.id).collect();
         }
         let idle = self.idle.iter().filter(|idle| idle.owner == *owner);
@@ -225,16 +314,16 @@ impl<S, O: PartialEq> EventQueue<S, O> {
         self.timers.is_empty() && self.idle.is_empty()
     }
 
-    /// Earliest pending deadline, without executing or generating script text.
+    /// The time until the next timer is due, without running it.
     #[must_use]
-    pub fn earliest_deadline(&self) -> Option<Instant> {
-        self.timers.iter().map(|t| t.deadline).min()
+    pub fn next_due(&self, now: EventTime) -> Option<Duration> {
+        self.timers.iter().map(|t| t.deadline.remaining(now)).min()
     }
 
     /// Select the current due timer batch or idle generation without removing scripts.
     #[must_use]
-    pub fn begin_turn(&self, now: Instant, idle_only: bool) -> Option<EventTurn> {
-        let kind = if !idle_only && self.timers.iter().any(|t| t.deadline <= now) {
+    pub fn begin_turn(&self, now: EventTime, idle_only: bool) -> Option<EventTurn> {
+        let kind = if !idle_only && self.timers.iter().any(|t| t.deadline.is_due(now)) {
             EventKind::Timer
         } else if !self.idle.is_empty() {
             EventKind::Idle
@@ -257,8 +346,8 @@ impl<S, O: PartialEq> EventQueue<S, O> {
                     .timers
                     .iter()
                     .enumerate()
-                    .filter(|(_, t)| t.order < turn.next_order && t.deadline <= turn.now)
-                    .min_by_key(|(_, t)| (t.deadline, t.order))
+                    .filter(|(_, t)| t.order < turn.next_order && t.deadline.is_due(turn.now))
+                    .min_by_key(|(_, t)| (t.deadline.rank(), t.order))
                     .map(|(i, _)| i)?;
                 let timer = self.timers.remove(next);
                 Some((timer.owner, EventCallback::Script(timer.script)))
@@ -271,6 +360,124 @@ impl<S, O: PartialEq> EventQueue<S, O> {
             }
         }
     }
+}
+
+/// How long a wait for a wall-clock time sleeps before it reads the clock again.
+const WALLCLOCK_SLICE: Duration = Duration::from_millis(50);
+
+/// Block until `deadline`, without running events.
+pub fn sleep_until(deadline: Deadline, clock: &dyn Clock) {
+    loop {
+        let remaining = deadline.remaining(EventTime::read(clock));
+        if remaining.is_zero() {
+            return;
+        }
+        std::thread::sleep(match deadline {
+            Deadline::Monotonic { .. } => remaining,
+            Deadline::Wallclock(_) => remaining.min(WALLCLOCK_SLICE),
+        });
+    }
+}
+
+/// `timer`'s subcommands, in the order its lookup error lists them.
+pub const TIMER_SUBCOMMANDS: &[&str] = &["at", "cancel", "idle", "in", "info", "sleep"];
+
+const MICROS_PER_MILLISECOND: i64 = 1_000;
+const MICROS_PER_SECOND: i64 = 1_000_000;
+const UNITS: OptionTable<'static> = OptionTable::abbreviating(
+    "unit",
+    &["us", "microseconds", "milliseconds", "ms", "s", "seconds"],
+);
+/// Microseconds in each of [`UNITS`].
+const UNIT_MICROS: [i64; 6] = [
+    1,
+    1,
+    MICROS_PER_MILLISECOND,
+    MICROS_PER_MILLISECOND,
+    MICROS_PER_SECOND,
+    MICROS_PER_SECOND,
+];
+const SLEEP_MODES: OptionTable<'static> = OptionTable::exact_only("option", &["for", "until"]);
+
+/// What a `timer` subcommand asks of the interpreter that owns the queue.
+pub enum TimerCall<V> {
+    Schedule(EventTrigger, V),
+    /// Forget the event with this identifier.
+    Cancel(V),
+    /// List every identifier, or describe the event with this one.
+    Info(Option<V>),
+    Sleep(Deadline),
+}
+
+fn too_far() -> CmdError {
+    CmdError::with_error_code("time too far away", "TCL TIME OVERFLOW")
+}
+
+/// A time in microseconds; a negative one is zero.
+fn micros<O: ValueOps>(
+    ops: &mut O,
+    time: &O::Value,
+    unit: Option<&O::Value>,
+    default_scale: i64,
+) -> Result<i64, CmdError> {
+    let time = ops.as_int(time)?.max(0);
+    let scale = match unit {
+        Some(unit) => UNIT_MICROS[UNITS.index_of_original(ops, unit)?],
+        None => default_scale,
+    };
+    if scale > 1 && time >= i64::MAX / scale {
+        return Err(too_far());
+    }
+    Ok(time * scale)
+}
+
+fn delayed(now: EventTime, micros: i64) -> Result<Deadline, CmdError> {
+    Deadline::checked_after(
+        now,
+        Duration::from_micros(u64::try_from(micros).unwrap_or(0)),
+    )
+}
+
+/// Parse a call of Tcl 9.1's `timer` subcommand `sub`, which usage messages
+/// name `command`.
+///
+/// # Errors
+/// The wrong number of arguments, or an invalid time, unit or sleep mode.
+pub fn timer<O: ValueOps>(
+    ops: &mut O,
+    command: &str,
+    sub: &str,
+    args: &[O::Value],
+    now: EventTime,
+) -> Result<TimerCall<O::Value>, CmdError> {
+    let usage = |tail: &str| Err(CmdError::wrong_args(&format!("{command} {tail}")));
+    Ok(match (sub, args) {
+        ("at", [time, unit, script]) => {
+            let at = Deadline::Wallclock(micros(ops, time, Some(unit), 1)?);
+            TimerCall::Schedule(EventTrigger::At(at), script.clone())
+        }
+        ("in", [time, unit, script]) => {
+            let delay = micros(ops, time, Some(unit), 1)?;
+            TimerCall::Schedule(EventTrigger::At(delayed(now, delay)?), script.clone())
+        }
+        ("at" | "in", _) => return usage("time unit script"),
+        ("cancel", [id]) => TimerCall::Cancel(id.clone()),
+        ("cancel", _) => return usage("id|script"),
+        ("idle", [script]) => TimerCall::Schedule(EventTrigger::Idle, script.clone()),
+        ("idle", _) => return usage("script"),
+        ("info", [] | [_]) => TimerCall::Info(args.first().cloned()),
+        ("info", _) => return usage("?id?"),
+        (_, [mode, time] | [mode, time, _]) => {
+            let until = SLEEP_MODES.index_of_original(ops, mode)? == 1;
+            let unit = args.get(2);
+            TimerCall::Sleep(if until {
+                Deadline::Wallclock(micros(ops, time, unit, MICROS_PER_SECOND)?)
+            } else {
+                delayed(now, micros(ops, time, unit, MICROS_PER_MILLISECOND)?)?
+            })
+        }
+        _ => return usage("option time ?unit?"),
+    })
 }
 
 /// One interpreter's reported background errors. They share an idle handler
@@ -349,18 +556,48 @@ mod tests {
         script
     }
 
+    fn now() -> EventTime {
+        EventTime {
+            instant: Instant::now(),
+            monotonic_micros: 1_000,
+            wallclock_micros: 2_000,
+        }
+    }
+
+    #[test]
+    fn issue_2754_monotonic_timers_run_before_wall_clock_timers() {
+        let mut queue = EventQueue::default();
+        let start = now();
+        for (deadline, script) in [
+            (Deadline::Wallclock(1), "wall"),
+            (Deadline::Wallclock(0), "earlier wall"),
+            (Deadline::after(start, Duration::ZERO), "monotonic"),
+            (Deadline::Wallclock(2_001), "not due"),
+        ] {
+            queue.push((), 0, EventTrigger::At(deadline), EventKind::Timer, script);
+        }
+        assert_eq!(queue.next_due(start), Some(Duration::ZERO));
+        let turn = queue.begin_turn(start, false).unwrap();
+        for expected in ["monotonic", "earlier wall", "wall"] {
+            assert_eq!(popped(&mut queue, turn), expected);
+        }
+        assert!(queue.pop_turn(turn).is_none());
+        assert_eq!(queue.next_due(start), Some(Duration::from_micros(1)));
+    }
+
+    #[test]
+    fn distant_deadlines_saturate_or_are_refused() {
+        let distant = Duration::from_millis(u64::MAX);
+        assert!(!Deadline::after(now(), distant).is_due(now()));
+        assert!(Deadline::checked_after(now(), distant).is_err());
+        assert!(Deadline::checked_after(now(), Duration::from_micros(i64::MAX as u64)).is_err());
+    }
+
     #[test]
     fn interpreters_share_one_queue_and_see_only_their_own_events() {
         let mut queue = EventQueue::default();
         let idle = |queue: &mut EventQueue<&str, u8>, owner, script| {
-            queue.push(
-                owner,
-                0,
-                Duration::ZERO,
-                EventKind::Idle,
-                EventKind::Idle,
-                script,
-            )
+            queue.push(owner, 0, EventTrigger::Idle, EventKind::Idle, script)
         };
         let parent = idle(&mut queue, 0, "parent");
         queue.push_background_errors(1);
@@ -370,7 +607,7 @@ mod tests {
         assert!(queue.script(&0, child).is_none());
         assert!(queue.cancel(&0, child).is_none());
 
-        let turn = queue.begin_turn(Instant::now(), true).unwrap();
+        let turn = queue.begin_turn(now(), true).unwrap();
         assert!(matches!(
             queue.pop_turn(turn),
             Some((0, EventCallback::Script("parent")))
@@ -410,8 +647,7 @@ mod tests {
             queue.push(
                 (),
                 0,
-                Duration::ZERO,
-                EventKind::Timer,
+                EventTrigger::At(Deadline::after(now(), Duration::ZERO)),
                 EventKind::Timer,
                 Rc::clone(&first)
             ),
@@ -420,24 +656,22 @@ mod tests {
         let id = queue.push(
             (),
             0,
-            Duration::ZERO,
-            EventKind::Timer,
+            EventTrigger::At(Deadline::after(now(), Duration::ZERO)),
             EventKind::Timer,
             Rc::clone(&second),
         );
-        let turn = queue.begin_turn(Instant::now(), false).unwrap();
+        let turn = queue.begin_turn(now(), false).unwrap();
         assert!(Rc::ptr_eq(&popped(&mut queue, turn), &first));
         assert!(Rc::ptr_eq(&queue.cancel(&(), id).unwrap(), &second));
         queue.push(
             (),
             0,
-            Duration::ZERO,
-            EventKind::Timer,
+            EventTrigger::At(Deadline::after(now(), Duration::ZERO)),
             EventKind::Timer,
             Rc::clone(&second),
         );
         assert!(queue.pop_turn(turn).is_none());
-        let next = queue.begin_turn(Instant::now(), false).unwrap();
+        let next = queue.begin_turn(now(), false).unwrap();
         assert!(Rc::ptr_eq(&popped(&mut queue, next), &second));
         assert!(queue.is_empty());
     }

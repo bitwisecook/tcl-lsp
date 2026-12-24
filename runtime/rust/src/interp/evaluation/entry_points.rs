@@ -357,6 +357,15 @@ impl Interp {
         self.eval_str_boundary(src, CommandEvaluation::Direct, |_, code| code)
     }
 
+    /// Evaluate a `[…]` operand of an expression, which the release compiles
+    /// with the expression wherever that stands.
+    pub(crate) fn eval_expression_substitution(&mut self, src: &[u8]) -> Code {
+        self.next_evaluation.set(Some(CommandEvaluation::Compiled));
+        let code = self.eval_str(src);
+        self.next_evaluation.set(None);
+        code
+    }
+
     /// Evaluate the script a callback assembled, in an `info frame` level of
     /// its own.
     pub(in super::super) fn eval_callback(&mut self, src: &[u8]) -> Code {
@@ -528,7 +537,8 @@ impl Interp {
     /// [`Self::eval_compiled_completion`]. A chunk that does not complete
     /// normally hands its result to `report`, and the next runs, as `tclsh`
     /// prints the error and reads on; an `exit` ends the run, and an
-    /// incomplete last chunk never runs. The completion is the last chunk's.
+    /// incomplete last chunk never runs. The completion is the last chunk's,
+    /// whose result is left in the interpreter when it succeeds.
     ///
     /// # Errors
     /// Returns the first chunk's retained host execution refusal; no later
@@ -545,7 +555,7 @@ impl Interp {
             .map(|version| tcl_cmd_core::channel::decode_script_input(script, version));
         let script = text.as_ref().map_or(script, |text| text.as_bytes());
         let mut start = 0;
-        for end in tcl_lexer::stdin_chunk_ends(script) {
+        for end in tcl_lexer::stdin_chunk_ends(script, self.lexer_config()) {
             completion = self.eval_top_level_chunk(&script[start..end])?;
             start = end;
             if self.exit_pending() {

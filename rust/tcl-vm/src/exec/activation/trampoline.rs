@@ -300,18 +300,8 @@ impl Vm {
                             );
                         }
                     }
-                } else if parent.compiles_child_scripts() {
-                    frame.location = self.substitution_location(parent);
-                } else if parent.expression.is_some()
-                    && self.runtime_version().computed_expression_hides_caller()
-                    && acts.iter().nth_back(1).is_some_and(|frame| {
-                        frame.running_instruction().is_some_and(|instruction| {
-                            instruction.op == Op::EXPR_STK
-                                && instruction.evaluation == CommandEvaluation::Compiled
-                        })
-                    })
-                {
-                    frame.location = ScriptFrame::InPlaceOfCaller;
+                } else if let Some(location) = self.child_script_location(acts) {
+                    frame.location = location;
                 }
                 self.push_frame(acts, frame);
                 TickAction::Resume
@@ -402,6 +392,37 @@ impl Vm {
         self.poll_cancellation()
     }
 
+    /// Where a script the top activation runs is placed, where that differs
+    /// from the script's own place.
+    fn child_script_location(&self, acts: &[Frame]) -> Option<ScriptFrame> {
+        let parent = acts.last()?;
+        if parent.compiles_child_scripts() {
+            return Some(self.substitution_location(parent));
+        }
+        let computed_expression = parent.expression.is_some()
+            && self.runtime_version().computed_expression_hides_caller()
+            && acts.iter().nth_back(1).is_some_and(|frame| {
+                frame.running_instruction().is_some_and(|instruction| {
+                    instruction.op == Op::EXPR_STK
+                        && instruction.evaluation == CommandEvaluation::Compiled
+                })
+            });
+        computed_expression.then_some(ScriptFrame::InPlaceOfCaller)
+    }
+
+    /// Unwind from a limit reached between instructions; the completion that
+    /// ends the run, if any.
+    fn unwind_limit(
+        &mut self,
+        acts: &mut Vec<Frame>,
+        c: Completion<Value>,
+    ) -> Option<Completion<Value>> {
+        match self.publish_and_log_completion(acts, c) {
+            Ok(completion) => self.unwind(acts, completion, false),
+            Err(completion) => Some(completion),
+        }
+    }
+
     /// Where a script substituted into the command `parent` runs is placed.
     fn substitution_location(&self, parent: &Frame) -> ScriptFrame {
         let direct = parent.running_instruction().is_some_and(|instruction| {
@@ -488,11 +509,7 @@ impl Vm {
                 .limit_check_tick()
                 .or_else(|| self.charge_built_value(acts))
             {
-                let c = match self.publish_and_log_completion(acts, c) {
-                    Ok(completion) => completion,
-                    Err(completion) => return RunExit::Done(completion),
-                };
-                if let Some(done) = self.unwind(acts, c, false) {
+                if let Some(done) = self.unwind_limit(acts, c) {
                     return RunExit::Done(done);
                 }
                 continue;

@@ -142,11 +142,15 @@ impl Interp {
         // enclosing proc's locals).
         self.enter_namespace_activation(target);
         self.frames.borrow_mut().push_namespace(target);
-        if let Some(arguments) = original_arguments {
+        let frame_words = original_arguments.and_then(|arguments| {
+            self.namespace_frame_words(arguments, self.namespace_frame_command.get() == "inscope")
+        });
+        if let Some(words) = frame_words {
+            let words: Vec<_> = words.iter().map(obj::Owned::as_ptr).collect();
             let installed = self
                 .frames
                 .borrow_mut()
-                .install_original_error_stack_argv(arguments);
+                .install_original_error_stack_argv(&words);
             if let Err(error) = installed {
                 let popped = self.pop_native_call_frame();
                 self.current_ns.set(saved);

@@ -1189,22 +1189,21 @@ mod completion_capture_tests {
             let code = parent.child_eval_original(b"child", &[script.as_ptr()]);
             let child = weak.upgrade().unwrap();
             assert_eq!(child.runtime_context(), child_context);
-            assert_eq!(child.result_obj(), original.as_ptr());
             assert!(child.entered_native_operations.borrow().is_empty());
             assert!(parent.entered_native_operations.borrow().is_empty());
             assert_eq!(obj::obj_type_ptr(original.as_ptr()), &METADATA as *const _);
             if mode == 0 {
                 assert_eq!(code, Code::Other(7));
                 assert_eq!(parent.result_obj(), original.as_ptr());
+                assert_eq!(child.result_bytes(), b"");
                 assert_eq!(getters.get(), 0);
                 assert!(!obj::has_string_rep(original.as_ptr()));
                 assert!(parent.native_execution_refusal().is_none());
                 assert!(child.native_execution_refusal().is_none());
-                // Only the parent result gains a reference; capture's own
-                // transferred result has been consumed exactly once.
+                // The child result's reference is the parent's now.
                 assert_eq!(
                     unsafe { (*original.as_ptr()).ref_count },
-                    capture_references.get() + 1
+                    capture_references.get()
                 );
             } else {
                 assert_eq!(code, Code::Error);
@@ -1227,6 +1226,7 @@ mod completion_capture_tests {
                 };
                 assert_eq!(child.native_execution_refusal(), Some(first.clone()));
                 assert_eq!(parent.native_execution_refusal(), Some(first));
+                assert_eq!(child.result_obj(), original.as_ptr());
                 assert_eq!(parent.result_obj(), prior);
                 assert_eq!(parent.result_bytes(), b"PARENT RESULT\0\xff");
                 assert_eq!(getters.get(), 1);

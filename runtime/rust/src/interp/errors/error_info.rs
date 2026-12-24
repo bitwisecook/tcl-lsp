@@ -162,7 +162,6 @@ impl Interp {
         {
             return;
         }
-        self.exc.borrow_mut().native.legacy_copy = true;
         if let Some(es) = errorstack.filter(|_| self.runtime_version().has_error_stack()) {
             if let Ok(parts) = validate_error_stack(crate::parse::split_list(es)) {
                 if self.adopt_error_stack_bytes_checked(&parts).is_err() {

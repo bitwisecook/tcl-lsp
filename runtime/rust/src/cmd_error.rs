@@ -1188,6 +1188,9 @@ fn bind_handler_vars(
             let Some(&name) = members.get(index) else {
                 break;
             };
+            // The list may be the procedure's own name of the local, whose list
+            // representation the lookup replaces.
+            let _member = obj::Owned::retain(name);
             let original =
                 crate::interp::native_arguments::OriginalArguments::enter(interp, &[name])
                     .map_err(|error| {

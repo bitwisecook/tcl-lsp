@@ -149,6 +149,13 @@ static SUBCOMMANDS: [SubCommand; 4] = [
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "unicode",
+        native_compilation: Some(tcl_registry::native_compilation::NativeCompilationSpec {
+            grammar: tcl_registry::native_compilation::NativeCompilationGrammar::HookFrom(
+                tcl_dialect::TclVersion::V9_1,
+            ),
+            operation: tcl_registry::SemanticOperationId::Invoke,
+            body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
+        }),
         runtime_backing: RuntimeBacking::shipped("unicode"),
         traits: Traits::BYTE_COMPILED | Traits::CSE_CANDIDATE,
         surface: Some(SpecSurface::TCL91),

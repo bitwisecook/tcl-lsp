@@ -419,6 +419,9 @@ pub fn repeat_with_count<O: ValueOps>(
     if n <= 0 {
         return Ok(ops.empty());
     }
+    if n == 1 {
+        return Ok(s.clone());
+    }
     let src = ops.as_bytes(s);
     let len = i64::try_from(src.len()).unwrap_or(i64::MAX);
     if len == 0 {
@@ -1207,6 +1210,10 @@ pub fn cat<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
     if let Some(original) = ops.native_jim_string_cat(args)? {
         return Ok(original);
     }
+    // One value is its own concatenation, whatever type it holds.
+    if let [value] = args {
+        return Ok(value.clone());
+    }
     let mut output = Vec::new();
     for value in args {
         output.extend_from_slice(&ops.native_string_bytes(value)?);
@@ -1439,10 +1446,7 @@ pub fn string_match<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Va
         // `string match -- a a` both report `bad option "…": must be -nocase`
         // (string-11.x), since `--` is not an accepted option here.
         [opt, _, _] => {
-            return Err(CmdError::new(format!(
-                "bad option \"{}\": must be -nocase",
-                ops.try_as_str(opt)?
-            )));
+            return Err(bad_nocase_option(ops, opt)?);
         }
         _ => {
             return Err(CmdError::wrong_args(
@@ -1465,10 +1469,26 @@ pub fn glob_match<O: ValueOps>(
     nocase: bool,
 ) -> Result<bool, CmdError> {
     let release = units::release(ops);
-    let pattern = units::decode(&ops.native_string_bytes(pattern)?, release);
-    let subject = units::decode(&ops.native_string_bytes(subject)?, release);
+    let (pattern, subject) = if ops.is_untyped_or_string(subject) {
+        let subject = units::characters(ops, subject, release)?;
+        (units::characters(ops, pattern, release)?, subject)
+    } else {
+        let pattern = units::decode(&ops.native_string_bytes(pattern)?, release);
+        let subject = units::decode(&ops.native_string_bytes(subject)?, release);
+        (pattern, subject)
+    };
     Ok(tcl_syntax::glob::unit_case_match(
         &pattern, &subject, nocase,
+    ))
+}
+
+/// The error for a word where only `-nocase` may stand.
+fn bad_nocase_option<O: ValueOps>(ops: &mut O, option: &O::Value) -> Result<CmdError, CmdError> {
+    let option = ops.try_as_str(option)?;
+    Ok(CmdError::lookup_index(
+        format!("bad option \"{option}\": must be -nocase"),
+        "option",
+        &option,
     ))
 }
 
@@ -1495,27 +1515,29 @@ pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
         // wrong count (C's `StringMapCmd`): `string map {a b} abba oops`
         // reports `bad option "a b"` (string-10.2).
         [opt, _, _] => {
-            return Err(CmdError::new(format!(
-                "bad option \"{}\": must be -nocase",
-                ops.try_as_str(opt)?
-            )));
+            return Err(bad_nocase_option(ops, opt)?);
         }
         _ => return Err(CmdError::wrong_args("string map ?-nocase? charMap string")),
     };
     let items = ops.list_elements(pairs)?;
     if items.len() % 2 != 0 {
-        return Err(CmdError::new("char map list unbalanced"));
+        return Err(CmdError::with_error_code(
+            "char map list unbalanced",
+            "TCL OPERATION MAP UNBALANCED",
+        ));
     }
     // As `StringMapCmd`: an empty map leaves the value itself.
     if items.is_empty() {
         return Ok(text.clone());
     }
     let release = units::release(ops);
+    let source = units::characters(ops, text, release)?;
     let mut map = Vec::with_capacity(items.len() / 2);
     for c in items.as_chunks::<2>().0 {
-        map.push(MapPair::read(ops, &c[0], &c[1], release)?);
+        // A lone key the value cannot hold leaves its replacement unread.
+        let longest = (items.len() == 2).then_some(source.len());
+        map.extend(MapPair::read(ops, &c[0], &c[1], longest, release)?);
     }
-    let source = units::characters(ops, text, release)?;
     let mapped = map_units(ops, &map, &source, nocase)?;
     Ok(units::value(ops, &mapped, release))
 }
@@ -1532,9 +1554,9 @@ pub fn compiled_map<O: ValueOps>(
     text: &O::Value,
 ) -> Result<O::Value, CmdError> {
     let release = units::release(ops);
-    let map = [MapPair::read(ops, from, to, release)?];
     let source = units::characters(ops, text, release)?;
-    let mapped = map_units(ops, &map, &source, false)?;
+    let map = MapPair::read(ops, from, to, Some(source.len()), release)?;
+    let mapped = map_units(ops, map.as_slice(), &source, false)?;
     Ok(units::value(ops, &mapped, release))
 }
 
@@ -1546,19 +1568,24 @@ struct MapPair {
 }
 
 impl MapPair {
+    /// The pair, or none where its key is empty or longer than `longest`.
     fn read<O: ValueOps>(
         ops: &mut O,
         from: &O::Value,
         to: &O::Value,
+        longest: Option<usize>,
         release: TclVersion,
-    ) -> Result<Self, CmdError> {
-        let from = units::decode(&ops.native_string_bytes(from)?, release);
-        let to = ops.native_string_bytes(to)?;
-        Ok(Self {
+    ) -> Result<Option<Self>, CmdError> {
+        let from = units::characters(ops, from, release)?;
+        if longest.is_some_and(|longest| from.is_empty() || from.len() > longest) {
+            return Ok(None);
+        }
+        let characters = units::characters(ops, to, release)?;
+        Ok(Some(Self {
             from,
-            to: units::decode(&to, release),
-            to_size: to.len(),
-        })
+            to: characters,
+            to_size: ops.native_string_bytes(to)?.len(),
+        }))
     }
 }
 

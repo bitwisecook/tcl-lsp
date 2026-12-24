@@ -362,6 +362,20 @@ impl Interp {
                 self.set_result_bytes(b"");
                 Code::Ok
             }
+            b"set" => {
+                if !matches!(argv.len(), 3 | 4) {
+                    return self.child_wrong_args(
+                        command,
+                        argv,
+                        arguments,
+                        b" set varName ?value?",
+                    );
+                }
+                self.call_at_child_path(&[name.to_vec()], |child| {
+                    crate::builtins::set(child, &argv[1..])
+                })
+                .unwrap_or_else(|| self.error(b"could not find interpreter"))
+            }
             // `$child debug ?-frame ?bool??` — the per-interp frame-debug switch.
             b"debug" => {
                 if argv.len() > 4 {

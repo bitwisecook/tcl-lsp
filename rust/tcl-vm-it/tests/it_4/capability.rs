@@ -247,6 +247,26 @@ fn source_reads_through_the_hosts_filesystem() {
     );
 }
 
+/// A file's `return -code error` settles where `source` ends, so the trace
+/// starts at its `-errorinfo` and names the `source` command that received it
+/// (tclsh 8.4.20 to 9.1.0).
+#[test]
+fn a_sourced_returned_error_logs_the_source_command() {
+    crate::install_surfaces();
+    let mut vm = vm_on(seam::Seam::with_files(&[(
+        "/virtual/fails.tcl",
+        b"return -code error -errorinfo {SOURCE INFO} -errorcode {SOURCE CODE} FAILURE",
+    )]));
+    let caught = eval(
+        &mut vm,
+        "list [catch {source /virtual/fails.tcl} m] $m $::errorInfo $::errorCode",
+    );
+    assert_eq!(
+        caught.result.to_str().as_ref(),
+        "1 FAILURE {SOURCE INFO\n    invoked from within\n\"source /virtual/fails.tcl\"} {SOURCE CODE}"
+    );
+}
+
 /// `source -encoding` decodes the file as the encoding it names: the same
 /// bytes are `é` as ISO-8859-1 and a replacement character as UTF-8, and a
 /// name the VM does not know is Tcl's `unknown encoding`. Tcl 9's `-nopkg`

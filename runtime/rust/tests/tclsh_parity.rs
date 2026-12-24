@@ -32,6 +32,7 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use tcl_dialect::TclVersion;
 use tcl_host_native::NativeHost;
@@ -93,6 +94,9 @@ impl Host for CaptureHost {
     }
 }
 
+/// The stack of a worker thread, which recursive vectors need.
+const WORKER_STACK: usize = 32 << 20;
+
 const RELEASES: [TclVersion; 5] = [
     TclVersion::V8_4,
     TclVersion::V8_5,
@@ -121,9 +125,10 @@ fn expected(name: &str, release: TclVersion, entry: Entry) -> String {
     };
     let header = format!("==== {} {entry} ====\n", release.version_string());
     let start = text.find(&header).expect("section") + header.len();
-    let end = text[start..]
+    // An empty section is followed at once by the next header.
+    let end = text[start - 1..]
         .find("\n==== ")
-        .map_or(text.len(), |at| start + at + 1);
+        .map_or(text.len(), |at| start + at);
     text[start..end].to_owned()
 }
 
@@ -174,7 +179,7 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
             let completion = interp
                 .eval_script_file_completion(script.as_bytes(), b"parity.tcl")
                 .expect("no host refusal");
-            if completion.code == CompletionCode::Ok {
+            if completion.code == CompletionCode::Ok || interp.take_exit().is_some() {
                 String::new()
             } else {
                 format!("{}\n", error_info(&completion.options))
@@ -200,19 +205,55 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
     format!("{}{tail}", String::from_utf8(stdout).expect("utf-8"))
 }
 
+/// Every vector, release and entry is compared, on every processor; the
+/// failure lists each mismatch.
 #[test]
 fn the_runtime_reads_each_script_as_each_tclsh_does() {
-    for (name, script) in vectors() {
-        for release in RELEASES {
-            for entry in [Entry::File, Entry::Stdin] {
-                assert_eq!(
-                    runtime_output(&script, release, entry),
-                    expected(&name, release, entry),
-                    "{name} on {release:?} from {entry:?}"
-                );
+    let vectors = vectors();
+    let next = AtomicUsize::new(0);
+    let compare = || {
+        let mut found = Vec::new();
+        while let Some((name, script)) = vectors.get(next.fetch_add(1, Ordering::Relaxed)) {
+            for release in RELEASES {
+                for entry in [Entry::File, Entry::Stdin] {
+                    // A thread of its own per script, as a script may set
+                    // `tcl_precision`, which C keeps per thread.
+                    let actual = std::thread::scope(|scope| {
+                        std::thread::Builder::new()
+                            .stack_size(WORKER_STACK)
+                            .spawn_scoped(scope, || runtime_output(script, release, entry))
+                            .expect("script thread")
+                            .join()
+                            .unwrap_or_else(|_| "panicked\n".to_owned())
+                    });
+                    let expected = expected(name, release, entry);
+                    if actual != expected {
+                        eprintln!(
+                            "MISMATCH {name} on {release:?} from {entry:?}\n--- expected\n{expected}--- actual\n{actual}--- end"
+                        );
+                        found.push(format!("{name} {release:?} {entry:?}"));
+                    }
+                }
             }
         }
-    }
+        found
+    };
+    let workers = std::thread::available_parallelism().map_or(1, usize::from);
+    let found: Vec<String> = std::thread::scope(|scope| {
+        let running: Vec<_> = (0..workers)
+            .map(|_| {
+                std::thread::Builder::new()
+                    .stack_size(WORKER_STACK)
+                    .spawn_scoped(scope, compare)
+                    .expect("worker")
+            })
+            .collect();
+        running
+            .into_iter()
+            .flat_map(|worker| worker.join().expect("comparison"))
+            .collect()
+    });
+    assert!(found.is_empty(), "mismatches: {found:#?}");
 }
 
 #[test]

@@ -67,6 +67,16 @@ impl Vm {
     }
 }
 
+/// The name a usage message gives the running command: the word, alias or
+/// rename it was called by.
+pub(crate) fn invoked_usage_name(vm: &Vm, stock: &str) -> String {
+    let called = Value::string(vm.invoked_name().unwrap_or(stock));
+    let words = vm.rewritten_usage_words(&[called]);
+    words
+        .first()
+        .map_or_else(|| stock.to_owned(), |word| word.to_str().to_string())
+}
+
 /// Convert a portable command-layer error without losing its Tcl identity. A
 /// `TCL …` error code the emulated release does not set yet
 /// ([`tcl_dialect::TclVersion::sets_error_code`]) leaves the neutral `NONE`.

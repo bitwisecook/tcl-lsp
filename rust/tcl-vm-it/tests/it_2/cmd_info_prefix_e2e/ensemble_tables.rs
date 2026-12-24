@@ -177,15 +177,9 @@ fn ensemble_tables_follow_the_emulated_release() {
     // info: `cmdtype` is Tcl 9. The exact-name row shows that a resolution
     // miss must report rather than fall through — the dispatch arms match on
     // the canonical name, so `info cmdtype` would otherwise still run.
-    // UNIMPLEMENTED: the VM has no `info cmdcount`, so the *resolved* word is
-    // what the miss quotes — which is exactly the evidence that `cm` resolved
-    // uniquely under 8.6 and did not under 9.0.
     let (ok, msg, _) = run_for_version("info cm", v86);
-    assert!(!ok);
-    assert!(
-        msg.starts_with("unknown or ambiguous subcommand \"cmdcount\""),
-        "8.6 must resolve `cm` to cmdcount: {msg}"
-    );
+    assert!(ok, "8.6 must resolve `cm` to cmdcount: {msg}");
+    assert!(msg.parse::<u64>().is_ok(), "{msg}");
     let (ok, msg, _) = run_for_version("info cmdtype set", v86);
     assert!(!ok);
     assert!(

@@ -66,37 +66,16 @@ const REPORT_PATH: &str = "docs/generated/wasm-command-backing.md";
 /// canonical (no leading `::`), kept sorted. An entry ending
 /// in `::` is a namespace prefix and covers every core command under it.
 ///
-/// The Tcl 9.1 entries (`divmod`, `frexp`, `lfilter`, `modf`, `remquo`, `timer`,
-/// `unicode`) are visible to this gate because [`core_commands`] admits every
-/// command available at 9.0 or later; they are genuinely unbacked.
+/// A command new in Tcl 9.1 is visible to this gate because [`core_commands`]
+/// admits every command available at 9.0 or later.
 const KNOWN_UNBACKED: &[(&str, &str)] = &[
     (
         "callback",
         "TclOO oo::Helpers::callback (issue #923 idx 51) — builds a command prefix that re-enters a method of the current object; needs a live method frame, no runtime handler (same situation as `link`)",
     ),
     (
-        "divmod",
-        "TIP 745 (Tcl 9.1) combined quotient/remainder list command; unsupported in runtime/rust",
-    ),
-    (
-        "fpclassify",
-        "Tcl 9.0 floating-point classifier (TIP 521); unsupported in runtime/rust",
-    ),
-    (
-        "frexp",
-        "TIP 745 (Tcl 9.1) IEEE-754 mantissa/exponent split; not yet implemented in runtime/rust",
-    ),
-    (
-        "lfilter",
-        "Tcl 9.1 list-filter command; unsupported in runtime/rust",
-    ),
-    (
         "link",
         "TclOO oo::Helpers::link (issue #923 idx 113) — installs a per-object-namespace alias to a method via the object's own command table, not a standalone dispatchable command; no runtime handler",
-    ),
-    (
-        "modf",
-        "TIP 745 (Tcl 9.1) integer/fractional split; unsupported in runtime/rust",
     ),
     (
         "mymethod",
@@ -117,22 +96,6 @@ const KNOWN_UNBACKED: &[(&str, &str)] = &[
     (
         "oo::Helpers::mymethod",
         "The qualified Tcllib-compatible callback helper has no runtime handler.",
-    ),
-    (
-        "remquo",
-        "TIP 745 (Tcl 9.1) IEEE remainder with low quotient bits; unsupported in runtime/rust",
-    ),
-    (
-        "tcl::unsupported::grapheme",
-        "Tcl 9.1.0 grapheme-cluster ensemble; requires UAX #29 segmentation tables absent from runtime/rust",
-    ),
-    (
-        "timer",
-        "Tcl 9.1 timer command; unsupported in runtime/rust",
-    ),
-    (
-        "unicode",
-        "Tcl 9.1 Unicode-introspection ensemble; unsupported in runtime/rust",
     ),
     (
         "zipfs",
@@ -802,7 +765,7 @@ mod tests {
             assert_eq!(stand(&unwaived, backed), Standing::Backed, "{backed:?}");
         }
 
-        for name in ["divmod", "oo::Helpers::link"] {
+        for name in ["zipfs", "oo::Helpers::link"] {
             let gap = shipped(name);
             assert!(
                 matches!(
@@ -883,7 +846,7 @@ mod tests {
     #[test]
     fn a_waiver_that_no_longer_applies_is_stale() {
         let mut core: BTreeMap<&'static str, CoreCommand> = BTreeMap::new();
-        for name in ["divmod", "oo::Helpers::link"] {
+        for name in ["zipfs", "oo::Helpers::link"] {
             core.insert(name, shipped(name));
         }
         let report = |backed: &[&str]| {
@@ -899,7 +862,7 @@ mod tests {
         };
 
         let none_backed = names(&[]);
-        assert!(!none_backed.contains("`divmod` —"), "{none_backed}");
+        assert!(!none_backed.contains("`zipfs` —"), "{none_backed}");
         assert!(
             !none_backed.contains("`oo::Helpers::link` —"),
             "{none_backed}"
@@ -909,9 +872,9 @@ mod tests {
             "{none_backed}"
         );
 
-        let closed = names(&["divmod"]);
+        let closed = names(&["zipfs"]);
         assert!(
-            closed.contains("`divmod` — waived but the runtime now backs it"),
+            closed.contains("`zipfs` — waived but the runtime now backs it"),
             "{closed}"
         );
 

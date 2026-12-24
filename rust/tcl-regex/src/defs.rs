@@ -81,6 +81,9 @@ pub const REG_ZANCHOR: i32 = 0o040000;
 /// Tcl 8.4/8.5 do, `x{0,n}` as `x{1,n}|` with `x{1,n}` split into a prefix and
 /// a capturing final `x`, instead of 8.6's iteration node.
 pub const REG_SPLITSTAR: i32 = 0o100000;
+/// Project-local: read hex escapes as Tcl 8.4/8.5 do, `\x` with every digit
+/// that follows and `\u` and `\U` with exactly four and eight.
+pub const REG_LONGHEX: i32 = 0o200000;
 
 // execution flags (eflags) — regex.h
 

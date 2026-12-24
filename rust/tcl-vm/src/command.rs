@@ -64,7 +64,8 @@ pub(crate) use encoding_command::refresh_encoding_profile;
 use encoding_command::register_encoding;
 use error_completion::cmd_error;
 pub(crate) use error_completion::{
-    completion_from_cmd_error, completion_from_tcl_error, err_with_code, options_dict,
+    completion_from_cmd_error, completion_from_tcl_error, err_with_code, invoked_usage_name,
+    options_dict,
 };
 pub(crate) use frame_level::{cmd_uplevel, compiled_uplevel, runtime_explicit_frame_selection};
 use procedure_definition::cmd_proc;
@@ -405,6 +406,7 @@ pub(crate) fn register_builtins_with_native_core(
     crate::cmd_format::register(vm);
     crate::cmd_info::register(vm);
     crate::cmd_math::register(vm, native);
+    crate::cmd_unicode::register(vm);
     if native.registers_core_binary() {
         crate::cmd_binary::register(vm);
     }
@@ -505,7 +507,7 @@ pub(crate) fn native_wrong_arguments_message(
 }
 
 /// `set varName ?newValue?` — read or write a scalar.
-fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [name, rest @ ..] = args else {
         return native_wrong_args(vm, "set varName ?newValue?");
     };
@@ -1068,14 +1070,7 @@ fn cmd_expr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     match vm.prepare_original_expression_value(&source) {
         Ok(node) => {
-            vm.pending.expression = Some(crate::exec::ExpressionReq {
-                first_power: node.returns_first_power(),
-                state: tcl_syntax::expr::ExprEvalState::new(node),
-                awaiting_array: None,
-                normalize: true,
-                jim_objects: source.native_jim_expression_objects(),
-                restore_primary: source.retain_expression_primary(),
-            });
+            vm.pending.expression = Some(crate::exec::ExpressionReq::new(&source, node, true));
             ok(Value::empty())
         }
         Err(error) => completion_from_tcl_error(vm, error),

@@ -226,6 +226,9 @@ impl Interp {
             let mut m = b"invalid command name \"tcl::mathfunc::".to_vec();
             m.extend_from_slice(fname);
             m.push(b'"');
+            if !self.runtime_version().tags_unknown_command_calls() {
+                return self.error(&m);
+            }
             let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", &rel]);
             return self.error_with_code(&m, &error_code);
         };

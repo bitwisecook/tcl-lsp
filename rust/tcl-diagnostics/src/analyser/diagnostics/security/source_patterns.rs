@@ -272,7 +272,7 @@ fn native_redos_shape(
                 .as_ref()
                 .map_or(&TclVersion::ALL[..], |only| &only[..]);
             versions.iter().all(|&version| {
-                flags.z_anchor = version.regex_z_anchor();
+                let flags = flags.at_release(version);
                 let recipe = NativeRegexpRecipe::for_version(version);
                 let units = recipe.pattern_units(pattern.as_bytes(), NativeCPlainChar::Signed);
                 tcl_regex::are_components(&units, tcl_regex::cmd_core::are_flags(flags))

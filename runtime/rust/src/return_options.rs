@@ -398,6 +398,7 @@ pub(crate) fn publish(
         interp.set_return_state(level, code);
     }
     if level == 0 {
+        interp.settle_return_error(code);
         code
     } else {
         interp.set_return_state(level, code);

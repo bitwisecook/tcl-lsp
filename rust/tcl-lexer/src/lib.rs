@@ -124,14 +124,16 @@ pub use ranges::{
     word_end_position, word_span, word_span_at,
 };
 pub use script::{CommandSpan, WordKind, WordSpan, group_commands, group_commands_bytes};
-pub use script_completeness::{ScriptCompletenessUnavailable, script_image_is_complete};
+pub use script_completeness::{
+    ScriptCompletenessUnavailable, script_image_is_complete, stdin_chunk_ends,
+};
 pub use source_edit::{SourceEdit, SourceEditError, apply_edits};
 pub use source_map::{DocumentLineEndingProjection, SourceChannel, SourceImage, SourceMap};
 pub use source_purpose::SourceSegmentationPurpose;
 pub use span::Span;
 pub use structural_index::{
     BraceIndex, BracketIndex, ExprParenIndex, ParenBalance, command_boundaries, reparse_window,
-    script_is_complete, stdin_chunk_ends,
+    script_is_complete,
 };
 pub use substitution::{
     BackslashFragment, BackslashFragmentValue, EscapeSegment, EscapedInputUnit, EscapedInputValue,

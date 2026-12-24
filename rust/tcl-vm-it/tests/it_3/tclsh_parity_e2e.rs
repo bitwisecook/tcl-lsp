@@ -29,6 +29,7 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_dialect::TclVersion;
@@ -70,6 +71,9 @@ const RELEASES: [TclVersion; 5] = [
     TclVersion::V9_1,
 ];
 
+/// The stack of a worker thread, which recursive vectors need.
+const WORKER_STACK: usize = 32 << 20;
+
 /// The name the script file is run under, which its `(file …)` frame quotes.
 const FILE_NAME: &str = "parity.tcl";
 
@@ -103,9 +107,10 @@ fn expected(name: &str, release: TclVersion, entry: Entry) -> String {
         .expect("expectation file");
     let header = format!("==== {} {} ====\n", release.version_string(), entry.name());
     let start = text.find(&header).expect("section") + header.len();
-    let end = text[start..]
+    // An empty section is followed at once by the next header.
+    let end = text[start - 1..]
         .find("\n==== ")
-        .map_or(text.len(), |at| start + at + 1);
+        .map_or(text.len(), |at| start + at);
     text[start..end].to_owned()
 }
 
@@ -122,8 +127,11 @@ fn vm_output(src: &str, release: TclVersion, entry: Entry) -> String {
     let mut tail = String::new();
     match entry {
         Entry::File => {
-            let completion = vm.eval_file(FILE_NAME, src, true);
-            if !completion.code.is_ok() {
+            let text = vm
+                .script_file_text(FILE_NAME, src.as_bytes())
+                .expect("script text");
+            let completion = vm.eval_file(FILE_NAME, &text, true);
+            if vm.take_exit().is_none() && !completion.code.is_ok() {
                 let options = vm.return_options(&completion);
                 let pairs = options.as_list().expect("options");
                 let info = pairs
@@ -133,10 +141,13 @@ fn vm_output(src: &str, release: TclVersion, entry: Entry) -> String {
                 tail = format!("{info}\n");
             }
         }
-        Entry::Stdin => vm.eval_source_commands(src, |_, message| {
-            tail.push_str(message);
-            tail.push('\n');
-        }),
+        Entry::Stdin => {
+            let text = vm.script_input_text(src.as_bytes());
+            vm.eval_source_commands(&text, |_, message| {
+                tail.push_str(message);
+                tail.push('\n');
+            });
+        }
     }
     let out = String::from_utf8(capture.0.borrow().clone()).expect("utf-8");
     match entry {
@@ -148,11 +159,12 @@ fn vm_output(src: &str, release: TclVersion, entry: Entry) -> String {
 /// Run `src` under the release's `tclsh` as `entry` hands it over, `None`
 /// where no such interpreter is installed.
 fn tclsh_output(src: &str, release: TclVersion, entry: Entry) -> Option<String> {
+    static SCRATCH: AtomicUsize = AtomicUsize::new(0);
     let tclsh = tcl_test_support::witness_tclsh(release)?;
     let dir = std::env::temp_dir().join(format!(
         "tclsh-parity-{}-{}",
         std::process::id(),
-        release.version_string()
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&dir).expect("scratch directory");
     std::fs::write(dir.join(FILE_NAME), src).expect("write script");
@@ -197,47 +209,74 @@ fn tclsh_output(src: &str, release: TclVersion, entry: Entry) -> Option<String> 
     Some(String::from_utf8(output).expect("utf-8"))
 }
 
-/// Every vector, release and entry is compared; the failure lists each
-/// mismatch. `TCLSH_PARITY_VECTOR=<name>` narrows the run to one vector.
-#[test]
-fn the_vm_reads_each_script_as_each_tclsh_does() {
-    crate::install_surfaces();
+/// The mismatches `actual` leaves over every vector, release and entry with an
+/// output, checked on every processor. `TCLSH_PARITY_VECTOR=<name>` narrows
+/// the run to one vector.
+fn mismatches(actual: impl Fn(&str, TclVersion, Entry) -> Option<String> + Sync) -> Vec<String> {
     let only = std::env::var("TCLSH_PARITY_VECTOR").ok();
-    let mut mismatches = Vec::new();
-    for (name, script) in vectors() {
-        if only.as_deref().is_some_and(|only| only != name) {
-            continue;
-        }
-        for release in RELEASES {
-            for entry in [Entry::File, Entry::Stdin] {
-                let actual = vm_output(&script, release, entry);
-                let expected = expected(&name, release, entry);
-                if actual != expected {
-                    eprintln!(
-                        "MISMATCH {name} on {release:?} from {entry:?}\n--- expected\n{expected}--- actual\n{actual}--- end"
-                    );
-                    mismatches.push(format!("{name} {release:?} {entry:?}"));
+    let vectors: Vec<_> = vectors()
+        .into_iter()
+        .filter(|(name, _)| only.as_deref().is_none_or(|only| only == name))
+        .collect();
+    let next = AtomicUsize::new(0);
+    let compare = || {
+        crate::install_surfaces();
+        let mut found = Vec::new();
+        while let Some((name, script)) = vectors.get(next.fetch_add(1, Ordering::Relaxed)) {
+            for release in RELEASES {
+                for entry in [Entry::File, Entry::Stdin] {
+                    let Some(actual) = actual(script, release, entry) else {
+                        continue;
+                    };
+                    let expected = expected(name, release, entry);
+                    if actual != expected {
+                        eprintln!(
+                            "MISMATCH {name} on {release:?} from {entry:?}\n--- expected\n{expected}--- actual\n{actual}--- end"
+                        );
+                        found.push(format!("{name} {release:?} {entry:?}"));
+                    }
                 }
             }
         }
-    }
-    assert!(mismatches.is_empty(), "mismatches: {mismatches:#?}");
+        found
+    };
+    let workers = std::thread::available_parallelism().map_or(1, usize::from);
+    std::thread::scope(|scope| {
+        let running: Vec<_> = (0..workers)
+            .map(|_| {
+                std::thread::Builder::new()
+                    .stack_size(WORKER_STACK)
+                    .spawn_scoped(scope, compare)
+                    .expect("worker")
+            })
+            .collect();
+        running
+            .into_iter()
+            .flat_map(|worker| worker.join().expect("comparison"))
+            .collect()
+    })
+}
+
+#[test]
+fn the_vm_reads_each_script_as_each_tclsh_does() {
+    // A thread of its own per script, as a script may set `tcl_precision`,
+    // which C keeps per thread.
+    let found = mismatches(|script, release, entry| {
+        std::thread::scope(|scope| {
+            std::thread::Builder::new()
+                .stack_size(WORKER_STACK)
+                .spawn_scoped(scope, || vm_output(script, release, entry))
+                .expect("script thread")
+                .join()
+                .ok()
+                .or_else(|| Some("panicked\n".to_owned()))
+        })
+    });
+    assert!(found.is_empty(), "mismatches: {found:#?}");
 }
 
 #[test]
 fn the_expectations_match_each_tclsh() {
-    crate::install_surfaces();
-    for (name, script) in vectors() {
-        for release in RELEASES {
-            for entry in [Entry::File, Entry::Stdin] {
-                if let Some(out) = tclsh_output(&script, release, entry) {
-                    assert_eq!(
-                        out,
-                        expected(&name, release, entry),
-                        "tclsh {release:?}: {name} from {entry:?}"
-                    );
-                }
-            }
-        }
-    }
+    let found = mismatches(tclsh_output);
+    assert!(found.is_empty(), "mismatches: {found:#?}");
 }

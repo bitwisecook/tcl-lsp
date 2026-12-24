@@ -648,7 +648,7 @@ impl Vm {
     /// name`, matching C's miss. Requires a compiler (uses `eval_source`); call
     /// after [`Self::set_compiler`]. Returns the bootstrap's completion.
     pub fn init_auto_load(&mut self) -> Completion<Value> {
-        let errorcode = if self.runtime_version.has_lookup_error_code("COMMAND") {
+        let errorcode = if self.runtime_version.tags_unknown_command_calls() {
             "-errorcode [list TCL LOOKUP COMMAND $cmd]"
         } else {
             ""

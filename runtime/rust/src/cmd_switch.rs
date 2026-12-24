@@ -81,7 +81,8 @@ fn switch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .native_invocation_dialect()
         .tcl_version
         .unwrap_or_else(|| interp.runtime_version());
-    let opts = match core_switch::parse_options(interp, &argv[1..], version) {
+    let compiled = interp.release_compiles_control(argv);
+    let opts = match core_switch::parse_options(interp, &argv[1..], version, compiled) {
         Ok(o) => o,
         Err(e) => return interp.report_cmd_error(e),
     };
@@ -91,7 +92,6 @@ fn switch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
     // A single trailing argument is the `{pattern body ...}` list form; anything
     // else is inline pattern/body words.
-    let compiled = interp.release_compiles_control(argv);
     if rest.len() == 1 {
         switch_list_form(interp, &opts, value, rest[0], version, compiled)
     } else {

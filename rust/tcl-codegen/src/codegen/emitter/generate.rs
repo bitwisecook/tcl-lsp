@@ -1188,8 +1188,16 @@ fn finalize_function(
                 .expect("native loop offset fits i32")
             }),
         );
+        // A `for` step has no continue target of its own; from 8.5 a
+        // `continue` there reaches the loop around it.
+        let outer = region.continue_target.is_none()
+            && ctx.vm_release().for_step_continue_reaches_outer_loop();
         for index in start..end {
-            loop_targets.insert(index, targets);
+            let (break_offset, mut continue_offset) = targets;
+            if outer {
+                continue_offset = loop_targets.get(&index).and_then(|&(_, target)| target);
+            }
+            loop_targets.insert(index, (break_offset, continue_offset));
         }
     }
 
@@ -1432,7 +1440,7 @@ pub fn generate(ctx: &mut CodegenCtx, cfg: &CfgFunction) -> FunctionAsm {
         // transforms and later source instructions never run at that entry;
         // its original prefix dependencies and unknown presentation remain.
         let block_order = linearise(cfg, ctx.numbers);
-        let loop_ctx = ordering::build_loop_context(cfg);
+        let loop_ctx = ordering::build_loop_context(cfg, ctx.vm_release());
         return finalize_function(ctx, cfg, &block_order, &loop_ctx);
     }
     retain_initial_dependencies(ctx, cfg);
@@ -1442,7 +1450,7 @@ pub fn generate(ctx: &mut CodegenCtx, cfg: &CfgFunction) -> FunctionAsm {
         }
     }
     let block_order = linearise(cfg, ctx.numbers);
-    let mut loop_ctx = ordering::build_loop_context(cfg);
+    let mut loop_ctx = ordering::build_loop_context(cfg, ctx.vm_release());
     let mut state = GenerateState::new();
     state.laid_out = block_order.iter().cloned().collect();
     // Native Tcl compiles an original zero-command script as an empty result,

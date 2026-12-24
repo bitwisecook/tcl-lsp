@@ -1200,14 +1200,7 @@ impl Vm {
                 let source = pop(f);
                 return match self.prepare_original_expression_value(&source) {
                     Ok(node) => Tick::PushExpression {
-                        req: Box::new(ExpressionReq {
-                            first_power: node.returns_first_power(),
-                            state: tcl_syntax::expr::ExprEvalState::new(node),
-                            awaiting_array: None,
-                            normalize: true,
-                            jim_objects: source.native_jim_expression_objects(),
-                            restore_primary: source.retain_expression_primary(),
-                        }),
+                        req: Box::new(ExpressionReq::new(&source, node, true)),
                         placeholder: Box::new(self.current_placeholder_unit()),
                     },
                     Err(error) => {

@@ -256,11 +256,14 @@ fn original_vwait_extended_forms_decline_before_global_observers_or_callbacks() 
             )
             .unwrap();
             let owner = interp.downgrade();
+            let now = tcl_cmd_core::event::EventTime::read(interp.host().clock());
             let id = interp.events_mut().push(
                 owner.clone(),
                 0,
-                std::time::Duration::ZERO,
-                tcl_cmd_core::event::EventKind::Timer,
+                tcl_cmd_core::event::EventTrigger::At(tcl_cmd_core::event::Deadline::after(
+                    now,
+                    std::time::Duration::ZERO,
+                )),
                 tcl_cmd_core::event::EventKind::Timer,
                 crate::obj::Owned::fresh(crate::interp::new_string(b"set originalCallback BAD")),
             );

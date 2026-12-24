@@ -334,9 +334,21 @@ impl CfgBuilder<'_> {
         // remain sound); `loop_nodes` + the init exit versions are unchanged, so
         // the solver enumerates the loop from the same state.
         let rotate = self.faithful_exceptions && self.for_runs_at_least_once(stmt);
-        // `break` in the step ends the loop normally; `continue` there leaves
-        // with code 4, as outside a loop (tclsh 8.4–9.1).
-        self.loop_stack.push((end_block.clone(), None));
+        // `break` in the step ends the loop normally. `continue` there
+        // continues the loop around this one from 8.5, and otherwise leaves
+        // with code 4, as outside a loop.
+        let outer_continue = self
+            .registry
+            .profile()
+            .and_then(tcl_dialect::DialectProfile::runtime_version)
+            .is_none_or(tcl_dialect::TclVersion::for_step_continue_reaches_outer_loop)
+            .then(|| {
+                self.loop_stack
+                    .last()
+                    .and_then(|(_, target)| target.clone())
+            })
+            .flatten();
+        self.loop_stack.push((end_block.clone(), outer_continue));
         let step_tail = self.lower_body(owner.as_ref(), next, &step_block);
         self.loop_stack.pop();
         if let Some(step_tail) = step_tail {

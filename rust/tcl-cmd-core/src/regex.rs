@@ -216,6 +216,9 @@ pub struct RegexFlags {
     /// A minimum-zero quantifier splits into a prefix and a capturing final
     /// iteration, as 8.4/8.5 compile it ([`TclVersion::regex_star_is_iteration`]).
     pub split_star: bool,
+    /// `\x` reads every hex digit
+    /// ([`TclVersion::regex_hex_escapes_take_all_digits`]).
+    pub long_hex: bool,
     /// Native LSEARCH suppresses subexpression storage on its first compilation.
     pub nosub: bool,
 }
@@ -249,6 +252,7 @@ impl RegexFlags {
             | ((self.z_anchor as u32) << 4)
             | ((self.nosub as u32) << 5)
             | ((self.split_star as u32) << 6)
+            | ((self.long_hex as u32) << 7)
     }
 
     /// No switches, with the escapes `version` accepts.
@@ -261,7 +265,21 @@ impl RegexFlags {
             lineanchor: false,
             z_anchor: version.regex_z_anchor(),
             split_star: !version.regex_star_is_iteration(),
+            long_hex: version.regex_hex_escapes_take_all_digits(),
             nosub: false,
+        }
+    }
+
+    /// These switches with what `version` reads differently.
+    #[must_use]
+    pub const fn at_release(self, version: TclVersion) -> Self {
+        Self {
+            nocase: self.nocase,
+            expanded: self.expanded,
+            linestop: self.linestop,
+            lineanchor: self.lineanchor,
+            nosub: self.nosub,
+            ..Self::for_release(version)
         }
     }
 }
@@ -475,6 +493,7 @@ impl RegexFlags {
             | ((self.z_anchor as u8) << 4)
             | ((self.nosub as u8) << 5)
             | ((self.split_star as u8) << 6)
+            | ((self.long_hex as u8) << 7)
     }
 }
 

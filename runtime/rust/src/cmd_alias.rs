@@ -483,11 +483,27 @@ fn interp_cmd_original(
         }
         b"target" => interp_target(interp, argv),
         b"share" | b"transfer" => interp_channel(interp, sub, argv),
+        b"set" => interp_set(interp, argv),
         _ => interp.report_cmd_error(
             tcl_syntax::value::ValueError::CommandProtocolUnavailable("native interpreter worker")
                 .into(),
         ),
     }
+}
+
+/// `interp set path varName ?value?`: read or write a variable of the
+/// interpreter at `path`, whatever its own `set` command has become.
+fn interp_set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if !matches!(argv.len(), 4 | 5) {
+        return interp.wrong_args(b"interp set path varName ?value?");
+    }
+    let path = match interp_path(interp, argv[2]) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
+    interp
+        .call_at_child_path(&path, |child| crate::builtins::set(child, &argv[2..]))
+        .unwrap_or_else(|| not_found_original_path(interp, argv[2]))
 }
 
 /// `interp share|transfer srcPath channelId destPath`. Every interpreter has

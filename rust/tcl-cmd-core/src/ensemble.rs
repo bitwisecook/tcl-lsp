@@ -598,6 +598,32 @@ pub fn unknown_subcommand_message<T: AsRef<[u8]>>(
     m
 }
 
+/// Resolve the subcommand of a command that dispatches its own ensemble.
+///
+/// # Errors
+/// The command has no subcommand, or its subcommand is unknown or ambiguous.
+pub fn select_subcommand(
+    command: &str,
+    subcommands: &[&'static str],
+    word: Option<&str>,
+) -> Result<&'static str, CmdError> {
+    let word =
+        word.ok_or_else(|| CmdError::wrong_args(&format!("{command} subcommand ?arg ...?")))?;
+    resolve_subcommand(subcommands, word.as_bytes(), true)
+        .map(|index| subcommands[index])
+        .ok_or_else(|| {
+            CmdError::with_error_code(
+                String::from_utf8_lossy(&unknown_subcommand_message(
+                    subcommands,
+                    word.as_bytes(),
+                    true,
+                    b"",
+                )),
+                tcl_syntax::list::join_list(["TCL", "LOOKUP", "SUBCOMMAND", word]),
+            )
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -731,6 +757,10 @@ mod tests {
 pub struct ArgumentUsageRewrite<W = String> {
     /// Original invocation words replaced by the mapped implementation prefix.
     pub original_prefix: Vec<W>,
+    /// The subcommand word as the call wrote it, where `original_prefix` ends
+    /// with the full name of an abbreviation: usage names the full name, a
+    /// call frame the written word.
+    pub written_member: Option<W>,
     /// Number of implementation words removed from an actual usage header.
     pub removed_words: usize,
 }
@@ -740,7 +770,8 @@ pub struct ArgumentUsageRewrite<W = String> {
 pub struct BuiltinUsage<'m> {
     /// The subcommand the message names after the command.
     pub member: Option<&'m [u8]>,
-    /// The operands it asks for.
+    /// The operands it asks for, after the space before them; a message with
+    /// that space and no operand keeps it.
     pub operands: &'m [u8],
 }
 
@@ -763,27 +794,23 @@ impl<'m> BuiltinUsage<'m> {
         let identity = identity.trim_start_matches(':');
         if called != identity.as_bytes()
             && let Some(rest) = after_word(usage, called)
-            && let Some(member) = rest.split(|&byte| byte == b' ').next()
+            && let Some(member) = rest.split(|&byte| byte == b' ').nth(1)
             && std::str::from_utf8(member).is_ok_and(&is_member)
         {
             return None;
         }
         if let Some(usage) = after_word(usage, identity.as_bytes()) {
-            let end = usage
-                .iter()
-                .position(|&byte| byte == b' ')
-                .unwrap_or(usage.len());
-            let member = std::str::from_utf8(&usage[..end])
-                .ok()
-                .filter(|word| is_member(word))
-                .map(str::as_bytes);
+            let member = usage
+                .split(|&byte| byte == b' ')
+                .nth(1)
+                .filter(|word| std::str::from_utf8(word).is_ok_and(&is_member));
             return Some(Self {
                 member,
-                operands: member.map_or(usage, |_| usage[end..].trim_ascii_start()),
+                operands: member.map_or(usage, |member| &usage[1 + member.len()..]),
             });
         }
         let (command, member) = identity.strip_prefix("tcl::")?.split_once("::")?;
-        let usage = after_word(usage, command.as_bytes())?;
+        let usage = after_word(usage, command.as_bytes())?.strip_prefix(b" ")?;
         Some(Self {
             member: None,
             operands: after_word(usage, member.as_bytes())?,
@@ -796,21 +823,29 @@ impl<'m> BuiltinUsage<'m> {
     pub fn respell(&self, header: &[u8]) -> Vec<u8> {
         let mut message = b"wrong # args: should be \"".to_vec();
         message.extend_from_slice(header);
-        if !self.operands.is_empty() {
-            message.push(b' ');
-            message.extend_from_slice(self.operands);
-        }
+        message.extend_from_slice(self.operands);
         message.push(b'"');
         message
     }
 }
 
-/// What follows the whole word `word` at the start of `text`.
+/// What follows the whole word `word` at the start of `text`, from the space
+/// that ends it.
 fn after_word<'t>(text: &'t [u8], word: &[u8]) -> Option<&'t [u8]> {
-    match text.strip_prefix(word)? {
-        [] => Some(&[]),
-        [b' ', rest @ ..] => Some(rest),
-        _ => None,
+    let rest = text.strip_prefix(word)?;
+    matches!(rest, [] | [b' ', ..]).then_some(rest)
+}
+
+impl<W: Clone> ArgumentUsageRewrite<W> {
+    /// The replaced words as the call wrote them.
+    #[must_use]
+    pub fn as_written(mut self) -> Self {
+        if let (Some(written), Some(last)) =
+            (self.written_member.take(), self.original_prefix.last_mut())
+        {
+            *last = written;
+        }
+        self
     }
 }
 
@@ -876,6 +911,7 @@ mod usage_tests {
         let header = vec![b"private".to_vec(), b"worker".to_vec(), vec![0xff, b' ']];
         let rewrites = [ArgumentUsageRewrite {
             original_prefix: vec![vec![0xfe, b' '], b"selected".to_vec()],
+            written_member: Some(b"sel".to_vec()),
             removed_words: 2,
         }];
         assert_eq!(
@@ -883,5 +919,10 @@ mod usage_tests {
             vec![vec![0xfe, b' '], b"selected".to_vec(), vec![0xff, b' ']]
         );
         assert_eq!(rewrite_argument_usage(&header[..1], &rewrites), header[..1]);
+        let written = rewrites.map(ArgumentUsageRewrite::as_written);
+        assert_eq!(
+            rewrite_argument_usage(&header, &written),
+            vec![vec![0xfe, b' '], b"sel".to_vec(), vec![0xff, b' ']]
+        );
     }
 }

@@ -146,7 +146,14 @@ fn original_each_variable_copy_retirement_refuses_before_value_and_body_getters(
         interpreter.set_result_bytes(b"PRIOR");
         let prior = interpreter.get_obj_result();
         let before = crate::counters::live_objs();
-        assert_eq!(each_loop(&mut interpreter, &argv, false), Code::Error);
+        assert_eq!(
+            each_loop(
+                &mut interpreter,
+                &argv,
+                tcl_runtime_api::native_each_loop::NativeEachLoopKind::Foreach
+            ),
+            Code::Error
+        );
         let first = interpreter.native_execution_refusal().unwrap();
         if mode == 1 {
             host(&first);
@@ -192,7 +199,14 @@ fn original_each_value_copy_retirement_keeps_prepared_variable_owner_and_first_c
     let arguments = OriginalArguments::enter(&interpreter, &argv).unwrap();
     interpreter.set_result_bytes(b"PRIOR");
     let prior = interpreter.get_obj_result();
-    assert_eq!(each_loop(&mut interpreter, &argv, false), Code::Error);
+    assert_eq!(
+        each_loop(
+            &mut interpreter,
+            &argv,
+            tcl_runtime_api::native_each_loop::NativeEachLoopKind::Foreach
+        ),
+        Code::Error
+    );
     host(&interpreter.native_execution_refusal().unwrap());
     assert!(arguments.check_for(&interpreter).is_err());
     assert_eq!(interpreter.get_obj_result(), prior);

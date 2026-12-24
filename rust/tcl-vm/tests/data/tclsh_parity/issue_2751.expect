@@ -1,0 +1,350 @@
+==== 8.4 file ====
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -nocommands {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -novariables {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nobackslashes {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -commands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -backslashes {$v [list a b] \x41} -> 1 <bad switch "-backslashes": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -variables {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables -backslashes {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -backslashes {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -variables -backslashes {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -nocommands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -nocommands -commands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables -novariables {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -commands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -nocommands -novariables {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -nocommands -novariables -nobackslashes {$v [list a b] \x41} -> 0 <$v [list a b] \x41>
+subst -c {$v [list a b] \x41} -> 1 <bad switch "-c": must be -nobackslashes, -nocommands, or -novariables>
+subst -v {$v [list a b] \x41} -> 1 <bad switch "-v": must be -nobackslashes, -nocommands, or -novariables>
+subst -b {$v [list a b] \x41} -> 1 <bad switch "-b": must be -nobackslashes, -nocommands, or -novariables>
+subst -n {$v [list a b] \x41} -> 1 <ambiguous switch "-n": must be -nobackslashes, -nocommands, or -novariables>
+subst -no {$v [list a b] \x41} -> 1 <ambiguous switch "-no": must be -nobackslashes, -nocommands, or -novariables>
+subst -noc {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -nov {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nob {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -comm {$v [list a b] \x41} -> 1 <bad switch "-comm": must be -nobackslashes, -nocommands, or -novariables>
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -bogus {$v [list a b] \x41} -> 1 <bad switch "-bogus": must be -nobackslashes, -nocommands, or -novariables>
+subst -- {$v [list a b] \x41} -> 1 <bad switch "--": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables -bogus {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -> 1 <wrong # args: should be "subst ?-nobackslashes? ?-nocommands? ?-novariables? string">
+subst -commands -> 0 <-commands>
+subst -variables -novariables -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+p -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+==== 8.4 stdin ====
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -nocommands {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -novariables {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nobackslashes {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -commands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -backslashes {$v [list a b] \x41} -> 1 <bad switch "-backslashes": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -variables {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables -backslashes {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -backslashes {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -variables -backslashes {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -nocommands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -nocommands -commands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables -novariables {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -commands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -nocommands -novariables {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -nocommands -novariables -nobackslashes {$v [list a b] \x41} -> 0 <$v [list a b] \x41>
+subst -c {$v [list a b] \x41} -> 1 <bad switch "-c": must be -nobackslashes, -nocommands, or -novariables>
+subst -v {$v [list a b] \x41} -> 1 <bad switch "-v": must be -nobackslashes, -nocommands, or -novariables>
+subst -b {$v [list a b] \x41} -> 1 <bad switch "-b": must be -nobackslashes, -nocommands, or -novariables>
+subst -n {$v [list a b] \x41} -> 1 <ambiguous switch "-n": must be -nobackslashes, -nocommands, or -novariables>
+subst -no {$v [list a b] \x41} -> 1 <ambiguous switch "-no": must be -nobackslashes, -nocommands, or -novariables>
+subst -noc {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -nov {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nob {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -comm {$v [list a b] \x41} -> 1 <bad switch "-comm": must be -nobackslashes, -nocommands, or -novariables>
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -bogus {$v [list a b] \x41} -> 1 <bad switch "-bogus": must be -nobackslashes, -nocommands, or -novariables>
+subst -- {$v [list a b] \x41} -> 1 <bad switch "--": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables -bogus {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -> 1 <wrong # args: should be "subst ?-nobackslashes? ?-nocommands? ?-novariables? string">
+subst -commands -> 0 <-commands>
+subst -variables -novariables -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+p -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+==== 8.5 file ====
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -nocommands {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -novariables {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nobackslashes {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -commands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -backslashes {$v [list a b] \x41} -> 1 <bad switch "-backslashes": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -variables {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables -backslashes {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -backslashes {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -variables -backslashes {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -nocommands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -nocommands -commands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables -novariables {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -commands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -nocommands -novariables {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -nocommands -novariables -nobackslashes {$v [list a b] \x41} -> 0 <$v [list a b] \x41>
+subst -c {$v [list a b] \x41} -> 1 <bad switch "-c": must be -nobackslashes, -nocommands, or -novariables>
+subst -v {$v [list a b] \x41} -> 1 <bad switch "-v": must be -nobackslashes, -nocommands, or -novariables>
+subst -b {$v [list a b] \x41} -> 1 <bad switch "-b": must be -nobackslashes, -nocommands, or -novariables>
+subst -n {$v [list a b] \x41} -> 1 <ambiguous switch "-n": must be -nobackslashes, -nocommands, or -novariables>
+subst -no {$v [list a b] \x41} -> 1 <ambiguous switch "-no": must be -nobackslashes, -nocommands, or -novariables>
+subst -noc {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -nov {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nob {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -comm {$v [list a b] \x41} -> 1 <bad switch "-comm": must be -nobackslashes, -nocommands, or -novariables>
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -bogus {$v [list a b] \x41} -> 1 <bad switch "-bogus": must be -nobackslashes, -nocommands, or -novariables>
+subst -- {$v [list a b] \x41} -> 1 <bad switch "--": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables -bogus {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -> 1 <wrong # args: should be "subst ?-nobackslashes? ?-nocommands? ?-novariables? string">
+subst -commands -> 0 <-commands>
+subst -variables -novariables -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+p -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+==== 8.5 stdin ====
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -nocommands {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -novariables {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nobackslashes {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -commands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -backslashes {$v [list a b] \x41} -> 1 <bad switch "-backslashes": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -variables {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables -backslashes {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -backslashes {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -variables -backslashes {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -nocommands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -nocommands -commands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables -novariables {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -commands -commands {$v [list a b] \x41} -> 1 <bad switch "-commands": must be -nobackslashes, -nocommands, or -novariables>
+subst -nocommands -novariables {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -nocommands -novariables -nobackslashes {$v [list a b] \x41} -> 0 <$v [list a b] \x41>
+subst -c {$v [list a b] \x41} -> 1 <bad switch "-c": must be -nobackslashes, -nocommands, or -novariables>
+subst -v {$v [list a b] \x41} -> 1 <bad switch "-v": must be -nobackslashes, -nocommands, or -novariables>
+subst -b {$v [list a b] \x41} -> 1 <bad switch "-b": must be -nobackslashes, -nocommands, or -novariables>
+subst -n {$v [list a b] \x41} -> 1 <ambiguous switch "-n": must be -nobackslashes, -nocommands, or -novariables>
+subst -no {$v [list a b] \x41} -> 1 <ambiguous switch "-no": must be -nobackslashes, -nocommands, or -novariables>
+subst -noc {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -nov {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nob {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -comm {$v [list a b] \x41} -> 1 <bad switch "-comm": must be -nobackslashes, -nocommands, or -novariables>
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -bogus {$v [list a b] \x41} -> 1 <bad switch "-bogus": must be -nobackslashes, -nocommands, or -novariables>
+subst -- {$v [list a b] \x41} -> 1 <bad switch "--": must be -nobackslashes, -nocommands, or -novariables>
+subst -variables -bogus {$v [list a b] \x41} -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+subst -> 1 <wrong # args: should be "subst ?-nobackslashes? ?-nocommands? ?-novariables? string">
+subst -commands -> 0 <-commands>
+subst -variables -novariables -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+p -> 1 <bad switch "-variables": must be -nobackslashes, -nocommands, or -novariables>
+==== 8.6 file ====
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -nocommands {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -novariables {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nobackslashes {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -commands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -variables {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -backslashes {$v [list a b] \x41} -> 1 <bad option "-backslashes": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -backslashes
+subst -commands -variables {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -variables -backslashes {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -commands -backslashes {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -commands -variables -backslashes {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -commands -nocommands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -nocommands -commands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -variables -novariables {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -commands -commands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -nocommands -novariables {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -nocommands -novariables -nobackslashes {$v [list a b] \x41} -> 0 <$v [list a b] \x41>
+subst -c {$v [list a b] \x41} -> 1 <bad option "-c": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -c
+subst -v {$v [list a b] \x41} -> 1 <bad option "-v": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -v
+subst -b {$v [list a b] \x41} -> 1 <bad option "-b": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -b
+subst -n {$v [list a b] \x41} -> 1 <ambiguous option "-n": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -n
+subst -no {$v [list a b] \x41} -> 1 <ambiguous option "-no": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -no
+subst -noc {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -nov {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nob {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -comm {$v [list a b] \x41} -> 1 <bad option "-comm": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -comm
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -bogus {$v [list a b] \x41} -> 1 <bad option "-bogus": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -bogus
+subst -- {$v [list a b] \x41} -> 1 <bad option "--": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option --
+subst -variables -bogus {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -> 1 <wrong # args: should be "subst ?-nobackslashes? ?-nocommands? ?-novariables? string"> TCL WRONGARGS
+subst -commands -> 0 <-commands>
+subst -variables -novariables -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+p -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+==== 8.6 stdin ====
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -nocommands {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -novariables {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nobackslashes {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -commands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -variables {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -backslashes {$v [list a b] \x41} -> 1 <bad option "-backslashes": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -backslashes
+subst -commands -variables {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -variables -backslashes {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -commands -backslashes {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -commands -variables -backslashes {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -commands -nocommands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -nocommands -commands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -variables -novariables {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -commands -commands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -nocommands -novariables {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -nocommands -novariables -nobackslashes {$v [list a b] \x41} -> 0 <$v [list a b] \x41>
+subst -c {$v [list a b] \x41} -> 1 <bad option "-c": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -c
+subst -v {$v [list a b] \x41} -> 1 <bad option "-v": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -v
+subst -b {$v [list a b] \x41} -> 1 <bad option "-b": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -b
+subst -n {$v [list a b] \x41} -> 1 <ambiguous option "-n": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -n
+subst -no {$v [list a b] \x41} -> 1 <ambiguous option "-no": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -no
+subst -noc {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -nov {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nob {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -comm {$v [list a b] \x41} -> 1 <bad option "-comm": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -comm
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -bogus {$v [list a b] \x41} -> 1 <bad option "-bogus": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -bogus
+subst -- {$v [list a b] \x41} -> 1 <bad option "--": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option --
+subst -variables -bogus {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -> 1 <wrong # args: should be "subst ?-nobackslashes? ?-nocommands? ?-novariables? string"> TCL WRONGARGS
+subst -commands -> 0 <-commands>
+subst -variables -novariables -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+p -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+==== 9.0 file ====
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -nocommands {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -novariables {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nobackslashes {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -commands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -variables {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -backslashes {$v [list a b] \x41} -> 1 <bad option "-backslashes": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -backslashes
+subst -commands -variables {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -variables -backslashes {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -commands -backslashes {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -commands -variables -backslashes {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -commands -nocommands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -nocommands -commands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -variables -novariables {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -commands -commands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -nocommands -novariables {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -nocommands -novariables -nobackslashes {$v [list a b] \x41} -> 0 <$v [list a b] \x41>
+subst -c {$v [list a b] \x41} -> 1 <bad option "-c": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -c
+subst -v {$v [list a b] \x41} -> 1 <bad option "-v": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -v
+subst -b {$v [list a b] \x41} -> 1 <bad option "-b": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -b
+subst -n {$v [list a b] \x41} -> 1 <ambiguous option "-n": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -n
+subst -no {$v [list a b] \x41} -> 1 <ambiguous option "-no": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -no
+subst -noc {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -nov {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nob {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -comm {$v [list a b] \x41} -> 1 <bad option "-comm": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -comm
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -bogus {$v [list a b] \x41} -> 1 <bad option "-bogus": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -bogus
+subst -- {$v [list a b] \x41} -> 1 <bad option "--": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option --
+subst -variables -bogus {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -> 1 <wrong # args: should be "subst ?-nobackslashes? ?-nocommands? ?-novariables? string"> TCL WRONGARGS
+subst -commands -> 0 <-commands>
+subst -variables -novariables -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+p -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+==== 9.0 stdin ====
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -nocommands {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -novariables {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nobackslashes {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -commands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -variables {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -backslashes {$v [list a b] \x41} -> 1 <bad option "-backslashes": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -backslashes
+subst -commands -variables {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -variables -backslashes {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -commands -backslashes {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -commands -variables -backslashes {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -commands -nocommands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -nocommands -commands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -variables -novariables {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -commands -commands {$v [list a b] \x41} -> 1 <bad option "-commands": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -commands
+subst -nocommands -novariables {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -nocommands -novariables -nobackslashes {$v [list a b] \x41} -> 0 <$v [list a b] \x41>
+subst -c {$v [list a b] \x41} -> 1 <bad option "-c": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -c
+subst -v {$v [list a b] \x41} -> 1 <bad option "-v": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -v
+subst -b {$v [list a b] \x41} -> 1 <bad option "-b": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -b
+subst -n {$v [list a b] \x41} -> 1 <ambiguous option "-n": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -n
+subst -no {$v [list a b] \x41} -> 1 <ambiguous option "-no": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -no
+subst -noc {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -nov {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nob {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -comm {$v [list a b] \x41} -> 1 <bad option "-comm": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -comm
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -bogus {$v [list a b] \x41} -> 1 <bad option "-bogus": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -bogus
+subst -- {$v [list a b] \x41} -> 1 <bad option "--": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option --
+subst -variables -bogus {$v [list a b] \x41} -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+subst -> 1 <wrong # args: should be "subst ?-nobackslashes? ?-nocommands? ?-novariables? string"> TCL WRONGARGS
+subst -commands -> 0 <-commands>
+subst -variables -novariables -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+p -> 1 <bad option "-variables": must be -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -variables
+==== 9.1 file ====
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -nocommands {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -novariables {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nobackslashes {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -commands {$v [list a b] \x41} -> 0 <$v a b \x41>
+subst -variables {$v [list a b] \x41} -> 0 <VALUE [list a b] \x41>
+subst -backslashes {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -commands -variables {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -variables -backslashes {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -commands -backslashes {$v [list a b] \x41} -> 0 <$v a b A>
+subst -commands -variables -backslashes {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -commands -nocommands {$v [list a b] \x41} -> 1 <cannot combine positive and negative options> NONE
+subst -nocommands -commands {$v [list a b] \x41} -> 1 <cannot combine positive and negative options> NONE
+subst -variables -novariables {$v [list a b] \x41} -> 1 <cannot combine positive and negative options> NONE
+subst -commands -commands {$v [list a b] \x41} -> 0 <$v a b \x41>
+subst -nocommands -novariables {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -nocommands -novariables -nobackslashes {$v [list a b] \x41} -> 0 <$v [list a b] \x41>
+subst -c {$v [list a b] \x41} -> 0 <$v a b \x41>
+subst -v {$v [list a b] \x41} -> 0 <VALUE [list a b] \x41>
+subst -b {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -n {$v [list a b] \x41} -> 1 <ambiguous option "-n": must be -backslashes, -commands, -variables, -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -n
+subst -no {$v [list a b] \x41} -> 1 <ambiguous option "-no": must be -backslashes, -commands, -variables, -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -no
+subst -noc {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -nov {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nob {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -comm {$v [list a b] \x41} -> 0 <$v a b \x41>
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -bogus {$v [list a b] \x41} -> 1 <bad option "-bogus": must be -backslashes, -commands, -variables, -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -bogus
+subst -- {$v [list a b] \x41} -> 1 <bad option "--": must be -backslashes, -commands, -variables, -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option --
+subst -variables -bogus {$v [list a b] \x41} -> 1 <bad option "-bogus": must be -backslashes, -commands, -variables, -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -bogus
+subst -> 1 <wrong # args: should be "subst ?-backslashes? ?-commands? ?-variables? ?-nobackslashes? ?-nocommands? ?-novariables? string"> TCL WRONGARGS
+subst -commands -> 0 <-commands>
+subst -variables -novariables -> 0 <-novariables>
+p -> 0 <{local [x]} {$v local} {$v	.}>
+==== 9.1 stdin ====
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -nocommands {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -novariables {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nobackslashes {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -commands {$v [list a b] \x41} -> 0 <$v a b \x41>
+subst -variables {$v [list a b] \x41} -> 0 <VALUE [list a b] \x41>
+subst -backslashes {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -commands -variables {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -variables -backslashes {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -commands -backslashes {$v [list a b] \x41} -> 0 <$v a b A>
+subst -commands -variables -backslashes {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -commands -nocommands {$v [list a b] \x41} -> 1 <cannot combine positive and negative options> NONE
+subst -nocommands -commands {$v [list a b] \x41} -> 1 <cannot combine positive and negative options> NONE
+subst -variables -novariables {$v [list a b] \x41} -> 1 <cannot combine positive and negative options> NONE
+subst -commands -commands {$v [list a b] \x41} -> 0 <$v a b \x41>
+subst -nocommands -novariables {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -nocommands -novariables -nobackslashes {$v [list a b] \x41} -> 0 <$v [list a b] \x41>
+subst -c {$v [list a b] \x41} -> 0 <$v a b \x41>
+subst -v {$v [list a b] \x41} -> 0 <VALUE [list a b] \x41>
+subst -b {$v [list a b] \x41} -> 0 <$v [list a b] A>
+subst -n {$v [list a b] \x41} -> 1 <ambiguous option "-n": must be -backslashes, -commands, -variables, -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -n
+subst -no {$v [list a b] \x41} -> 1 <ambiguous option "-no": must be -backslashes, -commands, -variables, -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -no
+subst -noc {$v [list a b] \x41} -> 0 <VALUE [list a b] A>
+subst -nov {$v [list a b] \x41} -> 0 <$v a b A>
+subst -nob {$v [list a b] \x41} -> 0 <VALUE a b \x41>
+subst -comm {$v [list a b] \x41} -> 0 <$v a b \x41>
+subst {$v [list a b] \x41} -> 0 <VALUE a b A>
+subst -bogus {$v [list a b] \x41} -> 1 <bad option "-bogus": must be -backslashes, -commands, -variables, -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -bogus
+subst -- {$v [list a b] \x41} -> 1 <bad option "--": must be -backslashes, -commands, -variables, -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option --
+subst -variables -bogus {$v [list a b] \x41} -> 1 <bad option "-bogus": must be -backslashes, -commands, -variables, -nobackslashes, -nocommands, or -novariables> TCL LOOKUP INDEX option -bogus
+subst -> 1 <wrong # args: should be "subst ?-backslashes? ?-commands? ?-variables? ?-nobackslashes? ?-nocommands? ?-novariables? string"> TCL WRONGARGS
+subst -commands -> 0 <-commands>
+subst -variables -novariables -> 0 <-novariables>
+p -> 0 <{local [x]} {$v local} {$v	.}>

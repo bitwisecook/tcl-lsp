@@ -316,7 +316,7 @@ impl CodegenCtx<'_> {
                         &text,
                         self.lexer_config(),
                     ) {
-                        self.stamp_substitution_script(start);
+                        self.stamp_substitution_script(start, &text);
                     } else {
                         self.stamp_substitution_error_info(start, &format!("[{text}]"), None);
                     }

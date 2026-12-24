@@ -818,7 +818,7 @@ fn lsort_compare_original(
         let words = interp
             .index_list_elements(command)
             .map_err(|error| interp.report_cmd_error(error))?;
-        interp.dispatch(&words)
+        interp.eval_original_object_vector(&words)
     };
     interp
         .check_index_operation(original)

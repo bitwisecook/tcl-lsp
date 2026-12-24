@@ -277,10 +277,12 @@ pub(crate) fn arith_in<'a>(
     let y = native_operand(dialect, b, errors::OperandSide::Right, op)?;
     // A NaN operand is TCL_NUMBER_NAN, which every arithmetic operator
     // reports through IllegalExprOperandType.
-    if matches!(
-        op,
-        BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Pow
-    ) {
+    if refuses_nan_operands(dialect)
+        && matches!(
+            op,
+            BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Pow
+        )
+    {
         for (number, value, side) in [
             (&x, a, errors::OperandSide::Left),
             (&y, b, errors::OperandSide::Right),
@@ -332,6 +334,12 @@ pub(crate) fn arith_in<'a>(
         return Ok(Value::int(integer));
     }
     dbl_arith(op, num_f(&x), num_f(&y), context_release(dialect))
+}
+
+/// Whether an operator refuses a NaN operand; 8.4 computes with one and
+/// checks the result.
+fn refuses_nan_operands(context: NumericContext<'_>) -> bool {
+    !context_release(context).is_some_and(tcl_dialect::TclVersion::raises_float_range_errors)
 }
 
 /// The release whose numeric semantics `context` selects, if any.
@@ -660,7 +668,8 @@ pub(crate) fn unary_in<'a>(
             )
         })
     })?;
-    if matches!(op, UnaryOp::Pos | UnaryOp::Neg)
+    if refuses_nan_operands(dialect)
+        && matches!(op, UnaryOp::Pos | UnaryOp::Neg)
         && matches!(number, Num::Dbl(double) if double.is_nan())
     {
         return Err(selected_operand_error_code(

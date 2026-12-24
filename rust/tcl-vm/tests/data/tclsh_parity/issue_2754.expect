@@ -1,0 +1,626 @@
+==== 8.4 file ====
+timer in 0 us x -> 1 invalid command name "timer"
+NONE invalid command name "timer"
+    while executing
+"timer in 0 us x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+==== 8.4 stdin ====
+timer in 0 us x -> 1 invalid command name "timer"
+NONE invalid command name "timer"
+    while executing
+"timer in 0 us x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+==== 8.5 file ====
+timer in 0 us x -> 1 invalid command name "timer"
+NONE invalid command name "timer"
+    while executing
+"timer in 0 us x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+==== 8.5 stdin ====
+timer in 0 us x -> 1 invalid command name "timer"
+NONE invalid command name "timer"
+    while executing
+"timer in 0 us x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+==== 8.6 file ====
+timer in 0 us x -> 1 invalid command name "timer"
+{TCL LOOKUP COMMAND timer} invalid command name "timer"
+    while executing
+"timer in 0 us x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+==== 8.6 stdin ====
+timer in 0 us x -> 1 invalid command name "timer"
+{TCL LOOKUP COMMAND timer} invalid command name "timer"
+    while executing
+"timer in 0 us x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+==== 9.0 file ====
+timer in 0 us x -> 1 invalid command name "timer"
+{TCL LOOKUP COMMAND timer} invalid command name "timer"
+    while executing
+"timer in 0 us x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+==== 9.0 stdin ====
+timer in 0 us x -> 1 invalid command name "timer"
+{TCL LOOKUP COMMAND timer} invalid command name "timer"
+    while executing
+"timer in 0 us x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+==== 9.1 file ====
+timer -> 1 wrong # args: should be "timer subcommand ?arg ...?"
+{TCL WRONGARGS} wrong # args: should be "timer subcommand ?arg ...?"
+    while executing
+"timer"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer x -> 1 unknown or ambiguous subcommand "x": must be at, cancel, idle, in, info, or sleep
+{TCL LOOKUP SUBCOMMAND x} unknown or ambiguous subcommand "x": must be at, cancel, idle, in, info, or sleep
+    while executing
+"timer x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer i -> 1 unknown or ambiguous subcommand "i": must be at, cancel, idle, in, info, or sleep
+{TCL LOOKUP SUBCOMMAND i} unknown or ambiguous subcommand "i": must be at, cancel, idle, in, info, or sleep
+    while executing
+"timer i"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at -> 1 wrong # args: should be "timer at time unit script"
+{TCL WRONGARGS} wrong # args: should be "timer at time unit script"
+    while executing
+"timer at"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at x us y -> 1 expected integer but got "x"
+{TCL VALUE NUMBER} expected integer but got "x"
+    while executing
+"timer at x us y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at 1 q y -> 1 bad unit "q": must be us, microseconds, milliseconds, ms, s, or seconds
+{TCL LOOKUP INDEX unit q} bad unit "q": must be us, microseconds, milliseconds, ms, s, or seconds
+    while executing
+"timer at 1 q y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at 1 m y -> 1 ambiguous unit "m": must be us, microseconds, milliseconds, ms, s, or seconds
+{TCL LOOKUP INDEX unit m} ambiguous unit "m": must be us, microseconds, milliseconds, ms, s, or seconds
+    while executing
+"timer at 1 m y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at 1 mill -> 1 wrong # args: should be "timer at time unit script"
+{TCL WRONGARGS} wrong # args: should be "timer at time unit script"
+    while executing
+"timer at 1 mill"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer in 1 micro -> 1 wrong # args: should be "timer in time unit script"
+{TCL WRONGARGS} wrong # args: should be "timer in time unit script"
+    while executing
+"timer in 1 micro"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer in 9223372036854775807 us y -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"timer in 9223372036854775807 us y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer in 9223372036854775807 s y -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"timer in 9223372036854775807 s y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at 9223372036854775 ms y -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"timer at 9223372036854775 ms y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer in 9223372036854775807 ms y -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"timer in 9223372036854775807 ms y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at 9223372036854775807 us {set a "b c"} -> 0 after#0
+timer info after#0 -> 0 {set a "b c"} wallclock 9223372036854775807
+after info after#0 -> 0 {set a "b c"} timer
+timer idle -> 1 wrong # args: should be "timer idle script"
+{TCL WRONGARGS} wrong # args: should be "timer idle script"
+    while executing
+"timer idle"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer idle a b -> 1 wrong # args: should be "timer idle script"
+{TCL WRONGARGS} wrong # args: should be "timer idle script"
+    while executing
+"timer idle a b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer idle {lappend ::l idle} -> 0 after#1
+timer in -5 s {lappend ::l in} -> 0 after#2
+timer at 0 seconds {lappend ::l at} -> 0 after#3
+timer at -1 seconds {lappend ::l at-} -> 0 after#4
+timer in 0 us {lappend ::l in2} -> 0 after#5
+timer info -> 0 after#5 after#4 after#3 after#2 after#1 after#0
+after info -> 0 after#5 after#4 after#3 after#2 after#1 after#0
+timer info after#1 -> 0 {lappend ::l idle} idle
+lindex [timer info after#2] 1 -> 0 monotonic
+timer info after#99 -> 1 event "after#99" doesn't exist
+{TCL LOOKUP EVENT after#99} event "after#99" doesn't exist
+    while executing
+"timer info after#99"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer info foo -> 1 event "foo" doesn't exist
+{TCL LOOKUP EVENT foo} event "foo" doesn't exist
+    while executing
+"timer info foo"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer info a b -> 1 wrong # args: should be "timer info ?id?"
+{TCL WRONGARGS} wrong # args: should be "timer info ?id?"
+    while executing
+"timer info a b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer cancel -> 1 wrong # args: should be "timer cancel id|script"
+{TCL WRONGARGS} wrong # args: should be "timer cancel id|script"
+    while executing
+"timer cancel"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer cancel {lappend ::l at} -> 0 
+timer cancel after#99 -> 0 
+timer cancel after#0 -> 0 
+timer info -> 0 after#5 after#4 after#3 after#2 after#1
+update -> 0 
+set l -> 0 in in2 at at- idle
+timer info -> 0 
+timer sleep -> 1 wrong # args: should be "timer sleep option time ?unit?"
+{TCL WRONGARGS} wrong # args: should be "timer sleep option time ?unit?"
+    while executing
+"timer sleep"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer sleep f 1 -> 1 bad option "f": must be for or until
+{TCL LOOKUP INDEX option f} bad option "f": must be for or until
+    while executing
+"timer sleep f 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer sleep for -> 1 wrong # args: should be "timer sleep option time ?unit?"
+{TCL WRONGARGS} wrong # args: should be "timer sleep option time ?unit?"
+    while executing
+"timer sleep for"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer sleep for x -> 1 expected integer but got "x"
+{TCL VALUE NUMBER} expected integer but got "x"
+    while executing
+"timer sleep for x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer sleep for 1 -> 0 
+timer sleep for 1 us -> 0 
+timer sleep for 1 hours -> 1 bad unit "hours": must be us, microseconds, milliseconds, ms, s, or seconds
+{TCL LOOKUP INDEX unit hours} bad unit "hours": must be us, microseconds, milliseconds, ms, s, or seconds
+    while executing
+"timer sleep for 1 hours"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer sleep until 1 -> 0 
+timer sleep until 9223372036854775807 -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"timer sleep until 9223372036854775807"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer sleep for 1 us 3 -> 1 wrong # args: should be "timer sleep option time ?unit?"
+{TCL WRONGARGS} wrong # args: should be "timer sleep option time ?unit?"
+    while executing
+"timer sleep for 1 us 3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+set a [clock microseconds]; timer sleep until [expr {$a+30000}] us; expr {[clock microseconds]-$a >= 30000} -> 0 1
+set a [clock monotonic]; timer sleep for 30; expr {[clock monotonic]-$a >= 30000} -> 0 1
+set a [clock monotonic]; set i [timer in 100 s x]; set b [lindex [timer info $i] 2]; after cancel $i; expr {$b >= $a+100000000 && $b < $a+101000000} -> 0 1
+set l {}; timer at [expr {[clock microseconds]+20000}] us {lappend l w; set done 1}; timer in 5 ms {lappend l m}; vwait done; set l -> 0 m w
+set l {}; after 0 {lappend l a}; timer in 0 us {lappend l b}; after idle {lappend l c}; timer idle {lappend l d}; update; set l -> 0 a b c d
+boo|boo
+    while executing
+"error boo"
+    ("after" script)
+bam|bam
+    while executing
+"error bam"
+    ("after" script)
+proc bgerror m {puts "$m|$::errorInfo"}; timer in 0 us {error boo}; timer idle {error bam}; update -> 0 
+timer s for 1 -> 0 
+timer ca after#1 -> 0 
+after 9223372036854775807 x -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"after 9223372036854775807 x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+after 9223372036854775807 -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"after 9223372036854775807"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+clock monotonic a -> 1 wrong # args: should be "clock monotonic"
+{TCL WRONGARGS} wrong # args: should be "clock monotonic"
+    while executing
+"clock monotonic a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+rename timer tt; tt at -> 1 wrong # args: should be "tt at time unit script"
+{TCL WRONGARGS} wrong # args: should be "tt at time unit script"
+    while executing
+"tt at"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+tt q -> 1 unknown or ambiguous subcommand "q": must be at, cancel, idle, in, info, or sleep
+{TCL LOOKUP SUBCOMMAND q} unknown or ambiguous subcommand "q": must be at, cancel, idle, in, info, or sleep
+    while executing
+"tt q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+tt -> 1 wrong # args: should be "tt subcommand ?arg ...?"
+{TCL WRONGARGS} wrong # args: should be "tt subcommand ?arg ...?"
+    while executing
+"tt"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+rename tt timer -> 0 
+interp alias {} zz {} timer in; zz 1 -> 1 wrong # args: should be "zz time unit script"
+{TCL WRONGARGS} wrong # args: should be "zz time unit script"
+    while executing
+"zz 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer info after#0x -> 1 event "after#0x" doesn't exist
+{TCL LOOKUP EVENT after#0x} event "after#0x" doesn't exist
+    while executing
+"timer info after#0x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer cancel after#0x -> 0 
+k eval {timer in 1 s x}; k eval {llength [timer info]} -> 0 1
+timer info -> 0 
+==== 9.1 stdin ====
+timer -> 1 wrong # args: should be "timer subcommand ?arg ...?"
+{TCL WRONGARGS} wrong # args: should be "timer subcommand ?arg ...?"
+    while executing
+"timer"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer x -> 1 unknown or ambiguous subcommand "x": must be at, cancel, idle, in, info, or sleep
+{TCL LOOKUP SUBCOMMAND x} unknown or ambiguous subcommand "x": must be at, cancel, idle, in, info, or sleep
+    while executing
+"timer x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer i -> 1 unknown or ambiguous subcommand "i": must be at, cancel, idle, in, info, or sleep
+{TCL LOOKUP SUBCOMMAND i} unknown or ambiguous subcommand "i": must be at, cancel, idle, in, info, or sleep
+    while executing
+"timer i"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at -> 1 wrong # args: should be "timer at time unit script"
+{TCL WRONGARGS} wrong # args: should be "timer at time unit script"
+    while executing
+"timer at"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at x us y -> 1 expected integer but got "x"
+{TCL VALUE NUMBER} expected integer but got "x"
+    while executing
+"timer at x us y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at 1 q y -> 1 bad unit "q": must be us, microseconds, milliseconds, ms, s, or seconds
+{TCL LOOKUP INDEX unit q} bad unit "q": must be us, microseconds, milliseconds, ms, s, or seconds
+    while executing
+"timer at 1 q y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at 1 m y -> 1 ambiguous unit "m": must be us, microseconds, milliseconds, ms, s, or seconds
+{TCL LOOKUP INDEX unit m} ambiguous unit "m": must be us, microseconds, milliseconds, ms, s, or seconds
+    while executing
+"timer at 1 m y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at 1 mill -> 1 wrong # args: should be "timer at time unit script"
+{TCL WRONGARGS} wrong # args: should be "timer at time unit script"
+    while executing
+"timer at 1 mill"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer in 1 micro -> 1 wrong # args: should be "timer in time unit script"
+{TCL WRONGARGS} wrong # args: should be "timer in time unit script"
+    while executing
+"timer in 1 micro"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer in 9223372036854775807 us y -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"timer in 9223372036854775807 us y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer in 9223372036854775807 s y -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"timer in 9223372036854775807 s y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at 9223372036854775 ms y -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"timer at 9223372036854775 ms y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer in 9223372036854775807 ms y -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"timer in 9223372036854775807 ms y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer at 9223372036854775807 us {set a "b c"} -> 0 after#0
+timer info after#0 -> 0 {set a "b c"} wallclock 9223372036854775807
+after info after#0 -> 0 {set a "b c"} timer
+timer idle -> 1 wrong # args: should be "timer idle script"
+{TCL WRONGARGS} wrong # args: should be "timer idle script"
+    while executing
+"timer idle"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer idle a b -> 1 wrong # args: should be "timer idle script"
+{TCL WRONGARGS} wrong # args: should be "timer idle script"
+    while executing
+"timer idle a b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer idle {lappend ::l idle} -> 0 after#1
+timer in -5 s {lappend ::l in} -> 0 after#2
+timer at 0 seconds {lappend ::l at} -> 0 after#3
+timer at -1 seconds {lappend ::l at-} -> 0 after#4
+timer in 0 us {lappend ::l in2} -> 0 after#5
+timer info -> 0 after#5 after#4 after#3 after#2 after#1 after#0
+after info -> 0 after#5 after#4 after#3 after#2 after#1 after#0
+timer info after#1 -> 0 {lappend ::l idle} idle
+lindex [timer info after#2] 1 -> 0 monotonic
+timer info after#99 -> 1 event "after#99" doesn't exist
+{TCL LOOKUP EVENT after#99} event "after#99" doesn't exist
+    while executing
+"timer info after#99"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer info foo -> 1 event "foo" doesn't exist
+{TCL LOOKUP EVENT foo} event "foo" doesn't exist
+    while executing
+"timer info foo"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer info a b -> 1 wrong # args: should be "timer info ?id?"
+{TCL WRONGARGS} wrong # args: should be "timer info ?id?"
+    while executing
+"timer info a b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer cancel -> 1 wrong # args: should be "timer cancel id|script"
+{TCL WRONGARGS} wrong # args: should be "timer cancel id|script"
+    while executing
+"timer cancel"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer cancel {lappend ::l at} -> 0 
+timer cancel after#99 -> 0 
+timer cancel after#0 -> 0 
+timer info -> 0 after#5 after#4 after#3 after#2 after#1
+update -> 0 
+set l -> 0 in in2 at at- idle
+timer info -> 0 
+timer sleep -> 1 wrong # args: should be "timer sleep option time ?unit?"
+{TCL WRONGARGS} wrong # args: should be "timer sleep option time ?unit?"
+    while executing
+"timer sleep"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer sleep f 1 -> 1 bad option "f": must be for or until
+{TCL LOOKUP INDEX option f} bad option "f": must be for or until
+    while executing
+"timer sleep f 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer sleep for -> 1 wrong # args: should be "timer sleep option time ?unit?"
+{TCL WRONGARGS} wrong # args: should be "timer sleep option time ?unit?"
+    while executing
+"timer sleep for"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer sleep for x -> 1 expected integer but got "x"
+{TCL VALUE NUMBER} expected integer but got "x"
+    while executing
+"timer sleep for x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer sleep for 1 -> 0 
+timer sleep for 1 us -> 0 
+timer sleep for 1 hours -> 1 bad unit "hours": must be us, microseconds, milliseconds, ms, s, or seconds
+{TCL LOOKUP INDEX unit hours} bad unit "hours": must be us, microseconds, milliseconds, ms, s, or seconds
+    while executing
+"timer sleep for 1 hours"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer sleep until 1 -> 0 
+timer sleep until 9223372036854775807 -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"timer sleep until 9223372036854775807"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer sleep for 1 us 3 -> 1 wrong # args: should be "timer sleep option time ?unit?"
+{TCL WRONGARGS} wrong # args: should be "timer sleep option time ?unit?"
+    while executing
+"timer sleep for 1 us 3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+set a [clock microseconds]; timer sleep until [expr {$a+30000}] us; expr {[clock microseconds]-$a >= 30000} -> 0 1
+set a [clock monotonic]; timer sleep for 30; expr {[clock monotonic]-$a >= 30000} -> 0 1
+set a [clock monotonic]; set i [timer in 100 s x]; set b [lindex [timer info $i] 2]; after cancel $i; expr {$b >= $a+100000000 && $b < $a+101000000} -> 0 1
+set l {}; timer at [expr {[clock microseconds]+20000}] us {lappend l w; set done 1}; timer in 5 ms {lappend l m}; vwait done; set l -> 0 m w
+set l {}; after 0 {lappend l a}; timer in 0 us {lappend l b}; after idle {lappend l c}; timer idle {lappend l d}; update; set l -> 0 a b c d
+boo|boo
+    while executing
+"error boo"
+    ("after" script)
+bam|bam
+    while executing
+"error bam"
+    ("after" script)
+proc bgerror m {puts "$m|$::errorInfo"}; timer in 0 us {error boo}; timer idle {error bam}; update -> 0 
+timer s for 1 -> 0 
+timer ca after#1 -> 0 
+after 9223372036854775807 x -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"after 9223372036854775807 x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+after 9223372036854775807 -> 1 time too far away
+{TCL TIME OVERFLOW} time too far away
+    while executing
+"after 9223372036854775807"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+clock monotonic a -> 1 wrong # args: should be "clock monotonic"
+{TCL WRONGARGS} wrong # args: should be "clock monotonic"
+    while executing
+"clock monotonic a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+rename timer tt; tt at -> 1 wrong # args: should be "tt at time unit script"
+{TCL WRONGARGS} wrong # args: should be "tt at time unit script"
+    while executing
+"tt at"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+tt q -> 1 unknown or ambiguous subcommand "q": must be at, cancel, idle, in, info, or sleep
+{TCL LOOKUP SUBCOMMAND q} unknown or ambiguous subcommand "q": must be at, cancel, idle, in, info, or sleep
+    while executing
+"tt q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+tt -> 1 wrong # args: should be "tt subcommand ?arg ...?"
+{TCL WRONGARGS} wrong # args: should be "tt subcommand ?arg ...?"
+    while executing
+"tt"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+rename tt timer -> 0 
+interp alias {} zz {} timer in; zz 1 -> 1 wrong # args: should be "zz time unit script"
+{TCL WRONGARGS} wrong # args: should be "zz time unit script"
+    while executing
+"zz 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer info after#0x -> 1 event "after#0x" doesn't exist
+{TCL LOOKUP EVENT after#0x} event "after#0x" doesn't exist
+    while executing
+"timer info after#0x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+timer cancel after#0x -> 0 
+k eval {timer in 1 s x}; k eval {llength [timer info]} -> 0 1
+timer info -> 0 

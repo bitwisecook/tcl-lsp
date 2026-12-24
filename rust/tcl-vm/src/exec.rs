@@ -510,12 +510,22 @@ pub(crate) struct EvalReq {
 /// variable names to bind once it completes. Mirrors [`EvalReq`], but
 /// its completion is absorbed (see [`Frame::catch`]).
 pub(crate) struct CatchReq {
-    pub(crate) script: crate::compiled::CompiledUnit,
+    pub(crate) body: CatchBody,
     pub(crate) resvar: Option<Value>,
     pub(crate) optvar: Option<Value>,
     pub(crate) ignored_codes: u64,
     pub(crate) fatal_tail: Option<FatalTail>,
     pub(crate) release: ScriptCompilation,
+}
+
+/// What a `catch` runs.
+pub(crate) enum CatchBody {
+    Script(crate::compiled::CompiledUnit),
+    /// The command a canonical list holds, evaluated without compiling it.
+    Command {
+        state: Box<crate::cmd_control::ControlState>,
+        placeholder: crate::compiled::CompiledUnit,
+    },
 }
 
 /// What [`Vm::settle_native_invoke`] runs for a natively settled invocation.
@@ -545,9 +555,30 @@ pub(crate) struct ExpressionReq {
     pub(crate) normalize: bool,
     /// The value may be an operand of `**`, kept as it was written.
     pub(crate) first_power: bool,
+    /// The value is not an operator's result, so the command converts it.
+    pub(crate) converts: bool,
     pub(crate) jim_objects:
         Option<Rc<tcl_syntax::expr::native_objects::JimExpressionObjects<Value>>>,
     pub(crate) restore_primary: Option<Box<dyn FnOnce()>>,
+}
+
+impl ExpressionReq {
+    /// Evaluate `node`, the parse of `source`, from its start.
+    pub(crate) fn new(
+        source: &Value,
+        node: tcl_syntax::expr::NativeExprNode,
+        normalize: bool,
+    ) -> Self {
+        Self {
+            first_power: node.returns_first_power(),
+            converts: node.needs_numeric_result_conversion(),
+            state: tcl_syntax::expr::ExprEvalState::new(node),
+            awaiting_array: None,
+            normalize,
+            jim_objects: source.native_jim_expression_objects(),
+            restore_primary: source.retain_expression_primary(),
+        }
+    }
 }
 
 impl Drop for ExpressionReq {
@@ -611,6 +642,8 @@ struct EachLoopState {
     request: EachLoopReq,
     body_owner: Option<Value>,
     collected: Vec<Value>,
+    /// The first value the current iteration of an `lfilter` assigned.
+    first_value: Option<Value>,
 }
 
 /// The outcome of folding an each-loop body child's completion into its loop

@@ -1241,11 +1241,28 @@ pub fn eval_expr<Text: tcl_syntax::expr::ExprText>(
         jim: None,
         safe: false,
     };
-    let value = float_result(eval(node, &mut ops)?)?;
-    if node.returns_first_power() && obj::has_string_rep(value.ptr()) {
+    let mut value = eval(node, &mut ops)?;
+    // The operators checked their own results; 8.4 checks no negated one.
+    if node.needs_numeric_result_conversion() {
+        value = float_result(value)?;
+    }
+    if (node.returns_first_power() && obj::has_string_rep(value.ptr()))
+        || keeps_unchecked_result(node, &value)
+    {
         return Ok(value);
     }
     ops.ctx.original_expression_result(value.as_ptr(), tcl_native_model::native_boolean_truth::NativeBooleanExpressionResultProduction::PublicExpressionApi)
+}
+
+/// Whether `value` leaves the expression `node` without the check of a final
+/// conversion: 8.4 keeps a negated infinity or NaN.
+pub(crate) fn keeps_unchecked_result<Text: tcl_syntax::expr::ExprText>(
+    node: &ExprNode<Text>,
+    value: &Owned,
+) -> bool {
+    !node.needs_numeric_result_conversion()
+        && bignum::result_double(value.ptr()).is_some_and(|double| !double.is_finite())
+        && tcl_syntax::expr::errors::ambient_release().raises_float_range_errors()
 }
 
 /// `value`, or the error the release raises for a double it holds that is
@@ -1266,14 +1283,19 @@ pub(crate) fn eval_compiled_expression_node(
     node: &tcl_syntax::expr::NativeExprNode,
     ctx: &mut dyn ExprCtx,
 ) -> Result<Owned, ExprError> {
-    float_result(eval(
+    let value = eval(
         node,
         &mut TowerOps {
             ctx,
             jim: None,
             safe: false,
         },
-    )?)
+    )?;
+    if node.needs_numeric_result_conversion() {
+        float_result(value)
+    } else {
+        Ok(value)
+    }
 }
 
 /// Execute the numeric result instruction for a compiled scalar expression.
@@ -1547,7 +1569,7 @@ fn operand_overflow(mut error: ExprError, operator: &[u8]) -> ExprError {
     error
 }
 
-fn native_integer_result(
+pub(crate) fn native_integer_result(
     dialect: tcl_native_model::InvocationDialect,
     integer: i64,
     operands: &[*mut TclObj],

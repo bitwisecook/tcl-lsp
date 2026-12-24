@@ -546,14 +546,19 @@ impl Vm {
                     .control
                     .as_ref()
                     .is_some_and(|control| control.logs_invoking_command());
-            if let Some((cmd, line, enclosing)) = acts.last().and_then(|parent| {
+            let evaluating = acts.last().and_then(|parent| {
                 parent
                     .asm
                     .instructions
                     .get(parent.pc.saturating_sub(1))
                     .filter(|instruction| control_logs || instruction.op == Op::EVAL_STK)
-                    .map(logged_command)
-            }) {
+            });
+            if let Some(command) = evaluating
+                .and_then(|instruction| instruction.error_info_command.as_ref())
+                .filter(|command| command.script)
+            {
+                self.log_enclosing_commands(&command.enclosing, b"", message);
+            } else if let Some((cmd, line, enclosing)) = evaluating.map(logged_command) {
                 self.clear_error_logged();
                 self.log_command_with_enclosing(
                     &cmd,
@@ -964,7 +969,7 @@ impl Vm {
             };
         }
         if parent.each_loop.is_some() {
-            return match Self::fold_each_loop(parent, completion) {
+            return match self.fold_each_loop(parent, completion) {
                 EachLoopFold::Resume => ChildCompletion::Resume,
                 EachLoopFold::Unwind(completion) => ChildCompletion::Unwind(completion),
             };
@@ -1192,6 +1197,17 @@ impl Vm {
         self.clear_error_logged();
     }
 
+    /// Publish an error whose return level is spent; `false` leaves the
+    /// failure to do so in `c`.
+    fn settle_spent_return_error(&mut self, c: &mut Completion<Value>) -> bool {
+        if let Err(error) = self.settle_return_error(c) {
+            *c = crate::command::completion_from_tcl_error(self, error);
+            return false;
+        }
+        self.clear_error_logged();
+        true
+    }
+
     /// C's `TclUpdateReturnInfo`, run where a `return` completion reaches a
     /// procedure boundary, the end of a sourced file, or level 0: while the
     /// carried `-level` stays positive the `return` keeps unwinding; once it
@@ -1225,8 +1241,8 @@ impl Vm {
             self.settle_native_c_return_level(level);
             if level == 0 {
                 c.code = Code::from_int(code);
-                if c.code == Code::Error {
-                    self.clear_error_logged();
+                if c.code == Code::Error && !self.settle_spent_return_error(c) {
+                    return false;
                 }
                 // C's `TclUpdateReturnInfo` resets the carried options once the
                 // level is spent: a `-code return` reaching its level is a
@@ -1303,7 +1319,9 @@ impl Vm {
                     // A carried `-errorinfo` suppresses the `return` command's
                     // own frame, but the call site that receives the settled
                     // error must still be appended.
-                    self.clear_error_logged();
+                    if !self.settle_spent_return_error(c) {
+                        return false;
+                    }
                 }
             }
         }

@@ -629,6 +629,18 @@ fn interp_command(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
             ),
         },
         "share" | "transfer" => interp_channel_cmd(vm, sub, rest),
+        "set" => match rest {
+            [path, variable @ ..] if matches!(variable.len(), 1 | 2) => {
+                match vm.resolve_interp_path_original(path) {
+                    Ok(id) => vm.set_in_interp(id, variable),
+                    Err(error) => error,
+                }
+            }
+            _ => native_wrong_arguments_message(
+                vm,
+                "wrong # args: should be \"interp set path varName ?value?\"",
+            ),
+        },
         _ => vm.refuse_host_command("native interpreter worker unavailable".to_owned()),
     }
 }

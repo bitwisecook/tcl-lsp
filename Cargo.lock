@@ -742,7 +742,7 @@ version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "633458d4ef8c78b72454de2d54fd6ab2e60f9e02be22f3c6104cdc8a4e0fceb9"
 dependencies = [
- "unicode-segmentation",
+ "unicode-segmentation 1.13.3 (registry+https://github.com/rust-lang/crates.io-index)",
 ]
 
 [[package]]
@@ -3306,7 +3306,7 @@ dependencies = [
  "serde",
  "strum",
  "thiserror 2.0.21",
- "unicode-segmentation",
+ "unicode-segmentation 1.13.3 (registry+https://github.com/rust-lang/crates.io-index)",
  "unicode-truncate",
  "unicode-width",
 ]
@@ -3370,7 +3370,7 @@ dependencies = [
  "serde",
  "strum",
  "time",
- "unicode-segmentation",
+ "unicode-segmentation 1.13.3 (registry+https://github.com/rust-lang/crates.io-index)",
  "unicode-width",
 ]
 
@@ -4993,6 +4993,7 @@ version = "0.1.0"
 dependencies = [
  "data-encoding",
  "jiff",
+ "libm",
  "md-5",
  "sha1",
  "sha2 0.11.3",
@@ -5004,6 +5005,8 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-syntax",
  "tcl-test-support",
+ "unicode-normalization",
+ "unicode-segmentation 1.13.3",
 ]
 
 [[package]]
@@ -8680,7 +8683,7 @@ dependencies = [
  "termios",
  "thiserror 1.0.69",
  "ucd-trie",
- "unicode-segmentation",
+ "unicode-segmentation 1.13.3 (registry+https://github.com/rust-lang/crates.io-index)",
  "vtparse",
  "wezterm-bidi",
  "wezterm-blob-leases",
@@ -8990,6 +8993,10 @@ dependencies = [
 [[package]]
 name = "unicode-segmentation"
 version = "1.13.3"
+
+[[package]]
+name = "unicode-segmentation"
+version = "1.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
 
@@ -9000,7 +9007,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "16b380a1238663e5f8a691f9039c73e1cdae598a30e9855f541d29b08b53e9a5"
 dependencies = [
  "itertools",
- "unicode-segmentation",
+ "unicode-segmentation 1.13.3 (registry+https://github.com/rust-lang/crates.io-index)",
  "unicode-width",
 ]
 

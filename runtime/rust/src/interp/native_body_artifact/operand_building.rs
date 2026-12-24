@@ -77,6 +77,13 @@ impl Builder<'_> {
             return self.interp.refuse_native_execution(first);
         }
         if let Some(RejectedCompilation { failure, commands }) = self.compilation_failure.take() {
+            // The shared compile also names the clauses the command is in.
+            if let Some(failure) = name.is_none().then_some(()).and_then(|()| {
+                self.interp
+                    .compile_failure_84(self.image.bytes(), false, self.stamp.namespace)
+            }) {
+                return self.interp.raise_compile_failure(&failure, b"");
+            }
             if !commands.is_empty()
                 && failure.error_info.is_none()
                 && failure

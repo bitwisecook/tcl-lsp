@@ -52,6 +52,9 @@ pub fn are_flags(flags: RegexFlags) -> i32 {
     if flags.split_star {
         cflags |= defs::REG_SPLITSTAR;
     }
+    if flags.long_hex {
+        cflags |= defs::REG_LONGHEX;
+    }
     cflags
 }
 

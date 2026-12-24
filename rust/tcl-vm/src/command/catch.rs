@@ -39,11 +39,13 @@ fn finish_catch_preparation(
         Ok(prepared) if prepared.prefix.is_some() => {
             let frame = vm.control_script_location(script);
             vm.pending.catch = Some(crate::exec::CatchReq {
-                script: prepared
-                    .prefix
-                    .expect("checked above")
-                    .with_source_location(script.source_location())
-                    .with_frame(frame),
+                body: crate::exec::CatchBody::Script(
+                    prepared
+                        .prefix
+                        .expect("checked above")
+                        .with_source_location(script.source_location())
+                        .with_frame(frame),
+                ),
                 resvar: resvar.map(|v| (*v).clone()),
                 optvar: optvar.map(|v| (*v).clone()),
                 fatal_tail: prepared.fatal_tail,
@@ -152,6 +154,30 @@ fn run_catch_body(
         && let Err(error) = original.current_for_value(vm, script)
     {
         return crate::command::completion_from_cmd_error(vm, error);
+    }
+    if original.is_none() && !release.compiled {
+        let purpose = tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody;
+        match super::original_script_list(vm, script, purpose) {
+            Ok(Some(words)) => {
+                vm.pending.catch = Some(crate::exec::CatchReq {
+                    body: crate::exec::CatchBody::Command {
+                        state: Box::new(crate::cmd_control::ControlState::object_body_eval(
+                            script.clone(),
+                            words,
+                        )),
+                        placeholder: vm.current_placeholder_unit(),
+                    },
+                    resvar: resvar.cloned(),
+                    optvar: optvar.cloned(),
+                    ignored_codes: selected.ignored_codes,
+                    fatal_tail: None,
+                    release,
+                });
+                return ok(Value::empty());
+            }
+            Ok(None) => {}
+            Err(completion) => return completion,
+        }
     }
     let prepared = vm.prepare_script_commands_value(script);
     if let Some(original) = &original

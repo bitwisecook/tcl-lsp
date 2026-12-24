@@ -602,8 +602,10 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                         Ok(Some(kind)) => ok(Value::string(kind)),
                         Ok(None) => completion_from_cmd_error(
                             vm,
-                            tcl_cmd_core::CmdError::new_bytes(
+                            tcl_cmd_core::CmdError::lookup(
                                 [b"unknown command \"".as_slice(), &bytes, b"\""].concat(),
+                                "COMMAND",
+                                &bytes,
                             ),
                         ),
                         Err(error) => vm.refuse_host_command(error.to_string()),
