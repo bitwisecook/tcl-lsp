@@ -529,7 +529,9 @@ impl CodegenCtx<'_> {
                 if let Some(var_name) = parse_simple_var_ref(text, self.braced_var) {
                     self.load_braced_var(var_name);
                 } else {
-                    self.push_lit(text);
+                    // Text that does not parse: the runtime reports it, before
+                    // any substitution in it is made (#3396).
+                    self.push_lit_verbatim(text);
                     self.emit(Op::EXPR_STK, vec![]);
                     return false;
                 }
