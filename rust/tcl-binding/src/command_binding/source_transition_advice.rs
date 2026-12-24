@@ -67,8 +67,8 @@ pub use source_publication_proposal::OriginalSourcePublicationProposal;
 mod source_relation_provider;
 pub use source_relation_provider::LogicalSourceClassRelationProvider;
 pub use source_relation_provider::{
-    LogicalSourceClassRelationCandidates, LogicalSourceClassRelationTarget,
-    OriginalSourceClassRelationProvider,
+    ClassDefinitionWalkMemo, LogicalSourceClassRelationCandidates,
+    LogicalSourceClassRelationTarget, OriginalSourceClassRelationProvider,
 };
 mod source_namespace;
 pub use source_callback::{
@@ -680,8 +680,8 @@ struct AdviceGraph {
     namespace_exports: BTreeMap<ByteNamespacePath, Vec<NameBytes>>,
     namespace_paths: BTreeMap<ByteNamespacePath, Vec<ByteNamespacePath>>,
     namespace_imports: HashMap<ByteCommandSlot, ByteCommandSlot>,
-    unknown_exports: BTreeSet<ByteNamespacePath>,
-    unknown_paths: BTreeSet<ByteNamespacePath>,
+    unknown_exports: imbl::OrdSet<ByteNamespacePath>,
+    unknown_paths: imbl::OrdSet<ByteNamespacePath>,
     policy: AdviceNamingPolicy,
     logical_namespace: Option<ByteNamespacePath>,
     c_source_namespace: Option<ByteNamespacePath>,
@@ -739,7 +739,7 @@ enum SourceAdviceQuery<'a> {
     NativeDeferredAutoload,
     NormalSourceOutcome(&'a source_point::NormalSourceOutcomeQuery<'a>),
     SourcePoint(&'a source_point::SourcePointQuery<'a>),
-    ClassRelation(source_relation_provider::ClassRelationQuery<'a>),
+    ClassDefinitions(source_relation_provider::ClassDefinitionQuery<'a>),
     LogicalClassRelation(source_relation_provider::LogicalClassRelationQuery<'a>),
     LogicalClassRelationCandidates(
         source_relation_provider::LogicalClassRelationCandidatesQuery<'a>,

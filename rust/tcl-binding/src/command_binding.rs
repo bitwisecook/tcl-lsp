@@ -191,6 +191,11 @@ pub(crate) use source_transition_advice::OriginalSourceProcedureDeclarationValue
 pub use source_transition_advice::original_single_command_substitution_words;
 pub(crate) use source_transition_advice::original_single_command_substitution_words_in_plan;
 pub use source_transition_advice::{
+    ClassDefinitionWalkMemo, LogicalSourceClassRelationCandidates,
+    LogicalSourceClassRelationTarget, OriginalSourceClassRelationProvider,
+    OriginalSourcePublicationProposal,
+};
+pub use source_transition_advice::{
     LogicalExternalClassMemberSelector, OriginalLogicalAbsoluteCommandCandidate,
     OriginalLogicalCallbackCandidates, OriginalLogicalCommandCandidates,
     OriginalLogicalMathFunctionOccurrence, OriginalLogicalNameReference,
@@ -211,10 +216,6 @@ pub use source_transition_advice::{
     OriginalSourceRegisteredHandleBinding, OriginalSourceRegisteredInstance,
     OriginalSourceRegisteredInstanceWords, SourceAdviceNameInput,
     SourceCommandTransitionObligation, logical_math_function_at,
-};
-pub use source_transition_advice::{
-    LogicalSourceClassRelationCandidates, LogicalSourceClassRelationTarget,
-    OriginalSourceClassRelationProvider, OriginalSourcePublicationProposal,
 };
 pub use source_transition_advice::{
     OriginalAuthoredJimClass, OriginalConditionalLambdaFormattingBody,

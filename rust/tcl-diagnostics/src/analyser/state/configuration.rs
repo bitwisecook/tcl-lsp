@@ -50,6 +50,8 @@ impl Analyser {
             extra_commands: Arc::new(HashSet::new()),
             last_comment: String::new(),
             original_class_definition_body: None,
+            class_definition_walks: tcl_binding::command_binding::ClassDefinitionWalkMemo::default(
+            ),
             file_path: None,
             const_strings: HashMap::new(),
             finite_foreach_names: super::super::handlers::FiniteForeachReportingState::default(),

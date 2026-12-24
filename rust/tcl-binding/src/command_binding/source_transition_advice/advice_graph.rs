@@ -81,8 +81,8 @@ impl AdviceGraph {
             namespace_exports: seed.namespace_exports(),
             namespace_paths: BTreeMap::new(),
             namespace_imports: HashMap::new(),
-            unknown_exports: BTreeSet::new(),
-            unknown_paths: BTreeSet::new(),
+            unknown_exports: imbl::OrdSet::new(),
+            unknown_paths: imbl::OrdSet::new(),
             policy: policy.clone(),
             logical_namespace: matches!(policy, AdviceNamingPolicy::Logical(_))
                 .then(ByteNamespacePath::root),

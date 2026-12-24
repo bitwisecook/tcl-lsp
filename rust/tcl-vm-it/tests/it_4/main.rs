@@ -34,6 +34,7 @@ mod formal_slot_identity;
 mod language_e2e;
 mod name_lookup_issue_witnesses;
 mod native_mathfunc_bootstrap;
+mod nested_compile_time;
 mod oo_object_naming_e2e;
 mod package_diagnostics_e2e;
 mod regexp_capture_iteration;
