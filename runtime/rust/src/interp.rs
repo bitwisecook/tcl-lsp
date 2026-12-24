@@ -12696,7 +12696,11 @@ mod tests {
         let src = b"a\n\nb; c\n\\\nd\n";
         let mut lines = super::LineCursor::new(src);
         for offset in [0, 0, 3, 6, 11, 12, src.len(), 3, 99] {
-            assert_eq!(lines.line_at(offset), super::line_of(src, offset), "{offset}");
+            assert_eq!(
+                lines.line_at(offset),
+                super::line_of(src, offset),
+                "{offset}"
+            );
         }
     }
 

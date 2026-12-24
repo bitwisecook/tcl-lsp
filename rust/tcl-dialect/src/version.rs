@@ -1718,27 +1718,53 @@ fn is_plain(version: &str) -> bool {
         .all(|run| !run.is_empty() && run.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
-/// [`compare_internal`] for two [plain](is_plain) versions, read where they
-/// sit: a registry lookup compares the same few releases many times.
-fn compare_plain(a: &str, b: &str) -> core::cmp::Ordering {
-    let (mut a, mut b) = (a.split('.'), b.split('.'));
-    loop {
-        let (x, y) = match (a.next(), b.next()) {
-            (None, None) => return core::cmp::Ordering::Equal,
-            (x, y) => (x.unwrap_or_default(), y.unwrap_or_default()),
-        };
-        let order = number_segment(x).cmp(number_segment(y));
+/// Whether `version` holds only digits and separators, so that both parsers
+/// split it alike and [`compare_in_place`] orders it as they do.
+fn splits_in_place(version: &str) -> bool {
+    version
+        .bytes()
+        .all(|byte| matches!(byte, b'0'..=b'9' | b'.' | b'a' | b'b'))
+}
+
+/// [`compare_internal`] for two versions that [split in place](splits_in_place),
+/// without building either: a registry lookup compares the same few releases
+/// many times.
+fn compare_in_place(a: &str, b: &str) -> core::cmp::Ordering {
+    let (mut a, mut b) = (Some(a), Some(b));
+    while a.is_some() || b.is_some() {
+        let (x, x_separator) = split_component(&mut a);
+        let (y, y_separator) = split_component(&mut b);
+        let order = x.cmp(y).then_with(|| x_separator.cmp(y_separator));
         if order.is_ne() {
             return order;
         }
     }
+    core::cmp::Ordering::Equal
+}
+
+/// Take the next digit run and the separator after it, or [`ZERO`] past the end.
+fn split_component<'v>(rest: &mut Option<&'v str>) -> (Segment<'v>, Segment<'v>) {
+    let Some(text) = *rest else {
+        return (ZERO, ZERO);
+    };
+    let end = text.bytes().position(|byte| !byte.is_ascii_digit());
+    *rest = end.map(|end| &text[end + 1..]);
+    let separator = match end.map(|end| text.as_bytes()[end]) {
+        Some(b'a') => Segment::Alpha,
+        Some(b'b') => Segment::Beta,
+        _ => ZERO,
+    };
+    (
+        number_segment(&text[..end.unwrap_or(text.len())]),
+        separator,
+    )
 }
 
 /// Compare package versions using a pinned Tcl release's grammar.
 #[must_use]
 pub fn compare_versions_for(a: &str, b: &str, release: TclVersion) -> core::cmp::Ordering {
-    if is_plain(a) && is_plain(b) {
-        return compare_plain(a, b);
+    if splits_in_place(a) && splits_in_place(b) {
+        return compare_in_place(a, b);
     }
     let allow_plus_suffix = release.allows_package_version_suffix();
     let va = ParsedVersion::parse_for(a, allow_plus_suffix).map_or_else(
@@ -2008,10 +2034,12 @@ pub fn version_in_any_window(version: &str, windows: &[(&str, Option<&str>)]) ->
 /// nothing here.
 fn in_plain_window(version: &str, from: &str, until: Option<&str>) -> bool {
     match until {
-        Some(until) if compare_plain(from, until).is_eq() => compare_plain(version, from).is_eq(),
+        Some(until) if compare_in_place(from, until).is_eq() => {
+            compare_in_place(version, from).is_eq()
+        }
         until => {
-            compare_plain(version, from).is_ge()
-                && until.is_none_or(|until| compare_plain(version, until).is_lt())
+            compare_in_place(version, from).is_ge()
+                && until.is_none_or(|until| compare_in_place(version, until).is_lt())
         }
     }
 }
@@ -2561,7 +2589,7 @@ mod tests {
             for b in versions {
                 let other = super::ParsedVersion::parse(b).expect("plain").segments;
                 assert_eq!(
-                    super::compare_plain(a, b),
+                    super::compare_in_place(a, b),
                     super::compare_internal(&parsed, &other).0,
                     "{a} {b}"
                 );
@@ -2578,6 +2606,34 @@ mod tests {
             "", ".", "8.", ".8", "8..4", "8.4a1", "8.5b2", "8.4+x", "8-9", " 8", "x",
         ] {
             assert!(!super::is_plain(other), "{other}");
+        }
+    }
+
+    /// Rejected spellings are included: both parsers have to be matched.
+    #[test]
+    fn versions_compared_in_place_agree_with_the_parsed_ones() {
+        let versions = [
+            "", ".", "a", "8", "8.", ".8", "8..4", "8.4", "08.40", "8.4.0", "8a0", "8.5a0",
+            "8.5a1", "8.5b1", "8.5a", "8.5a1b1", "8.5.0a0", "8.6a0", "9a0", "9b0", "9.0", "10a0",
+        ];
+        let segments = |version| {
+            super::ParsedVersion::parse(version).map_or_else(
+                || super::ParsedVersion::lenient_for(version, false),
+                |parsed| parsed.segments,
+            )
+        };
+        for a in versions {
+            assert!(super::splits_in_place(a));
+            for b in versions {
+                assert_eq!(
+                    super::compare_in_place(a, b),
+                    super::compare_internal(&segments(a), &segments(b)).0,
+                    "{a} {b}"
+                );
+            }
+        }
+        for other in ["8.4+x", "8-9", " 8", "x", "8.4c1"] {
+            assert!(!super::splits_in_place(other), "{other}");
         }
     }
 
