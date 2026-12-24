@@ -528,3 +528,92 @@ fn an_operand_that_is_nan_keeps_its_error() {
         )],
     );
 }
+
+/// #3405: a command in the index of an array element that an expression reads.
+#[test]
+fn an_element_index_command_in_an_expression_runs() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 0; if {$d([incr k]) eq \"a\"} {puts yes} \
+                 else {puts no}}\nf\n",
+                "yes\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 1; if {$d([incr k]) eq \"b\"} {puts yes} \
+                 else {puts no}}\nf\n",
+                "yes\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b 3 stop}; set k 0\n\
+                 while {$d([incr k]) ne \"stop\"} {puts $k}; puts end$k}\nf\n",
+                "1\n2\nend3\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set x 0; set y [expr {$d([incr x])}]; puts $x}\nf\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 5; if {$d([set k 2]) eq \"b\"} {puts $k}}\nf\n",
+                "2\n",
+                "",
+            ),
+            (
+                "proc f {p} {array set d {1 a 2 b}; set k 5; if {$d([set $p 2]) eq \"b\"} {puts $k}; \
+                 puts $k}\nf k\n",
+                "2\n2\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1,2 a}; set i 0; set j 1\n\
+                 if {$d([incr i],[incr j]) eq \"a\"} {puts $i$j}; puts $i$j}\nf\n",
+                "12\n12\n",
+                "",
+            ),
+            (
+                "proc bump {n} {upvar 1 $n v; incr v}\n\
+                 proc f {} {array set d {1 a 2 b}; set k 1; if {$d([bump k]) eq \"b\"} {puts yes$k}}\nf\n",
+                "yes2\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 1; puts $d([incr k]); puts $k}\nf\n",
+                "b\n2\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 1; set y \"<$d([incr k])>\"; puts $k}\nf\n",
+                "2\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 0; \
+                 puts [expr {\"$d([incr k])$d([incr k])\" eq \"ab\"}]}\nf\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 2 2 z}; set k 0\n\
+                 if {\"$d($d([incr k]))\" eq \"z\"} {puts $k}}\nf\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 1\n\
+                 switch $d([incr k]) {a {puts a$k} b {puts b$k}}}\nf\n",
+                "b2\n",
+                "",
+            ),
+            (
+                "proc f {} {set {d([incr k])} 4; set k 3; puts [expr {${d([incr k])} + 1}],$k}\nf\n",
+                "5,3\n",
+                "",
+            ),
+        ],
+    );
+}
