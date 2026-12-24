@@ -3409,7 +3409,7 @@
     "github_issue": 3453,
     "status": "reproduced",
     "title": "Miscompile: O126 deletes an iRule variable that another iRule on the same virtual server reads",
-    "evidence": "Read from the optimised text; that iRules share these variables is measured on 21.1.0.1. The maintainer decides. Found by chunk 02. #3465 was a duplicate. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3453)"
+    "evidence": "Read from the optimised text; that iRules share these variables is measured on 21.1.0.1. **(2.2.8)**, marked by the maintainer on 24 December, who also decided the behaviour: remove such a store only with all of the config and iRules, or a file list from the user with all the iRules; otherwise keep it with a comment that it may be unused but this cannot be determined without all iRules. No owner yet. Found by chunk 02. #3465 was a duplicate. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3453)"
   },
   {
     "key": "C426",
