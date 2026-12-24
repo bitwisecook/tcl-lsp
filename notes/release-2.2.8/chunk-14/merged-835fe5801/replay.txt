@@ -1,0 +1,95 @@
+3369 O126 ('1\n0x\n', '', 0)
+3369 O125 ('1\n0x\n', '', 0)
+3394 0 ('2\n0x\n', '', 0)
+3394 1 ('2\n0x\n', '', 0)
+3394 2 ('1\n0x\n', '', 0)
+3394 3 ('2\n0x\n', '', 0)
+3394 4 ('1\n0x\n', '', 0)
+3478 0 ('7\n', '', 0)
+3478 1 ('7\n', '', 0)
+3478 2 ('7\n', '', 0)
+3478 3 ('8\n', '', 0)
+3478 4 ('7\n', '', 0)
+3478 5 ('x7\n', '', 0)
+3478 6 ('7\n', '', 0)
+3478 7 ('7\n\n', '', 0)
+3478 8 ('y\n', '', 0)
+3478 9 ('1\n', '', 0)
+3478 b ('7\n', '', 0)
+3478 O109 ('7\n8\n', '', 0)
+runs 340 bad 0
+===== 3393
+proc p {n} { upvar 1 $n x; log local0. $x }
+when HTTP_REQUEST {
+    set d 0
+    call p d
+}
+
+no diagnostics
+
+===== 3452 a
+proc r {n} { log local0. $n }
+proc s {n} { log local0. $n }
+when HTTP_REQUEST {
+    if {[HTTP::uri] eq "/a"} { set q r } else { set q s }
+    call $q d
+}
+
+/tmp/rp/z.irul:4:9: info    IRULE3103 HTTP::uri used with eq on a path-like pattern; use HTTP::path instead for clearer intent and to avoid query-string interference.
+/tmp/rp/z.irul:4:10: warning IRULE3102 'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.
+
+===== 3452 b
+proc r {n} { log local0. $n }
+proc s {n} { log local0. $n }
+when HTTP_REQUEST {
+    set q r
+    call r d
+}
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'q' from its single reaching definition
+
+/tmp/rp/z.irul:4:5: info    IRULE4004 `set q ...` runs on every request — consider hoisting to a once-per-connection event.
+
+===== 3452 c
+proc r {n} { log local0. $n }
+proc s {n} { log local0. $n }
+when HTTP_REQUEST {
+    set q [string range [HTTP::uri] 1 end]
+    call $q d
+}
+
+/tmp/rp/z.irul:4:26: warning IRULE3102 'HTTP::uri' reads the original request data. Use 'HTTP::uri -normalized' when routing or access checks expect a canonical representation.
+
+===== 3457 a
+proc put {n} {
+    upvar 1 $n v
+    set v blue
+}
+when HTTP_REQUEST {
+    set color red
+    call put color
+    log local0. "write $color"
+}
+
+/tmp/rp/z.irul:8:5: hint    IRULE5001 'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.
+
+===== 3457 b
+proc bump {n} {
+    upvar 1 $n v
+    incr v
+}
+when HTTP_REQUEST {
+    set hits 1
+    call bump hits
+    if {$hits == 1} { log local0. "one" } else { log local0. "two" }
+}
+
+/tmp/rp/z.irul:8:23: hint    IRULE5001 'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.
+/tmp/rp/z.irul:8:50: hint    IRULE5001 'log' in HTTP_REQUEST fires on every request. Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with if {$debug} {...}.
+
+no diagnostics
+
+END
