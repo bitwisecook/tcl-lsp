@@ -203,6 +203,11 @@ impl Analyser {
             declaration_advice.as_ref(),
             &mut w210_min,
         );
+        if let Some(procedure) = ir_proc
+            && exists_guards.is_empty()
+        {
+            self.collect_unplaced_return_reads(fu, procedure, ctx, &mut w210_min);
+        }
         if fu.dynamic_names.writes || ctx.initial_global {
             w210_min.retain(|name, read| {
                 physical.contains(name) || self.text_leaves_unset(fu, ir_proc, ctx, name, *read)
@@ -535,7 +540,7 @@ impl Analyser {
     /// Whether the function's text, too, reads `name` while it is not set.
     /// Once a command's identity is lost the SSA form defines nothing that
     /// command writes, so a chain alone does not show the name missing.
-    fn text_leaves_unset(
+    pub(super) fn text_leaves_unset(
         &self,
         fu: &tcl_unit::api::FunctionUnit,
         ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
@@ -593,7 +598,17 @@ impl Analyser {
             None => return false,
         };
         let registry = self.profile_registry();
-        let sets_by_name = |head: &str, naming| self.setting_in_caller(head, naming, name);
+        let perhaps_set = fu
+            .def_use
+            .chains
+            .keys()
+            .any(|&(symbol, version)| version != 0 && &*fu.ssa.written_name(symbol) == name);
+        let sets_by_name = |head: &str, naming| match self.setting_in_caller(head, naming, name) {
+            spelled_reads::Setting::ByName if perhaps_set && self.links_names_in_a_loop(head) => {
+                spelled_reads::Setting::OutOfSight
+            }
+            setting => setting,
+        };
         let mut spelled = SpelledReads::new(name, registry.facts(), self.lexer_config(), false)
             .with_procedures(&sets_by_name);
         let unset = spelled.first_unset(text, fu.abs_span(tcl_lexer::Span::new(at, at)).start());
@@ -642,7 +657,7 @@ impl Analyser {
         if (by_name || self.may_set_in_caller(head, Some(name)))
             && self.may_leave_its_frame(head, &mut std::collections::HashSet::new())
         {
-            Setting::TailCall
+            Setting::OutOfSight
         } else if by_name {
             Setting::ByName
         } else if self.may_set_in_caller(head, Some(name)) {
@@ -715,6 +730,31 @@ impl Analyser {
                     && !gives_up()
             })
         })
+    }
+
+    /// Whether a procedure of the document that answers to `head` spells both a
+    /// loop and a command that reaches another frame. The SSA form has such a
+    /// call set its names only perhaps; advice counts on the loop to run.
+    fn links_names_in_a_loop(&self, head: &str) -> bool {
+        let tail = |name: &str| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned();
+        let head = tail(head);
+        let registry = self.profile_registry();
+        self.result
+            .all_procs
+            .iter()
+            .filter(|(name, _)| tail(name) == head)
+            .filter_map(|(_, procedure)| {
+                super::super::helpers::body_slice(&self.source, procedure.body_span)
+            })
+            .any(|text| {
+                let words = || text.split(|c: char| !c.is_alphanumeric() && c != '_');
+                words().any(|word| registry.facts().frame_effect(word).is_some())
+                    && words().any(|word| {
+                        registry.facts().get(word).is_some_and(|spec| {
+                            spec.traits.contains(tcl_registry::Traits::HAS_LOOP_BODY)
+                        })
+                    })
+            })
     }
 
     /// Whether a procedure of the document that answers to `head`, or one it
@@ -1087,6 +1127,17 @@ impl Analyser {
                         .source_tokens(),
                 )
             {
+                continue;
+            }
+            if stmt_opt.is_some_and(|stmt| {
+                writes_ahead_of_its_arms(
+                    stmt,
+                    var,
+                    cell_name,
+                    source_view.source_tokens(),
+                    self.profile_registry().facts(),
+                )
+            }) {
                 continue;
             }
             // A statement the lowering synthesised to carry an effect — the
@@ -1480,6 +1531,34 @@ fn is_opaque_loop(stmt: &Statement, registry: tcl_registry::facts::FactView<'_>)
                 registry,
             )
     )
+}
+
+/// Whether `stmt` is a case command that writes `var` ahead of the arm it runs,
+/// as `switch -regexp -matchvar var` does, and reads it in no word of its own.
+fn writes_ahead_of_its_arms(
+    stmt: &Statement,
+    var: &str,
+    cell: &tcl_names::variable::VariableCellKey,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> bool {
+    let Statement::Barrier { command, args, .. } = stmt else {
+        return false;
+    };
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let Some((case, call)) =
+        registry.case_invocation(command, &words, registry.own_surface_query())
+    else {
+        return false;
+    };
+    words[..call.subject_index.unwrap_or(0)]
+        .windows(2)
+        .any(|pair| case.value_options_require_regex.contains(&pair[0]) && pair[1] == var)
+        && tokens.is_some_and(|tokens| {
+            !tokens.facts.variable_accesses.iter().any(|access| {
+                super::super::helpers::original_read_cell(access, registry).as_ref() == Some(cell)
+            })
+        })
 }
 
 /// Synthetic effect statements have no original argv for a diagnostic anchor.

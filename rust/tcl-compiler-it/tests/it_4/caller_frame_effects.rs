@@ -117,9 +117,9 @@ fn loop_selected_caller_writes_use_the_first_formal_binding_2960() {
         "proc init {names names value} {foreach name $names {upvar $name cell; set cell $value}}";
     let bound = format!("{helper}\nproc p {{}} {{init {{first}} {{second}} 1; return $first}}\n");
     let missing =
-        format!("{helper}\nproc p {{}} {{init {{first}} {{second}} 1; return $second}}\n");
+        format!("{helper}\nproc p {{}} {{init {{first}} {{second}} 1; return $third}}\n");
     assert!(w210(&bound).is_empty());
-    assert_eq!(w210(&missing), HashSet::from(["second".to_owned()]));
+    assert_eq!(w210(&missing), HashSet::from(["third".to_owned()]));
 }
 
 #[test]

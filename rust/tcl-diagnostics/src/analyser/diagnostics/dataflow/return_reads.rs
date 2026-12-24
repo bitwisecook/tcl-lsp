@@ -205,6 +205,62 @@ impl Analyser {
         }
     }
 
+    /// Adds the plain names a `return` reads after a call whose writes are
+    /// unknown. The SSA form gives such a read no version, and no definition of
+    /// the name holds it, so the function's text decides whether it is missing.
+    pub(super) fn collect_unplaced_return_reads(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
+        ctx: &super::ReadBeforeSetCtx<'_>,
+        missing: &mut std::collections::HashMap<String, tcl_lexer::Span>,
+    ) {
+        use tcl_binding::command_binding::cfg::Terminator;
+        let grammar = self.lexer_config().braced_var;
+        for &block in fu.diagnostic_value_facts().executable_blocks() {
+            let returns =
+                fu.cfg.blocks.get(&block).is_some_and(|block| {
+                    matches!(block.terminator, Some(Terminator::Return { .. }))
+                });
+            let view = tcl_lowering::ssa::SsaSourceView::at_terminator(&fu.ssa, block);
+            let Some(tokens) = view.source_tokens().filter(|_| returns) else {
+                continue;
+            };
+            for access in &tokens.facts.variable_accesses {
+                let name =
+                    tcl_syntax::naming::var_reference_for_style(&access.original_spelling, grammar);
+                let placed = view
+                    .read_reference(&access.source, &access.original_spelling)
+                    .is_none_or(|read| {
+                        read.version.is_some()
+                            || fu
+                                .def_use
+                                .chains
+                                .keys()
+                                .any(|(symbol, _)| *symbol == read.symbol)
+                    });
+                if placed
+                    || tcl_syntax::naming::is_qualified(name.as_bytes())
+                    || tcl_syntax::naming::split_element_ref(name).is_some()
+                    || procedure.params.iter().any(|param| param == name)
+                    || ctx.scope_aliases.contains(name)
+                    || ctx.extra_known_defined.contains(name)
+                    || ctx.supp.suppresses(name)
+                {
+                    continue;
+                }
+                let span = fu.abs_span(access.source.span);
+                if !self.text_leaves_unset(fu, Some(procedure), ctx, name, span) {
+                    continue;
+                }
+                missing
+                    .entry(name.to_owned())
+                    .and_modify(|old| *old = super::declared_reads::earlier_span(*old, span))
+                    .or_insert(span);
+            }
+        }
+    }
+
     /// Decide whether a single `return`-value read of `(name, ver)` in block
     /// `bn` is a W210 phi-from-undef read: its reaching version must be able to
     /// reach an undef origin, and it must not be a parameter / scope alias /

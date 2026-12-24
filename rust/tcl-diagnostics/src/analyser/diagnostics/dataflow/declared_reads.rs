@@ -680,7 +680,7 @@ fn read_is_array_or_guarded(
         })
 }
 
-const fn earlier_span(old: tcl_lexer::Span, new: tcl_lexer::Span) -> tcl_lexer::Span {
+pub(super) const fn earlier_span(old: tcl_lexer::Span, new: tcl_lexer::Span) -> tcl_lexer::Span {
     if new.start() < old.start() { new } else { old }
 }
 

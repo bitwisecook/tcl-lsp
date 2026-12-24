@@ -379,3 +379,61 @@ fn w210_a_tail_call_sets_its_callers_variables_3198() {
     });
     check_w210_on(&["8.6"], &at_x(unset.to_vec()));
 }
+
+#[test]
+fn w210_an_object_method_sets_its_loop_variable_3513() {
+    check(
+        "8.4",
+        &[(
+            "proc o {walk root name body} {upvar 1 $name v; set v 1; uplevel 1 $body}\n\
+             proc p {t} {$t walk root x {puts $x}}\np o",
+            false,
+        )],
+    );
+}
+
+#[test]
+fn w210_only_paths_that_complete_reach_past_a_finally_3535() {
+    check(
+        "8.6",
+        &[
+            (
+                "proc p {} {try {set x 1} finally {puts z}; puts $x}\np",
+                false,
+            ),
+            (
+                "proc p {} {try {set y 1} on ok {} {set x 1} finally {puts z}; puts $x}\np",
+                false,
+            ),
+            (
+                "proc p {} {try {try {set x 1} finally {puts y}} finally {puts z}; puts $x}\np",
+                false,
+            ),
+            (
+                "proc p {} {foreach i {1 2} {try {set x 1} finally {puts z}; puts $x}}\np",
+                false,
+            ),
+            (
+                "proc p {} {try {set y 1} finally {puts z}; puts $x}\np",
+                true,
+            ),
+            (
+                "proc p {} {try {error e; set x 1} finally {puts $x}}\np",
+                true,
+            ),
+        ],
+    );
+}
+
+#[test]
+fn w210_a_body_run_in_another_frame_sets_a_global_3538() {
+    check(
+        "8.4",
+        &[
+            ("namespace eval q {set ::x 1}\nputs $x", false),
+            ("uplevel #0 {set x 1}\nputs $x", false),
+            ("namespace eval q {set ::y 1}\nputs $x", true),
+            ("uplevel #0 {set y 1}\nputs $x", true),
+        ],
+    );
+}

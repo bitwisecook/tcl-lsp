@@ -425,9 +425,9 @@ pub(super) enum Setting {
     ByName,
     /// In a script of the callee that spells it.
     Spelled,
-    /// Either way, in a command that takes over the callee's frame, which the
-    /// binding walk does not follow.
-    TailCall,
+    /// Either way, by means the binding walk does not follow: a command that
+    /// takes over the callee's frame, or a link whose name it cannot tell.
+    OutOfSight,
     No,
 }
 
@@ -855,7 +855,7 @@ impl<'a> SpelledReads<'a> {
             let naming = if listed { Naming::Listed } else { Naming::No };
             let setting = self.setting(head, naming);
             self.helped |=
-                self.caught > 0 && setting == Setting::ByName || setting == Setting::TailCall;
+                self.caught > 0 && setting == Setting::ByName || setting == Setting::OutOfSight;
             self.bound |= setting != Setting::No;
             return None;
         };
@@ -890,7 +890,7 @@ impl<'a> SpelledReads<'a> {
         let shipped = self.registry.get(without_leading_colons(head)).is_some();
         let setting = self.setting(head, Naming::Word);
         let helped = setting != Setting::No;
-        self.helped |= self.caught > 0 && helped || setting == Setting::TailCall;
+        self.helped |= self.caught > 0 && helped || setting == Setting::OutOfSight;
         self.bound |= writes || traits.contains(Traits::CREATES_SCOPE_ALIAS) || helped;
         let index = read.or_else(|| (self.vouches && shipped && !self.bound).then_some(first))?;
         (!bound && (!writes || read.is_some())).then(|| {
