@@ -1,1189 +1,7 @@
 ==== 8.4 file ====
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
---- set
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
---- for
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
---- with
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
---- fob
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
---- exact
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
---- subcommands
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d {break}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d {break}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d {continue}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d {return z}"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d a {error q}"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-i 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict update d a z {
-  nosuch}"
-    (procedure "i" line 1)
-    invoked from within
-"i"
-j 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict update d a z {error q}"
-    (procedure "j" line 1)
-    invoked from within
-"j"
-{k z} 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict update d a $n {
-  nosuch}"
-    (procedure "k" line 1)
-    invoked from within
-"k z"
-l 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d $s"
-    (procedure "l" line 1)
-    invoked from within
-"l"
-l2 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict update d a z $s"
-    (procedure "l2" line 1)
-    invoked from within
-"l2"
-m 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with ::d {
-
-  nosuch}"
-    (procedure "m" line 1)
-    invoked from within
-"m"
-o 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict update ::d a z {
-
-  nosuch}"
-    (procedure "o" line 1)
-    invoked from within
-"o"
-invalid command name "dict"
-    while executing
-"dict with d {
-  nosuch}"
-invalid command name "dict"
-    while executing
-"dict update d a z {
-  nosuch}"
-invalid command name "dict"
-    while executing
-"dict with d {error q}"
-bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
-    while executing
-"namespace ensemble create -map {mapped {::shared value} plain ::e::value}"
-    (in namespace eval "::e" script line 1)
-    invoked from within
-"namespace eval e {proc value x {}; namespace export *; namespace ensemble create -map {mapped {::shared value} plain ::e::value}}"
-    (file "parity.tcl" line 59)
+no dict
 ==== 8.4 stdin ====
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
---- set
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
---- for
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
---- with
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
---- fob
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
---- exact
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
---- subcommands
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict fo {k v} {a 1} {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-    invoked from within
-"catch $p r"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict up d a z {
-  nosuch}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-    invoked from within
-"catch $p r"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict wi d a {
-  nosuch}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-    invoked from within
-"catch $p r"
-d 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict se d a 1"
-    (procedure "d" line 1)
-    invoked from within
-"d"
-    invoked from within
-"catch $p r"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict ma {k v} {a 1} {
-  nosuch}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-    invoked from within
-"catch $p r"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict u d a"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-    invoked from within
-"catch $p r"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict s d a"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-    invoked from within
-"catch $p r"
-a 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d {
-  nosuch}"
-    (procedure "a" line 1)
-    invoked from within
-"a"
-b 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d {break}"
-    (procedure "b" line 1)
-    invoked from within
-"b"
-c 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d {break}"
-    (procedure "c" line 1)
-    invoked from within
-"c"
-e 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d {continue}"
-    (procedure "e" line 1)
-    invoked from within
-"e"
-f 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d {return z}"
-    (procedure "f" line 1)
-    invoked from within
-"f"
-g 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d a {error q}"
-    (procedure "g" line 1)
-    invoked from within
-"g"
-i 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict update d a z {
-  nosuch}"
-    (procedure "i" line 1)
-    invoked from within
-"i"
-j 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict update d a z {error q}"
-    (procedure "j" line 1)
-    invoked from within
-"j"
-{k z} 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict update d a $n {
-  nosuch}"
-    (procedure "k" line 1)
-    invoked from within
-"k z"
-l 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with d $s"
-    (procedure "l" line 1)
-    invoked from within
-"l"
-l2 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict update d a z $s"
-    (procedure "l2" line 1)
-    invoked from within
-"l2"
-m 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict with ::d {
-
-  nosuch}"
-    (procedure "m" line 1)
-    invoked from within
-"m"
-o 1 {invalid command name "dict"}
-invalid command name "dict"
-    while executing
-"dict update ::d a z {
-
-  nosuch}"
-    (procedure "o" line 1)
-    invoked from within
-"o"
-invalid command name "dict"
-    while executing
-"dict with d {
-  nosuch}"
-invalid command name "dict"
-    while executing
-"dict update d a z {
-  nosuch}"
-invalid command name "dict"
-    while executing
-"dict with d {error q}"
---- stderr
-bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
-invalid command name "t"
-invalid command name "t"
-bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
-invalid command name "t"
-bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
-invalid command name "dict"
-invalid command name "t"
+no dict
 ==== 8.5 file ====
 a 1 {invalid command name "nosuch"}
 invalid command name "nosuch"
@@ -1785,10 +603,106 @@ q
     (body of "dict with")
     invoked from within
 "dict with d {error q}"
-invalid command name "t"
+{e mapped} 1 {wrong # args: should be "e mapped x"} NONE
+{e plain} 1 {wrong # args: should be "e plain x"} NONE
+{e mapped 1} 0 {value 1} NONE
+{e plain 1 2} 1 {wrong # args: should be "e plain x"} NONE
+al 1 {wrong # args: should be "al op x"} NONE
+{al 1} 1 {wrong # args: should be "al op x"} NONE
+al2 1 {wrong # args: should be "al2 x"} NONE
+{al2 1 2} 1 {wrong # args: should be "al2 x"} NONE
+{e2 m} 1 {wrong # args: should be "e2 m op x"} NONE
+{e2 n} 1 {wrong # args: should be "e2 n x"} NONE
+{e2 n 1 2} 1 {wrong # args: should be "e2 n x"} NONE
+f1 1 {invalid command name "nosuch"} NONE
+invalid command name "nosuch"
     while executing
-"t {e mapped}"
-    (file "parity.tcl" line 60)
+"nosuch"
+    (procedure "f1" line 2)
+    invoked from within
+"f1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f2 1 {invalid command name "nosuch"} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f2" line 2)
+    invoked from within
+"f2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f3 1 {unknown or ambiguous subcommand "map": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with} {TCL LOOKUP SUBCOMMAND map}
+unknown or ambiguous subcommand "map": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict map {a b} {1 2} {
+   nosuch}"
+    (procedure "f3" line 1)
+    invoked from within
+"f3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f4 1 {invalid command name "nosuch"} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f4" line 2)
+    invoked from within
+"f4"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f5 1 {invalid command name "nosuch"} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+   nosuch}"
+    (procedure "f5" line 1)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f6 0 {d 1} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+   nosuch}"
+    (procedure "f5" line 1)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f7 1 {key "b" not known in dictionary} NONE
+key "b" not known in dictionary
+    while executing
+"dict get {a 1} b"
+    (procedure "f7" line 1)
+    invoked from within
+"f7"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f8 1 {wrong # args: should be "dict exists dictionary key ?key ...?"} NONE
+wrong # args: should be "dict exists dictionary key ?key ...?"
+    while executing
+"dict exists {a 1}"
+    (procedure "f8" line 1)
+    invoked from within
+"f8"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
 ==== 8.5 stdin ====
 a 1 {invalid command name "nosuch"}
 invalid command name "nosuch"
@@ -2390,11 +1304,106 @@ q
     (body of "dict with")
     invoked from within
 "dict with d {error q}"
---- stderr
-invalid command name "t"
-invalid command name "t"
-invalid command name "t"
-invalid command name "t"
+{e mapped} 1 {wrong # args: should be "e mapped x"} NONE
+{e plain} 1 {wrong # args: should be "e plain x"} NONE
+{e mapped 1} 0 {value 1} NONE
+{e plain 1 2} 1 {wrong # args: should be "e plain x"} NONE
+al 1 {wrong # args: should be "al op x"} NONE
+{al 1} 1 {wrong # args: should be "al op x"} NONE
+al2 1 {wrong # args: should be "al2 x"} NONE
+{al2 1 2} 1 {wrong # args: should be "al2 x"} NONE
+{e2 m} 1 {wrong # args: should be "e2 m op x"} NONE
+{e2 n} 1 {wrong # args: should be "e2 n x"} NONE
+{e2 n 1 2} 1 {wrong # args: should be "e2 n x"} NONE
+f1 1 {invalid command name "nosuch"} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f1" line 2)
+    invoked from within
+"f1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f2 1 {invalid command name "nosuch"} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f2" line 2)
+    invoked from within
+"f2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f3 1 {unknown or ambiguous subcommand "map": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with} {TCL LOOKUP SUBCOMMAND map}
+unknown or ambiguous subcommand "map": must be append, create, exists, filter, for, get, incr, info, keys, lappend, merge, remove, replace, set, size, unset, update, values, or with
+    while executing
+"dict map {a b} {1 2} {
+   nosuch}"
+    (procedure "f3" line 1)
+    invoked from within
+"f3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f4 1 {invalid command name "nosuch"} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f4" line 2)
+    invoked from within
+"f4"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f5 1 {invalid command name "nosuch"} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+   nosuch}"
+    (procedure "f5" line 1)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f6 0 {d 1} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+   nosuch}"
+    (procedure "f5" line 1)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f7 1 {key "b" not known in dictionary} NONE
+key "b" not known in dictionary
+    while executing
+"dict get {a 1} b"
+    (procedure "f7" line 1)
+    invoked from within
+"f7"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f8 1 {wrong # args: should be "dict exists dictionary key ?key ...?"} NONE
+wrong # args: should be "dict exists dictionary key ?key ...?"
+    while executing
+"dict exists {a 1}"
+    (procedure "f8" line 1)
+    invoked from within
+"f8"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
 ==== 8.6 file ====
 a 1 {invalid command name "nosuch"}
 invalid command name "nosuch"
@@ -2979,10 +1988,97 @@ q
     (body of "dict with")
     invoked from within
 "dict with d {error q}"
-invalid command name "t"
+{e mapped} 1 {wrong # args: should be "e mapped x"} {TCL WRONGARGS}
+{e plain} 1 {wrong # args: should be "e plain x"} {TCL WRONGARGS}
+{e mapped 1} 0 {value 1} NONE
+{e plain 1 2} 1 {wrong # args: should be "e plain x"} {TCL WRONGARGS}
+al 1 {wrong # args: should be "al op x"} {TCL WRONGARGS}
+{al 1} 1 {wrong # args: should be "al op x"} {TCL WRONGARGS}
+al2 1 {wrong # args: should be "al2 x"} {TCL WRONGARGS}
+{al2 1 2} 1 {wrong # args: should be "al2 x"} {TCL WRONGARGS}
+{e2 m} 1 {wrong # args: should be "e2 m op x"} {TCL WRONGARGS}
+{e2 n} 1 {wrong # args: should be "e2 n x"} {TCL WRONGARGS}
+{e2 n 1 2} 1 {wrong # args: should be "e2 n x"} {TCL WRONGARGS}
+f1 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
     while executing
-"t {e mapped}"
-    (file "parity.tcl" line 60)
+"nosuch"
+    (procedure "f1" line 2)
+    invoked from within
+"f1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f2 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f2" line 2)
+    invoked from within
+"f2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f3 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f3" line 2)
+    invoked from within
+"f3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f4 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f4" line 2)
+    invoked from within
+"f4"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f5 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f5" line 2)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f6 0 {d 1} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f5" line 2)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f7 1 {key "b" not known in dictionary} {TCL LOOKUP DICT b}
+key "b" not known in dictionary
+    while executing
+"dict get {a 1} b"
+    (procedure "f7" line 1)
+    invoked from within
+"f7"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f8 1 {wrong # args: should be "dict exists dictionary key ?key ...?"} {TCL WRONGARGS}
+wrong # args: should be "dict exists dictionary key ?key ...?"
+    while executing
+"dict exists {a 1}"
+    (procedure "f8" line 1)
+    invoked from within
+"f8"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
 ==== 8.6 stdin ====
 a 1 {invalid command name "nosuch"}
 invalid command name "nosuch"
@@ -3567,11 +2663,97 @@ q
     (body of "dict with")
     invoked from within
 "dict with d {error q}"
---- stderr
-invalid command name "t"
-invalid command name "t"
-invalid command name "t"
-invalid command name "t"
+{e mapped} 1 {wrong # args: should be "e mapped x"} {TCL WRONGARGS}
+{e plain} 1 {wrong # args: should be "e plain x"} {TCL WRONGARGS}
+{e mapped 1} 0 {value 1} NONE
+{e plain 1 2} 1 {wrong # args: should be "e plain x"} {TCL WRONGARGS}
+al 1 {wrong # args: should be "al op x"} {TCL WRONGARGS}
+{al 1} 1 {wrong # args: should be "al op x"} {TCL WRONGARGS}
+al2 1 {wrong # args: should be "al2 x"} {TCL WRONGARGS}
+{al2 1 2} 1 {wrong # args: should be "al2 x"} {TCL WRONGARGS}
+{e2 m} 1 {wrong # args: should be "e2 m op x"} {TCL WRONGARGS}
+{e2 n} 1 {wrong # args: should be "e2 n x"} {TCL WRONGARGS}
+{e2 n 1 2} 1 {wrong # args: should be "e2 n x"} {TCL WRONGARGS}
+f1 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f1" line 2)
+    invoked from within
+"f1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f2 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f2" line 2)
+    invoked from within
+"f2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f3 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f3" line 2)
+    invoked from within
+"f3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f4 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f4" line 2)
+    invoked from within
+"f4"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f5 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f5" line 2)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f6 0 {d 1} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f5" line 2)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f7 1 {key "b" not known in dictionary} {TCL LOOKUP DICT b}
+key "b" not known in dictionary
+    while executing
+"dict get {a 1} b"
+    (procedure "f7" line 1)
+    invoked from within
+"f7"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f8 1 {wrong # args: should be "dict exists dictionary key ?key ...?"} {TCL WRONGARGS}
+wrong # args: should be "dict exists dictionary key ?key ...?"
+    while executing
+"dict exists {a 1}"
+    (procedure "f8" line 1)
+    invoked from within
+"f8"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
 ==== 9.0 file ====
 a 1 {invalid command name "nosuch"}
 invalid command name "nosuch"
@@ -4156,10 +3338,97 @@ q
     (body of "dict with")
     invoked from within
 "dict with d {error q}"
-invalid command name "t"
+{e mapped} 1 {wrong # args: should be "e mapped x"} {TCL WRONGARGS}
+{e plain} 1 {wrong # args: should be "e plain x"} {TCL WRONGARGS}
+{e mapped 1} 0 {value 1} NONE
+{e plain 1 2} 1 {wrong # args: should be "e plain x"} {TCL WRONGARGS}
+al 1 {wrong # args: should be "al op x"} {TCL WRONGARGS}
+{al 1} 1 {wrong # args: should be "al op x"} {TCL WRONGARGS}
+al2 1 {wrong # args: should be "al2 x"} {TCL WRONGARGS}
+{al2 1 2} 1 {wrong # args: should be "al2 x"} {TCL WRONGARGS}
+{e2 m} 1 {wrong # args: should be "e2 m op x"} {TCL WRONGARGS}
+{e2 n} 1 {wrong # args: should be "e2 n x"} {TCL WRONGARGS}
+{e2 n 1 2} 1 {wrong # args: should be "e2 n x"} {TCL WRONGARGS}
+f1 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
     while executing
-"t {e mapped}"
-    (file "parity.tcl" line 60)
+"nosuch"
+    (procedure "f1" line 2)
+    invoked from within
+"f1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f2 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f2" line 2)
+    invoked from within
+"f2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f3 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f3" line 2)
+    invoked from within
+"f3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f4 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f4" line 2)
+    invoked from within
+"f4"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f5 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f5" line 2)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f6 0 {d 1} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f5" line 2)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f7 1 {key "b" not known in dictionary} {TCL LOOKUP DICT b}
+key "b" not known in dictionary
+    while executing
+"dict get {a 1} b"
+    (procedure "f7" line 1)
+    invoked from within
+"f7"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f8 1 {wrong # args: should be "dict exists dictionary key ?key ...?"} {TCL WRONGARGS}
+wrong # args: should be "dict exists dictionary key ?key ...?"
+    while executing
+"dict exists {a 1}"
+    (procedure "f8" line 1)
+    invoked from within
+"f8"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
 ==== 9.0 stdin ====
 a 1 {invalid command name "nosuch"}
 invalid command name "nosuch"
@@ -4744,11 +4013,97 @@ q
     (body of "dict with")
     invoked from within
 "dict with d {error q}"
---- stderr
-invalid command name "t"
-invalid command name "t"
-invalid command name "t"
-invalid command name "t"
+{e mapped} 1 {wrong # args: should be "e mapped x"} {TCL WRONGARGS}
+{e plain} 1 {wrong # args: should be "e plain x"} {TCL WRONGARGS}
+{e mapped 1} 0 {value 1} NONE
+{e plain 1 2} 1 {wrong # args: should be "e plain x"} {TCL WRONGARGS}
+al 1 {wrong # args: should be "al op x"} {TCL WRONGARGS}
+{al 1} 1 {wrong # args: should be "al op x"} {TCL WRONGARGS}
+al2 1 {wrong # args: should be "al2 x"} {TCL WRONGARGS}
+{al2 1 2} 1 {wrong # args: should be "al2 x"} {TCL WRONGARGS}
+{e2 m} 1 {wrong # args: should be "e2 m op x"} {TCL WRONGARGS}
+{e2 n} 1 {wrong # args: should be "e2 n x"} {TCL WRONGARGS}
+{e2 n 1 2} 1 {wrong # args: should be "e2 n x"} {TCL WRONGARGS}
+f1 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f1" line 2)
+    invoked from within
+"f1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f2 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f2" line 2)
+    invoked from within
+"f2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f3 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f3" line 2)
+    invoked from within
+"f3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f4 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f4" line 2)
+    invoked from within
+"f4"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f5 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f5" line 2)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f6 0 {d 1} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f5" line 2)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f7 1 {key "b" not known in dictionary} {TCL LOOKUP DICT b}
+key "b" not known in dictionary
+    while executing
+"dict get {a 1} b"
+    (procedure "f7" line 1)
+    invoked from within
+"f7"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f8 1 {wrong # args: should be "dict exists dictionary key ?key ...?"} {TCL WRONGARGS}
+wrong # args: should be "dict exists dictionary key ?key ...?"
+    while executing
+"dict exists {a 1}"
+    (procedure "f8" line 1)
+    invoked from within
+"f8"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
 ==== 9.1 file ====
 a 1 {invalid command name "nosuch"}
 invalid command name "nosuch"
@@ -5333,10 +4688,97 @@ q
     (body of "dict with")
     invoked from within
 "dict with d {error q}"
-invalid command name "t"
+{e mapped} 1 {wrong # args: should be "e mapped x"} {TCL WRONGARGS}
+{e plain} 1 {wrong # args: should be "e plain x"} {TCL WRONGARGS}
+{e mapped 1} 0 {value 1} NONE
+{e plain 1 2} 1 {wrong # args: should be "e plain x"} {TCL WRONGARGS}
+al 1 {wrong # args: should be "al op x"} {TCL WRONGARGS}
+{al 1} 1 {wrong # args: should be "al op x"} {TCL WRONGARGS}
+al2 1 {wrong # args: should be "al2 x"} {TCL WRONGARGS}
+{al2 1 2} 1 {wrong # args: should be "al2 x"} {TCL WRONGARGS}
+{e2 m} 1 {wrong # args: should be "e2 m op x"} {TCL WRONGARGS}
+{e2 n} 1 {wrong # args: should be "e2 n x"} {TCL WRONGARGS}
+{e2 n 1 2} 1 {wrong # args: should be "e2 n x"} {TCL WRONGARGS}
+f1 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
     while executing
-"t {e mapped}"
-    (file "parity.tcl" line 60)
+"nosuch"
+    (procedure "f1" line 2)
+    invoked from within
+"f1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f2 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f2" line 2)
+    invoked from within
+"f2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f3 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f3" line 2)
+    invoked from within
+"f3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f4 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f4" line 2)
+    invoked from within
+"f4"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f5 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f5" line 2)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f6 0 {d 1} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f5" line 2)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f7 1 {key "b" not known in dictionary} {TCL LOOKUP DICT b}
+key "b" not known in dictionary
+    while executing
+"dict get {a 1} b"
+    (procedure "f7" line 1)
+    invoked from within
+"f7"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f8 1 {wrong # args: should be "dict exists dictionary key ?key ...?"} {TCL WRONGARGS}
+wrong # args: should be "dict exists dictionary key ?key ...?"
+    while executing
+"dict exists {a 1}"
+    (procedure "f8" line 1)
+    invoked from within
+"f8"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
 ==== 9.1 stdin ====
 a 1 {invalid command name "nosuch"}
 invalid command name "nosuch"
@@ -5921,8 +5363,94 @@ q
     (body of "dict with")
     invoked from within
 "dict with d {error q}"
---- stderr
-invalid command name "t"
-invalid command name "t"
-invalid command name "t"
-invalid command name "t"
+{e mapped} 1 {wrong # args: should be "e mapped x"} {TCL WRONGARGS}
+{e plain} 1 {wrong # args: should be "e plain x"} {TCL WRONGARGS}
+{e mapped 1} 0 {value 1} NONE
+{e plain 1 2} 1 {wrong # args: should be "e plain x"} {TCL WRONGARGS}
+al 1 {wrong # args: should be "al op x"} {TCL WRONGARGS}
+{al 1} 1 {wrong # args: should be "al op x"} {TCL WRONGARGS}
+al2 1 {wrong # args: should be "al2 x"} {TCL WRONGARGS}
+{al2 1 2} 1 {wrong # args: should be "al2 x"} {TCL WRONGARGS}
+{e2 m} 1 {wrong # args: should be "e2 m op x"} {TCL WRONGARGS}
+{e2 n} 1 {wrong # args: should be "e2 n x"} {TCL WRONGARGS}
+{e2 n 1 2} 1 {wrong # args: should be "e2 n x"} {TCL WRONGARGS}
+f1 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f1" line 2)
+    invoked from within
+"f1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f2 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f2" line 2)
+    invoked from within
+"f2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f3 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f3" line 2)
+    invoked from within
+"f3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f4 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f4" line 2)
+    invoked from within
+"f4"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f5 1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f5" line 2)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f6 0 {d 1} NONE
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "f5" line 2)
+    invoked from within
+"f5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f7 1 {key "b" not known in dictionary} {TCL LOOKUP DICT b}
+key "b" not known in dictionary
+    while executing
+"dict get {a 1} b"
+    (procedure "f7" line 1)
+    invoked from within
+"f7"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+f8 1 {wrong # args: should be "dict exists dictionary key ?key ...?"} {TCL WRONGARGS}
+wrong # args: should be "dict exists dictionary key ?key ...?"
+    while executing
+"dict exists {a 1}"
+    (procedure "f8" line 1)
+    invoked from within
+"f8"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"

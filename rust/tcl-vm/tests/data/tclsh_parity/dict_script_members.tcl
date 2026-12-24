@@ -1,4 +1,5 @@
 # The dict members that run a script, compiled or run, while other members change.
+if {[info commands dict] eq ""} {puts "no dict"; exit}
 set m [expr {[catch {namespace ensemble configure dict -map} m] ? {} : $m}]
 proc a {} {dict fo {k v} {a 1} {
   nosuch}}
@@ -55,6 +56,8 @@ catch {dict update d a z {
 puts $errorInfo
 eval {catch {dict with d {error q}}}
 puts $errorInfo
+set errorCode NONE
+proc t s {set c [catch {uplevel #0 $s} m]; puts [list $s $c $m $::errorCode]; set ::errorCode NONE}
 proc shared {op x} {list $op $x}
 namespace eval e {proc value x {}; namespace export *; namespace ensemble create -map {mapped {::shared value} plain ::e::value}}
 t {e mapped}; t {e plain}; t {e mapped 1}; t {e plain 1 2}
