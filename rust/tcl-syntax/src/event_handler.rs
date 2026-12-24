@@ -170,7 +170,6 @@ fn parse_handler(
     let one = |index: usize| {
         words
             .get(index)?
-            .as_slice()
             .first()
             .filter(|_| words[index].len() == 1)
     };

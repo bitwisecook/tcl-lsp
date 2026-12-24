@@ -27,8 +27,8 @@
 //! actually **reach** an invalidating fact:
 //!
 //! * A **bad** class is one defining a method (primary or retained
-//!   replacement body) that can reach its caller's frame
-//!   ([`crate::cfg_builder::upvar_info::reaches_caller_frame`]), or one the
+//!   replacement body) that can reach its caller's frame, or runs a computed
+//!   command, which may ([`crate::cfg_builder::upvar_info::reaches_caller_frame`]), or one the
 //!   lowering flagged unanalysable
 //!   ([`crate::ir::Module::oo_unanalysed_classes`]).
 //! * Classes are grouped into **hierarchy components** — the connected
@@ -79,31 +79,40 @@ use std::collections::{HashMap, HashSet};
 
 use tcl_registry::{ArgRole, CommandRegistry};
 
+use crate::cfg_builder::upvar_info::CallerFrameReach;
 use crate::ir::{ExecutionNamespace, Module as IrModule, Script, Statement};
 
 /// The computed barrier: which methods may propagate their private locals.
 pub(crate) struct MethodDispatchBarrier {
     bar_all: bool,
-    barred: HashSet<String>,
+    barred: HashMap<String, CallerFrameReach>,
 }
 
 impl MethodDispatchBarrier {
     /// Whether `method_qname`'s provably-local variables may propagate.
     pub(crate) fn allows_locals(&self, method_qname: &str) -> bool {
-        !self.bar_all && !self.barred.contains(method_qname)
+        self.reach(method_qname) == CallerFrameReach::None
+    }
+
+    /// How what `method_qname` dispatches to may reach its frame.
+    pub(crate) fn reach(&self, method_qname: &str) -> CallerFrameReach {
+        if self.bar_all {
+            return CallerFrameReach::Reaches;
+        }
+        self.barred.get(method_qname).copied().unwrap_or_default()
     }
 
     fn allow_all() -> Self {
         Self {
             bar_all: false,
-            barred: HashSet::new(),
+            barred: HashMap::new(),
         }
     }
 
     fn bar_all() -> Self {
         Self {
             bar_all: true,
-            barred: HashSet::new(),
+            barred: HashMap::new(),
         }
     }
 }
@@ -138,18 +147,20 @@ pub(crate) fn compute(ir: &IrModule, registry: &CommandRegistry) -> MethodDispat
 
     // Bad classes: a caller-frame-reaching body (primary or retained
     // replacement), or a class with an unreadable member.
-    let mut bad_classes: HashSet<&str> = ir
+    let mut bad_classes: HashMap<&str, CallerFrameReach> = ir
         .oo_unanalysed_classes
         .iter()
-        .map(String::as_str)
+        .map(|class| (class.as_str(), CallerFrameReach::Reaches))
         .collect();
     for m in ir
         .methods
         .values()
         .chain(ir.redefined_methods.values().flatten())
     {
-        if crate::cfg_builder::upvar_info::reaches_caller_frame(&m.body, &m.params) {
-            bad_classes.insert(m.class_name.as_str());
+        let reach = crate::cfg_builder::upvar_info::reaches_caller_frame(&m.body, &m.params);
+        if reach != CallerFrameReach::None {
+            let held = bad_classes.entry(m.class_name.as_str()).or_default();
+            *held = reach.max(*held);
         }
     }
     if bad_classes.is_empty() {
@@ -167,10 +178,14 @@ pub(crate) fn compute(ir: &IrModule, registry: &CommandRegistry) -> MethodDispat
     };
     let comp_of = hierarchy_components(&classes, &ir.class_relations);
 
-    let tainted: HashSet<usize> = bad_classes
-        .iter()
-        .filter_map(|c| comp_of.get(*c).copied())
-        .collect();
+    let mut tainted: HashMap<usize, CallerFrameReach> = HashMap::new();
+    for (class, reach) in &bad_classes {
+        if let Some(&component) = comp_of.get(*class) {
+            let held = tainted.entry(component).or_default();
+            *held = (*reach).max(*held);
+        }
+    }
+    let worst = bad_classes.values().copied().max().unwrap_or_default();
 
     // Per-proc dispatch facts, closed over the proc call graph.
     let proc_facts = proc_dispatch_facts(ir, registry, &comp_of);
@@ -178,7 +193,7 @@ pub(crate) fn compute(ir: &IrModule, registry: &CommandRegistry) -> MethodDispat
     let comp_out = component_dispatch_closure(ir, &comp_of, &method_facts);
 
     // Bar each method whose reachable dispatch surface meets a bad class.
-    let mut barred: HashSet<String> = HashSet::new();
+    let mut barred: HashMap<String, CallerFrameReach> = HashMap::new();
     for (qname, facts) in &method_facts {
         let mut anywhere = facts.anywhere;
         let mut reach: HashSet<usize> = facts.comps.clone();
@@ -188,8 +203,14 @@ pub(crate) fn compute(ir: &IrModule, registry: &CommandRegistry) -> MethodDispat
                 reach.extend(out.comps.iter().copied());
             }
         }
-        if anywhere || reach.iter().any(|c| tainted.contains(c)) {
-            barred.insert((*qname).to_owned());
+        let frame_reach = if anywhere {
+            worst
+        } else {
+            let reached = reach.iter().filter_map(|c| tainted.get(c)).copied();
+            reached.max().unwrap_or_default()
+        };
+        if frame_reach != CallerFrameReach::None {
+            barred.insert((*qname).to_owned(), frame_reach);
         }
     }
     MethodDispatchBarrier {
