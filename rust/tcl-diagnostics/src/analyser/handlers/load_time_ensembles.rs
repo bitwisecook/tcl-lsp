@@ -22,7 +22,8 @@
 //! The navigation tables record the written declarations. This pass follows
 //! execution instead: a subcommand that an earlier statement certainly added is
 //! known at a later call, and one that a later statement took away is not. A
-//! statement that may not run can only take evidence away.
+//! statement that may not run can only take evidence away. A procedure body is
+//! read with what the whole script leaves behind.
 
 use std::collections::{HashMap, HashSet};
 
@@ -76,6 +77,9 @@ impl EnsembleState {
 struct LoadWalk {
     ensembles: HashMap<String, EnsembleState>,
     installed: HashSet<Span>,
+    /// Procedure bodies, whose calls see the ensembles that loading leaves.
+    procedure_bodies: Vec<Span>,
+    loaded: bool,
 }
 
 struct OptionValue<'a> {
@@ -122,6 +126,10 @@ impl Analyser {
         };
         let mut walk = LoadWalk::default();
         self.walk_loaded_script(Span::new(0, end), Runs::Always, 0, &mut walk);
+        walk.loaded = true;
+        while let Some(body) = walk.procedure_bodies.pop() {
+            self.walk_loaded_script(body, Runs::Perhaps, 0, &mut walk);
+        }
         if !walk.installed.is_empty() {
             self.result
                 .diagnostics
@@ -165,6 +173,7 @@ impl Analyser {
         }
         let hook = self.resolve_analyser_hook(segment.name(), segment.args());
         match hook {
+            Some(AnalyserHookId::NamespaceEnsemble) if walk.loaded => {}
             Some(AnalyserHookId::NamespaceEnsemble) => {
                 self.apply_ensemble_configuration(segment, runs, walk);
             }
@@ -197,6 +206,9 @@ impl Analyser {
             .invocation_traits(segment.name(), &args, Some(query))
             .contains(Traits::BODY_RUNS_IN_OWN_FRAME)
         {
+            let arms = self.control_arms_for_segment(segment).arms;
+            walk.procedure_bodies
+                .extend(arms.iter().map(|arm| arm.body_span));
             return;
         }
         let computed = segment

@@ -674,6 +674,20 @@ impl BodyWalk<'_, '_> {
                 );
             }
         }
+        // The catalogue of an outer body already holds the commands inside it.
+        if self.operand_bodies
+            && !self
+                .authored_prefixes
+                .body_catalogue
+                .contains_key(&invocation.native.first()?.span().start())
+        {
+            self.context.retain_original_body_catalogue(
+                &mut self.authored_prefixes,
+                graph,
+                invocation,
+                schema,
+            );
+        }
         if let Some(body) = &self.catalogue_body {
             let offset = invocation.native.first()?.span().start();
             if self.authored_prefixes.body_catalogue.len() < MAX_COMMANDS {
