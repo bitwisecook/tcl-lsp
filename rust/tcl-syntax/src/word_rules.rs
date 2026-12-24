@@ -306,7 +306,7 @@ mod tests {
         for (name, expected) in [
             ("tcl8.6", tcl(EscapeSyntax::Tcl86)),
             ("tcl9.0", WordValueRules::TCL),
-            ("f5-irules", tcl(EscapeSyntax::Tcl84)),
+            ("f5-irules", tcl(EscapeSyntax::F5)),
         ] {
             let profile = tcl_dialect::DialectProfile::find(name);
             assert!(profile.is_some(), "{name} is a catalogue profile");

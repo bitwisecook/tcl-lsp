@@ -663,3 +663,32 @@ fn a_fold_reads_hex_escapes_by_release() {
         }
     }
 }
+
+/// #3497: BIG-IP takes two hex digits after `\x`, but all of them in a
+/// regular expression.
+#[test]
+fn an_irule_reads_two_hex_digits() {
+    let rule = |body: &str| format!("when HTTP_REQUEST {{\n    {body}\n}}\n");
+    let opt = |body: &str| {
+        run_tcl(&[
+            "opt",
+            "--source",
+            &rule(body),
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+        ])
+    };
+    let folded = opt(r#"if {"\x61b" eq "ab"} { log local0. same } else { log local0. differ }"#);
+    assert!(
+        folded.contains("same") && !folded.contains("differ"),
+        "{folded}"
+    );
+    let folded = opt(r#"set b "\x41B"; log local0. "x$b""#);
+    assert!(folded.contains("xAB"), "{folded}");
+    let folded = opt(r#"set n [string length "a\x20b"]; log local0. "n=$n""#);
+    assert!(folded.contains("n=3"), "{folded}");
+    let kept = opt(r#"set n [regexp {^\x61b$} ab]; log local0. "n=$n""#);
+    assert!(kept.contains("regexp"), "{kept}");
+}
