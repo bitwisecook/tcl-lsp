@@ -498,11 +498,12 @@ pub(super) fn applies_lambda_reaching_this_frame(
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
     namespace: &ExecutionNamespace,
+    links: CallerLinks<'_>,
 ) -> bool {
     let mut lambdas = AppliedLambdas::default();
     lambdas.collect(
         body,
-        &mut BodySubstitutions::new(registry),
+        &mut BodySubstitutions::with_links(registry, Some(links)),
         aliases,
         namespace,
     );
@@ -572,14 +573,15 @@ impl AppliedLambdas {
         let registry = substitutions.registry;
         for stmt in &script.statements {
             if let Some(command_namespace) = statement_command_namespace(stmt, namespace) {
+                let links = substitutions.links;
                 aliases.for_each_resolved_invocation(stmt, command_namespace, |target, words| {
-                    self.invocation(target, words, registry);
+                    self.invocation(target, words, registry, links);
                 });
                 for words in substitutions.get(stmt).all_commands() {
                     aliases.for_each_resolved_command_words(
                         words,
                         command_namespace,
-                        |target, words| self.invocation(target, words, registry),
+                        |target, words| self.invocation(target, words, registry, links),
                     );
                 }
             }
@@ -594,11 +596,15 @@ impl AppliedLambdas {
         target: &crate::command_binding::ResolvedCommandTarget,
         words: tcl_registry::InvocationWords<'_>,
         registry: &tcl_registry::CommandRegistry,
+        links: Option<CallerLinks<'_>>,
     ) {
+        let arguments = words.arguments();
         if !target.registry_backed {
+            if let Some(links) = links {
+                self.scripts_run_by(&target.command, arguments, registry, links);
+            }
             return;
         }
-        let arguments = words.arguments();
         let spellings = spellings(arguments);
         let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
         for index in registry.arg_indices_for_role(
@@ -618,14 +624,60 @@ impl AppliedLambdas {
                     || "::".to_owned(),
                     |name| tcl_syntax::naming::qualify("::", name),
                 );
-                let body = lower_frame_body(&elements[1], registry).top_level;
-                self.opaque |= !super::upvar_info::collect_upvar_targets_with_registry(
-                    &body,
-                    &lambda_parameters(&elements[0]),
-                    registry,
-                )
+                let parameters = lambda_parameters(&elements[0]);
+                self.body(&elements[1], &parameters, namespace, registry);
+            }
+        }
+    }
+
+    fn body(
+        &mut self,
+        source: &str,
+        parameters: &[String],
+        namespace: String,
+        registry: &tcl_registry::CommandRegistry,
+    ) {
+        let body = lower_frame_body(source, registry).top_level;
+        self.opaque |=
+            !super::upvar_info::collect_upvar_targets_with_registry(&body, parameters, registry)
                 .is_empty();
-                self.bodies.insert((elements[1].to_string(), namespace));
+        self.bodies.insert((source.to_owned(), namespace));
+    }
+
+    /// The scripts a call hands to a procedure that runs them in its own
+    /// frame: `run {upvar 1 x v; puts $v}` with `proc run {s} {eval $s}`. A
+    /// computed one counts as reaching nothing here.
+    fn scripts_run_by(
+        &mut self,
+        command: &str,
+        arguments: tcl_registry::InvocationArguments<'_>,
+        registry: &tcl_registry::CommandRegistry,
+        links: CallerLinks<'_>,
+    ) {
+        let (Some(info), Some(params)) = (
+            links.upvar_procs.get(command),
+            links.proc_params.get(command),
+        ) else {
+            return;
+        };
+        for (index, param) in params.iter().enumerate() {
+            if !info.script_params.contains(param) {
+                continue;
+            }
+            let script = if param == "args" && index + 1 == params.len() {
+                (index..arguments.len())
+                    .map(|index| arguments.literal_at(index).map(list_element))
+                    .collect::<Option<Vec<_>>>()
+                    .map(|words| words.join(" "))
+            } else {
+                arguments.literal_at(index).map(str::to_owned)
+            };
+            if let Some(script) = script {
+                let namespace = command
+                    .rsplit_once("::")
+                    .map_or("", |(namespace, _)| namespace);
+                let namespace = tcl_syntax::naming::qualify("::", namespace);
+                self.body(&script, params, namespace, registry);
             }
         }
     }

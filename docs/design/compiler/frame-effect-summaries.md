@@ -43,8 +43,9 @@ followed the body (`cfg_builder/called_bodies.rs`, #3287):
 - a script such a command builds from words that substitute
   (`eval [list upvar 1 $nm v]`, `uplevel 0 …`, `catch "upvar 1 $nm v"`), as the
   text it is built from: it runs in the frame that builds it, so `$nm` is the
-  same parameter there (#3441). A script kept in a variable
-  (`set s [list upvar …]; eval $s`) stays computed;
+  same parameter there (#3441). A script kept in a variable first
+  (`set s [list upvar …]; eval $s`) is read as every value a `set` in the body
+  gives that variable (#3495). What `append` or `lappend` adds is not read;
 - the command a command prefix names (`lsort -command cmp`);
 - a coroutine's command, as an `uplevel #0` body, since it runs directly above
   the global frame.
@@ -55,6 +56,12 @@ of a computed command. A stored callback runs later and belongs to
 `GlobalWriteInfo` summarises its body as a procedure's and adds the result; a
 lambda that is computed, or reaches the frame that applies it, makes the
 summary opaque.
+
+A procedure that runs a parameter as a script in its own frame
+(`proc run {s} {eval $s}`) names it in `UpvarInfo::script_params`. A literal
+script a call hands it is then read as the body of a lambda the caller applies
+(#3495). A computed one, or one passed on through a second procedure, is not
+read.
 
 The CFG builder reads the same scripts for the caller's side: a local that a
 callee they run may read is recorded in `alias_observations`, so its store is

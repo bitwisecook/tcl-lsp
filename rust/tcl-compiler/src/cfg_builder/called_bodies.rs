@@ -25,7 +25,7 @@
 //! appending these scripts to it is all they need to see them.
 
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use tcl_registry::hover::{OptionSpec, ScriptTiming};
 use tcl_registry::{
@@ -60,6 +60,9 @@ pub(super) struct ProcedureBody<'m> {
     pub(super) procedure: &'m Procedure,
     /// [`with_called_bodies`] of the procedure's body.
     pub(super) body: Cow<'m, Script>,
+    /// The parameters whose value the procedure runs as a script in its own
+    /// frame: `s` in `proc run {s} {eval $s}`.
+    pub(super) script_params: BTreeSet<String>,
 }
 
 /// Every procedure of `module` in qualified-name order. A short name two
@@ -74,15 +77,16 @@ pub(super) fn procedure_bodies<'m>(
     entries.sort_by(|a, b| a.0.cmp(b.0));
     entries
         .into_iter()
-        .map(|(name, procedure)| ProcedureBody {
-            name,
-            procedure,
-            body: with_called_bodies(
-                &procedure.body,
-                registry,
-                aliases,
-                &procedure.execution_namespace,
-            ),
+        .map(|(name, procedure)| {
+            let (called, mut script_params) = Frame::new(registry, aliases, &procedure.body)
+                .called(&ExecutionNamespace::exact(&procedure.execution_namespace));
+            script_params.retain(|name| procedure.params.contains(name));
+            ProcedureBody {
+                name,
+                procedure,
+                body: followed_by(&procedure.body, called),
+                script_params,
+            }
         })
         .collect()
 }
@@ -95,7 +99,12 @@ pub(super) fn with_called_bodies<'a>(
     aliases: &ModuleCommandBindings,
     namespace: &str,
 ) -> Cow<'a, Script> {
-    let called = Frame::new(registry, aliases).called(body, &ExecutionNamespace::exact(namespace));
+    let (called, _) =
+        Frame::new(registry, aliases, body).called(&ExecutionNamespace::exact(namespace));
+    followed_by(body, called)
+}
+
+fn followed_by(body: &Script, called: Vec<Statement>) -> Cow<'_, Script> {
     if called.is_empty() {
         return Cow::Borrowed(body);
     }
@@ -114,21 +123,60 @@ struct Frame<'r> {
     /// The same scripts as statements, and what enclosed `uplevel` bodies run
     /// in frames of their own.
     called: Vec<Statement>,
+    body: &'r Script,
+    /// [`held_values`] of `body`, read when a script is first kept in one.
+    held: Option<BTreeMap<String, Vec<HeldValue>>>,
+    /// The variables whose value the frame runs as a script.
+    script_variables: BTreeSet<String>,
+}
+
+/// A value a `set` gives a variable.
+#[derive(Clone)]
+enum HeldValue {
+    /// It substitutes nothing.
+    Literal(String),
+    /// The text of the word that builds it.
+    Built(String),
+}
+
+/// The values the plain `set`s of `script` give each scalar.
+fn held_values(script: &Script) -> BTreeMap<String, Vec<HeldValue>> {
+    let mut held: BTreeMap<String, Vec<HeldValue>> = BTreeMap::new();
+    crate::ir::for_each_statement(script, &mut |stmt| match stmt {
+        Statement::AssignConst { name, value, .. } => held
+            .entry(name.clone())
+            .or_default()
+            .push(HeldValue::Literal(value.clone())),
+        Statement::AssignValue { name, value, .. } => held
+            .entry(name.clone())
+            .or_default()
+            .push(HeldValue::Built(value.clone())),
+        _ => {}
+    });
+    held
 }
 
 impl<'r> Frame<'r> {
-    fn new(registry: &'r CommandRegistry, aliases: &'r ModuleCommandBindings) -> Self {
+    fn new(
+        registry: &'r CommandRegistry,
+        aliases: &'r ModuleCommandBindings,
+        body: &'r Script,
+    ) -> Self {
         Self {
             registry,
             aliases,
             substitutions: BodySubstitutions::new(registry),
             pending: Vec::new(),
             called: Vec::new(),
+            body,
+            held: None,
+            script_variables: BTreeSet::new(),
         }
     }
 
-    fn called(mut self, body: &Script, namespace: &ExecutionNamespace) -> Vec<Statement> {
-        self.collect(body, namespace);
+    /// The scripts, and the variables that hold one.
+    fn called(mut self, namespace: &ExecutionNamespace) -> (Vec<Statement>, BTreeSet<String>) {
+        self.collect(self.body, namespace);
         let mut seen = BTreeSet::new();
         while let Some(source) = self.pending.pop() {
             if seen.contains(&source) {
@@ -150,7 +198,7 @@ impl<'r> Frame<'r> {
             self.called.extend(script.statements);
             seen.insert(source);
         }
-        self.called
+        (self.called, self.script_variables)
     }
 
     fn collect(&mut self, script: &Script, namespace: &ExecutionNamespace) {
@@ -202,8 +250,8 @@ impl<'r> Frame<'r> {
                     ..
                 } = stmt
                 {
-                    let called =
-                        Frame::new(self.registry, self.aliases).called(body, &body_namespace);
+                    let (called, _) =
+                        Frame::new(self.registry, self.aliases, body).called(&body_namespace);
                     if !called.is_empty() {
                         self.called.push(Statement::UpFrame {
                             span: *span,
@@ -355,6 +403,34 @@ impl<'r> Frame<'r> {
 
     fn constructed_script(&mut self, text: &str, namespace: &str) {
         if !text.contains(['$', '[']) {
+            return;
+        }
+        // A script kept in a variable first: `set s [list upvar 1 $nm v]; eval $s`.
+        let (word, operands) = text.split_once(' ').unwrap_or((text, ""));
+        let variable = word.strip_prefix('$').map(|name| {
+            name.strip_prefix('{')
+                .and_then(|name| name.strip_suffix('}'))
+                .unwrap_or(name)
+        });
+        if let Some(name) = variable {
+            self.script_variables.insert(name.to_owned());
+        }
+        let body = self.body;
+        let held = self.held.get_or_insert_with(|| held_values(body));
+        if let Some((name, values)) = variable.and_then(|name| held.remove_entry(name)) {
+            for value in &values {
+                let (HeldValue::Literal(script) | HeldValue::Built(script)) = value;
+                let script = match operands {
+                    "" => script.clone(),
+                    operands => format!("{script} {operands}"),
+                };
+                match value {
+                    HeldValue::Literal(_) => self.pending.push(script),
+                    HeldValue::Built(_) => self.constructed_script(&script, namespace),
+                }
+            }
+            // Taken out above so that `set s "$s x"` ends.
+            self.held.get_or_insert_default().insert(name, values);
             return;
         }
         let config = crate::dynamic_names::lexer_config_for(self.registry);

@@ -492,3 +492,43 @@ fn a_store_stays_before_a_call_that_builds_its_link_3496() {
     let programs: Vec<(&str, &str)> = programs.iter().map(|(v, it)| (*v, it.as_str())).collect();
     assert_rewrites_behave_alike(&programs);
 }
+
+#[test]
+fn a_script_kept_in_a_variable_reaches_the_caller_3495() {
+    const CALLER: &str = "proc p {} {set x 9; set y [bump x]; puts $y}\nproc q {} {set x 9; if {[bump x]} {puts $x}}\np\nq\n";
+    let programs: Vec<String> = [
+        "set s [list upvar 1 $nm v]; eval $s",
+        "set s \"upvar 1 $nm v\"; catch $s",
+        "set s [list upvar 1 $nm v]; uplevel 0 $s",
+        "set t [list upvar 1 $nm v]; set s $t; eval $s",
+        "set c upvar; eval $c 1 $nm v",
+        "if {$nm eq {z}} {set s {set z 1}} else {set s [list upvar 1 $nm v]}; eval $s",
+    ]
+    .iter()
+    .map(|link| format!("proc bump {{nm}} {{{link}; incr v}}\n{CALLER}"))
+    .collect();
+    let programs: Vec<(&str, &str)> = programs.iter().map(|it| ("8.4", it.as_str())).collect();
+    assert_rewrites_behave_alike(&programs);
+}
+
+#[test]
+fn a_script_handed_to_a_procedure_reaches_the_caller_3495() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.4",
+            "proc run {s} {eval $s}\nproc q {} {set x 9; run {upvar 1 x v; puts $v}}\nq\n",
+        ),
+        (
+            "8.4",
+            "proc run {s} {catch $s}\nproc q {} {set x 9; run {upvar 1 x v; set v 7}; puts $x}\nq\n",
+        ),
+        (
+            "8.4",
+            "proc run args {eval $args}\nproc q {} {set x 9; run foreach a b {upvar 1 x v; puts $v}}\nq\n",
+        ),
+        (
+            "8.4",
+            "namespace eval n {proc run {s} {uplevel 0 $s}}\nproc q {} {set x 9; n::run {upvar 1 x v; puts $v}}\nq\n",
+        ),
+    ]);
+}

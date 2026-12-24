@@ -2901,6 +2901,10 @@ impl<'a> CfgBuilder<'a> {
                 self.registry,
                 &self.command_bindings,
                 &namespace,
+                global_write_info::CallerLinks {
+                    upvar_procs: &self.upvar_procs,
+                    proc_params: &self.proc_params,
+                },
             );
         with_called
     }
@@ -4109,6 +4113,7 @@ fn collect_procedure_upvars(
         substitutions,
         alias_trace,
     );
+    info.script_params.clone_from(&body.script_params);
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
     let classes = CfgCommandClasses::from_registry(registry);
     // The appended scripts run before the exit, not after the body.
