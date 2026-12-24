@@ -5816,6 +5816,7 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     external_call_sites: None,
                     source_binding_files: None,
                     declared_commands: None,
+                    other_irules: None,
                 },
                 &mut |req: &crate::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
                     // Key + build mirror the db's `function_lattice` query,
@@ -5943,6 +5944,7 @@ fn memoized_compilation_unit_shift_correctness() {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             // Position-independent key: the body is normalised to offset 0
             // before the callback sees it, so a shifted-but-unedited proc

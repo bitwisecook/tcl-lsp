@@ -168,8 +168,16 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             profile,
             disable,
             enable,
+            all_irules,
             colour,
-        } => commands::transform::run_opt(input, profile.as_deref(), disable, enable, colour),
+        } => commands::transform::run_opt(
+            input,
+            profile.as_deref(),
+            disable,
+            enable,
+            all_irules,
+            colour,
+        ),
         Command::Format {
             input,
             indent_size,

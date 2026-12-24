@@ -120,6 +120,8 @@ pub struct ConnectionScoped {
     pub names: Vec<String>,
     /// Whether a handler writes a computed name, so any name may be bound.
     pub any: bool,
+    /// The iRules beside the module, which share the connection.
+    pub others: crate::other_irules::OtherIrules,
 }
 
 impl ConnectionScoped {
@@ -131,6 +133,7 @@ impl ConnectionScoped {
                 .names
                 .binary_search_by(|held| held.as_str().cmp(name))
                 .is_ok()
+            || self.others.may_use_variable(name)
     }
 }
 

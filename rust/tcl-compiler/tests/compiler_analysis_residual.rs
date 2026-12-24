@@ -963,6 +963,7 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             &mut |req: &tcl_compiler::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
                 let key = format!(
@@ -1505,6 +1506,7 @@ fn memoised_unit(
             external_call_sites: None,
             source_binding_files: None,
             declared_commands: None,
+            other_irules: None,
         },
         &mut |req: &tcl_compiler::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
             hits += 1;

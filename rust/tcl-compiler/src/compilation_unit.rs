@@ -212,6 +212,9 @@ pub struct UnitBuildOptions<'a> {
     /// one door onto a document's command surface. `None` is a document that
     /// declares nothing.
     pub declared_commands: Option<&'a tcl_registry::model::DeclaredSurface>,
+    /// The iRules that can run beside this one; `None` where the host does
+    /// not know them ([`crate::other_irules::OtherIrules::Unknown`]).
+    pub other_irules: Option<&'a crate::other_irules::OtherIrules>,
 }
 
 impl UnitBuildOptions<'_> {
@@ -227,7 +230,7 @@ impl UnitBuildOptions<'_> {
 }
 
 /// The qualified-name prefix of an iRules `when` handler's procedure.
-const WHEN_HANDLER_PREFIX: &str = "::when::";
+pub(crate) const WHEN_HANDLER_PREFIX: &str = "::when::";
 
 /// Where a consumer reads a place's existence fact
 /// ([`FunctionUnit::existence`]).
@@ -284,6 +287,7 @@ fn connection_scoped_names(
     crate::value_transfer::ConnectionScoped {
         names: names.into_iter().collect(),
         any,
+        others: options.other_irules.cloned().unwrap_or_default(),
     }
 }
 
@@ -1395,6 +1399,8 @@ pub struct CompilationUnit {
     /// Each procedure's transfer summary: what a call to it does to its
     /// caller's places.
     pub transfers: crate::interprocedural::TransferSummaries,
+    /// The iRules beside this one ([`UnitBuildOptions::other_irules`]).
+    pub other_irules: crate::other_irules::OtherIrules,
 }
 
 /// The unit-scope facts a build resolved, kept on the finished
@@ -1948,6 +1954,7 @@ impl CompilationUnit {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             None,
             None,
@@ -1991,6 +1998,7 @@ impl CompilationUnit {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             None,
             None,
@@ -2026,6 +2034,7 @@ impl CompilationUnit {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             None,
             None,
@@ -2060,6 +2069,7 @@ impl CompilationUnit {
                 external_call_sites: Some(&crate::unit_scope::CallSiteEvidence::default()),
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
         )
     }
@@ -2226,6 +2236,7 @@ impl CompilationUnit {
                 proc_binding_trust,
             },
             declared_commands: options.declared_commands.cloned().unwrap_or_default(),
+            other_irules: options.other_irules.cloned().unwrap_or_default(),
         }
     }
 
@@ -4506,6 +4517,7 @@ apply {{} {set lambdaLocal lambda; return $lambdaLocal} ::oo}
                         external_call_sites: Some(evidence),
                         source_binding_files: None,
                         declared_commands: None,
+                        other_irules: None,
                     },
                 )
             }
