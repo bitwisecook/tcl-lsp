@@ -11,14 +11,14 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | --- | --- | --- | --- | --- | --- |
 | A | 3 | 2 | 0 | 165 | 170 |
 | B | 17 | 17 | 29 | 48 | 111 |
-| C | 5 | 3 | 9 | 2 | 19 |
+| C | 3 | 1 | 6 | 9 | 19 |
 | D | 12 | 1 | 52 | 59 | 124 |
 | E | 46 | 3 | 14 | 20 | 83 |
 | F | 0 | 2 | 44 | 130 | 176 |
 | G | 0 | 0 | 18 | 0 | 18 |
 | H | 0 | 1 | 14 | 1 | 16 |
 | J | 1 | 0 | 0 | 0 | 1 |
-| all | 84 | 29 | 180 | 425 | 718 |
+| all | 82 | 27 | 177 | 432 | 718 |
 
 ## Lane A
 
@@ -317,22 +317,22 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | --- | --- | --- | --- |
 | [#3499](https://github.com/bitwisecook/tcl-lsp/issues/3499) iRule test harness: `~`, unary `-` and `+` before a word comparison are grouped differently from BIG-IP | open | fails | by reading `rewrite_expr` in `rust/tcl-irule-test/tcl/expr_ops.tcl`: a prefix sign is not grouped with its operand, and `not` is still refused as unmeasured. The copy in bigip-irule-testing needs the same change |
 | [#3497](https://github.com/bitwisecook/tcl-lsp/issues/3497) Miscompile: in an iRule, `\x0a` before a hex letter is read with the Tcl 8.4 rule, but BIG-IP takes two digits (2.2.8) | open | fails | `tcl opt --dialect f5-irules` folds `"\x61b" eq "ab"` to 0 and deletes the branch BIG-IP runs. `EscapeSyntax::Tcl84` serves both Tcl 8.4 and iRules. The regular expression engine keeps the 8.4 rule |
-| [#3475](https://github.com/bitwisecook/tcl-lsp/issues/3475) T100 false positive: a value replaced later in the same nested loop body (PR #3419 only) | open | fails | false T100 on `work` too for the loop inside `[…]`; the loop as a statement is right |
-| [#3474](https://github.com/bitwisecook/tcl-lsp/issues/3474) T100 false negative: taint is lost through the variables of `regexp`, `regsub`, `scan` and `binary scan` | open | fails | `regsub` and `binary scan` give no T100; `regexp` and `scan` do |
-| [#3473](https://github.com/bitwisecook/tcl-lsp/issues/3473) T100 false negative: a variable written by a nested command in a condition or a `set` value (`while {[gets stdin a] >= 0} {eval $a}`) | open | fails | only `while` and `for` conditions are missed; `if`, `set` and `expr` give T100. Related false W210: `if {[catch {gets stdin a}]} return; eval $a` |
+| [#3475](https://github.com/bitwisecook/tcl-lsp/issues/3475) T100 false positive: a value replaced later in the same nested loop body (PR #3419 only) | open | fails | T100 is still false for a value replaced in the same body when that body sits in `[…]`; next in lane C |
+| [#3474](https://github.com/bitwisecook/tcl-lsp/issues/3474) T100 false negative: taint is lost through the variables of `regexp`, `regsub`, `scan` and `binary scan` | open | passes | covered by `tcl-cli/tests/cli/taint_variables.rs`, PR [3526](https://github.com/bitwisecook/tcl-lsp/pull/3526) |
+| [#3473](https://github.com/bitwisecook/tcl-lsp/issues/3473) T100 false negative: a variable written by a nested command in a condition or a `set` value (`while {[gets stdin a] >= 0} {eval $a}`) | open | passes | covered by `tcl-cli/tests/cli/taint_variables.rs`, PR [3526](https://github.com/bitwisecook/tcl-lsp/pull/3526) |
 | [#3157](https://github.com/bitwisecook/tcl-lsp/issues/3157) T100 false positive on Tcl 9: global inside namespace eval treated as a link (since #3091) | open | check | T100 still reported |
-| [#3156](https://github.com/bitwisecook/tcl-lsp/issues/3156) T100 false positive: alias write in a never-run branch or loop (since #3091) | open | check | T100 still reported |
-| [#2823](https://github.com/bitwisecook/tcl-lsp/issues/2823) Taint does not follow a same-frame alias: a tainted write through upvar 0, a global link or the root-frame ::x spelling reaches eval with no T100 | closed | check | same diagnostics as `rust` |
-| [#3095](https://github.com/bitwisecook/tcl-lsp/issues/3095) T100 same-frame aliases: drop the own value only behind a proven builtin link (follow-up to #2823) | open | unproven | not judged |
-| [#3094](https://github.com/bitwisecook/tcl-lsp/issues/3094) Analysis lowerer folds `eval $x` across a later write in the same loop body (missed T100) | open | unproven | not judged |
-| [#3016](https://github.com/bitwisecook/tcl-lsp/issues/3016) [audit C182] Use the Tcl release's regexp hex escape grammar | open | unproven | no Tcl example |
+| [#3156](https://github.com/bitwisecook/tcl-lsp/issues/3156) T100 false positive: alias write in a never-run branch or loop (since #3091) | open | passes | covered by `tcl-cli/tests/cli/taint_variables.rs`, PR [3526](https://github.com/bitwisecook/tcl-lsp/pull/3526) |
+| [#2823](https://github.com/bitwisecook/tcl-lsp/issues/2823) Taint does not follow a same-frame alias: a tainted write through upvar 0, a global link or the root-frame ::x spelling reaches eval with no T100 | closed | passes | covered by `tcl-cli/tests/cli/taint_variables.rs`, PR [3526](https://github.com/bitwisecook/tcl-lsp/pull/3526) |
+| [#3095](https://github.com/bitwisecook/tcl-lsp/issues/3095) T100 same-frame aliases: drop the own value only behind a proven builtin link (follow-up to #2823) | open | passes | covered by `tcl-cli/tests/cli/taint_variables.rs`, PR [3526](https://github.com/bitwisecook/tcl-lsp/pull/3526) |
+| [#3094](https://github.com/bitwisecook/tcl-lsp/issues/3094) Analysis lowerer folds `eval $x` across a later write in the same loop body (missed T100) | open | passes | covered by `tcl-cli/tests/cli/taint_variables.rs`, PR [3526](https://github.com/bitwisecook/tcl-lsp/pull/3526) |
+| [#3016](https://github.com/bitwisecook/tcl-lsp/issues/3016) [audit C182] Use the Tcl release's regexp hex escape grammar | open | passes | covered by `tcl-regex/tests/it_2/hex_escapes.rs` and `tcl-vm-it/tests/it_4/regexp_hex_escapes.rs`, PR [3526](https://github.com/bitwisecook/tcl-lsp/pull/3526) |
 | [#3010](https://github.com/bitwisecook/tcl-lsp/issues/3010) [audit C141/C149/C179] Preserve native iRules expression and cross-event call semantics | open | unproven | no Tcl example |
 | [#2973](https://github.com/bitwisecook/tcl-lsp/issues/2973) [audit P32/P41] Reuse regexp scan plans and shared release-unit projections | open | unproven | no Tcl example |
 | [#2577](https://github.com/bitwisecook/tcl-lsp/issues/2577) False positive T100 diagnostic for numeric comparison in a for loop condition | open | unproven | not judged |
 | [#2506](https://github.com/bitwisecook/tcl-lsp/issues/2506) False positive T100 diagnostic for boolean values used in an expression | closed | unproven | not judged |
 | [#2254](https://github.com/bitwisecook/tcl-lsp/issues/2254) hover.rs keeps a dead, test-only hover path that recognises `format`/`scan`/`regexp`/`regsub`/`clock` by whitespace-token spelling under a standing `#[allow(dead_code)]` | closed | unproven | no Tcl example |
 | [#2243](https://github.com/bitwisecook/tcl-lsp/issues/2243) Memoised compiler checks intermittently report two T100 warnings for `$argc` in `imap4.tcl` that the uncached path never reports | closed | unproven | no Tcl example |
-| [#3158](https://github.com/bitwisecook/tcl-lsp/issues/3158) T100 false negative: taint through an upvar 0 alias of an array | open | passes | T100 reported |
+| [#3158](https://github.com/bitwisecook/tcl-lsp/issues/3158) T100 false negative: taint through an upvar 0 alias of an array | open | passes | covered by `tcl-cli/tests/cli/taint_variables.rs`, PR [3526](https://github.com/bitwisecook/tcl-lsp/pull/3526) |
 | [#2427](https://github.com/bitwisecook/tcl-lsp/issues/2427) T100 is lost for a procedure called both before (caught) and after its Tk receiver's constructor: one early invocation withdraws the receiver from every later call | closed | passes | T100 reported |
 
 ## Lane D
@@ -769,7 +769,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2725](https://github.com/bitwisecook/tcl-lsp/issues/2725) Publish iRule source diagnostics in BIG-IP configuration buffers | closed | unproven | no Tcl example |
 | [#2724](https://github.com/bitwisecook/tcl-lsp/issues/2724) Run shared source diagnostics in f5 irule lint | closed | unproven | no Tcl example |
 | [#2716](https://github.com/bitwisecook/tcl-lsp/issues/2716) Lint LTM and GTM iRules with original BIG-IP config locations | closed | unproven | no Tcl example |
-| [#2715](https://github.com/bitwisecook/tcl-lsp/issues/2715) Flag iRule commands covered by F5 security advisories | closed | unproven | no Tcl example |
+| [#2715](https://github.com/bitwisecook/tcl-lsp/issues/2715) Flag iRule commands covered by F5 security advisories | closed | passes | IRULE2005 in PR [3526](https://github.com/bitwisecook/tcl-lsp/pull/3526); needs a named test |
 | [#2714](https://github.com/bitwisecook/tcl-lsp/issues/2714) Improve iRules diagnostics and recovery for malformed code | closed | unproven | no Tcl example |
 | [#2713](https://github.com/bitwisecook/tcl-lsp/issues/2713) Diagnose unavailable expr math functions in the iRules profile | closed | unproven | no Tcl example |
 | [#2712](https://github.com/bitwisecook/tcl-lsp/issues/2712) Warn when an iRule exceeds the BIG-IP storage limit | closed | unproven | no Tcl example |
