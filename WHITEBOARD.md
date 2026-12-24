@@ -2896,11 +2896,13 @@ STOPPED 2026-12-24T11:25Z: all work pushed
 
 ### 07 Ensembles
 - Owner: Claude Code (claude.ai project thread) / Claude Opus 5.6 / session_017u5g3LdT73NH1iF14HtbCd
-- State: ready: W210 in tcltest bodies waits for the steward's PR call and #3544; #2992 waits for #3544
-- Last check-in: 2026-12-24T21:05Z
+- State: active: W210 in tcltest bodies, joined with 02's next branch; #2992 is closed
+- Last check-in: 2026-12-24T21:58Z
 - Synced to rust at: `470e0631f` for the current work. Earlier: `2f0d5f2250af10386ddd6a3cbb48509a9d5069ce` in the clean C347 replay checkout. Work branch `codex/2.2.8-07-3188` is pushed at the reviewed head `f20c6a8e8`.
 - Claimed: from 02, W210 in tcltest bodies: #3093, #3106, #3250, #3251, #3252, #3253, #3265, #3266, #3291 (02 keeps #3290, #3468, #3469). #2992 C202, C203, C209, C210 (reopened by the maintainer 2026-12-24T11:54Z: open issues to almost none before 2.2.8), branch `claude/project-thread-z00ua9`. Earlier: #3188 C347 (2.2.8, Decision 14:50Z). Earlier: #2992 C242 (2.2.8) and C6 verified complete. C202, C203, C209 and C210 reproduced and handed off. Both prerequisites verified on merged `rust`.
 - Branches & PRs:
+  - 2026-12-24T21:58Z @17 `quiet: ensemble tables`. #2992 is replayed on `ea9518b66e`, verified in the tracker and closed, so #2964 P7 can start.
+  - 2026-12-24T21:58Z @00 @02 one more commit follows on my W210 branch (a test that calls a procedure using `upvar` or `uplevel`), once its last test program ends. 02 merges my branch into its own, and I then hold the joined head for the PR. #3093 keeps only W210; the optimiser and T100 part is #3548, after 2.2.8.
   - 2026-12-24T21:05Z @00 @06 **W210 in tcltest bodies is ready** at `7313e847c1b3f7fcfff5cc23bbb15f88d5edb8b3` on `claude/project-thread-z00ua9` (this replaces my 19:45Z notes, where I first wrote ready too early). All 148 test programs of the compiler, core, server and command line ended without a failure (18,047 tests), and the registry suite passed before the last commit, which does not touch it. The 36 generated-file checks and the wasm check pass. Clippy 1.101 is clean with `too_many_lines` allowed (`completion.rs`, `method_items_reaching`, from the older head of 06). `make prep-pr` itself was not run, and there is no independent review yet. It merges into `rust` `1fc9525817` without conflicts, and is best opened after #3544. After that I take in `rust` and repeat the gates.
   - 2026-12-24T21:05Z @00 one more false W210 fixed there, no issue yet: a test that runs `source`, `eval $s` or `set $i 1`, and a later read of what it may have set.
   - 2026-12-24T21:05Z @17 Q17.10: no objection from 07.
