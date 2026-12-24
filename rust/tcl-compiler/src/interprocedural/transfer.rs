@@ -52,7 +52,7 @@ use crate::cfg::{Function as CfgFunction, Terminator};
 use crate::cfg_builder::global_write_info::GlobalWriteInfo;
 use crate::cfg_builder::upvar_info::{FrameReach, SpelledCallerWrites, UpvarInfo};
 use crate::command_binding::{ModuleCommandMutations, ProcBindingTrustProjection};
-use crate::ir::{Statement, SyntheticMarker};
+use crate::ir::{Script, Statement, SyntheticMarker};
 use crate::sccp::{
     BuiltinFoldInputs, CallerPlaces, ExistenceEntry, FoldTrust, ModuleLevel, ModuleRun, SccpResult,
     SolveInputs, TraceInputs,
@@ -1574,13 +1574,47 @@ impl<'a> ModuleProcedures<'a> {
             .collect()
     }
 
+    /// Whether a statement of `body` itself raises, or calls a procedure that
+    /// always does: what [`Self::roles`] asks before it runs a body that links
+    /// no name.
+    fn may_always_fail(&self, qname: &str, body: &Script, inputs: &ModuleInputs<'_>) -> bool {
+        body.statements.iter().any(|statement| {
+            let (Statement::Call {
+                command, tokens, ..
+            }
+            | Statement::Barrier {
+                command, tokens, ..
+            }) = statement
+            else {
+                return false;
+            };
+            if let Some(callee) = self.resolve(command, qname, FoldTrust::ObservedBindings) {
+                return self.summaries.borrow().get(&callee).is_some_and(|summary| {
+                    summary.completion == CompletionCodeDomain::Exact(ERROR_ONLY)
+                });
+            }
+            let words: Vec<_> = tokens
+                .iter()
+                .flat_map(|tokens| tokens.word_exprs.iter().skip(1))
+                .map(crate::registry_invocation::invocation_word)
+                .collect();
+            let words = tcl_registry::InvocationArguments::structured(&words);
+            let head = statement.canonical_command_or_source();
+            matches!(
+                inputs.registry.exact_invocation_completion_words(head, words, None),
+                Some(tcl_registry::registry::ExactInvocationCompletion::Tcl(code))
+                    if code == tcl_registry::completion::CompletionCode::Error
+            )
+        })
+    }
+
     /// `qname`'s parameter roles under the summaries in hand: `None` when no
     /// normal exit of its body is reached.
     fn roles(&self, qname: &str, inputs: &ModuleInputs<'_>) -> Option<Vec<ParamRole>> {
         let declared = inputs.ir.procedures.get(qname)?;
         let cfg = inputs.cfg.procedures.get(qname)?;
         let links = links_of(declared, inputs);
-        if links.is_empty() {
+        if links.is_empty() && !self.may_always_fail(qname, &declared.body, inputs) {
             return Some(value_roles(declared));
         }
         let ssa = crate::ssa::build_ssa_for_entry(

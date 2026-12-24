@@ -1891,7 +1891,9 @@ impl Reads<'_> {
             };
             for name in exact {
                 if !self.scalar_output_conflicts(facts, &name) {
-                    self.starts_array(facts, &name);
+                    if compatible {
+                        self.starts_array(facts, &name);
+                    }
                     facts.write(name, Existence::Bound(kind));
                 }
             }

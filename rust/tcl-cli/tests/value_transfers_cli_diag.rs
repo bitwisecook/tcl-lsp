@@ -3728,6 +3728,8 @@ fn w210_a_caught_script_that_leaves_first_sets_nothing_3279() {
     let helpers = "proc bad {} {error no}\n\
                    proc h n {upvar 1 $n v; set v 1}\n\
                    proc late n {bad; upvar 1 $n v; set v 1}\n\
+                   proc worse {} {bad}\n\
+                   proc later n {worse; upvar 1 $n v; set v 1}\n\
                    proc early n {upvar 1 $n v; set v 1; bad}\n";
     for (script, reported) in [
         ("while {1} {foreach i {1} {return}}; h a", true),
@@ -3740,6 +3742,7 @@ fn w210_a_caught_script_that_leaves_first_sets_nothing_3279() {
         ),
         ("try {error x} on error {} {return} finally {h a}", false),
         ("late a", true),
+        ("later a", true),
         ("early a", false),
         ("h a [error x]", true),
         ("h a", false),

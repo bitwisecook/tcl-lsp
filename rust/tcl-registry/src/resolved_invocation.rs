@@ -1257,13 +1257,15 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
     /// entry says nothing about: no role, and no trait that rules a variable
     /// out. Such an operand may be the name of a variable of the caller that
     /// the command reads or writes with `upvar` (#3514). Always empty for a
-    /// core command, whose entry states every variable it takes, and for one
-    /// whose entry states the scripts it runs in the caller's frame.
+    /// core command, whose entry states every variable it takes, for one whose
+    /// entry states the scripts it runs in the caller's frame, and for one
+    /// that takes a class's name and definition.
     #[must_use]
     pub fn undescribed_operands(&self) -> Vec<usize> {
         let SelectedDescriptors { spec, instance, .. } = self.selected;
         if spec.owning_package().is_none()
             || spec.ordered_caller_scripts.is_some()
+            || spec.definition_body.is_some()
             || self
                 .semantics
                 .traits

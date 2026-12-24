@@ -1547,8 +1547,9 @@ impl<'a> CfgBuilder<'a> {
             .map(|script| self.caught_steps_of(script, reached))
             .collect();
         if certain.is_none() {
-            // No handler runs.
-            arms.push(leaves.then_some(CaughtStep::Leave).into_iter().collect());
+            // No handler runs. The body may have left then, but what it did not
+            // set is still unset where the script around the `try` is caught.
+            arms.push(Vec::new());
         }
         // The `finally` script runs after a handler that leaves too, and only
         // then does the `try` leave (#3280).

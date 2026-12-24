@@ -3073,6 +3073,9 @@ impl<'r> Lowerer<'r> {
             // in and lower as a static UpFrame.
             let literal = self.const_map_lookup(&args[body_tok_idx])?;
             self.lower_carried_script(&literal, body_namespace)
+        } else if args.len() == 1 && parse_uplevel_level(&args[0]).is_some() {
+            // A level and no script.
+            return None;
         } else {
             self.lower_constant_word_script(seg, body_tok_idx, body_namespace)?
         };
