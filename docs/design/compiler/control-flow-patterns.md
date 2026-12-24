@@ -184,6 +184,13 @@ them as extra phi predecessors and SCCP as extra reachability edges.  The
 on-error edge is sourced from each explicit `error`/`throw` block inside the
 body, so a handler sees the versions live at the throw point.
 
+**Bytecode**: `CodegenCtx::emit_try_inline` compiles a `try` from Tcl 8.6 on,
+after C's `TclCompileTryCmd`. 8.6 and 9.0 test the completion code against each
+handler in turn; 9.1 dispatches through a `jumpTableNum` where no handler is a
+`trap`. `tcl_registry::release_compilation::try_compilation` owns that choice. A
+`try` that C leaves uncompiled, such as one with a computed body, stays an
+`invokeStk`.
+
 An `on`/`trap` handler body of `-` is a fallthrough — the same mechanism
 `switch` uses — sharing the next non-`-` handler's body. The lowerer marks it
 `TryHandler.fallthrough = true` with an empty body, so the `-` is not mistaken
