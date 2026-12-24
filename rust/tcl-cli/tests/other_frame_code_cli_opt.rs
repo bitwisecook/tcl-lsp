@@ -125,6 +125,30 @@ fn an_applied_lambda_may_read_a_name_no_summary_states() {
     }
 }
 
+/// #3507
+#[test]
+fn a_call_in_an_expression_or_template_reaches_its_callers() {
+    for (series, tclsh) in tclshs_from("8.5") {
+        for word in ["expr {[%] + 1}", "subst {[%]}", "expr {1 ? [%] : 0}"] {
+            for called in ["gset", "gread", "global n; incr n", "expr {[gset] + 1}"] {
+                let word = word.replace('%', called);
+                for body in [
+                    format!("puts [{word}]"),
+                    format!("set r [{word}]"),
+                    format!("if {{[{word}] ne \"q\"}} {{puts y}}"),
+                    format!("return [{word}]"),
+                ] {
+                    let source = format!(
+                        "{PROCEDURES}proc w {{}} {{{body}}}\n\
+                         set n 1\nw\nputs $n\nset n 7\nputs $n\n"
+                    );
+                    rewrite_behaves_alike(&source, series, &tclsh);
+                }
+            }
+        }
+    }
+}
+
 /// #3436
 #[test]
 fn a_global_written_through_any_link_is_seen() {

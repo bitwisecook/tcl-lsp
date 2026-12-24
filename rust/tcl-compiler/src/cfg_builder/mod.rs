@@ -2222,11 +2222,9 @@ impl<'a> CfgBuilder<'a> {
         // target variable as a side effect; record it so copy / constant
         // propagation (O100) does not propagate a stale value past the
         // mutation (FP-OPT-06).
-        // The variable-effect view takes the in-frame words too: a `[incr x]`
-        // inside `[expr {…}]`, or the `incr x` of `[catch {incr x}]`, writes
-        // `x` whatever word carried it.
-        // The call-graph consumers above deliberately do not — see
-        // `EvaluatedCommandSubstitutions::in_frame_commands`.
+        // This takes the in-frame words too: a `[incr x]` inside
+        // `[expr {…}]`, or the `incr x` of `[catch {incr x}]`, writes `x`
+        // whatever word carried it.
         let replayed = self.command_bindings.holds_a_command_table().then(|| {
             self.replay_substitutions(stmt.span(), |resolve, observe| {
                 crate::ir_helpers::evaluated_command_substitutions_with_replay(

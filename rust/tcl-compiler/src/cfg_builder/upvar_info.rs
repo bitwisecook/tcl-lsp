@@ -1911,7 +1911,7 @@ fn compose_selected_frame_alias_writes(
         }
 
         let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
-        for words in embedded.commands {
+        for words in embedded.all_commands() {
             let Some(head) = words
                 .first()
                 .and_then(crate::ir_helpers::CommandWord::literal)
@@ -1922,7 +1922,7 @@ fn compose_selected_frame_alias_writes(
             let Some(command_namespace) = execution_namespace.for_head(head) else {
                 continue;
             };
-            for facts in bindings.resolve_command_words(&words, registry, command_namespace) {
+            for facts in bindings.resolve_command_words(words, registry, command_namespace) {
                 compose_selected_alias_facts(&facts, projected_names, any_write, registry, info);
             }
         }

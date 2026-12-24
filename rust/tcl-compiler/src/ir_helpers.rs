@@ -1410,16 +1410,9 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// `puts [expr {$x + [incr x]}]` — or a protected script, the body of a
     /// `catch` — the `incr x` of `[catch {incr x}]`.
     ///
-    /// Kept apart from [`Self::commands`] rather than merged into it because
-    /// the two answer different questions. A consumer asking *what cells does
-    /// this statement write* wants both: the write is real either way (#2141).
-    /// A consumer asking *which procedures does this body call* — the
-    /// global-write summary's call graph — reads `commands` alone, because a
-    /// recursive callee's summary is opaque and folding that opacity in here
-    /// would put a frame barrier on `return [expr {[fib $n] + 1}]` that the
-    /// unbraced `return [fib $n]` earns for a reason unrelated to this word.
-    /// Closing that second gap means fixing the recursion summary first; the
-    /// two are separate, and this split says which is which.
+    /// Kept apart from [`Self::commands`] because an earlier operand or
+    /// command may stop them. A consumer asking what a statement writes, or
+    /// which procedures it calls, wants both ([`Self::all_commands`]).
     pub in_frame_commands: Vec<Vec<CommandWord>>,
     /// The commands of [`Self::in_frame_commands`] reached inside a protected
     /// script (the body of a `catch` or a `try`) or a body (an `if` arm, a
@@ -1472,9 +1465,7 @@ impl EvaluatedCommandSubstitutions {
     }
 
     /// Every command the statement may run, whether or not it took an in-frame
-    /// word to reach, in Tcl evaluation order. Variable-effect and
-    /// binding-transition consumers use this view; call-graph consumers may
-    /// still select the ordinary inventory without changing its classification.
+    /// word to reach, in Tcl evaluation order.
     pub(crate) fn all_commands(&self) -> impl Iterator<Item = &Vec<CommandWord>> {
         self.evaluation_order.iter().map(|index| match *index {
             CommandSubstitutionIndex::Ordinary(index) => &self.commands[index],

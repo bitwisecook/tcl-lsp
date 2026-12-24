@@ -1023,7 +1023,7 @@ fn accumulate_state(
             );
         }
         let embedded = substitutions.get(stmt);
-        for words in &embedded.commands {
+        for words in embedded.all_commands() {
             let Some(head) = words
                 .first()
                 .and_then(crate::ir_helpers::CommandWord::literal)
@@ -1719,7 +1719,7 @@ fn collect_direct_calls(
         }
         let embedded = substitutions.get(stmt);
         *opaque |= embedded.opaque;
-        for words in &embedded.commands {
+        for words in embedded.all_commands() {
             let Some(head) = words.first() else {
                 continue;
             };
