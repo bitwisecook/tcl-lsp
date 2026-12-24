@@ -176,6 +176,7 @@ impl Analyser {
                 super::MethodCall::of_site(site),
                 method,
                 class,
+                site.receiver.method_reach(),
                 hierarchy?,
             );
         }
@@ -268,6 +269,7 @@ impl Analyser {
                 super::MethodCall::of_site(site),
                 method,
                 class,
+                site.receiver.method_reach(),
                 hierarchy?,
             );
         }

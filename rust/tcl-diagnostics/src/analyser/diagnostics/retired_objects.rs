@@ -121,7 +121,7 @@ impl Analyser {
             .collect();
         let mut created: FxHashMap<String, Option<u32>> = FxHashMap::default();
         let mut destroyed: Vec<(String, u32)> = Vec::new();
-        let mut configured: FxHashSet<String> = FxHashSet::default();
+        let mut mentioned: FxHashSet<String> = FxHashSet::default();
         for call in &self.result.command_invocations {
             let off = call.range.start();
             let source = self.head_identities.invocation_at_source("", off);
@@ -136,7 +136,9 @@ impl Analyser {
             let names_at = registry
                 .uniform_manufacturer_names_instance_at(method)
                 .filter(|_| self.result.all_classes.contains_key(resolved));
-            if let Some(name) = names_at.and_then(|at| words.get(at + 1)) {
+            let mut passed = words.iter().skip(1).collect::<Vec<_>>();
+            if let Some(at) = names_at.filter(|at| *at < passed.len()) {
+                let name = passed.remove(at);
                 let name = tcl_registry::rooted_command_descriptor_label(name);
                 let site = always_run.contains(&off).then_some(off);
                 created
@@ -145,9 +147,14 @@ impl Analyser {
                     .or_insert(site);
             } else if registry.is_destructive_object_method(method) && always_run.contains(&off) {
                 destroyed.push((resolved.clone(), off));
-            } else if !method.is_empty() {
-                configured.insert(tcl_registry::rooted_command_descriptor_label(method));
             }
+            // Any other command given the name may make the object again
+            // (`oo::object create o`) or configure it.
+            mentioned.extend(
+                passed
+                    .into_iter()
+                    .map(|word| tcl_registry::rooted_command_descriptor_label(word)),
+            );
         }
         for (name, off) in destroyed {
             let made_before = created
@@ -155,7 +162,7 @@ impl Analyser {
                 .copied()
                 .flatten()
                 .is_some_and(|made| made < off);
-            if made_before && !configured.contains(&name) && !self.command_name_disturbed(&name) {
+            if made_before && !mentioned.contains(&name) && !self.command_name_disturbed(&name) {
                 retired.entry(name).or_insert(off);
             }
         }

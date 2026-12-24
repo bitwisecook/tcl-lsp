@@ -276,6 +276,21 @@ fn issue_3224_an_inherited_destroy_removes_the_object_command() {
     }
 }
 
+/// Another factory may make the destroyed object again.
+#[test]
+fn issue_3224_an_object_made_again_by_any_class_is_a_command() {
+    for again in ["C create o", "oo::object create o", "make o"] {
+        assert_silent(
+            "tcl9.0",
+            &format!(
+                "proc make name {{oo::object create $name}}\n\
+                 oo::class create C {{}}\nC create o\no destroy\n{again}\no destroy\n"
+            ),
+            &["W123"],
+        );
+    }
+}
+
 /// `my` is a command in a method body, whether or not the method is called.
 #[test]
 fn my_resolves_in_a_method_the_document_calls() {

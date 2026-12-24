@@ -20,10 +20,12 @@
 
 use crate::analyser::state::{Analyser, ReceiverKind};
 use tcl_model::class_members::MemberSide;
+use tcl_registry::definer::MethodReach;
 
 impl Analyser {
     /// Hold a proved `$obj method …` dispatch's argument count to the
-    /// providing class's own method definition; a method binds its
+    /// providing class's own method definition, the first one `reach` can
+    /// call; a method binds its
     /// arguments exactly as a procedure does (tclsh 8.6.18 and 9.0.4:
     /// `wrong # args: should be "::oo::Obj12 bar x y"`).
     ///
@@ -38,17 +40,22 @@ impl Analyser {
         call: super::MethodCall<'_>,
         method_name: &str,
         receiver_class: &str,
+        reach: MethodReach,
         hierarchy: &super::super::class_hierarchy::ClassHierarchy,
     ) -> Option<super::super::types::Diagnostic> {
         const MAX_HOPS: u8 = 8;
         if call.has_expand {
             return None;
         }
-        let providing_class = hierarchy.method_target(receiver_class, method_name)?;
-        let class_def = self.result.all_classes.get(providing_class)?;
+        let external = reach == MethodReach::ObjectCommand;
         // Only an instance method is reachable from an instance: a class
         // method is called on the class object.
-        let mut method_def = class_def.methods.get(method_name)?;
+        let (_, mut method_def) = hierarchy.dispatch_provider(
+            receiver_class,
+            method_name,
+            external,
+            MemberSide::Instance,
+        )?;
         let mut prepended_total: u16 = 0;
         let mut arity = None;
         for _ in 0..MAX_HOPS {
@@ -66,12 +73,13 @@ impl Analyser {
                     == Some(tcl_registry::MethodDispatchKind::SelfDispatch)
             }) {
                 let (next_method, rest) = prepended.split_first()?;
-                let next_provider = hierarchy.method_target(receiver_class, next_method)?;
-                method_def = self
-                    .result
-                    .all_classes
-                    .get(next_provider)
-                    .and_then(|class| class.methods.get(next_method))?;
+                // The forward calls it as `my`, which reaches hidden methods.
+                (_, method_def) = hierarchy.dispatch_provider(
+                    receiver_class,
+                    next_method,
+                    false,
+                    MemberSide::Instance,
+                )?;
                 prepended_total =
                     prepended_total.saturating_add(u16::try_from(rest.len()).unwrap_or(u16::MAX));
                 continue;

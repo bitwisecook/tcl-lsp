@@ -528,6 +528,29 @@ fn my_dispatch_arity_tn_defaults_args_and_expansion_2605() {
     assert_eq!(oo_dispatch_codes(src), Vec::<String>::new());
 }
 
+/// `[self]` passes over a hidden method that `my` runs. tclsh 9.0.4 accepts
+/// `[self] m one` and `my m one two` here and rejects the other two.
+#[test]
+fn self_dispatch_arity_uses_the_method_the_call_can_reach_2605() {
+    crate::install_surfaces();
+    let program = |call: &str| {
+        format!(
+            "oo::class create A {{ method m {{x}} {{}} }}\n\
+             oo::class create M {{\n    method m {{x y}} {{}}\n    unexport m\n}}\n\
+             oo::class create C {{\n    superclass A\n    mixin M\n    \
+             method go {{}} {{ {call} }}\n}}\n"
+        )
+    };
+    for (call, want) in [
+        ("[self] m one", &[][..]),
+        ("my m one two", &[]),
+        ("[self] m one two", &["E003"]),
+        ("my m one", &["E002"]),
+    ] {
+        assert_eq!(oo_dispatch_codes(&program(call)), want, "{call}");
+    }
+}
+
 #[test]
 fn my_dispatch_arity_tn_receiver_may_resolve_elsewhere_2605() {
     crate::install_surfaces();

@@ -88,7 +88,7 @@ impl Analyser {
         if self.method_overridden_below(class_q, method, provider, external, hierarchy) {
             return None;
         }
-        self.method_arity_diagnostic(call, method, class_q, hierarchy)
+        self.method_arity_diagnostic(call, method, class_q, reach, hierarchy)
     }
 
     /// Whether an object of some class below `class_q` (a subclass, or a

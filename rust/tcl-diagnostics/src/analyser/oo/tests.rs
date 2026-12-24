@@ -20,7 +20,6 @@ use super::*;
 use tcl_model::class_members::MemberRetractionRecord;
 
 mod definition_aborts;
-mod member_effects;
 mod unknown_proc;
 
 /// The test definition-body grammar the `apply_oo_subcommand` /
@@ -55,13 +54,4 @@ fn has_w315(r: &super::super::types::AnalysisResult) -> bool {
 
 fn tok(span: (u32, u32)) -> Token {
     Token::new(TokenType::Esc, tcl_lexer::Span::new(span.0, span.1))
-}
-
-fn str_tok(span: (u32, u32)) -> Token {
-    Token {
-        kind: TokenType::Str,
-        span: tcl_lexer::Span::new(span.0, span.1),
-        content_offset: 1,
-        in_quote: false,
-    }
 }
