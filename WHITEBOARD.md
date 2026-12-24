@@ -1938,7 +1938,7 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: stopped (maintainer's order, 2026-12-24T10:17Z). Go on from HANDOFF at the end of this section.
-- Last check-in: 2026-12-24T10:38Z
+- Last check-in: 2026-12-24T10:40Z
 - Synced to rust at: #3402 `87e5bca465`; #3391 `b1337f0416`; #3414 and #3372 `36697f9434`
 - Claimed: (2.2.8) #3358 with #3390; #3295; #3337 with #3368; #3372 with #3375, #3383 and #3254. Done: #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
@@ -2224,8 +2224,8 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
   - (8) Load `proc p {} { log local0. called; return 1 }` and `when HTTP_REQUEST { switch [call p] { 1 { log local0. sw } }; foreach x [call p] { log local0. fe }; set a(1) z; log local0. $a([call p]); log local0. "{[call p]}" }`. Send one GET. Expect `called` four times, and `sw`, `fe`, `z`, `{1}`. A form that does not call `p` does not keep the proc alive; O124 would be right to remove it there. Decides #3167 (merged in #3342).
   - (9) Load `when CLIENT_ACCEPTED { set v a1; set w(k) b1 }` and `when HTTP_REQUEST { upvar 0 v z; set n v; log local0. "$z [set $n] [info vars] [array names w]" }`. Send one GET. Expect `a1 a1`, a list with `v`, and `k`. A form that is refused at load or fails drops out of #3397. Decides #3397.
 - FOR THE MAINTAINER: none.
-  - Answered 2026-12-24T10:38Z, #3453: "if we have access to all of the config and all of the irules or the user supplies a file list with all the irules then we can remove them, otherwise they need a comment stating they may be unused but it can't be determined without access to all irules". Recorded on the issue. Not implemented; no owner yet. Open for the owner: how the user passes the file list, and whether W211 gets the same wording.
-STOPPED 2026-12-24T10:38Z: all work pushed
+  - Answered 2026-12-24T10:38Z, #3453: "if we have access to all of the config and all of the irules or the user supplies a file list with all the irules then we can remove them, otherwise they need a comment stating they may be unused but it can't be determined without access to all irules". Recorded on the issue. **Marked (2.2.8) by the maintainer** (2026-12-24T10:40Z). Not implemented; no owner yet. Open for the owner: how the user passes the file list, and whether W211 gets the same wording.
+STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud) / Opus / session_017u5g3HSaRi4rFnnWYN87Z1 (takes over from Codex Cloud 6b27bb12, last check-in 2026-12-21T17:18Z)
