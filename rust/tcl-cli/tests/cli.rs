@@ -5924,6 +5924,9 @@ fn a_possible_jump_reports_no_unset_variable() {
         "foreach x {a b} {set line [rd $f]; lappend r $line}; return $line$r",
         "while 1 {set line [rd $f]; if {$line eq {}} break}; return $line",
         "for {set i 0} {$i < 3} {incr i} {set line [rd $f]}; return $line",
+        "foreach x $f {lappend r [uplevel 1 $x]}; return $r",
+        "for {set i 0} {$i < $f} {incr i} {set r $i; uplevel 1 $f}; return $r",
+        "foreach x $f {foreach y $x {set r [uplevel 1 $y]}}; return $r",
         "foreach i {1 2} {set n 1; try {try {set r [break]} finally {set m $n}} finally {puts $m}}",
     ] {
         let source = format!("{set_up}proc main {{f}} {{{body}}}\n");
@@ -5931,4 +5934,9 @@ fn a_possible_jump_reports_no_unset_variable() {
         let found = String::from_utf8_lossy(&found);
         assert!(!found.contains("W210"), "{source}\n{found}");
     }
+    // A plain jump before the store still leaves the variable unset.
+    let source = "proc main {f} {foreach x $f {if {$x} break; set r [uplevel 1 $x]}; return $r}\n";
+    let found = run_tcl_allow_failure(&["diag", "--source", source]);
+    let found = String::from_utf8_lossy(&found);
+    assert!(found.contains("W210"), "{source}\n{found}");
 }

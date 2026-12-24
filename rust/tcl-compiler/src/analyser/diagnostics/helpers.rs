@@ -1826,6 +1826,49 @@ pub(super) fn build_undef_suppression(
     s
 }
 
+/// Add to `out` each phi that joins such a loop's exit with a
+/// [possible jump](crate::cfg::Function::possible_jumps) out of it: apart from
+/// that jump it holds what the exit does. Whether any was added.
+fn extend_over_possible_jumps(
+    fu: &crate::compilation_unit::FunctionUnit,
+    can_undef: &FxHashSet<(String, crate::ssa::Version)>,
+    ctx: &PhiUndefCtx<'_>,
+    memo: &mut PhiUndefMemo,
+    out: &mut FxHashMap<(String, crate::ssa::Version), FxHashSet<String>>,
+) -> bool {
+    let joins: FxHashSet<BlockId> = ctx.possible_jumps.iter().map(|edge| edge.1).collect();
+    let mut changed = false;
+    for join in joins {
+        let Some(block) = fu.ssa.blocks.get(&join) else {
+            continue;
+        };
+        for phi in &block.phis {
+            let name = fu.ssa.var_name(phi.name);
+            let key = (name.to_owned(), phi.version);
+            if out.contains_key(&key) || !can_undef.contains(&key) {
+                continue;
+            }
+            let mut body = FxHashSet::default();
+            let all = phi.incoming.iter().all(|(&pred, &version)| {
+                if !ctx.considered.contains(&pred) || ctx.possible_jumps.contains(&(pred, join)) {
+                    return true;
+                }
+                let binding = fu.ssa.binding_version(phi.name, version);
+                if let Some(blocks) = out.get(&(name.to_owned(), binding)) {
+                    body.extend(blocks.iter().cloned());
+                    return true;
+                }
+                !phi_can_undef(name, version, ctx, memo)
+            });
+            if all && !body.is_empty() && !body.contains(fu.cfg.block_name(join)) {
+                out.insert(key, body);
+                changed = true;
+            }
+        }
+    }
+    changed
+}
+
 /// Build the [`UndefSuppression::loop_entry_only_undef`] map: loop-header phi
 /// versions whose sole undef origin is the loop's zero-trip entry edge.
 ///
@@ -1906,6 +1949,7 @@ fn build_loop_entry_only_undef(
                 }
             }
         }
+        changed |= extend_over_possible_jumps(fu, can_undef, ctx, memo, &mut out);
         if !changed {
             break;
         }
