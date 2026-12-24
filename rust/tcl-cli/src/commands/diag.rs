@@ -412,6 +412,22 @@ fn sole_analysis(
     ))
 }
 
+/// The files the inputs source, or the analysis that stands for a lone input
+/// with none.
+fn workspace_or_sole(
+    documents: &[InputDocument],
+    dialects: &[&'static tcl_dialect::DialectProfile],
+    layers: &ConfigLayers,
+    options: RowOptions,
+) -> (Option<DiagWorkspace>, Option<StandaloneAnalysis>) {
+    let sole = sole_analysis(documents, dialects, layers, options);
+    let analysis = sole.as_ref().map(|sole| &sole.analysis);
+    match DiagWorkspace::build(documents, dialects, analysis) {
+        None => (None, sole),
+        workspace => (workspace, None),
+    }
+}
+
 /// Every diagnostic the editor surfaces for one document, as rows: the
 /// analyser's syntactic / semantic checks, the compiler-checks pass (shimmer
 /// `S1xx`, taint `T1xx` / `W2xx`, iRules data-flow) and — the report's own —
@@ -886,15 +902,7 @@ pub fn run_diag(input: &InputArgs, diag: &DiagArgs, report: &ReportArgs) -> anyh
     let dialects = diagnostic_dialects(&documents, explicit_dialect);
     let evidence = cross_file_call_site_evidence(&documents, &dialects);
     let options = RowOptions::for_report(report, sarif_cwd.is_some());
-    let mut sole = sole_analysis(&documents, &dialects, &layers, options);
-    let workspace = DiagWorkspace::build(
-        &documents,
-        &dialects,
-        sole.as_ref().map(|sole| &sole.analysis),
-    );
-    if workspace.is_some() {
-        sole = None;
-    }
+    let (workspace, mut sole) = workspace_or_sole(&documents, &dialects, &layers, options);
     for (i, (document, dialect)) in documents.iter().zip(dialects).enumerate() {
         let declared = document_proc_names(document, dialect);
         let slice = evidence
@@ -1036,15 +1044,7 @@ pub fn run_validate(input: &InputArgs, diag: &DiagArgs) -> anyhow::Result<u8> {
     let dialects = diagnostic_dialects(&documents, explicit_dialect);
     let evidence = cross_file_call_site_evidence(&documents, &dialects);
     let options = RowOptions::default();
-    let mut sole = sole_analysis(&documents, &dialects, &layers, options);
-    let workspace = DiagWorkspace::build(
-        &documents,
-        &dialects,
-        sole.as_ref().map(|sole| &sole.analysis),
-    );
-    if workspace.is_some() {
-        sole = None;
-    }
+    let (workspace, mut sole) = workspace_or_sole(&documents, &dialects, &layers, options);
     for (i, (document, dialect)) in documents.iter().zip(dialects).enumerate() {
         let declared = document_proc_names(document, dialect);
         let slice = evidence
