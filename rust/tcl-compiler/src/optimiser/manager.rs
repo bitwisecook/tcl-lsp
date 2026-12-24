@@ -632,6 +632,19 @@ fn inlined_constant(
     (!value.contains(['$', '[', ']', '\\'])).then_some(value)
 }
 
+/// Whether a carried script ([`crate::carried`]) reads `chain`'s value.
+fn read_in_a_carried_script(
+    fu: &crate::compilation_unit::FunctionUnit,
+    chain: &crate::def_use::DefUseChain,
+) -> bool {
+    chain.uses.iter().any(|u| {
+        usize::try_from(u.statement_index)
+            .ok()
+            .and_then(|index| fu.cfg.block_by_name(&u.block)?.statements.get(index))
+            .is_some_and(|stmt| crate::carried::is_carried(stmt.span()))
+    })
+}
+
 /// Decide whether one def-use `chain` is a const dead store fully consumed by
 /// propagation, returning the O109 removal to emit when so. Extracted from
 /// [`couple_const_dead_stores_in_function`].
@@ -700,11 +713,17 @@ fn couple_const_dead_store_chain(
     {
         return None;
     }
+    // Nor can it see a read in a carried script, which no rewrite reaches.
+    if read_in_a_carried_script(fu, chain) {
+        return None;
+    }
     let def_block_id = fu.cfg.block_id(&chain.definition.block)?;
     let def_block = fu.cfg.blocks.get(&def_block_id)?;
     let def_idx = usize::try_from(chain.definition.statement_index).ok()?;
     let def_stmt = def_block.statements.get(def_idx)?;
-    if super::elimination::contributes_to_result(fu, def_stmt, result_spans) {
+    if crate::carried::is_carried(def_stmt.span())
+        || super::elimination::contributes_to_result(fu, def_stmt, result_spans)
+    {
         return None;
     }
     // A statement the solver proved raises keeps its raise, and a definition
@@ -812,6 +831,9 @@ fn function_source_span(fu: &crate::compilation_unit::FunctionUnit) -> (usize, u
     for block in fu.cfg.blocks.values() {
         for stmt in &block.statements {
             let sp = stmt.span();
+            if crate::carried::is_carried(sp) {
+                continue;
+            }
             if sp.start() < lo {
                 lo = sp.start();
             }
@@ -823,6 +845,7 @@ fn function_source_span(fu: &crate::compilation_unit::FunctionUnit) -> (usize, u
             .terminator
             .as_ref()
             .and_then(crate::cfg::Terminator::span)
+            .filter(|span| !crate::carried::is_carried(*span))
         {
             if t.start() < lo {
                 lo = t.start();
