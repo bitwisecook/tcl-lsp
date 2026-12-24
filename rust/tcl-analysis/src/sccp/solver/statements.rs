@@ -25,6 +25,7 @@ use super::super::statement_transfer::{
 };
 use super::super::{join, set_value};
 use super::loop_enumeration::catch_body_answer;
+use super::normal_proof::NormalProof;
 use super::{BlockExit, ExistenceAt, StatementInputs, StatementsRun, is_externally_mutable};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
@@ -147,6 +148,7 @@ pub(in super::super) fn sccp_process_statements(
         if let Some(at) = existence.as_deref_mut() {
             at.record_entry_facts(index, stmt_ssa, driver);
         }
+        let proof = NormalProof::ahead(stmt_ssa, (ssa_block, block, index), (values, ssa), driver);
         let scripts_start = before_marker.take();
         if tcl_lowering::ssa::is_arm_writes_marker(&stmt_ssa.statement) {
             before_marker = driver.existence_state();
@@ -165,6 +167,9 @@ pub(in super::super) fn sccp_process_statements(
         }
         if ssa.source_may_requires_unknown_at(block, index) {
             prepared = None;
+            if proof.is_some() {
+                driver.record_unproven((block, index), true);
+            }
             changed |= widen_source_may_statement(
                 (values, stmt_ssa),
                 (block, index),
@@ -183,6 +188,7 @@ pub(in super::super) fn sccp_process_statements(
             )
         });
         let _entry = driver.body_entry_scope(scripts_start);
+        driver.take_completed_normally();
         // The statement is evaluated once, when a definition first needs
         // it: a call's ordered stores give each definition its own value.
         let mut evaluated = body_run
@@ -215,6 +221,9 @@ pub(in super::super) fn sccp_process_statements(
             driver,
         };
         changed |= define_values(values, &site, evaluated, existence.as_deref_mut());
+        if let Some(proof) = proof {
+            proof.record((stmt_ssa, block, index), values, raised.is_some(), driver);
+        }
         if let Some(written) = raised {
             exit = BlockExit {
                 completes: false,

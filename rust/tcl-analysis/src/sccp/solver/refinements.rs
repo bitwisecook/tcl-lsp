@@ -174,7 +174,7 @@ fn local_existence_test(
     .then_some(query.var)
 }
 
-fn simple_local_name(name: &str) -> bool {
+pub(super) fn simple_local_name(name: &str) -> bool {
     !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 

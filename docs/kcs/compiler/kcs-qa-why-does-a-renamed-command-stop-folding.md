@@ -35,12 +35,11 @@ under the whole module's trust, which also refuses while any command head
 in the module is dynamic, where the shared lattice keeps folding past a
 head it cannot name.
 
-One order is the exception (#2398): a call that runs before the file
-defines a same-named `proc` ran the builtin, yet O103 folds it through the
-later procedure's constant return. `proc p {} { set x [string range foobar
-0 2]; return $x }; puts [p]; proc string {args} { return SHADOW }; puts
-[p]` prints `foo` then `SHADOW` under every tclsh, and `SHADOW` twice after
-`tcl opt --profile full`.
+Order counts for a `proc` that takes a builtin's name (#2398). O103 folds a
+call to it only when the definition is certain to run before the call,
+because an earlier call still runs the builtin: `puts [p]; proc string
+{args} { return SHADOW }; puts [p]` keeps both calls when `p` calls
+`string range foobar 0 2`.
 
 The fold comes back once the name means the builtin again — give the
 procedure a name of its own. Teaching the compiler that a particular

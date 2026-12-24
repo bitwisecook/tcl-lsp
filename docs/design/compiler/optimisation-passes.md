@@ -80,7 +80,14 @@ under `rust/tcl-optimiser/src/`, with GVN in `src/gvn.rs`.
   leaves alone one the solver never analysed — a statement inside an opaque
   `catch` body has neither a record nor a chain. `method_barrier.rs` decides
   which TclOO methods propagation must leave alone.
-- `code_sinking.rs`, `tail_call.rs`, `unused_procs.rs`, `chain_fold.rs`, and
+- `propagation/increment_dispatch.rs` keeps a constant out of an `incr` word
+  when the literal could select the compiled immediate, which wraps at the edge
+  of a wide where the amount read from the stack widens (#3222).
+- `code_sinking.rs` moves an assignment into the one branch that reads it. The
+  move is made only when every read follows the new position, nothing between
+  the two writes what the value reads or sees the target, no command it runs is
+  rebound, and neither the value nor the store can raise.
+- `tail_call.rs`, `unused_procs.rs`, `chain_fold.rs`, and
   `end_offset.rs` implement their named specialised rewrites.
 - `gvn.rs` handles value-numbering and CSE candidates. A Tcl command call is
   only eligible when registry purity, result stability, completion, mutable

@@ -413,7 +413,6 @@ fn tcl_pow(a: &TclValue, b: &TclValue) -> Option<TclValue> {
 ///
 /// A thin wrapper over the word-value owner's tolerant split
 /// ([`tcl_syntax::word_rules::WordValueRules::split_list_tolerant`]):
-/// membership (`in` / `ni`) compares against decoded element values, and
 /// element *counts* (`llength` folds) need the full grammar so an escaped
 /// separator like `a\ b` counts as one element.  Tolerant of a malformed tail
 /// so folding a partial list still yields a best-effort element list rather

@@ -584,11 +584,20 @@ fn try_eliminate_switch(
         subject,
         arms,
         default_span,
+        patterns_braced,
         ..
     } = stmt
     else {
         return;
     };
+    // Every pattern word substitutes before the first test, matched or not.
+    if !patterns_braced
+        && arms
+            .iter()
+            .any(|arm| !arm.pattern_braced && arm.pattern.contains('['))
+    {
+        return;
+    }
     let Some(decided) = decided(fu, stmt) else {
         return;
     };

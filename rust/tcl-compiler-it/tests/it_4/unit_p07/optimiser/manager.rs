@@ -53,7 +53,7 @@ fn a_stub_stating_its_own_frame_keeps_a_branch_foldable_across_its_call() {
                  proc p {{}} {{\n    set g 5\n    db_query {{select 1}}\n    \
                  if {{$g == 5}} {{puts five}} else {{puts other}}\n}}\np\n"
         );
-        let (_, applied, _) = optimise_source_multipass_admitting_standalone_at(
+        let (_, applied, _) = optimise_source_multipass_admitting_at(
             &src,
             None,
             (registry.facts(), Some(&input)),

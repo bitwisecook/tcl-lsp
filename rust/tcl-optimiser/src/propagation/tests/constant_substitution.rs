@@ -65,17 +65,17 @@ fn substitute_dollar_refs_follows_the_release_close_rule() {
 
     // 9.x names `a{b}c`; the whole reference is consumed.
     assert_eq!(
-        substitute_dollar_refs("v=${a{b}c}", &c, braced(Tcl9Nesting)).as_deref(),
+        substitute_dollar_refs("v=${a{b}c}", &c, braced(Tcl9Nesting), &|_, _| true).as_deref(),
         Some("v=NESTED")
     );
     // 8.x names `a{b`, and `c}` stays as literal word text.
     assert_eq!(
-        substitute_dollar_refs("v=${a{b}c}", &c, braced(FirstClose)).as_deref(),
+        substitute_dollar_refs("v=${a{b}c}", &c, braced(FirstClose), &|_, _| true).as_deref(),
         Some("v=FIRSTc}")
     );
     // An unterminated reference declines the whole rewrite rather than
     // inventing a name that runs to end-of-input.
-    assert!(substitute_dollar_refs("v=${a{b", &c, braced(Tcl9Nesting)).is_none());
+    assert!(substitute_dollar_refs("v=${a{b", &c, braced(Tcl9Nesting), &|_, _| true).is_none());
 }
 
 #[test]
@@ -88,16 +88,17 @@ fn interpolation_element_indices_keep_literal_braced_names_and_dynamic_refusal()
     ]);
     let config = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
     assert_eq!(
-        substitute_dollar_refs("v=$a($idx)", &constants, config).as_deref(),
+        substitute_dollar_refs("v=$a($idx)", &constants, config, &|_, _| true).as_deref(),
         Some("v=$a($idx)")
     );
     assert_eq!(
-        substitute_dollar_refs("v=${a($idx)}", &constants, config).as_deref(),
+        substitute_dollar_refs("v=${a($idx)}", &constants, config, &|_, _| true).as_deref(),
         Some("v=ELEMENT")
     );
     assert_eq!(
         substitute_dollar_refs("v=${a($idx}", &constants, config).as_deref(),
-        Some("v=SCALAR")
+        Some("v=SCALAR"),
+        &|_, _| true
     );
 }
 
@@ -131,11 +132,22 @@ fn substitute_dollar_refs_handles_braced_and_missing_vars() {
     let mut c = std::collections::HashMap::new();
     c.insert("x".into(), "42".into());
     assert_eq!(
-        substitute_dollar_refs("a${x}b", &c, tcl_lexer::LexerConfig::default()).as_deref(),
+        substitute_dollar_refs("a${x}b", &c, tcl_lexer::LexerConfig::default(), &|_, _| {
+            true
+        })
+        .as_deref(),
         Some("a42b"),
     );
     // Missing var → None (cannot partially substitute).
-    assert!(substitute_dollar_refs("$unknown", &c, tcl_lexer::LexerConfig::default()).is_none());
+    assert!(
+        substitute_dollar_refs(
+            "$unknown",
+            &c,
+            tcl_lexer::LexerConfig::default(),
+            &|_, _| true
+        )
+        .is_none()
+    );
 }
 
 /// Inside a command substitution a braced word substitutes nothing, so
@@ -146,7 +158,9 @@ fn substitute_dollar_refs_handles_braced_and_missing_vars() {
 fn substitute_dollar_refs_leaves_a_braced_word_in_a_cmd_sub_as_written() {
     let mut c = std::collections::HashMap::new();
     c.insert("x".into(), "5".into());
-    let sub = |text: &str| substitute_dollar_refs(text, &c, tcl_lexer::LexerConfig::default());
+    let sub = |text: &str| {
+        substitute_dollar_refs(text, &c, tcl_lexer::LexerConfig::default(), &|_, _| true)
+    };
     for (text, want) in [
         ("b:[list {$x}]", "b:[list {$x}]"),
         ("b:[list {a $x b}]", "b:[list {a $x b}]"),
@@ -179,7 +193,8 @@ fn substitute_dollar_refs_keeps_non_ascii_text() {
         ("v:[string length é$x]", "v:[string length é5]"),
     ] {
         assert_eq!(
-            substitute_dollar_refs(text, &c, tcl_lexer::LexerConfig::default()).as_deref(),
+            substitute_dollar_refs(text, &c, tcl_lexer::LexerConfig::default(), &|_, _| true)
+                .as_deref(),
             Some(want),
             "{text}"
         );
@@ -197,7 +212,8 @@ fn substitute_dollar_refs_ends_the_empty_braced_name_at_its_brace() {
         ("v:[list ${}]c", "v:[list 5]c"),
     ] {
         assert_eq!(
-            substitute_dollar_refs(text, &c, tcl_lexer::LexerConfig::default()).as_deref(),
+            substitute_dollar_refs(text, &c, tcl_lexer::LexerConfig::default(), &|_, _| true)
+                .as_deref(),
             Some(want),
             "{text}"
         );
@@ -212,19 +228,32 @@ fn substitute_dollar_refs_guards_multiword_in_cmd_sub() {
     // A multi-word value in plain string text inlines verbatim (it stays
     // part of the one string word).
     assert_eq!(
-        substitute_dollar_refs("x=$lst", &c, tcl_lexer::LexerConfig::default()).as_deref(),
+        substitute_dollar_refs("x=$lst", &c, tcl_lexer::LexerConfig::default(), &|_, _| {
+            true
+        })
+        .as_deref(),
         Some("x=a b c"),
     );
     // The SAME value inside a `[…]` command substitution would split one
     // argument into several — bail, keeping `$lst`.
     assert!(
-        substitute_dollar_refs("r: [lsearch $lst x]", &c, tcl_lexer::LexerConfig::default())
-            .is_none()
+        substitute_dollar_refs(
+            "r: [lsearch $lst x]",
+            &c,
+            tcl_lexer::LexerConfig::default(),
+            &|_, _| true
+        )
+        .is_none()
     );
     // A single-word value inside a cmd-sub is still safe to inline.
     assert_eq!(
-        substitute_dollar_refs("r: [expr $n + 1]", &c, tcl_lexer::LexerConfig::default())
-            .as_deref(),
+        substitute_dollar_refs(
+            "r: [expr $n + 1]",
+            &c,
+            tcl_lexer::LexerConfig::default(),
+            &|_, _| true
+        )
+        .as_deref(),
         Some("r: [expr 5 + 1]"),
     );
 }

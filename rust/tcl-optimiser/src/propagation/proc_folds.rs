@@ -69,6 +69,7 @@ pub(super) fn evaluate_proc_with_constants(
     // re-run's module is the unit's.
     let module = tcl_unit::interprocedural::ModuleProcedures::of_unit(cu, registry);
     let no_escaping = std::collections::HashSet::new();
+    let names: Vec<String> = params.iter().map(|formal| formal.name.clone()).collect();
     let result = tcl_analysis::sccp::sccp_in_module(&tcl_analysis::sccp::SolveInputs {
         cfg: &callee.cfg,
         ssa: &callee.ssa,
@@ -82,7 +83,11 @@ pub(super) fn evaluate_proc_with_constants(
             has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
             deferred_writes: &cu.ir_module.deferred_writes,
             analysis_context: None,
-            existence: None,
+            existence: Some(tcl_analysis::sccp::ExistenceEntry::of_procedure(
+                &names,
+                cu.ir_module.has_dynamic_variable_trace || cu.ir_module.deferred_writes.any,
+                callee.source_lexer_config(),
+            )),
         },
         // This re-run feeds an O103 *rewrite*, so it takes the whole-module
         // stance. Without any trust fact — what it used before — it folded
@@ -371,6 +376,11 @@ pub(super) fn try_o103_proc_fold(
     if cu.ir_module.redefined_procedures.contains(&qname) {
         return None;
     }
+    if hides_another_command(ctx, cu, &qname)
+        && !defined_before_call(cu, &declaration_id, call.span)
+    {
+        return None;
+    }
     let grammar = binding
         .variable_context
         .invocation_dialect?
@@ -450,6 +460,54 @@ pub(super) fn try_o103_proc_fold(
         return None;
     };
     Some((summary.qualified_name.clone(), replacement))
+}
+
+/// Whether a call before the `proc` statement of `qname` may run a different
+/// command: one of the release (#2398), or a procedure of the same tail in
+/// another namespace, which the name reaches until this one exists.
+fn hides_another_command(ctx: &PassContext<'_>, cu: &CompilationUnit, qname: &str) -> bool {
+    let tail = |name| tcl_syntax::naming::key_holder_and_tail(name).1;
+    let own = tail(qname);
+    ctx.registry
+        .is_none_or(|registry| registry.get(own).is_some())
+        || cu.ir_module.procedures.values().any(|procedure| {
+            procedure.qualified_name != qname && tail(&procedure.qualified_name) == own
+        })
+}
+
+/// Whether `callee`'s `proc` statement surely ran before the call at `site`:
+/// a call the load makes follows it, and a call in a procedure's body is one
+/// its summary proves the definition reaches.
+fn defined_before_call(
+    cu: &CompilationUnit,
+    callee: &tcl_binding::command_binding::ir::ProcedureId,
+    site: tcl_lexer::Span,
+) -> bool {
+    let Some(procedures) = cu.interproc.as_ref().map(|ia| &ia.procedures) else {
+        return false;
+    };
+    let encloses = |span: tcl_lexer::Span| span.start() <= site.start() && site.end() <= span.end();
+    let runner = cu
+        .ir_module
+        .procedures
+        .iter()
+        .filter(|(_, procedure)| encloses(procedure.span))
+        .min_by_key(|(_, procedure)| procedure.span.end() - procedure.span.start());
+    if let Some((runner, _)) = runner {
+        return procedures
+            .get(runner)
+            .is_some_and(|summary| summary.defined_callees.contains(callee));
+    }
+    let in_another_body = cu
+        .ir_module
+        .methods
+        .values()
+        .any(|method| method.span.is_none_or(encloses));
+    !in_another_body
+        && procedures
+            .get(callee)
+            .and_then(|summary| summary.defined_at)
+            .is_some_and(|at| at < site.start())
 }
 
 fn render_proc_constant_return(ctx: &PassContext<'_>, constant: &ConstantReturn) -> Option<String> {

@@ -201,6 +201,7 @@ fn a_contradiction_drops_only_its_own_loop() {
         iterations: 1,
         exit: tcl_registry::value_transfer::ExitRule::Exhaustion,
         published: Vec::new(),
+        completes: true,
     };
     let refinement = |end: u32| EdgeRefinement {
         edge: (BlockId(end - 1), BlockId(end)),

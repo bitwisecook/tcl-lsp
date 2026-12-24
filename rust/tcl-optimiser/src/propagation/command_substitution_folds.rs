@@ -18,6 +18,7 @@
 
 //! Folding `[cmd …]` substitutions in call words and inside interpolated strings: the retained calls, builtin folds and O115.
 
+use super::super::helpers::literals::{quoted_interpolation_text, quoted_splice_is_inert};
 use super::super::helpers::spans::original_quoted_word_rewrite_span;
 use super::super::{Optimisation, PassContext};
 use super::proc_folds::{try_o101_expr_arg_fold, try_o103_proc_fold};
@@ -375,8 +376,8 @@ fn outermost_calls_in(
 ///
 /// Each original substitution with a proved executable registry target and
 /// closed original arguments is folded through the shared retained-call owner.  Soundness guards: the result must not
-/// reintroduce a substitution into the `"…"` context — a result
-/// carrying `$`, `[`, `]`, `\`, or `"` is left unfolded.  `$var`
+/// reintroduce a substitution into the `"…"` context
+/// ([`quoted_interpolation_text`]).  `$var`
 /// substitutions and any non-foldable `[cmd]` are kept verbatim; at
 /// least one successful fold is required to emit.
 pub(super) fn visit_string_interpolation_cmd_subs(
@@ -435,6 +436,16 @@ pub(super) fn visit_string_interpolation_cmd_subs(
     let mut last = 0;
     let mut folded_any = false;
     let lattice = (ctx.dialect, Some(constants), module_script_encoding(cu));
+    let selected_escapes = [ctx.lexer_config().escapes];
+    let escapes = if ctx
+        .dialect
+        .and_then(tcl_dialect::DialectProfile::runtime_version)
+        .is_some()
+    {
+        selected_escapes.as_slice()
+    } else {
+        tcl_dialect::EscapeSyntax::ALL
+    };
     for call in roots {
         let Some(result) = fold_retained_builtin(
             &cu.ir_module,
@@ -447,12 +458,9 @@ pub(super) fn visit_string_interpolation_cmd_subs(
         ) else {
             continue;
         };
-        if result
-            .bytes()
-            .any(|byte| matches!(byte, b'$' | b'[' | b']' | b'\\' | b'"'))
-        {
+        let Some(result) = quoted_interpolation_text(&result, ctx.lexer_config()) else {
             continue;
-        }
+        };
         let start = (call.span.start() - content_base) as usize;
         let end = (call.span.end() - content_base) as usize;
         let Some(prefix) = inside.get(last..start) else {
@@ -460,13 +468,7 @@ pub(super) fn visit_string_interpolation_cmd_subs(
         };
         let mut next = out.clone();
         next.push_str(prefix);
-        if !interpolation_splice_preserves_escapes(
-            &next,
-            &result,
-            &inside[end..],
-            ctx.lexer_config(),
-            ctx.dialect,
-        ) {
+        if !quoted_splice_is_inert(&next, &result, &inside[end..], escapes) {
             continue;
         }
         next.push_str(&result);
@@ -484,30 +486,4 @@ pub(super) fn visit_string_interpolation_cmd_subs(
         rewrite_span,
         format!("\"{out}\""),
     ));
-}
-
-/// Substitution boundaries terminate variable-width escapes. No preceding
-/// escape may consume bytes across a boundary removed by this splice.
-fn interpolation_splice_preserves_escapes(
-    prefix: &str,
-    result: &str,
-    suffix: &str,
-    config: tcl_lexer::LexerConfig,
-    dialect: Option<&tcl_dialect::DialectProfile>,
-) -> bool {
-    let selected_escapes = [config.escapes];
-    let escapes = if dialect
-        .and_then(tcl_dialect::DialectProfile::runtime_version)
-        .is_some()
-    {
-        selected_escapes.as_slice()
-    } else {
-        tcl_dialect::EscapeSyntax::ALL
-    };
-    let joined = format!("{prefix}{result}{suffix}");
-    escapes.iter().all(|escapes| {
-        prefix.match_indices('\\').all(|(start, _)| {
-            tcl_syntax::backslash::escape_end_in(&joined, start, *escapes) <= prefix.len()
-        })
-    })
 }

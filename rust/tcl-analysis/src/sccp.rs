@@ -541,15 +541,24 @@ pub struct RunCompletion {
     /// with a seed that is not exact, or one that itself held such a call
     /// or a raise beside its normal exits.
     pub undecided: bool,
+    /// The statements, as `(block, index)`, and the terminators, as
+    /// `(block, usize::MAX)`, the run evaluated without proving how they
+    /// complete: a statement that substitutes a variable not proved bound as
+    /// a scalar, or whose evaluation proved neither a raise nor every value
+    /// it defines; a branch whose condition it did not decide; a `return`
+    /// whose word reads a variable not proved bound. Any of them may raise,
+    /// so a call may not reach the exits.
+    pub unproven: HashSet<(BlockId, usize)>,
 }
 
 impl RunCompletion {
     /// Whether a call that reaches the run's exits is one that completes
-    /// there: no statement the run evaluated certainly raises, and every
-    /// call it applied had its completion decided.
+    /// there: no statement the run evaluated certainly raises, every call it
+    /// applied had its completion decided, and every statement and
+    /// terminator it evaluated was proved to complete normally.
     #[must_use]
     pub fn is_decided(&self) -> bool {
-        self.raises.is_empty() && !self.undecided
+        self.raises.is_empty() && !self.undecided && self.unproven.is_empty()
     }
 
     /// Whether `block` holds a statement that certainly raises, so its
@@ -577,6 +586,8 @@ pub struct EnumeratedLoop {
     /// for the version live there; none when it left with a completion its
     /// plan does not absorb, whose state holds on that path alone.
     pub published: Vec<(String, LatticeValue)>,
+    /// Whether it left normally, with no completion its plan passes on.
+    pub completes: bool,
 }
 
 /// A fact that holds on one CFG edge, and in the blocks every path into
@@ -966,6 +977,29 @@ pub struct ExistenceEntry<'a> {
     pub caller_places: Option<&'a CallerPlaces>,
 }
 
+impl<'a> ExistenceEntry<'a> {
+    /// A procedure body's entry with the formal parameters `params` bound,
+    /// under the module's trace facts and the document's lexer `config`: no
+    /// object state, no connection scope and no caller places.
+    #[must_use]
+    pub fn of_procedure(
+        params: &'a [String],
+        dynamic_trace: bool,
+        config: tcl_lexer::LexerConfig,
+    ) -> Self {
+        Self {
+            initial_state: ExistenceInitialState::DeclaredFrame,
+            params,
+            object_state: None,
+            initial_global: false,
+            connection_scoped: None,
+            dynamic_trace,
+            config,
+            caller_places: None,
+        }
+    }
+}
+
 /// The locals a procedure links to its caller's places, and the fact each
 /// enters with: in a run of its transfer summary every one bound, then every
 /// one unbound; in a re-run under one call, what the call's places hold.
@@ -1148,7 +1182,9 @@ impl<'a> ModuleRun<'a> {
 /// of the module ([`ModuleRun`]).
 #[must_use]
 pub fn sccp_in_module(inputs: &SolveInputs<'_>) -> SccpResult {
-    drive_escaping(inputs)
+    let mut result = drive_escaping(inputs);
+    solver::proved_by_enumeration(inputs.cfg, &mut result);
+    result
 }
 
 /// The branch's driver retains its actual source configuration and services.

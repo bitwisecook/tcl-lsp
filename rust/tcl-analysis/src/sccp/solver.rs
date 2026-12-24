@@ -36,6 +36,7 @@ mod branches;
 mod existence;
 mod frame_clobbers;
 mod loop_enumeration;
+mod normal_proof;
 mod refinements;
 mod statements;
 mod sweep;
@@ -46,6 +47,8 @@ pub(super) use branches::collect_constant_branches;
 use branches::settled_statements;
 pub use frame_clobbers::place_base;
 use loop_enumeration::enumerate_loops;
+pub(super) use normal_proof::proved_by_enumeration;
+use normal_proof::unproven_exits;
 pub(super) use refinements::{Narrowing, RefinementFlow, ordered_refinements};
 use refinements::{
     branch_facts, contradicted_exits, external_places, refined_values, value_refinements,
@@ -308,6 +311,7 @@ pub(super) fn solve(inputs: &SolveInputs<'_>, round: &Round, hazards: &RunHazard
     if let Some(run) = &existence {
         driver.existence_places(run.query_only.clone());
         driver.existence_external(run.external.clone());
+        driver.existence_linked(trace.existence.and_then(|entry| entry.caller_places));
     }
     // Every refinement, in order: the existence rung's, which it carries
     // itself, and every other domain's, which the sweep reads through the
@@ -427,6 +431,14 @@ fn settled_result(
     );
     constant_branches.extend(unreached_arms);
     let value_entries = refined_values(&refinements, &refinements_at, &values);
+    let mut facts = driver.take_run_facts();
+    if driver.reads_exits() {
+        facts.completion.unproven.extend(unproven_exits(
+            (cfg, ssa, driver.lexer_config()),
+            (&executable_blocks, &executable_edges),
+            &rung.exits,
+        ));
+    }
     SccpResult {
         template_plans,
         selections,
@@ -443,7 +455,7 @@ fn settled_result(
         value_entries,
         query_places: rung.query_places,
         existence_guards: rung.guards,
-        ..driver.take_run_facts()
+        ..facts
     }
 }
 

@@ -230,7 +230,7 @@ pub(super) fn run_load_forwarding(
             if synthetic_forwarding_use(fu, use_site, use_idx, cell_name) {
                 continue;
             }
-            if fu.ssa.point_contexts.is_none()
+            if (fu.ssa.point_contexts.is_none() || fu.cfg.facts.caller_frame_barrier.writes)
                 && has_intervening_barrier(
                     fu,
                     &chain.definition.block,
@@ -460,6 +460,9 @@ fn report_load_forward(
                 || read.symbol != symbol
                 || read.version != Some(version)
             {
+                continue;
+            }
+            if !super::increment_dispatch::word_edit_keeps_increment(ctx, tokens, i, literal) {
                 continue;
             }
             ctx.report(Optimisation::new(

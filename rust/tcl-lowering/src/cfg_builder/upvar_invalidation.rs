@@ -177,7 +177,11 @@ impl CfgBuilder<'_> {
         let embedded =
             tcl_binding::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
         let mut raised = tcl_binding::dynamic_names::DynamicNameBarrier::default();
-        if embedded.opaque {
+        if embedded.opaque
+            || embedded
+                .all_commands()
+                .any(|words| self.runs_unread_callback(words))
+        {
             raised = raised.union(tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
         }
         let direct = self.direct_upvar_effects(stmt);

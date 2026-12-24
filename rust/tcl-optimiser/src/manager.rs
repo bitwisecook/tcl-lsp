@@ -1219,20 +1219,20 @@ pub fn optimise_source_multipass_admitting_standalone_with_analysis_input<F>(
 where
     F: FnMut(&str, Vec<Optimisation>) -> Vec<Optimisation>,
 {
-    optimise_source_multipass_admitting_standalone_at(
+    optimise_source_multipass_with_input(
         source,
-        None,
-        (registry, input),
+        (registry, input, None),
         max_iterations,
+        OptimisationSourcePurpose::Standalone,
         admit,
     )
 }
 
-/// [`optimise_source_multipass_admitting_standalone_with_analysis_input`]
+/// [`optimise_source_multipass_admitting_with_analysis_input`]
 /// for the file at `file_path`, whose stub sidecar declares commands as
 /// the diagnostics read them (#2366).
 #[must_use]
-pub fn optimise_source_multipass_admitting_standalone_at<F>(
+pub fn optimise_source_multipass_admitting_at<F>(
     source: &str,
     file_path: Option<&str>,
     (registry, input): (
@@ -1249,7 +1249,7 @@ where
         source,
         (registry, input, file_path),
         max_iterations,
-        OptimisationSourcePurpose::Standalone,
+        OptimisationSourcePurpose::Supplied,
         admit,
     )
 }

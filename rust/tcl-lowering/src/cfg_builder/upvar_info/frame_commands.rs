@@ -22,11 +22,11 @@ use super::super::frame_effects::FrameTarget;
 use super::selected_frame_bodies::record_upframe_body_at_depth;
 use super::{FrameCommandContext, UpvarBindings, UpvarInfo};
 use tcl_binding::command_binding::ResolvedBindingInvocation;
-use tcl_binding::command_binding::ir::{CommandTokens, Script};
+use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_registry::InvocationArguments;
 use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec, FrameLevel};
+use tcl_registry::{InvocationArguments, Traits};
 
 fn original_scalar_argument<'a>(
     tokens: &'a CommandTokens,
@@ -140,6 +140,47 @@ pub(super) fn widen_beyond_caller(info: &mut UpvarInfo, target: FrameTarget) {
         info.caller_frame_opaque_reads = true;
     }
     info.beyond_caller.insert(target);
+}
+
+/// Widen for a statement that runs `tailcall`, in its own words or in a
+/// substitution: the replacement command runs in the caller's frame, so the
+/// frames it selects may be any ancestor of that one (#3198).
+pub(super) fn record_frame_replacement(
+    stmt: &Statement,
+    registry: FactView<'_>,
+    bindings: Option<UpvarBindings<'_>>,
+    namespace: &tcl_names::namespace::SourceNamespaceKey,
+    info: &mut UpvarInfo,
+) {
+    let replaces = |traits: Traits| traits.contains(Traits::REPLACES_FRAME);
+    let named =
+        |head: &str| replaces(registry.invocation_traits(head, &[], registry.own_surface_query()));
+    let own = matches!(stmt, Statement::Call { command, .. } | Statement::Barrier { command, .. }
+        if named(command))
+        || bindings.is_some_and(|bindings| {
+            bindings
+                .resolve_statement(stmt, registry, namespace)
+                .iter()
+                .any(|invocation| replaces(invocation.facts.traits))
+        });
+    if own
+        || tcl_binding::ir_helpers::evaluated_command_substitutions(stmt, registry)
+            .all_commands()
+            .any(|words| {
+                words
+                    .first()
+                    .and_then(tcl_binding::ir_helpers::CommandWord::literal)
+                    .is_some_and(named)
+                    || bindings.is_some_and(|bindings| {
+                        bindings
+                            .resolve_command_words(words, registry, namespace)
+                            .iter()
+                            .any(|facts| replaces(facts.traits))
+                    })
+            })
+    {
+        widen_beyond_caller(info, FrameTarget::Unknown);
+    }
 }
 
 /// [`widen_beyond_caller`] for a frame selected by `level` from the

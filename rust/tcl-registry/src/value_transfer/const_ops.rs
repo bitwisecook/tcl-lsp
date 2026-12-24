@@ -950,6 +950,64 @@ impl<'ctx> ConstOps<'ctx> {
         }
     }
 
+    /// Compute an increment only when dispatch cannot change the stored value.
+    pub(super) fn increment_cell(
+        &mut self,
+        current: Option<&ConstValue>,
+        step: &ConstValue,
+        scalar: bool,
+    ) -> Result<ConstValue, DeclineReason> {
+        let sum = self
+            .integer_sum(current, step)
+            .map_err(|error| self.decline_value(&error))?;
+        // Tcl 8.4's command can store a C int where the inline opcode
+        // keeps a long. Tcl 9's scalar immediate can wrap where other
+        // dispatch paths widen. The exact value alone proves neither path.
+        let may_narrow = self.target.release.is_none_or(|r| r == TclVersion::V8_4)
+            && i32::try_from(sum).is_err();
+        let may_wrap = scalar
+            && self.target.release.is_some_and(|r| r >= TclVersion::V9_0)
+            && i64::try_from(sum).is_err();
+        if may_narrow || may_wrap {
+            let reason = if self.target.release.is_none() {
+                DeclineReason::ReleaseAmbiguous(Axis::IntTower)
+            } else {
+                DeclineReason::Unsupported
+            };
+            return Err(self.fault.unwrap_or(reason));
+        }
+        self.integer_sum_value(sum)
+            .map_err(|error| self.decline_value(&error))
+    }
+
+    fn integer_sum(
+        &mut self,
+        current: Option<&ConstValue>,
+        step: &ConstValue,
+    ) -> Result<i128, ValueError> {
+        self.require(Needs::NUMERAL_GRAMMAR | Needs::INT_TOWER);
+        let x = match current {
+            Some(value) => self.as_int(value)?,
+            None => 0,
+        };
+        let y = self.as_int(step)?;
+        Ok(i128::from(x) + i128::from(y))
+    }
+
+    fn integer_sum_value(&mut self, sum: i128) -> Result<ConstValue, ValueError> {
+        if let Ok(fits) = i64::try_from(sum) {
+            return Ok(self.new_int(fits));
+        }
+        match self.target.release {
+            Some(release) if release >= TclVersion::V8_5 => self.widened(sum),
+            Some(_) => Err(ValueError::IntegerOverflow),
+            None => {
+                self.poison(DeclineReason::ReleaseAmbiguous(Axis::IntTower));
+                Err(ValueError::IntegerOverflow)
+            }
+        }
+    }
+
     /// The canonical spelling of an integer past the wide boundary under a
     /// release that widens.
     fn widened(&mut self, sum: i128) -> Result<ConstValue, ValueError> {
@@ -1241,24 +1299,8 @@ impl ValueOps for ConstOps<'_> {
         a: Option<&ConstValue>,
         b: &ConstValue,
     ) -> Result<ConstValue, ValueError> {
-        self.require(Needs::NUMERAL_GRAMMAR | Needs::INT_TOWER);
-        let x = match a {
-            Some(v) => self.as_int(v)?,
-            None => 0,
-        };
-        let y = self.as_int(b)?;
-        let sum = i128::from(x) + i128::from(y);
-        if let Ok(fits) = i64::try_from(sum) {
-            return Ok(self.new_int(fits));
-        }
-        match self.target.release {
-            Some(release) if release >= TclVersion::V8_5 => self.widened(sum),
-            Some(_) => Err(ValueError::IntegerOverflow),
-            None => {
-                self.poison(DeclineReason::ReleaseAmbiguous(Axis::IntTower));
-                Err(ValueError::IntegerOverflow)
-            }
-        }
+        let sum = self.integer_sum(a, b)?;
+        self.integer_sum_value(sum)
     }
 
     /// The element count: the list parse alone, which renders nothing, so

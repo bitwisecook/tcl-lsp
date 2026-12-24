@@ -273,7 +273,9 @@ pub(crate) fn fold_replace(args: &[&str]) -> Option<String> {
         [s, f, l, r] => (*s, *f, *l, *r),
         _ => return None,
     };
-    if !s.is_ascii() {
+    // C Tcl puts the replacement into an empty subject for a range such as
+    // `-1 0`; Jim leaves the subject alone.
+    if s.is_empty() || !s.is_ascii() {
         return None;
     }
     match parse_range(first_s, last_s, s.len())? {

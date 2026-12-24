@@ -145,6 +145,56 @@ pub fn render_static_string_word_in(value: &str, config: tcl_lexer::LexerConfig)
     tcl_syntax::word_rules::lexical_unicode_source_word(value, config)
 }
 
+/// `value` as text to splice into a quoted word, which may itself sit in a
+/// braced script: a brace or a control character is escaped, so neither the
+/// enclosing script's extent nor the script file's line endings change it.
+/// A value whose text Tcl would substitute is refused.
+#[must_use]
+pub fn quoted_interpolation_text(value: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
+    if value.contains(['$', '[', ']', '\\', '"']) {
+        return None;
+    }
+    if !value.contains(['{', '}']) && !value.chars().any(|c| c.is_control() && c != '\n') {
+        return Some(value.to_owned());
+    }
+    tcl_syntax::backslash::literal_quoted_source_fragment_in_braced_script(value, config)
+}
+
+/// Whether splicing `text` between `prefix` and `suffix` of a quoted word
+/// leaves both as they were read: no escape and no `$name` of the prefix takes
+/// characters from what follows it. `escapes` are the grammars that may read
+/// the word.
+#[must_use]
+pub fn quoted_splice_is_inert(
+    prefix: &str,
+    text: &str,
+    suffix: &str,
+    escapes: &[tcl_dialect::EscapeSyntax],
+) -> bool {
+    let joined = format!("{prefix}{text}{suffix}");
+    let extends_a_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':');
+    let open_reference = prefix
+        .trim_end_matches(extends_a_name)
+        .strip_suffix('$')
+        .is_some_and(|before| {
+            let slashes = before.bytes().rev().take_while(|b| *b == b'\\').count();
+            slashes % 2 == 0
+        });
+    if open_reference
+        && joined[prefix.len()..]
+            .chars()
+            .next()
+            .is_some_and(|c| extends_a_name(c) || matches!(c, '{' | '('))
+    {
+        return false;
+    }
+    escapes.iter().all(|escapes| {
+        prefix.match_indices('\\').all(|(start, _)| {
+            tcl_syntax::backslash::escape_end_in(&joined, start, *escapes) <= prefix.len()
+        })
+    })
+}
+
 /// Render a [`ConstValue`] (from the SCCP lattice) as Tcl source
 /// text. Without an execution policy, floating string materialisation is
 /// unproved; use [`format_constant_with_policy`] when the caller retains one.

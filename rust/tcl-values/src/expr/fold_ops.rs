@@ -18,7 +18,7 @@
 
 //! The constant folder's `ExprOps`: fold values, the numeric tower, operand classification and the operator callbacks.
 
-use super::arithmetic::{apply_binary, apply_irules_string_op, numeric_cmp, split_tcl_list};
+use super::arithmetic::{apply_binary, apply_irules_string_op, numeric_cmp};
 use super::fold_policy::{FoldPolicy, math_func_ceiling_for_dialect, widens_past_a_wide};
 use super::numerals::{
     format_with_double_format, parse_literal_in, strict_number, strict_number_for_dialect,
@@ -882,7 +882,9 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
             .and_then(tcl_dialect::DoubleStringPolicy::constant_format);
         let n = self.text_of(needle, format).ok_or(())?;
         let list = self.text_of(list, format).ok_or(())?;
-        Ok(split_tcl_list(&list, self.word_rules).contains(&n))
+        // A malformed list raises in every release, whatever its head holds.
+        let elements = self.word_rules.split_list(&list).map_err(|_| ())?;
+        Ok(elements.iter().any(|element| *element == n))
     }
 
     fn to_bool(&mut self, value: &FoldValue) -> Result<bool, ()> {
