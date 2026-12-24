@@ -472,3 +472,35 @@ fn a_store_through_a_link_a_caught_script_makes_3401() {
         ]),
     );
 }
+
+/// #3400: a name that a word has to quote is one variable in every spelling,
+/// and no rewrite prints it bare.
+#[test]
+fn a_name_that_needs_quoting_is_kept_as_written_3400() {
+    let mut programs: Vec<String> = [
+        r"set a\ b 5; set c 6; set d [expr {${a b}+$c}]; puts $d",
+        r"set {a b} 4; puts [incr a\ b]; puts ${a b}",
+        r"set {a b} 1; if {[catch {error q} a\ b]} {puts ${a b}}",
+        r"set {a b} 1; append {a b} c; puts ${a b}",
+        r"set a\-b 4; puts [incr a-b]; puts ${a-b}",
+        r"set a\$b 4; puts [incr {a$b}]; puts [set {a$b}]",
+        r"set {a(x y)} 4; puts [incr a(x\ y)]; puts $a(x y)",
+        r"set a\{b [expr {1+2}]; puts [set a\{b]",
+        r"foreach a\ b {1 2} {incr {a b}}; puts ${a b}",
+    ]
+    .iter()
+    .map(|body| format!("proc p {{}} {{{body}}}\np\n"))
+    .collect();
+    programs.extend(
+        [
+            "set {a b} 4; puts [incr a\\ b]; puts ${a b}\n",
+            "proc p {} {global {a b}; set {a b} 4; puts [incr a\\ b]}\np\nputs ${a b}\n",
+            "namespace eval n {set {a b} 4; puts [incr a\\ b]; puts ${a b}}\n",
+        ]
+        .map(String::from),
+    );
+    behave_alike("8.4", &programs);
+    let source = "proc p {} {set {a b} 4; puts ${a b}}\nproc q {} {set c 6; puts $c}\n";
+    let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
+    assert!(optimised.contains("puts 6"), "{optimised}");
+}
