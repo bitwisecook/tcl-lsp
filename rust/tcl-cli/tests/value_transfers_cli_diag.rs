@@ -2980,3 +2980,39 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
         .collect();
     check_w210(&cases);
 }
+
+/// #3466: `subst -nocommands` runs no command of its template, but for one in
+/// an array index.
+#[test]
+fn w210_subst_without_commands_writes_nothing_3466() {
+    let cases: Vec<(String, Vec<(u64, u64)>)> = [
+        ("subst -nocommands {[set i 7]}", true),
+        ("subst -nocommands {{[set i 7]}}", true),
+        ("subst -novariables -nocommands {x {[set i 7]}}", true),
+        ("subst {[set i 7]}", false),
+        ("subst {x {[set i 7]}}", false),
+        ("subst -novariables {[set i 7]}", false),
+        (
+            "array set a {7 1}; subst -nocommands {$a([set i 7])}",
+            false,
+        ),
+    ]
+    .into_iter()
+    .map(|(call, unset)| {
+        let source = format!("proc p {{}} {{\n{call}\nputs $i\n}}\np\n");
+        (source, if unset { vec![(3, 6)] } else { Vec::new() })
+    })
+    .collect();
+    check_w210(&cases);
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, expected) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            assert_eq!(
+                run.success(),
+                expected.is_empty(),
+                "tclsh{series}: {source}"
+            );
+        }
+    }
+}
