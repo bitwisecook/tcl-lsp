@@ -29,7 +29,7 @@
 //! Semantics verified against tclsh 9.0.
 
 use crate::interp::{drop_fresh, new_string, obj_bytes, Code, Interp};
-use crate::obj::TclObj;
+use crate::obj::{Owned, TclObj};
 
 /// Register the control-flow commands.
 pub fn install(interp: &mut Interp) {
@@ -683,7 +683,7 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
 
     // Parse each group's variable names + values; track the iteration count.
     // A group is `(variable names, values)`.
-    type Group = (Vec<Vec<u8>>, Vec<Vec<u8>>);
+    type Group = (Vec<Vec<u8>>, Vec<Owned>);
     let mut groups: Vec<Group> = Vec::new();
     let mut iterations = 0usize;
     let pairs = &argv[1..argv.len() - 1];
@@ -700,8 +700,9 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
             }
             return interp.set_error(&m);
         }
-        let vals = match crate::parse::split_list(&obj_bytes(pair[1])) {
-            Ok(v) => v,
+        // The list's own elements, so each keeps the value it holds.
+        let vals: Vec<Owned> = match crate::list::list_elements(pair[1]) {
+            Ok(elements) => elements.into_iter().map(Owned::share).collect(),
             Err(e) => return interp.set_error(e.message()),
         };
         iterations = iterations.max(vals.len().div_ceil(vars.len()));
@@ -718,13 +719,14 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
     // iteration body is a fresh activation too; `lmap` forwards the final
     // body's options, while `foreach` settles its own empty result/options.
     interp.begin_control_options(policy);
-    let mut collected: Vec<Vec<u8>> = Vec::new();
+    let mut collected: Vec<Owned> = Vec::new();
     for it in 0..iterations {
         interp.begin_control_options(policy);
         for (vars, vals) in &groups {
             for (k, var) in vars.iter().enumerate() {
-                let val = vals.get(it * vars.len() + k).cloned().unwrap_or_default();
-                let o = new_string(&val);
+                let o = vals
+                    .get(it * vars.len() + k)
+                    .map_or_else(|| new_string(b""), Owned::as_ptr);
                 // `arr(a)` writes the array *element*, not a literal scalar
                 // named `arr(a)` — the same `split_array_ref` +
                 // `var_set`/`var_set_elem` routing `set` uses.
@@ -742,12 +744,15 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
         match interp.eval_compiled_control_body(body, compiled) {
             Code::Ok => match mode {
                 EachLoopMode::Plain => {}
-                EachLoopMode::Map => collected.push(obj_bytes(interp.get_obj_result())),
+                EachLoopMode::Map => collected.push(Owned::share(interp.get_obj_result())),
                 EachLoopMode::Filter => {
                     match crate::typed_value::boolean(interp.get_obj_result()) {
                         Ok(true) => {
                             let (vars, vals) = &groups[0];
-                            collected.push(vals.get(it * vars.len()).cloned().unwrap_or_default());
+                            collected.push(Owned::share(
+                                vals.get(it * vars.len())
+                                    .map_or_else(|| new_string(b""), Owned::as_ptr),
+                            ));
                         }
                         Ok(false) => {}
                         Err(e) => {
@@ -771,9 +776,7 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
         }
     }
     if collect {
-        // Rematerialise into a list; `new_list_obj` takes a +1 on each fresh
-        // (rc-0) element, so the list owns them — no `drop_fresh` here.
-        let objs: Vec<*mut TclObj> = collected.iter().map(|b| new_string(b)).collect();
+        let objs: Vec<*mut TclObj> = collected.iter().map(Owned::as_ptr).collect();
         interp.set_result(crate::list::new_list_obj(&objs));
     } else {
         interp.set_result_bytes(b"");

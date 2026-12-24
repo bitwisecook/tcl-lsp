@@ -1395,6 +1395,9 @@ pub struct CompilationUnit {
     /// Each procedure's transfer summary: what a call to it does to its
     /// caller's places.
     pub transfers: crate::interprocedural::TransferSummaries,
+    /// The encoding the user declared for the document
+    /// ([`tcl_lexer::LexerConfig::declaring`]).
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
 }
 
 /// The unit-scope facts a build resolved, kept on the finished
@@ -2144,7 +2147,6 @@ impl CompilationUnit {
         let trust = (&command_mutations, &known_class_set);
         let (call_site_constants, linkage, extra_callers) =
             resolve_unit_scope(&ir_module, &cfg_module, cfg_context, options, trust);
-        let has_cross_file_evidence = options.external_call_sites.is_some();
         // Whole-module variable-trace fact — computed once by lowering
         // and stored on `ir_module`, so every per-function build below is a
         // cheap reference pass-through, not a recomputation.
@@ -2170,7 +2172,7 @@ impl CompilationUnit {
         .with_top_level_semantic_analysis(registry, semantic_context, &ir_module.top_level);
         let caller_view = crate::unit_scope::UnitCallerView {
             linkage,
-            has_cross_file_evidence,
+            has_cross_file_evidence: options.external_call_sites.is_some(),
             proc_binding_trust: &proc_binding_trust,
         };
         let built = build_procedure_units(
@@ -2208,6 +2210,7 @@ impl CompilationUnit {
         let connection_scope = Self::build_connection_scope(&procedures, &ir_module, registry);
         Self {
             transfers: module_procedures.into_summaries(),
+            source_encoding: options.config.source.declared(),
             source: source.to_owned(),
             ir_module,
             cfg_module,
@@ -2220,7 +2223,7 @@ impl CompilationUnit {
             connection_scope,
             caller_scope: UnitCallerScope {
                 linkage,
-                has_cross_file_evidence,
+                has_cross_file_evidence: caller_view.has_cross_file_evidence,
                 call_sites: call_site_constants,
                 param_constants_by_proc: built.param_constants_by_proc,
                 proc_binding_trust,

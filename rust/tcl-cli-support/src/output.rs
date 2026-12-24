@@ -117,6 +117,32 @@ pub fn write_highlighted_output(
     write_text_output(target, &rendered)
 }
 
+/// [`write_highlighted_output`] for Tcl a verb rewrote: uncoloured text is
+/// written in the encoding its input was read in, so what the rewrite left
+/// alone keeps its bytes.
+pub fn write_source_output(
+    target: &OutputTarget,
+    text: &str,
+    use_colour: bool,
+    tab_width: usize,
+    dialect: &'static tcl_dialect::DialectProfile,
+    encoding: Option<tcl_dialect::DeclaredEncoding>,
+) -> Result<(), CliError> {
+    let Some(encoding) = encoding.filter(|_| !use_colour) else {
+        return write_highlighted_output(target, text, use_colour, tab_width, dialect);
+    };
+    let mut bytes = tcl_lsp_core::source_decode::encode_declared(text, encoding).map_err(|ch| {
+        CliError::input(format!(
+            "the output holds {ch:?}, which {} cannot write",
+            encoding.name()
+        ))
+    })?;
+    if target.is_stdout() && !bytes.is_empty() && !bytes.ends_with(b"\n") {
+        bytes.push(b'\n');
+    }
+    write_binary_output(target, &bytes)
+}
+
 /// Expand tab characters to spaces using tab-stop semantics: a tab advances
 /// to the next multiple of `tabsize`; column resets on `\n`/`\r`. An ANSI
 /// CSI escape sequence (`ESC [` … final byte) occupies no column.

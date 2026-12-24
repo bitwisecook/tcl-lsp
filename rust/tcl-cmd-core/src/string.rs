@@ -36,6 +36,8 @@
 //! thread last installed. `string range abcdefghijkl 010 end` is `ijkl` on
 //! tclsh 8.4.20 to 8.6.18 and `kl` from 9.0.4.
 
+use std::rc::Rc;
+
 use tcl_dialect::{StringCharacterModel, TclVersion};
 use tcl_syntax::number::NumberSyntax;
 use tcl_syntax::text::TclText;
@@ -196,7 +198,45 @@ pub fn range<O: ValueOps>(
     let len = text.char_len(model);
     let lo = index::resolve_with(&ops.as_str(first), len, numbers)?;
     let hi = index::resolve_with(&ops.as_str(last), len, numbers)?;
-    Ok(ops.new_text(range_text(&text, model, lo, hi)))
+    Ok(range_value(ops, s, &text, lo, hi))
+}
+
+/// The inclusive range of `source`, whose characters are `text`: a byte array
+/// of a pure byte array, and otherwise a string.
+pub fn range_value<O: ValueOps>(
+    ops: &mut O,
+    source: &O::Value,
+    text: &TclText,
+    lo: i64,
+    hi: i64,
+) -> O::Value {
+    let text = range_text(text, ops.string_character_model(), lo, hi);
+    if text.as_bytes().is_empty() {
+        return ops.empty();
+    }
+    match ops.pure_bytes(source) {
+        Some(_) => new_bytes_of(ops, &text),
+        None => ops.new_characters(text),
+    }
+}
+
+/// A byte array of `text`, whose characters are bytes.
+fn new_bytes_of<O: ValueOps>(ops: &mut O, text: &TclText) -> O::Value {
+    let bytes: Vec<u8> = text
+        .index_units(StringCharacterModel::UnicodeScalars)
+        .into_iter()
+        .filter_map(|unit| u8::try_from(unit).ok())
+        .collect();
+    ops.new_byte_array(&bytes)
+}
+
+/// The text of a value C reads by character whatever type it holds: through
+/// 8.6 a search or a splice makes a byte array a string.
+fn string_text<O: ValueOps>(ops: &mut O, value: &O::Value) -> TclText {
+    if ops.string_character_model() != StringCharacterModel::UnicodeScalars {
+        ops.as_chars(value);
+    }
+    ops.as_character_text(value)
 }
 
 /// The clamped inclusive range `lo..=hi` of `text`'s units under `model`.
@@ -211,10 +251,14 @@ pub fn range_text(text: &TclText, model: StringCharacterModel, lo: i64, hi: i64)
 pub fn reverse<O: ValueOps>(ops: &mut O, s: &O::Value) -> O::Value {
     let model = ops.string_character_model();
     if let Some(text) = reverse_byte_units(ops.as_character_text(s).as_bytes(), model) {
-        return ops.new_text(text);
+        return ops.new_characters(text);
+    }
+    if let Some(bytes) = ops.pure_bytes(s) {
+        let reversed: Vec<u8> = bytes.iter().rev().copied().collect();
+        return ops.new_byte_array(&reversed);
     }
     let out: String = ops.as_chars(s).chars().rev().collect();
-    ops.new_string(out)
+    ops.new_characters(TclText::utf8(out))
 }
 
 /// `string reverse` under 8.5, which reverses a supplementary character's
@@ -405,6 +449,9 @@ fn repeated<O: ValueOps>(
     out.try_reserve_exact(capacity).map_err(|_| refusal())?;
     for _ in 0..times {
         out.push_str(src);
+    }
+    if ops.string_character_model() == StringCharacterModel::UnicodeScalars {
+        return Ok(ops.new_characters(TclText::utf8(out)));
     }
     Ok(ops.new_string(out))
 }
@@ -794,7 +841,7 @@ fn replace_value<O: ValueOps>(
         ));
     };
     let model = ops.string_character_model();
-    let text = ops.as_character_text(subject);
+    let text = ops.as_counted_text(subject);
     let ascii = text.as_utf8().filter(|text| text.is_ascii());
     let units = ascii.is_none().then(|| text.index_units(model));
     let len = units
@@ -809,10 +856,25 @@ fn replace_value<O: ValueOps>(
     if compiled && span.start == 0 && span.end == len {
         return Ok(replacement.map_or_else(|| ops.empty(), Clone::clone));
     }
+    let bytes = ops.pure_bytes(subject);
+    let replacement_bytes = match replacement {
+        Some(value) => ops.pure_bytes(value),
+        None => Some(Rc::from(&b""[..])),
+    };
+    if model == StringCharacterModel::UnicodeScalars
+        && let (Some(bytes), Some(replacement)) = (bytes, replacement_bytes)
+    {
+        let spliced = [&bytes[..span.start], &replacement, &bytes[span.end..]].concat();
+        return Ok(ops.new_byte_array(&spliced));
+    }
+    ops.as_chars(subject);
     let replacement = replacement.map_or_else(
         || TclText::from(""),
         |value| {
-            if compiled && model != StringCharacterModel::UnicodeScalars {
+            if compiled
+                && model != StringCharacterModel::UnicodeScalars
+                && ops.pure_bytes(value).is_none()
+            {
                 ops.as_character_text(value)
             } else {
                 ops.as_text(value)
@@ -822,7 +884,11 @@ fn replace_value<O: ValueOps>(
     let (lo, hi) = (span.start, span.end);
     let result = if let Some(ascii) = ascii {
         if let Some(replacement) = replacement.as_utf8().filter(|text| text.is_ascii()) {
-            return Ok(ops.new_string(format!("{}{replacement}{}", &ascii[..lo], &ascii[hi..])));
+            return Ok(ops.new_characters(TclText::utf8(format!(
+                "{}{replacement}{}",
+                &ascii[..lo],
+                &ascii[hi..]
+            ))));
         }
         let bytes = ascii.as_bytes();
         splice_units(
@@ -840,7 +906,7 @@ fn replace_value<O: ValueOps>(
             model,
         )
     };
-    Ok(ops.new_text(result))
+    Ok(ops.new_characters(result))
 }
 
 fn splice_units(
@@ -889,11 +955,21 @@ pub fn cat<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
         return Ok(only.clone());
     }
     value_size::charge(ops, |ops, cap| value_size::joined(ops, args, 0, cap))?;
+    let parts: Option<Vec<Rc<[u8]>>> = args.iter().map(|arg| ops.pure_bytes(arg)).collect();
+    if let Some(parts) = parts.filter(|parts| !parts.is_empty()) {
+        return Ok(ops.new_byte_array(&parts.concat()));
+    }
     let mut out = Vec::new();
     for arg in args {
         out.extend_from_slice(ops.as_text(arg).as_bytes());
     }
-    Ok(ops.new_text(TclText::from_bytes(out)))
+    let text = TclText::from_bytes(out);
+    // Tcl 8.6 compiles the command to bytecode that builds an untyped value.
+    if ops.string_character_model() == StringCharacterModel::UnicodeScalars {
+        Ok(ops.new_characters(text))
+    } else {
+        Ok(ops.new_text(text))
+    }
 }
 
 /// The default `string trim` set — every Unicode space character plus NUL
@@ -962,6 +1038,20 @@ pub fn last<O: ValueOps>(
     })
 }
 
+/// `string first`/`string last` with no bound, as `INST_STR_FIND` and
+/// `INST_STR_FIND_LAST` run them.
+pub fn find<O: ValueOps>(
+    ops: &mut O,
+    needle: &O::Value,
+    haystack: &O::Value,
+    last: bool,
+) -> O::Value {
+    match search_value(ops, needle, haystack, None, last, |_, _| Ok(0)) {
+        Ok(index) => index,
+        Err(_) => ops.new_int(-1),
+    }
+}
+
 fn search_value<O: ValueOps>(
     ops: &mut O,
     needle: &O::Value,
@@ -971,12 +1061,35 @@ fn search_value<O: ValueOps>(
     resolve: impl FnOnce(&str, usize) -> Result<i64, CmdError>,
 ) -> Result<O::Value, CmdError> {
     let model = ops.string_character_model();
-    let needle = ops.as_character_text(needle);
-    let hay = ops.as_character_text(hay);
+    let scalars = model == StringCharacterModel::UnicodeScalars;
+    // Tcl 9 counts the haystack for a bound alone, answers an empty needle
+    // without reading it further, and searches two byte arrays as they are.
+    let counted = if scalars {
+        bound.map(|_| ops.as_counted_text(hay))
+    } else {
+        Some(string_text(ops, hay))
+    };
     let bound = bound
-        .map(|value| resolve(&ops.as_str(value), hay.char_len(model)))
+        .zip(counted.as_ref())
+        .map(|(value, hay)| resolve(&ops.as_str(value), hay.char_len(model)))
         .transpose()?;
-    Ok(ops.new_int(search_text(&hay, &needle, bound, model, last)))
+    let needle_text = if scalars {
+        ops.as_counted_text(needle)
+    } else {
+        string_text(ops, needle)
+    };
+    if needle_text.as_bytes().is_empty() {
+        return Ok(ops.new_int(-1));
+    }
+    if ops.pure_bytes(needle).is_none() || ops.pure_bytes(hay).is_none() {
+        ops.as_chars(needle);
+        ops.as_chars(hay);
+    }
+    let hay_text = match counted {
+        Some(text) => text,
+        None => ops.as_character_text(hay),
+    };
+    Ok(ops.new_int(search_text(&hay_text, &needle_text, bound, model, last)))
 }
 
 /// Search in the indexed units of the release. A last-index bound is an
@@ -1240,7 +1353,7 @@ pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
         out.push(src[i]);
         i += 1;
     }
-    Ok(ops.new_string(out))
+    Ok(ops.new_characters(TclText::utf8(out)))
 }
 
 /// Arity-check (`string ?chars?`) wrapper shared by the three `trim` arms.

@@ -973,7 +973,7 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let line_base = cached_on
         .and_then(|word| ctx.interp.compiled_arg_line(word))
         .and_then(|line| ctx.interp.push_cond_line_base(line));
-    let result = crate::expr::eval_expr(&node, &mut ctx);
+    let result = crate::expr::eval_expr(&node, &mut ctx).and_then(crate::expr::converted_result);
     if let Some(old) = line_base {
         ctx.interp.restore_line_base(old);
     }

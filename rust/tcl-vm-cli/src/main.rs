@@ -317,8 +317,8 @@ fn run_script(vm: &mut Vm, src: &str) -> i32 {
 
 /// Run the script file `tclsh` is given as `Tcl_Main` does: a completion
 /// other than `ok` reports its `-errorinfo` to stderr.
-fn run_file(vm: &mut Vm, path: &str, src: &str) -> i32 {
-    let result = vm.eval_file(path, src, true);
+fn run_file(vm: &mut Vm, path: &str, src: &[u8]) -> i32 {
+    let result = vm.eval_main_file(path, src);
     if let Some(code) = vm.take_exit() {
         return code;
     }
@@ -364,7 +364,7 @@ fn run() -> i32 {
             repl_loop(&mut new_vm(&options), &mut stdin.lock(), &mut out, true)
         }
         Mode::File { path, argv } => {
-            let src = match std::fs::read_to_string(&path) {
+            let src = match std::fs::read(&path) {
                 Ok(s) => s,
                 Err(e) => {
                     eprintln!("tclvm: cannot read {path}: {e}");
@@ -414,13 +414,16 @@ fn repl_loop<R: std::io::BufRead, W: Write>(
     let mut buffer = String::new();
     prompt(out, "% ");
 
-    let mut line = String::new();
+    let mut bytes = Vec::new();
     loop {
-        line.clear();
-        match reader.read_line(&mut line) {
+        bytes.clear();
+        match reader.read_until(b'\n', &mut bytes) {
             Ok(0) | Err(_) => break, // EOF (Ctrl-D) or read error
             Ok(_) => {}
         }
+        let Some(line) = vm.decode_stdin(&bytes) else {
+            break;
+        };
         buffer.push_str(&line);
 
         // A blank buffer on its own just re-prompts; otherwise keep reading

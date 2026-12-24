@@ -573,9 +573,7 @@ fn boolean_prefixes_are_accepted_in_every_boolean_context() {
 /// tclsh 8.6.16/9.0.4: `o` is shared by `on` and `off`, so it is refused —
 /// with the same message and `TCL VALUE NUMBER` in every boolean context —
 /// and a NaN is `TCL VALUE DOUBLE NAN`. A multi-element list is described as
-/// `a list` at 9.0 (8.6.16 quotes it, `"a b"`; that wording axis is not
-/// something `describe_bad_value` carries yet, so only the 9.0 row is
-/// pinned).
+/// `a list` at 9.0 (8.6.16 quotes it, `"a b"`).
 #[test]
 fn the_ambiguous_prefix_and_nan_are_refused_in_every_boolean_context() {
     for script in [

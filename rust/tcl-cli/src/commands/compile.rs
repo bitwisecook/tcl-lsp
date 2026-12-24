@@ -33,8 +33,8 @@
 //! the `optimise` rewrites), then compiles the rewritten source.
 
 use tcl_cli_support::{
-    OutputTarget, combine_sources, combined_effective_dialect, read_input_documents,
-    registry_for_dialect, write_binary_output, write_text_output,
+    OutputTarget, combine_sources, combined_effective_dialect, registry_for_dialect,
+    write_binary_output, write_text_output,
 };
 use tcl_compiler::cfg_builder::build_cfg_codegen_with_registry;
 use tcl_compiler::codegen::codegen_module;
@@ -42,7 +42,7 @@ use tcl_compiler::codegen::format::format_module_asm;
 use tcl_compiler::codegen::wasm::{WasmCompileOptions, compile_wasm};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect;
-use tcl_compiler::optimiser::{apply_optimisations, optimise_with_dialect};
+use tcl_compiler::optimiser::{apply_optimisations, manager::optimise_declaring};
 use tcl_registry::CommandRegistry;
 
 use crate::cli::InputArgs;
@@ -55,13 +55,14 @@ fn maybe_optimise(
     source: &str,
     registry: &CommandRegistry,
     dialect: &str,
+    encoding: Option<tcl_dialect::DeclaredEncoding>,
     optimise_on: bool,
 ) -> String {
     if optimise_on {
         let profile = tcl_cli_support::environment::profile_for_dialect(dialect);
         apply_optimisations(
             source,
-            &optimise_with_dialect(source, registry, Some(profile)),
+            &optimise_declaring(source, &[], registry, Some(profile), encoding),
         )
     } else {
         source.to_owned()
@@ -70,13 +71,14 @@ fn maybe_optimise(
 
 /// `tcl dis` — compile source and emit human-readable bytecode disassembly.
 pub fn run_dis(input: &InputArgs, optimise_on: bool) -> anyhow::Result<u8> {
-    let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
+    let documents = input.read_documents()?;
     let dialect = combined_effective_dialect(&documents, input.dialect_profile()?);
     let registry = registry_for_dialect(dialect.name);
     let source = maybe_optimise(
         &combine_sources(&documents),
         &registry,
         dialect.name,
+        input.declared_encoding(),
         optimise_on,
     );
 
@@ -107,7 +109,7 @@ pub fn run_compwasm(
     wat_output: Option<&std::path::Path>,
     optimisations: tcl_explorer::SemanticOptimisationConfig,
 ) -> anyhow::Result<u8> {
-    let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
+    let documents = input.read_documents()?;
     let dialect = combined_effective_dialect(&documents, input.dialect_profile()?);
     let registry = registry_for_dialect(dialect.name);
     let source = combine_sources(&documents);

@@ -134,6 +134,7 @@ mod environment;
 #[cfg(have_tommath)]
 pub mod expr;
 pub mod frame;
+mod precision_trace;
 // The in-memory filesystem the WASM hosts mount. Compiled on the WASM-stdlib
 // build and under `cfg(test)` (its own unit tests run natively).
 #[cfg(any(feature = "wasm_stdlib", test))]

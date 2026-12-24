@@ -70,8 +70,9 @@ impl Host for CaptureHost {
         self.native.env()
     }
 
+    /// The locale each reference `tclsh` ran under.
     fn system_encoding(&self) -> tcl_platform::SystemEncoding {
-        self.native.system_encoding()
+        tcl_platform::SystemEncoding::Utf8
     }
 
     fn filesystem(&self) -> Option<&dyn Filesystem> {

@@ -29,12 +29,13 @@
 
 use std::cell::RefCell;
 use std::fs::OpenOptions;
-use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
+use std::io::{BufReader, Cursor, Seek as _, SeekFrom, Write as _};
 
 use tcl_cmd_core::CmdError;
+use tcl_cmd_core::channel::input::{Extent, Input, InputState, InputValue, read_input};
 use tcl_cmd_core::channel::{
-    ChannelConfig, channel_not_found, channel_output_error, config_list, config_value,
-    encode_text_output, resolve_open_access_mode, set_config_value,
+    ChannelConfig, channel_input_error, channel_not_found, channel_output_error, config_list,
+    config_value, encode_text_output, resolve_open_access_mode, set_config_value,
 };
 use tcl_runtime_api::Completion;
 
@@ -46,8 +47,8 @@ use crate::value::Value;
 pub(crate) enum Channel {
     /// A readable channel: whole-file contents with a byte cursor.
     Read {
-        data: Vec<u8>,
-        pos: usize,
+        data: Cursor<Vec<u8>>,
+        input: InputState,
         config: ChannelConfig,
     },
     /// A writable channel over the file itself; `readable` for the read-write
@@ -56,12 +57,44 @@ pub(crate) enum Channel {
     Write {
         file: std::fs::File,
         readable: bool,
-        eof: bool,
+        input: InputState,
         config: ChannelConfig,
     },
 }
 
 impl Channel {
+    /// Read `extent`, or `None` when the channel is not open for reading.
+    fn read(&mut self, extent: Extent) -> Option<std::io::Result<Input>> {
+        match self {
+            Self::Read {
+                data,
+                input,
+                config,
+            } => Some(read_input(data, input, *config, extent)),
+            Self::Write {
+                file,
+                readable: true,
+                input,
+                config,
+            } => {
+                let mut reader = BufReader::new(file);
+                let result = read_input(&mut reader, input, *config, extent);
+                // Leave the shared file offset where the read ended.
+                Some(result.and_then(|value| {
+                    let end = reader.stream_position()?;
+                    reader.seek(SeekFrom::Start(end)).map(|_| value)
+                }))
+            }
+            Self::Write { .. } => None,
+        }
+    }
+
+    const fn input_mut(&mut self) -> &mut InputState {
+        match self {
+            Self::Read { input, .. } | Self::Write { input, .. } => input,
+        }
+    }
+
     fn config(&self) -> ChannelConfig {
         match self {
             Self::Read { config, .. } | Self::Write { config, .. } => *config,
@@ -113,8 +146,8 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         match std::fs::read(&name) {
             Ok(data) => {
                 let id = vm.add_channel(Channel::Read {
-                    data,
-                    pos: 0,
+                    data: Cursor::new(data),
+                    input: InputState::default(),
                     config,
                 });
                 ok(Value::string(id))
@@ -141,7 +174,7 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 let id = vm.add_channel(Channel::Write {
                     file,
                     readable: access.is_readable(),
-                    eof: false,
+                    input: InputState::default(),
                     config,
                 });
                 ok(Value::string(id))
@@ -176,38 +209,32 @@ fn not_readable(id: &str) -> Completion<Value> {
     err(format!("channel \"{id}\" wasn't opened for reading"))
 }
 
-/// Read up to `limit` bytes (all of them for `None`) from a read-write
-/// channel's file, noting when the read met the end.
-fn read_file(
-    file: &mut std::fs::File,
-    eof: &mut bool,
-    limit: Option<usize>,
-) -> std::io::Result<Vec<u8>> {
-    let mut bytes = Vec::new();
-    if let Some(n) = limit {
-        let read = (&mut *file).take(n as u64).read_to_end(&mut bytes)?;
-        *eof = read < n;
-    } else {
-        file.read_to_end(&mut bytes)?;
-        *eof = true;
+/// Read `extent` from the open channel `id`; `None` at the end of the file.
+fn read_channel(
+    vm: &Vm,
+    id: &str,
+    extent: Extent,
+) -> Result<Option<InputValue>, Completion<Value>> {
+    let Some(channel) = vm.channel(id) else {
+        return Err(completion_from_cmd_error(channel_not_found(id)));
+    };
+    let read = channel.borrow_mut().read(extent);
+    match read {
+        None => Err(not_readable(id)),
+        Some(Ok(Input::Value(value))) => Ok(Some(value)),
+        Some(Ok(Input::End)) => Ok(None),
+        Some(Ok(Input::Invalid)) => Err(completion_from_cmd_error(channel_input_error(id))),
+        Some(Err(error)) => Err(err(format!(
+            "error reading \"{id}\": {}",
+            io_reason(&error)
+        ))),
     }
-    Ok(bytes)
 }
 
-/// Read one line (its newline consumed, not returned) from a read-write
-/// channel's file; `None` when the file was already at its end.
-fn read_file_line(file: &mut std::fs::File, eof: &mut bool) -> std::io::Result<Option<Vec<u8>>> {
-    let mut line = Vec::new();
-    let mut byte = [0u8; 1];
-    loop {
-        if file.read(&mut byte)? == 0 {
-            *eof = true;
-            return Ok((!line.is_empty()).then_some(line));
-        }
-        if byte[0] == b'\n' {
-            return Ok(Some(line));
-        }
-        line.push(byte[0]);
+fn input_value(input: InputValue) -> Value {
+    match input {
+        InputValue::Bytes(bytes) => Value::byte_array(&bytes),
+        InputValue::Text(text) => Value::text(text),
     }
 }
 
@@ -223,77 +250,30 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if id != "stdin" && vm.std_channels.contains(&id) {
         return not_readable(&id);
     }
-    if vm.std_channels.contains(&id) {
-        // stdin is non-interactive: immediate EOF.
-        return match var {
-            Some(name) => {
-                if let Err(c) = vm.set_var(&name, Value::string("")) {
-                    return c;
-                }
-                ok(Value::int(-1))
-            }
-            None => ok(Value::string("")),
-        };
-    }
-    let line = match vm
-        .channel(&id)
-        .as_deref()
-        .map(RefCell::borrow_mut)
-        .as_deref_mut()
-    {
-        Some(Channel::Read { data, pos, .. }) => {
-            if *pos >= data.len() {
-                None
-            } else {
-                let start = *pos;
-                let mut end = start;
-                while end < data.len() && data[end] != b'\n' {
-                    end += 1;
-                }
-                *pos = if end < data.len() { end + 1 } else { end };
-                Some(data[start..end].to_vec())
-            }
-        }
-        Some(Channel::Write {
-            file,
-            readable: true,
-            eof,
-            ..
-        }) => match read_file_line(file, eof) {
+    // stdin is non-interactive: immediate EOF.
+    let line = if vm.std_channels.contains(&id) {
+        None
+    } else {
+        match read_channel(vm, &id, Extent::Line) {
             Ok(line) => line,
-            Err(e) => return err(format!("error reading \"{id}\": {}", io_reason(&e))),
-        },
-        Some(Channel::Write { .. }) => return not_readable(&id),
-        None => return completion_from_cmd_error(channel_not_found(&id)),
+            Err(completion) => return completion,
+        }
     };
-    // Strip a trailing CR for CRLF inputs.
-    let line = line.map(|mut bytes| {
-        if bytes.last() == Some(&b'\r') {
-            bytes.pop();
-        }
-        String::from_utf8_lossy(&bytes).into_owned()
+    let length = line.as_ref().map_or(-1, |line| {
+        i64::try_from(line.char_len(vm.runtime_version())).unwrap_or(i64::MAX)
     });
-    match (var, line) {
-        (Some(name), Some(s)) => {
-            let n = s.chars().count();
-            if let Err(c) = vm.set_var(&name, Value::string(s)) {
-                return c;
-            }
-            ok(Value::int(i64::try_from(n).unwrap_or(i64::MAX)))
-        }
-        (Some(name), None) => {
-            if let Err(c) = vm.set_var(&name, Value::string("")) {
-                return c;
-            }
-            ok(Value::int(-1))
-        }
-        (None, Some(s)) => ok(Value::string(s)),
-        (None, None) => ok(Value::string("")),
+    let line = line.map_or_else(Value::empty, input_value);
+    match var {
+        None => ok(line),
+        Some(name) => match vm.set_var(&name, line) {
+            Ok(()) => ok(Value::int(length)),
+            Err(completion) => completion,
+        },
     }
 }
 
 /// `read ?-nonewline? channelId` (or `read channelId ?numChars?`) — read the
-/// remaining contents (or `numChars` bytes).
+/// remaining contents (or `numChars` characters).
 fn cmd_read(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let mut nonewline = false;
     let mut rest = args;
@@ -330,29 +310,18 @@ fn cmd_read(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             }
         },
     };
-    let bytes = match vm
-        .channel(&id)
-        .as_deref()
-        .map(RefCell::borrow_mut)
-        .as_deref_mut()
-    {
-        Some(Channel::Read { data, pos, .. }) => {
-            let start = *pos;
-            let end = count.map_or(data.len(), |n| start.saturating_add(n).min(data.len()));
-            *pos = end;
-            data[start..end].to_vec()
-        }
-        Some(Channel::Write { file, eof, .. }) => match read_file(file, eof, count) {
-            Ok(bytes) => bytes,
-            Err(e) => return err(format!("error reading \"{id}\": {}", io_reason(&e))),
-        },
-        None => Vec::new(),
-    };
-    let mut bytes = &bytes[..];
-    if nonewline && bytes.last() == Some(&b'\n') {
-        bytes = &bytes[..bytes.len() - 1];
+    if vm.std_channels.contains(&id) {
+        return ok(Value::empty());
     }
-    ok(Value::string(String::from_utf8_lossy(bytes).into_owned()))
+    let extent = count.map_or(Extent::All, Extent::Characters);
+    let mut value = match read_channel(vm, &id, extent) {
+        Ok(value) => value.unwrap_or_else(|| InputValue::Bytes(Vec::new())),
+        Err(completion) => return completion,
+    };
+    if nonewline {
+        value.drop_newline();
+    }
+    ok(input_value(value))
 }
 
 fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
@@ -363,14 +332,8 @@ fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if vm.std_channels.contains(&id) {
         return ok(Value::bool(&*id == "stdin"));
     }
-    match vm
-        .channel(&id)
-        .as_deref()
-        .map(RefCell::borrow_mut)
-        .as_deref_mut()
-    {
-        Some(Channel::Read { data, pos, .. }) => ok(Value::bool(*pos >= data.len())),
-        Some(Channel::Write { eof, .. }) => ok(Value::bool(*eof)),
+    match vm.channel(&id) {
+        Some(channel) => ok(Value::bool(channel.borrow_mut().input_mut().eof)),
         None => completion_from_cmd_error(channel_not_found(&id)),
     }
 }
@@ -420,7 +383,9 @@ fn cmd_tell(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         .map(RefCell::borrow_mut)
         .as_deref_mut()
     {
-        Some(Channel::Read { pos, .. }) => ok(Value::int(i64::try_from(*pos).unwrap_or(i64::MAX))),
+        Some(Channel::Read { data, .. }) => ok(Value::int(
+            i64::try_from(data.position()).unwrap_or(i64::MAX),
+        )),
         Some(Channel::Write { file, .. }) => ok(Value::int(
             file.stream_position()
                 .map_or(-1, |pos| i64::try_from(pos).unwrap_or(i64::MAX)),
@@ -455,35 +420,21 @@ fn cmd_seek(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Some(Ok(index)) => index,
         Some(Err(error)) => return vm.cmd_error(error),
     };
-    match vm
-        .channel(&id)
-        .as_deref()
-        .map(RefCell::borrow_mut)
-        .as_deref_mut()
-    {
-        Some(Channel::Read { data, pos, .. }) => {
-            let base = match origin {
-                1 => i64::try_from(*pos).unwrap_or(0),
-                2 => i64::try_from(data.len()).unwrap_or(0),
-                _ => 0,
-            };
-            let np = base
-                .saturating_add(offset)
-                .clamp(0, i64::try_from(data.len()).unwrap_or(i64::MAX));
-            *pos = usize::try_from(np).unwrap_or(0);
+    if let Some(channel) = vm.channel(&id) {
+        let mut channel = channel.borrow_mut();
+        let from = match origin {
+            1 => SeekFrom::Current(offset),
+            2 => SeekFrom::End(offset),
+            _ => SeekFrom::Start(u64::try_from(offset).unwrap_or(0)),
+        };
+        let moved = match &mut *channel {
+            Channel::Read { data, .. } => data.seek(from),
+            Channel::Write { file, .. } => file.seek(from),
+        };
+        if let Err(e) = moved {
+            return err(format!("error during seek on \"{id}\": {}", io_reason(&e)));
         }
-        Some(Channel::Write { file, eof, .. }) => {
-            let from = match origin {
-                1 => SeekFrom::Current(offset),
-                2 => SeekFrom::End(offset),
-                _ => SeekFrom::Start(u64::try_from(offset).unwrap_or(0)),
-            };
-            if let Err(e) = file.seek(from) {
-                return err(format!("error during seek on \"{id}\": {}", io_reason(&e)));
-            }
-            *eof = false;
-        }
-        None => {}
+        *channel.input_mut() = InputState::default();
     }
     ok(Value::empty())
 }

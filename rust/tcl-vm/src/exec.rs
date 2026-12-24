@@ -40,7 +40,9 @@ use tcl_syntax::expr::{BinOp, UnaryOp};
 use crate::cmd_frames::{CommandFrame, FrameOwner, ScriptFrame};
 use crate::command::{Command, ProcDef, command_lookup_error};
 use crate::expr;
-use crate::interp::{CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, Vm, err, ok};
+use crate::interp::{
+    CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, IncrDispatch, Vm, err, ok,
+};
 use crate::value::Value;
 
 /// Active `foreach` iteration state (C Tcl `ForeachInfo` + the loop counters).
@@ -3717,6 +3719,14 @@ impl Vm {
                         .push(Value::text(tcl_syntax::text::TclText::from_bytes(bytes)));
                     return Tick::Continue;
                 }
+                if instr.literal_rep == tcl_bytecode::LiteralRep::Integer {
+                    let values = &f.literal_values.integers;
+                    let value = crate::compiled::LiteralValues::get_or(values, index, || {
+                        raw.parse().map_or_else(|_| Value::string(raw), Value::int)
+                    });
+                    f.stack.push(value);
+                    return Tick::Continue;
+                }
                 let verbatim = instr.literal_rep == tcl_bytecode::LiteralRep::Verbatim;
                 // A compiled command pushes the one object its literal is,
                 // which a later push of the same text, here or in another
@@ -3820,7 +3830,8 @@ impl Vm {
                     return Tick::Return(err("strcat: stack underflow"));
                 }
                 let parts = f.stack.split_off(f.stack.len() - n);
-                f.stack.push(Value::concatenate(&parts));
+                let release = self.runtime_version();
+                f.stack.push(Value::concatenate(&parts, release));
             }
             Op::START_CMD => {
                 let current_epoch = self.trace_deopt_epoch();
@@ -3928,17 +3939,12 @@ impl Vm {
             }
             Op::INCR_STK_IMM | Op::INCR_SCALAR_STK_IMM => {
                 let name = pop(f).to_str();
-                try_op!(self.incr_var(
-                    f,
-                    &name,
-                    &Value::int(i64::from(imm0(instr))),
-                    instr.evaluation
-                ));
+                try_op!(self.incr_var(f, &name, &Value::int(i64::from(imm0(instr))), instr));
             }
             Op::INCR_STK | Op::INCR_SCALAR_STK => {
                 let amount = pop(f);
                 let name = pop(f).to_str();
-                try_op!(self.incr_var(f, &name, &amount, instr.evaluation));
+                try_op!(self.incr_var(f, &name, &amount, instr));
             }
 
             // Variables (LVT form, proc bodies)
@@ -3965,30 +3971,25 @@ impl Vm {
             Op::INCR_SCALAR1 => {
                 let name = lvt_name(imm0(instr));
                 let amount = pop(f);
-                try_op!(self.incr_var(f, &name, &amount, instr.evaluation));
+                try_op!(self.incr_var(f, &name, &amount, instr));
             }
             Op::INCR_SCALAR1_IMM => {
                 let name = lvt_name(imm0(instr));
-                try_op!(self.incr_var(
-                    f,
-                    &name,
-                    &Value::int(i64::from(imm_at(instr, 1))),
-                    instr.evaluation
-                ));
+                try_op!(self.incr_var(f, &name, &Value::int(i64::from(imm_at(instr, 1))), instr));
             }
             Op::INCR_ARRAY_STK_IMM => {
                 // Stack: [name, key]; operand is the immediate increment.
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
                 let amount = Value::int(i64::from(imm0(instr)));
-                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr.evaluation));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr));
             }
             Op::INCR_ARRAY_STK => {
                 // Stack: [name, key, amount].
                 let amount = pop(f);
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr.evaluation));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr));
             }
             Op::INCR_ARRAY1 => {
                 // Operand is the array's slot; stack: [key, amount].
@@ -3996,7 +3997,7 @@ impl Vm {
                 let amount = pop(f);
                 let key = pop(f).to_str();
                 try_op!(self.incr_element_lookup(&name, &key));
-                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr.evaluation));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr));
             }
             Op::INCR_ARRAY1_IMM => {
                 // Operands [slot, increment]; the element key is on the stack.
@@ -4004,7 +4005,7 @@ impl Vm {
                 let key = pop(f).to_str();
                 try_op!(self.incr_element_lookup(&name, &key));
                 let amount = Value::int(i64::from(imm_at(instr, 1)));
-                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr.evaluation));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr));
             }
             Op::EXIST_SCALAR => {
                 // The slot name may be an `arr(key)` element reference baked
@@ -4991,7 +4992,8 @@ impl Vm {
                 let to = pop(f);
                 let from = pop(f);
                 let model = self.runtime_version().string_character_model();
-                let text = pop(f).to_char_text();
+                let source = pop(f);
+                let text = source.to_char_text();
                 let len = text.char_len(model);
                 let lo = match checked_index_value(self, &from, len) {
                     Ok(i) => i,
@@ -5001,31 +5003,27 @@ impl Vm {
                     Ok(i) => i,
                     Err(c) => return Tick::Return(c),
                 };
-                f.stack.push(Value::text(tcl_cmd_core::string::range_text(
-                    &text, model, lo as i64, hi as i64,
-                )));
+                f.stack.push(tcl_cmd_core::string::range_value(
+                    self, &source, &text, lo as i64, hi as i64,
+                ));
             }
             Op::STR_RANGE_IMM => {
                 let model = self.runtime_version().string_character_model();
-                let text = pop(f).to_char_text();
+                let source = pop(f);
+                let text = source.to_char_text();
                 let len = text.char_len(model);
                 let lo = imm_index(imm0(instr), len);
                 let hi = imm_index(imm_at(instr, 1), len);
-                f.stack.push(Value::text(tcl_cmd_core::string::range_text(
-                    &text, model, lo as i64, hi as i64,
-                )));
+                f.stack.push(tcl_cmd_core::string::range_value(
+                    self, &source, &text, lo as i64, hi as i64,
+                ));
             }
             Op::STR_FIND | Op::STR_RFIND => {
-                let hay = pop(f).to_char_text();
-                let needle = pop(f).to_char_text();
-                let index = tcl_cmd_core::string::search_text(
-                    &hay,
-                    &needle,
-                    None,
-                    self.runtime_version().string_character_model(),
-                    instr.op == Op::STR_RFIND,
-                );
-                f.stack.push(Value::int(index));
+                let hay = pop(f);
+                let needle = pop(f);
+                let last = instr.op == Op::STR_RFIND;
+                f.stack
+                    .push(tcl_cmd_core::string::find(self, &needle, &hay, last));
             }
             // `INST_STR_MATCH` reads both by character units only where
             // either is already a string, converting the other; otherwise
@@ -5079,9 +5077,8 @@ impl Vm {
                 f.stack.push(Value::string(out));
             }
             Op::STR_REVERSE => {
-                let s = pop(f).to_char_str();
-                f.stack
-                    .push(Value::string(s.chars().rev().collect::<String>()));
+                let s = pop(f);
+                f.stack.push(tcl_cmd_core::string::reverse(self, &s));
             }
             // `strmap` is the one-pair, always-case-sensitive `string map` C
             // compiles a two-element literal charMap to (`INST_STR_MAP`). The
@@ -5096,7 +5093,8 @@ impl Vm {
                 else {
                     return Tick::Return(self.exceed_limit_inner(crate::LimitKind::ValueSize));
                 };
-                f.stack.push(Value::string(out));
+                let out = tcl_syntax::text::TclText::utf8(out);
+                f.stack.push(Value::characters(out));
             }
             // `string repeat`'s core, which reads the count as the release
             // does and charges the value-size limit before it allocates: this
@@ -7526,23 +7524,22 @@ impl Vm {
         })
     }
 
-    /// `incr` helper shared by the scalar/stk increment opcodes: the
-    /// command's [`incr_by`](Self::incr_by), so every path reads the
-    /// increment and the variable in the release's order and promotes a sum
-    /// past `i64` through the integer tower.
+    /// Increment opcodes share [`incr_by`](Self::incr_by) with the command,
+    /// preserving the local scalar immediate instruction's arithmetic path.
     fn incr_var(
         &mut self,
         f: &mut Frame,
         name: &str,
         amount: &Value,
-        evaluation: CommandEvaluation,
+        instr: &Instruction,
     ) -> Result<(), Completion<Value>> {
         if self.is_constant(name) {
             return Err(crate::command::completion_from_cmd_error(
                 CmdError::variable(VarOp::Incr, name, None, VarMiss::Constant, VarLookup::Name),
             ));
         }
-        let stored = self.incr_by(name, amount, evaluation)?;
+        let dispatch = IncrDispatch::of_opcode(instr.op, instr.evaluation);
+        let stored = self.incr_by(name, amount, dispatch)?;
         f.stack.push(stored);
         Ok(())
     }

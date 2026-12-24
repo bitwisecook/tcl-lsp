@@ -1542,6 +1542,9 @@ pub enum LiteralRep {
     /// Source escapes for a value containing isolated surrogates. The literal
     /// table stores Rust strings, so the VM decodes these to Tcl UTF on push.
     BackslashWord,
+    /// The integer a constant expression folded to, which C pushes as the
+    /// integer object its folding computed.
+    Integer,
 }
 
 /// A statically literal command entered before its remaining words perform

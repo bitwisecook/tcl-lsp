@@ -120,7 +120,7 @@ pub(crate) fn cached_expr(
 /// the cache from destroying a list/dict/numeric rep another holder still wants
 /// — the same "may we cache" reasoning as the numeric write-back, one rung up.
 pub(crate) fn cache_expr(obj: *mut TclObj, version: tcl_dialect::TclVersion, node: &Rc<ExprNode>) {
-    if !obj::obj_type_ptr(obj).is_null() || !obj::has_string_rep(obj) {
+    if !obj::is_plain_string(obj) || !obj::has_string_rep(obj) {
         return;
     }
     let boxed = Box::new(CachedExpr {
@@ -553,6 +553,17 @@ impl ExprOps for TowerOps<'_> {
 pub fn eval_expr(node: &ExprNode, ctx: &mut dyn ExprCtx) -> Result<Owned, ExprError> {
     let mut ops = TowerOps { ctx };
     float_result(eval(node, &mut ops)?)
+}
+
+/// `value` as `expr` returns it (C's `INST_TRY_CVT_TO_NUMERIC`): a number in
+/// its canonical spelling, and from 8.5 a domain error for a NaN.
+pub(crate) fn converted_result(value: Owned) -> Result<Owned, ExprError> {
+    if !tcl_syntax::number::runtime_syntax().wraps_wide_integers()
+        && bignum::is_nan_operand(value.as_ptr())
+    {
+        return Err(arith_err(ArithError::NanResult));
+    }
+    Ok(bignum::respelled(value.as_ptr()).map_or(value, Owned::fresh))
 }
 
 /// `value`, or the error the release raises for a double it holds that is

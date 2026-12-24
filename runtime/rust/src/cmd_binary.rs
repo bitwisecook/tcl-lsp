@@ -41,10 +41,6 @@ pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"binary", binary_cmd);
 }
 
-fn err(interp: &mut Interp, msg: &[u8]) -> Code {
-    interp.set_error(msg)
-}
-
 /// `binary`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
 /// `encode`/`decode` (TIP 317) arrive in 8.6, so the table is filtered to the
 /// emulated release before the scan — under an 8.5 pin `binary d` is not
@@ -279,14 +275,8 @@ fn binary_scan(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let fmt = obj_bytes(argv[3]);
     let vars = &argv[4..];
     // The unpack grammar is shared; the variable assignment (Family-B) stays here.
-    let values = match tcl_cmd_core::binary::scan(&data, &fmt) {
-        Ok(v) => v,
-        Err(e) => return interp.report_cmd_error(e),
-    };
-    for (k, val) in values.iter().enumerate() {
-        let Some(&var) = vars.get(k) else {
-            return err(interp, b"not enough arguments for all format specifiers");
-        };
+    let scanned = tcl_cmd_core::binary::scan(&data, &fmt, vars.len());
+    for (val, &var) in scanned.values.iter().zip(vars) {
         let name = obj_bytes(var);
         // `arr(a)` writes the array *element*, not a literal scalar named
         // `arr(a)` — the same `split_array_ref` +
@@ -303,8 +293,11 @@ fn binary_scan(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return crate::builtins::var_error(interp, &name, e);
         }
     }
+    if let Some(e) = scanned.error {
+        return interp.report_cmd_error(e);
+    }
     interp.set_result(obj::new_wide_int_obj(
-        i64::try_from(values.len()).unwrap_or(i64::MAX),
+        i64::try_from(scanned.values.len()).unwrap_or(i64::MAX),
     ));
     Code::Ok
 }

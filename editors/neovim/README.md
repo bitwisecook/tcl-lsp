@@ -154,6 +154,7 @@ Settings are sent under the `tclLsp` namespace. Key options:
 | `dialect` | string | `tcl8.6` | Language dialect |
 | `extraCommands` | string[] | `[]` | Custom command names to treat as known |
 | `libraryPaths` | string[] | `[]` | Paths to scan for Tcl packages |
+| `sourceEncoding` | string | `auto` | Encoding your Tcl reads script files in, such as `utf-8` or `iso8859-1` |
 | `formatting.indentSize` | integer | `4` | Spaces per indent level |
 | `formatting.indentStyle` | string | `spaces` | `spaces` or `tabs` |
 | `formatting.braceStyle` | string | `k_and_r` | `k_and_r` |

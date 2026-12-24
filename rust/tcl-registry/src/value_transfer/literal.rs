@@ -91,6 +91,16 @@ impl<'a> LiteralInputs<'a> {
         }
     }
 
+    /// The encoding the user declared for the document the words are from.
+    #[must_use]
+    pub const fn with_source_encoding(
+        mut self,
+        declared: Option<tcl_dialect::DeclaredEncoding>,
+    ) -> Self {
+        self.context.source_encoding = declared;
+        self
+    }
+
     /// Reuse the target-decoded elements of an exact list operand.
     #[must_use]
     pub fn with_list_elements(mut self, id: OperandId, elements: &'a [&'a str]) -> Self {

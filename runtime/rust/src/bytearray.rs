@@ -98,6 +98,15 @@ pub(crate) fn new_byte_array(bytes: &[u8]) -> *mut TclObj {
     obj::alloc_typed(&TCL_BYTE_ARRAY_TYPE, Box::into_raw(backing) as usize as u64)
 }
 
+/// The bytes of a byte array with no string rep (`TclIsPureByteArray`).
+pub(crate) fn pure_bytes(obj: *mut TclObj) -> Option<Vec<u8>> {
+    if obj::obj_type_ptr(obj) != &TCL_BYTE_ARRAY_TYPE || obj::has_string_rep(obj) {
+        return None;
+    }
+    // SAFETY: the type was just checked.
+    Some(unsafe { byte_array_ref(obj).bytes.clone() })
+}
+
 /// Return an object's bytes as a `binary` command would consume them.
 ///
 /// A real byte-array takes the raw-payload branch. Every other object is first

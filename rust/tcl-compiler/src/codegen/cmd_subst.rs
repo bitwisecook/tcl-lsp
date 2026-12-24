@@ -2016,7 +2016,7 @@ impl CodegenCtx<'_> {
                 // phantom-variable read. Parse as `i64` and fall back to the
                 // full `INCR_STK` for anything outside the 1-byte range.
                 if let Some(amt) = self.parse_int_operand(amt_str) {
-                    if (-128..=127).contains(&amt) {
+                    if super::values::INCR_IMMEDIATES.contains(&amt) {
                         self.emit(
                             Op::INCR_STK_IMM,
                             vec![Operand::Imm(

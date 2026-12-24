@@ -560,7 +560,7 @@ pub fn join<O: ValueOps>(
         }
         bytes.extend_from_slice(ops.as_text(element).as_bytes());
     }
-    Ok(ops.new_text(TclText::from_bytes(bytes)))
+    Ok(ops.new_characters(TclText::from_bytes(bytes)))
 }
 
 /// The characters `split` splits on by default: space, newline, tab and

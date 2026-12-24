@@ -270,7 +270,7 @@ fn cmd_lsearch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let version = vm.runtime_version();
     match tcl_cmd_core::lsearch::lsearch::<Vm, crate::cmd_regexp::CrateEngine>(vm, args, version) {
         Ok(v) => ok(v),
-        Err(e) => coded_err(&e.message, e.code),
+        Err(e) => coded_err(&e.message, e.code.as_deref()),
     }
 }
 

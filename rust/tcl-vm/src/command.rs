@@ -33,7 +33,9 @@ use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
 use tcl_syntax::formal_params::{has_trailing_args, parse_formal_parameters};
 
 use crate::error::TclError;
-use crate::interp::{Vm, canonical_ns_name, err, err_wrong_args, key_holder_and_tail_unrooted, ok};
+use crate::interp::{
+    IncrDispatch, Vm, canonical_ns_name, err, err_wrong_args, key_holder_and_tail_unrooted, ok,
+};
 use crate::value::Value;
 
 /// A native builtin: receives argv *without* the command name (Tcl's `objv[1..]`).
@@ -1364,12 +1366,8 @@ fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 /// `incr varName ?increment?` — add to an integer variable (default 1; missing
-/// variable starts at 0). The numeric-tower addition goes through the shared
-/// [`ValueOps::int_add`](tcl_syntax::value::ValueOps::int_add) seam (the same one
-/// the bytecode `incr` opcodes and the WASM runtime use), so the number-model
-/// behaviour is identical everywhere: an overflowing `incr` promotes through
-/// the integer tower (`i128`, then an arbitrary-precision bignum), matching
-/// tclsh, instead of wrapping or erroring.
+/// variable starts at 0 where allowed). The dispatch identifies Tcl's command path even
+/// when the caller reaches this handler from compiled code.
 fn cmd_incr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let evaluation = if vm.pending.release_compiled.take().is_some() {
         CommandEvaluation::Compiled
@@ -1381,7 +1379,7 @@ fn cmd_incr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         [name, inc] => (name.to_str(), inc.clone()),
         _ => return err("wrong # args: should be \"incr varName ?increment?\""),
     };
-    match vm.incr_by(&name, &amount, evaluation) {
+    match vm.incr_by(&name, &amount, IncrDispatch::of_command(evaluation)) {
         Ok(stored) => ok(stored),
         Err(e) => e,
     }
@@ -2194,13 +2192,10 @@ fn cmd_time(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// (`runtime/rust`): `convertto`/`convertfrom` convert through
 /// `tcl_cmd_core::encoding` for the encodings `names` lists, `system` reports
 /// the host's typed locale fact, and `dirs` is accepted and ignored (no
-/// encoding-file search). Other codepages (cp1252, shiftjis, …) are not
-/// implemented on either side.
+/// encoding-file search).
 ///
 /// `encoding`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
-/// 9.0's table also carries `profiles` and `user`, which need the encoding
-/// machinery this engine does not model; like its other ensembles it names
-/// only what it dispatches.
+/// `dirs` arrives in 8.5, `profiles` and `user` in 9.0.
 const ENCODING_SUBS: &[&str] = &[
     "convertfrom",
     "convertto",
@@ -2208,13 +2203,13 @@ const ENCODING_SUBS: &[&str] = &[
     "names",
     "profiles",
     "system",
+    "user",
 ];
 
 fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some(sub) = args.first() else {
         return err("wrong # args: should be \"encoding subcommand ?arg ...?\"");
     };
-    // `dirs` arrives in 8.5, so the table follows the emulated release.
     let subs = crate::environment::release_subcommands(
         vm.command_surface_profile(),
         vm.runtime_version(),
@@ -2240,8 +2235,11 @@ fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         "names" | "profiles" if args.len() > 1 => err_wrong_args(&format!("encoding {canon}")),
         "dirs" => ok(Value::empty()),
         "system" => match args {
-            [_] => ok(Value::string(vm.system_encoding().as_str())),
-            [_, value] => match tcl_cmd_core::channel::resolve_system_encoding(&value.to_str()) {
+            [_] => ok(Value::string(vm.system_encoding().name())),
+            [_, value] => match tcl_cmd_core::channel::resolve_system_encoding(
+                vm.runtime_version(),
+                &value.to_str(),
+            ) {
                 Ok(encoding) => {
                     vm.set_system_encoding(encoding);
                     ok(Value::empty())
@@ -2250,10 +2248,13 @@ fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             },
             _ => err_wrong_args("encoding system ?encoding?"),
         },
+        // C declares an empty argument name here.
+        "user" if args.len() != 1 => err_wrong_args("encoding user "),
+        "profiles" => ok(Value::string(tcl_cmd_core::encoding::PROFILES)),
+        "user" => ok(Value::string(vm.host().system_encoding().as_str())),
         "names" => ok(Value::string(tcl_cmd_core::encoding::names(
             vm.runtime_version(),
         ))),
-        "profiles" => ok(Value::string(tcl_cmd_core::encoding::PROFILES)),
         "convertfrom" => encoding_convert(vm, tcl_cmd_core::encoding::Direction::From, &args[1..]),
         _ => encoding_convert(vm, tcl_cmd_core::encoding::Direction::To, &args[1..]),
     }
@@ -2273,9 +2274,7 @@ fn encoding_convert(
         Ok(parsed) => parsed,
         Err(error) => return completion_from_cmd_error(error),
     };
-    let name = parsed
-        .encoding
-        .unwrap_or_else(|| vm.system_encoding().into());
+    let name = parsed.encoding.unwrap_or_else(|| vm.system_encoding());
     let data = words[parsed.data];
     let (value, failure) = match direction {
         encoding::Direction::From => {
@@ -2293,8 +2292,7 @@ fn encoding_convert(
                 version,
                 parsed.profile,
             );
-            let text: String = converted.value.iter().copied().map(char::from).collect();
-            (Value::string(text), converted.failure)
+            (Value::byte_array(&converted.value), converted.failure)
         }
     };
     match (parsed.fail_var, failure) {

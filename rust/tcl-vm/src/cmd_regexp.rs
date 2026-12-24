@@ -193,7 +193,7 @@ fn cmd_regsub(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             return completion;
         }
     };
-    let result = Value::text(TclText::from_bytes(text));
+    let result = Value::characters(TclText::from_bytes(text));
     match var {
         Some(name) => {
             if let Err(c) = store_regex_variable(vm, &name, result) {

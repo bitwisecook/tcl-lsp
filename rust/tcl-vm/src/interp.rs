@@ -545,7 +545,7 @@ pub struct Vm {
     /// Mutable `encoding system` state shared by the interpreter tree. The
     /// host supplies its initial value; changing it affects only channels
     /// opened afterwards.
-    system_encoding: tcl_platform::SystemEncoding,
+    system_encoding: tcl_cmd_core::encoding::Encoding,
     /// Cross-interp alias records for the target-death sweep. Appended when a
     /// [`Command::CrossAlias`] registers; entries are validated lazily at
     /// sweep time (a stale entry — alias since removed or source dead — is
@@ -1705,6 +1705,34 @@ struct ResolvedVar {
     elem: Option<String>,
 }
 
+/// How the Tcl evaluator reached an increment.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum IncrDispatch {
+    Command,
+    Bytecode,
+    LocalImmediate,
+}
+
+impl IncrDispatch {
+    /// How the release reaches an `incr` this runtime runs as a command.
+    pub(crate) const fn of_command(evaluation: CommandEvaluation) -> Self {
+        match evaluation {
+            CommandEvaluation::Compiled => Self::Bytecode,
+            CommandEvaluation::Direct => Self::Command,
+        }
+    }
+
+    /// How the release reaches the increment opcode `op`.
+    pub(crate) fn of_opcode(op: tcl_bytecode::Op, evaluation: CommandEvaluation) -> Self {
+        match evaluation {
+            CommandEvaluation::Compiled if op == tcl_bytecode::Op::INCR_SCALAR1_IMM => {
+                Self::LocalImmediate
+            }
+            _ => Self::of_command(evaluation),
+        }
+    }
+}
+
 /// The direct name-table slot retained by an array operation reference.
 #[derive(Clone, Debug)]
 enum ArrayOperationBinding {
@@ -2281,7 +2309,7 @@ impl Vm {
             state.runtime_version,
             state.host.system_encoding(),
         ));
-        let system_encoding = state.host.system_encoding();
+        let system_encoding = state.host.system_encoding().into();
         let mut vm = Self {
             owner_nonce: NEXT_VM_OWNER.fetch_add(1, Ordering::Relaxed),
             state,
@@ -3121,7 +3149,7 @@ impl Vm {
     /// [`NativeHost::sandboxed`](crate::host_native::NativeHost::sandboxed) to exercise
     /// the WASM-posture "unsupported" paths natively.
     pub fn set_host(&mut self, host: Rc<dyn Host>) {
-        let system_encoding = host.system_encoding();
+        let system_encoding = host.system_encoding().into();
         self.host = host;
         // A child has its own host capability object but shares the VM's
         // standard channel handles. Replacing a child's host therefore must
@@ -13539,21 +13567,35 @@ impl Vm {
         &mut self,
         name: &str,
         amount: &Value,
-        evaluation: CommandEvaluation,
+        dispatch: IncrDispatch,
     ) -> Result<Value, Completion<Value>> {
         const READING_INCREMENT: &str = "\n    (reading increment)";
         const READING_VALUE: &str = "\n    (reading value of variable to increment)";
-        if self.runtime_version().incr_reads_increment_first()
-            && let Err(e) = amount.as_int()
-        {
+        let version = self.runtime_version();
+        let classic = version.incr_reads_increment_first();
+        if classic && let Err(e) = amount.as_int() {
             let refusal = crate::command::completion_from_tcl_error(e);
             return Err(self.with_error_info_frame(refusal, READING_INCREMENT));
         }
+        let local_immediate = version >= tcl_dialect::TclVersion::V9_0
+            && dispatch == IncrDispatch::LocalImmediate
+            && elem_ref(name).is_none();
+        let inline = (local_immediate || (classic && dispatch != IncrDispatch::Command))
+            && !self.incr_has_traces(name, classic);
         let current = match self.read_for_incr(name) {
             Ok(current) => current,
             Err(refusal) => return Err(self.with_error_info_frame(refusal, READING_VALUE)),
         };
-        if !self.runtime_version().incr_reads_increment_first()
+        // Tcl 9's direct INST_INCR_SCALAR1_IMM wraps the sum of two wide
+        // integers. Other opcodes and the command dispatch widen it.
+        if local_immediate
+            && inline
+            && let Some(augend) = current.as_ref().and_then(|value| value.as_int().ok())
+            && let Some(increment) = amount.held_int()
+        {
+            return self.store_var_result(name, Value::int(augend.wrapping_add(increment)));
+        }
+        if !classic
             && let Some((refused, increment)) =
                 crate::value_ops::incr_refused_operand(current.as_ref(), amount)
         {
@@ -13564,12 +13606,20 @@ impl Vm {
                 refusal
             });
         }
-        let narrows = self.runtime_version() == tcl_dialect::TclVersion::V8_4
-            && current.as_ref().is_some_and(Value::holds_integer)
-            && (evaluation == CommandEvaluation::Direct || self.var_is_traced(name));
+        // Tcl 8.4's TclPtrIncrVar uses Tcl_SetIntObj for a held C long.
+        // Compiled untraced accesses and a fresh numeric read keep the long.
+        let narrow_classic_long = classic
+            && !inline
+            && current
+                .as_ref()
+                .filter(|value| value.holds_integer())
+                .and_then(|value| value.as_int().ok())
+                .is_some_and(|value| {
+                    tcl_syntax::value::host_long_is_wide() || i32::try_from(value).is_ok()
+                });
         let mut sum = tcl_syntax::value::ValueOps::int_add(self, current.as_ref(), amount)
             .map_err(|e| self.cmd_error(e.into()))?;
-        if narrows && let Some(wide) = sum.held_int() {
+        if narrow_classic_long && let Some(wide) = sum.held_int() {
             #[expect(clippy::cast_possible_truncation, reason = "C's `(int)` of a `long`")]
             let narrowed = wide as i32;
             sum = Value::int(i64::from(narrowed));
@@ -13577,16 +13627,27 @@ impl Vm {
         self.store_var_result(name, sum)
     }
 
-    /// Whether the variable or element `name`, or the element's array, has a
-    /// trace of any kind.
-    fn var_is_traced(&self, name: &str) -> bool {
-        self.trace_cell(name).is_some_and(|cell| {
-            [cell.id, cell.array].into_iter().flatten().any(|id| {
-                self.var_traces
-                    .get(&id)
-                    .is_some_and(|list| !list.is_empty())
+    /// Tcl 8.4 falls back for any trace on the cell or its array. Tcl 9's
+    /// immediate scalar instruction falls back for read and write traces.
+    fn incr_has_traces(&self, name: &str, classic: bool) -> bool {
+        if !self.var_trace_may_fire(name) {
+            return false;
+        }
+        let Some(cell) = self.trace_cell(name) else {
+            return false;
+        };
+        cell.id
+            .into_iter()
+            .chain(cell.array)
+            .filter_map(|id| self.var_traces.get(&id))
+            .flatten()
+            .any(|trace| {
+                classic
+                    || trace
+                        .ops
+                        .iter()
+                        .any(|op| matches!(op.as_str(), "read" | "write"))
             })
-        })
     }
 
     /// `refusal` with `frame` added to `errorInfo` (`Tcl_AddErrorInfo`).
@@ -14462,13 +14523,13 @@ impl Vm {
     /// The current `encoding system` value shared by this VM's interpreter
     /// tree.
     #[must_use]
-    pub(crate) const fn system_encoding(&self) -> tcl_platform::SystemEncoding {
+    pub(crate) const fn system_encoding(&self) -> tcl_cmd_core::encoding::Encoding {
         self.system_encoding
     }
 
     /// Set the system encoding used by channels opened in the future. Existing
     /// standard and file channel handles retain their current configuration.
-    pub(crate) fn set_system_encoding(&mut self, encoding: tcl_platform::SystemEncoding) {
+    pub(crate) fn set_system_encoding(&mut self, encoding: tcl_cmd_core::encoding::Encoding) {
         self.system_encoding = encoding;
     }
 
@@ -14844,6 +14905,30 @@ impl Vm {
     /// leaving one is settled as C settles one at `numLevels == 0`.
     pub fn eval_file(&mut self, path: &str, src: &str, top_level: bool) -> Completion<Value> {
         self.eval_file_with_input(path, Value::string(path), src, top_level, None)
+    }
+
+    /// Run the script file `tclsh` is given, from its bytes, in the encoding
+    /// the release reads scripts in.
+    pub fn eval_main_file(&mut self, path: &str, bytes: &[u8]) -> Completion<Value> {
+        let text = tcl_cmd_core::channel::decode_source_text(
+            bytes,
+            path,
+            self.runtime_version(),
+            self.system_encoding(),
+            None,
+        );
+        match text {
+            Ok(text) => text.with_unicode(|text| self.eval_file(path, text, true)),
+            Err(error) => crate::command::completion_from_cmd_error(error),
+        }
+    }
+
+    /// Decode a line of standard input; `None` when the system encoding
+    /// refuses it.
+    #[must_use]
+    pub fn decode_stdin(&self, bytes: &[u8]) -> Option<String> {
+        tcl_cmd_core::channel::decode_stdin(bytes, self.runtime_version(), self.system_encoding())
+            .map(|text| text.to_unicode().to_string())
     }
 
     pub(crate) fn eval_sourced_file(

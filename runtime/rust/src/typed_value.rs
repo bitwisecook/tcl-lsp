@@ -194,7 +194,8 @@ pub(crate) fn integer(obj: *mut TclObj) -> Result<(), TypedError> {
 
 /// Check `incr`'s stored value and `increment` as `TclIncrObj` checks them: a
 /// non-number is refused before a non-integer, the stored value before the
-/// increment at each step. The refusal says whether it is of the increment.
+/// increment at each step. 8.4 reads a wide integer, the increment first
+/// (`Tcl_IncrObjCmd`). The refusal says whether it is of the increment.
 pub(crate) fn incr_operands(
     current: Option<*mut TclObj>,
     increment: Option<*mut TclObj>,
@@ -203,6 +204,13 @@ pub(crate) fn incr_operands(
         let current = current.map(|obj| (obj, false));
         current.into_iter().chain(increment.map(|obj| (obj, true)))
     };
+    if tcl_syntax::number::runtime_release() == Some(tcl_dialect::TclVersion::V8_4) {
+        return operands().rev().try_for_each(|(obj, is_increment)| {
+            wide_int(obj)
+                .map(drop)
+                .map_err(|error| (error, is_increment))
+        });
+    }
     let is_number = |obj| integer(obj).is_ok() || double(obj).is_ok();
     let refused = operands()
         .find(|&(obj, _)| !is_number(obj))

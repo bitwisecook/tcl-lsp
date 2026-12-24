@@ -34,6 +34,7 @@
 //! preserves bytes > 127; `lappend` works over list *element values*, which are
 //! never stringified, so it is byte-exact for free.
 
+use tcl_syntax::text::TclText;
 use tcl_syntax::value::ValueOps;
 
 use crate::error::{CmdError, VarMiss, VarOp};
@@ -120,7 +121,11 @@ where
     for val in &values[grew..] {
         buf.extend_from_slice(&ops.as_bytes(val));
     }
-    ops.new_bytes(&buf)
+    if TclText::is_text(&buf) {
+        ops.new_characters(TclText::from_bytes(buf))
+    } else {
+        ops.new_bytes(&buf)
+    }
 }
 
 /// `lappend`'s new value: `cur` (or `None` → an empty list) with every `values`

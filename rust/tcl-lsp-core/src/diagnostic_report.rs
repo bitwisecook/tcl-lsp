@@ -49,7 +49,7 @@ use tcl_compiler::compiler_checks::run_all_checks_with_options;
 use tcl_compiler::optimiser::{Optimisation, optimise_source_multipass_admitting};
 use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_core_types::{DiagCode, Severity};
-use tcl_dialect::DialectProfile;
+use tcl_dialect::{DeclaredEncoding, DialectProfile};
 use tcl_lexer::{LexerConfig, LineIndex, Span};
 use tcl_registry::CommandRegistry;
 use tcl_registry::f5::IruleModule;
@@ -166,6 +166,8 @@ pub struct StandaloneDocument<'a> {
     pub registry: &'a CommandRegistry,
     /// The targeted BIG-IP release when available.
     pub bigip_version: Option<&'a str>,
+    /// The encoding the user declared, which `source` was decoded with.
+    pub source_encoding: Option<DeclaredEncoding>,
     /// `Analyser::with_pack_overlay`'s key.
     pub pack_overlay: u64,
     /// Let diagnostic policy apply file-level source directives after production.
@@ -228,7 +230,7 @@ fn standalone_findings_for_module(
         UnitBuildOptions {
             registry: doc.registry,
             defer_top_level: false,
-            config: LexerConfig::for_profile(Some(doc.dialect)),
+            config: LexerConfig::for_profile(Some(doc.dialect)).declaring(doc.source_encoding),
             dialect: Some(doc.dialect),
             external_call_sites: doc.external_call_sites,
             declared_commands: Some(&declared),
@@ -239,6 +241,7 @@ fn standalone_findings_for_module(
         Analyser::with_disabled_diagnostics(skip.iter().map(ToString::to_string).collect())
             .with_file_path(doc.file_path.map(str::to_owned))
             .with_bigip_version(doc.bigip_version.map(str::to_owned))
+            .with_source_encoding(doc.source_encoding)
             .with_irule_module(module)
             .with_pack_overlay(doc.pack_overlay)
             .with_deferred_file_suppressions(doc.defer_file_suppressions)
@@ -368,6 +371,7 @@ fn analyse_irule(
             dialect,
             registry,
             bigip_version,
+            source_encoding: None,
             pack_overlay: 0,
             defer_file_suppressions,
             external_call_sites: None,
@@ -574,13 +578,15 @@ pub struct OptimisedSource {
 /// `sidecar` is the document's nearest stub sidecar
 /// ([`scan_sidecar_stubs`](tcl_compiler::analyser::utils::scan_sidecar_stubs)),
 /// empty for a document with no path: each pass declares the text's inline
-/// stubs over it, as the diagnostics' unit does (#2366).
+/// stubs over it, as the diagnostics' unit does (#2366). `source_encoding` is
+/// the encoding the user declared, which `source` was decoded with.
 #[must_use]
 pub fn optimise_under_policy(
     source: &str,
     sidecar: &[StubCommandDef],
     registry: &CommandRegistry,
     dialect: Option<&'static DialectProfile>,
+    source_encoding: Option<DeclaredEncoding>,
     max_iterations: usize,
     policy: &Policy,
 ) -> OptimisedSource {
@@ -590,6 +596,7 @@ pub fn optimise_under_policy(
         sidecar,
         registry,
         dialect,
+        source_encoding,
         max_iterations,
         |current, candidates| {
             let mut pass_policy = policy.clone();
@@ -885,12 +892,12 @@ mod tests {
         let mut policy = PolicyBuilder::new().build();
         policy.optimiser = OptimiserPolicy::all_on();
         let plain = "set x [expr {1 + 2}]\n";
-        let folded = optimise_under_policy(plain, &[], &registry, dialect, 1, &policy);
+        let folded = optimise_under_policy(plain, &[], &registry, dialect, None, 1, &policy);
         assert!(folded.text.contains("set x 3"), "{}", folded.text);
         assert!(folded.applied.iter().any(|o| o.code == DiagCode::O101));
 
         let marked = "# noqa: O101\nset x [expr {1 + 2}]\n";
-        let kept = optimise_under_policy(marked, &[], &registry, dialect, 1, &policy);
+        let kept = optimise_under_policy(marked, &[], &registry, dialect, None, 1, &policy);
         assert_eq!(
             kept.text, marked,
             "a `# noqa` on the command keeps the rewrite off"
@@ -898,12 +905,12 @@ mod tests {
         assert!(kept.applied.is_empty());
 
         let whole = "# tcl-lsp: disable=*\nset x [expr {1 + 2}]\n";
-        let untouched = optimise_under_policy(whole, &[], &registry, dialect, 5, &policy);
+        let untouched = optimise_under_policy(whole, &[], &registry, dialect, None, 5, &policy);
         assert_eq!(untouched.text, whole);
 
         let mut off = policy.clone();
         off.optimiser.enabled = false;
-        let switched = optimise_under_policy(plain, &[], &registry, dialect, 5, &off);
+        let switched = optimise_under_policy(plain, &[], &registry, dialect, None, 5, &off);
         assert_eq!(switched.text, plain, "the master switch reaches a rewrite");
     }
 
@@ -917,10 +924,10 @@ mod tests {
         let mut policy = PolicyBuilder::new().build();
         policy.optimiser = OptimiserPolicy::all_on();
         let marked = "# noqa: O101\nproc p {} {\n    return [expr {1 + 2}]\n}\nputs [p]\n";
-        let out = optimise_under_policy(marked, &[], &registry, dialect, 1, &policy);
+        let out = optimise_under_policy(marked, &[], &registry, dialect, None, 1, &policy);
         assert!(out.text.contains("return [expr {1 + 2}]"), "{}", out.text);
         let plain = "proc p {} {\n    return [expr {1 + 2}]\n}\nputs [p]\n";
-        let out = optimise_under_policy(plain, &[], &registry, dialect, 1, &policy);
+        let out = optimise_under_policy(plain, &[], &registry, dialect, None, 1, &policy);
         assert!(out.text.contains("return 3"), "{}", out.text);
     }
 
@@ -934,7 +941,7 @@ mod tests {
         let mut policy = PolicyBuilder::new().build();
         policy.optimiser = OptimiserPolicy::all_on();
         let marked = "proc p {y} {\n    set x [llength $y]\n    # noqa\n    puts $x\n}\n";
-        let out = optimise_under_policy(marked, &[], &registry, dialect, 1, &policy);
+        let out = optimise_under_policy(marked, &[], &registry, dialect, None, 1, &policy);
         assert!(out.text.contains("set x [llength $y]"), "{}", out.text);
         assert!(
             !out.applied.iter().any(|o| o.code == DiagCode::O127),
@@ -943,7 +950,7 @@ mod tests {
         );
         // Positive control: without the directive the pair applies whole.
         let plain = "proc p {y} {\n    set x [llength $y]\n    puts $x\n}\n";
-        let out = optimise_under_policy(plain, &[], &registry, dialect, 1, &policy);
+        let out = optimise_under_policy(plain, &[], &registry, dialect, None, 1, &policy);
         assert_eq!(
             out.applied
                 .iter()

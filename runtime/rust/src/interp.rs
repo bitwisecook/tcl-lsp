@@ -226,7 +226,7 @@ pub(crate) struct CallMeta<'a> {
     /// differ from the default `usage_called` + supplied args. Set for a TclOO
     /// constructor (the `create`/`new` invocation, e.g. `oo::object create foo`)
     /// so `info level 0` reflects the instantiation, not `<constructor>`.
-    pub level_words: Option<Vec<Vec<u8>>>,
+    pub level_words: Option<Vec<Owned>>,
     /// How `usage_called`/`usage_prefix` divides into words in a `wrong # args`
     /// message.
     pub usage_words: UsageWords,
@@ -1299,6 +1299,10 @@ pub struct InterpState {
     /// (`interp create`) or safe interpreter can emulate a different release
     /// from its parent, exactly as each owns its own global namespace.
     runtime_version: Cell<tcl_dialect::TclVersion>,
+    /// The precision `Tcl_PrintDouble` prints at, which `tcl_precision` sets
+    /// through 8.6. C keeps it in thread data, so a child interpreter shares
+    /// its parent's.
+    precision: RefCell<Rc<Cell<u8>>>,
     /// The dialect profile this interpreter validates its builtin command
     /// surface against and derives its lexing grammar from. Defaults to the
     /// permissive fallback profile, which hides nothing and lexes with the
@@ -1531,7 +1535,7 @@ impl Interp {
         events: Rc<RefCell<crate::cmd_event::EventQueue>>,
     ) -> Interp {
         let result = obj::new_obj();
-        let system_encoding = host.system_encoding();
+        let system_encoding = host.system_encoding().into();
         // SAFETY: `result` is freshly created; the interp takes the owning ref.
         unsafe { obj::incr_ref_count(result) };
         let mut guards = GuardManager::default();
@@ -1613,6 +1617,9 @@ impl Interp {
             limit_tick: Cell::new(0),
             debug_frame: Cell::new(false),
             runtime_version: Cell::new(DEFAULT_RUNTIME_VERSION),
+            precision: RefCell::new(Rc::new(Cell::new(
+                DEFAULT_RUNTIME_VERSION.number_syntax().default_precision(),
+            ))),
             // The "no dialect pinned" ingress: the lenient environment,
             // whose unit profile is the permissive fallback that hides
             // nothing. `set_dialect_profile` replaces all three together.
@@ -1659,7 +1666,7 @@ impl Interp {
     /// a restricted one). Interior-mutable since the interp is shared via `Rc`.
     pub fn set_host(&self, host: Rc<dyn tcl_platform::Host>) {
         self.invalidate_interpreter_policy();
-        let system_encoding = host.system_encoding();
+        let system_encoding = host.system_encoding().into();
         *self.0.host.borrow_mut() = host;
         self.channels
             .borrow()
@@ -1754,7 +1761,16 @@ impl Interp {
         // second interpreter constructed on a thread where an earlier one
         // installed 8.4 must re-install its own release even when its version
         // field needs no change.
+        if self.runtime_version() != version {
+            *self.0.precision.borrow_mut() =
+                Rc::new(Cell::new(version.number_syntax().default_precision()));
+        }
         install_ambient_release(version);
+        tcl_syntax::number::set_runtime_print(
+            version
+                .number_syntax()
+                .double_format(self.precision().get()),
+        );
         if std::ptr::eq(self.dialect_profile(), profile) {
             return;
         }
@@ -1782,6 +1798,24 @@ impl Interp {
         self.packages.borrow_mut().provide_core(version);
     }
 
+    /// The printing precision, shared with the interpreter's children.
+    pub(crate) fn precision(&self) -> Rc<Cell<u8>> {
+        Rc::clone(&self.0.precision.borrow())
+    }
+
+    /// Print this thread's doubles at this interpreter's precision.
+    pub(crate) fn claim_print(&self) {
+        let syntax = self.runtime_version().number_syntax();
+        tcl_syntax::number::set_runtime_print(syntax.double_format(self.precision().get()));
+    }
+
+    /// Install this interpreter's release and precision as the thread's.
+    #[cfg(feature = "engine")]
+    pub(crate) fn claim_numbers(&self) {
+        install_ambient_release(self.runtime_version());
+        self.claim_print();
+    }
+
     /// The Tcl release this interpreter emulates (see
     /// [`Self::set_runtime_version`]).
     #[must_use]
@@ -1791,13 +1825,13 @@ impl Interp {
 
     /// The mutable `encoding system` value shared by this interpreter tree.
     #[must_use]
-    pub(crate) fn system_encoding(&self) -> tcl_platform::SystemEncoding {
+    pub(crate) fn system_encoding(&self) -> tcl_cmd_core::encoding::Encoding {
         self.channels.borrow().system_encoding()
     }
 
     /// Replace the system encoding used to initialise subsequently opened
     /// channels. Existing channel handles retain their own configuration.
-    pub(crate) fn set_system_encoding(&self, encoding: tcl_platform::SystemEncoding) {
+    pub(crate) fn set_system_encoding(&self, encoding: tcl_cmd_core::encoding::Encoding) {
         self.channels.borrow().set_system_encoding(encoding);
     }
 
@@ -3672,13 +3706,33 @@ impl Interp {
         }
         let (base, _) = crate::frame::split_array_ref(name);
         let home = self.trace_identity(&base);
-        self.env_trace_reaches(&home)
+        self.native_trace_reaches(&home)
             || self
                 .traces
                 .borrow()
                 .traces
                 .iter()
                 .any(|t| crate::cmd_trace::same_variable(t, &home.base, home.ns, home.level))
+    }
+
+    /// Traces that keep C Tcl from incrementing this cell inline: all traces
+    /// in 8.4, and read and write traces in the Tcl 9 local immediate opcode.
+    pub(crate) fn incr_has_traces(&self, base: &[u8], elem: Option<&[u8]>, classic: bool) -> bool {
+        if !self.traces_may_observe(base) {
+            return false;
+        }
+        let home = self.trace_identity(base);
+        let elem = elem.or(home.link_elem.as_deref());
+        self.native_trace_reaches(&home)
+            || self.traces.borrow().traces.iter().any(|trace| {
+                crate::cmd_trace::same_variable(trace, &home.base, home.ns, home.level)
+                    && (trace.elem.is_none() || trace.elem.as_deref() == elem)
+                    && (classic
+                        || trace
+                            .ops
+                            .iter()
+                            .any(|op| matches!(op.as_slice(), b"read" | b"write")))
+            })
     }
 
     /// [`var_is_traced`](Self::var_is_traced) for a compiled slot, answered from
@@ -4061,9 +4115,23 @@ impl Interp {
         script: &[u8],
         name: &[u8],
     ) -> tcl_runtime_api::ScriptCompletion {
+        let text = tcl_cmd_core::channel::decode_source_text(
+            script,
+            &String::from_utf8_lossy(name),
+            self.runtime_version(),
+            self.system_encoding(),
+            None,
+        );
+        let text = match text {
+            Ok(text) => text,
+            Err(error) => {
+                let code = self.report_cmd_error(error);
+                return crate::completion::capture_bytes(self, code);
+            }
+        };
         self.next_top_level_file.set(true);
         self.eval_sourced_boundary(
-            ScriptSource::Bytes(script),
+            ScriptSource::Bytes(text.as_bytes()),
             Owned::fresh(new_string(name)),
             CommandEvaluation::Direct,
             crate::completion::capture_bytes,
@@ -5351,7 +5419,7 @@ impl Interp {
                 && crate::cmd_trace::matches(trace, home, elem, op)
         });
         drop(traces);
-        if !(any || (whole_array && self.env_trace_reaches(home))) {
+        if !(any || (whole_array && self.native_trace_reaches(home))) {
             return false;
         }
         // C aborts the chain on the first callback error for every op *except*
@@ -5419,19 +5487,18 @@ impl Interp {
                 }
                 self.restore_return_options(saved_options.clone());
             }
-            // The `env` trace is the array's oldest, so it runs last among the
-            // whole-array traces — after any a script added to `env`, before
+            // A native trace is its variable's oldest, so it runs last among the
+            // whole-array traces — after any a script added to it, before
             // the element's own (tclsh 8.4-9.1). Re-checked here because a
             // callback may have unset the array.
-            if whole_array_group
-                && self.env_trace_reaches(home)
-                && self.run_env_trace(elem, op)
-                && propagate
-            {
-                self.error(b"no such variable");
-                self.var_trace_failed(op, reported, access);
-                errored = true;
-                break 'groups;
+            if whole_array_group {
+                let refused = self.run_native_trace(home, elem, op);
+                if let Some(message) = refused.filter(|_| propagate) {
+                    self.error(message.as_bytes());
+                    self.var_trace_failed(op, reported, access);
+                    errored = true;
+                    break 'groups;
+                }
             }
         }
         let popped = self.active_var_trace_scopes.borrow_mut().pop();
@@ -6790,12 +6857,12 @@ impl Interp {
 
     /// The invoking command words at call `level` (`info level N`), or `None`
     /// when the level has none.
-    pub(crate) fn level_words(&self, level: usize) -> Option<Vec<Vec<u8>>> {
+    pub(crate) fn level_words(&self, level: usize) -> Option<Rc<[Owned]>> {
         self.frames
             .borrow()
             .words_at(level)
             .filter(|w| !w.is_empty())
-            .map(<[Vec<u8>]>::to_vec)
+            .cloned()
     }
 
     /// Simple command names in the namespace named `qualifier` (absolute or
@@ -8211,7 +8278,7 @@ impl Interp {
         &self,
         body_code: Code,
         settled_code: Code,
-        words: &[Vec<u8>],
+        words: &[Owned],
     ) {
         if !self.runtime_version().has_error_stack() {
             return;
@@ -8221,7 +8288,7 @@ impl Interp {
             if i > 0 {
                 value.push(b' ');
             }
-            crate::list::append_list_element(&mut value, w, i == 0);
+            crate::list::append_list_element(&mut value, &obj_bytes(w.as_ptr()), i == 0);
         }
         let _ = self.error_stack.borrow_mut().push_proc_call(
             shared_code(body_code),
@@ -8460,6 +8527,14 @@ impl Interp {
             Vec::new(),
             b"-code 0 -level 0".to_vec(),
         );
+        let Some(text) = tcl_cmd_core::channel::decode_stdin(
+            script,
+            self.runtime_version(),
+            self.system_encoding(),
+        ) else {
+            return completion;
+        };
+        let script = text.as_bytes();
         let mut start = 0;
         for end in tcl_lexer::stdin_chunk_ends(script, &self.lexer_config()) {
             completion = self.eval_top_level_chunk(&script[start..end]);
@@ -10412,6 +10487,11 @@ impl Interp {
         let pin = self.0.pin.borrow().clone();
         child.install_pin(pin);
         child
+            .0
+            .precision
+            .replace(Rc::clone(&self.0.precision.borrow()));
+        self.claim_print();
+        child
             .channels
             .borrow_mut()
             .share_process_state_from(&self.channels.borrow());
@@ -11612,11 +11692,11 @@ impl Interp {
         // invoked name plus the supplied arguments.
         let words = meta.level_words.unwrap_or_else(|| {
             let mut w = Vec::with_capacity(call_args.len() + 1);
-            w.push(usage_called.to_vec());
-            w.extend(call_args.iter().map(|&a| obj_bytes(a)));
+            w.push(Owned::fresh(new_string(usage_called)));
+            w.extend(call_args.iter().map(|&a| Owned::share(a)));
             w
         });
-        self.frames.borrow_mut().set_words(words);
+        self.frames.borrow_mut().set_words(words.into());
         if tcl_registry::release_compilation::compile_procedures_modelled(self.runtime_version()) {
             let unit = crate::compiled_locals::ProcUnit::new(
                 body,

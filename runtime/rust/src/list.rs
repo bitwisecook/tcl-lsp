@@ -220,11 +220,13 @@ pub fn is_pure_list(obj: *mut TclObj) -> bool {
 /// Read `obj` as a character-indexed read does (C's `Tcl_GetUnicodeFromObj`),
 /// which converts it to a string: a canonical list is one no longer, so a
 /// later evaluation parses and compiles its string. The list rep is kept,
-/// read from that string, as C would parse it again; a double reads as its
-/// printed digits from then on.
+/// read from that string, as C would parse it again.
 pub(crate) fn read_as_string(obj: *mut TclObj) {
-    obj::forget_double_digits(obj);
-    convert_from_list(obj, true);
+    if obj::obj_type_ptr(obj) == &TCL_LIST_TYPE {
+        convert_from_list(obj, true);
+    } else {
+        obj::convert_to_string(obj);
+    }
 }
 
 /// Read `obj` as C converts it to another type than a list or a string: a
@@ -255,11 +257,12 @@ pub(crate) fn is_untyped_or_string(obj: *mut TclObj) -> bool {
     obj::is_plain_string(obj) || is_string_typed(obj)
 }
 
-/// Whether C holds the list `obj` as its string type, as `INST_STR_MATCH`
-/// asks of either operand; a plain string has no type.
+/// Whether C holds `obj` as its string type, as `INST_STR_MATCH` asks of
+/// either operand; a plain string has no type.
 pub(crate) fn is_string_typed(obj: *mut TclObj) -> bool {
-    // SAFETY: the list type is checked before the rep is read.
-    obj::obj_type_ptr(obj) == &TCL_LIST_TYPE && unsafe { list_ref(obj) }.string_typed
+    obj::obj_type_ptr(obj) == &obj::TCL_STRING_TYPE
+        // SAFETY: the list type is checked before the rep is read.
+        || obj::obj_type_ptr(obj) == &TCL_LIST_TYPE && unsafe { list_ref(obj) }.string_typed
 }
 
 pub fn list_elements(obj: *mut TclObj) -> Result<Vec<*mut TclObj>, ListError> {
@@ -460,8 +463,8 @@ mod tests {
         let _ = release; // silence unused in this pure test
     }
 
-    /// A character read leaves 8.4's double reading as its printed digits:
-    /// another double, or a plain string where they are a range error (#2484).
+    /// A character read leaves 8.4's double a string of its printed digits,
+    /// which a later number read parses again (#2484, #3000).
     #[test]
     fn a_character_read_leaves_a_double_its_printed_digits() {
         let syntax = tcl_syntax::number::runtime_syntax();
@@ -472,18 +475,18 @@ mod tests {
             read_as_string(third);
             assert!(core::ptr::eq(
                 obj::obj_type_ptr(third),
-                &obj::TCL_DOUBLE_TYPE
+                &obj::TCL_STRING_TYPE
             ));
-            assert_eq!(
-                obj::double_of(third).to_bits(),
-                0.333_333_333_333_f64.to_bits()
-            );
+            assert_eq!(obj::bytes_of(third), b"0.333333333333");
             unsafe { obj::decr_ref_count(third) };
 
             let tiny = obj::new_double_obj(1e-300 * 1e-20);
             unsafe { obj::incr_ref_count(tiny) };
             read_as_string(tiny);
-            assert!(obj::is_plain_string(tiny));
+            assert!(core::ptr::eq(
+                obj::obj_type_ptr(tiny),
+                &obj::TCL_STRING_TYPE
+            ));
             obj::string_append_inplace(tiny, b"x");
             assert_eq!(obj::bytes_of(tiny), b"9.99988867183e-321x");
             unsafe { obj::decr_ref_count(tiny) };

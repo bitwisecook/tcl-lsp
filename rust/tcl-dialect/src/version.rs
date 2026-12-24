@@ -308,6 +308,19 @@ pub enum TclVersion {
     V9_1,
 }
 
+/// How an ARE reads its numeric escapes (`lexescape` in `regc_lex.c`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum RegexEscapes {
+    /// 8.4 and 8.5: `\x` takes up to 255 digits, `\u` exactly four, `\U`
+    /// exactly eight, and the character keeps the low 16 bits.
+    Tcl84,
+    /// 8.6: `\x` takes one or two digits, and `\U` past the BMP is U+FFFD.
+    Tcl86,
+    /// 9.0 on: as 8.6, with every scalar value in reach of `\U`.
+    #[default]
+    Tcl90,
+}
+
 impl TclVersion {
     /// Every Tcl release line modelled by this enum, in release order.
     ///
@@ -558,6 +571,16 @@ impl TclVersion {
     #[must_use]
     pub const fn regex_z_anchor(self) -> bool {
         matches!(self, Self::V9_1)
+    }
+
+    /// How an ARE reads its numeric escapes.
+    #[must_use]
+    pub const fn regex_escapes(self) -> RegexEscapes {
+        match self {
+            Self::V8_4 | Self::V8_5 => RegexEscapes::Tcl84,
+            Self::V8_6 => RegexEscapes::Tcl86,
+            Self::V9_0 | Self::V9_1 => RegexEscapes::Tcl90,
+        }
     }
 
     /// Tcl 9.0.5 keeps the initial subject boundary across `-all` searches

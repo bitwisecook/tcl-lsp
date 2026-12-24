@@ -87,7 +87,10 @@
 //!   is left to W108.  Only a NUL *density in the raw bytes* consistent with
 //!   UTF-16 trips W109.
 
+use tcl_cmd_core::encoding::declared::decode_declared;
+pub use tcl_cmd_core::encoding::declared::{declarable, declare, encode_declared};
 use tcl_core_types::DiagCode;
+use tcl_dialect::DeclaredEncoding;
 
 use tcl_lexer::LineIndex;
 
@@ -185,6 +188,8 @@ pub struct DecodeReport {
     pub error_count: usize,
     /// Set when the buffer does not look like UTF-8 text at all.
     pub non_text: Option<NonTextEncoding>,
+    /// The encoding the user declared, when the text was decoded with it.
+    pub declared: Option<DeclaredEncoding>,
 }
 
 impl DecodeReport {
@@ -248,6 +253,7 @@ pub fn decode_source(bytes: &[u8]) -> (String, DecodeReport) {
                 first_error,
                 error_count,
                 non_text,
+                declared: None,
             },
         );
     };
@@ -257,11 +263,35 @@ pub fn decode_source(bytes: &[u8]) -> (String, DecodeReport) {
             first_error: None,
             error_count: 0,
             non_text,
+            declared: None,
         },
     )
 }
 
-/// Read a source file and decode it through [`decode_source`].
+/// [`decode_source`] for a file whose encoding the user declared
+/// (`tclLsp.sourceEncoding`, `--source-encoding`), so the text is the text
+/// the target reads (#2129). With none declared the bytes are read as UTF-8.
+#[must_use]
+pub fn decode_source_as(
+    bytes: &[u8],
+    declared: Option<DeclaredEncoding>,
+) -> (String, DecodeReport) {
+    let (text, report) = match declared {
+        Some(encoding) if encoding.name() != UTF_8 => (
+            decode_declared(bytes, encoding),
+            DecodeReport {
+                non_text: detect_non_text(bytes),
+                ..DecodeReport::default()
+            },
+        ),
+        _ => decode_source(bytes),
+    };
+    (text, DecodeReport { declared, ..report })
+}
+
+const UTF_8: &str = "utf-8";
+
+/// Read a source file and decode it through [`decode_source_as`].
 ///
 /// The reason to prefer this over `std::fs::read_to_string` for *source* is
 /// that `read_to_string` fails outright on ill-formed UTF-8, and every call
@@ -274,8 +304,11 @@ pub fn decode_source(bytes: &[u8]) -> (String, DecodeReport) {
 /// # Errors
 ///
 /// Propagates the underlying I/O error. Decoding itself never fails.
-pub fn read_source_file(path: &std::path::Path) -> std::io::Result<(String, DecodeReport)> {
-    Ok(decode_source(&std::fs::read(path)?))
+pub fn read_source_file(
+    path: &std::path::Path,
+    declared: Option<DeclaredEncoding>,
+) -> std::io::Result<(String, DecodeReport)> {
+    Ok(decode_source_as(&std::fs::read(path)?, declared))
 }
 
 /// Recognise a buffer that is not UTF-8 text at all, from its BOM or its NUL

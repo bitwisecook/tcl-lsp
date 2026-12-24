@@ -123,6 +123,8 @@ enum IntRep {
     Str,
     /// A normalised path whose original spelling is cached separately.
     Path(Rc<NormalisedPath>),
+    /// A byte array, whose string has one character a byte.
+    Bytes(Rc<[u8]>),
     /// A wide integer.
     Int(i64),
     /// A double.
@@ -165,12 +167,51 @@ impl Value {
         Self::from_parts(Some(text), IntRep::Str)
     }
 
-    pub(crate) fn concatenate<'a>(parts: impl IntoIterator<Item = &'a Self>) -> Self {
+    /// A string C holds as its string type.
+    pub(crate) fn characters(text: TclText) -> Self {
+        let value = Self::text(text);
+        value.0.string_typed.set(true);
+        value
+    }
+
+    /// A byte array.
+    pub(crate) fn byte_array(bytes: &[u8]) -> Self {
+        Self::from_parts(None, IntRep::Bytes(Rc::from(bytes)))
+    }
+
+    /// The bytes of a byte array, whether or not it has a string.
+    pub(crate) fn held_bytes(&self) -> Option<Rc<[u8]>> {
+        match &*self.0.intrep.borrow() {
+            IntRep::Bytes(bytes) => Some(Rc::clone(bytes)),
+            _ => None,
+        }
+    }
+
+    /// The bytes of a byte array with no string (`TclIsPureByteArray`).
+    pub(crate) fn pure_bytes(&self) -> Option<Rc<[u8]>> {
+        if self.0.string.borrow().is_some() {
+            return None;
+        }
+        self.held_bytes()
+    }
+
+    /// The concatenation `INST_STR_CONCAT1` makes (`TclStringCat` from 9.0,
+    /// which builds a string-typed value).
+    pub(crate) fn concatenate(parts: &[Self], release: tcl_dialect::TclVersion) -> Self {
+        let arrays: Option<Vec<Rc<[u8]>>> = parts.iter().map(Self::pure_bytes).collect();
+        if let Some(arrays) = arrays.filter(|arrays| !arrays.is_empty()) {
+            return Self::byte_array(&arrays.concat());
+        }
         let mut bytes = Vec::new();
         for part in parts {
             bytes.extend_from_slice(part.to_text().as_bytes());
         }
-        Self::text(TclText::from_bytes(bytes))
+        let text = TclText::from_bytes(bytes);
+        if release >= tcl_dialect::TclVersion::V9_0 {
+            Self::characters(text)
+        } else {
+            Self::text(text)
+        }
     }
 
     /// The empty string.
@@ -255,6 +296,7 @@ impl Value {
         let (generated, past_cap) = match &*self.0.intrep.borrow() {
             IntRep::Str => (TclText::from(""), false),
             IntRep::Path(path) => (TclText::from_bytes(path.bytes().to_vec()), false),
+            IntRep::Bytes(bytes) => (bytes_text(bytes), false),
             IntRep::Int(n) => (TclText::utf8(number::print_wide(*n)), false),
             IntRep::Double(f) => (TclText::utf8(number::print_double(*f)), false),
             IntRep::Bool(b) => (TclText::from(if *b { "1" } else { "0" }), false),
@@ -323,10 +365,17 @@ impl Value {
     /// `TCL VALUE NUMBER`.
     pub fn as_int(&self) -> Result<i64, TclError> {
         let holds_double = match &*self.0.intrep.borrow() {
-            IntRep::Int(n) => return Ok(*n),
-            IntRep::Bool(b) => return Ok(i64::from(*b)),
+            IntRep::Int(n) => {
+                self.0.string_typed.set(false);
+                return Ok(*n);
+            }
+            IntRep::Bool(b) => {
+                self.0.string_typed.set(false);
+                return Ok(i64::from(*b));
+            }
             IntRep::Double(_) => true,
             IntRep::Str
+            | IntRep::Bytes(_)
             | IntRep::Path(_)
             | IntRep::List(_)
             | IntRep::ParsedList(_)
@@ -495,6 +544,7 @@ impl Value {
             IntRep::Int(n) => return Ok(*n != 0),
             IntRep::Double(f) => return Ok(*f != 0.0),
             IntRep::Str
+            | IntRep::Bytes(_)
             | IntRep::Path(_)
             | IntRep::List(_)
             | IntRep::ParsedList(_)
@@ -599,7 +649,7 @@ impl Value {
     pub(crate) fn list_literal(canonical: &str) -> Self {
         match list::split_list(canonical) {
             Ok(elems) => Self::from_parts(
-                Some(TclText::from(canonical)),
+                None,
                 IntRep::List(Rc::new(
                     elems.iter().map(|c| Value::string(c.as_ref())).collect(),
                 )),
@@ -618,24 +668,51 @@ impl Value {
     /// The string as C's character-indexed reads take it (`Tcl_GetCharLength`,
     /// `Tcl_GetUnicodeFromObj`), which convert the value to a string: a
     /// canonical list is no longer one, so a later evaluation compiles it, and
-    /// a double reads as its printed digits from then on.
+    /// a number reads as its printed digits from then on. A pure byte array is
+    /// read as its bytes and stays one.
     pub(crate) fn to_char_str(&self) -> Rc<str> {
-        self.to_char_text().to_unicode()
+        self.to_string_type().to_unicode()
     }
 
     pub(crate) fn to_char_text(&self) -> TclText {
+        match self.pure_bytes() {
+            Some(bytes) => bytes_text(&bytes),
+            None => self.to_string_type(),
+        }
+    }
+
+    /// The text `Tcl_GetCharLength` counts: it answers a string shorter than
+    /// two bytes without converting the value.
+    pub(crate) fn to_counted_text(&self) -> TclText {
+        let short = self.0.string.borrow().clone();
+        match short.filter(|text| text.as_bytes().len() < 2) {
+            Some(text) => text,
+            None => self.to_char_text(),
+        }
+    }
+
+    /// Convert the value to C's string type, whatever it holds.
+    pub(crate) fn to_string_type(&self) -> TclText {
         self.forget_canonical_list();
         let text = self.to_text();
         if !self.0.string_typed.replace(true) {
-            self.forget_double_digits(&text);
+            self.forget_number_digits(&text);
+            if self.held_bytes().is_some() {
+                *self.0.intrep.borrow_mut() = IntRep::Str;
+            }
         }
         text
     }
 
-    /// Keep what the digits a double printed to read back as
-    /// ([`number::double_read_back`]), as C's next numeric read parses them
-    /// once a character read has converted it to a string.
-    fn forget_double_digits(&self, printed: &TclText) {
+    /// Keep what the digits a number printed to read back as
+    /// ([`number::double_read_back`], [`number::wide_reads_back`]), as C's
+    /// next numeric read parses them once a character read has converted it to
+    /// a string.
+    fn forget_number_digits(&self, printed: &TclText) {
+        if self.held_int().is_some_and(|n| !number::wide_reads_back(n)) {
+            *self.0.intrep.borrow_mut() = IntRep::Str;
+            return;
+        }
         let Some(f) = self.double_rep() else {
             return;
         };
@@ -775,6 +852,7 @@ impl Value {
         }
         let total = match &*self.0.intrep.borrow() {
             IntRep::Str | IntRep::Path(_) => return 0,
+            IntRep::Bytes(bytes) => bytes_text(bytes).as_bytes().len() as u64,
             IntRep::Bool(_) => return 1,
             IntRep::Int(i64::MIN) => number::print_wide(i64::MIN).len() as u64,
             IntRep::Int(n) => {
@@ -826,6 +904,14 @@ impl Value {
         let string = self.0.string.borrow().clone();
         let address = |p: *const ()| p as usize;
         let (type_name, internal) = match &*self.0.intrep.borrow() {
+            _ if self.is_string_typed() => (
+                Some("string"),
+                Internal::Words(address(Rc::as_ptr(&self.0).cast()), 0),
+            ),
+            IntRep::Bytes(bytes) => (
+                Some("bytearray"),
+                Internal::Words(address(Rc::as_ptr(bytes).cast()), 0),
+            ),
             IntRep::Str => (None, Internal::None),
             IntRep::Path(path) => (
                 Some("path"),
@@ -865,6 +951,11 @@ impl Value {
         );
         TclText::from_bytes(text).to_unicode().to_string()
     }
+}
+
+/// A byte array's string, one character a byte.
+fn bytes_text(bytes: &[u8]) -> TclText {
+    TclText::from_codepoints(bytes.iter().copied().map(u32::from))
 }
 
 /// The bytes `items` measure to with a separator between each, stopping once

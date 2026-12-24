@@ -28,7 +28,7 @@ use crate::{
     SyntaxFacts, defs,
 };
 use tcl_cmd_core::regex::{
-    EngineIdentity, MatchLimits, PrecisionDecline, RegMatch, RegexEngine, RegexFlags,
+    EngineIdentity, MatchLimits, PrecisionDecline, RegMatch, RegexEngine, RegexEscapes, RegexFlags,
     RegexpPrecision,
 };
 
@@ -58,6 +58,16 @@ impl AreEngine {
         Regex::inspect_editor_with_error(pattern, Self::compile_flags(flags))
     }
 
+    /// The compile flags that select `escapes`.
+    #[must_use]
+    pub const fn escape_flags(escapes: RegexEscapes) -> i32 {
+        match escapes {
+            RegexEscapes::Tcl84 => defs::REG_ESC84,
+            RegexEscapes::Tcl86 => defs::REG_ESC86,
+            RegexEscapes::Tcl90 => 0,
+        }
+    }
+
     fn compile_flags(flags: RegexFlags) -> i32 {
         let mut cflags = defs::REG_ADVANCED;
         if flags.nocase {
@@ -75,6 +85,7 @@ impl AreEngine {
         if flags.z_anchor {
             cflags |= defs::REG_ZANCHOR;
         }
+        cflags |= Self::escape_flags(flags.escapes);
         cflags
     }
 }

@@ -132,7 +132,7 @@ fn cmd_string(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             [opt, _, _] => err(format!("bad option \"{}\": must be -nocase", opt.to_str())),
             _ => err_wrong_args("string map ?-nocase? charMap string"),
         },
-        "cat" => ok(Value::concatenate(rest)),
+        "cat" => ok(Value::concatenate(rest, vm.runtime_version())),
         "is" => crate::cmd_string_is::string_is(vm, rest),
         "insert" => string_insert(rest),
         // Resolved to a valid-but-unimplemented subcommand.
