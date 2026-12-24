@@ -1327,8 +1327,8 @@ pub fn spec() -> CommandSpec {
         // `TCL85`/`TCL86`, Expect at `TCL86`), per the same intersects-only
         // membership rule `tests/dialect_profile.rs`'s
         // `option_gating_honours_the_version_ceiling` documents.
-        // The iRules row is `irules::checked_by_the_loader`'s.
-        surface: Some(SpecSurface::ALL_TCL),
+        // iRules reads `irules::checked_by_the_loader`'s copy.
+        surface: Some(SpecSurface::ALL_TCL_AND_IRULES),
         traits: Traits::CREATES_BARRIER | Traits::CREATES_DYNAMIC_BARRIER | Traits::BYTE_COMPILED,
         arity: Arity::at_least(1),
         subcommands: SUBCOMMANDS,

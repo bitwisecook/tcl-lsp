@@ -1014,7 +1014,6 @@ mod xml__payload;
 use crate::abbrev::PrefixMatching;
 use crate::spec::CommandSpec;
 use crate::traits::Traits;
-use tcl_dialect::model::SpecSurface;
 
 /// Return all iRules command specifications.
 #[must_use]
@@ -1032,9 +1031,10 @@ pub fn irules_command_specs() -> Vec<CommandSpec> {
 
 /// A Tcl command whose keywords the rule loader compares whole: BIG-IP
 /// 21.1.0.4 refuses `lsearch -e` and `trace vi`, which Tcl 8.4 runs (#3490).
+/// The copy keeps its Tcl surface, which puts its version gates on the Tcl
+/// axis, and wins in an iRules registry because it is registered later.
 fn checked_by_the_loader(spec: CommandSpec) -> CommandSpec {
     CommandSpec {
-        surface: Some(SpecSurface::IRULES),
         prefix_matching: PrefixMatching::Strict,
         ..spec
     }

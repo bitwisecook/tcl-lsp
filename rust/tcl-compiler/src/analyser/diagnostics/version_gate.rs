@@ -2932,13 +2932,15 @@ mod tests {
     fn deprecated_subcommand_reports_once_on_the_axis_that_still_has_it() {
         // `trace variable` is deprecated from 8.4 and removed in 9.0.
         let src = "trace variable v w handler\n";
-        let diags = lifecycle_diags(src, "tcl8.6");
-        assert!(
-            diags.iter().any(|(code, message)| code == "W144"
-                && message.contains("Subcommand 'variable' on 'trace'")
-                && message.contains("deprecated as of Tcl 8.4")),
-            "8.6 still has the legacy form, deprecated: {diags:?}"
-        );
+        for dialect in ["tcl8.6", "f5-irules"] {
+            let diags = lifecycle_diags(src, dialect);
+            assert!(
+                matches!(&diags[..], [(code, message)] if code == "W144"
+                    && message.contains("Subcommand 'variable' on 'trace'")
+                    && message.contains("deprecated as of Tcl 8.4")),
+                "{dialect} still has the legacy form, deprecated: {diags:?}"
+            );
+        }
         // On 9.0 the form is gone from the profile entirely — that is W002's
         // word, and the version gate must not flag it a second time.
         assert!(
