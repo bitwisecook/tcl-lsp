@@ -90,7 +90,8 @@ pub struct ExportRenameBreak {
 ///
 /// Where no `source` or `package require` orders two documents, the call can
 /// only work once the other document has loaded, so what that document does at
-/// load level counts as done.
+/// load level counts as done. The same goes for a call in a body whose document
+/// is sourced before the statement: the body may run at any time after that.
 struct AtCall<'a> {
     order: &'a RunOrder,
     call: RunPoint<'a>,
@@ -98,14 +99,19 @@ struct AtCall<'a> {
 
 impl<'a> ExportTimeline<RunPoint<'a>> for AtCall<'a> {
     fn has_run(&self, event: RunPoint<'a>, query: RunPoint<'a>) -> Option<bool> {
-        self.order.has_run(event, query)
+        let runs_later = event.uri != query.uri
+            && event.enclosing_body.is_none()
+            && query.enclosing_body.is_some();
+        self.order
+            .has_run(event, query)
+            .filter(|&ran| ran || !runs_later)
     }
 
     fn surely_ran(&self, event: RunPoint<'a>, query: RunPoint<'a>) -> bool {
         self.order.surely_ran(event, query)
             || (query == self.call
                 && event.enclosing_body.is_none()
-                && self.order.has_run(event, query).is_none())
+                && self.has_run(event, query).is_none())
     }
 }
 

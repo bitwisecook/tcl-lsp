@@ -720,6 +720,50 @@ fn a_call_beside_the_proc_through_an_ensemble_elsewhere_c202() {
     }
 }
 
+/// A procedure body runs after the file that sources it has made the
+/// ensemble; a call at load level runs before. tclsh 8.6.18 and 9.0.4 print
+/// `111` for `main.tcl`.
+#[test]
+fn a_body_calls_the_ensemble_of_the_file_that_sources_it_3539() {
+    let root = std::env::temp_dir().join(format!("tcl-lsp-e2e-3539-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("create workspace root");
+    let lib_src = "namespace eval e {proc helper {} {return 1}; proc w {} {return [e helper]}}\n\
+                   proc out {} {return [e helper][::e::helper]}\n\
+                   catch {e helper}\n";
+    let main_src = "source lib.tcl\n\
+                    namespace eval e {namespace export helper; namespace ensemble create}\n\
+                    puts [e::w][out]\n";
+    let uri = |name: &str| format!("file://{}", root.join(name).to_string_lossy());
+    let (lib, main) = (uri("lib.tcl"), uri("main.tcl"));
+    std::fs::write(root.join("lib.tcl"), lib_src).expect("write lib.tcl");
+    std::fs::write(root.join("main.tcl"), main_src).expect("write main.tcl");
+    let mut lsp = Lsp::at_workspace_root(&root);
+    lsp.open_ready(&lib, lib_src);
+    lsp.open_ready(&main, main_src);
+    let want = [
+        (lib.clone(), 0, 23),
+        (lib.clone(), 0, 66),
+        (lib.clone(), 1, 23),
+        (lib.clone(), 1, 31),
+        (main.clone(), 1, 35),
+    ];
+    let from: Vec<_> = [(0, 24), (0, 67), (1, 24), (1, 37)]
+        .into_iter()
+        .map(|(line, ch)| {
+            let renamed = lsp.await_query_settled(
+                std::time::Duration::from_secs(20),
+                |lsp| lsp.rename(&lib, line, ch, "fresh"),
+                |result| edit_sites(result).len() == want.len(),
+            );
+            edit_sites(&renamed)
+        })
+        .collect();
+    let _ = std::fs::remove_dir_all(&root);
+    for sites in from {
+        assert_eq!(sites, want);
+    }
+}
+
 /// A caller the editor never opened is read by the workspace scan.
 #[test]
 fn an_ensemble_call_in_an_unopened_file_c202() {
