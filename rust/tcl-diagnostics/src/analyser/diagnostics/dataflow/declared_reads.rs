@@ -442,6 +442,18 @@ impl Analyser {
         })
     }
 
+    fn may_be_supplied(
+        fu: &tcl_unit::api::FunctionUnit,
+        ctx: &ReadBeforeSetCtx<'_>,
+        read: Option<tcl_lowering::ssa::SsaReadReference>,
+        name: &str,
+        block: tcl_binding::command_binding::cfg::BlockId,
+        index: usize,
+    ) -> bool {
+        Self::read_is_proven_bound(fu, ctx, read, block, index)
+            || Self::unseen_may_supply(fu, ctx, read, name, block, index)
+    }
+
     /// Whether code out of sight ran first and may have made what is read.
     fn unseen_may_supply(
         fu: &tcl_unit::api::FunctionUnit,
@@ -516,7 +528,9 @@ impl Analyser {
         let mut missing = std::collections::HashMap::new();
         let registry = self.profile_registry();
         let grammar = self.lexer_config().braced_var;
-        let condition_writes = super::super::helpers::collect_condition_writes(fu);
+        let condition_writes = super::super::helpers::collect_condition_writes(fu, |text| {
+            super::spelled_reads::set_names(text, registry.facts(), self.lexer_config().nested())
+        });
         let computed_writes = fu.authored_name_writes(registry.facts());
         for (&block, data) in &fu.ssa.blocks {
             if !fu
@@ -560,19 +574,14 @@ impl Analyser {
                     let name =
                         tcl_syntax::naming::var_reference_for_style(spelled, grammar).to_owned();
                     if !killed
-                        && (Self::read_is_proven_bound(fu, ctx, read_reference, block, index)
+                        && (Self::may_be_supplied(fu, ctx, read_reference, &name, block, index)
+                            || read_reference.is_some_and(|read| {
+                                written_on_success(fu, read, (block, index), registry.facts())
+                            })
                             || computed_writes.may_precede(
                                 &fu.cfg,
                                 block,
                                 access.source.span.start(),
-                            )
-                            || Self::unseen_may_supply(
-                                fu,
-                                ctx,
-                                read_reference,
-                                &name,
-                                block,
-                                index,
                             ))
                     {
                         continue;
@@ -614,6 +623,41 @@ impl Analyser {
         }
         missing
     }
+}
+
+/// Whether the value `read` takes is what a command stores only if it
+/// succeeds, as `regexp` and `string is -failindex` do. Its result, which may
+/// be tested apart from the read, says whether it did.
+fn written_on_success(
+    fu: &tcl_unit::api::FunctionUnit,
+    read: tcl_lowering::ssa::SsaReadReference,
+    (block, index): (tcl_binding::command_binding::cfg::BlockId, usize),
+    registry: tcl_registry::facts::FactView<'_>,
+) -> bool {
+    use tcl_binding::command_binding::ir::Statement;
+    let used = || {
+        let reader = fu.ssa.blocks.get(&block)?.statements.get(index)?;
+        reader.uses.get(&read.symbol).copied()
+    };
+    let Some(version) = read.version.or_else(used) else {
+        return false;
+    };
+    let writer = fu.ssa.blocks.iter().find_map(|(block, data)| {
+        let index = data
+            .statements
+            .iter()
+            .position(|statement| statement.defs.get(&read.symbol) == Some(&version))?;
+        fu.cfg.blocks.get(block)?.statements.get(index)
+    });
+    let Some(Statement::Call { command, args, .. } | Statement::Barrier { command, args, .. }) =
+        writer
+    else {
+        return false;
+    };
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    registry
+        .invocation_traits(command, &args, registry.own_surface_query())
+        .contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE)
 }
 
 /// Reading a live array as a scalar is a wrong-kind error, rather than evidence

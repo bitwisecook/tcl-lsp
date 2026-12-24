@@ -41,8 +41,100 @@ pub(super) fn collect_upvar_targets_inner(
     namespace: &tcl_names::namespace::SourceNamespaceKey,
 ) -> UpvarInfo {
     let mut info = UpvarInfo::default();
-    walk_script(body, params, registry, bindings, namespace, &mut info);
+    let looped = name_list_loop(body, params);
+    if let Some(looped) = &looped {
+        looped.record(params, registry, bindings, namespace, &mut info);
+    }
+    let skipped = usize::from(looped.is_some());
+    walk_script_after(
+        body, skipped, params, registry, bindings, namespace, &mut info,
+    );
     info
+}
+
+/// A procedure's first statement where it loops over the names a parameter
+/// lists: the parameter still has the value the call gave it.
+struct NameListLoop<'a> {
+    formal: String,
+    item: &'a String,
+    body: &'a Script,
+}
+
+fn name_list_loop<'a>(body: &'a Script, params: &[String]) -> Option<NameListLoop<'a>> {
+    let statement = body.statements.first()?;
+    let Statement::Foreach {
+        iterators,
+        body: passes,
+        is_dict_iteration: false,
+        is_array_iteration: false,
+        ..
+    } = statement
+    else {
+        return None;
+    };
+    let [iterator] = iterators.as_slice() else {
+        return None;
+    };
+    let [item] = iterator.vars.as_slice() else {
+        return None;
+    };
+    let tokens = body.retained_source_tokens_for_statement(statement)?;
+    let config = tokens
+        .source_binding()?
+        .original_lexer_config_for_tokens(tokens)?;
+    let [_, _, list, _] = tokens.words() else {
+        return None;
+    };
+    let (spelling, _) = list.sole_variable_substitution()?;
+    let formal = tcl_syntax::naming::whole_scalar_variable_reference_name(spelling, config)?;
+    (params.iter().any(|param| param == formal)
+        && !tcl_syntax::formal_params::is_variadic_formal_name(formal)
+        && !params.contains(item))
+    .then(|| NameListLoop {
+        formal: formal.to_owned(),
+        item,
+        body: passes,
+    })
+}
+
+impl NameListLoop<'_> {
+    /// Records one pass. The loop variable is sure to hold the element only
+    /// where the first statement is a command, before anything can write it.
+    fn record(
+        &self,
+        params: &[String],
+        registry: FactView<'_>,
+        bindings: Option<UpvarBindings<'_>>,
+        namespace: &tcl_names::namespace::SourceNamespaceKey,
+        info: &mut UpvarInfo,
+    ) {
+        let named: Vec<String> = params.iter().chain([self.item]).cloned().collect();
+        let is_call = matches!(
+            self.body.statements.first(),
+            Some(Statement::Call { .. } | Statement::Barrier { .. })
+        );
+        for (index, stmt) in self.body.statements.iter().enumerate() {
+            walk_stmt(
+                stmt,
+                self.body.retained_source_tokens_for_statement(stmt),
+                if index == 0 && is_call {
+                    &named
+                } else {
+                    params
+                },
+                registry,
+                bindings,
+                namespace,
+                info,
+            );
+        }
+        let linked = info.param_targets.len();
+        info.param_targets.retain(|_, param| param != self.item);
+        let written = info.uplevel_param_writes.remove(self.item);
+        if written || info.param_targets.len() < linked {
+            info.caller_name_lists.insert(self.formal.clone());
+        }
+    }
 }
 
 pub(super) fn walk_script(
@@ -53,7 +145,20 @@ pub(super) fn walk_script(
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,
 ) {
-    for stmt in &script.statements {
+    walk_script_after(script, 0, params, registry, bindings, namespace, info);
+}
+
+/// [`walk_script`] without its first `skipped` statements.
+fn walk_script_after(
+    script: &Script,
+    skipped: usize,
+    params: &[String],
+    registry: FactView<'_>,
+    bindings: Option<UpvarBindings<'_>>,
+    namespace: &tcl_names::namespace::SourceNamespaceKey,
+    info: &mut UpvarInfo,
+) {
+    for stmt in script.statements.iter().skip(skipped) {
         walk_stmt(
             stmt,
             script.retained_source_tokens_for_statement(stmt),

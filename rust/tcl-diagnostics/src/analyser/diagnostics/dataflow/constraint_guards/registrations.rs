@@ -110,21 +110,8 @@ impl<'a> Guards<'a> {
                 });
             }
         }
-        if !deferred
-            && let Some(last) = found.iter().rposition(|&(id, value)| {
-                index.definers[id].is_sure() && value.is_some() && !unsure.contains(&id)
-            })
-        {
-            let replaced = index.definers[found[last].0].command.end();
-            let mut place = 0..;
-            found.retain(|&(id, _)| {
-                let (place, scope) = (place.next(), index.definers[id].scope);
-                if index.is_deferred(scope) {
-                    self.may_be_called(scope, replaced, at)
-                } else {
-                    place >= Some(last)
-                }
-            });
+        if !deferred {
+            self.drop_replaced(&mut found, &unsure, at);
         }
         found
     }
@@ -207,6 +194,9 @@ impl<'a> Guards<'a> {
         let literal = word.find(['$', '[', '\\']).unwrap_or(word.len());
         let (prefix, computed) = word.split_at(literal);
         let rest = constraint.strip_prefix(prefix)?;
+        if let Some(value) = self.folded(computed, definer.start()) {
+            return (value == rest).then_some(true);
+        }
         let forms = self.references(computed);
         let [(form, literal)] = forms.as_slice() else {
             return Some(false);
@@ -228,6 +218,22 @@ impl<'a> Guards<'a> {
             }
         }
         (values.is_empty() || values.contains(rest)).then_some(values.len() == 1)
+    }
+
+    /// What the bracketed command `text`, at `at`, gives, if its words settle that.
+    fn folded(&self, text: &str, at: u32) -> Option<String> {
+        let command = self.bracketed_command(text)?;
+        let words: Vec<_> = (0..command.texts.len())
+            .map(|index| self.name_word(&command, index))
+            .collect();
+        let args: Option<Vec<&str>> = words
+            .iter()
+            .skip(1)
+            .map(|(word, literal)| literal.then_some(&**word))
+            .collect();
+        let version = self.registry.profile()?.const_fold_version();
+        self.builtin(&command.texts[0], at)?
+            .run_const_fold(&args?, version)
     }
 
     /// The arguments of `definer` other than its scripts and what it writes,

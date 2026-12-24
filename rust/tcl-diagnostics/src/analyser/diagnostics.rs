@@ -782,6 +782,7 @@ impl Analyser {
             // Other event bodies may read these same retained connection cells.
             let (mut cross_event_vars, mut extra_known_defined) =
                 when_proc_cross_event_names(cu, id);
+            cross_event_vars.extend(self.read_indirectly_later(cu, id));
             extra_known_defined.extend(executable_opaque_callee_name_args(fu, &|statement| {
                 unit_commands.resolves(statement)
             }));

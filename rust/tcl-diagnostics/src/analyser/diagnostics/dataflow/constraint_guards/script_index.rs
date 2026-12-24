@@ -122,6 +122,7 @@ impl Guards<'_> {
             namespace: Rc::clone(namespace),
             outer: 0,
             sure: Sure::No,
+            leads: false,
             overwrites: self.overwrites(spec, spelled, &texts)
                 && global_scope_alias_local_indices(self.registry, spelled, command.args())
                     .is_empty(),
@@ -134,7 +135,7 @@ impl Guards<'_> {
     }
 
     /// The span of a braced or quoted last word stops at its closer.
-    fn command_end(&self, command: &SegmentedCommand) -> u32 {
+    pub(super) fn command_end(&self, command: &SegmentedCommand) -> u32 {
         let closed = command.argv.last().and_then(|last| {
             tcl_lexer::word_closer_offset_at(self.analyser.source.as_bytes(), last.span)
         });
@@ -158,6 +159,7 @@ impl Guards<'_> {
             return;
         };
         let commands = self.commands(text, script.start());
+        let mut leads = true;
         for (place, command) in commands.into_iter().enumerate() {
             let end = self.command_end(&command).min(script.end());
             let words = word_spans(&command, end);
@@ -184,14 +186,16 @@ impl Guards<'_> {
             let mut definer = self.definer(spec, &command, namespace);
             (definer.command, definer.scope, definer.role) = (command_span, scope, role);
             (definer.namespace, definer.outer) = (Rc::clone(runs_in), outer);
-            definer.sure = sure;
+            (definer.sure, definer.leads) = (sure, leads);
             let id = out.definers.len();
             let (scripts, stopped) = self.parts(spec, &command, &words, depth);
+            let whole = definer.clone();
             if !stopped {
                 self.define(spec, &command, definer, out);
             }
             let own = id..out.definers.len();
             let count = scripts.len();
+            leads &= spec.is_some() && count == 0;
             // How many of the scripts run before the command itself.
             let before = scripts
                 .iter()
@@ -211,13 +215,7 @@ impl Guards<'_> {
                 } else {
                     self.script_certainty(spec, spelled, &texts, word - 1)
                 };
-                let given = |certain: bool| {
-                    if certain || runs == Certain::Chosen {
-                        runs
-                    } else {
-                        Certain::Nothing
-                    }
-                };
+                let given = |certain| runs.within(certain);
                 out.scopes.push(Scope {
                     command: command_span,
                     word: (runs != Certain::Chosen).then_some(word),
@@ -245,6 +243,9 @@ impl Guards<'_> {
             }
             if before == count {
                 out.order(own);
+            }
+            if !stopped {
+                self.define_within(spec, &command, &words, &whole, out);
             }
             if stopped || self.leaves(&command, head.start(), depth).is_some() {
                 break;
@@ -497,6 +498,17 @@ impl Index {
             .flatten()
             .copied()
             .filter(|&id| self.definers[id].role == Role::Other)
+    }
+}
+
+impl Certain {
+    /// This, of a script in a command that is itself `certain` to run or not.
+    fn within(self, certain: bool) -> Self {
+        if certain || self == Self::Chosen {
+            self
+        } else {
+            Self::Nothing
+        }
     }
 }
 

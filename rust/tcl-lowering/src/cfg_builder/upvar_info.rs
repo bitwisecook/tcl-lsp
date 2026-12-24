@@ -53,6 +53,8 @@
 //!   body the lowering already turned into [`Statement::UpFrame`]) and
 //!   `uplevel 1 [list ::set n …]`. An unqualified constructed command head
 //!   resolves in the selected caller namespace and therefore widens.
+//! * **`caller_name_lists`** — a parameter whose value lists the names an
+//!   entry loop links one by one.
 //! * **`uplevel_param_writes`** — a caller-side name supplied through a
 //!   parameter even when the local alias name is dynamic (`upvar 1 $param
 //!   $local`), resolved at the call site exactly like `param_targets`.
@@ -146,6 +148,9 @@ pub struct UpvarInfo {
     /// the order here matches the order of declarations in the
     /// proc body.
     pub args_tail_upvar: Vec<String>,
+    /// Each parameter whose value lists caller-side names a loop links one
+    /// by one: `foreach n $names {upvar 1 $n v; …}`.
+    pub caller_name_lists: BTreeSet<String>,
     /// The proc has an `upvar` whose CALLER-side name cannot be resolved
     /// statically (`upvar 1 $computed x`, or `$foo` where `foo` is not a
     /// parameter): the callee can write *any* caller variable, so
@@ -292,6 +297,7 @@ impl UpvarInfo {
         self.literal_targets.is_empty()
             && self.param_targets.is_empty()
             && self.args_tail_upvar.is_empty()
+            && self.caller_name_lists.is_empty()
             && self.uplevel_literal_writes.is_empty()
             && self.uplevel_param_writes.is_empty()
             && self.uplevel_forwarded_calls.is_empty()
@@ -463,6 +469,7 @@ impl UpvarInfo {
         &self,
         call_args: InvocationArguments<'_>,
         params: &[String],
+        rules: tcl_syntax::word_rules::WordValueRules,
     ) -> CallerSideEffects {
         let mut effects = CallerSideEffects::default();
         for name in self
@@ -505,6 +512,30 @@ impl UpvarInfo {
                     }
                     InvocationArgument::Missing => {}
                 }
+            }
+        }
+        for param_name in &self.caller_name_lists {
+            let Some(index) = params.iter().position(|param| param == param_name) else {
+                continue;
+            };
+            let names = match call_args.argv_at(index) {
+                InvocationArgument::Word(InvocationWord::Literal(names)) => names,
+                InvocationArgument::Word(_) | InvocationArgument::Indeterminate => {
+                    effects.opaque = true;
+                    continue;
+                }
+                InvocationArgument::Missing => match self.param_defaults.get(param_name) {
+                    None => continue,
+                    Some(Some(names)) => names,
+                    Some(None) => {
+                        effects.opaque = true;
+                        continue;
+                    }
+                },
+            };
+            // The loop raises before its first pass on a value that is no list.
+            for name in rules.split_list(names).unwrap_or_default() {
+                push_caller_side_def(&mut effects, &name);
             }
         }
         effects
@@ -720,6 +751,7 @@ pub(super) fn name_param_defaults(
         .param_targets
         .values()
         .chain(info.uplevel_param_writes.iter())
+        .chain(info.caller_name_lists.iter())
         .map(String::as_str)
         .collect();
     if named.is_empty() {

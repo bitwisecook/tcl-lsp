@@ -20,6 +20,7 @@
 
 use super::conditions::{Operands, Reached};
 use super::{Certain, Guards, is_braced, shape, unbraced};
+use rustc_hash::FxHashMap;
 use tcl_binding::registry_invocation::segmented_command_arguments;
 use tcl_binding::var_refs::command_subst_texts_with_config;
 use tcl_expr::ast::{ExprNode, quoted_string_body};
@@ -82,7 +83,7 @@ impl Guards<'_> {
                 .and_then(|index| args.get(index))
                 .and_then(|text| {
                     let expr = tcl_expr::expr::parser::parse_expr_for_profile(
-                        text,
+                        &self.with_flags(text),
                         self.registry.profile(),
                     );
                     constant_condition(&expr, policy)
@@ -115,6 +116,68 @@ impl Guards<'_> {
             }
         }
         (never, always)
+    }
+
+    /// The expression `text` with the value of each flag it reads.
+    fn with_flags<'t>(&self, text: &'t str) -> std::borrow::Cow<'t, str> {
+        let flags = self.flags();
+        if flags.is_empty() || !text.contains('$') {
+            return text.into();
+        }
+        let config = self.analyser.lexer_config();
+        let mut spelled = String::new();
+        let mut from = 0;
+        while let Some(at) = text[from..].find('$').map(|at| from + at) {
+            spelled.push_str(&text[from..at]);
+            let read = tcl_lexer::scan_var_ref(text.as_bytes(), at, config)
+                .ok()
+                .flatten();
+            let end = read.as_ref().map_or(at + 1, |read| read.next);
+            let value = read
+                .and_then(|read| std::str::from_utf8(read.name).ok())
+                .and_then(|name| flags.get(name));
+            spelled.push_str(value.map_or(&text[at..end], String::as_str));
+            from = end;
+        }
+        spelled.push_str(&text[from..]);
+        spelled.into()
+    }
+
+    /// The variables the document sets once, to a plain word before anything
+    /// can branch, and otherwise only substitutes.
+    fn flags(&self) -> &FxHashMap<String, String> {
+        self.cache.flags.get_or_init(|| {
+            let source = &*self.analyser.source;
+            let is_word = |c: char| c.is_alphanumeric() || c == '_';
+            let mentions = |name: &str| {
+                source
+                    .match_indices(name)
+                    .filter(|(at, _)| {
+                        let before = source[..*at].chars().next_back();
+                        let after = source[at + name.len()..].chars().next();
+                        !before.is_some_and(is_word)
+                            && !after.is_some_and(is_word)
+                            && before != Some('$')
+                            && !source[..*at].ends_with("${")
+                    })
+                    .count()
+            };
+            self.commands(source, 0)
+                .iter()
+                .filter_map(|command| {
+                    let [head, name, value] = command.texts.as_slice() else {
+                        return None;
+                    };
+                    let spec = self.builtin(head, command.span.start());
+                    (self.overwrites(spec, head, &[name, value])
+                        && self.written(head, &[name, value]) == [0]
+                        && tcl_syntax::naming::is_bare_var_name(name)
+                        && value.chars().all(is_word)
+                        && mentions(name) == 1)
+                        .then(|| (name.clone(), value.clone()))
+                })
+                .collect()
+        })
     }
 
     /// The words of `head args` it evaluates though braces quote them, other
@@ -199,7 +262,7 @@ impl Guards<'_> {
             .find_map(|&index| self.script_leaves(args[index], at, depth + 1))
     }
 
-    fn script_leaves(
+    pub(super) fn script_leaves(
         &self,
         script: &str,
         at: u32,
@@ -211,7 +274,11 @@ impl Guards<'_> {
     }
 
     /// Whether `command` substitutes the brackets in a braced word.
-    fn is_template(&self, spec: Option<&CommandSpec>, command: &SegmentedCommand) -> bool {
+    pub(super) fn is_template(
+        &self,
+        spec: Option<&CommandSpec>,
+        command: &SegmentedCommand,
+    ) -> bool {
         let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
         spec.and_then(|_| {
             self.registry

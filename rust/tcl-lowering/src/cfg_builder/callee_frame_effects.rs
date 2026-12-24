@@ -172,7 +172,11 @@ impl CfgBuilder<'_> {
                 .union(tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
             return;
         };
-        let effects = info.caller_side_effects(arguments, params);
+        let effects = info.caller_side_effects(
+            arguments,
+            params,
+            tcl_syntax::word_rules::WordValueRules::of_profile(self.registry.profile()),
+        );
         combined.opaque_arguments |= effects.opaque;
         combined.authored_writes |= effects.opaque || info.writes_unspelled_caller_names();
         combined.has_unresolvable_target |= info.has_unresolvable_caller_target;

@@ -71,6 +71,73 @@ fn w211(src: &str) -> HashSet<String> {
     vars_for(src, "W211")
 }
 
+/// The original #2576 follow-up, with a second run that omits one target.
+#[test]
+fn loop_selected_caller_writes_match_the_actual_list_2960() {
+    let source = r#"proc ldset {varList to default} {
+    foreach var $varList {
+        upvar $var variable
+        set variable $default
+    }
+}
+proc infoErrorProc {body} {
+    ldset {opts msg} -to {}
+
+    foreach line [split $body "\n"] {
+        lappend opts [string trim $line]
+    }
+
+    if {[llength $opts]} {
+        append msg "some text"
+    }
+
+    return $msg
+}
+puts [infoErrorProc "a\nb"]
+puts [infoErrorProc ""]
+"#;
+    assert!(w210(source).is_empty());
+    let missing = source.replace("{opts msg}", "{opts}");
+    assert_eq!(w210(&missing), HashSet::from(["msg".to_owned()]));
+}
+
+#[test]
+fn loop_selected_caller_writes_keep_opaque_actuals_2960() {
+    let helper =
+        "proc init {names value} {foreach name $names {upvar $name cell; set cell $value}}";
+    let dynamic = format!("{helper}\nproc p {{names}} {{init $names 1; return $x}}\n");
+    let empty = format!("{helper}\nproc p {{}} {{init {{}} 1; return $x}}\n");
+    assert!(w210(&dynamic).is_empty());
+    assert_eq!(w210(&empty), HashSet::from(["x".to_owned()]));
+}
+
+#[test]
+fn loop_selected_caller_writes_use_the_first_formal_binding_2960() {
+    let helper =
+        "proc init {names names value} {foreach name $names {upvar $name cell; set cell $value}}";
+    let bound = format!("{helper}\nproc p {{}} {{init {{first}} {{second}} 1; return $first}}\n");
+    let missing =
+        format!("{helper}\nproc p {{}} {{init {{first}} {{second}} 1; return $second}}\n");
+    assert!(w210(&bound).is_empty());
+    assert_eq!(w210(&missing), HashSet::from(["second".to_owned()]));
+}
+
+#[test]
+fn loop_selected_caller_writes_need_the_loop_variable_unchanged_2960() {
+    let run = |body: &str| {
+        w210(&format!(
+            "proc h {names} {{foreach n $names {{{body}}}}}\nproc p {{}} {{h {{a}}; return $x}}\n",
+            names = "{names}"
+        ))
+    };
+    assert_eq!(
+        run("upvar 1 $n v; set v 1"),
+        HashSet::from(["x".to_owned()])
+    );
+    assert!(run("set n x; upvar 1 $n v; set v 1").is_empty());
+    assert!(run("if {[set n x] ne {}} {upvar 1 $n v; set v 1}").is_empty());
+}
+
 // A proc that upvar-writes a by-name out-parameter.
 
 /// The ticklecharts `setdef` / `estruct` shape: `upvar 1 $name local` plus a

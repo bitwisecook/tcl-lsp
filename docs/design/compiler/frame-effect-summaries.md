@@ -49,7 +49,8 @@ respect the ordering — a level may only ever be *widened*:
 1. **Named** — the effect is a known literal name (`literal_targets`,
    `uplevel_literal_writes`, `GlobalWriteInfo::names`) or a name resolvable
    from the call site's own arguments (`param_targets`,
-   `uplevel_param_writes`, `args_tail_upvar`). The call site widens exactly
+   `uplevel_param_writes`, `args_tail_upvar`, and `caller_name_lists` for a
+   parameter an entry `foreach` links name by name). The call site widens exactly
    those names (merged into the call's `defs`, so SCCP/O102 see a fresh
    definition).
 2. **Opaque frame** — the effect is real but no name is enumerable

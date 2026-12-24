@@ -232,7 +232,6 @@ impl Guards<'_> {
                             && (after..at).contains(&definer.start())
                     })
         };
-        let policy = FoldPolicy::from_registry(self.registry);
         let procedure = read.local.then(|| self.procedure_at(at)).flatten();
         let says: Vec<_> = registrations
             .iter()
@@ -245,11 +244,7 @@ impl Guards<'_> {
                     return Says::Nothing;
                 }
                 if let Some(value) = value {
-                    let expr = tcl_expr::expr::parser::parse_expr_for_profile(
-                        unbraced(value),
-                        self.registry.profile(),
-                    );
-                    match constant_condition(&expr, policy) {
+                    match self.settled_truth(value, definer.start()) {
                         // A constraint that never holds admits no script.
                         Some(value) if definer.is_sure() => {
                             return if value == holds || registrations.len() > 1 {
@@ -299,14 +294,10 @@ impl Guards<'_> {
     ) -> Option<bool> {
         let config = self.analyser.lexer_config();
         let mut text = unbraced(value).to_owned();
-        if let Some(script) = value
-            .strip_prefix('[')
-            .and_then(|text| text.strip_suffix(']'))
-            && let [command] = self.commands(script, 0).as_slice()
+        if let Some(command) = self.bracketed_command(value)
             && let [head, body] = command.texts.as_slice()
             && self
-                .registry
-                .get(head)
+                .builtin(head, at)
                 .is_some_and(|spec| spec.traits.contains(Traits::EXPR_CONCATENATES_ARGS))
         {
             text.clone_from(body);

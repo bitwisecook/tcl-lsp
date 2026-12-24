@@ -20,11 +20,11 @@
 
 use super::*;
 
-const TCLTEST: &str = "package require tcltest\nnamespace import ::tcltest::*\n";
+pub(super) const TCLTEST: &str = "package require tcltest\nnamespace import ::tcltest::*\n";
 
 /// Assert the W210 positions of each case on every release from `first`, and
 /// that `tclsh` misses a variable exactly where one is reported.
-fn check_against_tclsh(first: &str, cases: &[(String, Vec<(u64, u64)>)]) {
+pub(super) fn check_against_tclsh(first: &str, cases: &[(String, Vec<(u64, u64)>)]) {
     let releases: Vec<&str> = RELEASES.into_iter().filter(|&r| r >= first).collect();
     check_w210_on(&releases, cases);
     for (series, tclsh) in tclshs_from(first) {
@@ -255,4 +255,141 @@ fn w210_follows_what_a_matched_switch_arm_stores() {
             (switch("", "{^k} { puts $mv }", ""), vec![(2, 37)]),
         ],
     );
+}
+
+#[test]
+fn w210_a_loop_over_a_name_list_sets_the_names_it_lists_2960() {
+    let init = "proc init {names value} {foreach n $names {upvar 1 $n v; set v $value}}\n";
+    let defaulted = "proc init {{names {a b}}} {foreach n $names {upvar 1 $n v; set v 1}}\n";
+    let sources = [
+        (
+            format!("{init}proc p {{}} {{init {{x y}} 1; return $y}}\np"),
+            vec![],
+        ),
+        (
+            format!("{init}proc p {{}} {{init {{x y}} 1; return $z}}\np"),
+            vec![(2, 33)],
+        ),
+        (
+            format!("{init}proc p {{l}} {{init $l 1; return $x}}\np x"),
+            vec![],
+        ),
+        (
+            format!("{init}init {{x y}} 1\nputs $y\nputs $z"),
+            vec![(4, 6)],
+        ),
+        (
+            format!("{defaulted}proc p {{}} {{init; return $b}}\np"),
+            vec![],
+        ),
+        (
+            format!("{defaulted}proc p {{}} {{init; return $c}}\np"),
+            vec![(2, 25)],
+        ),
+    ];
+    check_against_tclsh("8.4", &sources);
+}
+
+#[test]
+fn w210_a_helper_in_a_caught_script_may_have_set_the_name_3084() {
+    let script = |helper: &str, body: &str| {
+        format!("proc h {{n}} {{{helper}}}\nproc p {{}} {{{body}; return $a}}\np")
+    };
+    let sets = "upvar 1 $n v; set v [pid]";
+    check_against_tclsh(
+        "8.4",
+        &[
+            (script(sets, "catch {h a}"), vec![]),
+            (
+                script(
+                    "upvar 1 $n v; if {$n == {b}} {error x}; set v 1",
+                    "catch {h a}",
+                ),
+                vec![],
+            ),
+            (
+                script("upvar 1 $n v; set v 1; error x", "catch {h a}"),
+                vec![],
+            ),
+            (
+                script("upvar 1 $n v; error x; set v 1", "catch {h a}"),
+                vec![(2, 32)],
+            ),
+            (
+                script("upvar 1 $n v; return -code error x", "catch {h a}"),
+                vec![(2, 32)],
+            ),
+            (script(sets, "catch {error x; h a}"), vec![(2, 41)]),
+            (script(sets, "catch {h a}; unset a"), vec![(2, 41)]),
+            (script(sets, "catch {h b}"), vec![(2, 32)]),
+        ],
+    );
+}
+
+#[test]
+fn w210_a_helper_that_fails_first_sets_nothing_3470() {
+    let script = |helper: &str, call: &str| {
+        format!(
+            "proc bad {{}} {{ error no }}\nproc h {{n {{m 0}}}} {{ {helper} }}\n\
+             proc p {{}} {{\n    catch {{{call}}}\n    puts $a\n}}\np"
+        )
+    };
+    let sets = "upvar 1 $n v; set v 1";
+    check_against_tclsh(
+        "8.4",
+        &[
+            (script(&format!("bad; {sets}"), "h a"), vec![(5, 10)]),
+            (script(sets, "h a [error x]"), vec![(5, 10)]),
+            (script(sets, "h a"), vec![]),
+            (script(&format!("{sets}; bad"), "h a"), vec![]),
+            (script(&format!("catch {{bad}}; {sets}"), "h a"), vec![]),
+        ],
+    );
+}
+
+#[test]
+fn w210_reads_near_a_script_that_may_not_run_3404() {
+    check_w210(&[
+        ("proc p {x} { puts $b; puts [if 1 $x] }", vec![(1, 19)]),
+        (
+            "proc p {x} { puts $b; puts [switch a [list a {set b 1}]] }",
+            vec![(1, 19)],
+        ),
+        (
+            "proc p {} { puts [if 0 {regexp a a zz}]$zz }",
+            vec![(1, 40)],
+        ),
+    ]);
+}
+
+#[test]
+fn w210_a_template_that_runs_no_commands_sets_nothing_3466() {
+    let template = |options: &str| {
+        format!("proc p {{}} {{\n    subst {options} {{[set i 7]}}\n    puts $i\n}}\np\n")
+    };
+    check_against_tclsh(
+        "8.4",
+        &[
+            (template("-nocommands"), vec![(3, 10)]),
+            (template(""), vec![]),
+        ],
+    );
+}
+
+#[test]
+fn w210_a_caught_existence_query_reads_nothing_3467() {
+    check_against_tclsh(
+        "8.4",
+        &[("catch {info exists x} h\nputs $h\n".to_owned(), vec![])],
+    );
+}
+
+#[test]
+fn w210_a_script_run_after_a_checked_catch_reads_what_it_set() {
+    let run = |tested: &str| {
+        format!(
+            "proc p {{}} {{\n    if {{[catch {{set a [list set b 1]}}]}} {tested}\n    eval $a\n}}\np\n"
+        )
+    };
+    check_against_tclsh("8.4", &[(run("return"), vec![]), (run("{return}"), vec![])]);
 }

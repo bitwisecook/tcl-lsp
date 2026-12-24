@@ -30,6 +30,7 @@ use tcl_registry::clause_grammar::{ClauseTiming, LoopPhase};
 use tcl_registry::evaluation_context::ScriptFrame;
 use tcl_registry::facts::FactView as Registry;
 use tcl_registry::hover::ScriptTiming;
+use tcl_registry::registry::ControlArmSemantics;
 use tcl_registry::{ArgRole, Traits};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
@@ -41,6 +42,13 @@ use super::super::helpers::bound_atoms;
 /// The variable `name` is of, without its element or a leading `::`.
 fn variable_base(name: &str) -> &str {
     tcl_syntax::naming::split_array_name_braced(without_leading_colons(name), true).0
+}
+
+/// The key of the array element `name`, if nothing is substituted in it.
+fn literal_key(name: &str) -> Option<&str> {
+    tcl_syntax::naming::split_array_name_braced(name, true)
+        .1
+        .filter(|key| !key.contains(['$', '[', '\\']))
 }
 
 fn authored_span(base: u32, start: usize, len: usize) -> Span {
@@ -62,22 +70,36 @@ pub(super) fn is_loop(head: &str, args: &[&str], registry: Registry<'_>) -> bool
 
 /// The scalars `text` destroys, in its own scripts at any depth.
 pub(super) fn unset_names(text: &str, registry: Registry<'_>, config: LexerConfig) -> Vec<String> {
+    target_names(text, registry, config, true)
+}
+
+/// The scalars `text` sets, in its own scripts at any depth.
+pub(super) fn set_names(text: &str, registry: Registry<'_>, config: LexerConfig) -> Vec<String> {
+    target_names(text, registry, config, false)
+}
+
+fn target_names(
+    text: &str,
+    registry: Registry<'_>,
+    config: LexerConfig,
+    destroyed: bool,
+) -> Vec<String> {
     let mut names = Vec::new();
-    collect_unset_names(text, registry, config, 0, &mut names);
+    collect_target_names(text, registry, config, (destroyed, 0), &mut names);
     names.sort_unstable();
     names.dedup();
     names
 }
 
-fn commands(script: &str, config: LexerConfig) -> Vec<SegmentedCommand> {
+pub(super) fn commands(script: &str, config: LexerConfig) -> Vec<SegmentedCommand> {
     segment_commands_with_offset_and_config(script, 0, config)
 }
 
-fn collect_unset_names(
+fn collect_target_names(
     text: &str,
     registry: Registry<'_>,
     config: LexerConfig,
-    depth: u32,
+    (destroyed, depth): (bool, u32),
     names: &mut Vec<String>,
 ) {
     if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
@@ -91,6 +113,7 @@ fn collect_unset_names(
         if registry
             .call_traits(head, &words)
             .contains(Traits::DESTROYS_VARIABLE)
+            == destroyed
         {
             let targets = registry.arg_indices_for_role(head, &words, ArgRole::VarWrite);
             names.extend(
@@ -103,7 +126,7 @@ fn collect_unset_names(
         }
         for index in registry.arg_indices_for_role(head, &words, ArgRole::Body) {
             if let Some(body) = words.get(index) {
-                collect_unset_names(body, registry, config, depth + 1, names);
+                collect_target_names(body, registry, config, (destroyed, depth + 1), names);
             }
         }
     }
@@ -136,6 +159,154 @@ pub(super) fn writes_global(
         })
 }
 
+/// How a command head the document defines behaves, `None` for one it leaves
+/// alone.
+type OwnCommand<'a> = dyn Fn(&str) -> Option<Ending> + 'a;
+
+/// Whether a procedure is sure to fail.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Ending {
+    Fails,
+    Unknown,
+}
+
+/// Whether the script `text` is sure to raise an error, and does nothing the
+/// registry has no account of before that.
+pub(super) fn always_raises(
+    text: &str,
+    registry: Registry<'_>,
+    config: LexerConfig,
+    own: &OwnCommand<'_>,
+) -> bool {
+    for command in commands(text, config) {
+        let Some((head, args)) = command.texts.split_first() else {
+            continue;
+        };
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        if let Some(ending) = own(head) {
+            return ending == Ending::Fails;
+        }
+        let traits = registry.call_traits(head, &words);
+        if traits.contains(Traits::CATCHABLE_THROW) {
+            return true;
+        }
+        if registry.get(without_leading_colons(head)).is_none()
+            || traits.intersects(Traits::TERMINATES_BLOCK | Traits::TRANSFERS_CONTROL)
+            || words.iter().any(|word| word.contains('['))
+            || registry.frame_effect(head).is_some()
+            || !registry
+                .arg_indices_for_role(head, &words, ArgRole::Body)
+                .is_empty()
+        {
+            return false;
+        }
+    }
+    false
+}
+
+/// Whether the procedure body `text` leaves, before it writes through a link
+/// to another frame, whatever its caller passes.
+pub(super) fn leaves_before_writing(
+    text: &str,
+    registry: Registry<'_>,
+    config: LexerConfig,
+    own: &OwnCommand<'_>,
+) -> bool {
+    let mut linked = Vec::new();
+    for command in commands(text, config) {
+        let Some((head, args)) = command.texts.split_first() else {
+            continue;
+        };
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let traits = registry.call_traits(head, &words);
+        if let Some(ending) = own(head) {
+            return ending == Ending::Fails;
+        }
+        if registry.get(without_leading_colons(head)).is_none()
+            || words.iter().any(|word| word.contains('['))
+        {
+            return false;
+        }
+        if traits.contains(Traits::TERMINATES_BLOCK) {
+            return true;
+        }
+        if traits.contains(Traits::CREATES_SCOPE_ALIAS) {
+            linked.extend(words.iter().map(|word| variable_base(word).to_owned()));
+            continue;
+        }
+        let writes = registry.arg_indices_for_role(head, &words, ArgRole::VarWrite);
+        if registry.frame_effect(head).is_some()
+            || !registry
+                .arg_indices_for_role(head, &words, ArgRole::Body)
+                .is_empty()
+            || writes
+                .into_iter()
+                .filter_map(|index| words.get(index))
+                .any(|name| {
+                    name.contains('$') || linked.iter().any(|link| link == variable_base(name))
+                })
+        {
+            return false;
+        }
+    }
+    false
+}
+
+/// The plain names the script at `text` gives the commands `own` answers for,
+/// inside a script it catches.
+pub(super) fn names_given_to(
+    text: &str,
+    registry: Registry<'_>,
+    config: LexerConfig,
+    own: &dyn Fn(&str) -> bool,
+) -> Vec<String> {
+    let mut names = Vec::new();
+    collect_given_names(text, registry, config, own, &mut names, (false, 0));
+    names.sort_unstable();
+    names.dedup();
+    names
+}
+
+fn collect_given_names(
+    text: &str,
+    registry: Registry<'_>,
+    config: LexerConfig,
+    own: &dyn Fn(&str) -> bool,
+    names: &mut Vec<String>,
+    (caught, depth): (bool, u32),
+) {
+    if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        return;
+    }
+    for command in commands(text, config) {
+        let Some((head, args)) = command.texts.split_first() else {
+            continue;
+        };
+        if own(head) {
+            if caught {
+                names.extend(
+                    args.iter()
+                        .filter(|word| {
+                            tcl_syntax::naming::is_bare_var_name(word)
+                                && !is_qualified(word.as_bytes())
+                        })
+                        .cloned(),
+                );
+            }
+            continue;
+        }
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        for index in registry.arg_indices_for_role(head, &words, ArgRole::Body) {
+            if let Some(body) = words.get(index) {
+                let caught = caught
+                    || registry.control_arm_semantics(head, &words, index)
+                        == Some(ControlArmSemantics::CompletionBoundary);
+                collect_given_names(body, registry, config, own, names, (caught, depth + 1));
+            }
+        }
+    }
+}
+
 /// The variables and elements `text` substitutes, as it spells them.
 pub(super) fn spelled_names(text: &str, config: LexerConfig) -> Vec<String> {
     text.match_indices('$')
@@ -160,18 +331,60 @@ struct CallShape {
     /// Whether a handler's names may. One whose script is the next handler's
     /// leaves its own names set.
     handles: bool,
-    /// Whether a list looped over is not a literal empty one.
-    iterates: bool,
+    /// Whether a list looped over is not a literal empty one, if any is.
+    iterates: Option<bool>,
     scripts: Vec<usize>,
     expressions: Vec<usize>,
 }
 
 impl CallShape {
+    /// Whether what gives a script of this `timing` its variables may name it.
+    const fn names_in(&self, timing: Option<ClauseTiming>) -> bool {
+        match timing {
+            Some(ClauseTiming::PerIteration) => self.loops_over,
+            Some(ClauseTiming::Selected) => self.handles,
+            _ => false,
+        }
+    }
+
     fn timing(&self, index: usize) -> Option<ClauseTiming> {
         let mut timings = self.timings.iter();
         timings
             .find(|(word, _)| *word == index)
             .map(|(_, timing)| *timing)
+    }
+}
+
+/// What the constant conditions of a call settle.
+#[derive(Default)]
+struct Constants {
+    /// The outcome of the last condition.
+    last: Option<bool>,
+    /// Whether one before chose its script, and so no later one.
+    chosen: bool,
+}
+
+impl Constants {
+    /// Whether the next script may run: one of a loop that `iterates` over
+    /// something, or one the last condition chooses if `conditional`.
+    fn run(
+        &mut self,
+        timing: Option<ClauseTiming>,
+        conditional: bool,
+        iterates: Option<bool>,
+    ) -> bool {
+        match timing {
+            Some(ClauseTiming::Selected) => {
+                let refused = conditional && self.last == Some(false);
+                let runs = !self.chosen && !refused;
+                self.chosen |= conditional && self.last == Some(true);
+                runs
+            }
+            Some(ClauseTiming::PerIteration | ClauseTiming::LoopFixture(LoopPhase::Next)) => {
+                iterates != Some(false) && self.last != Some(false)
+            }
+            _ => true,
+        }
     }
 }
 
@@ -186,13 +399,33 @@ struct Exit {
     after: Option<u32>,
 }
 
-/// Whether a call of the head it is given may set the variable, given whether
-/// the call names it.
-type SetsVariable<'a> = dyn Fn(&str, bool) -> bool + 'a;
+/// How a call names the variable.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Naming {
+    Word,
+    /// Only as an element of a list.
+    Listed,
+    No,
+}
+
+/// Whether a call may set the variable.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Setting {
+    /// Through the name it was given, or takes by default.
+    ByName,
+    /// In a script of the callee that spells it.
+    Spelled,
+    No,
+}
+
+/// What a call of the head it is given may do to the variable.
+type SetsVariable<'a> = dyn Fn(&str, Naming) -> Setting + 'a;
 
 /// What one variable's text says of it so far.
 pub(super) struct SpelledReads<'a> {
     base: &'a str,
+    /// The key, if the variable is an array's element under a literal one.
+    key: Option<&'a str>,
     registry: Registry<'a>,
     config: LexerConfig,
     bound: bool,
@@ -203,6 +436,8 @@ pub(super) struct SpelledReads<'a> {
     /// Whether a shipped command given the name counts as a read of it, where
     /// the walk only vouches for a read found otherwise.
     vouches: bool,
+    /// Whether such a call, or a command in a template, set it.
+    helped: bool,
     /// Where the walk first came to a read of the variable.
     seen_at: Option<u32>,
     /// Where it was first set, while it stays set.
@@ -218,12 +453,14 @@ impl<'a> SpelledReads<'a> {
     ) -> Self {
         Self {
             base: variable_base(name),
+            key: literal_key(name),
             registry,
             config,
             bound,
             exit: Exit::default(),
             sets_by_name: None,
             vouches: false,
+            helped: false,
             seen_at: None,
             bound_at: None,
         }
@@ -232,6 +469,15 @@ impl<'a> SpelledReads<'a> {
     pub(super) const fn with_procedures(mut self, sets: &'a SetsVariable<'a>) -> Self {
         self.sets_by_name = Some(sets);
         self
+    }
+
+    /// Whether `name` may be the variable, or all of its array.
+    fn is_ours(&self, name: &str) -> bool {
+        variable_base(name) == self.base
+            && self
+                .key
+                .zip(literal_key(name))
+                .is_none_or(|(key, other)| key == other)
     }
 
     pub(super) const fn vouching(mut self) -> Self {
@@ -253,6 +499,11 @@ impl<'a> SpelledReads<'a> {
 
     pub(super) const fn is_bound(&self) -> bool {
         self.bound
+    }
+
+    /// Whether a call that sets the variable by name, or a template, set it.
+    pub(super) const fn was_helped(&self) -> bool {
+        self.helped
     }
 
     /// Whether the walk came to nothing about the variable ahead of `read`.
@@ -315,6 +566,11 @@ impl<'a> SpelledReads<'a> {
                     .iter()
                     .any(|name| name == self.base)
         };
+        let lengths: Vec<_> = clauses()
+            .filter(|clause| clause.operand(ArgRole::LoopVarList).is_some())
+            .filter_map(|clause| words.get(clause.operand(ArgRole::Value)?))
+            .map(|list| rules.split_list_tolerant(list).len())
+            .collect();
         CallShape {
             next: timings
                 .iter()
@@ -331,10 +587,7 @@ impl<'a> SpelledReads<'a> {
                 .filter(|clause| clause.timing == ClauseTiming::Selected)
                 .filter_map(|clause| words.get(clause.operand(ArgRole::LoopVarList)?))
                 .any(|names| lists(names)),
-            iterates: clauses()
-                .filter(|clause| clause.operand(ArgRole::LoopVarList).is_some())
-                .filter_map(|clause| words.get(clause.operand(ArgRole::Value)?))
-                .any(|list| !rules.split_list_tolerant(list).is_empty()),
+            iterates: (!lengths.is_empty()).then(|| lengths.iter().any(|&length| length > 0)),
             scripts: self.scripts_in_frame(head, words),
             expressions: self
                 .registry
@@ -363,7 +616,7 @@ impl<'a> SpelledReads<'a> {
         // Whether every branch so far that goes on sets it, and whether the
         // last one is chosen where no other is.
         let (mut arms, mut conditional) = (None, true);
-        let mut passed = false;
+        let (mut passed, mut constants) = (false, Constants::default());
         for word in order {
             let token = command.argv.get(word)?;
             let text = command.texts.get(word)?;
@@ -385,14 +638,14 @@ impl<'a> SpelledReads<'a> {
                 read
             } else if is(&shape.scripts) {
                 let timing = shape.timing(argument?);
+                if !constants.run(timing, conditional, shape.iterates) {
+                    conditional = false;
+                    continue;
+                }
                 let outside = self.bound;
                 self.bound |= if conditional { met } else { refused };
                 self.bound |= next == argument && passed;
-                self.bound |= match timing {
-                    Some(ClauseTiming::PerIteration) => shape.loops_over,
-                    Some(ClauseTiming::Selected) => shape.handles,
-                    _ => false,
-                };
+                self.bound |= shape.names_in(timing);
                 let read = self.in_script(text, at + content, depth + 1);
                 match timing {
                     Some(ClauseTiming::Selected) => {
@@ -417,6 +670,7 @@ impl<'a> SpelledReads<'a> {
                 self.bound |= refused;
                 let asks;
                 (met, refused, asks) = self.conditions(text);
+                constants.last = self.constant(text);
                 let outside = self.bound;
                 self.bound |= asks;
                 let read = self.in_word(text, at + content, depth);
@@ -435,6 +689,11 @@ impl<'a> SpelledReads<'a> {
                     return None;
                 }
                 None
+            } else if word + 1 == command.argv.len() && self.runs_template(head, &words) {
+                let bound = self.bound;
+                let read = self.in_word(text, at + content, depth);
+                self.helped |= !bound && self.bound;
+                read
             } else {
                 None
             };
@@ -443,12 +702,24 @@ impl<'a> SpelledReads<'a> {
             }
         }
         if let Some(arms) = arms {
-            self.bound = arms && (self.bound || refused);
+            self.bound = arms && (self.bound || refused || constants.chosen);
         } else {
-            self.bound |= refused;
+            self.bound |= refused && !shape.scripts.is_empty();
         }
-        self.bound |= shape.loops_over && shape.iterates;
+        self.bound |= shape.loops_over && shape.iterates == Some(true);
         self.names(command, &words, script, at)
+    }
+
+    /// Whether the call substitutes both the commands and the variables of
+    /// its last word.
+    fn runs_template(&self, head: &str, words: &[&str]) -> bool {
+        self.registry
+            .call_traits(head, words)
+            .contains(Traits::PERFORMS_SUBSTITUTION)
+            && self
+                .registry
+                .substitutions_performed(head, words)
+                .is_some_and(|kinds| kinds.commands && kinds.variables)
     }
 
     /// Whether word `index` is a script the call runs in a namespace.
@@ -484,6 +755,16 @@ impl<'a> SpelledReads<'a> {
         scripts
     }
 
+    /// What a call of a command the registry does not ship does to the variable.
+    fn setting(&self, head: &str, naming: Naming) -> Setting {
+        match self.sets_by_name {
+            Some(sets) if self.registry.get(without_leading_colons(head)).is_none() => {
+                sets(head, naming)
+            }
+            _ => Setting::No,
+        }
+    }
+
     /// What the call does with the words that name the variable.
     fn names(
         &mut self,
@@ -499,7 +780,7 @@ impl<'a> SpelledReads<'a> {
                 .iter()
                 .any(|word| is_qualified(word.as_bytes()) && key_tail(word) == self.base);
         let named: Vec<usize> = (0..words.len())
-            .filter(|index| variable_base(words[*index]) == self.base)
+            .filter(|index| self.is_ours(words[*index]))
             .collect();
         // The words an expanded list supplies have no place the grammar knows.
         if command.expand_word.as_ref().is_some_and(|expand| {
@@ -522,8 +803,17 @@ impl<'a> SpelledReads<'a> {
                 .last()
                 .is_some_and(|body| writes_global(body, self.base, self.registry, self.config, 0));
         let Some(&first) = named.first() else {
-            self.bound |= self.registry.get(without_leading_colons(head)).is_none()
-                && self.sets_by_name.is_some_and(|sets| sets(head, false));
+            // A helper may set each name of a list it is given.
+            let rules = WordValueRules::from_config(&self.config);
+            let listed = words.iter().any(|word| {
+                rules
+                    .split_list(word)
+                    .is_ok_and(|names| names.iter().any(|name| name == self.base))
+            });
+            let naming = if listed { Naming::Listed } else { Naming::No };
+            let setting = self.setting(head, naming);
+            self.helped |= setting == Setting::ByName;
+            self.bound |= setting != Setting::No;
             return None;
         };
         if traits.contains(Traits::DESTROYS_VARIABLE) {
@@ -555,14 +845,21 @@ impl<'a> SpelledReads<'a> {
             .any(|index| named.contains(&index));
         let bound = self.bound;
         let shipped = self.registry.get(without_leading_colons(head)).is_some();
-        self.bound |= writes
-            || traits.contains(Traits::CREATES_SCOPE_ALIAS)
-            || !shipped && self.sets_by_name.is_some_and(|sets| sets(head, true));
+        let helped = self.setting(head, Naming::Word) != Setting::No;
+        self.helped |= helped;
+        self.bound |= writes || traits.contains(Traits::CREATES_SCOPE_ALIAS) || helped;
         let index = read.or_else(|| (self.vouches && shipped && !self.bound).then_some(first))?;
         (!bound && (!writes || read.is_some())).then(|| {
             let token = command.argv[index + 1];
             authored_span(at, token.span.start() as usize, words[index].len())
         })
+    }
+
+    fn constant(&self, condition: &str) -> Option<bool> {
+        let expr =
+            tcl_expr::expr::parser::parse_expr_for_profile(condition, self.registry.profile());
+        let policy = tcl_values::expr::FoldPolicy::from_registry(self.registry);
+        tcl_values::expr::constant_condition(&expr, policy)
     }
 
     /// Whether the variable is known set where `condition` is true, where it
@@ -577,7 +874,7 @@ impl<'a> SpelledReads<'a> {
             bound_atoms(&expr, edge, &mut atoms, 0);
             atoms.into_iter().any(|(atom, value)| {
                 queries.in_expr(atom).is_some_and(|query| {
-                    let ours = variable_base(&query.var) == self.base;
+                    let ours = self.is_ours(&query.var);
                     asks |= ours;
                     ours && value != query.negated
                 })
@@ -610,8 +907,7 @@ impl<'a> SpelledReads<'a> {
                     let reference = tcl_lexer::scan_var_ref(word.as_bytes(), start, self.config)
                         .ok()
                         .flatten()?;
-                    let reads =
-                        variable_base(std::str::from_utf8(reference.name).ok()?) == self.base;
+                    let reads = self.is_ours(std::str::from_utf8(reference.name).ok()?);
                     if reads {
                         self.seen_at.get_or_insert(at + token.span.start());
                     }

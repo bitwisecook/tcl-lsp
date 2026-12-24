@@ -51,10 +51,13 @@ use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_con
 mod command_scripts;
 mod conditions;
 mod registrations;
+mod replacements;
 mod script_index;
+mod settled_values;
 mod uses;
 
 use conditions::is_constraint_char;
+use replacements::SureCall;
 
 /// A command that gives a word a meaning: `set n …`, `proc p …`,
 /// `testConstraint c …`, `unset n`.
@@ -71,6 +74,9 @@ struct Definer {
     /// is certain to.
     outer: u32,
     sure: Sure,
+    /// Whether every command before it in its script is a built-in that runs no
+    /// other script.
+    leads: bool,
     /// Whether it leaves nothing of the value.
     overwrites: bool,
     /// Whether it is a loop that gives the value to each pass.
@@ -157,6 +163,8 @@ struct Index {
     qualified: FxHashSet<usize>,
     /// The variables a namespace has as its own, and from where.
     declared: FxHashMap<String, u32>,
+    /// The calls of the document's own commands that are certain to run.
+    calls: Vec<SureCall>,
     /// The registrations of a computed name, with its spelling.
     dynamic: Vec<(String, usize)>,
 }
@@ -294,6 +302,8 @@ impl Says {
 #[derive(Default)]
 pub(in crate::analyser::diagnostics) struct GuardCache {
     index: OnceCell<Index>,
+    /// The value of each variable the document sets once and never changes.
+    flags: OnceCell<FxHashMap<String, String>>,
     /// The variables each definer rests on, by its place in the index.
     rests_on: RefCell<FxHashMap<usize, Rc<Names>>>,
     /// What each command uses, by its start, the word left out and whether
@@ -625,10 +635,17 @@ impl<'a> Guards<'a> {
 
     fn builtin(&self, head: &str, at: u32) -> Option<&'a CommandSpec> {
         match self.analyser.head_identities.binding_at(head, at) {
-            RealmBindingFact::Unchanged => self.registry.get(head),
-            RealmBindingFact::Command(target) => self.registry.get(target),
+            RealmBindingFact::Unchanged => self.shipped_here(head),
+            RealmBindingFact::Command(target) => self.shipped_here(target),
             RealmBindingFact::Rebound => self.shipped?.spec(head),
         }
+    }
+
+    /// The document's own dialect's `name`, ahead of another's.
+    fn shipped_here(&self, name: &str) -> Option<&'a CommandSpec> {
+        self.registry
+            .get_for_surface(name, self.registry.own_surface_query())
+            .or_else(|| self.registry.get(name))
     }
 }
 

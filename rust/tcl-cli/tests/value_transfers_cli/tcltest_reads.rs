@@ -18,6 +18,7 @@
 
 //! W210 inside the scripts of a tcltest `test`: eager words, earlier tests and what each phase leaves set.
 
+use super::read_shapes::{TCLTEST, check_against_tclsh};
 use super::*;
 
 fn check_tcltest_reads(body: &str, expected: &[(u64, u64)]) {
@@ -269,4 +270,54 @@ fn w210_reads_after_a_conditional_tcltest_import() {
     let source = format!("{CONDITIONAL_TCLTEST}test a {{d}} -body {{puts $errorCode}}\n");
     assert_eq!(w210_positions(&source, "tcl8.4"), []);
     assert_eq!(w210_positions(&source, "tcl8.5"), [(5, 24)]);
+}
+
+#[test]
+fn w210_a_constraint_a_constant_variable_rules_out_guards_nothing_3471() {
+    let choose = |on: &str| {
+        format!(
+            "{TCLTEST}set on {on}\nif {{$on}} {{testConstraint c [info exists x]}} else \
+             {{testConstraint c 1}}\ntest a {{}} -constraints c -body {{puts $x}}\n"
+        )
+    };
+    check_against_tclsh(
+        "8.4",
+        &[
+            (choose("0"), vec![(5, 38)]),
+            (choose("1"), vec![]),
+            (choose("[clock seconds]"), vec![]),
+            (choose("0\nset on 1"), vec![]),
+        ],
+    );
+}
+
+#[test]
+fn w210_an_imported_constraint_in_a_branch_guards_the_body_3468() {
+    let guarded = |registers: &str| {
+        format!("{TCLTEST}{registers}\ntest a {{}} -constraints hasX -body {{puts $x}}\n")
+    };
+    check_against_tclsh(
+        "8.4",
+        &[
+            (
+                guarded("if {1} {testConstraint hasX [info exists x]}"),
+                vec![],
+            ),
+            (
+                guarded("foreach c {hasX} {testConstraint $c [info exists x]}"),
+                vec![],
+            ),
+        ],
+    );
+}
+
+#[test]
+fn w210_a_body_sets_a_variable_for_the_code_after_it_3469() {
+    check_against_tclsh(
+        "8.4",
+        &[(
+            format!("{TCLTEST}test a {{}} -body {{set x 1}} -result 1\nputs $x\n"),
+            vec![],
+        )],
+    );
 }

@@ -29,10 +29,13 @@
 //! cross-event flow (IRULE4005), and the flow-sensitive renamed-command
 //! check (W128).
 
+mod caught_errors;
+mod caught_helpers;
 mod constant_conditions;
 mod constraint_guards;
 mod dead_stores;
 mod declared_reads;
+mod later_events;
 mod no_match_outputs;
 mod opaque_lifecycles;
 mod read_before_set;

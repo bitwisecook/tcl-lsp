@@ -72,6 +72,19 @@ pub(super) fn source_slice(source: &str, span: tcl_lexer::Span) -> Option<String
     }
 }
 
+/// The script a body word spells. `span` may cover the opening brace, both
+/// braces, or neither.
+pub(super) fn body_slice(source: &str, span: tcl_lexer::Span) -> Option<String> {
+    let mut text = source_slice(source, span)?;
+    if text.starts_with('{') {
+        text.remove(0);
+    }
+    if text.ends_with('}') && text.matches('}').count() > text.matches('{').count() {
+        text.pop();
+    }
+    Some(text)
+}
+
 /// A `\w` byte: ASCII alphanumeric or underscore (word boundary basis).
 pub(super) fn is_word_byte(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_'
