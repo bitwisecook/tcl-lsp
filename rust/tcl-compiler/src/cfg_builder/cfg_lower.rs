@@ -1789,7 +1789,6 @@ impl CfgBuilder<'_> {
         }
     }
 
-    /// Flatten `Statement::Try` into body → handlers → finally → end CFG.
     /// The handler a `try` body that succeeds runs next: the one that takes
     /// `ok`, where there is one (#3275).
     fn after_success<'b>(&self, chain: &HandlerChain, blocks: &'b [String]) -> Option<&'b String> {
@@ -1799,6 +1798,7 @@ impl CfgBuilder<'_> {
         Some(&blocks[chain.owner(taken)])
     }
 
+    /// Flatten `Statement::Try` into body → handlers → finally → end CFG.
     pub(super) fn lower_try(&mut self, stmt: &Statement, block_name: &str) -> String {
         let Statement::Try {
             span,
