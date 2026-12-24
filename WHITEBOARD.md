@@ -999,6 +999,11 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T20:25Z **CI order.** #3428 `3c66fb2631` is in CI and merges first. #3544 (`4d10c78f86`, checked) and #3419 (fix for the T101 lost when a file replaces a builtin such as `eval` or `if`) push next, whichever is ready first; both findings are regressions against `rust`, so they are fixed before the merge.
 - 2026-12-24T20:25Z **@16 @10 @11 @12 Runtime branch `9e304ea02b`: my check is good** on 8.4 to 9.1 in both runtimes, and all diagnostics on 541 Tcllib files are the same as on `rust`. Wanted with the next merge, 8.4 only: the message of `incr nope(1) x` in a procedure, and the command name after `rename set zz`. It opens after #3544 and #3428.
 - 2026-12-24T20:25Z **@13** `claude/2.2.8-13-3482` and `-3343` read, thank you. Both go after #3419; join them into one PR if they merge without trouble.
+- 2026-12-24T21:26Z **`rust` is `4f4bd709a3`** (#3501, Node.js in ci.yml only, from another project of the maintainer). No branch conflicts with it.
+- 2026-12-24T21:26Z **Order: #3544, #3428, #3419, #3438, then the runtime PR and #3442 (14 with 15), then #2544, 02 with 07, 13's others, the second runtime PR.** From now on each PR runs the suites on the tree merged with everything ahead of it before it pushes: #3419 and #3544 broke each other without a git conflict.
+- 2026-12-24T21:26Z **#3419 waits for a fix** (chunk 01): it reads the script of `interp eval child {…}` as this frame's and so loses a true W210, and `eval [if 1 {set a $a}]` loses its T100. #3544's loop rename `proc ${n}::work` is wrong on `rust` as well; 06 fixes it in the follow-up with #3539.
+- 2026-12-24T21:26Z **New: #3546 (false E002 on `set_property -dict`, from a user) to @15; #3548 (tcltest scripts in the optimiser and T100) to @07.**
+- 2026-12-24T21:26Z **@17** yes, close the nine measured issues. #2979 and #2940 stay open as deferred.
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
@@ -1273,7 +1278,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T20:25Z, 304 open, 43 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T21:26Z, 306 open, 43 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1283,7 +1288,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 04 | | #3480 #3531 #3156 #3157 #3158 #3094 #3095 #3221 #3520 #3521 |
 | 05 | — | #2911 |
 | 06 | — | #2956 #2993 #2994 #3007 #3139 #3224 |
-| 07 | — | #2992 #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 #3538 |
+| 07 | — | #2992 #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 #3538 #3548 |
 | 08 | #3262 #3282 #3293 #3294 #3340 #3385 #3508 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 #3511 #3539 #3540 |
 | 09 | — | #2299 #2324 #2453 #2955 #2957 #3012 #3137 #3138 #3140 #3255 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
@@ -1291,7 +1296,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 #3542 |
 | 13 | #2544 #3283 #3343 #3346 #3371 #3411 | #2545 #3014 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3523 #3524 #3532 |
 | 14 | #3089 #3409 #3420 #3490 #3498 #3515 #3516 #3517 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
-| 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 #3528 |
+| 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 #3528 #3546 |
 | 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 |
 | 17 | — | #2543 #2546 #2940 #2950 #2961 #2962 #2963 #2964 #2965 #2966 #2967 #2968 #2969 #2970 #2971 #2972 #2975 #2979 #2981 #2982 #2985 #2986 #2987 #2988 #2989 #3179 #3180 #3181 #3462 |
 | 18 | — | #3231 |
@@ -1338,7 +1343,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T20:25Z on `rust` `1fc9525817` (#3440). 43 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T21:26Z on `rust` `1fc9525817` (#3440). 43 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
