@@ -765,7 +765,10 @@ the loop has one owner: every pass reads the analyser's directive map over
 that pass's text — the map the squiggles are decided under, so a `# noqa`
 before a multi-line command covers every line of it — and admits what the
 report shows through `applicable_items`, so a group applies whole or not at
-all (#2149). The summary block lists what was applied. The MCP `optimize`
+all (#2149). The policy is asked twice a pass: about what the passes
+propose, and again after `finalise_optimisations` has removed each `set` whose
+reads those rewrites replace. A removal therefore never rests on a rewrite the
+policy turned off (#3256). The summary block lists what was applied. The MCP `optimize`
 tool and the server's `tcl-lsp.optimiseDocument` command take the same
 path, which is what makes a `# noqa` mean the same thing to a rewrite as it
 does to a squiggle.
