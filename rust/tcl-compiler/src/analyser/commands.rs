@@ -3429,16 +3429,6 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         let arg_single = words.single;
-        // Current namespace for the imported-command fallback below: the
-        // *command-resolution* namespace, since that is the one whose imports
-        // an unqualified call actually consults — the lexical walk skips proc
-        // scopes and so missed a qualified-name proc's own namespace.
-        // Computed only when imports were recorded.
-        let cur_ns = if self.result.namespace_imports.is_empty() {
-            String::new()
-        } else {
-            self.command_resolution_namespace(scope_path)
-        };
         // Cloned `Arc` (not `as_deref`) so the §4c dynamic-eval widening —
         // a `&mut self` call below — can run while the registry is in hand.
         let Some(registry) = self.registry.clone() else {
@@ -3467,7 +3457,7 @@ impl Analyser {
         let mut body_cmd_owned: Option<String> = None;
         if body_indices.is_empty()
             && let Some((idxs, candidate)) =
-                self.imported_body_indices(cmd_name, &body_args, &cur_ns)
+                self.imported_body_indices(cmd_name, &body_args, scope_path)
         {
             body_indices = idxs;
             body_cmd_owned = Some(candidate);
@@ -4076,12 +4066,16 @@ impl Analyser {
         &self,
         cmd_name: &str,
         body_args: &[&str],
-        cur_ns: &str,
+        scope_path: &[usize],
     ) -> Option<(Vec<usize>, String)> {
         let registry = self.registry.as_deref()?;
-        if cmd_name.contains("::") {
+        if cmd_name.contains("::") || self.result.namespace_imports.is_empty() {
             return None;
         }
+        // The *command-resolution* namespace, since that is the one whose
+        // imports an unqualified call consults: the lexical walk skips proc
+        // scopes, so it misses a qualified-name proc's own namespace.
+        let cur_ns = self.command_resolution_namespace(scope_path);
         for imp in &self.result.namespace_imports {
             if imp.ns != cur_ns && imp.ns != "::" {
                 continue;
@@ -5233,14 +5227,12 @@ impl Analyser {
             tcl_registry::arg_role::ArgRole::Body,
         );
         let mut owner = resolved.clone();
-        if body_indices.is_empty() && !self.result.namespace_imports.is_empty() {
-            let cur_ns = self.command_resolution_namespace(scope_path);
-            if let Some((indices, candidate)) =
-                self.imported_body_indices(cmd_name, &body_args, &cur_ns)
-            {
-                body_indices = indices;
-                owner = candidate;
-            }
+        if body_indices.is_empty()
+            && let Some((indices, candidate)) =
+                self.imported_body_indices(cmd_name, &body_args, scope_path)
+        {
+            body_indices = indices;
+            owner = candidate;
         }
         if script_concatenates(&registry, &owner, &body_indices, args.len()) {
             body_indices.truncate(1);

@@ -1520,6 +1520,37 @@ impl DocumentRecords {
         }
     }
 
+    fn index_invocations(&mut self, uri: &str, analysis: &AnalysisResult) {
+        let bodies = WorkspaceIndex::enclosing_body_spans(
+            analysis,
+            &analysis
+                .command_invocations
+                .iter()
+                .map(|inv| inv.range.start())
+                .collect::<Vec<_>>(),
+        );
+        // A call that this document alone decides settles nowhere else.
+        let decided = crate::definition::calls_decided_here(analysis);
+        for (inv, enclosing_body) in analysis.command_invocations.iter().zip(bodies) {
+            let settles = !decided.contains(&inv.range.start());
+            self.invocations.push(WorkspaceInvocation {
+                uri: uri.to_owned(),
+                name: inv.name.clone(),
+                resolution_candidates: if settles {
+                    inv.resolution_candidates.clone()
+                } else {
+                    Vec::new()
+                },
+                resolved_user_definition: resolved_user_definition(inv).filter(|_| settles),
+                range: inv.range,
+                indirect: inv.indirect,
+                rename_safe: inv.rename_safe,
+                ensemble_dispatch: inv.ensemble_dispatch,
+                enclosing_body,
+            });
+        }
+    }
+
     /// Lift one document's analysis into this record set.
     ///
     /// The caller ([`WorkspaceIndex::add_document`]) has already cleared the
@@ -1556,34 +1587,7 @@ impl DocumentRecords {
         }
         self.index_variables(uri, analysis);
         self.index_namespace_refs(uri, analysis);
-        let bodies = WorkspaceIndex::enclosing_body_spans(
-            analysis,
-            &analysis
-                .command_invocations
-                .iter()
-                .map(|inv| inv.range.start())
-                .collect::<Vec<_>>(),
-        );
-        // A call that this document alone decides settles nowhere else.
-        let decided = crate::definition::calls_decided_here(analysis);
-        for (inv, enclosing_body) in analysis.command_invocations.iter().zip(bodies) {
-            let settles = !decided.contains(&inv.range.start());
-            self.invocations.push(WorkspaceInvocation {
-                uri: uri.to_owned(),
-                name: inv.name.clone(),
-                resolution_candidates: if settles {
-                    inv.resolution_candidates.clone()
-                } else {
-                    Vec::new()
-                },
-                resolved_user_definition: resolved_user_definition(inv).filter(|_| settles),
-                range: inv.range,
-                indirect: inv.indirect,
-                rename_safe: inv.rename_safe,
-                ensemble_dispatch: inv.ensemble_dispatch,
-                enclosing_body,
-            });
-        }
+        self.index_invocations(uri, analysis);
         self.contributes_auto_path |= !analysis.auto_path_entries.is_empty();
         self.index_sources(uri, analysis);
         for pr in &analysis.package_requires {

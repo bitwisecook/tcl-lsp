@@ -217,7 +217,11 @@ impl ImportState {
                 }
                 std::collections::hash_map::Entry::Occupied(mut entry) => {
                     if let (Some(known), Some(more)) = (entry.get_mut(), patterns) {
-                        known.extend(more);
+                        for pattern in more {
+                            if !known.contains(&pattern) {
+                                known.push(pattern);
+                            }
+                        }
                     }
                 }
             }
@@ -232,6 +236,24 @@ struct Arm {
     stops: Stops,
 }
 
+/// How far the choice between a command's selecting clauses has been read.
+#[derive(Default)]
+struct Selection {
+    /// The bodies of which one may run.
+    arms: Vec<Arm>,
+    /// A clause is certain to be chosen, so no later one runs.
+    closed: bool,
+    /// A clause with a condition was read, so one without is the `else`.
+    tested: bool,
+}
+
+/// A procedure a call can reach.
+#[derive(Clone, Copy)]
+struct Procedure {
+    /// Its body, when the scan can read it.
+    body: Option<u32>,
+}
+
 /// The scan of one document.
 pub(super) struct Scan<'a> {
     map: CommandBindingRealm,
@@ -244,7 +266,7 @@ pub(super) struct Scan<'a> {
     /// The commands that change what a name reaches other than by defining it.
     mutators: Vec<Mutator>,
     /// The body of each procedure in force, `None` where it cannot be read.
-    procedures: FxHashMap<(String, String), Option<u32>>,
+    procedures: FxHashMap<(String, String), Procedure>,
     /// The bodies whose call changes a binding, and the names that call them.
     effective: FxHashSet<u32>,
     effective_names: Vec<String>,
@@ -290,26 +312,15 @@ fn mutators(registry: &CommandRegistry, source: &str) -> Vec<Mutator> {
         })
     };
     let mut found: Vec<Mutator> = Vec::new();
-    for name in registry.command_names() {
-        let Some(spec) = registry.get(name) else {
+    for &(name, spec) in registry.command_table_effects() {
+        if !mentions_word(source, name, |_| true) {
             continue;
-        };
-        let states = |table: bool, transitions: Option<tcl_registry::StateTransitionDescriptor>| {
-            table || transitions.is_some_and(|transitions| transitions.resolver.is_some())
-        };
-        let whole = states(spec.command_table_effect.is_some(), spec.state_transitions);
+        }
         let subcommands: Vec<&'static str> = spec
             .subcommands
             .iter()
-            .filter(|sub| states(sub.command_table_effect.is_some(), sub.state_transitions))
+            .filter(|sub| sub.states_table_effect() && rebinds(name, Some(sub.name)))
             .map(|sub| sub.name)
-            .collect();
-        if !whole && subcommands.is_empty() || !mentions_word(source, name, |_| true) {
-            continue;
-        }
-        let subcommands: Vec<&'static str> = subcommands
-            .into_iter()
-            .filter(|sub| rebinds(name, Some(sub)))
             .collect();
         if !subcommands.is_empty() || (spec.subcommands.is_empty() && rebinds(name, None)) {
             found.push(Mutator {
@@ -621,17 +632,17 @@ impl<'a> Scan<'a> {
         else {
             return;
         };
-        let entries = path
+        let entries: Vec<String> = path
             .literal()
             .and_then(|path| tcl_syntax::list::split_list(path).ok())
             .unwrap_or_default()
             .iter()
             .map(|entry| tcl_syntax::naming::qualify(namespace, entry))
             .collect();
-        self.state_path(index, entries, false, at);
+        self.state_path(index, &entries, false, at);
     }
 
-    fn state_path(&mut self, namespace: u32, entries: Vec<String>, uncertain: bool, at: u32) {
+    fn state_path(&mut self, namespace: u32, entries: &[String], uncertain: bool, at: u32) {
         let seq = self.map.stated;
         self.map.stated += 1;
         for reader in self.cursor().readers.clone() {
@@ -640,7 +651,7 @@ impl<'a> Scan<'a> {
                 from: reader.at.unwrap_or(at),
                 body: reader.body,
                 seq,
-                entries: entries.clone(),
+                entries: entries.to_vec(),
                 conditional: uncertain,
             });
         }
@@ -666,7 +677,7 @@ impl<'a> Scan<'a> {
                 if let Some(body) = body.filter(|&body| self.changes_bindings(body)) {
                     self.name_effective(body, &slot.1);
                 }
-                self.procedures.insert(slot, body);
+                self.procedures.insert(slot, Procedure { body });
             }
             CommandBindingTransition::Move { from, to } => {
                 let moved = slot(from).and_then(|from| self.procedures.remove(&from));
@@ -758,7 +769,7 @@ impl<'a> Scan<'a> {
         let waiting: Vec<(String, u32)> = self
             .procedures
             .iter()
-            .filter_map(|((_, tail), body)| Some((tail.clone(), (*body)?)))
+            .filter_map(|((_, tail), procedure)| Some((tail.clone(), procedure.body?)))
             .filter(|(_, body)| !self.effective.contains(body))
             .collect();
         for (tail, body) in waiting {
@@ -890,8 +901,10 @@ impl<'a> Scan<'a> {
         } else {
             walk.enclosing
         };
-        if let Some(body) = self.callee(&seg.texts[0], namespace) {
-            return body.map_or(Next::Runs, |body| self.call(body, seg, walk));
+        if let Some(procedure) = self.callee(&seg.texts[0], namespace) {
+            return procedure
+                .body
+                .map_or(Next::Runs, |body| self.call(body, seg, walk));
         }
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
         if resolved.is_empty() || available_spec(self.registry, resolved).is_none() {
@@ -915,9 +928,8 @@ impl<'a> Scan<'a> {
         Next::Runs
     }
 
-    /// The procedure a call of `head` runs: `None` for any other command, and
-    /// an unreadable body as `Some(None)`.
-    fn callee(&self, head: &str, namespace: &str) -> Option<Option<u32>> {
+    /// The procedure a call of `head` runs: `None` for any other command.
+    fn callee(&self, head: &str, namespace: &str) -> Option<Procedure> {
         if self.procedures.is_empty() || !is_static_name(head) {
             return None;
         }
@@ -1012,28 +1024,19 @@ impl<'a> Scan<'a> {
     /// Follow the clauses of `seg` in the order they run.
     fn clauses(&mut self, seg: &SegmentedCommand, plan: &ClausePlan, walk: Walk<'_>) -> Next {
         let at = seg.argv[0].span.start();
-        let looping = Stops {
-            loops: true,
-            ..walk.stops
-        };
         let word = |clause: &tcl_registry::ResolvedClause, role| {
             clause.operand(role).map(|index| index + 1)
         };
         let mut next = Next::Runs;
-        let mut choice: Vec<Arm> = Vec::new();
-        // `None` until a selecting clause is met, then whether every one so
-        // far is refused.
-        let mut open = true;
-        let mut tested = None;
+        let mut selection = Selection::default();
         let mut fixtures: Vec<usize> = Vec::new();
-        let lists: Vec<bool> = plan
+        let mut repeats = plan
             .clauses
             .iter()
             .filter(|clause| clause.operand(ArgRole::LoopVarList).is_some())
             .filter_map(|clause| word(clause, ArgRole::Value))
-            .map(|index| literal_word(seg, index).is_some_and(|list| !list.trim().is_empty()))
-            .collect();
-        let mut repeats = lists.contains(&true).then_some(true);
+            .any(|index| literal_word(seg, index).is_some_and(|list| !list.trim().is_empty()))
+            .then_some(true);
         for clause in &plan.clauses {
             let body = word(clause, ArgRole::Body);
             let test = word(clause, ArgRole::Expr);
@@ -1043,108 +1046,120 @@ impl<'a> Scan<'a> {
                 repeats = self.condition(seg, test);
                 continue;
             }
-            if clause.timing != ClauseTiming::Selected && !choice.is_empty() {
-                next = self.choose(seg, std::mem::take(&mut choice), true, walk, next);
+            if clause.timing != ClauseTiming::Selected && !selection.arms.is_empty() {
+                let arms = std::mem::take(&mut selection.arms);
+                next = self.choose(seg, arms, true, walk, next);
             }
+            if clause.timing == ClauseTiming::Selected {
+                let holds = self.selects(seg, test, clause.is_default, &mut selection, walk);
+                next = self.selected(seg, body, holds, &mut selection, walk, next);
+                continue;
+            }
+            let Some(body) = body else { continue };
             match clause.timing {
-                ClauseTiming::Selected => {
-                    if !open {
-                        continue;
-                    }
-                    let holds = match test {
-                        Some(test) => {
-                            if choice.is_empty() {
-                                self.substituted(&seg.texts[test], walk, at);
-                            }
-                            tested = Some(());
-                            self.condition(seg, test)
-                        }
-                        None if clause.is_default || tested.is_some() => Some(true),
-                        None => None,
-                    };
-                    let arm = body.map(|word| Arm {
-                        word,
-                        stops: walk.stops,
-                    });
-                    match (holds, arm) {
-                        (Some(false), _) => {}
-                        (Some(true), arm) => {
-                            open = false;
-                            if choice.is_empty() {
-                                if let Some(arm) = arm {
-                                    next = later(next, self.body(seg, arm.word, walk));
-                                }
-                            } else {
-                                choice.extend(arm);
-                                let arms = std::mem::take(&mut choice);
-                                next = self.choose(seg, arms, false, walk, next);
-                            }
-                        }
-                        (None, arm) => choice.extend(arm),
-                    }
-                }
-                ClauseTiming::Always => {
-                    if let Some(body) = body {
-                        next = later(next, self.body(seg, body, walk));
-                    }
-                }
+                ClauseTiming::Selected => {}
+                ClauseTiming::Always => next = later(next, self.body(seg, body, walk)),
                 ClauseTiming::Protected => {
-                    if let Some(body) = body {
-                        self.body(
-                            seg,
-                            body,
-                            Walk {
-                                stops: Stops::ALL,
-                                ..walk
-                            },
-                        );
-                    }
+                    let stops = Stops::ALL;
+                    self.body(seg, body, Walk { stops, ..walk });
                 }
                 ClauseTiming::LoopFixture(LoopPhase::Init) => {
-                    if let Some(body) = body {
-                        self.body(seg, body, walk);
-                    }
+                    self.body(seg, body, walk);
                 }
-                ClauseTiming::LoopFixture(LoopPhase::Next) => fixtures.extend(body),
+                ClauseTiming::LoopFixture(LoopPhase::Next) => fixtures.push(body),
                 ClauseTiming::PerIteration => {
-                    let Some(word) = body else { continue };
-                    let arm = Arm {
-                        word,
-                        stops: looping,
-                    };
-                    let ran = match repeats {
-                        Some(true) => self.body(
-                            seg,
-                            word,
-                            Walk {
-                                stops: looping,
-                                ..walk
-                            },
-                        ),
-                        Some(false) => continue,
-                        None => {
-                            self.choose(seg, vec![arm], true, walk, next);
-                            Next::MayRun
-                        }
-                    };
-                    for word in fixtures.drain(..) {
-                        if ran == Next::Runs {
-                            self.body(seg, word, walk);
-                        } else {
-                            let arm = Arm {
-                                word,
-                                stops: walk.stops,
-                            };
-                            self.choose(seg, vec![arm], true, walk, next);
-                        }
-                    }
+                    self.iteration(seg, body, repeats, &mut fixtures, walk, next);
                 }
             }
         }
-        if !choice.is_empty() {
-            next = self.choose(seg, choice, true, walk, next);
+        if !selection.arms.is_empty() {
+            next = self.choose(seg, selection.arms, true, walk, next);
         }
         next
+    }
+
+    /// Whether a selecting clause is certain to be chosen or refused once it
+    /// is reached; `None` when neither is known.
+    fn selects(
+        &mut self,
+        seg: &SegmentedCommand,
+        test: Option<usize>,
+        is_default: bool,
+        selection: &mut Selection,
+        walk: Walk<'_>,
+    ) -> Option<bool> {
+        if selection.closed {
+            return Some(false);
+        }
+        let Some(test) = test else {
+            return (is_default || selection.tested).then_some(true);
+        };
+        if selection.arms.is_empty() {
+            self.substituted(&seg.texts[test], walk, seg.argv[0].span.start());
+        }
+        selection.tested = true;
+        self.condition(seg, test)
+    }
+
+    /// Follow the body of a selecting clause that is certain to run, or keep
+    /// it as one of the bodies that may.
+    fn selected(
+        &mut self,
+        seg: &SegmentedCommand,
+        body: Option<usize>,
+        holds: Option<bool>,
+        selection: &mut Selection,
+        walk: Walk<'_>,
+        next: Next,
+    ) -> Next {
+        if holds == Some(false) {
+            return next;
+        }
+        let stops = walk.stops;
+        let certain = holds == Some(true);
+        selection.closed = certain;
+        if certain && selection.arms.is_empty() {
+            return body.map_or(next, |word| later(next, self.body(seg, word, walk)));
+        }
+        selection.arms.extend(body.map(|word| Arm { word, stops }));
+        if certain {
+            let arms = std::mem::take(&mut selection.arms);
+            return self.choose(seg, arms, false, walk, next);
+        }
+        next
+    }
+
+    /// Follow one pass of a loop body, then the scripts that run between
+    /// passes.
+    fn iteration(
+        &mut self,
+        seg: &SegmentedCommand,
+        word: usize,
+        repeats: Option<bool>,
+        fixtures: &mut Vec<usize>,
+        walk: Walk<'_>,
+        next: Next,
+    ) {
+        let stops = Stops {
+            loops: true,
+            ..walk.stops
+        };
+        let ran = match repeats {
+            Some(true) => self.body(seg, word, Walk { stops, ..walk }),
+            Some(false) => return,
+            None => {
+                self.choose(seg, vec![Arm { word, stops }], true, walk, next);
+                Next::MayRun
+            }
+        };
+        for word in fixtures.drain(..) {
+            if ran == Next::Runs {
+                self.body(seg, word, walk);
+            } else {
+                let stops = walk.stops;
+                self.choose(seg, vec![Arm { word, stops }], true, walk, next);
+            }
+        }
     }
 
     /// Follow bodies of which one runs, or `skips` none.
@@ -1288,7 +1303,7 @@ impl<'a> Scan<'a> {
                 .extend(entries.iter().cloned());
         }
         for (namespace, entries) in paths {
-            self.state_path(namespace, entries, true, at);
+            self.state_path(namespace, &entries, true, at);
         }
         let mut states = outcomes
             .into_iter()
@@ -1534,6 +1549,15 @@ mod tests {
                 assert_eq!(last_format(&src), "format", "{src}");
             }
         }
+    }
+
+    /// Joining the paths of each `if` must not double the export patterns,
+    /// which would exhaust memory long before the last one.
+    #[test]
+    fn joining_many_paths_keeps_one_export_pattern_3114() {
+        let guards = "if {$x} {set y 1}\n".repeat(64);
+        let src = format!("{LIB}{guards}namespace import -force ::lib::format\nformat x");
+        assert_eq!(last_format(&src), "", "{src}");
     }
 
     #[test]

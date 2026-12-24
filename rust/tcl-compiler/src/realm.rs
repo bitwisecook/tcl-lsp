@@ -528,9 +528,12 @@ impl CommandBindingRealm {
                     .and_then(|facts| self.latest_fact(facts, None, view))
                     .filter(|binding| *binding != FactBinding::Deleted)
             })
-            .map(|binding| match path.conditional {
-                true => FactBinding::Ambiguous,
-                false => binding,
+            .map(|binding| {
+                if path.conditional {
+                    FactBinding::Ambiguous
+                } else {
+                    binding
+                }
             })
     }
 
@@ -1106,6 +1109,7 @@ pub(crate) fn document_realm_bindings_from_segments(
 }
 
 /// Whether `namespace` is `root` or lies below it, both qualified.
+#[must_use]
 pub fn namespace_tree_contains(root: &str, namespace: &str) -> bool {
     namespace == root
         || namespace

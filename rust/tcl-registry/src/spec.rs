@@ -2703,6 +2703,16 @@ impl CommandSpec {
 }
 
 impl CommandSpec {
+    /// Whether this command declares an effect on the command table or on a
+    /// namespace.
+    #[must_use]
+    pub fn states_table_effect(&self) -> bool {
+        self.command_table_effect.is_some()
+            || self
+                .state_transitions
+                .is_some_and(|transitions| transitions.resolver.is_some())
+    }
+
     /// Default value for all fields — used with `..CommandSpec::DEFAULT`.
     pub const DEFAULT: Self = Self {
         name: "",
@@ -4561,6 +4571,16 @@ impl SubCommand {
 }
 
 impl SubCommand {
+    /// Whether this subcommand declares an effect on the command table or on a
+    /// namespace.
+    #[must_use]
+    pub fn states_table_effect(&self) -> bool {
+        self.command_table_effect.is_some()
+            || self
+                .state_transitions
+                .is_some_and(|transitions| transitions.resolver.is_some())
+    }
+
     /// Default value for all fields.
     pub const DEFAULT: Self = Self {
         name: "",

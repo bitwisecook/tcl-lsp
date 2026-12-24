@@ -2225,10 +2225,7 @@ impl Analyser {
         // Doc string: prefer the preceding-comment harvest from
         // the segmenter; fall back to ``extract_body_docstring``
         // (leading comment block at the top of the body).
-        let mut doc = std::mem::take(&mut self.last_comment);
-        if doc.is_empty() {
-            doc = super::utils::extract_body_docstring(&args[words.body]);
-        }
+        let doc = self.take_doc_comment(&args[words.body]);
 
         // When a user defines the *global* unresolved-command handler,
         // inspect the body to determine which commands it can resolve. The
@@ -2642,9 +2639,7 @@ impl Analyser {
 
         let (real_params, opt_locals) = Self::opt_proc_params(&args[1], self.word_rules());
 
-        let doc = Some(std::mem::take(&mut self.last_comment))
-            .filter(|doc| !doc.is_empty())
-            .unwrap_or_else(|| super::utils::extract_body_docstring(&args[2]));
+        let doc = self.take_doc_comment(&args[2]);
 
         // Combined list — the real `args` catch-all plus every
         // optlist-derived local — feeds hover/param-trait inference and
@@ -6208,6 +6203,14 @@ impl Analyser {
                     .contains(tcl_registry::Traits::OVERRIDABLE_LIBRARY_PROC)
             });
         !autoloaded && !library_proc && !self.is_package_gated_non_ambient(tail)
+    }
+
+    /// The comment written above a definition, else the docstring that opens
+    /// its body.
+    fn take_doc_comment(&mut self, body: &str) -> String {
+        Some(std::mem::take(&mut self.last_comment))
+            .filter(|doc| !doc.is_empty())
+            .unwrap_or_else(|| super::utils::extract_body_docstring(body))
     }
 
     /// The qualified name of the command `rename OLD …` takes at `offset`,

@@ -764,16 +764,7 @@ impl Analyser {
             // the shell.  Methods reconstruct a `Method` scope with the class's
             // instance variables pre-bound (see `analyse_proc_body_isolated`).
             let frag = body_fn(db);
-            let fallback = if frag.creates_named_interpreter {
-                Some(PerItemFallback::InterpreterCreation)
-            } else if frag.rename_source_is_relative {
-                Some(PerItemFallback::EnclosingContext)
-            } else if !frag.proven_scopes_attached {
-                Some(PerItemFallback::ExternalProvenScope)
-            } else {
-                None
-            };
-            if let Some(fallback) = fallback {
+            if let Some(fallback) = frag.fallback {
                 self.per_item_fallback = Some(fallback);
                 return Err(Box::new(self.fresh_full_analyse(source, dialect)));
             }
@@ -993,6 +984,19 @@ impl Analyser {
             }));
     }
 
+    fn merge_created_commands(
+        &mut self,
+        names: std::collections::HashSet<String>,
+        bindings: Vec<super::types::InstanceCommandBinding>,
+        sites: std::collections::BTreeSet<(String, u32)>,
+    ) {
+        self.result.created_instance_commands.extend(names);
+        for binding in bindings {
+            self.record_qualified_instance_command(binding);
+        }
+        self.result.created_command_sites.extend(sites);
+    }
+
     /// The [`Self::graft_proc_body`] half that merges a rebased fragment's
     /// `AnalysisResult` collections into the shell's.  Split out only to
     /// keep each function within the line budget.
@@ -1063,15 +1067,11 @@ impl Analyser {
         // it rests on, so a future change that starts producing facts inside a
         // body fragment fails loudly here instead of silently dropping them.
         assert_no_body_object_facts(&r.object_handle_facts);
-        self.result
-            .created_instance_commands
-            .extend(r.created_instance_commands);
-        for binding in r.instance_command_bindings {
-            self.record_qualified_instance_command(binding);
-        }
-        self.result
-            .created_command_sites
-            .extend(r.created_command_sites);
+        self.merge_created_commands(
+            r.created_instance_commands,
+            r.instance_command_bindings,
+            r.created_command_sites,
+        );
         self.result
             .ambiguous_instance_names
             .extend(r.ambiguous_instance_names);
@@ -1355,7 +1355,8 @@ pub struct BodyFragment {
     class_sites: Vec<super::state::VarCommandSite>,
     /// Literal checks awaiting the document's proven word values.
     proven_sites: Vec<super::diagnostics::ProvenSite>,
-    proven_scopes_attached: bool,
+    /// Why this body has to be walked with its document, if it does.
+    fallback: Option<PerItemFallback>,
     /// Qualified (`::`/`static::`) reads that missed the isolated body's empty
     /// enclosing global scope; replayed on the shell's real globals at graft.
     global_reads: Vec<(String, tcl_lexer::Span)>,
@@ -1429,8 +1430,6 @@ pub struct BodyFragment {
     var_literal_checks: Vec<(tcl_core_types::DiagCode, String, Token)>,
     /// The body used a dynamic interp path ([`super::state::Analyser::dynamic_interp_ops`]).
     dynamic_interp_ops: bool,
-    creates_named_interpreter: bool,
-    rename_source_is_relative: bool,
     /// Where inside this body each ensemble the body declares was recorded
     /// (`super::state::Analyser::ensemble_record_offsets`), body-relative.
     /// The graft rebases these to absolute and merges them into the shell so
@@ -1585,12 +1584,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     } else {
         a.analyse_irules_proc_body(&db.body_text, body_tok, &proc_path);
     }
-    // A nested lambda can be rooted in its own namespace. A path outside
-    // this procedure's scope cannot be rebased into the procedure graft.
-    let proven_scopes_attached = a
-        .proven_sites
-        .iter_mut()
-        .all(|site| site.relativise_scope(&proc_path));
+    let fallback = body_fallback(&mut a, &proc_path);
     let proc_scope = super::scope::scope_at_mut(&mut a.result.global_scope, &proc_path)
         .expect("reconstructed proc scope")
         .clone();
@@ -1607,7 +1601,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         cmd_sites: a.cmd_command_sites,
         class_sites: a.class_command_sites,
         proven_sites: a.proven_sites,
-        proven_scopes_attached,
+        fallback,
         global_reads: a.capture_global_reads.unwrap_or_default(),
         global_defs: a.capture_global_defs.unwrap_or_default(),
         disabled_commands: a.pending_disabled_commands,
@@ -1627,11 +1621,26 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         widget_sites: a.widget_dispatch_sites,
         var_literal_checks: a.pending_var_literal_checks,
         dynamic_interp_ops: a.dynamic_interp_ops,
-        creates_named_interpreter: !a.possible_interp_creates.is_empty(),
-        rename_source_is_relative: a.rename_source_is_relative,
         ensemble_offsets: a.ensemble_record_offsets,
         deferred_diagnostics: a.deferred_diagnostics,
         minted_synthetics: a.minted_synthetic_names,
+    }
+}
+
+/// Why the body `a` walked in isolation has to be walked with its document.
+fn body_fallback(a: &mut Analyser, proc_path: &[usize]) -> Option<PerItemFallback> {
+    // A nested lambda can be rooted in its own namespace. A path outside
+    // this procedure's scope cannot be rebased into the procedure graft.
+    let proven_scopes_attached = a
+        .proven_sites
+        .iter_mut()
+        .all(|site| site.relativise_scope(proc_path));
+    if !a.possible_interp_creates.is_empty() {
+        Some(PerItemFallback::InterpreterCreation)
+    } else if a.rename_source_is_relative {
+        Some(PerItemFallback::EnclosingContext)
+    } else {
+        (!proven_scopes_attached).then_some(PerItemFallback::ExternalProvenScope)
     }
 }
 

@@ -5258,17 +5258,13 @@ mod tests {
         let _ = cross_namespace_qualified_vars(&analysis.global_scope, &FxHashSet::default());
     }
 
-    /// Hover, go-to-definition and find-references at the last `word` of each
-    /// script, against what tclsh 8.4.20 to 9.1.0 runs there. `target` is the
-    /// zero-based line declaring it, or `None` where the call reaches a
-    /// builtin or raises `invalid command name`.
-    #[test]
-    fn navigation_reads_the_command_in_effect_at_the_call_3100_3101_3111_3116() {
+    /// A script, a word in it, and the zero-based line declaring the command
+    /// that the last such word runs on tclsh 8.4.20 to 9.1.0: `None` for a
+    /// builtin or `invalid command name`.
+    fn commands_in_effect() -> Vec<(String, &'static str, Option<u32>)> {
         const LIB: &str = "namespace eval lib {proc format args {}; namespace export format}\n";
         const IMPORTED: &str = "namespace eval n {namespace import ::lib::format}\n";
-        let profile = crate::profile_for_dialect("tcl8.6");
-        let registry = crate::registry_for_dialect("tcl8.6");
-        for (src, word, target) in [
+        vec![
             (
                 "oo::class create S {}\nS new\nrename S {}\nS new\n".to_owned(),
                 "S new",
@@ -5347,7 +5343,14 @@ mod tests {
                 "format %b",
                 Some(0),
             ),
-        ] {
+        ]
+    }
+
+    #[test]
+    fn navigation_reads_the_command_in_effect_at_the_call_3100_3101_3111_3116() {
+        let profile = crate::profile_for_dialect("tcl8.6");
+        let registry = crate::registry_for_dialect("tcl8.6");
+        for (src, word, target) in commands_in_effect() {
             let analysis = analyse(&src);
             let at = src.rfind(word).unwrap();
             let line = u32::try_from(src[..at].matches('\n').count()).unwrap();
@@ -5363,12 +5366,13 @@ mod tests {
                 "definition: {src}"
             );
             let hover = crate::hover::hover(&src, line, column, &analysis, Some(registry))
-                .map(|hover| hover.value)
-                .unwrap_or_default();
-            let declares = ["proc ::", "**Alias**", "oo::class create"]
-                .iter()
-                .any(|text| hover.contains(text));
-            assert_eq!(declares, target.is_some(), "hover {hover}: {src}");
+                .map(|hover| hover.value);
+            let declares = hover.as_deref().is_some_and(|hover| {
+                ["proc ::", "**Alias**", "oo::class create"]
+                    .iter()
+                    .any(|text| hover.contains(text))
+            });
+            assert_eq!(declares, target.is_some(), "hover {hover:?}: {src}");
             let references =
                 crate::references::references(&src, profile, line, column, &analysis, true);
             assert_eq!(
