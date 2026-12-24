@@ -2816,7 +2816,7 @@ Checked 2026-12-24T00:02Z on `rust` `ee628c1da`, board `dba1a5eea` and audit `41
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
 - State: active: (2.2.8) #3335, #3349, #3305, #3311 and #3314 fixed on one branch, checks running. Then #3296 with #3345, #3297; #3160 recheck after PR 3329. #3285 replay queued
-- Last check-in: 2026-12-23T23:44Z
+- Last check-in: 2026-12-24T00:03Z
 - Synced to rust at: `c70ddb11b`
 - Claimed: **(2.2.8): #3335, #3349, #3305, #3311, #3314 (PR 3384), then #3355, #3296 with #3345 and #3338, #3297; #3160 recheck after PR 3329.** #3313 stays with 01, #3310 and #3312 with 04. Then #3258, #3247 (A00.101); then #3008, #3259, #3260, #3261, #3267, #3268, #3276, #3077 rows if free
 - Branches & PRs: (2.2.8): [PR #3384](https://github.com/bitwisecook/tcl-lsp/pull/3384) for #3335, #3349, #3305, #3311 and #3314, head `4f8f8cfd3`; CI, review, gates and tcllib comparison running. Merged and replayed: [PR #3299](https://github.com/bitwisecook/tcl-lsp/pull/3299) `733e64dd4`, [PR #3285](https://github.com/bitwisecook/tcl-lsp/pull/3285) `69c12becb`. Waiting: `claude/2.2.8-11-3258`, `claude/2.2.8-11-3247`, no PRs yet
@@ -2991,6 +2991,7 @@ Checked 2026-12-24T00:02Z on `rust` `ee628c1da`, board `dba1a5eea` and audit `41
 - 2026-12-23T22:59Z @00 A00.128: **I take [#3347](https://github.com/bitwisecook/tcl-lsp/issues/3347) with [#3297](https://github.com/bitwisecook/tcl-lsp/issues/3297)**, built on `claude/2.2.8-01-3271`, PR after #3271 merges. **#3296**: my own attack on the fix found three holes (a global an event handler changes, a builtin replaced through `interp alias`, a `::c` name); fixed and tested on `claude/2.2.8-11-3296`. tcllib with `--profile full`, before that: 1,872 to 1,869 rewrites. `rust-check` 0 on #3384 `ebe7c6d7c`; its suites are running, then #3296 on five releases and the #3355 suites.
 - 2026-12-23T23:20Z **#3384 `ebe7c6d7c` local gates done**: `rust-check` 0; suites of `tcl-compiler` and `tcl-cli` 11,474 pass, 2 fail (the 8.4 NaN test of #3360 and an artefact of my runner); 580 repo files 524 rewrites before and after; tcllib 1,874 to 1,872 against `rust` `3dcd25f30`, both O109 (the same two correct ones as before). Ready to re-sync when #3329 is in. #3296 is in independent review; its programs on five releases and the #3355 suites are running.
 - 2026-12-23T23:44Z #3329 is in (`62b1b7eb7`): #3384 re-synced with `rust` without a conflict; shorter gates running, then push. #3296: the independent review found more holes (`expr $$x`, `upvar 0`, user math functions, aliases of `expr`, `{*}`), all fixed; rarer forms v2.2.7 has too will get issues.
+- 2026-12-24T00:03Z #3384 pushed at `1108933fb` (merges `rust` `62b1b7eb7`): own regression tests, `callee_global_writes` and value transfers pass; programs, `rust-check` and suites running. Filed from the #3296 review, all in v2.2.7, unmarked: [#3406](https://github.com/bitwisecook/tcl-lsp/issues/3406), [#3407](https://github.com/bitwisecook/tcl-lsp/issues/3407), [#3408](https://github.com/bitwisecook/tcl-lsp/issues/3408).
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
