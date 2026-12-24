@@ -335,10 +335,17 @@ impl Vm {
                     "variable trace registration is unavailable: {error:?}"
                 ))
             })?;
-        if self
-            .ensure_target_var_from_bytes(projection.selected(), self.current_level())
-            .is_some()
+        if let Some(id) =
+            self.ensure_target_var_from_bytes(projection.selected(), self.current_level())
         {
+            // An undefined variable's name lasts as long as its traces.
+            if self.native_c_variable_name_protocol().is_some()
+                && self.var_arena.element_parent(id).is_none()
+                && let Some(binding) =
+                    self.var_binding_from_bytes(projection.selected(), self.current_level())
+            {
+                self.var_arena.record_native_entry(id, binding);
+            }
             return Ok(());
         }
         let scalar_root = self
@@ -404,14 +411,7 @@ impl Vm {
             }
         }
         if emptied {
-            self.var_arena.unpin(key);
-            if let Some((parent, element)) = self
-                .var_arena
-                .element_parent(key)
-                .map(|(parent, element)| (parent, element.to_owned()))
-            {
-                self.discard_undefined_array_shell(parent, &element, key);
-            }
+            self.release_untraced_shell(key);
         }
         if removed {
             self.invalidate_guard_domain(GuardDomain::VariableTrace);

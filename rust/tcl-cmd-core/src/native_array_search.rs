@@ -204,9 +204,20 @@ pub fn resolve<V, H>(
 }
 
 fn failure_error(protocol: Protocol, failure: Failure, handle: &[u8], name: &[u8]) -> CmdError {
+    let message = protocol.failure_message(failure, handle, name);
+    if !protocol.sets_failure_error_code(failure) {
+        return CmdError::from_byte_details(CmdErrorDetails {
+            string_result: None,
+            message,
+            error_code: CmdErrorCodeUpdate::Unchanged,
+            error_info: None,
+            error_line: None,
+            primitive_getter: None,
+        });
+    }
     error(
         protocol,
-        protocol.failure_message(failure, handle, name),
+        message,
         b"ARRAYSEARCH",
         protocol.c_string(handle),
     )

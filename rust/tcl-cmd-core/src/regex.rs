@@ -854,13 +854,22 @@ fn resolve_start_original<O: NativeIndexOps>(
     let (Some(spec), Some(at)) = (common.start.as_deref(), common.start_at) else {
         return Ok(0);
     };
+    resolve_start_word(ops, &args[at], spec, char_len)
+}
+
+fn resolve_start_word<O: NativeIndexOps>(
+    ops: &mut O,
+    word: &O::Value,
+    spec: &[u8],
+    char_len: usize,
+) -> Result<usize, RegexError> {
     let syntax = ops
         .index_syntax()
         .ok_or_else(|| RegexError::new(b"regex offset dialect is not selected".to_vec()))?;
     if syntax.regex_start_grammar() == tcl_dialect::RegexStartGrammar::Integer {
         return resolve_start_checked(ops, spec, char_len);
     }
-    let idx = crate::index::resolve_value(ops, &args[at], end_basis(char_len))
+    let idx = crate::index::resolve_value(ops, word, end_basis(char_len))
         .map_err(RegexError::from)?;
     Ok(usize::try_from(idx).unwrap_or(0))
 }

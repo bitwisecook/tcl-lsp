@@ -148,7 +148,7 @@ pub fn dictionary_compare(left: &[u8], right: &[u8]) -> Ordering {
             }
             return secondary.cmp(&0);
         };
-        let (ll, rl) = (string::simple_lower(l), string::simple_lower(r));
+        let (ll, rl) = (string::caseless(l), string::caseless(r));
         if ll != rl {
             return ll.cmp(&rl);
         }

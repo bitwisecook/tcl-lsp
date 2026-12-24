@@ -303,6 +303,7 @@ pub(crate) struct VarArena {
     cells: rustc_hash::FxHashMap<VarId, VarCell>,
     released_statics: Rc<RefCell<Vec<VarId>>>,
     released_native_alias_entries: Vec<(VarBinding, VarId)>,
+    released_element_shells: Vec<VarId>,
 }
 
 /// The reached original search header and its already selected byte/cache views.
@@ -575,7 +576,20 @@ impl VarArena {
         std::mem::take(&mut self.released_native_alias_entries)
     }
 
-    fn note_native_alias_release(&mut self, target: VarId) {
+    /// Undefined elements whose last alias has gone.
+    pub(crate) fn take_released_element_shells(&mut self) -> Vec<VarId> {
+        std::mem::take(&mut self.released_element_shells)
+    }
+
+    /// Queue an undefined entry nothing links to any more for removal.
+    pub(crate) fn note_native_alias_release(&mut self, target: VarId) {
+        if self.cells.get(&target).is_some_and(|cell| {
+            cell.link_refs == 0
+                && cell.parent.is_some()
+                && matches!(cell.state, VarState::Undefined)
+        }) {
+            self.released_element_shells.push(target);
+        }
         if let Some(cell) = self.cells.get(&target)
             && cell.link_refs == 0
             && let Some(binding) = &cell.native_entry

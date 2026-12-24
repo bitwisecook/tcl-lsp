@@ -358,6 +358,20 @@ impl Vm {
         )
     }
 
+    /// The text of `bytes` of UTF-8 script input as the emulated release's
+    /// shell reads its standard input.
+    #[must_use]
+    pub fn script_input_text(&self, bytes: &[u8]) -> String {
+        if self
+            .native_invocation_dialect()
+            .native_jim_enum_protocol()
+            .is_some()
+        {
+            return String::from_utf8_lossy(bytes).into_owned();
+        }
+        tcl_cmd_core::channel::decode_script_input(bytes, self.runtime_version())
+    }
+
     /// Run a script file's contents as C's `Tcl_FSEvalFileEx` does: a
     /// `return` reaching the file is settled as at a procedure boundary, and
     /// an error adds the `(file "…" line N)` frame. `top_level` runs the file

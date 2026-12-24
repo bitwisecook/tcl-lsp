@@ -491,6 +491,7 @@ impl EnteredVariablePlace {
             array
                 .trace_member_identity(element)
                 .ok_or(VarError::DeletedArray)?;
+            array.mark_trace_member(element);
         } else if let Some(element) = &element {
             let prepared = if let Some(entry) = &self.place.scalar_entry {
                 entry.prepare_original_array_member(Some(element), None)?
@@ -622,7 +623,7 @@ impl EnteredVariablePlace {
             self.check_owner(interpreter, currency)?;
             reached?
         } else if let (Some(array), Some(element)) = (&self.place.array_cell, &self.place.elem) {
-            let (removed, old) = array.publish_remove(element);
+            let (removed, old) = array.publish_remove(element, true);
             old.finish(|| self.check_owner(interpreter, currency))?;
             removed
         } else if let Some(root) = self

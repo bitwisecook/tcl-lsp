@@ -641,6 +641,15 @@ fn package_lookup(
     }
     interp.packages.borrow_mut().entry_order.insert(&name);
     for attempt in 0..2 {
+        if attempt == 1 && !release.loads_package_after_unknown_provides() {
+            match check_provided(interp, &name, exact, &requirements, protocol, release, load) {
+                Some(Ok(version)) => {
+                    return publish_version(interp, protocol, &name, &version);
+                }
+                Some(Err(code)) => return code,
+                None => {}
+            }
+        }
         if let Some(version) = best_ifneeded(interp, &name, exact, &requirements, release) {
             let (script, origin) = {
                 let state = interp.packages.borrow();
@@ -801,6 +810,11 @@ fn package_lookup(
                 return code;
             }
         }
+    }
+    match check_provided(interp, &name, exact, &requirements, protocol, release, load) {
+        Some(Ok(version)) => return publish_version(interp, protocol, &name, &version),
+        Some(Err(code)) => return code,
+        None => {}
     }
     let mut message = [b"can't find package ".as_slice(), &name].concat();
     append_requirements(&mut message, exact, &requirements, release);

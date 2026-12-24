@@ -354,7 +354,11 @@ impl Interp {
             } else {
                 Reason::NoSuchVariable
             };
-            let (existed, old) = match receiver.publish_unset() {
+            let ends_searches = capture.element.is_some()
+                || self
+                    .native_c_variable_name_protocol()
+                    .is_none_or(|protocol| protocol.version().unset_alias_ends_array_searches());
+            let (existed, old) = match receiver.publish_unset(ends_searches) {
                 Ok(selected) => selected,
                 Err(error) => return Ok(Verdict::Receiver(error)),
             };

@@ -131,6 +131,9 @@ pub(crate) fn capture_original_indexed_receiver(
     create: bool,
 ) -> Result<Option<(crate::frame::VariableReceiver, TraceHome)>, VarError> {
     if let Some(link) = frames.original_compiled_link(index) {
+        if link.elem.is_some() && element.is_some() {
+            return Err(VarError::IsScalar);
+        }
         if link
             .native_element_entry
             .as_ref()
@@ -141,9 +144,6 @@ pub(crate) fn capture_original_indexed_receiver(
         if matches!(link.home, VarHome::Namespace(namespace) if ns.namespace_variables_are_deleted(namespace))
         {
             return Err(VarError::DeletedNamespace);
-        }
-        if link.elem.is_some() && element.is_some() {
-            return Err(VarError::IsScalar);
         }
         let selected_element = element.or_else(|| link.elem.clone());
         let receiver = if let Some(array) = &link.array_cell {

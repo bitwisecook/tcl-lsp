@@ -142,7 +142,11 @@ impl NativeArrayTargetCell {
             cell.element_operation_refs.remove(key);
             let defined =
                 matches!(cell.var.as_ref(), Some(Var::Array(values)) if values.contains_key(key));
-            if !defined && !cell.native_member_keys.has_aliases(key) {
+            // A trace added since the element was unset owns the entry now.
+            if !defined
+                && !cell.native_member_keys.has_aliases(key)
+                && cell.rmw_member_shells.remove(key)
+            {
                 cell.element_ids.remove(key);
                 cell.member_order.remove(key);
                 let old = cell.native_member_keys.take_key(key);

@@ -753,6 +753,12 @@ impl Interp {
         }
     }
 
+    /// Whether `name` holds a value of either form now, which a trace that ran
+    /// after its receiver was captured may have changed.
+    pub(crate) fn variable_is_defined(&self, name: &[u8]) -> bool {
+        self.var_is_array(name) || self.var_get(name).is_some()
+    }
+
     /// Build the C-faithful `can't read "NAME": …` message for a failed variable
     /// read, distinguishing the three cases `tclVar.c` reports: a scalar read of
     /// an array (`variable is array`), a missing element of an *existing* array

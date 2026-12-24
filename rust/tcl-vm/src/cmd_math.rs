@@ -183,20 +183,10 @@ fn shared_math_using(
             if let Some(integer) = crate::expr::value_as_bigint_with_stages(value, original)? {
                 return Ok(NumValue::Big(integer));
             }
-            // 8.4's `Tcl_GetDoubleFromObj` refuses a string `strtod` reads
-            // only with `ERANGE`.
             if release == Some(tcl_dialect::TclVersion::V8_4)
-                && number::is_out_of_range_double(
-                    &math_text(value, original)?,
-                    tcl_dialect::NumberSyntax::Tcl84,
-                )
+                && refused_range_84(value, original)?
             {
-                let (message, code) = tcl_syntax::expr::mathfunc::non_numeric_argument_error(
-                    name,
-                    "",
-                    tcl_dialect::TclVersion::V8_4,
-                );
-                return Err(TclError::Guest(err_with_code(message, code)));
+                return Err(TclError::Guest(non_numeric_84()));
             }
             if let Some(number) = quiet_guest(value.as_double_with_stages(original))? {
                 return Ok(NumValue::Float(number));
@@ -609,6 +599,11 @@ fn m_abs_using(
                 .map_err(Into::into);
         }
     }
+    if dialect.tcl_version == Some(tcl_dialect::TclVersion::V8_4)
+        && refused_range_84(value, original)?
+    {
+        return Ok(non_numeric_84());
+    }
     if let Some(number) = value.double_representation() {
         return Ok(if number.is_nan() {
             num_err(tcl_syntax::expr::errors::NAN_MESSAGE.to_string())
@@ -662,11 +657,27 @@ fn non_numeric_84() -> Completion<Value> {
     err_with_code(message, code)
 }
 
+/// Whether 8.4's `Tcl_GetDoubleFromObj` refuses `value`: a string `strtod`
+/// reads only with `ERANGE`. A double kept as a number has no string to read.
+fn refused_range_84(value: &Value, original: Stages<'_>) -> Result<bool, TclError> {
+    Ok(value.double_representation().is_none()
+        && value.integer_representation().is_none()
+        && number::is_out_of_range_double(
+            &math_text(value, original)?,
+            tcl_dialect::NumberSyntax::Tcl84,
+        ))
+}
+
 fn m_double_using(args: &[Value], original: Stages<'_>) -> Result<Completion<Value>, TclError> {
     let value = match one(args, "double") {
         Ok(value) => value,
         Err(guest) => return Ok(guest),
     };
+    if tcl_syntax::expr::errors::ambient_release() == tcl_dialect::TclVersion::V8_4
+        && refused_range_84(value, original)?
+    {
+        return Ok(non_numeric_84());
+    }
     match value.as_double_with_stages(original) {
         Ok(number) if number.is_nan() => {
             Ok(num_err(tcl_syntax::expr::errors::NAN_MESSAGE.to_string()))

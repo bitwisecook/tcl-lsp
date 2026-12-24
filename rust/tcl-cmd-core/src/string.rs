@@ -749,13 +749,25 @@ pub fn simple_upper(c: char) -> char {
     simple(c, c.to_uppercase())
 }
 
-/// `Tcl_UniCharToLower` — the simple lowercase mapping of one character.
+/// `Tcl_UtfToLower` — the simple lowercase mapping of one character, kept only
+/// when it still [`fit`]s.
 #[must_use]
 pub fn simple_lower(c: char) -> char {
-    if let Some(m) = simple_lower_exception(c) {
-        return fit(c, m);
+    fit(c, caseless(c))
+}
+
+/// `Tcl_UniCharToLower` — the simple lowercase mapping of one character, as
+/// caseless comparisons take it: nothing is written back, so nothing need fit.
+#[must_use]
+pub fn caseless(c: char) -> char {
+    if let Some(mapped) = simple_lower_exception(c) {
+        return mapped;
     }
-    simple(c, c.to_lowercase())
+    let mut full = c.to_lowercase();
+    match (full.next(), full.next()) {
+        (Some(mapped), None) => mapped,
+        _ => c,
+    }
 }
 
 /// The character at byte offset `i` of `bytes`, with its encoded length — one
@@ -780,13 +792,13 @@ pub(crate) fn utf8_char_at(bytes: &[u8], i: usize) -> Option<(char, usize)> {
     }
 }
 
-/// The `-nocase` fold of a whole UTF-8 string — `Tcl_UtfToLower`, i.e. every
-/// character through [`simple_lower`], re-encoded.
+/// The `-nocase` fold of a whole UTF-8 string: every character through
+/// [`caseless`], re-encoded.
 ///
 /// This is the byte-shaped face of the crate's *one* case fold, for the
 /// comparison cores that carry their keys as bytes ([`crate::sort`],
 /// [`crate::lsearch`], [`crate::switch`]) rather than as `char`s. It is the
-/// fold, not a second one: the per-character mapping is `simple_lower` and
+/// fold, not a second one: the per-character mapping is `caseless` and
 /// nothing else, over the same [`utf8_char_at`] walk
 /// [`crate::sort::dictionary_compare`] uses.
 ///
@@ -801,7 +813,7 @@ pub fn fold_lower_bytes(bytes: &[u8]) -> Vec<u8> {
     let mut buf = [0u8; 4];
     let mut i = 0;
     while let Some((c, len)) = utf8_char_at(bytes, i) {
-        out.extend_from_slice(simple_lower(c).encode_utf8(&mut buf).as_bytes());
+        out.extend_from_slice(caseless(c).encode_utf8(&mut buf).as_bytes());
         i += len;
     }
     out

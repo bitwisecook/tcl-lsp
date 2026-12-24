@@ -474,6 +474,21 @@ impl TclVersion {
         !matches!(self, Self::V8_4)
     }
 
+    /// Whether unsetting an array element through an alias ends the array's
+    /// searches. Earlier releases do not know the array the alias came from.
+    #[must_use]
+    pub const fn unset_alias_ends_array_searches(self) -> bool {
+        matches!(self, Self::V9_0 | Self::V9_1)
+    }
+
+    /// Whether `package require` runs an `ifneeded` script that `package
+    /// unknown` registered even when the handler also provided the package.
+    /// Earlier releases look for the provided version first.
+    #[must_use]
+    pub const fn loads_package_after_unknown_provides(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// The `errorCode` words a `package` diagnostic sets on this release, or
     /// `None` where C leaves `errorCode` at `NONE`. Measured on tclsh 8.4.20
     /// through 9.1.0: the `TCL PACKAGE` and `TCL VALUE VERSION…` families

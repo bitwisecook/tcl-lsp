@@ -434,7 +434,12 @@ impl Interp {
         if scope.currency().ensure_current_or_refuse().is_err() {
             return refused(self);
         }
-        let projected = crate::completion::capture_bytes(self, code);
+        // `tclsh` reads no string from the result of a chunk that succeeds.
+        let projected = if code == Code::Ok {
+            Ok(empty_completion())
+        } else {
+            crate::completion::capture_bytes(self, code)
+        };
         self.finish_outermost_eval(code);
         let _ = scope.currency().ensure_current_or_refuse();
         if let Some(error) = self.native_execution_refusal() {
@@ -504,11 +509,12 @@ impl Interp {
         script: &[u8],
         mut report: impl FnMut(&mut Self, &[u8]),
     ) -> Result<tcl_runtime_api::ScriptCompletion, tcl_runtime_api::NativeExecutionError> {
-        let mut completion = tcl_runtime_api::ScriptCompletion::new(
-            tcl_runtime_api::Code::Ok,
-            Vec::new(),
-            b"-code 0 -level 0".to_vec(),
-        );
+        let mut completion = empty_completion();
+        let text = self
+            .native_invocation_dialect()
+            .tcl_version
+            .map(|version| tcl_cmd_core::channel::decode_script_input(script, version));
+        let script = text.as_ref().map_or(script, |text| text.as_bytes());
         let mut start = 0;
         for end in tcl_lexer::stdin_chunk_ends(script) {
             completion = self.eval_top_level_chunk(&script[start..end])?;
@@ -522,4 +528,12 @@ impl Interp {
         }
         Ok(completion)
     }
+}
+
+fn empty_completion() -> tcl_runtime_api::ScriptCompletion {
+    tcl_runtime_api::ScriptCompletion::new(
+        tcl_runtime_api::Code::Ok,
+        Vec::new(),
+        b"-code 0 -level 0".to_vec(),
+    )
 }

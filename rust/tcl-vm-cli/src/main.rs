@@ -488,7 +488,7 @@ fn repl_loop<W: Write>(
             Ok(0) | Err(_) => break, // EOF (Ctrl-D) or read error
             Ok(_) => {}
         }
-        buffer.push_str(&line);
+        buffer.push_str(&vm.script_input_text(line.as_bytes()));
 
         // A blank buffer on its own just re-prompts; otherwise keep reading
         // (continuation prompt) until the command is complete.

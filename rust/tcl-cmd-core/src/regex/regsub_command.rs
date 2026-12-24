@@ -164,6 +164,7 @@ pub(super) fn regsub_option_scan(
             "-command" => command = true,
             "-start" => match (i < args.len()).then(|| args.bytes(i)).transpose()? {
                 Some(v) => {
+                    args.check_start(i)?;
                     c.start = Some(v);
                     c.start_at = Some(i);
                     i += 1;

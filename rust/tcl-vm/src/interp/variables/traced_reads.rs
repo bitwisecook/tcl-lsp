@@ -270,10 +270,11 @@ impl Vm {
             return Ok(value);
         }
         let reason = if resolved.elem.is_some() {
+            // A trace may have left a scalar where the array was.
             if resolved
                 .base_id
                 .and_then(|id| self.var_arena.get(id))
-                .is_some_and(|cell| matches!(cell.state(), Local::Array(_)))
+                .is_some_and(|cell| !matches!(cell.state(), Local::Undefined))
             {
                 "no such element in array"
             } else {

@@ -26,7 +26,7 @@ use tcl_dialect::{StringCharacterModel, TclVersion};
 use tcl_syntax::native_tcl_utf::{NativeTclUtf, joined_pair};
 use tcl_syntax::value::{ValueError, ValueOps};
 
-use super::simple_lower;
+use super::caseless;
 
 /// A release that counts characters as `ops` does.
 pub(crate) fn release<O: ValueOps>(ops: &O) -> TclVersion {
@@ -45,14 +45,14 @@ pub(crate) fn decode(bytes: &[u8], release: TclVersion) -> Vec<u32> {
     NativeTclUtf::for_version(release).decode_units(bytes)
 }
 
-/// The units of `value`, read as C's `Tcl_GetUnicodeFromObj` reads them: 8.6
-/// makes the value a string, so a canonical list is one no longer.
+/// The units of `value`, read as C's `Tcl_GetUnicodeFromObj` reads them: 8.x
+/// makes the value a string, so a number is one no longer.
 pub(crate) fn characters<O: ValueOps>(
     ops: &mut O,
     value: &O::Value,
     release: TclVersion,
 ) -> Result<Vec<u32>, ValueError> {
-    if release == TclVersion::V8_6 {
+    if release < TclVersion::V9_0 {
         ops.native_char_len(value)?;
     }
     Ok(decode(&ops.native_string_bytes(value)?, release))
@@ -130,7 +130,7 @@ pub(super) fn map_units(units: &[u32], mapping: impl Fn(usize, char) -> char) ->
 
 /// `units` in lower case, as `Tcl_UniCharToLower` maps each.
 pub(super) fn lower(units: &[u32]) -> Vec<u32> {
-    map_units(units, |_, c| simple_lower(c))
+    map_units(units, |_, c| caseless(c))
 }
 
 /// The units in reverse order. `Tcl_StringReverse` puts the halves of each

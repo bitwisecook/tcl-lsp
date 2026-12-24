@@ -161,6 +161,18 @@ pub fn decode_script_file(
     Ok(text)
 }
 
+/// The text of UTF-8 script input read from the shell's standard input.
+#[must_use]
+pub fn decode_script_input(bytes: &[u8], version: TclVersion) -> String {
+    crate::encoding::convert_from(
+        bytes,
+        SystemEncoding::Utf8,
+        version,
+        EncodingProfile::Tcl8,
+    )
+    .value
+}
+
 /// The text `bytes` read from the channel `name` are under `config`.
 ///
 /// # Errors

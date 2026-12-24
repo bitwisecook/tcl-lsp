@@ -85,6 +85,8 @@ pub(super) trait OptionArguments {
     fn len(&self) -> usize;
     fn bytes(&mut self, index: usize) -> Result<Vec<u8>, RegexError>;
     fn option(&mut self, index: usize, table: &OptionTable<'static>) -> Result<usize, RegexError>;
+    /// Check a `-start` word where it stands, before any later option.
+    fn check_start(&mut self, index: usize) -> Result<(), RegexError>;
 }
 
 pub(super) struct ByteOptionArguments<'a>(pub(super) &'a [&'a [u8]]);
@@ -99,6 +101,10 @@ impl OptionArguments for ByteOptionArguments<'_> {
     fn option(&mut self, index: usize, table: &OptionTable<'static>) -> Result<usize, RegexError> {
         table.index_of(self.0[index]).map_err(RegexError::new)
     }
+    /// A byte scan has no objects; its caller resolves the word it kept.
+    fn check_start(&mut self, _index: usize) -> Result<(), RegexError> {
+        Ok(())
+    }
 }
 
 pub(super) struct OriginalOptionArguments<'a, O: ValueOps> {
@@ -106,7 +112,7 @@ pub(super) struct OriginalOptionArguments<'a, O: ValueOps> {
     pub(super) args: &'a [O::Value],
 }
 
-impl<O: ValueOps> OptionArguments for OriginalOptionArguments<'_, O> {
+impl<O: NativeIndexOps> OptionArguments for OriginalOptionArguments<'_, O> {
     fn len(&self) -> usize {
         self.args.len()
     }
@@ -120,6 +126,10 @@ impl<O: ValueOps> OptionArguments for OriginalOptionArguments<'_, O> {
         table
             .index_of_original(self.ops, &self.args[index])
             .map_err(RegexError::from)
+    }
+    fn check_start(&mut self, index: usize) -> Result<(), RegexError> {
+        let spec = self.bytes(index)?;
+        super::resolve_start_word(self.ops, &self.args[index], &spec, 0).map(drop)
     }
 }
 
@@ -155,6 +165,7 @@ fn regexp_option_scan(
             RE_INLINE => inline = true,
             RE_START => match (i < args.len()).then(|| args.bytes(i)).transpose()? {
                 Some(v) => {
+                    args.check_start(i)?;
                     c.start = Some(v);
                     c.start_at = Some(i);
                     i += 1;

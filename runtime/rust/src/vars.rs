@@ -550,6 +550,15 @@ fn follow_selected_link_using(
     {
         return Err(VarError::DeletedNamespace);
     }
+    // An element is never an array, so indexing its alias fails before the
+    // state of the array it came from matters. A Jim link is a name, whose
+    // outer element is kept.
+    if place.elem.is_some()
+        && link.elem.is_some()
+        && ns.variable_link_binding == tcl_dialect::VariableLinkBinding::StableCell
+    {
+        return Err(VarError::IsScalar);
+    }
     if link.array_cell.as_ref().is_some_and(|cell| !cell.is_live()) {
         return Err(VarError::DeletedArray);
     }
@@ -576,17 +585,7 @@ fn follow_selected_link_using(
     if link.home == place.home && link.name == place.name && link.elem.is_none() {
         return Ok(None);
     }
-    // An array element is never itself an array. A Jim link is a name, whose
-    // outer element is kept.
-    let elem = match (place.elem.take(), link.elem) {
-        (Some(_), Some(_))
-            if ns.variable_link_binding == tcl_dialect::VariableLinkBinding::StableCell =>
-        {
-            return Err(VarError::IsScalar);
-        }
-        (None, e) => e,
-        (outer @ Some(_), _) => outer,
-    };
+    let elem = place.elem.take().or(link.elem);
     Ok(Some(Place {
         home: link.home,
         name: link.name,

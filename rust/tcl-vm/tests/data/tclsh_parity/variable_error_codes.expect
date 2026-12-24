@@ -1,0 +1,650 @@
+==== 8.4 file ====
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "my var": no such variable> <NONE>
+1 <can't read "a": variable is array> <NONE>
+1 <can't read "a(z)": no such element in array> <NONE>
+1 <can't read "s(k)": variable isn't array> <NONE>
+1 <can't read "nosuch(k)": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "a(z)": no such element in array> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch": no such variable> <NONE>
+1 <can't unset "a(z)": no such element in array> <NONE>
+1 <can't unset "s(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch(k)": no such variable> <NONE>
+1 <can't read "a": variable is array> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't read "s(k)": variable isn't array> <NONE>
+1 <can't read "::nons::v": no such variable> <NONE>
+1 <can't set "::nons::v": parent namespace doesn't exist> <NONE>
+1 <can't set "::nons::v(k)": parent namespace doesn't exist> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "q": variable is array> <NONE>
+1 <can't read "q(z)": no such element in array> <NONE>
+1 <can't set "q": variable is array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't read "nosuch(k)": no such variable> <NONE>
+1 <can't unset "nosuch": no such variable> <NONE>
+1 <can't unset "q(z)": no such element in array> <NONE>
+1 <can't unset "q(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch(k)": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "q": no such variable> <NONE>
+1 <can't read "g": no such variable> <NONE>
+1 <can't read "g": no such variable> <NONE>
+1 <can't read "::nons::v": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't set "arr(k)": variable isn't array> <NONE>
+1 <can't set "my x(k)": variable isn't array> <NONE>
+1 <can't array set "s": variable isn't array> <NONE>
+1 <can't set "s(a)": variable isn't array> <NONE>
+1 <can't array set "q": variable isn't array> <NONE>
+1 <can't read "tv": STOP> <NONE>
+0 <x> <MYCODE>
+1 <can't read "tv": STOP> <NONE>
+1 <can't read "a(k)": STOP> <NONE>
+0 <x> <NONE>
+1 <can't read "q": STOP> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "b(z)": no such element in array> <NONE>
+1 <can't unset "c": no such variable> <NONE>
+0 <2> <NONE>
+0 <3> <NONE>
+1 <invalid command name "const"> <NONE>
+==== 8.4 stdin ====
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "my var": no such variable> <NONE>
+1 <can't read "a": variable is array> <NONE>
+1 <can't read "a(z)": no such element in array> <NONE>
+1 <can't read "s(k)": variable isn't array> <NONE>
+1 <can't read "nosuch(k)": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "a(z)": no such element in array> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch": no such variable> <NONE>
+1 <can't unset "a(z)": no such element in array> <NONE>
+1 <can't unset "s(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch(k)": no such variable> <NONE>
+1 <can't read "a": variable is array> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't read "s(k)": variable isn't array> <NONE>
+1 <can't read "::nons::v": no such variable> <NONE>
+1 <can't set "::nons::v": parent namespace doesn't exist> <NONE>
+1 <can't set "::nons::v(k)": parent namespace doesn't exist> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "q": variable is array> <NONE>
+1 <can't read "q(z)": no such element in array> <NONE>
+1 <can't set "q": variable is array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't read "nosuch(k)": no such variable> <NONE>
+1 <can't unset "nosuch": no such variable> <NONE>
+1 <can't unset "q(z)": no such element in array> <NONE>
+1 <can't unset "q(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch(k)": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "q": no such variable> <NONE>
+1 <can't read "g": no such variable> <NONE>
+1 <can't read "g": no such variable> <NONE>
+1 <can't read "::nons::v": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't set "arr(k)": variable isn't array> <NONE>
+1 <can't set "my x(k)": variable isn't array> <NONE>
+1 <can't array set "s": variable isn't array> <NONE>
+1 <can't set "s(a)": variable isn't array> <NONE>
+1 <can't array set "q": variable isn't array> <NONE>
+1 <can't read "tv": STOP> <NONE>
+0 <x> <MYCODE>
+1 <can't read "tv": STOP> <NONE>
+1 <can't read "a(k)": STOP> <NONE>
+0 <x> <NONE>
+1 <can't read "q": STOP> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "b(z)": no such element in array> <NONE>
+1 <can't unset "c": no such variable> <NONE>
+0 <2> <NONE>
+0 <3> <NONE>
+1 <invalid command name "const"> <NONE>
+==== 8.5 file ====
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "my var": no such variable> <NONE>
+1 <can't read "a": variable is array> <NONE>
+1 <can't read "a(z)": no such element in array> <NONE>
+1 <can't read "s(k)": variable isn't array> <NONE>
+1 <can't read "nosuch(k)": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "a(z)": no such element in array> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch": no such variable> <NONE>
+1 <can't unset "a(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "s(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch(k)": no such variable> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't read "s(k)": variable isn't array> <NONE>
+1 <can't read "::nons::v": no such variable> <NONE>
+1 <can't set "::nons::v": parent namespace doesn't exist> <NONE>
+1 <can't set "::nons::v(k)": parent namespace doesn't exist> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "q": variable is array> <NONE>
+1 <can't read "q(z)": no such element in array> <NONE>
+1 <can't set "q": variable is array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't read "nosuch(k)": no such variable> <NONE>
+1 <can't unset "nosuch": no such variable> <NONE>
+1 <can't unset "q(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "q(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch(k)": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "q": no such variable> <NONE>
+1 <can't read "g": no such variable> <NONE>
+1 <can't read "g": no such variable> <NONE>
+1 <can't read "::nons::v": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't set "arr(k)": variable isn't array> <NONE>
+1 <can't set "my x(k)": variable isn't array> <NONE>
+1 <can't array set "s": variable isn't array> <NONE>
+1 <can't set "s(a)": variable isn't array> <NONE>
+1 <can't array set "q": variable isn't array> <NONE>
+0 <1> <MYCODE>
+0 <x> <MYCODE>
+1 <can't read "tv": STOP> <MYCODE>
+0 <1> <NONE>
+0 <x> <NONE>
+0 <1> <MYCODE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "b(z)": no such element in array> <NONE>
+1 <can't unset "c": no such variable> <NONE>
+0 <2> <NONE>
+0 <3> <NONE>
+1 <invalid command name "const"> <NONE>
+==== 8.5 stdin ====
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "my var": no such variable> <NONE>
+1 <can't read "a": variable is array> <NONE>
+1 <can't read "a(z)": no such element in array> <NONE>
+1 <can't read "s(k)": variable isn't array> <NONE>
+1 <can't read "nosuch(k)": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "a(z)": no such element in array> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch": no such variable> <NONE>
+1 <can't unset "a(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "s(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch(k)": no such variable> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "a": variable is array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't set "s(k)": variable isn't array> <NONE>
+1 <can't read "s(k)": variable isn't array> <NONE>
+1 <can't read "::nons::v": no such variable> <NONE>
+1 <can't set "::nons::v": parent namespace doesn't exist> <NONE>
+1 <can't set "::nons::v(k)": parent namespace doesn't exist> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "q": variable is array> <NONE>
+1 <can't read "q(z)": no such element in array> <NONE>
+1 <can't set "q": variable is array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't set "q(k)": variable isn't array> <NONE>
+1 <can't read "q(k)": variable isn't array> <NONE>
+1 <can't read "nosuch(k)": no such variable> <NONE>
+1 <can't unset "nosuch": no such variable> <NONE>
+1 <can't unset "q(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "q(k)": variable isn't array> <NONE>
+1 <can't unset "nosuch(k)": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "q": no such variable> <NONE>
+1 <can't read "g": no such variable> <NONE>
+1 <can't read "g": no such variable> <NONE>
+1 <can't read "::nons::v": no such variable> <NONE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't set "arr(k)": variable isn't array> <NONE>
+1 <can't set "my x(k)": variable isn't array> <NONE>
+1 <can't array set "s": variable isn't array> <NONE>
+1 <can't set "s(a)": variable isn't array> <NONE>
+1 <can't array set "q": variable isn't array> <NONE>
+0 <1> <MYCODE>
+0 <x> <MYCODE>
+1 <can't read "tv": STOP> <MYCODE>
+0 <1> <NONE>
+0 <x> <NONE>
+0 <1> <MYCODE>
+1 <can't read "nosuch": no such variable> <NONE>
+1 <can't read "b(z)": no such element in array> <NONE>
+1 <can't unset "c": no such variable> <NONE>
+0 <2> <NONE>
+0 <3> <NONE>
+1 <invalid command name "const"> <NONE>
+==== 8.6 file ====
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "my var": no such variable> <TCL LOOKUP VARNAME {my var}>
+1 <can't read "a": variable is array> <TCL READ VARNAME>
+1 <can't read "a(z)": no such element in array> <TCL READ VARNAME>
+1 <can't read "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "nosuch(k)": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "a(z)": no such element in array> <TCL READ VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't unset "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't unset "a(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't unset "nosuch(k)": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "::nons::v": no such variable> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't set "::nons::v": parent namespace doesn't exist> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't set "::nons::v(k)": parent namespace doesn't exist> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't read "nosuch": no such variable> <TCL READ VARNAME>
+1 <can't read "q": variable is array> <TCL READ VARNAME>
+1 <can't read "q(z)": no such element in array> <TCL READ VARNAME>
+1 <can't set "q": variable is array> <TCL WRITE VARNAME>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME q>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME q>
+1 <can't read "nosuch(k)": no such variable> <TCL LOOKUP VARNAME>
+1 <can't unset "nosuch": no such variable> <TCL UNSET VARNAME>
+1 <can't unset "q(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't unset "nosuch(k)": no such variable> <TCL LOOKUP VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "q": no such variable> <TCL READ VARNAME>
+1 <can't read "g": no such variable> <TCL READ VARNAME>
+1 <can't read "g": no such variable> <TCL READ VARNAME>
+1 <can't read "::nons::v": no such variable> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't read "nosuch": no such variable> <TCL READ VARNAME>
+1 <can't set "arr(k)": variable isn't array> <TCL LOOKUP VARNAME arr(k)>
+1 <can't set "my x(k)": variable isn't array> <TCL LOOKUP VARNAME {my x(k)}>
+1 <can't array set "s": variable isn't array> <TCL WRITE ARRAY>
+1 <can't set "s(a)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't array set "q": variable isn't array> <TCL WRITE ARRAY>
+0 <1> <TCL READ VARNAME>
+0 <x> <TCL READ VARNAME>
+1 <can't read "tv": STOP> <TCL READ VARNAME>
+0 <1> <TCL READ VARNAME>
+0 <x> <TCL READ VARNAME>
+0 <1> <TCL READ VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "b(z)": no such element in array> <TCL READ VARNAME>
+1 <can't unset "c": no such variable> <TCL LOOKUP VARNAME c>
+0 <2> <NONE>
+0 <3> <NONE>
+1 <invalid command name "const"> <TCL LOOKUP COMMAND const>
+==== 8.6 stdin ====
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "my var": no such variable> <TCL LOOKUP VARNAME {my var}>
+1 <can't read "a": variable is array> <TCL READ VARNAME>
+1 <can't read "a(z)": no such element in array> <TCL READ VARNAME>
+1 <can't read "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "nosuch(k)": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "a(z)": no such element in array> <TCL READ VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't unset "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't unset "a(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't unset "nosuch(k)": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "::nons::v": no such variable> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't set "::nons::v": parent namespace doesn't exist> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't set "::nons::v(k)": parent namespace doesn't exist> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't read "nosuch": no such variable> <TCL READ VARNAME>
+1 <can't read "q": variable is array> <TCL READ VARNAME>
+1 <can't read "q(z)": no such element in array> <TCL READ VARNAME>
+1 <can't set "q": variable is array> <TCL WRITE VARNAME>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME q>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME q>
+1 <can't read "nosuch(k)": no such variable> <TCL LOOKUP VARNAME>
+1 <can't unset "nosuch": no such variable> <TCL UNSET VARNAME>
+1 <can't unset "q(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't unset "nosuch(k)": no such variable> <TCL LOOKUP VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "q": no such variable> <TCL READ VARNAME>
+1 <can't read "g": no such variable> <TCL READ VARNAME>
+1 <can't read "g": no such variable> <TCL READ VARNAME>
+1 <can't read "::nons::v": no such variable> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't read "nosuch": no such variable> <TCL READ VARNAME>
+1 <can't set "arr(k)": variable isn't array> <TCL LOOKUP VARNAME arr(k)>
+1 <can't set "my x(k)": variable isn't array> <TCL LOOKUP VARNAME {my x(k)}>
+1 <can't array set "s": variable isn't array> <TCL WRITE ARRAY>
+1 <can't set "s(a)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't array set "q": variable isn't array> <TCL WRITE ARRAY>
+0 <1> <TCL READ VARNAME>
+0 <x> <TCL READ VARNAME>
+1 <can't read "tv": STOP> <TCL READ VARNAME>
+0 <1> <TCL READ VARNAME>
+0 <x> <TCL READ VARNAME>
+0 <1> <TCL READ VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "b(z)": no such element in array> <TCL READ VARNAME>
+1 <can't unset "c": no such variable> <TCL LOOKUP VARNAME c>
+0 <2> <NONE>
+0 <3> <NONE>
+1 <invalid command name "const"> <TCL LOOKUP COMMAND const>
+==== 9.0 file ====
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "my var": no such variable> <TCL LOOKUP VARNAME {my var}>
+1 <can't read "a": variable is array> <TCL READ VARNAME>
+1 <can't read "a(z)": no such element in array> <TCL READ VARNAME>
+1 <can't read "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "nosuch(k)": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "a(z)": no such element in array> <TCL READ VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't unset "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't unset "a(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't unset "nosuch(k)": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "::nons::v": no such variable> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't set "::nons::v": parent namespace doesn't exist> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't set "::nons::v(k)": parent namespace doesn't exist> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't read "nosuch": no such variable> <TCL READ VARNAME>
+1 <can't read "q": variable is array> <TCL READ VARNAME>
+1 <can't read "q(z)": no such element in array> <TCL READ VARNAME>
+1 <can't set "q": variable is array> <TCL WRITE VARNAME>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME q>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME q>
+1 <can't read "nosuch(k)": no such variable> <TCL LOOKUP VARNAME>
+1 <can't unset "nosuch": no such variable> <TCL UNSET VARNAME>
+1 <can't unset "q(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't unset "nosuch(k)": no such variable> <TCL LOOKUP VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "q": no such variable> <TCL READ VARNAME>
+1 <can't read "g": no such variable> <TCL READ VARNAME>
+1 <can't read "g": no such variable> <TCL READ VARNAME>
+1 <can't read "::nons::v": no such variable> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't read "nosuch": no such variable> <TCL READ VARNAME>
+1 <can't set "arr(k)": variable isn't array> <TCL LOOKUP VARNAME arr(k)>
+1 <can't set "my x(k)": variable isn't array> <TCL LOOKUP VARNAME {my x(k)}>
+1 <can't array set "s": variable isn't array> <TCL WRITE ARRAY>
+1 <can't set "s(a)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't array set "q": variable isn't array> <TCL WRITE ARRAY>
+0 <1> <TCL READ VARNAME>
+0 <x> <TCL READ VARNAME>
+1 <can't read "tv": STOP> <TCL READ VARNAME>
+0 <1> <TCL READ VARNAME>
+0 <x> <TCL READ VARNAME>
+0 <1> <TCL READ VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "b(z)": no such element in array> <TCL READ VARNAME>
+1 <can't unset "c": variable is a constant> <TCL UNSET CONST>
+1 <can't set "c": variable is a constant> <TCL WRITE VARNAME>
+1 <can't incr "c": variable is a constant> <TCL WRITE CONST>
+1 <can't incr "q": variable is a constant> <TCL WRITE CONST>
+==== 9.0 stdin ====
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "my var": no such variable> <TCL LOOKUP VARNAME {my var}>
+1 <can't read "a": variable is array> <TCL READ VARNAME>
+1 <can't read "a(z)": no such element in array> <TCL READ VARNAME>
+1 <can't read "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "nosuch(k)": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "a(z)": no such element in array> <TCL READ VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't unset "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't unset "a(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't unset "nosuch(k)": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "::nons::v": no such variable> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't set "::nons::v": parent namespace doesn't exist> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't set "::nons::v(k)": parent namespace doesn't exist> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't read "nosuch": no such variable> <TCL READ VARNAME>
+1 <can't read "q": variable is array> <TCL READ VARNAME>
+1 <can't read "q(z)": no such element in array> <TCL READ VARNAME>
+1 <can't set "q": variable is array> <TCL WRITE VARNAME>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME q>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME q>
+1 <can't read "nosuch(k)": no such variable> <TCL LOOKUP VARNAME>
+1 <can't unset "nosuch": no such variable> <TCL UNSET VARNAME>
+1 <can't unset "q(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't unset "nosuch(k)": no such variable> <TCL LOOKUP VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "q": no such variable> <TCL READ VARNAME>
+1 <can't read "g": no such variable> <TCL READ VARNAME>
+1 <can't read "g": no such variable> <TCL READ VARNAME>
+1 <can't read "::nons::v": no such variable> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't read "nosuch": no such variable> <TCL READ VARNAME>
+1 <can't set "arr(k)": variable isn't array> <TCL LOOKUP VARNAME arr(k)>
+1 <can't set "my x(k)": variable isn't array> <TCL LOOKUP VARNAME {my x(k)}>
+1 <can't array set "s": variable isn't array> <TCL WRITE ARRAY>
+1 <can't set "s(a)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't array set "q": variable isn't array> <TCL WRITE ARRAY>
+0 <1> <TCL READ VARNAME>
+0 <x> <TCL READ VARNAME>
+1 <can't read "tv": STOP> <TCL READ VARNAME>
+0 <1> <TCL READ VARNAME>
+0 <x> <TCL READ VARNAME>
+0 <1> <TCL READ VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "b(z)": no such element in array> <TCL READ VARNAME>
+1 <can't unset "c": variable is a constant> <TCL UNSET CONST>
+1 <can't set "c": variable is a constant> <TCL WRITE VARNAME>
+1 <can't incr "c": variable is a constant> <TCL WRITE CONST>
+1 <can't incr "q": variable is a constant> <TCL WRITE CONST>
+==== 9.1 file ====
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "my var": no such variable> <TCL LOOKUP VARNAME {my var}>
+1 <can't read "a": variable is array> <TCL READ VARNAME>
+1 <can't read "a(z)": no such element in array> <TCL READ VARNAME>
+1 <can't read "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "nosuch(k)": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "a(z)": no such element in array> <TCL READ VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't unset "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't unset "a(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't unset "nosuch(k)": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "::nons::v": no such variable> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't set "::nons::v": parent namespace doesn't exist> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't set "::nons::v(k)": parent namespace doesn't exist> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't read "nosuch": no such variable> <TCL READ VARNAME>
+1 <can't read "q": variable is array> <TCL READ VARNAME>
+1 <can't read "q(z)": no such element in array> <TCL READ VARNAME>
+1 <can't set "q": variable is array> <TCL WRITE VARNAME>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME q>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME q>
+1 <can't read "nosuch(k)": no such variable> <TCL LOOKUP VARNAME>
+1 <can't unset "nosuch": no such variable> <TCL UNSET VARNAME>
+1 <can't unset "q(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't unset "nosuch(k)": no such variable> <TCL LOOKUP VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "q": no such variable> <TCL READ VARNAME>
+1 <can't read "g": no such variable> <TCL READ VARNAME>
+1 <can't read "g": no such variable> <TCL READ VARNAME>
+1 <can't read "::nons::v": no such variable> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't read "nosuch": no such variable> <TCL READ VARNAME>
+1 <can't set "arr(k)": variable isn't array> <TCL LOOKUP VARNAME arr(k)>
+1 <can't set "my x(k)": variable isn't array> <TCL LOOKUP VARNAME {my x(k)}>
+1 <can't array set "s": variable isn't array> <TCL WRITE ARRAY>
+1 <can't set "s(a)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't array set "q": variable isn't array> <TCL WRITE ARRAY>
+0 <1> <TCL READ VARNAME>
+0 <x> <TCL READ VARNAME>
+1 <can't read "tv": STOP> <TCL READ VARNAME>
+0 <1> <TCL READ VARNAME>
+0 <x> <TCL READ VARNAME>
+0 <1> <TCL READ VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "b(z)": no such element in array> <TCL READ VARNAME>
+1 <can't unset "c": variable is a constant> <TCL UNSET CONST>
+1 <can't set "c": variable is a constant> <TCL WRITE VARNAME>
+1 <can't incr "c": variable is a constant> <TCL WRITE CONST>
+1 <can't incr "q": variable is a constant> <TCL WRITE CONST>
+==== 9.1 stdin ====
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "my var": no such variable> <TCL LOOKUP VARNAME {my var}>
+1 <can't read "a": variable is array> <TCL READ VARNAME>
+1 <can't read "a(z)": no such element in array> <TCL READ VARNAME>
+1 <can't read "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "nosuch(k)": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "a(z)": no such element in array> <TCL READ VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't unset "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't unset "a(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't unset "nosuch(k)": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "a": variable is array> <TCL WRITE VARNAME>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't set "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "s(k)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't read "::nons::v": no such variable> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't set "::nons::v": parent namespace doesn't exist> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't set "::nons::v(k)": parent namespace doesn't exist> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't read "nosuch": no such variable> <TCL READ VARNAME>
+1 <can't read "q": variable is array> <TCL READ VARNAME>
+1 <can't read "q(z)": no such element in array> <TCL READ VARNAME>
+1 <can't set "q": variable is array> <TCL WRITE VARNAME>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't set "q(k)": variable isn't array> <TCL LOOKUP VARNAME q>
+1 <can't read "q(k)": variable isn't array> <TCL LOOKUP VARNAME q>
+1 <can't read "nosuch(k)": no such variable> <TCL LOOKUP VARNAME>
+1 <can't unset "nosuch": no such variable> <TCL UNSET VARNAME>
+1 <can't unset "q(z)": no such element in array> <TCL LOOKUP ELEMENT z>
+1 <can't unset "q(k)": variable isn't array> <TCL LOOKUP VARNAME>
+1 <can't unset "nosuch(k)": no such variable> <TCL LOOKUP VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "q": no such variable> <TCL READ VARNAME>
+1 <can't read "g": no such variable> <TCL READ VARNAME>
+1 <can't read "g": no such variable> <TCL READ VARNAME>
+1 <can't read "::nons::v": no such variable> <TCL LOOKUP VARNAME ::nons::v>
+1 <can't read "nosuch": no such variable> <TCL READ VARNAME>
+1 <can't set "arr(k)": variable isn't array> <TCL LOOKUP VARNAME arr(k)>
+1 <can't set "my x(k)": variable isn't array> <TCL LOOKUP VARNAME {my x(k)}>
+1 <can't array set "s": variable isn't array> <TCL WRITE ARRAY>
+1 <can't set "s(a)": variable isn't array> <TCL LOOKUP VARNAME s>
+1 <can't array set "q": variable isn't array> <TCL WRITE ARRAY>
+0 <1> <TCL READ VARNAME>
+0 <x> <TCL READ VARNAME>
+1 <can't read "tv": STOP> <TCL READ VARNAME>
+0 <1> <TCL READ VARNAME>
+0 <x> <TCL READ VARNAME>
+0 <1> <TCL READ VARNAME>
+1 <can't read "nosuch": no such variable> <TCL LOOKUP VARNAME nosuch>
+1 <can't read "b(z)": no such element in array> <TCL READ VARNAME>
+1 <can't unset "c": variable is a constant> <TCL UNSET CONST>
+1 <can't set "c": variable is a constant> <TCL WRITE VARNAME>
+1 <can't incr "c": variable is a constant> <TCL WRITE CONST>
+1 <can't incr "q": variable is a constant> <TCL WRITE CONST>

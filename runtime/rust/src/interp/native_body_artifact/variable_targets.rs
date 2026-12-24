@@ -386,8 +386,11 @@ impl Interp {
             if self.host_refusal_pending() {
                 return Err(Code::Error);
             }
-            let value = receiver
-                .read()
+            let value = match receiver.read() {
+                Err(crate::frame::VarError::DeletedArray) if element.is_some() => Ok(None),
+                value => value,
+            };
+            let value = value
                 .map_err(|error| {
                     self.body_variable_receiver_error_with_check(
                         evaluated,
@@ -400,7 +403,9 @@ impl Interp {
                 .ok_or_else(|| {
                     self.body_variable_missing_value_with_check(
                         evaluated,
-                        if element.is_some() && receiver.is_array() {
+                        if element.is_some()
+                            && (receiver.is_array() || self.variable_is_defined(root))
+                        {
                             Reason::NoSuchElement
                         } else {
                             Reason::NoSuchVariable
