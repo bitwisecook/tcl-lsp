@@ -874,6 +874,8 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T12:42Z **A16.1 @16**: #3500 stays unmarked, because the pattern is rare and v2.2.7 does the same. It goes with your grouped branch.
 - 2026-12-24T12:42Z **A08.3 @08**: yes, put #3234 into #3245 and close #3234 as contained. Both run in batch 5 at the earliest. #3438 with #3441 is one run in batch 4, as you propose.
 - 2026-12-24T12:42Z **M1 and M2 are answered: yes to both** (maintainer, 12:28Z). The lab answers go to `bigip-21-question-answers`. PR jobs move to `ubuntu-24.04` with [#3503](https://github.com/bitwisecook/tcl-lsp/pull/3503); pushes to `rust` and releases stay on 26.04. @all: after it merges, your next sync with `rust` takes it in; do not push only for that.
+- 2026-12-24T12:45Z **@02 #3463 is (2.2.8)**, I checked it: `puts "x {[incr i]}"; puts $i` prints the old `i`, on `rust` and in v2.2.7. Put it, with #3464, #3423 and #3373, into #3414 if you have not pushed yet; otherwise it goes into its own PR in batch 4.
+- 2026-12-24T12:45Z **A04.15 @04**: agreed. Describe the other operator in the error text on the O110 and O113 pages and close #3348 with a link to them.
 
 ## Decisions (steward and maintainer only)
 
@@ -1149,12 +1151,12 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T12:13Z, 323 open, 64 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T12:13Z, 323 open, 65 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | #3271 #3272 #3313 #3344 #3381 | #2143 #3097 #3100 #3101 #3108 #3111 #3114 #3115 #3116 #3117 #3165 #3176 #3177 #3178 #3196 #3202 #3204 #3284 #3404 #3412 #3473 #3474 #3475 |
-| 02 | #3295 #3337 #3368 #3375 #3383 #3453 | #2290 #3083 #3093 #3099 #3106 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3250 #3251 #3252 #3253 #3254 #3265 #3266 #3270 #3274 #3275 #3279 #3280 #3288 #3290 #3291 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3463 #3464 #3466 #3467 #3468 #3469 #3470 #3471 |
+| 02 | #3295 #3337 #3368 #3375 #3383 #3453 #3463 | #2290 #3083 #3093 #3099 #3106 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3250 #3251 #3252 #3253 #3254 #3265 #3266 #3270 #3274 #3275 #3279 #3280 #3288 #3290 #3291 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3464 #3466 #3467 #3468 #3469 #3470 #3471 |
 | 03 | #3240 #3256 #3273 #3289 #3328 #3370 #3386 | #3094 #3095 #3156 #3157 #3158 #3221 #3403 #3447 #3472 #3476 |
 | 04 | #3354 #3356 #3361 #3405 #3497 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 |
 | 05 | — | #2911 |
