@@ -5604,17 +5604,17 @@ fn switch_escaping_jumps_with_classes(
 
 /// True when `text` is a static, non-empty Tcl list literal.
 ///
-/// Conservative: any `$` / `[` (a possible substitution) disqualifies it, and
-/// so does an escape in a word that is not braced (`"\x20"` is an empty
-/// list), so a runtime-computed list is never claimed non-empty.  `foreach` stores a braced
-/// list with its outer braces stripped (`{1 2 3}` → `1 2 3`), so a literal
-/// splits directly.
+/// Conservative: any `$`, `[` or `\` in a word that is not braced disqualifies
+/// it, so a list computed at run time, or an escape that spells nothing
+/// (`"\x20"` is an empty list), is never claimed non-empty. `foreach` stores a
+/// braced list with its outer braces stripped (`{1 2 3}` → `1 2 3`), so a
+/// literal splits directly.
 fn list_literal_nonempty(
     text: &str,
     braced: bool,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> bool {
-    if text.is_empty() || text.contains(['$', '[']) || (!braced && text.contains('\\')) {
+    if text.is_empty() || (!braced && text.contains(['$', '[', '\\'])) {
         return false;
     }
     !crate::tcl_expr_eval::split_tcl_list(text, rules).is_empty()
