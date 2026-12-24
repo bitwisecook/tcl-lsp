@@ -622,3 +622,52 @@ fn a_store_only_an_array_index_reads_is_kept() {
         ],
     );
 }
+
+/// Binding an element whose key is computed makes the array exist (#3439).
+#[test]
+fn an_element_with_a_computed_key_makes_the_array_exist() {
+    for query in ["[array exists a]", "[info exists a(1)]", "[array size a]"] {
+        for bind in [
+            "foreach a($i) {5 6} {}",
+            "foreach a(1) {5 6} {}",
+            "foreach {x a($i)} {5 6} {}",
+            "catch {foo} a($i)",
+            "set z [catch {foo} a($i)]",
+            "foreach x {5 6} {}; foreach y {1} a($i) {5} {}",
+        ] {
+            let source = format!("proc p {{}} {{set i 1; {bind}; if {query} {{puts y}}}}\np\n");
+            assert_rewrites("8.4", &[(&source, "y\n", "")]);
+        }
+        for bind in ["incr a($i)", "incr a(1)", "incr a($i) $i"] {
+            let source = format!("proc p {{}} {{set i 1; {bind}; if {query} {{puts y}}}}\np\n");
+            assert_rewrites("8.5", &[(&source, "y\n", "")]);
+        }
+    }
+}
+
+/// A nested `[expr {…}]` in an `incr` amount, a loop's list or an array index
+/// reads its variables (#3446).
+#[test]
+fn a_nested_expression_in_a_word_kept_as_text_is_read() {
+    let mut cases = Vec::new();
+    for read in [
+        "incr t [expr {$v eq \"abc\"}]",
+        "incr t [expr {[string length $v] - 2}]",
+        "incr t [string length [expr {$v eq \"abc\"}]]",
+        "foreach q [expr {[string length $v] - 2}] {incr t $q}",
+        "foreach q [list [expr {$v eq \"abc\"}]] {incr t $q}",
+        "foreach p 1 q [expr {$v eq \"abc\"}] {incr t $q}",
+        "for {set i 0} {$i < 1} {incr i [expr {[string length $v]}]} {incr t}",
+        "set a([expr {$v eq \"abc\"}]) 1; incr t $a(1)",
+        "set a(0) 0; set a(1) 0; incr a([expr {$v eq \"abc\"}]); incr t $a(1)",
+        "foreach a([expr {$v eq \"abc\"}]) 1 {}; incr t $a(1)",
+    ] {
+        for first in ["set v abc", "set v $n"] {
+            let body = format!("{first}; set t 0; {read}; set v 5; puts $v$t");
+            cases.push(format!("proc p {{n}} {{{body}}}\np abc\n"));
+            cases.push(format!("set n abc; {body}\n"));
+        }
+    }
+    let cases: Vec<_> = cases.iter().map(|s| (s.as_str(), "51\n", "")).collect();
+    assert_rewrites("8.4", &cases);
+}

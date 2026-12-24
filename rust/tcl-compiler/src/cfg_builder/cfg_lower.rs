@@ -857,7 +857,7 @@ impl CfgBuilder<'_> {
             })
             .filter(|index| !raw_tokens.is_some_and(|t| t.arg_is_braced_literal(*index)))
             .filter_map(|index| raw_args.get(index))
-            .flat_map(|word| scanner.scan_word(word, self.registry))
+            .flat_map(|word| crate::ssa::substituted_text_reads(word, &mut scanner, self.registry))
             .collect();
         names.into_iter().collect()
     }

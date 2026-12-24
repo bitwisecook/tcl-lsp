@@ -876,6 +876,21 @@ pub fn defs_of_with_registry(stmt: &Statement, registry: Option<&CommandRegistry
         // call to a command the module cannot see reads, are *may*-definitions
         // ([`switch_may_defs`]), never ones every path makes.
         Statement::Call { .. } if is_effect_marker(stmt) => Vec::new(),
+        // A loop variable `a($i)` is some element of `a`.
+        Statement::Call {
+            defs,
+            foreach_groups: Some(_),
+            ..
+        } => defs
+            .iter()
+            .map(|name| {
+                if name.contains('(') && !is_dynamic_write_target(name, false) {
+                    crate::naming::element_var_name(name).to_owned()
+                } else {
+                    name.clone()
+                }
+            })
+            .collect(),
         Statement::Call { defs, .. } if !defs.is_empty() => defs.clone(),
         Statement::Barrier {
             command,
@@ -2069,6 +2084,17 @@ fn uses_in_call(
         found,
     );
     let vars_found = &mut found.substituted;
+    // A loop header's list words are text, not the source's tokens.
+    if foreach_groups.is_some() {
+        for (index, list) in args.iter().enumerate() {
+            if !tokens
+                .as_ref()
+                .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+            {
+                vars_found.extend(substituted_text_reads(list, scanner, registry));
+            }
+        }
+    }
     // Every word is substituted before the command writes, so a name it both
     // substitutes and defines is read first: `regsub b $n X n` (#3281). A
     // write by a `[…]` in its words is in `reads` as well, handled below.
@@ -2221,7 +2247,7 @@ fn uses_in_assignment(
         ..
     } = stmt
     {
-        vars_found.extend(scanner.scan_word(name, registry));
+        vars_found.extend(substituted_text_reads(name, scanner, registry));
     }
     match stmt {
         Statement::AssignExpr {
@@ -2273,7 +2299,7 @@ fn uses_in_assignment(
             // A braced amount substitutes nothing: `incr x {$n}` reads no
             // `n` (it raises `expected integer but got "$n"`).
             if let Some(amt) = amount.as_ref().filter(|_| !*amount_braced) {
-                vars_found.extend(scanner.scan_word(amt, registry));
+                vars_found.extend(substituted_text_reads(amt, scanner, registry));
             }
         }
         _ => {}
@@ -2435,6 +2461,24 @@ fn scan_nested_substitution_words(
     for (_, expr) in nested_word_expressions(tokens, registry, scanner.lexer_config()) {
         substituted.extend(scanner.scan_expression(&expr, registry));
     }
+}
+
+/// The reads of a substituted word kept as text, without its tokens: an
+/// `incr` amount, the list of a loop header, the name an assignment writes.
+pub(crate) fn substituted_text_reads(
+    text: &str,
+    scanner: &mut VarReferenceScanner,
+    registry: &CommandRegistry,
+) -> BTreeSet<String> {
+    let mut reads = scanner.scan_word(text, registry);
+    if !text.contains('[') {
+        return reads;
+    }
+    let lifted = crate::word_subst::lifted_calls_in_value(text, scanner.lexer_config());
+    for (_, expr) in word_expressions(lifted, registry) {
+        reads.extend(scanner.scan_expression(&expr, registry));
+    }
+    reads
 }
 
 /// Expressions reached by ordinary command-level substitutions in a word.
