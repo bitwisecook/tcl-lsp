@@ -6690,30 +6690,41 @@ mod tests {
         );
     }
 
-    /// TN for the above — a `-map` built by `[list …]` is not a literal
-    /// mapping, so no `show -> ::app::widget::Show` fact exists and the
-    /// dispatch site must stay unattributed rather than guessed at.
+    /// TN for the above — a `-map` whose value is computed gives no `show ->
+    /// ::app::widget::Show` fact, so the dispatch site stays unattributed. One
+    /// that `[list …]` or `[dict create …]` builds from literal words does.
     #[test]
     fn a_dynamic_ensemble_map_yields_no_call_site_reference_923_idx85() {
-        let src = "proc ::app::widget::Setup {} {\n    \
-                   namespace ensemble create -map [list show ::app::widget::Show]\n}\n\
-                   proc ::app::widget::Show {} {}\n\
-                   ::app::widget::Setup\n\
-                   ::app::widget show\n";
-        let analysis = analyse(src);
-        // Cursor on `Show` in its declaration (line 3, column 20).
-        let refs = references(
-            src,
-            tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-            3,
-            21,
-            &analysis,
-            true,
-        );
-        assert!(
-            !refs.iter().any(|r| r.start_line == 5),
-            "a dynamic -map must not manufacture a navigation edge: {refs:?}",
-        );
+        for (map, known) in [
+            ("$map", false),
+            ("[build ::app::widget::Show]", false),
+            ("[list show [pick ::app::widget::Show]]", false),
+            ("[list show ::app::widget::Show]", true),
+            ("[dict create show ::app::widget::Show]", true),
+        ] {
+            let src = format!(
+                "proc ::app::widget::Setup {{map}} {{\n    \
+                 namespace ensemble create -map {map}\n}}\n\
+                 proc ::app::widget::Show {{}} {{}}\n\
+                 ::app::widget::Setup x\n\
+                 ::app::widget show\n"
+            );
+            let analysis = analyse(&src);
+            // Cursor on `Show` in its declaration (line 3, column 20).
+            let refs = references(
+                &src,
+                tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
+                3,
+                21,
+                &analysis,
+                true,
+            );
+            assert_eq!(
+                refs.iter().any(|r| r.start_line == 5),
+                known,
+                "{map}: {refs:?}"
+            );
+        }
     }
 
     #[test]
