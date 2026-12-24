@@ -551,18 +551,26 @@ fn record_namespace_invocations(
                 }
                 continue;
             };
-            tcl_syntax::naming::native_command_lookup_context_for_slot(
+            let context = tcl_syntax::naming::native_command_lookup_context_for_slot(
                 input.policy().recipe(),
                 current,
                 input.bytes(),
                 slot,
-            )
-            .ok_or_else(|| {
-                plan.refusal(
-                    Some(invocation.range),
-                    "the written command and called slot disagree",
-                )
-            })?
+            );
+            match context {
+                Some(context) => context,
+                // Reached through `namespace path`; the word spells no namespace.
+                None if !tcl_syntax::naming::is_qualified(input.bytes()) => {
+                    plan.considered.push(invocation.range);
+                    continue;
+                }
+                None => {
+                    return Err(plan.refusal(
+                        Some(invocation.range),
+                        "the written command and called slot disagree",
+                    ));
+                }
+            }
         } else if tcl_syntax::naming::is_absolute_bytes(input.bytes()) {
             NativeNameContext::root()
         } else {
