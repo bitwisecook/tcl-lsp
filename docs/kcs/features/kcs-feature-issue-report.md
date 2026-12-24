@@ -71,7 +71,7 @@ It prints `no differences` and exits 0, or prints a unified diff of the two bund
 
 ## Privacy
 
-The report holds the source of the named file and of the workspace files its load tree reads. It holds no other workspace file. Paths are made relative to the workspace, and your home directory becomes `~`. Environment variables and credentials are never included. Review the report before you post it.
+The report holds the source of the named file and of the workspace files its load tree reads. It holds no other workspace file. Paths are made relative to the workspace, and your home directory becomes `~`. A file outside both is named by a number and its file name, and a hover that would quote such a file is left out. Environment variables and credentials are never included. Review the report before you post it.
 
 ## Failure modes
 

@@ -24,7 +24,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use tcl_lsp_server::issue_report::bundle_from_markdown;
 
 /// A scratch workspace and configuration home, removed on drop.
@@ -315,11 +315,11 @@ fn rewritten_strings<'a>(value: &'a Value, key: &str, out: &mut Vec<&'a str>) {
 }
 
 /// A definition and its references in a file outside the workspace and home
-/// keep no absolute path: they are named under the fingerprint of the
-/// directory that holds them, the one their autoload index is named under
-/// (#3059).
+/// keep no absolute path: they are named under the number of the directory
+/// that holds them, the one their autoload index is named under (#3059). The
+/// hover, which would quote the file's comments, is left out (#3135).
 #[test]
-fn outside_definitions_and_references_are_named_by_fingerprint() {
+fn outside_definitions_and_references_are_named_by_number() {
     let scratch = Scratch::new("outside-definition");
     let outside = scratch.dir.join("outside");
     scratch.write(
@@ -327,7 +327,10 @@ fn outside_definitions_and_references_are_named_by_fingerprint() {
         "# Tcl autoload index file, version 2.0\n\
          set auto_index(external_probe) [list source [file join $dir external.tcl]]\n",
     );
-    scratch.write("outside/external.tcl", "proc external_probe {} {}\n");
+    scratch.write(
+        "outside/external.tcl",
+        "# external_probe: reads the private notes of customer-a\nproc external_probe {} {}\n",
+    );
     scratch.write(
         "ws/main.tcl",
         format!(
@@ -350,15 +353,15 @@ fn outside_definitions_and_references_are_named_by_fingerprint() {
     let index = edge(&bundle, "autoLoad", "external_probe")["tclIndex"]
         .as_str()
         .expect("autoload index");
-    let basis = index.strip_suffix("/tclIndex").expect("an index label");
-    let expected = format!("{basis}/external.tcl");
+    assert_eq!(index, "[external]/1/tclIndex");
+    let expected = "[external]/1/external.tcl";
     let outputs = &bundle["outputs"];
     let definitions = match &outputs["definition"] {
         Value::Array(items) => items.clone(),
         single => vec![single.clone()],
     };
     assert!(
-        definitions.iter().any(|d| d["uri"] == expected.as_str()),
+        definitions.iter().any(|d| d["uri"] == expected),
         "{expected}: {outputs:#}"
     );
     assert!(
@@ -366,10 +369,86 @@ fn outside_definitions_and_references_are_named_by_fingerprint() {
             .as_array()
             .expect("references")
             .iter()
-            .any(|r| r["uri"] == expected.as_str()),
+            .any(|r| r["uri"] == expected),
         "{expected}: {outputs:#}"
     );
+    assert_eq!(outputs["hover"], json!({ "omitted": "outsideWorkspace" }));
+    assert!(!text.contains("customer-a"), "{text}");
     scratch.assert_replays();
+}
+
+/// A definition in the workspace keeps its hover, comments included.
+#[test]
+fn a_workspace_definition_keeps_its_hover() {
+    let scratch = Scratch::new("inside-hover");
+    scratch.write(
+        "ws/main.tcl",
+        "# greets the reader\nproc hello {} {}\nhello\n",
+    );
+    let (_, bundle) = scratch.report(&["main.tcl:3:1", "--root", "."]);
+    let hover = bundle["outputs"]["hover"].to_string();
+    assert!(hover.contains("greets the reader"), "{hover}");
+}
+
+/// A script that names its own workspace by an absolute path replays: the
+/// replay shows the files where they stood (#3136).
+#[test]
+fn a_workspace_named_by_absolute_paths_replays_3136() {
+    let scratch = Scratch::new("absolute-inside");
+    let ws = scratch.ws();
+    scratch.write("ws/vendor/src.tcl", "proc srcproc {} {return 1}\n");
+    scratch.write(
+        "ws/main.tcl",
+        format!("source {}/vendor/src.tcl; srcproc\n", ws.display()),
+    );
+    let column = ws.display().to_string().len() + "source /vendor/src.tcl; s".len();
+    scratch.report(&[&format!("main.tcl:1:{column}"), "--root", "."]);
+    scratch.assert_replays();
+
+    scratch.write(
+        "ws/auto/tclIndex",
+        "# Tcl autoload index file, version 2.0\n\
+         set auto_index(probe) [list source [file join $dir probe.tcl]]\n",
+    );
+    scratch.write("ws/auto/probe.tcl", "proc probe {} {}\n");
+    scratch.write(
+        "ws/main.tcl",
+        format!("lappend auto_path {}/auto\nprobe\n", ws.display()),
+    );
+    scratch.report(&["main.tcl:2:1", "--root", "."]);
+    scratch.assert_replays();
+}
+
+/// A path that led out of the workspace and leads nowhere in the replay is
+/// named, not reported as a difference (#3136).
+#[test]
+fn a_replay_that_cannot_reach_an_outside_file_says_so_3136() {
+    let scratch = Scratch::new("relative-outside");
+    scratch.write(
+        "ext/lib/tclIndex",
+        "# Tcl autoload index file, version 2.0\n\
+         set auto_index(outproc) [list source [file join $dir out.tcl]]\n",
+    );
+    scratch.write("ext/lib/out.tcl", "proc outproc {} {return 1}\n");
+    scratch.write("ws/main.tcl", "lappend auto_path ../ext/lib\noutproc\n");
+    let (_, bundle) = scratch.report(&["main.tcl:2:2", "--root", "."]);
+    let outside = edge(&bundle, "autoLoad", "outproc");
+    assert_eq!(outside["reason"], "outsideWorkspace");
+    let not_compared = |word: &str| {
+        format!("no differences\nnot compared, outside the workspace and not found here: {word}\n")
+    };
+    let replay = scratch.replay(&scratch.dir.join("report.md"));
+    assert_eq!(replay, (0, not_compared("outproc")));
+
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(scratch.dir.join("ext"), scratch.ws().join("link"))
+            .expect("a link out of the workspace");
+        scratch.write("ws/main.tcl", "source link/lib/out.tcl\noutproc\n");
+        scratch.report(&["main.tcl:2:2", "--root", "."]);
+        let replay = scratch.replay(&scratch.dir.join("report.md"));
+        assert_eq!(replay, (0, not_compared("link/lib/out.tcl")));
+    }
 }
 
 /// A `source` of an absolute path outside the workspace names the same file

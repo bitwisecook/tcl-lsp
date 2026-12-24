@@ -2980,3 +2980,88 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
         .collect();
     check_w210(&cases);
 }
+
+/// The words of a `foreach` header are evaluated once, before the body runs,
+/// so what the body does to the list variable does not change the elements.
+#[test]
+fn a_foreach_body_does_not_change_the_elements_3515() {
+    let program = |setup: &str, body: &str| {
+        format!(
+            "proc mk {{x}} {{return [$x a]}}\nproc q {{n}} {{\n    set l {{}}\n    {setup}\n    foreach p $l {{\n        puts [expr {{$p - 2}}]\n        {body}\n    }}\n}}\nq {{a b c}}\n"
+        )
+    };
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.1"] {
+        let s101 = |setup: &str, body: &str| {
+            diagnostics_at(&program(setup, body), dialect, &[])
+                .iter()
+                .any(|(_, _, code)| code == "S101")
+        };
+        for body in ["puts done", "mk 1", "lappend l x", "set l abc"] {
+            assert!(!s101("lappend l [llength $n]", body), "{dialect}: {body}");
+        }
+        assert!(s101("lappend l [string range $n 0 0]", "mk 1"), "{dialect}");
+    }
+}
+
+/// A literal that a command builds on in place is parsed once, so neither
+/// the merge nor the loop converts the accumulator back and forth.
+#[test]
+fn a_literal_accumulator_does_not_shimmer_3155() {
+    let codes = |script: &str| {
+        let mut codes: Vec<_> = diagnostics_at(script, "tcl8.6", &[])
+            .into_iter()
+            .map(|(_, _, code)| code)
+            .filter(|code| matches!(code.as_str(), "S100" | "S101" | "S102"))
+            .collect();
+        codes.sort();
+        codes
+    };
+    let looped = |setup: &str, build: &str, read: &str| {
+        format!("{setup}\nforeach i {{1 2 3 4 5}} {{\n    if {{$i % 2}} {{{build}}}\n}}\n{read}\n")
+    };
+    let length = "puts [llength $ys]";
+    let mut clean: Vec<String> = [
+        "set ys {a b}",
+        "set ys {x}",
+        "set ys {0}",
+        "set ys abc",
+        "set ys \"a b\"",
+        "set e0 {}; set ys $e0",
+        "set e0 {a b}; set ys $e0",
+        "if {[llength $argv]} {set ys {}} else {set ys [list x]}",
+    ]
+    .iter()
+    .map(|setup| looped(setup, "lappend ys $i", length))
+    .collect();
+    for setup in ["set ys {}", "set ys \"\"", "set ys {a b}"] {
+        clean.push(looped(setup, "dict set ys $i 1", "puts [dict size $ys]"));
+        clean.push(looped(
+            setup,
+            "dict lappend ys $i 1",
+            "puts [dict size $ys]",
+        ));
+    }
+    let first = looped("set ys {}", "lappend ys $i", "");
+    clean.push(looped(&first, "lappend ys $i", length));
+    clean.push("set ys {a b}; if {[llength $argv]} {lappend ys c}; puts [llength $ys]\n".into());
+    for script in clean {
+        assert!(codes(&script).is_empty(), "{:?}\n{script}", codes(&script));
+    }
+    // The literal is parsed again on every pass, or is not a list.
+    for (script, code) in [
+        (
+            "set ys {}\nforeach i {1 2 3} {\n    lappend ys $i\n    set ys \"$ys,\"\n}\nputs $ys\n",
+            "S102",
+        ),
+        (
+            "if {[llength $argv]} {set ys abc} else {set ys [list a b]}\nputs [llength $ys]\n",
+            "S100",
+        ),
+    ] {
+        assert!(
+            codes(script).iter().any(|c| c == code),
+            "{:?}\n{script}",
+            codes(script)
+        );
+    }
+}

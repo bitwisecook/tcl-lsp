@@ -5230,12 +5230,22 @@ impl HostSubstitutions {
         )
     }
 
+    /// The substitutions that have run before a word starting at `start`.
+    pub(crate) fn calls_before(
+        &self,
+        start: u32,
+    ) -> impl Iterator<Item = &crate::word_subst::LiftedCall> {
+        self.calls
+            .iter()
+            .filter(move |call| call.span.end() <= start)
+    }
+
     /// The versions a word of the host starting at `start` reads: the
     /// host's, without the names it writes once one of its substitutions
     /// has run before `start` (or `start` is unknown).
     pub(crate) fn versions_at(&self, start: Option<u32>) -> Cow<'_, HashMap<Symbol, Version>> {
         let ran = !self.writes.is_empty()
-            && start.is_none_or(|start| self.calls.iter().any(|call| call.span.end() <= start));
+            && start.is_none_or(|start| self.calls_before(start).next().is_some());
         if ran {
             Cow::Owned(
                 self.versions

@@ -112,18 +112,23 @@ verbatim ones (`text`, `written`):
    path, `targetBase: "written"` keeps that path, which `written` already
    carries verbatim.
 2. The home directory becomes `~`. A file outside both the workspace and
-   home is named `[external]/<directory fingerprint>/<name>`: an autoload
-   index (`[external]/<fingerprint>/tclIndex`), and every `file://` URI left
-   after the workspace and home rules, such as a definition or reference
-   location, keeping any `#fragment`. Files in one directory share the
-   fingerprint, so a definition reads as a sibling of the index that names
-   it. The fingerprint is stable across replay roots, so two external
-   directories resolving the same relative target remain distinguishable.
-   A bare path outside both, such as a library directory, is kept.
+   home is named `[external]/<directory number>/<name>`: an autoload index
+   (`[external]/1/tclIndex`), and every `file:` URI left after the workspace
+   and home rules, such as a definition or reference location, keeping any
+   `#fragment`. Files in one directory share the number, links followed, so a
+   definition reads as a sibling of the index that names it. Directories are
+   numbered in the order the report names them, `loadTree` first, then
+   `outputs`, so a replay gives the same numbers. The number says nothing
+   about the path. A hash of the path would, because it can be checked against
+   guesses and is the same in every report. A bare path outside both, such as
+   a library directory, is kept.
 3. A value whose key ends in `token`, `secret`, `password`, `passwd`,
    `apikey`, `api_key`, `credential(s)`, `privatekey` or `private_key` becomes
    `[redacted]`, as does the value of such a key in a carried `.ini` file.
 4. A bundled or user spec pack lists its file names only.
+5. `outputs.hover` is `{"omitted": "outsideWorkspace"}` when the definition at
+   the position is in a file outside the workspace, because the hover quotes
+   that file's comments and the report does not carry the file.
 
 The cache section records the effective disable switch as a boolean. The
 workspace database summary carries storage and producer metadata with paths,

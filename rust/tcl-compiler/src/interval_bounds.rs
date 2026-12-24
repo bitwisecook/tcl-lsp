@@ -615,14 +615,15 @@ fn statement_candidates(
                 out.push((c, None));
             }
         }
-        Statement::Barrier { args, .. } => {
-            // A barrier's tokens may mark every word braced (`dict for`
-            // without source tokens), so its words are matched whole.
-            for a in args {
-                if let Some(c) = parse_index_sub(a, grammar) {
-                    out.push((c, None));
-                }
-            }
+        Statement::Barrier { args, tokens, .. } => {
+            // Tokens made for a barrier with no source words mark every word
+            // braced.
+            let tokens = tokens.as_ref().filter(|seen| seen.synthetic.is_none());
+            out.extend(
+                argument_candidates(args, tokens, grammar)
+                    .into_iter()
+                    .map(|(candidate, _)| (candidate, None)),
+            );
         }
         Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
             out.extend(
@@ -662,8 +663,14 @@ fn has_candidate(cfg: &CfgFunction, ssa: &SsaFunction, grammar: tcl_dialect::Lex
     for block in cfg.blocks.values() {
         let mut cands: Vec<Candidate> = Vec::new();
         match &block.terminator {
-            Some(Terminator::Return { value, expr, .. }) => {
+            Some(Terminator::Return {
+                value,
+                expr,
+                braced,
+                ..
+            }) => {
                 if let Some(v) = value
+                    && !braced
                     && let Some(c) = parse_index_sub(v, grammar)
                 {
                     cands.push(c);
@@ -774,6 +781,13 @@ where
                 })
                 .flatten();
             for (cand, start) in candidates {
+                if let (Some(host), Some(start)) = (&host, start)
+                    && host
+                        .calls_before(start)
+                        .any(|call| spells_a_variable_of(call, &cand, grammar))
+                {
+                    continue;
+                }
                 let versions = match (&host, start) {
                     (Some(host), Some(start)) => host.versions_at(Some(start)),
                     _ => Cow::Borrowed(&s.uses),
@@ -797,6 +811,30 @@ where
         ctx.process_terminator(block, sb, bn, &mut findings);
     }
     findings
+}
+
+/// Whether a word of `call` spells, without its `$`, a variable `cand` reads:
+/// a name or a script (`eval {set i 0}`) through which `call` may write it.
+fn spells_a_variable_of(
+    call: &crate::word_subst::LiftedCall,
+    cand: &Candidate,
+    grammar: tcl_dialect::LexerGrammar,
+) -> bool {
+    let config = tcl_lexer::LexerConfig::from_grammar(grammar);
+    let names = [&cand.list_arg, &cand.index_arg].map(|arg| plain_var_name(arg, config));
+    let Some(words) = &call.words else {
+        return true;
+    };
+    words.argv_texts.iter().any(|word| {
+        names.iter().flatten().any(|name| {
+            word.match_indices(name.as_str()).any(|(at, _)| {
+                let part = |c: char| c.is_alphanumeric() || c == '_';
+                !word[..at].ends_with(|c: char| part(c) || c == '$')
+                    && !word[..at].ends_with("${")
+                    && !word[at + name.len()..].starts_with(part)
+            })
+        })
+    })
 }
 
 /// Read-only analysis state shared by the per-candidate bounds checks,
@@ -972,10 +1010,15 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
         };
         match &block.terminator {
             Some(Terminator::Return {
-                value, expr, span, ..
+                value,
+                expr,
+                span,
+                braced,
+                ..
             }) => {
                 let Some(span) = span else { return };
                 if let Some(v) = value
+                    && !braced
                     && let Some(cand) = parse_index_sub(v, self.grammar)
                 {
                     self.process(&cand, &exit_site(*span), findings);
@@ -1450,5 +1493,44 @@ mod tests {
                 assert_eq!(v[0].0, "W230");
             }
         }
+    }
+
+    /// #3172: a braced `return` or `tailcall` argument is text; the bare
+    /// word is the control.
+    #[test]
+    fn a_braced_return_argument_is_no_index_read_3172() {
+        for head in ["return", "return -code ok", "tailcall puts"] {
+            let read = |word: &str| {
+                bounds(&format!(
+                    "proc q {{}} {{\n set l {{a b c}}\n set i 5\n {head} {word}\n}}\n"
+                ))
+                .len()
+            };
+            assert_eq!(read("{[lindex $l $i]}"), 0, "{head}");
+            assert_eq!(read("[lindex $l $i]"), 1, "{head}");
+        }
+    }
+
+    /// #3173: an earlier word may write the index through a script or a
+    /// name; one that only reads it is the control.
+    #[test]
+    fn an_earlier_words_nested_write_is_seen_3173() {
+        let read = |word: &str| {
+            bounds(&format!(
+                "set l {{a b c}}\nset i 5\nputs [list {word} [lindex $l $i]]\n\
+                 lappend out {word} [lindex $l $i]\n"
+            ))
+            .len()
+        };
+        for word in [
+            "[eval {set i 0}]",
+            "[if {1} {set i 0}]",
+            "[uplevel 0 {set i 0}]",
+            "[subst {[set i 0]}]",
+            "[foreach i {0} {}]",
+        ] {
+            assert_eq!(read(word), 0, "{word}");
+        }
+        assert_eq!(read("[string length $i]"), 1);
     }
 }

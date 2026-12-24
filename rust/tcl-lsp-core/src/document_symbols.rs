@@ -552,20 +552,20 @@ fn class_member_symbols(
     }
 
     let mut method_pairs: Vec<(&String, &MethodDef)> = class_def.methods.iter().collect();
-    method_pairs.sort_by_key(|(_, md)| md.name_span.start());
+    method_pairs.sort_by_key(|&(name, def)| (def.name_span.start(), name));
     for (_, md) in method_pairs {
         children.push(method_symbol(source, md, line_index, false));
     }
 
     let mut classmethod_pairs: Vec<(&String, &MethodDef)> =
         class_def.class_methods.iter().collect();
-    classmethod_pairs.sort_by_key(|(_, md)| md.name_span.start());
+    classmethod_pairs.sort_by_key(|&(name, def)| (def.name_span.start(), name));
     for (_, md) in classmethod_pairs {
         children.push(method_symbol(source, md, line_index, true));
     }
 
     let mut property_pairs: Vec<(&String, &PropertyDef)> = class_def.properties.iter().collect();
-    property_pairs.sort_by_key(|(_, pd)| pd.name_span.start());
+    property_pairs.sort_by_key(|&(name, def)| (def.name_span.start(), name));
     for (_, pd) in property_pairs {
         let prop_range = span_to_range(source, line_index, pd.name_span);
         children.push(DocumentSymbol {
@@ -624,13 +624,13 @@ fn scope_symbols(
     let mut symbols: Vec<DocumentSymbol> = Vec::new();
 
     let mut class_pairs: Vec<(&String, &ClassDef)> = scope.classes.iter().collect();
-    class_pairs.sort_by_key(|(_, cd)| cd.name_span.start());
+    class_pairs.sort_by_key(|&(name, def)| (def.name_span.start(), name));
     for (_, class_def) in class_pairs {
         symbols.push(class_symbol(source, class_def, line_index));
     }
 
     let mut proc_pairs: Vec<(&String, &ProcDef)> = scope.procs.iter().collect();
-    proc_pairs.sort_by_key(|(_, pd)| pd.name_span.start());
+    proc_pairs.sort_by_key(|&(name, def)| (def.name_span.start(), name));
     for (_, proc_def) in proc_pairs {
         let symbol = proc_symbol(source, proc_def, scope, line_index, depth, ctx);
         // Only a namespace-level definition can be re-homed: a proc nested
@@ -647,7 +647,7 @@ fn scope_symbols(
 
     if matches!(scope.kind, ScopeKind::Global | ScopeKind::Namespace) {
         let mut var_pairs: Vec<(&String, &VarDef)> = scope.variables.iter().collect();
-        var_pairs.sort_by_key(|(_, vd)| vd.definition_span.start());
+        var_pairs.sort_by_key(|&(name, def)| (def.definition_span.start(), name));
         for (_, var_def) in var_pairs {
             let var_range = span_to_range(source, line_index, var_def.definition_span);
             symbols.push(DocumentSymbol {

@@ -101,26 +101,136 @@ pub(super) fn natural_loop_blocks(
     body
 }
 
-/// SSA versions of each name defined by the empty literal (`set x {}` / `""`)
-/// over the whole function — the typeless-empty reset, excluded from the
-/// oscillation type sets.
-pub(super) fn empty_value_versions(ssa: &SsaFunction) -> HashMap<Symbol, HashSet<Version>> {
-    let mut out: HashMap<Symbol, HashSet<Version>> = HashMap::new();
-    for sb in ssa.blocks.values() {
-        for s in &sb.statements {
-            let is_empty = matches!(
-                &s.statement,
-                Statement::AssignConst { value, .. } | Statement::AssignValue { value, .. }
-                    if value.is_empty()
-            );
-            if is_empty {
-                for (&sym, &ver) in &s.defs {
-                    out.entry(sym).or_default().insert(ver);
+/// SSA versions that hold a literal and are no evidence of a representation
+/// of their own. A copy of a literal (`set x $empty`) counts as the literal.
+#[derive(Default)]
+pub(super) struct Seeds {
+    /// The empty literal (`set x {}` / `""`).
+    empty: HashSet<ValueKey>,
+    /// A literal that a statement extends into the list or dict it already
+    /// spells (`set x {a b}`; `lappend x c`). The first command to read the
+    /// value parses it, once; inside a loop that is once a pass, so there
+    /// only the empty literal is left out.
+    built_on: HashSet<ValueKey>,
+}
+
+impl Seeds {
+    /// Whether `key`, defined inside the loop under test, is a seed.
+    pub(super) fn holds_in_loop(&self, key: ValueKey) -> bool {
+        self.empty.contains(&key)
+    }
+
+    /// Whether `key`, defined outside the loop under test, is a seed.
+    pub(super) fn holds(&self, key: ValueKey) -> bool {
+        self.empty.contains(&key) || self.built_on.contains(&key)
+    }
+}
+
+/// The [`Seeds`] of a function.
+pub(super) fn seed_versions(ssa: &SsaFunction, types: &HashMap<ValueKey, TypeLattice>) -> Seeds {
+    let literals = literal_versions(ssa);
+    let phis = phis_by_value(ssa);
+    let mut out = Seeds::default();
+    for (&key, text) in &literals {
+        if text.is_empty() {
+            out.empty.insert(key);
+        }
+    }
+    for stmt in ssa.blocks.values().flat_map(|block| &block.statements) {
+        for (&sym, &def) in &stmt.defs {
+            let Some(&used) = stmt.uses.get(&sym) else {
+                continue;
+            };
+            let built = types.get(&(sym, def)).and_then(TypeLattice::tcl_type);
+            let Some(built) = built.filter(|t| matches!(t, TclType::List | TclType::Dict)) else {
+                continue;
+            };
+            let mut pending = vec![used];
+            let mut seen = HashSet::new();
+            while let Some(ver) = pending.pop() {
+                if !seen.insert(ver) {
+                    continue;
+                }
+                if let Some(phi) = phis.get(&(sym, ver)) {
+                    pending.extend(phi.incoming.values());
+                } else if literals
+                    .get(&(sym, ver))
+                    .is_some_and(|text| spells(text, built))
+                {
+                    out.built_on.insert((sym, ver));
                 }
             }
         }
     }
     out
+}
+
+/// Every phi by the value it defines.
+fn phis_by_value(ssa: &SsaFunction) -> HashMap<ValueKey, &Phi> {
+    ssa.blocks
+        .values()
+        .flat_map(|block| &block.phis)
+        .map(|phi| ((phi.name, phi.version), phi))
+        .collect()
+}
+
+/// The text of every version a plain literal defines, directly or by a copy.
+fn literal_versions(ssa: &SsaFunction) -> HashMap<ValueKey, &str> {
+    let mut literals: HashMap<ValueKey, &str> = HashMap::new();
+    let mut copies: Vec<(ValueKey, ValueKey)> = Vec::new();
+    for stmt in ssa.blocks.values().flat_map(|block| &block.statements) {
+        let (text, may_copy) = match &stmt.statement {
+            Statement::AssignConst { value, .. } => (Some(value.as_str()), false),
+            Statement::AssignValue { value, .. } => {
+                (value.is_empty().then_some(value.as_str()), true)
+            }
+            _ => continue,
+        };
+        for (&sym, &ver) in &stmt.defs {
+            if let Some(text) = text {
+                literals.insert((sym, ver), text);
+            } else if may_copy && let Some(from) = copied_version(&stmt.statement, &stmt.uses, ssa)
+            {
+                copies.push(((sym, ver), from));
+            }
+        }
+    }
+    loop {
+        let before = copies.len();
+        copies.retain(|(to, from)| {
+            literals.get(from).copied().is_none_or(|text| {
+                literals.insert(*to, text);
+                false
+            })
+        });
+        if copies.len() == before {
+            return literals;
+        }
+    }
+}
+
+/// The version `set x $y` copies.
+fn copied_version(
+    stmt: &Statement,
+    uses: &HashMap<Symbol, Version>,
+    ssa: &SsaFunction,
+) -> Option<ValueKey> {
+    let Statement::AssignValue { value, .. } = stmt else {
+        return None;
+    };
+    let name = value.strip_prefix('$')?;
+    let name = name
+        .strip_prefix('{')
+        .and_then(|name| name.strip_suffix('}'))
+        .unwrap_or(name);
+    let sym = ssa.var_symbol(name)?;
+    uses.get(&sym).map(|&ver| (sym, ver))
+}
+
+/// Whether `text` is already the string form of a `built` value.
+fn spells(text: &str, built: TclType) -> bool {
+    tcl_syntax::list::split_list(text)
+        .is_ok_and(|elements| built == TclType::List || elements.len().is_multiple_of(2))
 }
 
 /// Foreach-header blocks whose body is a single `break` — the destructure
@@ -164,7 +274,7 @@ pub(super) fn per_loop_body_types(
     destructure: &HashSet<String>,
     ssa: &SsaFunction,
     types: &HashMap<ValueKey, TypeLattice>,
-    empty_by_name: &HashMap<Symbol, HashSet<Version>>,
+    seeds: &Seeds,
 ) -> HashMap<Symbol, HashSet<TclType>> {
     let _ = header;
     let name_to_id = ssa_name_to_id(ssa);
@@ -181,10 +291,7 @@ pub(super) fn per_loop_body_types(
         };
         for s in &lssa.statements {
             for (&sym, &ver) in &s.defs {
-                if empty_by_name
-                    .get(&sym)
-                    .is_some_and(|set| set.contains(&ver))
-                {
+                if seeds.holds_in_loop((sym, ver)) {
                     continue;
                 }
                 if let Some(t) = types.get(&(sym, ver))
@@ -308,7 +415,7 @@ fn loop_self_reference_converts(
 pub(super) struct DefSpanLookup<'a> {
     pub(super) ssa: &'a SsaFunction,
     pub(super) types: &'a HashMap<ValueKey, TypeLattice>,
-    pub(super) empty_by_name: &'a HashMap<Symbol, HashSet<Version>>,
+    pub(super) seeds: &'a Seeds,
     pub(super) def_map: &'a HashMap<ValueKey, Span>,
     pub(super) destructure: &'a HashSet<String>,
 }
@@ -345,11 +452,7 @@ pub(super) fn per_loop_type_span(
             let Some(&ver) = s.defs.get(&sym) else {
                 continue;
             };
-            if look
-                .empty_by_name
-                .get(&sym)
-                .is_some_and(|set| set.contains(&ver))
-            {
+            if look.seeds.holds_in_loop((sym, ver)) {
                 continue;
             }
             let matches_target = look
@@ -372,12 +475,30 @@ pub(super) fn per_loop_type_span(
 }
 
 impl<'a> ThunkCtx<'a> {
+    /// Whether every definition that reaches `key` through phis is a seed or
+    /// a `built` value.
+    fn only_builds(&self, key: ValueKey, built: TclType, seen: &mut HashSet<Version>) -> bool {
+        let (sym, ver) = key;
+        if !seen.insert(ver) || self.seeds.holds(key) {
+            return true;
+        }
+        if let Some(phi) = self.phis.get(&key) {
+            return phi
+                .incoming
+                .values()
+                .all(|&ver| self.only_builds((sym, ver), built, seen));
+        }
+        self.types
+            .get(&key)
+            .is_some_and(|t| t.kind() == TypeKind::Known && t.tcl_type() == Some(built))
+    }
+
     /// The [`DefSpanLookup`] view of this context.
     fn def_span_lookup(&self) -> DefSpanLookup<'a> {
         DefSpanLookup {
             ssa: self.ssa,
             types: self.types,
-            empty_by_name: self.empty_by_name,
+            seeds: self.seeds,
             def_map: self.def_map,
             destructure: self.destructure,
         }
@@ -484,7 +605,7 @@ struct ThunkCtx<'a> {
     cfg: &'a CfgFunction,
     ssa: &'a SsaFunction,
     types: &'a HashMap<ValueKey, TypeLattice>,
-    empty_by_name: &'a HashMap<Symbol, HashSet<Version>>,
+    seeds: &'a Seeds,
     loop_blocks: &'a HashSet<String>,
     def_map: &'a HashMap<ValueKey, Span>,
     destructure: &'a HashSet<String>,
@@ -498,6 +619,8 @@ struct ThunkCtx<'a> {
     scope_aliases: &'a HashSet<String>,
     /// Phi values something reads ([`observed_phis`]).
     observed: &'a HashSet<ValueKey>,
+    /// Every phi by the value it defines.
+    phis: &'a HashMap<ValueKey, &'a Phi>,
 }
 
 /// Decide whether a loop-header phi genuinely thunks (oscillates between
@@ -554,7 +677,6 @@ fn classify_thunking_phi(
     // neither reading `$x`) stays excluded: it creates a fresh, unrelated
     // value each pass, so two different per-branch types cost nothing extra
     // to "oscillate" between.
-    let empty_vers = ctx.empty_by_name.get(&phi.name);
     let self_referential = loop_self_referential(ctx.ssa, this_loop, phi.name);
     let mut entry_types: HashSet<TclType> = HashSet::new();
     let mut body_types: HashSet<TclType> = HashSet::new();
@@ -566,9 +688,8 @@ fn classify_thunking_phi(
         let Some(inc_type) = ctx.types.get(&(phi.name, inc_ver)) else {
             continue;
         };
-        let is_empty = empty_vers.is_some_and(|s| s.contains(&inc_ver));
         if ctx.loop_blocks.contains(ctx.cfg.block_name(*pred)) {
-            if inc_type.kind() == TypeKind::Known && !is_empty {
+            if inc_type.kind() == TypeKind::Known && !ctx.seeds.holds_in_loop((phi.name, inc_ver)) {
                 has_body_incoming = true;
                 if let Some(t) = inc_type.tcl_type() {
                     body_types.insert(t);
@@ -578,7 +699,7 @@ fn classify_thunking_phi(
                 body_types.extend(inc_type.shapes().iter().map(TypeShape::coarse));
             }
         } else if inc_type.kind() == TypeKind::Known
-            && !is_empty
+            && !ctx.seeds.holds((phi.name, inc_ver))
             && let Some(t) = inc_type.tcl_type()
         {
             entry_types.insert(t);
@@ -592,19 +713,25 @@ fn classify_thunking_phi(
         all_body_types.extend(pl.iter().copied());
     }
     // The unchanged arm of a conditional append carries the loop header's
-    // empty seed in its type union, even though no statement restores it.
-    if empty_vers.is_some_and(|empty| {
-        let mut incoming = phi
+    // seed in its type union, even though no statement restores it. An
+    // earlier loop on the same accumulator leaves the same union.
+    if let Some(built) = per_loop
+        .get(&phi.name)
+        .filter(|types| types.len() == 1)
+        .and_then(|types| types.iter().next())
+        .filter(|t| matches!(t, TclType::List | TclType::Dict))
+    {
+        let mut seen = HashSet::from([phi.version]);
+        let mut entries = phi
             .incoming
             .iter()
             .filter(|(pred, _)| !this_loop.contains(ctx.cfg.block_name(**pred)))
             .peekable();
-        incoming.peek().is_some() && incoming.all(|(_, version)| empty.contains(version))
-    }) && per_loop
-        .get(&phi.name)
-        .is_some_and(|types| types.len() == 1 && types.contains(&TclType::List))
-    {
-        return None;
+        if entries.peek().is_some()
+            && entries.all(|(_, &ver)| ctx.only_builds((phi.name, ver), *built, &mut seen))
+        {
+            return None;
+        }
     }
     let oscillates =
         entry_types.intersection(&all_body_types).next().is_some() || all_body_types.len() >= 2;
@@ -747,7 +874,8 @@ pub(crate) fn find_thunking_warnings<S: std::hash::BuildHasher>(
 
     let loop_headers = loop_header_names(cfg, &loop_blocks, &succs);
     let preds = build_predecessors(&succs);
-    let empty_by_name = empty_value_versions(ssa);
+    let seeds = seed_versions(ssa, types);
+    let phis = phis_by_value(ssa);
     let destructure = destructure_foreach_blocks(cfg);
     let array_syms = array_element_symbols(cfg, ssa);
     // Alias-shaped names: explicit `global`/`variable`/`upvar` declarations
@@ -763,13 +891,14 @@ pub(crate) fn find_thunking_warnings<S: std::hash::BuildHasher>(
         cfg,
         ssa,
         types,
-        empty_by_name: &empty_by_name,
+        seeds: &seeds,
         loop_blocks: &loop_blocks,
         def_map: &def_map,
         destructure: &destructure,
         array_syms: &array_syms,
         scope_aliases: &scope_aliases,
         observed: &observed_phis(cfg, ssa, registry),
+        phis: &phis,
     };
 
     for block_id in cfg_order(cfg) {
@@ -787,14 +916,8 @@ pub(crate) fn find_thunking_warnings<S: std::hash::BuildHasher>(
         // Per-loop body types for *this* loop only (sibling loops must not
         // pollute the oscillation check).
         let this_loop = natural_loop_blocks(block_name, &preds, &loop_blocks);
-        let per_loop = per_loop_body_types(
-            block_name,
-            &this_loop,
-            &destructure,
-            ssa,
-            types,
-            &empty_by_name,
-        );
+        let per_loop =
+            per_loop_body_types(block_name, &this_loop, &destructure, ssa, types, &seeds);
 
         for phi in &ssa_block.phis {
             if let Some(warning) = classify_thunking_phi(&ctx, phi, &this_loop, &per_loop) {
