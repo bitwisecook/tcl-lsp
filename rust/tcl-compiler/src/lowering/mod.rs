@@ -1716,17 +1716,17 @@ impl<'r> Lowerer<'r> {
         ) else {
             return;
         };
-        match crate::cell_reads::linked_names(stmt, self.registry) {
-            Some(names) => {
-                for name in names {
-                    let name = normalise_var_name(&name);
-                    scope.remove(name);
-                    if let Some(aliases) = aliases.as_mut() {
-                        aliases.insert(name.to_owned());
+        if let Some(tied) = aliases.as_mut() {
+            match crate::cell_reads::linked_names(stmt, self.registry) {
+                Some(names) => {
+                    for name in names {
+                        let name = normalise_var_name(&name);
+                        scope.remove(name);
+                        tied.insert(name.to_owned());
                     }
                 }
+                None => *aliases = None,
             }
-            None => *aliases = None,
         }
 
         if let Some((name, value)) = set_literal_body(seg) {

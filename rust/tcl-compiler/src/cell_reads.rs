@@ -1006,7 +1006,7 @@ fn link_sites(
             continue;
         }
         for (index, statement) in ssa_block.statements.iter().enumerate() {
-            let steps = link_transitions(&statement.statement, registry);
+            let steps = link_transitions(&statement.statement, registry, true);
             let own = if steps.iter().any(|step| step.embedded) {
                 own_writes(&statement.statement, registry)
             } else {
@@ -1295,7 +1295,7 @@ pub(crate) fn linked_names(
     registry: &CommandRegistry,
 ) -> Option<Vec<String>> {
     let mut names = Vec::new();
-    for LinkStep { transitions, .. } in link_transitions(statement, registry) {
+    for LinkStep { transitions, .. } in link_transitions(statement, registry, false) {
         if transitions.widens(StateTransitionDomain::VariableCells) {
             return None;
         }
@@ -1319,14 +1319,18 @@ struct LinkStep {
     /// The head of a command that never completes normally, which the
     /// protected script runs before it.
     behind: Option<String>,
-    /// The names it writes.
+    /// The names it writes, where the caller asks for them.
     written: Vec<String>,
 }
 
 /// The declared state transitions of each command `statement` substitutes
 /// (`set ignored [upvar 0 y a]` links `a` too), then of `statement` itself:
 /// Tcl runs the substitutions before the command.
-fn link_transitions(statement: &crate::ir::Statement, registry: &CommandRegistry) -> Vec<LinkStep> {
+fn link_transitions(
+    statement: &crate::ir::Statement,
+    registry: &CommandRegistry,
+    with_writes: bool,
+) -> Vec<LinkStep> {
     let mut out = Vec::new();
     let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
     for (command, (words, in_frame)) in embedded.all_commands_flagging_in_frame().enumerate() {
@@ -1334,8 +1338,11 @@ fn link_transitions(statement: &crate::ir::Statement, registry: &CommandRegistry
             continue;
         };
         let args: Vec<String> = words.iter().skip(1).map(|word| word.text.clone()).collect();
-        let written =
-            crate::ir_helpers::variable_write_effects_from_commands([words], registry).names;
+        let written = if with_writes {
+            crate::ir_helpers::variable_write_effects_from_commands([words], registry).names
+        } else {
+            Vec::new()
+        };
         out.push(LinkStep {
             head: Some(head.text.clone()),
             transitions: crate::alias::command_table_transitions(registry, &head.text, &args),

@@ -2699,16 +2699,12 @@ impl SourceBindingTimeline {
         {
             return;
         }
-        merge_procedure_call(
-            self.procedure_calls.entry(span).or_default(),
-            head,
-            bindings.exact_procedure_call(head, namespace),
-        );
-        merge_procedure_call(
-            self.observed_calls.entry(span).or_default(),
-            head,
-            bindings.observed_procedure_call(head, namespace),
-        );
+        let observed = bindings.observed_procedure_call(head, namespace);
+        let exact = (!bindings.has_opaque_domain())
+            .then(|| observed.clone())
+            .flatten();
+        merge_procedure_call(self.procedure_calls.entry(span).or_default(), head, exact);
+        merge_procedure_call(self.observed_calls.entry(span).or_default(), head, observed);
     }
 
     fn join_procedure_calls(
