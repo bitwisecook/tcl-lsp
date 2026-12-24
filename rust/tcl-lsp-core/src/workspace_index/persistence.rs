@@ -693,7 +693,10 @@ mod tests {
         let uri = "file:///project/main.tcl";
         let text = "namespace eval ::scope {\n  proc greet {arg} {puts $arg}\n}\n\
             oo::class create ::scope::Button {method click {} {::scope::greet hi}}\n\
-            package require -exact test 9.0\nsource -encoding utf-8 other.tcl\n";
+            package require -exact test 9.0\nsource -encoding utf-8 other.tcl\n\
+            namespace eval ::tool {namespace export g*; namespace ensemble create}\n\
+            namespace ensemble create -command ::mapped -map {hi ::scope::greet}\n\
+            elsewhere go\nstruct::graph links\n";
         let seed = DiskIndexSeed::from_analysis(
             uri,
             Analyser::new().analyse_for_workspace_index(text, "tcl9.0"),
