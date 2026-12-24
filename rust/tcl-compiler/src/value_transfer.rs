@@ -505,6 +505,9 @@ pub(crate) struct LatticeDriver<'a> {
     /// invocation was evaluated: Tcl substitutes every word before it runs
     /// the command, so the command never ran.
     word_error: Cell<bool>,
+    /// Whether a protected script ended in an error since
+    /// [`Self::take_caught_error`] last asked.
+    caught_error: Cell<bool>,
     /// The last explanation recorded per statement.
     explanations: RefCell<BTreeMap<(u32, u32), RouteExplanation>>,
     /// The folded type of each definition the last evaluation of its
@@ -1343,6 +1346,7 @@ impl<'a> LatticeDriver<'a> {
             explaining: Cell::new(None),
             throwing: Cell::new(false),
             word_error: Cell::new(false),
+            caught_error: Cell::new(false),
             explanations: RefCell::new(BTreeMap::new()),
             folded: RefCell::new(HashMap::new()),
             preserved: RefCell::new(HashMap::new()),
@@ -1899,6 +1903,12 @@ impl<'a> LatticeDriver<'a> {
     /// are recorded against it; `None` between statements.
     pub(crate) fn explaining(&self, span: Option<Span>) {
         self.explaining.set(span);
+    }
+
+    /// Whether a protected script ended in an error since the last call: Tcl
+    /// writes `errorInfo` and `errorCode` for it, caught or not.
+    pub(crate) fn take_caught_error(&self) -> bool {
+        self.caught_error.take()
     }
 
     /// Say whether the statements about to be evaluated sit where a throw
@@ -4602,6 +4612,7 @@ impl<'a> LatticeDriver<'a> {
                     error_code,
                     ..
                 } => {
+                    self.caught_error.set(true);
                     completion = CompletionOutcome::Error {
                         written: state.writes.len(),
                         message,
