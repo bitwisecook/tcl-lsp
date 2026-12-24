@@ -176,6 +176,7 @@ fn an_unavailable_overlay_is_not_a_successfully_empty_report() {
             pack_overlay: u64::MAX,
             external_call_sites: None,
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+            defer_file_suppressions: false,
         },
         &BTreeSet::new(),
     );
@@ -210,6 +211,7 @@ fn an_unavailable_overlay_is_not_a_successfully_empty_report() {
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+            defer_file_suppressions: false,
         },
         &BTreeSet::new(),
     );
@@ -335,6 +337,7 @@ fn original_standalone_candidates_keep_the_shared_unit_and_source_currency() {
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+            defer_file_suppressions: false,
         },
         &BTreeSet::new(),
     );
@@ -400,6 +403,7 @@ fn original_standalone_candidates_refuse_current_foreign_availability_config_and
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+            defer_file_suppressions: false,
         },
         &BTreeSet::new(),
     );
@@ -481,6 +485,7 @@ fn standalone_findings_keep_actual_file_boundary_for_directives_and_unit() {
                 pack_overlay: 0,
                 external_call_sites: None,
                 script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+                defer_file_suppressions: false,
             },
             &BTreeSet::new(),
         );
@@ -535,6 +540,7 @@ fn standalone_optimiser_group_keeps_actual_producer_settings() {
             pack_overlay: 0,
             external_call_sites: None,
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+            defer_file_suppressions: false,
         },
         &BTreeSet::new(),
     );

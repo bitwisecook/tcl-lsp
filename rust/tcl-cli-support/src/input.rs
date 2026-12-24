@@ -37,6 +37,9 @@ use tcl_registry::dialects::{
     TCL_SOURCE_EXTENSIONS as SOURCE_SUFFIXES, is_skipped_scan_dir, is_tcl_source,
 };
 
+/// The input name that reads standard input.
+const STDIN_INPUT: &str = "-";
+
 const DEFAULT_DIALECT: &str = tcl_dialect::model::DEFAULT_ENVIRONMENT_ID;
 
 /// Errors raised while resolving CLI input. Rendered as `error: {msg}`
@@ -255,47 +258,57 @@ fn expected_source_extensions() -> String {
         .join(", ")
 }
 
-/// Discover supported source files under `directory`, sorted, honouring the
-/// skip-directory set and the leading-dot rule.
-fn iter_directory_sources(directory: &Path, recursive: bool) -> Result<Vec<PathBuf>, CliError> {
-    let mut files = Vec::new();
-    if recursive {
-        walk_recursive(directory, &mut files)?;
-    } else {
-        let mut entries: Vec<PathBuf> = read_dir_sorted(directory)?;
-        entries.sort();
-        for path in entries {
-            if path.is_file() && is_tcl_source(&path) {
-                files.push(canonical(&path));
-            }
-        }
+/// Parse a filename extension for directory discovery. The leading dot is
+/// optional and case is ignored.
+///
+/// # Errors
+/// Refuses an empty extension and any character that cannot be in one.
+pub fn parse_source_extension(value: &str) -> Result<String, String> {
+    let extension = value.strip_prefix('.').unwrap_or(value);
+    if extension.is_empty()
+        || !extension
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+    {
+        return Err(format!("invalid filename extension: {value}"));
     }
-    Ok(files)
+    Ok(extension.to_ascii_lowercase())
 }
 
-/// Recursive directory walk, visiting child directories in sorted order and
-/// files in sorted order.
-fn walk_recursive(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), CliError> {
-    let entries = read_dir_sorted(dir)?;
+fn has_extension(path: &Path, extensions: &[String]) -> bool {
+    path.extension()
+        .and_then(std::ffi::OsStr::to_str)
+        .is_some_and(|ext| {
+            extensions
+                .iter()
+                .any(|allowed| ext.eq_ignore_ascii_case(allowed))
+        })
+}
+
+/// Collect the files under `dir` that `accept` takes: each directory's files in
+/// sorted order, then its child directories in sorted order, honouring the
+/// skip-directory set and the leading-dot rule.
+fn walk_recursive(
+    dir: &Path,
+    recursive: bool,
+    accept: &impl Fn(&Path) -> bool,
+    out: &mut Vec<PathBuf>,
+) -> Result<(), CliError> {
     let mut subdirs: Vec<PathBuf> = Vec::new();
-    let mut files: Vec<PathBuf> = Vec::new();
-    for path in entries {
-        if path.is_dir() {
+    for path in read_dir_sorted(dir)? {
+        if recursive && path.is_dir() {
             path.file_name()
                 .and_then(|name| name.to_str())
                 .ok_or_else(|| CliError::input("directory name is not representable as Unicode"))?;
             if !is_skipped_scan_dir(&path) {
                 subdirs.push(path);
             }
-        } else if path.is_file() && is_tcl_source(&path) {
-            files.push(canonical(&path));
+        } else if path.is_file() && accept(&path) {
+            out.push(canonical(&path));
         }
     }
-    files.sort();
-    out.extend(files);
-    subdirs.sort();
     for sub in subdirs {
-        walk_recursive(&sub, out)?;
+        walk_recursive(&sub, recursive, accept, out)?;
     }
     Ok(())
 }
@@ -325,8 +338,9 @@ fn canonical(path: &Path) -> PathBuf {
 ///
 /// Resolves inputs in order: inline `--source` snippets come first
 /// (labelled `<inline:N>`), then files and directory-discovered files
-/// (deduplicated, UTF-8 with lossy replacement). If nothing resolves and stdin
-/// is not a TTY, stdin is read as `<stdin>`; otherwise an error is returned.
+/// (deduplicated, UTF-8 with lossy replacement). A `-` entry reads stdin at
+/// that position. If nothing resolves and stdin is not a TTY, stdin is read as
+/// `<stdin>`; otherwise an error is returned.
 ///
 /// Package-name inputs (a bare token that is not an existing path) are not
 /// supported — they require the `tclpkg` resolver — and produce a clear error
@@ -358,17 +372,38 @@ pub fn read_input_documents_as(
     recursive: bool,
     encoding: tcl_cmd_core::encoding::ScriptEncoding,
 ) -> Result<Vec<InputDocument>, CliError> {
+    read_input_documents_with_extensions(inputs, inline_sources, recursive, encoding, &[])
+}
+
+/// [`read_input_documents_as`] with the filename extensions a directory scan
+/// looks for. An empty list means the standard Tcl set; a file named directly
+/// may have a standard extension or a listed one.
+///
+/// # Errors
+///
+/// As [`read_input_documents`].
+pub fn read_input_documents_with_extensions(
+    inputs: &[PathBuf],
+    inline_sources: &[String],
+    recursive: bool,
+    encoding: tcl_cmd_core::encoding::ScriptEncoding,
+    extensions: &[String],
+) -> Result<Vec<InputDocument>, CliError> {
     let mut ordered_files: Vec<PathBuf> = Vec::new();
     let mut package_names: Vec<String> = Vec::new();
 
     for raw in inputs {
+        if raw == Path::new(STDIN_INPUT) {
+            ordered_files.push(raw.clone());
+            continue;
+        }
         let path = expand_user(raw);
         if !path.exists() {
             package_names.push(raw.display().to_string());
             continue;
         }
         if path.is_file() {
-            if !is_tcl_source(&path) {
+            if !is_tcl_source(&path) && !has_extension(&path, extensions) {
                 return Err(CliError::input(format!(
                     "unsupported source file: {} (expected one of: {}, or a pkgIndex.tcl)",
                     path.display(),
@@ -377,7 +412,19 @@ pub fn read_input_documents_as(
             }
             ordered_files.push(canonical(&path));
         } else if path.is_dir() {
-            let discovered = iter_directory_sources(&canonical(&path), recursive)?;
+            let mut discovered = Vec::new();
+            walk_recursive(
+                &canonical(&path),
+                recursive,
+                &|file: &Path| {
+                    if extensions.is_empty() {
+                        is_tcl_source(file)
+                    } else {
+                        has_extension(file, extensions)
+                    }
+                },
+                &mut discovered,
+            )?;
             if discovered.is_empty() {
                 return Err(CliError::input(format!(
                     "directory has no supported Tcl source files: {}",
@@ -420,6 +467,10 @@ pub fn read_input_documents_as(
         if !seen.insert(file_path.clone()) {
             continue;
         }
+        if file_path == Path::new(STDIN_INPUT) {
+            documents.push(read_stdin_document(encoding)?);
+            continue;
+        }
         let bytes = std::fs::read(&file_path)
             .map_err(|e| CliError::input(format!("failed to read {}: {e}", file_path.display())))?;
         // The one byte -> text boundary for Tcl source: a lossy decode (so a
@@ -436,29 +487,7 @@ pub fn read_input_documents_as(
     }
 
     if documents.is_empty() && !std::io::stdin().is_terminal() {
-        let mut bytes = Vec::new();
-        std::io::stdin()
-            .read_to_end(&mut bytes)
-            .map_err(|e| CliError::Io(format!("failed to read stdin: {e}")))?;
-        if matches!(
-            encoding,
-            tcl_cmd_core::encoding::ScriptEncoding::Auto
-                | tcl_cmd_core::encoding::ScriptEncoding::Declared(
-                    tcl_source_store::source_decode::SCRIPT_UTF8
-                )
-        ) && std::str::from_utf8(&bytes).is_err()
-        {
-            return Err(CliError::Io(
-                "failed to read stdin: stream did not contain valid UTF-8".to_owned(),
-            ));
-        }
-        let (source, decode) = decode_source_as(&bytes, encoding);
-        documents.push(InputDocument {
-            label: "<stdin>".to_owned(),
-            source,
-            path: None,
-            decode,
-        });
+        documents.push(read_stdin_document(encoding)?);
     }
 
     if documents.is_empty() {
@@ -468,6 +497,34 @@ pub fn read_input_documents_as(
     }
 
     Ok(documents)
+}
+
+fn read_stdin_document(
+    encoding: tcl_cmd_core::encoding::ScriptEncoding,
+) -> Result<InputDocument, CliError> {
+    let mut bytes = Vec::new();
+    std::io::stdin()
+        .read_to_end(&mut bytes)
+        .map_err(|e| CliError::Io(format!("failed to read stdin: {e}")))?;
+    if matches!(
+        encoding,
+        tcl_cmd_core::encoding::ScriptEncoding::Auto
+            | tcl_cmd_core::encoding::ScriptEncoding::Declared(
+                tcl_source_store::source_decode::SCRIPT_UTF8
+            )
+    ) && std::str::from_utf8(&bytes).is_err()
+    {
+        return Err(CliError::Io(
+            "failed to read stdin: stream did not contain valid UTF-8".to_owned(),
+        ));
+    }
+    let (source, decode) = decode_source_as(&bytes, encoding);
+    Ok(InputDocument {
+        label: "<stdin>".to_owned(),
+        source,
+        path: None,
+        decode,
+    })
 }
 
 /// Combine documents into one source string: each doc's trailing newlines are
@@ -522,7 +579,7 @@ fn expand_user(path: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
 
-    use super::{iter_directory_sources, known_dialect_names, resolve_dialect};
+    use super::{known_dialect_names, read_input_documents, resolve_dialect};
 
     #[test]
     fn explicit_irules_alias_resolves_to_the_canonical_profile() {
@@ -558,7 +615,7 @@ mod tests {
         std::fs::create_dir_all(&opaque_dir).expect("create opaque directory");
         std::fs::write(opaque_dir.join("found.tcl"), "set marker 1\n").expect("write Tcl source");
 
-        let error = iter_directory_sources(&root, true).expect_err(
+        let error = read_input_documents(std::slice::from_ref(&root), &[], true).expect_err(
             "opaque directory names must not disappear from a recursive source inventory",
         );
         assert_eq!(
@@ -571,10 +628,13 @@ mod tests {
         std::fs::create_dir_all(&unicode_dir).expect("create Unicode directory");
         std::fs::write(unicode_dir.join("found.tcl"), "set marker 1\n").expect("write Tcl source");
         let discovered =
-            iter_directory_sources(&unicode_root, true).expect("discover Unicode path");
+            read_input_documents(&[unicode_root], &[], true).expect("discover Unicode path");
         assert_eq!(discovered.len(), 1);
         assert_eq!(
-            discovered[0].file_name().and_then(|name| name.to_str()),
+            discovered[0]
+                .path
+                .as_deref()
+                .and_then(|path| path.file_name()?.to_str()),
             Some("found.tcl")
         );
 

@@ -50,6 +50,9 @@ pub struct StandaloneDocument<'a> {
     /// The script encoding the text was decoded with
     /// ([`DecodeReport::encoding`](tcl_source_store::source_decode::DecodeReport)).
     pub script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
+    /// `Analyser::with_deferred_file_suppressions`: keep the findings a
+    /// top-of-file directive names, for a policy that ignores or lists them.
+    pub defer_file_suppressions: bool,
 }
 
 /// What [`standalone_findings`] produced.
@@ -155,6 +158,7 @@ pub fn standalone_findings(
             .with_file_path(doc.file_path.map(str::to_owned))
             .with_pack_overlay(doc.pack_overlay)
             .with_script_encoding(doc.script_encoding)
+            .with_deferred_file_suppressions(doc.defer_file_suppressions)
             .with_resolved_input(input.clone());
     let settings = analyser.source_compilation_settings();
     let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
