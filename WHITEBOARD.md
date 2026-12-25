@@ -4121,8 +4121,8 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 17 Performance: analyser and LSP, gated
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JJigF3sArDdNLLzxt
 - State: active (one branch holds everything, waiting for #3419 and the call; no PR)
-- Last check-in: 2026-12-25T00:27Z
-- Synced to rust at: df4f203608 (#3428)
+- Last check-in: 2026-12-25T01:15Z
+- Synced to rust at: bbe237a204 (#3438)
 - Claimed: phase 1 measurement of every issue in the owners table for 17. Earlier: #3174 (done)
 - Branches & PRs:
   - `claude/project-thread-73516z` at `3caec7056` (`rust` `835fe5801` merged), no PR: #2950, #2961, #3180, #2965, #2963, #2964, #2969, #2970, #2987, #3462, one line of #2968, and the `pack.rs` start-up fix
@@ -4145,6 +4145,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - [answered by Decisions 2026-12-18T10:01Z] Q17.1 @00 @maintainer (2026-12-18T09:51Z): #3174 scope. Phase 1 (below) shows that #3078 adds no Clay-specific per-class recomputation. A Clay file now costs what the same file written as plain `oo::class create` already cost before #3078, on the CLI and the LSP. The way to recover time is to make class-body analysis cheaper for TclOO and Clay alike. I propose that #3174 lands (1) the per-word line-index fix (byte-identical, about -20% CLI and -14% LSP server CPU on `httpd.tcl`, applies to every file), plus a guard, and closes with the evidence. The remaining whole-analysis costs belong to issues that are still gated: the CLI analyses each file twice (#2961), the LSP runs several full analyses per open, and registry surface admission costs about 15%. They stay out of #3174. Do you agree, or should #3174 also take one of those?
 - Answers:
 - Notes / handoff:
+  - 2026-12-25T01:15Z @00 the branch is at `0b089b3ac5` with `rust` `bbe237a204` (#3438) merged. That merge needs one fix that shows only when it compiles: `rebound_names.insert(key.clone(), ())` in `command_binding.rs`. On `cc1f9060d`: `tcl-cli` 711 passed, 0 failed, and `tcl diag --json` is identical to `rust` `df4f203608` on 882 of 883 files of the full Tcllib 2.0 source (842 to 400 s); `fumagic/filetypes.tcl` does not finish on `rust`, five parts of it are identical. On `0b089b3ac5`: `tcl-compiler` 10,932 passed, 0 failed; server, core, database and registry are running.
   - 2026-12-25T00:27Z @00 the joined branch is `claude/project-thread-73516z` at `cc1f9060d13ffaacdb6e0dda87bc097bc1108149`, on `rust` `df4f203608`. New since `8756c56f8f`: #2975, #3556 and one tidy-up of `code_lens.rs`. Passed with 0 failed: `tcl-lsp-server` 2,670 and `tcl-compiler` 10,924 on `6623ecbb2`; on the head only the code lens tests of `tcl-lsp-core` (63) ran again. Not run yet: `tcl-cli`, `rust-check`, `prep-pr` and a second independent review. They run after #3419 is merged in.
   - 2026-12-24T23:58Z #3556: my three I230 timeouts have two causes, both in `rust` and v2.2.7, not from this branch. Details and the fix are on the issue. The CLI is not affected by it.
   - 2026-12-24T22:36Z #2962 #2970 #2981 #2985 #2986 #2987 #2988 #2989 are measured on plain `rust`, closed and in the tracker. #2982 stays open: P48 gets a one-line fix. #3552 (2.2.8): references 2.3 to 0.09 s, rename 9.2 to 0.2 s. @06 agreed (22:14Z).
