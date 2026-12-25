@@ -563,6 +563,8 @@ pub(crate) struct CfgBuilder<'a> {
     /// caller-frame script that spells the names it writes — see
     /// [`crate::cfg::Function::caller_frame_unspelled_writes`].
     caller_frame_unspelled_writes: bool,
+    /// See [`crate::cfg::Function::callee_reads_by_value`].
+    callee_reads_by_value: bool,
     /// Caller-frame names a callee may touch through an `upvar` alias or
     /// `uplevel` write — see [`CfgBuilder::record_alias_observed`].  Drained
     /// into [`crate::cfg::Function::alias_observations`].
@@ -712,6 +714,7 @@ impl<'a> CfgBuilder<'a> {
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
+            callee_reads_by_value: false,
             alias_observations: AliasObservations::default(),
             depth: 0,
             // dialect-drift-ok: the builder's own default; the pipeline
@@ -1202,6 +1205,10 @@ impl<'a> CfgBuilder<'a> {
     ) {
         self.record_local_alias_observers(direct_effects);
         self.record_local_alias_observers(embedded_effects);
+        if !self.is_proc_body && !self.callee_reads_by_value {
+            let computed = self.frame_script_evaluates_unread_text(stmt);
+            self.record_computed_global_read(computed);
+        }
         if self.global_observers {
             let embedded_effects = self.global_effects_from_commands(&embedded.commands);
             let direct_effects = self.direct_global_effects(stmt);
@@ -1223,7 +1230,7 @@ impl<'a> CfgBuilder<'a> {
     /// be any variable of a global frame. A procedure's own globals are
     /// observed as links already.
     fn record_computed_global_read(&mut self, observes_computed: bool) {
-        self.caller_frame_barrier.reads |= observes_computed && !self.is_proc_body;
+        self.callee_reads_by_value |= observes_computed && !self.is_proc_body;
     }
 
     /// Whether the call statement `stmt` itself runs code the module cannot
@@ -3070,6 +3077,7 @@ impl<'a> CfgBuilder<'a> {
         func.caller_frame_barrier_except_computed_heads =
             self.caller_frame_barrier_except_computed_heads;
         func.caller_frame_unspelled_writes = self.caller_frame_unspelled_writes;
+        func.callee_reads_by_value = self.callee_reads_by_value;
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
         self.alias_observations
             .names
@@ -4499,15 +4507,22 @@ pub(crate) fn prepare_cfg_context_bundle(
             |_, _| {},
         )
     };
-    PreparedCfgContext {
-        context: (
+    let command_classes = CfgCommandClasses::from_registry(registry);
+    let context = inert_text::settle_summaries(
+        (
             upvar_procs,
             proc_params,
             global_write_procs,
             command_bindings,
         ),
+        &bodies,
+        registry,
+        &command_classes,
+    );
+    PreparedCfgContext {
+        context,
         alias_trace,
-        command_classes: CfgCommandClasses::from_registry(registry),
+        command_classes,
     }
 }
 

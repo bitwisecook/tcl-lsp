@@ -514,6 +514,11 @@ pub struct Function {
     /// such a call may set another name only through code the module cannot
     /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
     pub caller_frame_unspelled_writes: bool,
+    /// Code this function runs in another frame may read a global only a value
+    /// spells (`proc r a {expr $a}`, `uplevel #0 {if $c {…}}`), so no store of
+    /// a global frame is dead to a rewrite. A diagnostic does not assume it
+    /// ([`crate::unseen_effects::Policy::Lenient`]).
+    pub callee_reads_by_value: bool,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),
     /// as the module's command table holds them: the per-function
@@ -567,6 +572,7 @@ impl Function {
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
+            callee_reads_by_value: false,
             declared_frame_effects: std::sync::Arc::default(),
             alias_observations: AliasObservations::default(),
             block_names: Vec::new(),

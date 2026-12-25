@@ -1155,7 +1155,7 @@ impl FunctionUnit {
     /// SCCP's existence fold already apply.
     #[must_use]
     pub const fn dynamic_barrier_blocks_value_motion(&self) -> bool {
-        !self.dynamic_names.is_clear()
+        !self.dynamic_names.is_clear() || self.cfg.callee_reads_by_value
     }
 
     /// Recover the absolute span of `span` (a span carried by this unit's

@@ -109,6 +109,24 @@ pub fn full_rewrite_span(source: &str, span: Span) -> Span {
     Span::new(span.start(), u32::try_from(end).unwrap_or(span.end()))
 }
 
+/// The whole written word the condition span `span` denotes, the closer of its
+/// last fragment included: a span stops one byte short of it, whether the
+/// fragment is the word (`{$x eq {}}`) or ends it (`![info exists a]`, `!${a}`).
+#[must_use]
+pub fn condition_word_span(source: &str, span: Span, config: tcl_lexer::LexerConfig) -> Span {
+    let start = span.start();
+    let range = start as usize..(span.end() as usize + 1).min(source.len());
+    source
+        .get(range)
+        .and_then(|word| {
+            let commands =
+                crate::segmenter::segment_commands_with_offset_and_config(word, start, config);
+            crate::segmenter::written_word_span(commands.first()?.word_fragments.first()?, source)
+        })
+        .filter(|word| word.end() >= span.end())
+        .unwrap_or_else(|| tcl_lexer::word_span_at(source, span))
+}
+
 /// Extend a statement's span over the whole source line it occupies — back to
 /// the start of its indentation, and forward over its trailing newline — so
 /// removing the statement removes its line rather than leaving a blank one.
@@ -273,6 +291,31 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn condition_word_span_includes_the_closer_of_the_last_fragment() {
+        for word in [
+            "{1 < 2}",
+            "{$x eq {}}",
+            "{}",
+            "$a",
+            "${a}",
+            "!${a}",
+            "[f]",
+            "![info exists a]",
+            "![f]||[g]",
+            "!$a(x)",
+            "![f]&&1",
+            r#"![f "]"]"#,
+            "\"[f]\"",
+        ] {
+            let source = format!("if {word} {{}}");
+            let commands = crate::segmenter::segment_commands(&source);
+            let span = commands[0].argv[1].span;
+            let whole = condition_word_span(&source, span, tcl_lexer::LexerConfig::default());
+            assert_eq!(&source[whole.as_range()], word);
+        }
+    }
 
     #[test]
     fn full_rewrite_span_balanced_span_unchanged() {

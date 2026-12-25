@@ -249,3 +249,61 @@ fn a_known_script_at_the_global_frame_keeps_no_other_global() {
         assert!(!optimised.contains("set g 3"), "{source}\n{optimised}");
     }
 }
+
+/// A script the top level runs in another frame, or in a namespace, evaluates
+/// text that names a global.
+#[test]
+fn a_script_at_the_top_level_evaluates_an_expression_a_variable_holds() {
+    keeps_what_it_reads(
+        "8.4",
+        "set c {$g > 2}\n",
+        &[
+            "uplevel #0 {puts [expr $::c]}",
+            "uplevel #0 {if $c {puts y}}",
+            "uplevel #0 {while $c {puts y; break}}",
+            "uplevel #0 {set r [expr $c]; puts $r}",
+            "uplevel #0 {catch {expr $c} m; puts $m}",
+            "uplevel #0 {uplevel #0 {puts [expr $c]}}",
+            "if 1 {uplevel #0 {puts [expr $c]}}",
+            "namespace eval :: {puts [expr $c]}",
+            "namespace eval n {puts [expr $::c]}",
+            "namespace eval n {namespace eval m {if $::c {puts y}}}",
+        ],
+    );
+}
+
+/// A procedure whose expressions can hold only numbers reads no global.
+#[test]
+fn a_procedure_that_evaluates_numbers_keeps_no_global() {
+    for body in [
+        "if ![info exists a] {puts z}",
+        "if [string length $a] {puts z}",
+        "foreach x 1 {if [catch {set a}] continue}",
+        "for {set i 0} {$i < 2} {incr i} {puts [expr $i + 1]}",
+    ] {
+        let source = format!("proc r {{a}} {{{body}}}\nset g 3\nr 1\nset g 4\nputs $g\n");
+        let optimised = statements_of(&opt_under(&source, "8.6"));
+        assert!(!optimised.contains("set g 3"), "{source}\n{optimised}");
+    }
+}
+
+/// What a value could spell keeps a store, and hides no warning.
+#[test]
+fn a_store_a_callee_reads_only_by_value_is_still_reported() {
+    for (body, call) in [
+        ("return [expr $a * 2]", "r 1"),
+        ("if ![info exists a] {puts z}", "r 1"),
+        ("uplevel #0 $a", "r {}"),
+        ("namespace eval n {puts hi}", "r 1"),
+        ("", "uplevel #0 {puts [expr $argc + 1]}"),
+    ] {
+        let source =
+            format!("proc r {{a}} {{{body}}}\nset h 1\n{call}\nset g 3\nset g 4\nputs $g\n");
+        let codes: Vec<(u64, String)> = diagnostics_at(&source, "tcl8.6", &["W211", "W220"])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W211" || code == "W220")
+            .map(|(line, _, code)| (line, code))
+            .collect();
+        assert_eq!(codes.len(), 2, "{source}\n{codes:?}");
+    }
+}

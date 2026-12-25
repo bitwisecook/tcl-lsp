@@ -242,3 +242,41 @@ fn a_name_such_an_expression_may_read_is_not_reported_unread() {
         .collect();
     assert_eq!(codes, ["W100"]);
 }
+
+/// #3570: a condition is replaced whole, the closer of its last `[…]` or
+/// `${…}` included.
+#[test]
+fn an_unbraced_condition_is_replaced_whole() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for condition in [
+            "![info exists a]",
+            "![info exists b]",
+            "-[info exists a]",
+            "![info exists a]||[info exists b]",
+            "![info exists a]&&1",
+            "![string length abc]",
+            "!$a",
+            "!${a}",
+            "!$e(x)",
+            "!${e(x)}",
+            "\"![info exists a]\"",
+            "[info exists a]",
+        ] {
+            for command in [
+                "if % {puts z} else {puts w}",
+                "if % then {puts z}",
+                "if $c {puts q} elseif % {puts z} else {puts w}",
+                "while % {puts z; break}",
+                "for {} % {} {puts z; break}",
+                "puts [expr %]",
+            ] {
+                let used = command.replace('%', condition);
+                let source = format!(
+                    "proc p {{c}} {{set a 3; set e(x) 3; {used}; puts end}}\np 0\n\
+                     proc q {{a c}} {{set e(x) 0; {used}; puts end}}\nq 1 0\n"
+                );
+                rewrite_behaves_alike(&source, series, &tclsh);
+            }
+        }
+    }
+}

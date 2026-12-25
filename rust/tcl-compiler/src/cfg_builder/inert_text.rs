@@ -32,11 +32,14 @@ use std::collections::{HashMap, HashSet};
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::side_effects::SideEffectTarget;
 use tcl_registry::types::TclType;
-use tcl_registry::{ArgRole, CommandSpec, Traits, VariableAliasTarget};
+use tcl_registry::{
+    ArgRole, CommandRegistry, CommandSpec, ScriptTiming, Traits, VariableAliasTarget,
+};
 use tcl_syntax::expr::ast::ExprNode;
 
 use super::CfgBuilder;
-use super::global_write_info::GlobalWriteInfo;
+use super::called_bodies::ProcedureBody;
+use super::global_write_info::{GlobalWriteInfo, settle_evaluated_text};
 use crate::ir::{Script, Statement};
 use crate::ir_helpers::{CommandWord, statement_command_words};
 use crate::naming::normalise_var_name;
@@ -84,6 +87,24 @@ impl Values {
 }
 
 impl CfgBuilder<'_> {
+    /// Whether the procedure `body` evaluates an expression whose text its own
+    /// statements do not show to be inert.
+    fn evaluates_unread_text_in(&mut self, body: &ProcedureBody<'_>) -> bool {
+        // A script of another frame has other variables under the same names.
+        let mut one_frame = matches!(body.body, std::borrow::Cow::Borrowed(_));
+        crate::ir::for_each_statement(&body.body, &mut |stmt| {
+            one_frame &= !matches!(stmt, Statement::UpFrame { .. });
+        });
+        self.invocation_namespace =
+            crate::ir::ExecutionNamespace::exact(&body.procedure.execution_namespace);
+        self.inert_names = if one_frame {
+            self.inert_names_of(body.name, &body.procedure.body)
+        } else {
+            HashSet::new()
+        };
+        self.script_evaluates_unread_text(&body.body, 0)
+    }
+
     /// The names of the function `qname` that hold only inert text, or none
     /// where a command of `script` may write a name this cannot tell.
     pub(super) fn inert_names_of(&self, qname: &str, script: &Script) -> HashSet<String> {
@@ -326,6 +347,96 @@ impl CfgBuilder<'_> {
             );
         }
         commands
+    }
+
+    /// Whether a script `stmt` runs in another frame (`uplevel #0 {expr $c}`,
+    /// `namespace eval x {if $c {…}}`) evaluates an expression whose text it
+    /// takes from a value, which can read any global.
+    pub(super) fn frame_script_evaluates_unread_text(&self, stmt: &Statement) -> bool {
+        match stmt {
+            Statement::UpFrame { body, .. } => self.script_evaluates_unread_text(body, 0),
+            _ => self.body_words_evaluate_unread_text(stmt, 0),
+        }
+    }
+
+    fn script_evaluates_unread_text(&self, script: &Script, depth: u32) -> bool {
+        // Past the cap the script is not read, so it may evaluate anything.
+        if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+            return true;
+        }
+        let is_inert = |name: &str| self.inert_names.contains(normalise_var_name(name));
+        let unread = |expr: &ExprNode| {
+            expr.substituted_word_source()
+                .is_some_and(|word| !self.word_is_inert(&word, &is_inert))
+        };
+        let mut found = false;
+        crate::ir::for_each_statement(script, &mut |stmt| {
+            found = found
+                || conditions_of(stmt).any(unread)
+                || matches!(stmt, Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } if unread(expr))
+                || statement_command_words(stmt)
+                    .is_some_and(|words| self.evaluates_unread_text(&words))
+                || self
+                    .commands_of(stmt)
+                    .iter()
+                    .any(|words| self.evaluates_unread_text(words))
+                || self.body_words_evaluate_unread_text(stmt, depth);
+        });
+        found
+    }
+
+    /// [`Self::script_evaluates_unread_text`] of the scripts the words of `stmt`
+    /// spell.
+    fn body_words_evaluate_unread_text(&self, stmt: &Statement, depth: u32) -> bool {
+        let Some(words) = statement_command_words(stmt) else {
+            return false;
+        };
+        let Some((head, args)) = words
+            .split_first()
+            .and_then(|(head, args)| Some((head.literal()?, args)))
+        else {
+            return false;
+        };
+        let spellings: Vec<&str> = args
+            .iter()
+            .map(|word| word.literal().unwrap_or_default())
+            .collect();
+        self.registry
+            .arg_indices_for_role(head, &spellings, ArgRole::Body)
+            .into_iter()
+            .filter(|index| {
+                // A `proc` body runs when it is called.
+                self.registry.script_timing(
+                    head,
+                    &spellings,
+                    *index,
+                    self.registry.own_surface_query(),
+                ) == Some(ScriptTiming::SameInvocation)
+            })
+            .filter_map(|index| args.get(index)?.literal())
+            .any(|source| {
+                let body = super::upvar_info::lower_frame_body(source, self.registry).top_level;
+                self.reads_a_computed_name(&body)
+                    || self.script_evaluates_unread_text(&body, depth + 1)
+            })
+    }
+
+    /// Whether a statement of `script` reads a variable a value names
+    /// (`subst $t`, `set $n`).
+    fn reads_a_computed_name(&self, script: &Script) -> bool {
+        let declared = self.command_bindings.declared_frame_effects();
+        let mut reads = false;
+        crate::ir::for_each_statement(script, &mut |stmt| {
+            reads = reads
+                || crate::dynamic_names::own_statement_barrier(
+                    stmt,
+                    self.registry,
+                    &declared,
+                    self.config,
+                )
+                .reads;
+        });
+        reads
     }
 
     /// Record what `stmt` gives its names; `false` where it may write a name
@@ -608,6 +719,60 @@ impl CfgBuilder<'_> {
             ExprNode::CompiledWord { .. } | ExprNode::Raw { .. } => false,
         }
     }
+}
+
+/// Decide which procedures of `bodies` evaluate a value that may name an outer
+/// variable, and settle the summaries of `context` with it.
+pub(super) fn settle_summaries(
+    context: super::CfgContext,
+    bodies: &[ProcedureBody<'_>],
+    registry: &CommandRegistry,
+    command_classes: &super::CfgCommandClasses,
+) -> super::CfgContext {
+    let (upvar_procs, proc_params, mut global_write_procs, command_bindings) = context;
+    let evaluating: HashSet<std::sync::Arc<str>> = global_write_procs
+        .values()
+        .flat_map(|info| info.evaluated_in.iter().cloned())
+        .collect();
+    if evaluating.is_empty() {
+        return (
+            upvar_procs,
+            proc_params,
+            global_write_procs,
+            command_bindings,
+        );
+    }
+    let mut builder = CfgBuilder::new_with_upvars_and_classes(
+        true,
+        upvar_procs,
+        proc_params,
+        std::mem::take(&mut global_write_procs),
+        command_bindings,
+        registry,
+        command_classes.clone(),
+    )
+    .with_lexer_config(tcl_lexer::LexerConfig::for_profile(registry.profile()));
+    builder.is_proc_body = true;
+    let unread: HashSet<&str> = bodies
+        .iter()
+        .filter(|body| evaluating.contains(body.name.as_str()))
+        .filter(|body| builder.evaluates_unread_text_in(body))
+        .map(|body| body.name.as_str())
+        .collect();
+    let CfgBuilder {
+        upvar_procs,
+        proc_params,
+        mut global_write_procs,
+        command_bindings,
+        ..
+    } = builder;
+    settle_evaluated_text(&mut global_write_procs, |name| unread.contains(name));
+    (
+        upvar_procs,
+        proc_params,
+        global_write_procs,
+        command_bindings,
+    )
 }
 
 /// Whether every `$` of `text` starts a variable's name. A lone one stays in
