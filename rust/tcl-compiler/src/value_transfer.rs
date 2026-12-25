@@ -2723,6 +2723,23 @@ impl<'a> LatticeDriver<'a> {
             .is_some_and(|f| f.mutations.builtin_verdict(head, f.trust).trusted())
     }
 
+    /// Whether the call `statement` runs the command it was lowered to: that
+    /// name holds ([`Self::trusted`]), and so does the alias or renamed name
+    /// the source spells.
+    fn trusted_call(&self, statement: &Statement) -> bool {
+        let through_another_name = match statement {
+            Statement::Call {
+                command,
+                canonical_command: Some(_),
+                ..
+            } => self
+                .folds
+                .is_some_and(|f| f.mutations.may_reach_another_command(command)),
+            _ => false,
+        };
+        !through_another_name && self.trusted(statement.canonical_command_or_source())
+    }
+
     /// The first command binding a declared implementation's answer rests on
     /// (`depends {… binding NAME}`) that the run's trust stance does not
     /// hold to be the command the declaration names: the body runs the
@@ -3613,7 +3630,7 @@ impl<'a> LatticeDriver<'a> {
             return DefValues::PerDef(widened(&defs));
         };
         let head = stmt_ssa.statement.canonical_command_or_source();
-        if !self.trusted(head) {
+        if !self.trusted_call(&stmt_ssa.statement) {
             self.explain(head, None, "declined: rebinding-suspected".to_owned());
             return DefValues::PerDef(widened(&defs));
         }
@@ -3698,7 +3715,7 @@ impl<'a> LatticeDriver<'a> {
             _ => return None,
         };
         let head = statement.canonical_command_or_source();
-        if !self.trusted(head) {
+        if !self.trusted_call(statement) {
             return None;
         }
         let cooked = evaluation_arguments(
@@ -3763,7 +3780,7 @@ impl<'a> LatticeDriver<'a> {
                 ..
             } => {
                 let head = stmt_ssa.statement.canonical_command_or_source();
-                self.trusted(head).then(|| {
+                self.trusted_call(&stmt_ssa.statement).then(|| {
                     let cooked = call_arguments(
                         args,
                         tokens.as_ref(),
@@ -3857,7 +3874,7 @@ impl<'a> LatticeDriver<'a> {
                     }))
         };
         aliases
-            && self.trusted(head)
+            && self.trusted_call(&stmt_ssa.statement)
             && !tokens.has_argument_expansion()
             && literal(level).is_some_and(|level| level == "1" || level == "#0")
             && !pairs.is_empty()

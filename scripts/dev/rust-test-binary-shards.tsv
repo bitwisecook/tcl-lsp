@@ -253,6 +253,9 @@
 1	tcl-cli::global_readers_cli_opt	test	tcl-cli	global_readers_cli_opt
 1	tcl-cli::loop_headers_cli_opt	test	tcl-cli	loop_headers_cli_opt
 4	tcl-cli::script_reads_cli_opt	test	tcl-cli	script_reads_cli_opt
+5	tcl-cli::if_condition_words_cli_opt	test	tcl-cli	if_condition_words_cli_opt
+4	tcl-cli::command_takeover_cli_opt	test	tcl-cli	command_takeover_cli_opt
+4	tcl-cli::unnamed_observers_cli_opt	test	tcl-cli	unnamed_observers_cli_opt
 4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli
 4	tcl-cli::tcltest_corpus_cli	test	tcl-cli	tcltest_corpus_cli
 4	tcl-compiler::analyser	test	tcl-compiler	analyser

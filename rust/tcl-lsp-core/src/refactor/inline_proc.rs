@@ -50,7 +50,7 @@
 //! |---|---|
 //! | The head does not resolve to a proc in this file | There is no body to inline. |
 //! | The body is not exactly one command | Splicing several commands into one caller word changes the parse; a multi-command body needs statement-level insertion this transform does not do. |
-//! | The body uses a frame-sensitive command (`upvar`, `uplevel`, `global`, `variable`, `return`, `break`, `continue`, `info level`, …) | Those read or write the *call frame*. Moving them into the caller's frame changes which variables they bind, what they return from, and what they break out of. Membership comes from the registry's own frame-sensitivity union, never a keyword list here. |
+//! | The body uses a frame-sensitive command (`upvar`, `uplevel`, `global`, `variable`, `return`, `break`, `continue`, `info level`, …), or runs a script in a frame of its own that observes the frames above it (`apply {{} {info level}}`) | Those read or write the *call frame*. Moving them into the caller's frame changes which variables they bind, what they return from, and what they break out of. Membership comes from the registry's own frame-sensitivity union, never a keyword list here. |
 //! | The body writes a variable | A proc's locals vanish when it returns; a caller's do not. Inlining a `set` leaks a variable into the caller and can clobber one of the same name. |
 //! | The call supplies too few or too many arguments | Tcl would raise `wrong # args`; inlining would silently not. |
 //! | The body reads `args` | `args` holds a *list* of the trailing values. Writing that list back into an arbitrary word context re-quotes it, and there is no spelling that is correct in every context. |
@@ -202,6 +202,13 @@ fn plan_inline(
     let mut nested = Vec::new();
     walk.nested_same_frame_commands(&body.text, &body.command, &mut nested);
     reject_frame_sensitive_body(&body, &nested, registry)?;
+    if let Some(head) = walk.frame_reach_in_shifted_script(&body.text, &body.command) {
+        return Err(format!(
+            "the body runs a script in a frame of its own that calls '{head}', \
+             which observes the frames above it — inlining the proc would remove \
+             one of them"
+        ));
+    }
     let word_rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
     reject_body_variable_writes(&body, &nested, registry, word_rules)?;
     reject_joined_expression(&body, &nested, registry)?;
@@ -790,6 +797,24 @@ mod tests {
             let reason = outcome(&src, "lvl\n").unwrap_err();
             assert!(reason.contains(why), "{body}: {reason}");
         }
+    }
+
+    /// #3170. Oracle (tclsh 8.5–9.1): called from a proc, `info level` prints
+    /// 3 in the lambda and in the namespace script, and 2 once inlined.
+    #[test]
+    fn inline_proc_refuses_frame_introspection_in_a_script_with_its_own_frame() {
+        for body in [
+            "puts [apply {{} {info level}}]",
+            "puts [namespace eval ::ns {info level}]",
+            "puts [apply {{} {if 1 {info level}}}]",
+            "puts [apply {{} {apply {{} {info level}}}}]",
+        ] {
+            let src = format!("proc f {{a}} {{\n    {body}\n}}\nproc g {{}} {{\n    f 1\n}}\ng\n");
+            let reason = outcome(&src, "f 1\n").unwrap_err();
+            assert!(reason.contains("frames above it"), "{body}: {reason}");
+        }
+        let src = "proc f {a} {\n    puts [apply {{} {return hi}}]\n}\nf 1\n";
+        assert!(outcome(src, "f 1\n").is_ok());
     }
 
     /// A loop's own binding leaks exactly as an assignment does, and it is a
