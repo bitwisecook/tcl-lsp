@@ -3165,12 +3165,14 @@ fn w210_an_asn_decoder_sets_its_result() {
 }
 
 /// A procedure whose name is computed is reported on as one with a name of its
-/// own: what the file's other procedures are told stays the same (#3568).
+/// own: what the file's other procedures are told stays the same (#3568). `r`
+/// has the misspelling of Tcllib's `pki.tcl`.
 #[test]
 fn a_computed_definition_leaves_the_other_reports_alone_3568() {
     let others = "proc p {} {\n    set prefix 1\n    puts x\n}\n\
                   proc q {} {\n    set y 1\n    puts x\n    set y 2\n    puts $y\n}\n\
-                  proc r {l} {\n    if {$l} {set seen 1}\n    puts x\n    puts $seen\n}\n\
+                  proc r {l} {\n    set qualifers [list]\n    if {$l ne {}} {lappend qualifiers $l}\n    \
+                  puts x\n    return [list policy $qualifiers]\n}\n\
                   proc s {} {\n    set a abc\n    puts x\n    incr a\n    return $a\n}\n";
     for release in RELEASES {
         let dialect = format!("tcl{release}");
