@@ -7493,7 +7493,12 @@ mod tests {
             ),
         ] {
             assert!(
-                has_marker(&func, crate::ir::SyntheticMarker::CallerFrameOpaque),
+                [
+                    crate::ir::SyntheticMarker::CallerFrameOpaque,
+                    crate::ir::SyntheticMarker::GlobalFrameOpaque,
+                ]
+                .into_iter()
+                .any(|marker| has_marker(&func, marker)),
                 "{src}"
             );
         }

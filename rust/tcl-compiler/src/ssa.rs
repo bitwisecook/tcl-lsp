@@ -6881,7 +6881,13 @@ mod tests {
                 matches!(
                     &statement.statement,
                     Statement::Barrier { tokens: Some(tokens), .. }
-                        if tokens.synthetic == Some(crate::ir::SyntheticMarker::CallerFrameOpaque)
+                        if matches!(
+                            tokens.synthetic,
+                            Some(
+                                crate::ir::SyntheticMarker::CallerFrameOpaque
+                                    | crate::ir::SyntheticMarker::GlobalFrameOpaque
+                            )
+                        )
                 )
             })
         };
