@@ -77,6 +77,11 @@ struct Facts {
 }
 
 impl Facts {
+    /// Whether no command left what the scripts did in doubt.
+    fn is_certain(&self) -> bool {
+        !self.opaque && !self.dispatch_uncertain
+    }
+
     /// The spelling `name` is kept under.
     fn place<'n>(&self, name: &'n str) -> Cow<'n, str> {
         let own = self.links.spelling(name);
@@ -2455,6 +2460,9 @@ enum Projection<'a> {
     Words(Span),
     /// A condition and where its text starts.
     Condition(&'a ExprNode, u32),
+    /// Only the bodies in its words need an order. The CFG verdict stays; the
+    /// replay adds the reads those bodies' own writes hide from it.
+    BodyWrites,
 }
 
 fn projection(
@@ -2497,8 +2505,12 @@ fn projection(
     if embedded.opaque {
         return None;
     }
-    let mut needs_ordered_reads = false;
-    for words in embedded.all_commands() {
+    let (mut needs_ordered_reads, mut writes_in_body) = (false, false);
+    for (position, words) in embedded.all_commands().enumerate() {
+        if embedded.is_in_body(position) {
+            writes_in_body |= !written_by(words, registry).is_empty();
+            continue;
+        }
         let (head, args) = words.split_first()?;
         let head = head.literal()?;
         let lookup = analyser
@@ -2540,7 +2552,23 @@ fn projection(
                 .is_empty()
             || crate::existence_query::kind_of(call.semantics.operation).is_some();
     }
-    needs_ordered_reads.then_some(Projection::Invocation)
+    if needs_ordered_reads {
+        Some(Projection::Invocation)
+    } else {
+        writes_in_body.then_some(Projection::BodyWrites)
+    }
+}
+
+/// The names one command in a body writes whenever it runs. A conditional
+/// writer such as `scan` keeps its own read-before-write rule.
+fn written_by(
+    words: &Vec<crate::ir_helpers::CommandWord>,
+    registry: &CommandRegistry,
+) -> Vec<String> {
+    if crate::ir_helpers::conditionally_writes(words, registry) {
+        return Vec::new();
+    }
+    crate::ir_helpers::variable_write_effects_from_commands([words], registry).names
 }
 
 /// Whether statement `at` of `block` may run scripts a replay would cover.
@@ -2684,7 +2712,7 @@ impl ProjectionCall<'_> {
         let source = match self.projection {
             Projection::Source(span) | Projection::Words(span) => span.as_range().len(),
             Projection::Condition(expr, _) => bracket_lengths(expr),
-            Projection::Phases(_) | Projection::Invocation => self
+            Projection::Phases(_) | Projection::Invocation | Projection::BodyWrites => self
                 .args
                 .iter()
                 .map(|word| word.source().span.as_range().len())
@@ -2706,7 +2734,7 @@ impl ProjectionCall<'_> {
         });
         match self.projection {
             Projection::Phases(phases) => reads.phases(self.args, base, phases, &mut flow),
-            Projection::Invocation => {
+            Projection::Invocation | Projection::BodyWrites => {
                 let tokens = self.tokens?;
                 reads.command(
                     &tokens.word_exprs,
@@ -2788,7 +2816,7 @@ fn projection_calls<'a>(
             ) else {
                 continue;
             };
-            if matches!(projection, Projection::Invocation) && !knows_cells {
+            if !matches!(projection, Projection::Phases(_)) && !knows_cells {
                 continue;
             }
             let Ok(index) = i32::try_from(entry_index) else {
@@ -2796,7 +2824,9 @@ fn projection_calls<'a>(
             };
             // Synthetic word effects describe what the whole host may do.
             // Its first argument still sees the state from before those effects.
-            let prelude = if matches!(projection, Projection::Invocation) {
+            let prelude = if matches!(projection, Projection::Phases(_)) {
+                0
+            } else {
                 cfg_block.statements[..entry_index]
                     .iter()
                     .rev()
@@ -2804,8 +2834,6 @@ fn projection_calls<'a>(
                         stmt.synthetic_marker().is_some() && stmt.span() == statement.span()
                     })
                     .count()
-            } else {
-                0
             };
             calls.push(ProjectionCall {
                 block,
@@ -3266,10 +3294,12 @@ struct Hosts<'a> {
 /// The names the loops around each block bind; `None` for any name.
 type Rebound = FxHashMap<BlockId, Option<FxHashSet<String>>>;
 
-fn rebinds_in(bound: &Rebound, block: BlockId, name: &str) -> bool {
-    bound
-        .get(&block)
-        .is_some_and(|names| names.as_ref().is_none_or(|names| names.contains(name)))
+fn rebinds_in(bound: Option<&Rebound>, block: BlockId, name: &str) -> bool {
+    bound.is_none_or(|bound| {
+        bound
+            .get(&block)
+            .is_some_and(|names| names.as_ref().is_none_or(|names| names.contains(name)))
+    })
 }
 
 impl Hosts<'_> {
@@ -3299,6 +3329,59 @@ impl Hosts<'_> {
         })
     }
 
+    /// Where only the bodies in its words need an order, keep the reads that
+    /// `call`'s own words make of a name a body beside them writes, where the
+    /// name is unset when the call begins.
+    fn keep_reads_beside_bodies(
+        &self,
+        found: &mut std::collections::HashMap<String, Span>,
+        call: &ProjectionCall<'_>,
+        entry: &dyn Fn(&str) -> Existence,
+    ) {
+        if !matches!(call.projection, Projection::BodyWrites) {
+            return;
+        }
+        let Self { registry, base, .. } = *self;
+        let statement = usize::try_from(call.index)
+            .ok()
+            .and_then(|index| self.fu.cfg.blocks.get(&call.block)?.statements.get(index));
+        let Some(statement) = statement else {
+            found.clear();
+            return;
+        };
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
+        let written: FxHashSet<String> = embedded
+            .all_commands()
+            .enumerate()
+            .filter(|(position, _)| embedded.is_in_body(*position))
+            .flat_map(|(_, words)| written_by(words, registry))
+            .collect();
+        let mut own = FxHashSet::default();
+        for word in call.args {
+            let word = match word {
+                WordExpr::Expand { word, .. } => word,
+                word => word,
+            };
+            match word {
+                WordExpr::Variable { source, .. } => {
+                    own.insert(base + source.span.start());
+                }
+                WordExpr::Template { parts, .. } => {
+                    own.extend(parts.iter().filter_map(|part| match part {
+                        WordPart::Variable { source, .. } => Some(base + source.span.start()),
+                        _ => None,
+                    }));
+                }
+                _ => {}
+            }
+        }
+        found.retain(|name, span| {
+            own.contains(&span.start())
+                && written.contains(name)
+                && entry(name) == Existence::Unbound
+        });
+    }
+
     /// Replays every host. `rebound` holds the names the loops around each
     /// block bind; without it, every name counts as one.
     fn replay(
@@ -3326,14 +3409,9 @@ impl Hosts<'_> {
         let mut previous = None;
         let mut replayed = Replayed::default();
         for call in self.calls {
-            let ProjectionCall {
-                block,
-                index,
-                projection,
-                ..
-            } = *call;
+            let (at, projection) = ((call.block, call.index), call.projection);
+            let (block, index) = at;
             let selected_script = matches!(projection, Projection::Phases(_));
-            let at = (block, index);
             let inherited = self.inherited(previous.as_ref().filter(|_| selected_script), at);
             let links = self.links_at(&projected.links, at, selected_script);
             let entry = |name: &str| {
@@ -3357,10 +3435,8 @@ impl Hosts<'_> {
                 }
             };
             let around = self.loops.get(&block).filter(|_| selected_script);
-            let rebinds = |name: &str| {
-                around.is_some_and(HostLoop::repeats)
-                    && rebound.is_none_or(|bound| rebinds_in(bound, block, name))
-            };
+            let repeats = around.is_some_and(HostLoop::repeats);
+            let rebinds = |name: &str| repeats && rebinds_in(rebound, block, name);
             let values = around.map_or_default(|around| around.first_values.clone());
             let mut ordered = std::collections::HashMap::new();
             let (may_have_trace, unbind_evidence) =
@@ -3383,8 +3459,13 @@ impl Hosts<'_> {
                 guard: None,
                 caught: None,
             };
-            if let Some(flow) = call.replay(&mut reads, (links.clone(), values), base) {
+            let flow = call.replay(&mut reads, (links.clone(), values), base);
+            if flow.is_some() {
+                self.keep_reads_beside_bodies(&mut ordered, call, &entry);
                 keep_first(first, ordered);
+            }
+            let whole = !matches!(projection, Projection::BodyWrites);
+            if let Some(flow) = flow.filter(|_| whole) {
                 projected.projected.insert((block, index));
                 if let Projection::Phases(phases) = projection {
                     if let Some(facts) = &flow.normal {
@@ -3393,11 +3474,11 @@ impl Hosts<'_> {
                         let place = usize::try_from(index).map(|index| (block, index));
                         replayed.extend(place.map(|place| (place, (facts.clone(), guarded))));
                     }
-                    previous = flow
-                        .normal
-                        .filter(|facts| !facts.opaque && !facts.dispatch_uncertain)
-                        .map(|facts| completed_script_writes(inherited, facts, phases))
-                        .map(|writes| (block, index, writes));
+                    let certain = flow.normal.filter(Facts::is_certain);
+                    previous = certain.map(|facts| {
+                        let writes = completed_script_writes(inherited, facts, phases);
+                        (block, index, writes)
+                    });
                 }
             } else if selected_script {
                 previous = None;

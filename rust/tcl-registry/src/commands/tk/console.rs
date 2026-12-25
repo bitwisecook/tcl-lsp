@@ -40,6 +40,7 @@ static CONSOLE_SUBCOMMANDS: &[SubCommand] = &[
         detail: "Evaluate a script in the console's own interpreter.",
         synopsis: "console eval script",
         arg_roles: &[(0, ArgRole::Body)],
+        body_kind: BodyKind::Structural,
         // Runs an arbitrary script in the console interpreter — dynamic-dispatch
         // consumers (memory-SSA clobber classification, side-effect analysis)
         // key off this, as with `interp eval`.
@@ -116,6 +117,7 @@ static CONSOLEINTERP_SUBCOMMANDS: &[SubCommand] = &[
         detail: "Evaluate a script in the interpreter the console is attached to.",
         synopsis: "consoleinterp eval script",
         arg_roles: &[(0, ArgRole::Body)],
+        body_kind: BodyKind::Structural,
         traits: Traits::EVALUATES_CODE,
         return_type: Some(TclType::String),
         ..SubCommand::DEFAULT
@@ -126,6 +128,7 @@ static CONSOLEINTERP_SUBCOMMANDS: &[SubCommand] = &[
         detail: "Evaluate a script in the attached interpreter and record it in the console's command history.",
         synopsis: "consoleinterp record script",
         arg_roles: &[(0, ArgRole::Body)],
+        body_kind: BodyKind::Structural,
         traits: Traits::EVALUATES_CODE,
         return_type: Some(TclType::String),
         ..SubCommand::DEFAULT

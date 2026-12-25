@@ -307,14 +307,8 @@ impl Analyser {
                 if binding != 0
                     && !can_undef
                     && !frame.supp.killed.contains(&key)
-                    // One that an arm or a loop's body may write holds the
-                    // earlier value otherwise, as `can_undef` has seen.
-                    && frame.supp.may_defs.get(&key).is_none_or(|(at, _)| {
-                        fu.ssa.blocks[at].statements.iter().any(|statement| {
-                            statement.may_defs.contains(&symbol)
-                                && statement.defs.get(&symbol) == Some(&binding)
-                        })
-                    })
+                    && (!frame.supp.may_defs.contains_key(&key)
+                        || frame.supp.binding_arms.contains(&key))
                     && (entry == OrderedEntry::SelectedScript
                         || defining.is_none_or(|(at, _)| {
                             !truthy_output_writer(&body.statements[at].statement, registry)
@@ -346,7 +340,10 @@ impl Analyser {
             }
             _ => fact,
         };
-        let start = defining.map_or(0, |(at, _)| at + 1);
+        // A definition point already states what the words of its host do.
+        let start = defining.map_or(0, |(at, _)| {
+            crate::ssa::word_effects_host(&body.statements, at).unwrap_or(at) + 1
+        });
         let mut clobbers = (start..index).rev().filter(|&at| {
             crate::sccp::may_clobber_existence(
                 &body.statements[at].statement,
@@ -500,7 +497,18 @@ impl Analyser {
         {
             return Verdict::Silent;
         }
-        if self.read_point_tolerates(fu, read, fact) {
+        let set_before_read = || {
+            !substituted_before_it_is_set(
+                read.statement,
+                read.name,
+                self.registry.as_deref(),
+                self.lexer_config(),
+            )
+        };
+        // Ahead of the reasons below, which walk the statement's words.
+        if (embedded_cell_update_read(read.statement, read.name) && set_before_read())
+            || self.read_point_tolerates(fu, read, fact)
+        {
             return Verdict::Silent;
         }
         if let Some(Statement::Call { command, args, .. }) = read.statement
@@ -508,16 +516,8 @@ impl Analyser {
         {
             return destroy_verdict(args, facts, read, fact());
         }
-        let sets_it_itself = use_site_safe_initialises(read.statement, read.name)
-            || embedded_cell_update_read(read.statement, read.name);
         if facts.startup.readable
-            || (sets_it_itself
-                && !substituted_before_it_is_set(
-                    read.statement,
-                    read.name,
-                    self.registry.as_deref(),
-                    self.lexer_config(),
-                ))
+            || (use_site_safe_initialises(read.statement, read.name) && set_before_read())
         {
             return Verdict::Silent;
         }
