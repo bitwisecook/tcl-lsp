@@ -714,6 +714,19 @@ fn collect_qualified_reads(
     substitutions: &mut BodySubstitutions<'_>,
     observed: &mut BTreeSet<String>,
 ) {
+    for_each_read(body, substitutions, |name| {
+        if name.starts_with("::") {
+            insert_outer_name(observed, name);
+        }
+    });
+}
+
+/// Visit every name the statements of `body` read.
+fn for_each_read(
+    body: &Script,
+    substitutions: &mut BodySubstitutions<'_>,
+    mut visit: impl FnMut(&str),
+) {
     let registry = substitutions.registry;
     let mut scanner = crate::var_refs::VarReferenceScanner::for_registry(
         crate::var_refs::VarScanOptions {
@@ -730,12 +743,21 @@ fn collect_qualified_reads(
             embedded.all_commands(),
             registry,
         );
-        for name in reads
-            .into_iter()
-            .chain(by_name.names)
-            .filter(|name| name.starts_with("::"))
-        {
-            insert_outer_name(observed, &name);
+        for name in reads.into_iter().chain(by_name.names) {
+            visit(&name);
+        }
+        for condition in super::inert_text::conditions_of(stmt) {
+            let embedded =
+                crate::ir_helpers::expression_command_substitutions(condition, registry, None);
+            let reads = crate::ir_helpers::condition_substituted_reads(
+                condition,
+                &embedded,
+                &mut scanner,
+                registry,
+            );
+            for name in reads {
+                visit(&name);
+            }
         }
     });
 }
@@ -751,9 +773,19 @@ fn reads_a_computed_name(
     let registry = substitutions.registry;
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     let declared = aliases.declared_frame_effects();
-    let mut found = body.statements.iter().any(|stmt| {
-        crate::dynamic_names::statement_barrier(stmt, registry, &declared, config).reads
-    });
+    let mut found = false;
+    let mut scripts = vec![body];
+    while let Some(script) = scripts.pop() {
+        for stmt in &script.statements {
+            // What a known script reads at the global frame is recorded there.
+            if runs_a_known_global_script(stmt, registry, aliases, namespace) {
+                continue;
+            }
+            found |= crate::dynamic_names::own_statement_barrier(stmt, registry, &declared, config)
+                .reads;
+            scripts.extend(crate::ir_helpers::nested_bodies(stmt));
+        }
+    }
     crate::ir::for_each_statement(body, &mut |stmt| {
         if found {
             return;
@@ -772,6 +804,80 @@ fn reads_a_computed_name(
             .any(|condition| condition.substituted_word_source().is_some());
     });
     found
+}
+
+/// Whether `stmt` only runs a script at the global frame that this analysis
+/// reads (`uplevel #0 [list puts hi]`).
+fn runs_a_known_global_script(
+    stmt: &Statement,
+    registry: &tcl_registry::CommandRegistry,
+    aliases: &ModuleCommandBindings,
+    namespace: &str,
+) -> bool {
+    use crate::command_binding::ResolvedFrameBody;
+    if !matches!(stmt, Statement::Call { .. } | Statement::Barrier { .. }) {
+        return false;
+    }
+    let execution_namespace = ExecutionNamespace::exact(namespace);
+    let mut invocations = aliases
+        .resolve_statement(stmt, registry, namespace)
+        .into_iter()
+        .peekable();
+    invocations.peek().is_some()
+        && invocations.all(|invocation| {
+            matches!(
+                invocation.resolved_frame_body(registry, aliases, &execution_namespace),
+                ResolvedFrameBody::Readable { selection, .. }
+                    if selected_frame_context(FrameLevel::Relative(0), selection)
+                        .is_some_and(FrameLevel::is_global_frame)
+            )
+        })
+}
+
+/// Record what `body`, run at the global frame, reads there.
+fn record_global_frame_reads(
+    body: &Script,
+    registry: &tcl_registry::CommandRegistry,
+    links: Option<CallerLinks<'_>>,
+    aliases: &ModuleCommandBindings,
+    info: &mut GlobalWriteInfo,
+) {
+    let mut substitutions = BodySubstitutions::with_links(registry, links);
+    info.observes_computed |= reads_a_computed_name(body, &mut substitutions, aliases, "::");
+    let mut read = |name: &str| {
+        let name = normalise_var_name(name).trim_start_matches("::");
+        insert_outer_name(&mut info.observed, &format!("::{name}"));
+    };
+    for_each_read(body, &mut substitutions, &mut read);
+    let mut unread = false;
+    let mut visit = |target: &crate::command_binding::ResolvedCommandTarget,
+                     words: tcl_registry::InvocationWords<'_>| {
+        // What a procedure called here reads is in no summary of the caller.
+        unread |= !target.registry_backed;
+        trace_targets(&target.command, words.arguments(), registry)
+            .iter()
+            .flatten()
+            .for_each(|name| read(name));
+    };
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        aliases.for_each_resolved_invocation(stmt, "::", &mut visit);
+        for words in substitutions.get(stmt).all_commands() {
+            aliases.for_each_resolved_command_words(words, "::", &mut visit);
+        }
+    });
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        for alias in crate::interprocedural::alias_facts(stmt, registry) {
+            if let tcl_registry::VariableAliasTarget::CallerSelectedFrame { variable, .. } =
+                &alias.target
+            {
+                match variable.literal() {
+                    Some(name) => read(name),
+                    None => unread = true,
+                }
+            }
+        }
+    });
+    info.observes_computed |= unread;
 }
 
 fn evaluates_a_computed_expression(
@@ -797,13 +903,24 @@ fn traces_a_computed_name(
     arguments: tcl_registry::InvocationArguments<'_>,
     registry: &tcl_registry::CommandRegistry,
 ) -> bool {
+    trace_targets(head, arguments, registry).contains(&None)
+}
+
+/// The names the command `head` puts a trace on, `None` for a computed one.
+fn trace_targets(
+    head: &str,
+    arguments: tcl_registry::InvocationArguments<'_>,
+    registry: &tcl_registry::CommandRegistry,
+) -> Vec<Option<String>> {
     let words: Vec<String> = spellings(arguments)
         .into_iter()
         .map(str::to_owned)
         .collect();
     crate::lowering::variable_trace_write_indices(registry, head, &words)
         .into_iter()
-        .any(|index| index < arguments.len() && arguments.literal_at(index).is_none())
+        .filter(|index| *index < arguments.len())
+        .map(|index| arguments.literal_at(index).map(str::to_owned))
+        .collect()
 }
 
 fn script_invokes_unknown_binding(
@@ -905,6 +1022,7 @@ fn collect_global_frame_effects_in_frame(
                 };
                 let body_namespace = if selected.is_global_frame() {
                     record_global_upframe_body(body, registry, links, aliases, info);
+                    record_global_frame_reads(body, registry, links, aliases, info);
                     "::"
                 } else {
                     namespace
@@ -931,6 +1049,7 @@ fn collect_global_frame_effects_in_frame(
                         == SemanticOperationId::StructuredLowering(LoweringHookId::NamespaceEval)
                     {
                         info.opaque_global_frame = true;
+                        info.observes_computed = true;
                     }
                     let body =
                         invocation.resolved_frame_body(registry, aliases, &execution_namespace);
@@ -943,6 +1062,13 @@ fn collect_global_frame_effects_in_frame(
                             if selected_global(selection) =>
                         {
                             let module = lower_frame_body(&source, registry);
+                            record_global_frame_reads(
+                                &module.top_level,
+                                registry,
+                                links,
+                                aliases,
+                                info,
+                            );
                             record_global_upframe_body(
                                 &with_called_bodies(&module.top_level, registry, aliases, "::"),
                                 registry,
@@ -953,6 +1079,7 @@ fn collect_global_frame_effects_in_frame(
                         }
                         ResolvedFrameBody::Opaque { selection } if selected_global(selection) => {
                             info.opaque_global_frame = true;
+                            info.observes_computed = true;
                         }
                         ResolvedFrameBody::NotApplicable
                         | ResolvedFrameBody::KnownError

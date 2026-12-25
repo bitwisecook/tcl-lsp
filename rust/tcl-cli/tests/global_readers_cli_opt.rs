@@ -207,3 +207,45 @@ fn a_procedure_that_spells_its_reads_keeps_no_other_global() {
     let optimised = statements_of(&opt_under(source, "8.6"));
     assert!(!optimised.contains("set g 3"), "{optimised}");
 }
+
+/// #3407: a script a procedure runs at the global frame reads the global.
+#[test]
+fn a_procedure_runs_a_script_that_reads_a_global() {
+    for script in [
+        "uplevel #0 {puts $g}",
+        "uplevel #0 {puts [set g]}",
+        "uplevel #0 {if {$g} {puts y}}",
+        "uplevel #0 {catch {puts $g}}",
+        "uplevel #0 {eval $::code}",
+        "uplevel #0 {upvar 0 g z; puts $z}",
+        "uplevel #0 [list eval {puts $g}]",
+        "uplevel #0 [list if {$g} {puts y}]",
+        "uplevel #0 [list r]",
+        "uplevel #0 set g",
+        "uplevel #0 \"puts \\$g\"",
+        "if 1 {uplevel #0 {puts $g}}",
+        "namespace eval :: {puts $g}",
+    ] {
+        keeps_what_it_reads(
+            "8.4",
+            &format!(
+                "set code {{puts $g}}\nproc r {{}} {{global g; puts $g}}\nproc p {{}} {{{script}}}\n"
+            ),
+            &["p", "if 1 {p}", "puts [p]"],
+        );
+    }
+}
+
+/// A script the module can read keeps no more than it reads.
+#[test]
+fn a_known_script_at_the_global_frame_keeps_no_other_global() {
+    for script in [
+        "uplevel #0 [list puts hi]",
+        "uplevel #0 {puts hi}",
+        "if 1 {uplevel #0 [list puts hi]}",
+    ] {
+        let source = format!("proc p {{}} {{{script}}}\nset g 3\np\nset g 4\nputs $g\n");
+        let optimised = statements_of(&opt_under(&source, "8.6"));
+        assert!(!optimised.contains("set g 3"), "{source}\n{optimised}");
+    }
+}

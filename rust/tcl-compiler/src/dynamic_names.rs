@@ -499,6 +499,20 @@ pub fn statement_barrier(
     scan_statement_barrier(stmt, registry, declared, config, true)
 }
 
+/// [`statement_barrier`] of the statement's own words, without the scripts
+/// nested in it.
+pub(crate) fn own_statement_barrier(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+    declared: &DeclaredFrameEffects,
+    config: LexerConfig,
+) -> DynamicNameBarrier {
+    let mut barrier = DynamicNameBarrier::default();
+    let commands = Commands { registry, declared };
+    scan_statement(stmt, commands, &mut barrier, config, true);
+    barrier
+}
+
 /// The statement's computed names, with the CFG's retained-procedure
 /// dispatch proof. The actual argument words still substitute normally.
 pub(crate) fn statement_barrier_in_cfg(
