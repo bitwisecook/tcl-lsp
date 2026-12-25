@@ -1291,6 +1291,37 @@ fn interproc_call_taints_global(command: &str, defined_name: &str, ctx: TaintCtx
         .is_some_and(|writes| writes.contains(defined_name))
 }
 
+/// Whether `name` is an array element and the call names only other elements of
+/// that array, each by a constant key, as what it writes: `append a(k) $x`
+/// leaves `a(j)` as it was.
+fn writes_other_elements(
+    registry: &CommandRegistry,
+    command: &str,
+    args: &[&str],
+    name: &str,
+) -> bool {
+    use tcl_syntax::naming::{ElementKey, source_element_key};
+    let Some(ElementKey::Literal { array, .. }) = source_element_key(name) else {
+        return false;
+    };
+    let mut others = false;
+    for index in registry.arg_indices_for_role(command, args, ArgRole::VarWrite) {
+        let Some(&word) = args.get(index) else {
+            return false;
+        };
+        match source_element_key(word) {
+            Some(ElementKey::Literal { array: written, .. }) => {
+                if word == name {
+                    return false;
+                }
+                others |= written == array;
+            }
+            _ => return false,
+        }
+    }
+    others
+}
+
 /// Look up taint for a named variable at its current SSA version. A name not
 /// interned in `ssa` is not a tracked SSA variable, so it is clean.
 fn var_taint<S: std::hash::BuildHasher>(
@@ -1483,6 +1514,9 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
             }
             if let Some(t) = interproc_call_taint(command, args, uses, taints, ctx) {
                 return t;
+            }
+            if writes_other_elements(ctx.registry, command, &arg_refs, defined_name) {
+                return var_taint(defined_name, uses, taints, ssa);
             }
             // Propagate from arguments.
             let mut t = TaintLattice::clean();
@@ -9157,6 +9191,22 @@ mod tests {
                 vec![3],
             ),
             ("array set c [gets stdin]\nif {$c(m)} {puts 1}", vec![2]),
+            (
+                "global c\nappend c(m) [gets stdin]\nset x [expr {$c(p) + 1}]",
+                vec![],
+            ),
+            (
+                "global c\nappend c(m) [gets stdin]\nset x [expr {$c(m) + 1}]",
+                vec![3],
+            ),
+            (
+                "global c\nappend c($k) [gets stdin]\nset x [expr {$c(p) + 1}]",
+                vec![3],
+            ),
+            (
+                "global c\nset c(p) [gets stdin]\nappend c(m) 1\nset x [expr {$c(p) + 1}]",
+                vec![4],
+            ),
         ] {
             assert_eq!(lines(body), expected, "{body}");
         }
