@@ -546,6 +546,7 @@ pub struct Function {
     pub caller_frame_unspelled_writes: bool,
     /// The spans of the statements whose words run a script that is run-time
     /// data (`puts [if 1 $script]`): it may write any name, from there on.
+    /// [`Self::caller_frame_unspelled_writes`] leaves these out.
     pub(crate) opaque_scripts: rustc_hash::FxHashSet<Span>,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),

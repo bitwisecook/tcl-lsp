@@ -2845,6 +2845,12 @@ fn projection_calls<'a>(
             });
         }
     }
+    calls.retain(|call| {
+        !frame
+            .unseen
+            .may_write_by_name_before(call.block, call.index)
+    });
+    sort_in_execution_order(fu, &mut calls);
     (calls, host_count)
 }
 
@@ -3092,14 +3098,8 @@ pub(super) fn collect(
     };
     let declared_heads = declared_heads(analyser, registry);
     let made = statement_links(fu, registry);
-    let (mut calls, host_count) =
+    let (calls, host_count) =
         projection_calls(analyser, registry, &declared_heads, fu, frame, base, &made);
-    calls.retain(|call| {
-        !frame
-            .unseen
-            .may_write_by_name_before(call.block, call.index)
-    });
-    sort_in_execution_order(fu, &mut calls);
     // Other selected scripts may have installed a trace beyond this replay.
     let trace_possible = !frame.initial_global
         || frame.trace_evidence != TraceEvidence::TopLevelTraceFree
