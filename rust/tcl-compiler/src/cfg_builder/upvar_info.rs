@@ -2979,6 +2979,41 @@ mod tests {
     }
 
     #[test]
+    fn a_constructed_body_spells_its_writes_beside_computed_values() {
+        // The constructor quotes a value, so the script reads it as one word:
+        // only a word that names a variable, a command or a script matters.
+        let info = |script: &str| {
+            module_proc_info(
+                &format!("proc ::store {{a}} {{ uplevel 1 {script} }}"),
+                "::store",
+            )
+        };
+        for script in [
+            "[list set from $a]",
+            "[list set from \"<$a>\"]",
+            "[list set from [string length $a]]",
+            "[list lappend from $a $a]",
+        ] {
+            assert_spelled_caller_writes(&info(script), &["from"]);
+        }
+        for script in [
+            "[list set $a 1]",
+            "[list $a from 1]",
+            "[list eval $a]",
+            "[list set from {*}$a]",
+            "[list {*}$a]",
+            "\"set from $a\"",
+            "set from $a",
+        ] {
+            let info = info(script);
+            assert!(
+                info.caller_frame_unspelled_writes(),
+                "{script}: got {info:?}"
+            );
+        }
+    }
+
+    #[test]
     fn module_and_unseen_code_keep_a_constructed_body_spelled_or_not() {
         // A computed head elsewhere in the module may rebind `list`, so the
         // constructed body is unreadable to a rewrite; the code the module

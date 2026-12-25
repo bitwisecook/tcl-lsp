@@ -1338,14 +1338,13 @@ fn diag_reads_after_a_caller_frame_script_that_runs_more_than_it_spells() {
 }
 
 /// The #2290 `FromTo` shape, reduced: a helper sets its caller's `from` with
-/// `uplevel 1 [list set from $from]`. The script's value word is substituted,
-/// so the list it builds is not read, and the call may set any name: a read
-/// of `data` after it, set on one path only, draws no W210. The same helper
-/// spelling the whole script (`uplevel 1 [list set from 0]`) sets `from`
-/// alone, and the read draws one. On 8.4 to 9.1 both print `x 0` with an
+/// `uplevel 1 [list set from $from]`. `list` quotes the substituted value, so
+/// the script sets `from` alone, as one that spells its value does
+/// (`uplevel 1 [list set from 0]`): a read of `data` after either call, set
+/// on one path only, draws a W210. On 8.4 to 9.1 both print `x 0` with an
 /// argument and raise `can't read "data"` without one.
 #[test]
-fn diag_reads_after_a_computed_caller_frame_script_stay_lenient() {
+fn diag_reads_after_a_caller_frame_script_with_a_computed_value() {
     let source = "proc FromTo {d} {\n    \
                   if {[llength $d]} {set from [lindex $d 0]} else {set from 0}\n    \
                   uplevel 1 [list set from $from]\n}\n\
@@ -1371,8 +1370,73 @@ fn diag_reads_after_a_computed_caller_frame_script_stay_lenient() {
             .filter(|(_, _, code)| code == "W210")
             .map(|(line, column, _)| (line, column))
             .collect();
-        assert_eq!(w210, [(14, 18)], "{dialect}");
+        assert_eq!(w210, [(9, 18), (14, 18)], "{dialect}");
     }
+}
+
+/// The #2290 report, reduced: `measure` stores whether `data` exists, and
+/// gives it a value where it does not; and it sets `type` on each path its
+/// outer condition lets through. A call of `FromTo` between them sets `from`
+/// and `to` alone, so neither read draws a W210. A `FromTo` whose script names
+/// the variable, or runs a value, may set any name, and draws none either.
+#[test]
+fn w210_reads_across_a_caller_frame_script_keep_existence_proofs_2290() {
+    let measure = |helper: &str, read: &str| {
+        format!(
+            "proc FromTo {{a b}} {{{helper}}}\n\
+             proc measure {{given low high}} {{\n\
+             if {{$given}} {{set data payload}}\n\
+             if {{$low}} {{set min 1}}\n\
+             if {{$high}} {{set max 1}}\n\
+             set vectors [expr {{![info exists data]}}]\n\
+             if {{$vectors}} {{set data {{}}}}\n\
+             if {{[info exists min] || [info exists max]}} {{\n\
+             FromTo 1 2\n\
+             if {{[info exists min]}} {{set type min}} elseif {{[info exists max]}} {{set type max}}\n\
+             return [list $data $from $to $type]\n\
+             }}\n\
+             puts {read}\n\
+             }}\n\
+             foreach given {{0 1}} {{measure $given 0 1; measure $given 1 0}}\n\
+             measure 1 0 0\n"
+        )
+    };
+    let stores = "uplevel 1 [list set from $a]; uplevel 1 [list set to $b]";
+    let chain = |between: &str| {
+        format!(
+            "proc pick {{low high}} {{\n\
+             if {{$low}} {{set min 1}}\n\
+             if {{$high}} {{set max 1}}\n\
+             if {{[info exists min] || [info exists max]}} {{\n\
+             {between}\n\
+             if {{[info exists min]}} {{set type min}} elseif {{[info exists max]}} {{set type max}}\n\
+             return $type\n\
+             }}\n\
+             }}\n\
+             pick 0 1\n"
+        )
+    };
+    check_w210(&[
+        (chain("puts reading"), Vec::new()),
+        (chain("unset -nocomplain max"), vec![(7, 8)]),
+        (chain("if {$low} {unset min}"), vec![(7, 8)]),
+        (measure(stores, "$data"), Vec::new()),
+        (measure(stores, "$from"), vec![(13, 6)]),
+        (
+            "proc Put {name} {uplevel 1 [list set $name 1]}\nproc p {} {Put x; puts $x}\np\n"
+                .to_owned(),
+            Vec::new(),
+        ),
+        (
+            "proc Do {args} {uplevel 1 [list eval $args]}\nproc p {} {Do set x 1; puts $x}\np\n"
+                .to_owned(),
+            Vec::new(),
+        ),
+        (
+            "proc Put {v} {uplevel 1 [list set x $v]}\nproc p {} {puts $x; Put 1}\np\n".to_owned(),
+            vec![(2, 18)],
+        ),
+    ]);
 }
 
 /// A loop or `if` merge whose entry operand is a top-level name nothing has

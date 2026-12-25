@@ -254,6 +254,23 @@ out. `global`, `variable`, `upvar`, `uplevel`, a `::` name or a call of another
 procedure keeps the call unseen. The optimiser never uses this: a trace may
 change the variable first.
 
+## Scripts a procedure builds for its caller
+
+`uplevel 1 [list set from $from]` sets `from` in the caller and nothing else:
+`list` quotes the value, so the script reads it as one word. A word with a
+computed value is therefore an unknown value to the summary of the procedure
+(`UpvarInfo::caller_frame_spelled_writes`), and a read after a call of it is
+judged as after `uplevel 1 {set from 1}` (#2290). A computed word that names
+the command or a variable, an expansion, and a script the call joins itself
+(`"set from $from"`) still leave every name possibly set. A rewrite takes the
+call to write any name in each case.
+
+Two existence proofs hold across such a call: `set new [expr {![info exists
+x]}]` with a later `if {$new}`, and the last test of a chain under
+`if {[info exists a] || [info exists b]}`. They need only that no statement
+between the two tests may set or unset the names, so a computed name elsewhere
+in the function does not end them.
+
 ## Inputs the verdict does not compute
 
 - Existence facts: `FunctionUnit::existence` and the solver's guard regions
