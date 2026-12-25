@@ -3892,6 +3892,16 @@ impl CommandRegistry {
             .collect()
     }
 
+    /// Every command with a subcommand whose traits include `t`.
+    #[must_use]
+    pub fn commands_with_subcommand_trait(&self, t: Traits) -> Vec<&CommandSpec> {
+        self.by_name
+            .values()
+            .filter_map(|specs| specs.last().copied())
+            .filter(|spec| spec.subcommands.iter().any(|sub| sub.traits.contains(t)))
+            .collect()
+    }
+
     /// Every instance method some registered metaclass **generates** from a
     /// class's declared `property` members — the union of
     /// [`DefinitionBodyGrammar::property_accessor_methods`] over the

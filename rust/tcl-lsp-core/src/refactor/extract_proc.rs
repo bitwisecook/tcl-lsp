@@ -70,7 +70,7 @@
 //! | Refused | Because |
 //! |---|---|
 //! | The selection does not cover whole commands | Half a command is not a program; splicing the remainder into a call changes the parse. |
-//! | The selection contains a frame-sensitive command (`return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, …) | Those act on the *call frame*. `return` would return from the new proc instead of the caller; `break` would escape a loop that is no longer around it; `upvar 1` would alias one frame too far. Membership is the registry's own frame-sensitivity union. |
+//! | The selection contains a frame-sensitive command (`return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, …), or runs a script in a frame of its own that observes the frames above it (`apply {{} {info level}}`) | Those act on the *call frame*. `return` would return from the new proc instead of the caller; `break` would escape a loop that is no longer around it; `upvar 1` would alias one frame too far. Membership is the registry's own frame-sensitivity union. |
 //! | A written variable's name is computed (`set $n 1`) or is an array element (`set a(x) 1`) | Which variable is written is a run-time fact, and an array element is not a place a scalar `upvar` protocol can carry. |
 //! | Any command head in the selection is computed (`$cmd …`, `{*}$words`) | Its argument roles — and therefore which variables it reads and writes — are unknown. |
 //! | The selection sits inside a namespace or class definition body | The extracted proc would be created in a different namespace from the one the moved code ran in, silently changing what its unqualified calls and variables resolve to. |
@@ -710,6 +710,13 @@ fn reject_frame_sensitive_selection(
                 ));
             }
         }
+        if let Some(head) = walk.frame_reach_in_shifted_script(source, command) {
+            return Err(format!(
+                "the selection runs a script in a frame of its own that calls \
+                 '{head}', which observes the frames above it — a `proc` boundary \
+                 would add one"
+            ));
+        }
         let (start, end) = command_span_offsets(source, command);
         let text = source.get(start as usize..end as usize).unwrap_or("");
         for word in text.split(|c: char| !(c.is_alphanumeric() || c == ':' || c == '_')) {
@@ -1059,6 +1066,23 @@ mod tests {
             let reason = outcome(&src, selection).unwrap_err();
             assert!(reason.contains(why), "{selection}: {reason}");
         }
+    }
+
+    /// #3170. Oracle (tclsh 8.5–9.1): the lambda prints 2 in `p`, and 3 once
+    /// it runs in a proc that `p` calls.
+    #[test]
+    fn extract_proc_refuses_frame_introspection_in_a_script_with_its_own_frame() {
+        for selection in [
+            "puts [apply {{} {info level}}]",
+            "puts [namespace eval ::ns {info level}]",
+        ] {
+            let src = format!("proc p {{}} {{\n    {selection}\n}}\np\n");
+            let reason = outcome(&src, selection).unwrap_err();
+            assert!(reason.contains("frames above it"), "{selection}: {reason}");
+        }
+        let selection = "puts [apply {{} {string length hi}}]";
+        let src = format!("proc p {{}} {{\n    {selection}\n}}\np\n");
+        assert_eq!(outcome(&src, selection).err(), None);
     }
 
     // TP: a pure selection with live-ins and no live-outs.
