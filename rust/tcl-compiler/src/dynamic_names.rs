@@ -549,9 +549,9 @@ pub(crate) fn binder_words_barrier(
     barrier
 }
 
-/// Whether a word that lists the variables `stmt`, a loop or a `try`, binds
-/// substitutes.
-fn binds_a_computed_list(stmt: &Statement) -> bool {
+/// Whether a word that names the variables `stmt`, a loop, a `try` or a
+/// `catch`, binds substitutes.
+pub(crate) fn binds_a_computed_list(stmt: &Statement) -> bool {
     match stmt {
         Statement::Foreach { iterators, .. } => {
             iterators.iter().any(|group| group.vars_word.is_some())
@@ -559,6 +559,14 @@ fn binds_a_computed_list(stmt: &Statement) -> bool {
         Statement::Try { handlers, .. } => {
             handlers.iter().any(|handler| handler.vars_word.is_some())
         }
+        Statement::Catch {
+            raw_args, tokens, ..
+        } => raw_args.iter().enumerate().skip(1).any(|(index, word)| {
+            word.contains(['$', '['])
+                && !tokens
+                    .as_ref()
+                    .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+        }),
         _ => false,
     }
 }

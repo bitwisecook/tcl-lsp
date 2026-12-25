@@ -1057,7 +1057,18 @@ fn a_value_an_unknown_try_handler_name_receives_is_kept() {
         ("puts \"$n $n\"", "1\n41 41\n"),
         ("puts [info exists n]; set n 8; puts $n", "1\n1\n8\n"),
     ]
-    .map(|(tail, expected)| (program(tail), expected));
+    .map(|(tail, expected)| (program(tail), expected))
+    .into_iter()
+    .chain(
+        ["try {expr 1} on ok $v {}", "catch {expr 1} $v"].map(|bind| {
+            let source = format!(
+                "proc h v {{{bind}; return 3}}\n\
+             proc q {{}} {{set ::g old; set r [h ::g]; puts $r; puts $::g}}\nq\n"
+            );
+            (source, "3\n1\n")
+        }),
+    );
+    let cases: Vec<_> = cases.collect();
     let cases: Vec<_> = cases.iter().map(|(s, e)| (s.as_str(), *e, "")).collect();
     assert_rewrites("8.6", &cases);
     assert_profile_rewrites("aggressive", "8.6", &cases);

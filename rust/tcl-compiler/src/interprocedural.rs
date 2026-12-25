@@ -2728,6 +2728,13 @@ fn scan_control_flow_statement(
 ) {
     use crate::ir::Statement;
     let ScanCtx { params, .. } = ctx;
+    // A name computed at run time may be a global, or a parameter the body
+    // returns as it was passed.
+    if crate::dynamic_names::binds_a_computed_list(stmt) {
+        facts.writes_global = true;
+        facts.mark_impure();
+        facts.effect_writes |= EffectRegion::UNKNOWN_STATE;
+    }
     match stmt {
         Statement::If {
             clauses, else_body, ..
