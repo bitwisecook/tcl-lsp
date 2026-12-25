@@ -117,7 +117,7 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 });
                 ok(Value::string(id))
             }
-            Err(e) => err(format!("couldn't open \"{name}\": {}", io_reason(&e))),
+            Err(e) => couldnt_open(vm, &name, &e),
         }
     } else {
         let mut opts = OpenOptions::new();
@@ -144,9 +144,31 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 });
                 ok(Value::string(id))
             }
-            Err(e) => err(format!("couldn't open \"{name}\": {}", io_reason(&e))),
+            Err(e) => couldnt_open(vm, &name, &e),
         }
     }
+}
+
+/// `couldn't open "name": reason`, with the POSIX error code the failure names.
+fn couldnt_open(vm: &Vm, name: &str, error: &std::io::Error) -> Completion<Value> {
+    use std::io::ErrorKind;
+    let since_9 = vm.runtime_version() >= tcl_dialect::TclVersion::V9_0;
+    let (errno, reason) = match error.kind() {
+        ErrorKind::NotFound => ("ENOENT", "no such file or directory"),
+        ErrorKind::PermissionDenied => ("EACCES", "permission denied"),
+        ErrorKind::NotADirectory => ("ENOTDIR", "not a directory"),
+        ErrorKind::IsADirectory if since_9 => ("EISDIR", "is a directory"),
+        ErrorKind::IsADirectory => ("EISDIR", "illegal operation on a directory"),
+        ErrorKind::AlreadyExists if since_9 => ("EEXIST", "file exists"),
+        ErrorKind::AlreadyExists => ("EEXIST", "file already exists"),
+        _ => {
+            return err(format!("couldn't open \"{name}\": {}", io_reason(error)));
+        }
+    };
+    err_with_code(
+        format!("couldn't open \"{name}\": {reason}"),
+        &tcl_syntax::list::join_list(["POSIX", errno, reason]),
+    )
 }
 
 fn io_reason(e: &std::io::Error) -> String {

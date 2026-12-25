@@ -688,7 +688,16 @@ impl NamespaceTopology {
         commands: &FxHashMap<&'static str, EffectiveCommandSemantics>,
         query: Option<&SurfaceQuery<'_>>,
     ) {
-        use crate::private_tcl_namespaces::{NESTED_CORE_ENSEMBLES, PRIVATE_TCL_NAMESPACES};
+        use crate::private_tcl_namespaces::{
+            NESTED_CORE_ENSEMBLES, OTHER_CORE_NAMESPACES, PRIVATE_TCL_NAMESPACES,
+        };
+        if commands.contains_key("namespace") {
+            for (namespace, surface) in OTHER_CORE_NAMESPACES {
+                if surface_admits(surface, query) {
+                    self.add_namespace(namespace);
+                }
+            }
+        }
         for private in PRIVATE_TCL_NAMESPACES {
             if !commands.contains_key(private.namespace) {
                 continue;

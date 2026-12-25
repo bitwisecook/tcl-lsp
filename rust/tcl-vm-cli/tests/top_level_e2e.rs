@@ -3136,3 +3136,61 @@ p
     let releases = ["8.4", "8.5", "8.6", "9.0", "9.1"];
     assert_releases(&releases, script, false, (expected, "", 0));
 }
+
+/// A quote of an unbraced condition stays a quote before a hex digit, which
+/// `\x22` would take on 8.4 and 8.5 (#3482).
+#[test]
+fn a_quote_in_an_unbraced_condition_is_followed_by_a_hex_digit() {
+    let script = r#"
+proc p {t} {if $t=="b" {return y}; return n}
+proc q {t} {while $t=="0ab" {return y}; return n}
+puts [p {"b"}][p {"c"}][q {"0ab"}][q 1]
+"#;
+    let releases = ["8.4", "8.5", "8.6", "9.0", "9.1"];
+    assert_releases(&releases, script, false, ("ynyn\n", "", 0));
+}
+
+/// The script library's procedures exist without a library on disk, load on
+/// their first call, and complete as if called directly (#3483).
+#[test]
+fn the_librarys_procedures_load_on_their_first_call() {
+    let parray = r"
+array set a {x 1 longer 2 {b c} 3}
+puts <[info commands parray]>
+parray a
+parray a l*
+puts <[info commands parray]>
+proc p {} {parray nope}
+puts [catch p m]:$m
+";
+    let expected = concat!(
+        "<>\na(b c)    = 3\na(longer) = 2\na(x)      = 1\na(longer) = 2\n",
+        "<parray>\n1:\"nope\" isn't an array\n",
+    );
+    let releases = ["8.4", "8.5", "8.6", "9.0", "9.1"];
+    assert_releases(&releases, parray, false, (expected, "", 0));
+
+    let files = r#"
+set f [file join [pwd] library-procs.txt]
+puts [catch {readFile $f} m]:[string map [list $f F] $m]:[lrange $errorCode 0 1]
+puts [catch {writeFile $f "a\nb\nc"} m]:$m
+puts [readFile $f]:[string length [readFile $f binary]]
+puts [catch {readFile $f bogus} m]:$m:$errorCode
+puts [catch {writeFile x} m]:$m:$errorCode
+proc first f {foreachLine l $f {if {$l eq "b"} {return got$l}}; return none}
+puts [first $f][first $f]
+foreachLine l $f {if {$l eq "a"} continue; puts $l; break}
+puts [interp eval [interp create] [list readFile $f]]
+file delete $f
+"#;
+    let expected = concat!(
+        "1:couldn't open \"F\": no such file or directory:POSIX ENOENT\n0:\n",
+        "a\nb\nc:5\n1:bad mode \"bogus\": must be binary or text:TCL LOOKUP MODE bogus\n",
+        "1:wrong # args: should be \"writeFile filename ?mode? data\":TCL WRONGARGS\n",
+        "gotbgotb\nb\na\nb\nc\n",
+    );
+    assert_releases(&["9.0", "9.1"], files, false, (expected, "", 0));
+    let missing = "puts [catch {readFile x} m]:$m\n";
+    let expected = "1:invalid command name \"readFile\"\n";
+    assert_releases(&["8.4", "8.6"], missing, false, (expected, "", 0));
+}

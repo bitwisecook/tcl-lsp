@@ -11,3 +11,7 @@ traced_read_miss
 # tcl_precision: the WASM runtime prints every double at the release's default
 # precision, and its foreach reads the list's string without converting it.
 double_string_reread_precision
+# Namespaces of the core: the WASM runtime makes the same ones on every release (#2342).
+core_namespaces
+# Failed opens: the WASM runtime names some reasons "I/O error" and sets no POSIX error code (#2342).
+open_errors

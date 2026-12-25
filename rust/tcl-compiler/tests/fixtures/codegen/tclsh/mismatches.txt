@@ -7,7 +7,6 @@
 8.5 concat-mixed 8.5 concat invoked, ours compiled
 8.5 concat-vars 8.5 concat invoked, ours compiled
 8.5 dict-create-fold 8.5 dict create invoked, ours folded
-8.5 dict-set-ensemble 8.5 dict ensemble subcommand compiled
 8.5 dict-unset 8.5 dict unset invoked
 8.5 dict-update dict update: LVT operand printed bare; pop before tail return; extra done
 8.5 dict-with dict with: temp slot order; LVT operand printed bare; pop before tail return; extra done
@@ -30,7 +29,6 @@
 8.5 llength 8.5 name-based scalar ops (loadScalarStk)
 8.5 lrange 8.5 lrange invoked
 8.5 multi-stmt 8.5 name-based scalar ops (storeScalarStk)
-8.5 namespace-eval 8.5 namespace eval invoked
 8.5 proc-param 8.5 proc body: extra done
 8.5 proc-return-const 8.5 proc body: extra done
 8.5 set-const 8.5 name-based scalar ops (storeScalarStk)

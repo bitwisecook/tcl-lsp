@@ -204,6 +204,34 @@ pub const NESTED_CORE_ENSEMBLES: &[NestedCoreEnsemble] = &[
     },
 ];
 
+/// The rooted namespaces a fresh interpreter holds besides those of its
+/// ensembles and those of the commands the registry carries, each with the
+/// releases that hold it: `namespace children` under tclsh 8.5.19, 8.6.18,
+/// 9.0.5 and 9.1.0 (8.4.20 has only `::tcl`), without the numbered
+/// `::oo::Obj` instances.
+pub const OTHER_CORE_NAMESPACES: &[(&str, &[SpecSurface])] = &[
+    ("::tcl::unsupported", SpecSurface::TCL85_PLUS),
+    ("::tcl::prefix", SpecSurface::TCL86_PLUS),
+    ("::zlib", SpecSurface::TCL86_PLUS),
+    ("::oo::define", SpecSurface::TCL86_PLUS),
+    ("::oo::objdefine", SpecSurface::TCL86_PLUS),
+    ("::oo::Helpers", SpecSurface::TCL86_PLUS),
+    (
+        "::oo::configuresupport::configurableclass",
+        SpecSurface::TCL90_PLUS,
+    ),
+    (
+        "::oo::configuresupport::configurableobject",
+        SpecSurface::TCL90_PLUS,
+    ),
+    ("::tcl::unsupported::clock", SpecSurface::TCL90_PLUS),
+    ("::tcl::process", SpecSurface::TCL90_PLUS),
+    ("::tcl::zipfs", SpecSurface::TCL90_PLUS),
+    ("::tcl::timer", SpecSurface::TCL91),
+    ("::tcl::unicode", SpecSurface::TCL91),
+    ("::tcl::unsupported::grapheme", SpecSurface::TCL91),
+];
+
 /// A direct call into one of [`PRIVATE_TCL_NAMESPACES`], classified from a
 /// command head.
 #[derive(Debug, Clone, PartialEq, Eq)]
