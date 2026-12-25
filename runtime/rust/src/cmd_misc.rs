@@ -220,13 +220,12 @@ fn encoding_in_scope(
                     Ok(bytes) => bytes,
                     Err(error) => return interp.report_cmd_error(error),
                 };
-                let default = interp.default_system_encoding();
                 let encoding = crate::interp::native_encoding_source::lookup(
                     interp,
                     arguments,
                     2,
                     protocol,
-                    tcl_cmd_core::encoding::NativeEncodingNamePurpose::System(default),
+                    tcl_cmd_core::encoding::NativeEncodingNamePurpose::System,
                     &bytes,
                 )
                 .and_then(|encoding| {

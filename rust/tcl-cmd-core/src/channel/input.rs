@@ -44,26 +44,39 @@ impl InputState {
     }
 }
 
-/// The untranslated input: `read` appends at most the bytes it is asked for,
+/// `byte` as a code unit of `N` bytes: a line ending or an end character
+/// is a whole unit, so half of a UTF-16 character is neither.
+fn unit<const N: usize>(byte: u8) -> [u8; N] {
+    let at = if cfg!(target_endian = "big") {
+        N - 1
+    } else {
+        0
+    };
+    std::array::from_fn(|index| if index == at { byte } else { 0 })
+}
+
+/// The untranslated input in code units of `N` bytes: `read` appends at most the bytes it is asked for,
 /// and fewer only at the end.
-struct Source<'a, R> {
+struct Source<'a, const N: usize, R> {
     state: &'a mut InputState,
-    end: Option<u8>,
+    end: Option<[u8; N]>,
     read: R,
 }
 
-impl<E, R: FnMut(&mut Vec<u8>, usize) -> Result<usize, E>> Source<'_, R> {
-    /// Append at most `limit` bytes to `out`; whether the input ended first.
+impl<E, const N: usize, R: FnMut(&mut Vec<u8>, usize) -> Result<usize, E>> Source<'_, N, R> {
+    /// Append at most `limit` units to `out`; whether the input ended first.
     fn fill(&mut self, out: &mut Vec<u8>, limit: usize) -> Result<bool, E> {
+        let limit = limit.saturating_mul(N);
         let start = out.len();
         let kept = limit.min(self.state.unread.len());
         out.extend(self.state.unread.drain(..kept));
         let ended = kept < limit && (self.read)(out, limit - kept)? < limit - kept;
+        let (units, _) = out[start..].as_chunks::<N>();
         let stop = self
             .end
-            .and_then(|end| out[start..].iter().position(|&byte| byte == end));
+            .and_then(|end| units.iter().position(|&unit| unit == end));
         if let Some(stop) = stop {
-            for byte in out.drain(start + stop..).rev() {
+            for byte in out.drain(start + stop * N..).rev() {
                 self.state.unread.push_front(byte);
             }
             return Ok(true);
@@ -71,23 +84,32 @@ impl<E, R: FnMut(&mut Vec<u8>, usize) -> Result<usize, E>> Source<'_, R> {
         Ok(ended)
     }
 
-    /// The next byte, unless the input has ended.
-    fn next(&mut self, buffer: &mut Vec<u8>) -> Result<Option<u8>, E> {
+    /// The next unit, unless the input has ended; `buffer` then holds the
+    /// bytes left over at the end.
+    fn next(&mut self, buffer: &mut Vec<u8>) -> Result<Option<[u8; N]>, E> {
         buffer.clear();
         self.fill(buffer, 1)?;
-        Ok(buffer.first().copied())
+        Ok(buffer.first_chunk().copied())
     }
 
-    /// Whether the bytes read ahead start with the character that ends the input.
-    fn at_end_character(&self) -> bool {
-        self.end.is_some() && self.state.unread.front().copied() == self.end
-    }
-
-    /// The next byte, which stays unread unless it is a newline.
-    fn newline_or_peek(&mut self, buffer: &mut Vec<u8>) -> Result<Option<u8>, E> {
-        let next = self.next(buffer)?;
-        if let Some(byte) = next.filter(|&byte| byte != b'\n') {
+    fn unread(&mut self, bytes: &[u8]) {
+        for &byte in bytes.iter().rev() {
             self.state.unread.push_front(byte);
+        }
+    }
+
+    /// Whether the units read ahead start with the character that ends the
+    /// input.
+    fn at_end_character(&self) -> bool {
+        self.end
+            .is_some_and(|end| self.state.unread.iter().take(N).eq(&end))
+    }
+
+    /// The next unit, which stays unread unless it is a newline.
+    fn newline_or_peek(&mut self, buffer: &mut Vec<u8>) -> Result<Option<[u8; N]>, E> {
+        let next = self.next(buffer)?;
+        if next != Some(unit(b'\n')) {
+            self.unread(buffer);
         }
         Ok(next)
     }
@@ -101,42 +123,49 @@ impl<E, R: FnMut(&mut Vec<u8>, usize) -> Result<usize, E>> Source<'_, R> {
         out: &mut Vec<u8>,
         buffer: &mut Vec<u8>,
     ) -> Result<bool, E> {
+        let (newline, carriage_return) = (unit(b'\n'), unit(b'\r'));
         let mut ended = false;
+        let (units, partial) = raw.as_chunks::<N>();
         match translation {
-            OutputTranslation::Lf => out.extend_from_slice(raw),
-            OutputTranslation::Cr => out.extend(
-                raw.iter()
-                    .map(|&byte| if byte == b'\r' { b'\n' } else { byte }),
-            ),
+            OutputTranslation::Lf => out.extend_from_slice(units.as_flattened()),
+            OutputTranslation::Cr => out.extend(units.iter().flat_map(|&unit| {
+                if unit == carriage_return {
+                    newline
+                } else {
+                    unit
+                }
+            })),
             OutputTranslation::Auto => {
-                for &byte in raw {
-                    let joined = std::mem::replace(&mut self.state.after_return, byte == b'\r');
-                    match byte {
-                        b'\r' => out.push(b'\n'),
-                        b'\n' if joined => {}
-                        _ => out.push(byte),
+                for &unit in units {
+                    let returned = unit == carriage_return;
+                    let joined = std::mem::replace(&mut self.state.after_return, returned);
+                    if returned {
+                        out.extend(newline);
+                    } else if !(joined && unit == newline) {
+                        out.extend(unit);
                     }
                 }
             }
             OutputTranslation::CrLf => {
-                let mut rest = raw;
-                while let Some((&byte, tail)) = rest.split_first() {
+                let mut rest = units;
+                while let Some((&unit, tail)) = rest.split_first() {
                     rest = tail;
-                    let paired = byte == b'\r'
+                    let paired = unit == carriage_return
                         && if let Some(&next) = rest.first() {
-                            next == b'\n'
+                            next == newline
                         } else {
                             let next = self.newline_or_peek(buffer)?;
                             ended = next.is_none() && !self.at_end_character();
-                            next == Some(b'\n')
+                            next == Some(newline)
                         };
                     if paired {
                         rest = rest.get(1..).unwrap_or_default();
                     }
-                    out.push(if paired { b'\n' } else { byte });
+                    out.extend(if paired { newline } else { unit });
                 }
             }
         }
+        out.extend_from_slice(partial);
         Ok(ended)
     }
 }
@@ -155,23 +184,38 @@ pub fn read_characters<E>(
     state: &mut InputState,
     read: impl FnMut(&mut Vec<u8>, usize) -> Result<usize, E>,
 ) -> Result<(Vec<u8>, bool), E> {
-    let encoding = config
+    let encoding = encoding(config);
+    let complete = |bytes: &[u8]| crate::encoding::complete_characters(bytes, encoding, version);
+    if encoding == SystemEncoding::Unicode {
+        read_units::<2, E>(count, complete, config, state, read)
+    } else {
+        read_units::<1, E>(count, complete, config, state, read)
+    }
+}
+
+fn encoding(config: ChannelConfig) -> SystemEncoding {
+    config
         .encoding
         .system_encoding()
-        .unwrap_or(SystemEncoding::Iso88591);
-    let mut source = Source {
+        .unwrap_or(SystemEncoding::Iso88591)
+}
+
+fn read_units<const N: usize, E>(
+    count: Option<usize>,
+    complete: impl Fn(&[u8]) -> usize,
+    config: ChannelConfig,
+    state: &mut InputState,
+    read: impl FnMut(&mut Vec<u8>, usize) -> Result<usize, E>,
+) -> Result<(Vec<u8>, bool), E> {
+    let mut source = Source::<N, _> {
         state,
-        end: config.input_end,
+        end: config.input_end.map(unit),
         read,
     };
     let (mut bytes, mut raw, mut buffer) = (Vec::new(), Vec::new(), Vec::new());
     loop {
-        // A character takes a byte at least, so this never reads too far.
-        let missing = count.map_or(usize::MAX, |count| {
-            count.saturating_sub(crate::encoding::complete_characters(
-                &bytes, encoding, version,
-            ))
-        });
+        // A character takes a unit at least, so this never reads too far.
+        let missing = count.map_or(usize::MAX, |count| count.saturating_sub(complete(&bytes)));
         if missing == 0 {
             return Ok((bytes, false));
         }
@@ -198,33 +242,54 @@ pub fn read_line<E>(
     ready: bool,
     read: impl FnMut(&mut Vec<u8>, usize) -> Result<usize, E>,
 ) -> Result<(Option<Vec<u8>>, bool), E> {
-    let mut source = Source {
+    if encoding(config) == SystemEncoding::Unicode {
+        read_line_units::<2, E>(config, state, ready, read)
+    } else {
+        read_line_units::<1, E>(config, state, ready, read)
+    }
+}
+
+fn read_line_units<const N: usize, E>(
+    config: ChannelConfig,
+    state: &mut InputState,
+    ready: bool,
+    read: impl FnMut(&mut Vec<u8>, usize) -> Result<usize, E>,
+) -> Result<(Option<Vec<u8>>, bool), E> {
+    let mut source = Source::<N, _> {
         state,
-        end: config.input_end,
+        end: config.input_end.map(unit),
         read,
     };
+    let (newline, carriage_return) = (unit(b'\n'), unit(b'\r'));
     let (mut line, mut buffer) = (Vec::new(), Vec::new());
     loop {
-        let Some(byte) = source.next(&mut buffer)? else {
+        let Some(unit) = source.next(&mut buffer)? else {
+            line.append(&mut buffer);
             return Ok(((!line.is_empty()).then_some(line), true));
         };
         let joined = std::mem::take(&mut source.state.after_return);
-        match (config.input_translation, byte) {
-            (OutputTranslation::Auto, b'\n') if joined => {}
-            (OutputTranslation::Auto, b'\r') => {
+        match config.input_translation {
+            OutputTranslation::Auto if unit == newline && joined => {}
+            OutputTranslation::Auto if unit == carriage_return => {
                 source.state.after_return =
-                    !ready || source.newline_or_peek(&mut buffer)? != Some(b'\n');
+                    !ready || source.newline_or_peek(&mut buffer)? != Some(newline);
                 return Ok((Some(line), false));
             }
-            (OutputTranslation::Auto | OutputTranslation::Lf, b'\n')
-            | (OutputTranslation::Cr, b'\r') => return Ok((Some(line), false)),
-            (OutputTranslation::CrLf, b'\r') => {
+            OutputTranslation::Auto | OutputTranslation::Lf if unit == newline => {
+                return Ok((Some(line), false));
+            }
+            OutputTranslation::Cr if unit == carriage_return => return Ok((Some(line), false)),
+            OutputTranslation::CrLf if unit == carriage_return => {
                 match source.next(&mut buffer)? {
-                    Some(b'\n') => return Ok((Some(line), false)),
-                    // C does not look for a line ending in this byte.
-                    Some(other) => line.extend([byte, other]),
+                    Some(next) if next == newline => return Ok((Some(line), false)),
+                    // C does not look for a line ending in this character.
+                    Some(other) => {
+                        line.extend(unit);
+                        line.extend(other);
+                    }
                     None => {
-                        line.push(byte);
+                        line.extend(unit);
+                        line.append(&mut buffer);
                         // C ends the line before the end character.
                         if source.at_end_character() {
                             return Ok((Some(line), false));
@@ -232,7 +297,7 @@ pub fn read_line<E>(
                     }
                 }
             }
-            _ => line.push(byte),
+            _ => line.extend(unit),
         }
     }
 }

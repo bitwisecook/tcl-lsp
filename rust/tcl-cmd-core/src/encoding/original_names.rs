@@ -56,8 +56,9 @@ impl NativeEncodingNameProtocol {
 /// System reset is distinct from a channel's empty/binary pseudo-encoding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NativeEncodingNamePurpose {
-    /// An empty name restores the separately captured actual Host default.
-    System(SystemEncoding),
+    /// `encoding system`, where an empty name restores the encoding that Tcl
+    /// starts with before it reads the locale.
+    System,
     /// Channel configuration, including the C8 pseudo-encoding spellings.
     Channel,
 }
@@ -77,10 +78,14 @@ pub fn resolve_original_encoding_name(
     // naming.encoding.original-byte-name-lookup-and-source-order
     // docs/design/analysis/name-resolution-proofs/encoding-original-byte-name-lookup-and-source-order.md
     let name = tcl_core_types::c_string_extent(original);
-    if name.is_empty()
-        && let NativeEncodingNamePurpose::System(default) = purpose
-    {
-        return Ok(ChannelEncoding::from_system(default));
+    if name.is_empty() && purpose == NativeEncodingNamePurpose::System {
+        return Ok(ChannelEncoding::from_system(
+            if protocol.version < TclVersion::V8_6 {
+                SystemEncoding::Identity
+            } else {
+                SystemEncoding::Iso88591
+            },
+        ));
     }
     if purpose == NativeEncodingNamePurpose::Channel && (name.is_empty() || name == b"binary") {
         return if protocol.version < TclVersion::V9_0 {

@@ -87,13 +87,12 @@ pub(super) fn set_system(vm: &mut Vm, original: &Value) -> Completion<Value> {
                 "original encoding system protocol",
             ))?;
         let bytes = names.read(vm, original)?;
-        let default = vm.default_system_encoding();
         let encoding = lookup(
             vm,
             &names,
             original,
             protocol,
-            NativeEncodingNamePurpose::System(default),
+            NativeEncodingNamePurpose::System,
             &bytes,
         )?
         .system_encoding()
