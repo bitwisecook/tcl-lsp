@@ -3012,16 +3012,11 @@ impl Analyser {
         // the constant-value lattice before giving up
         // — same downstream shape either way, so nothing past this point
         // needs to know which path supplied `elements`.
-        let elements = if let Some(elements) = self.parse_apply_lambda_elements(args, arg_tokens) {
-            elements
-        } else {
-            let Some(&arg_tok) = arg_tokens.first() else {
-                return false;
-            };
-            let Some(elements) = self.resolve_dynamic_apply_lambda(arg_tok, scope_path) else {
-                return false;
-            };
-            elements
+        let Some(elements) = self
+            .parse_apply_lambda_elements(args, arg_tokens)
+            .or_else(|| self.resolve_dynamic_apply_lambda(*arg_tokens.first()?, scope_path))
+        else {
+            return false;
         };
         // A lambda needs at least a parameter list and a body.
         if elements.len() < 2 {

@@ -1384,12 +1384,11 @@ impl Analyser {
                 BindingKnowledge::Unknown
             };
         }
-        // User-declared extra commands (`tclLsp.extraCommands`) are known.
-        if self.extra_commands.contains(name) {
-            return BindingKnowledge::Must(BindingTarget::document(name));
-        }
-        if let Some(info) = self.result.unknown_proc_info.as_ref()
-            && info.dispatch_targets.contains(name)
+        // User-declared extra commands (`tclLsp.extraCommands`) are known, and
+        // so is what the document's `unknown` handler dispatches.
+        let unknown_handler = self.result.unknown_proc_info.as_ref();
+        if self.extra_commands.contains(name)
+            || unknown_handler.is_some_and(|info| info.dispatch_targets.contains(name))
         {
             return BindingKnowledge::Must(BindingTarget::document(name));
         }

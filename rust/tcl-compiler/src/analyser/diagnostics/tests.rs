@@ -4691,6 +4691,89 @@ fn same_file_call_to_renamed_away_name_does_not_false_positive() {
     );
 }
 
+/// `rename OLD NEW` hands `NEW` what `OLD` holds then, whatever `OLD` is
+/// defined as later. Checked in tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0.
+#[test]
+fn a_renamed_command_keeps_the_arity_it_had_at_the_rename_3116() {
+    let fb = "namespace eval fb {\nproc s {t} {}\nnamespace export s\n}\n";
+    let import = format!("{fb}namespace import fb::s\nrename s sum\n");
+    let sak = "namespace eval ::man {\nnamespace import ::fb::s\nrename s sum\n}\n\
+               proc ::man::s {} {\nsum D\n}\n";
+    let foo = "proc foo {a} {}\n";
+    let body = "proc w {} {\nrename foo bar\nproc foo {} {}\n";
+    let chain = "proc b {} {}\nrename b z\nproc a {x} {}\nrename a b\nrename b c\n";
+    let (few, many) = (Some("E002"), Some("E003"));
+    for (src, expected) in [
+        (format!("{fb}{sak}"), None),
+        (sak.to_owned(), None),
+        (format!("{fb}{}", sak.replace("sum D", "sum")), few),
+        (
+            format!("{foo}rename foo bar\nproc foo {{}} {{}}\nbar x\n"),
+            None,
+        ),
+        (
+            format!("{foo}rename foo bar\nproc foo {{}} {{}}\nbar\n"),
+            few,
+        ),
+        ("rename foo bar\nproc foo {} {}\nbar x\n".to_owned(), None),
+        (format!("{foo}{body}bar x\n}}\n"), None),
+        (format!("{foo}{body}bar\n}}\n"), few),
+        (format!("{chain}c 1\n"), None),
+        (format!("{chain}c\n"), few),
+        (
+            "rename list mine\nproc list {} {}\nmine a b\n".to_owned(),
+            None,
+        ),
+        (
+            "rename pwd mine\nproc pwd {a} {}\nmine a\n".to_owned(),
+            many,
+        ),
+        // An imported command follows its source, renamed or not.
+        (format!("{import}sum\n"), few),
+        (format!("{import}proc fb::s {{}} {{}}\nsum\n"), None),
+        (format!("{import}proc fb::s {{}} {{}}\nsum 1\n"), many),
+        // The wrapper of #3557.
+        (
+            format!("{foo}rename foo g\nproc foo {{a b}} {{\ng $a\n}}\n"),
+            None,
+        ),
+        (
+            format!("{foo}rename foo g\nproc foo {{a b}} {{\ng 1 2\n}}\n"),
+            many,
+        ),
+        (
+            format!("{foo}interp alias {{}} foo {{}} list\nfoo a b\n"),
+            None,
+        ),
+        // The later of a rename and an alias holds the name.
+        (
+            format!("proc g {{}} {{}}\nrename g f\n{foo}interp alias {{}} f {{}} foo\nf 1\n"),
+            None,
+        ),
+        (
+            format!(
+                "{fb}interp alias {{}} s {{}} list\nrename s {{}}\nproc s {{}} {{}}\nnamespace import -force fb::s\ns 1\n"
+            ),
+            None,
+        ),
+        // An option word is no argument of the built-in.
+        (
+            "rename puts p\nproc puts args {\np $a $b $c\n}\n".to_owned(),
+            None,
+        ),
+        ("rename puts p\np -nonewline stdout x\n".to_owned(), None),
+        (
+            "interp alias {} p {} puts -nonewline\np stdout x\n".to_owned(),
+            None,
+        ),
+        ("rename puts p\np a b c\n".to_owned(), many),
+        ("rename puts p\np $a b c d\n".to_owned(), many),
+    ] {
+        let expected: Vec<String> = expected.into_iter().map(str::to_owned).collect();
+        assert_eq!(arity_codes(&src, "tcl8.6"), expected, "{src}");
+    }
+}
+
 #[test]
 fn same_file_call_to_deleted_command_does_not_false_positive() {
     // `rename target {}` deletes `target` outright (tclsh 9.0.4: also

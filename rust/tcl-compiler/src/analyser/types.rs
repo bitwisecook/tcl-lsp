@@ -271,6 +271,8 @@ pub struct PendingUserCallArity {
     /// Widened end of the command-head word: the removal fix's deletion
     /// start when every positional argument is surplus (`max == 0`).
     pub head_end: u32,
+    /// Whether a word may be an option of a renamed or aliased builtin.
+    pub may_have_options: bool,
 }
 
 /// A queued class-constructor arity candidate, mirroring
