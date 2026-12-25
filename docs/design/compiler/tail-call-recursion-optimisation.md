@@ -147,6 +147,11 @@ Both rewrites take the arguments from the source text of the call, not from the 
 
 ## Failure modes
 
+- **The name is rebound**: O122 asks
+  `ModuleCommandMutations::keeps_proc_binding`, which is false when any
+  rebinding written in the module may give the name to another command
+  (#3385). O121 needs no such check: `tailcall f` looks the name up when it
+  runs, as the call did.
 - Range drift if `body_source` does not exactly match the text between proc body braces.
 - False negative if a new control-flow statement (beyond `Statement::If` / `Statement::Switch`) is added without updating tail-position walking.
 - `lassign` rewrite produces incorrect results if parameter default values change effective arity at runtime.

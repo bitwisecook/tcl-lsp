@@ -1649,6 +1649,26 @@ impl Statement {
         }
     }
 
+    /// The array an `array for` reads. Its word names the array and substitutes
+    /// nothing, so no `$` scan sees the read.
+    #[must_use]
+    pub fn iterated_array(&self) -> Option<&str> {
+        let Self::Foreach {
+            iterators,
+            is_array_iteration: true,
+            ..
+        } = self
+        else {
+            return None;
+        };
+        let word = iterators.first()?;
+        Some(crate::naming::element_var_name_braced(
+            &word.list_arg,
+            word.list_braced,
+        ))
+        .filter(|name| !name.is_empty())
+    }
+
     /// The definition point of what the `[…]` substitutions in a statement's
     /// words do to the frame ([`SyntheticMarker::WordEffects`]): the names
     /// they write and those they read before writing, for the statement
@@ -2017,6 +2037,27 @@ impl DeferredWrites {
     }
 }
 
+/// The variable traces that commands of the module's bodies install or remove.
+///
+/// Lowering also finds traces in scripts the module only spells, such as
+/// `uplevel 1 [list trace add variable $v read cb]`. Those stop a rewrite, but
+/// they are too weak a sign to call the variables' values tainted.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StatedVariableTraces {
+    /// The literal names, the leading `::` stripped.
+    pub names: std::collections::BTreeSet<String>,
+    /// A command traces a name computed at run time.
+    pub any: bool,
+}
+
+impl StatedVariableTraces {
+    /// Whether one of these traces may watch `name`.
+    #[must_use]
+    pub fn may_watch(&self, name: &str) -> bool {
+        self.any || self.names.contains(name)
+    }
+}
+
 /// The fact of a build with no module to scan: no callback writes anything.
 pub static NO_DEFERRED_WRITES: DeferredWrites = DeferredWrites {
     names: std::collections::BTreeSet::new(),
@@ -2190,6 +2231,10 @@ pub struct Module {
     /// Forces the propagation optimiser to treat *every* variable as
     /// potentially traced.
     pub has_dynamic_variable_trace: bool,
+    /// The part of [`Self::traced_variables`] and
+    /// [`Self::has_dynamic_variable_trace`] that the module's own commands
+    /// state, see [`StatedVariableTraces`].
+    pub stated_variable_traces: StatedVariableTraces,
     /// The variables the scripts the module stores as callbacks write — see
     /// [`DeferredWrites`]. Populated after lowering, beside
     /// [`Self::traced_variables`].

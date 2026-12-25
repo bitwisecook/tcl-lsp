@@ -109,7 +109,7 @@ A refused extraction still appears in the menu, greyed out, with its reason.
 
 | Refused | Reason |
 |---|---|
-| The selection contains `return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, … | These act on the *call frame*. `return` would return from the new proc; `break` would escape a loop that no longer encloses it; `upvar 1` would alias one frame too far. |
+| The selection contains `return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, …, or runs a script in a frame of its own that observes the frames above it (`apply {{} {info level}}`) | These act on the *call frame*. `return` would return from the new proc; `break` would escape a loop that no longer encloses it; `upvar 1` would alias one frame too far. |
 | A written variable's name is computed (`set $n 1`) | Which variable leaves the selection is a run-time fact. |
 | A written variable is an array element (`set a(x) 1`) | An array element is not a place the scalar `upvar` protocol can carry. |
 | A command head is computed (`$cmd …`, `{*}$words`) | Its argument roles — and so which variables it reads and writes — are unknown. |

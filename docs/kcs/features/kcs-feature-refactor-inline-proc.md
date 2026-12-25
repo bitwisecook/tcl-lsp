@@ -59,7 +59,7 @@ them. Splicing the written word into the body changes the value the body sees.
 | Refused | Reason |
 |---|---|
 | The body is more than one command | Several commands cannot be spliced into one caller word without changing how the caller parses. |
-| The body uses `return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, … | These act on the *call frame*. `return` in an inlined body returns from the caller. |
+| The body uses `return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, …, or runs a script in a frame of its own that observes the frames above it (`apply {{} {info level}}`) | These act on the *call frame*. `return` in an inlined body returns from the caller. |
 | The body assigns a variable | A proc's locals vanish when it returns; a caller's do not. The assignment would leak — and could overwrite a caller variable of the same name. |
 | The call passes the wrong number of arguments | Tcl would raise `wrong # args`; inlining must not silently make the call work. |
 | The body reads `args` | `args` is a *list*. No single spelling of a list means the same thing in every word context. |
