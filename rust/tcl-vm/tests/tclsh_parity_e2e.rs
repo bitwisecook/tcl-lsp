@@ -119,6 +119,8 @@ fn vm_output(src: &str, release: TclVersion, entry: Entry) -> String {
     let capture = Capture::default();
     let mut vm = Vm::with_output(Box::new(capture.clone()));
     vm.set_dialect_profile(profile);
+    // The scripts name their scratch files with `rand()`, and run at once.
+    vm.seed_rand_from_clock();
     vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
     let mut tail = String::new();
     match entry {

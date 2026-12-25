@@ -6,7 +6,7 @@ set dir /tmp
 foreach name {TMPDIR TEMP} {
     if {[info exists env($name)]} {set dir $env($name)}
 }
-set dat [file join $dir channel_input_[clock clicks].dat]
+set dat [file join $dir channel_input_[expr {int(rand()*1e9)}]-[clock clicks].dat]
 proc wr {bytes} { set f [open $::dat w]; fconfigure $f -translation binary; puts -nonewline $f $bytes; close $f }
 proc hx {s} { set o {}; foreach c [split $s {}] { append o [format %x. [scan $c %c]] }; return $o }
 proc rd {bytes conf args} {

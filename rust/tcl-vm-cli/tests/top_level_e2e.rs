@@ -3136,3 +3136,28 @@ p
     let releases = ["8.4", "8.5", "8.6", "9.0", "9.1"];
     assert_releases(&releases, script, false, (expected, "", 0));
 }
+
+/// tclsh seeds `rand()` from the clock, so two runs draw different numbers;
+/// `srand` still fixes the stream.
+#[test]
+fn rand_starts_at_a_number_of_its_own() {
+    let draw = |script: &str| {
+        let path = std::env::temp_dir().join(format!(
+            "tclvm-rand-{}-{}.tcl",
+            std::process::id(),
+            script.len()
+        ));
+        std::fs::write(&path, script).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_tclvm"))
+            .arg(&path)
+            .output()
+            .unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert!(output.status.success());
+        output.stdout
+    };
+    let free = "puts [expr {rand()}]";
+    assert_ne!(draw(free), draw(free));
+    let fixed = "puts [expr {srand(1)}]";
+    assert_eq!(draw(fixed), draw(fixed));
+}

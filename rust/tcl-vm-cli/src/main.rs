@@ -236,6 +236,7 @@ fn configure_vm(mut vm: Vm, options: &Options) -> Vm {
     });
     let profile = tcl_registry::model::resolve_environment(release.dialect_name()).unit_profile();
     vm.set_dialect_profile(profile);
+    vm.seed_rand_from_clock();
     // Codegen targets the same release: the dialect is a *compile* target, not
     // an execution-time switch, so a numeric literal is resolved for 8.6 while
     // compiling rather than re-read under 8.6 rules at run time — and a

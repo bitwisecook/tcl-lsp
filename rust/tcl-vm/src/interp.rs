@@ -31,7 +31,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{self, Write};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use tcl_dialect::{PackagePrefer, model::SurfaceQuery};
 
 use tcl_bytecode::{FunctionAsm, ModuleAsm, ProcedureProvenance};
@@ -1401,7 +1401,8 @@ pub struct InterpState {
     host: Rc<dyn Host>,
     /// `expr rand()` / `srand()` state — the Park–Miller minimal-standard
     /// generator's 31-bit seed (`tclExecute.c`). Seeded deterministically so a
-    /// fresh VM is reproducible; `srand(n)` resets it.
+    /// fresh VM is reproducible; `srand(n)` and
+    /// [`Vm::seed_rand_from_clock`] reset it.
     rand_seed: i64,
     /// Child interpreters (`interp create`), keyed by name. Each id addresses
     /// a full [`InterpState`] in the engine's arena, sharing this one's output
@@ -2827,6 +2828,18 @@ impl Vm {
     /// `srand`).
     pub(crate) fn rand_seed_set(&mut self, value: i64) {
         self.rand_seed = tcl_syntax::expr::rand::seed_from_wide(value);
+    }
+
+    /// Start `rand()` at a number of its own, as tclsh does. The `tclvm` shell
+    /// calls this; an embedder that wants the same draws each time does not.
+    pub fn seed_rand_from_clock(&mut self) {
+        static SEEDED: AtomicI64 = AtomicI64::new(0);
+        let process = self.host.env().process_id().unwrap_or_default();
+        // C adds the thread's address; this counter keeps two interpreters
+        // seeded in the same microsecond apart.
+        let apart = i64::from(process) + SEEDED.fetch_add(1, Ordering::Relaxed);
+        let micros = i64::try_from(self.host.clock().now_micros()).unwrap_or_default();
+        self.rand_seed_set(micros.wrapping_add(apart << 12));
     }
 
     /// Advance the Park–Miller minimal-standard generator one step and return a
