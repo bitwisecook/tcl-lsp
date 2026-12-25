@@ -37,8 +37,8 @@
 //! against.
 
 use crate::common::helpers::*;
-use crate::common::{Lsp, unique_uri};
-use serde_json::Value;
+use crate::common::{Lsp, scaled_timeout, unique_uri};
+use serde_json::{Value, json};
 
 /// The `newText` values of every edit in the whole workspace edit.
 fn all_texts(result: &Value) -> Vec<String> {
@@ -266,6 +266,52 @@ fn tp_namespace_variable_rename_spans_documents() {
         texts.iter().any(|t| t == "$::mypkg::release"),
         "the qualified read keeps its qualifier: {texts:?}"
     );
+}
+
+// The first rename of a session can arrive before the startup scan has indexed
+// the declaring file. It must answer as it does afterwards, whether that is a
+// complete edit or a refusal.
+#[test]
+fn namespace_variable_rename_waits_for_the_startup_scan_3017() {
+    let declaration = "namespace eval mypkg {\n    variable version 1\n}\n";
+    let computed = "proc p {v} {\n    upvar #0 $v local\n    return $local\n}\n";
+    for refuses in [false, true] {
+        let root = std::env::temp_dir().join(format!(
+            "tcl-lsp-rename-3017-{}-{refuses}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&root).expect("workspace");
+        let declaring = root.join("a.tcl");
+        let reading = root.join("b.tcl");
+        let source = if refuses {
+            format!("{declaration}{computed}")
+        } else {
+            declaration.to_owned()
+        };
+        std::fs::write(&declaring, source).expect("declaring file");
+        std::fs::write(&reading, "puts $::mypkg::version\n").expect("reading file");
+        let declaring = format!("file://{}", declaring.display());
+        let reading = format!("file://{}", reading.display());
+
+        let mut lsp = Lsp::at_workspace_root(&root);
+        lsp.open_document(&reading, "puts $::mypkg::version\n");
+        for attempt in ["cold", "settled"] {
+            if refuses {
+                let err = lsp.rename_error(&reading, 0, 20, "release");
+                assert!(
+                    err.to_string().contains("computed at run time"),
+                    "{attempt}: {err}"
+                );
+            } else {
+                let edits = rename_edits(&lsp.rename(&reading, 0, 20, "release"));
+                assert!(
+                    edits.contains_key(&declaring) && edits.contains_key(&reading),
+                    "{attempt}: {edits:?}"
+                );
+            }
+        }
+        std::fs::remove_dir_all(&root).ok();
+    }
 }
 
 // FN guard: a proc-local `variable v` alias in the declaring document — and
@@ -1292,4 +1338,218 @@ fn fp_rename_refuses_while_an_uncalled_body_may_clear_the_exports_2611() {
         std::collections::BTreeSet::from([(1, 9), (6, 11)]),
         "{result:?}"
     );
+}
+
+/// The files of `docs` (`uri`, `source`) after `result`'s edits.
+fn renamed_files(result: &Value, docs: &[(&str, &str)]) -> Vec<String> {
+    let edits = rename_edits(result);
+    docs.iter()
+        .map(|(uri, source)| {
+            let mut edits = edits.get(*uri).cloned().unwrap_or_default();
+            edits.sort_by_key(|edit| {
+                let start = &edit["range"]["start"];
+                std::cmp::Reverse((start["line"].as_u64(), start["character"].as_u64()))
+            });
+            edits.iter().fold((*source).to_owned(), |text, edit| {
+                apply_edit(
+                    &text,
+                    &edit["range"],
+                    edit["newText"].as_str().expect("text"),
+                )
+            })
+        })
+        .collect()
+}
+
+// One declaration defines a command in each namespace its file is sourced
+// into. tclsh 8.6 and 9.1 print `1` twice before and after the rename.
+#[test]
+fn rename_from_any_caller_of_a_file_sourced_twice_3264() {
+    let root = std::env::temp_dir().join(format!("tcl-lsp-rename-3264-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("workspace");
+    let lib_text = "proc helper {} {return 1}\nproc other {} {helper}\n";
+    let main_text = "namespace eval ::x {source lib.tcl}\nnamespace eval ::y {source lib.tcl}\nputs [::x::helper]\nputs [::y::helper]\n";
+    let lib = root.join("lib.tcl");
+    let main = root.join("main.tcl");
+    std::fs::write(&lib, lib_text).expect("library");
+    std::fs::write(&main, main_text).expect("main file");
+    let lib = format!("file://{}", lib.display());
+    let main = format!("file://{}", main.display());
+
+    let mut lsp = Lsp::at_workspace_root(&root);
+    lsp.open_ready(&lib, lib_text);
+    lsp.open_ready(&main, main_text);
+    let docs = [(lib.as_str(), lib_text), (main.as_str(), main_text)];
+    let expected = docs.map(|(_, text)| text.replace("helper", "fresh"));
+    for (uri, line, character) in [(&lib, 0, 6), (&main, 2, 12), (&main, 3, 12)] {
+        let result = lsp.rename(uri, line, character, "fresh");
+        assert_eq!(
+            renamed_files(&result, &docs),
+            expected,
+            "{uri}:{line}: {result}"
+        );
+    }
+
+    // `::y` has the new name already, so the declaration cannot take it.
+    let other = unique_uri("tcl");
+    lsp.open_ready(&other, "proc ::y::taken {} {return 2}\n");
+    let refusal = lsp.rename_error(&lib, 0, 6, "taken").to_string();
+    assert!(refusal.contains("`::y::taken` already exists"), "{refusal}");
+    std::fs::remove_dir_all(&root).ok();
+}
+
+// A pack says which word of its command is a script, whether the file is open
+// or on disk, and at the top level as in a procedure.
+#[test]
+fn rename_and_references_enter_a_pack_commands_body_3263() {
+    let declaring_text = "namespace eval ::pkg { variable version 1; proc helper {} {} }\n";
+    let calling_text = "custom {puts $::pkg::version; ::pkg::helper}\nproc p {} {custom {puts $::pkg::version; ::pkg::helper}}\n";
+    for open in [true, false] {
+        let root =
+            std::env::temp_dir().join(format!("tcl-lsp-rename-3263-{}-{open}", std::process::id()));
+        std::fs::create_dir_all(root.join(".tcl-lsp")).expect("workspace");
+        std::fs::write(
+            root.join(".tcl-lsp/mylib.tclspec"),
+            "speclib mylib 1.0 {\n    command custom {\n        arity 1\n        arg 0 -role Body\n    }\n}\n",
+        )
+        .expect("pack");
+        let declaring = root.join("a.tcl");
+        let calling = root.join("b.tcl");
+        std::fs::write(&declaring, declaring_text).expect("declaring file");
+        std::fs::write(&calling, calling_text).expect("calling file");
+        let declaring = format!("file://{}", declaring.display());
+        let calling = format!("file://{}", calling.display());
+
+        let mut lsp = Lsp::at_workspace_root(&root);
+        lsp.open_ready(&declaring, declaring_text);
+        if open {
+            lsp.open_ready(&calling, calling_text);
+        }
+        let docs = [
+            (declaring.as_str(), declaring_text),
+            (calling.as_str(), calling_text),
+        ];
+        // The first rename comes while the pack may still be loading.
+        for (name, character) in [("version", 34), ("helper", 49)] {
+            let result = lsp.rename(&declaring, 0, character, "fresh");
+            assert_eq!(
+                renamed_files(&result, &docs),
+                docs.map(|(_, text)| text.replace(name, "fresh")),
+                "open {open}, {name}: {result}"
+            );
+        }
+        let deadline =
+            std::time::Instant::now() + scaled_timeout(std::time::Duration::from_secs(30));
+        for character in [34, 49] {
+            loop {
+                let found = lsp.references(&declaring, 0, character, true);
+                let in_calling = found
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|location| location["uri"] == calling.as_str())
+                    .count();
+                if in_calling == 2 {
+                    break;
+                }
+                assert!(std::time::Instant::now() < deadline, "open {open}: {found}");
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+        }
+        std::fs::remove_dir_all(&root).ok();
+    }
+}
+
+// Each rename comes right after an edit of the other file that moves its
+// sites, before the shared index holds them. tclsh 8.6 and 9.1 print `11`
+// before and after the rename.
+#[test]
+fn rename_through_an_ensemble_right_after_an_edit_elsewhere() {
+    let lib_text = "namespace eval e {\n    namespace export helper w\n    namespace ensemble create\n    proc helper {} {return 1}\n    proc w {} {e helper}\n}\n";
+    let main_text = "puts [e helper][e w]\n";
+    let mut lsp = Lsp::tcl();
+    for (renamed, line, column) in [("lib", 3, 10), ("lib", 4, 18), ("main", 0, 9)] {
+        let lib = unique_uri("tcl");
+        let main = unique_uri("tcl");
+        lsp.open_ready(&lib, lib_text);
+        lsp.open_ready(&main, main_text);
+        for version in 2..12_u8 {
+            let moved = "# moved\n".repeat(version.into());
+            let (mut lib_now, mut main_now) = (lib_text.to_owned(), main_text.to_owned());
+            let cursor = if renamed == "lib" {
+                main_now.insert_str(0, &moved);
+                lsp.change_document(&main, version.into(), json!([{ "text": main_now }]));
+                &lib
+            } else {
+                lib_now.insert_str(0, &moved);
+                lsp.change_document(&lib, version.into(), json!([{ "text": lib_now }]));
+                &main
+            };
+            let result = lsp.rename(cursor, line, column, "fresh");
+            let docs = [(lib.as_str(), &*lib_now), (main.as_str(), &*main_now)];
+            assert_eq!(
+                renamed_files(&result, &docs),
+                docs.map(|(_, text)| text.replace("helper", "fresh")),
+                "{renamed} {line}:{column}, edit {version}: {result}"
+            );
+        }
+        lsp.close_document(&lib);
+        lsp.close_document(&main);
+    }
+}
+
+// The declaration says `$n`, so the list word is what names the command. From
+// another file the rename is refused, since a call alone cannot change.
+#[test]
+fn a_command_a_loop_names_renames_with_its_list_word() {
+    let lib_text = "foreach n {p1 p2} {proc $n {} {return hit}}\nputs [p1][p2]\n";
+    let main_text = "puts [p1][p2]\n";
+    let mut lsp = Lsp::tcl();
+    let (lib, main) = (unique_uri("tcl"), unique_uri("tcl"));
+    lsp.open_ready(&lib, lib_text);
+    lsp.open_ready(&main, main_text);
+    let docs = [(lib.as_str(), lib_text), (main.as_str(), main_text)];
+    let result = lsp.rename(&lib, 1, 7, "fresh");
+    assert_eq!(
+        renamed_files(&result, &docs),
+        docs.map(|(_, text)| text.replace("p1", "fresh")),
+        "{result}"
+    );
+    let refusal = lsp.rename_error(&main, 0, 7, "fresh").to_string();
+    assert!(refusal.contains("computed name"), "{refusal}");
+}
+
+// `$n` is the whole name, so each list word keeps a command of its own even
+// where the names end alike. `${n}::work` gives all of them one last name.
+#[test]
+fn commands_a_loop_names_in_several_namespaces_rename_apart() {
+    let spaces = "namespace eval a {}\nnamespace eval b {}\n";
+    let mut lsp = Lsp::tcl();
+    for (var, word) in [
+        ("n", "$n"),
+        ("::n", "$::n"),
+        ("::a::n", "${::a::n}"),
+        ("n", "::$n"),
+    ] {
+        let listed = format!(
+            "{spaces}foreach {var} {{a::work b::work}} {{proc {word} {{}} {{return hit}}}}\nputs [a::work][b::work]\n"
+        );
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, &listed);
+        let result = lsp.rename(&uri, 3, 10, "fresh");
+        assert_eq!(
+            renamed_files(&result, &[(uri.as_str(), listed.as_str())]),
+            [listed.replace("a::work", "a::fresh")],
+            "{var}: {result}"
+        );
+        lsp.close_document(&uri);
+    }
+
+    let prefixed = format!(
+        "{spaces}foreach n {{a b}} {{proc ${{n}}::work {{}} {{return hit}}}}\nputs [a::work][b::work]\n"
+    );
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, &prefixed);
+    let refusal = lsp.rename_error(&uri, 3, 10, "fresh").to_string();
+    assert!(refusal.contains("computed name"), "{refusal}");
 }
