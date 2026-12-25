@@ -32,6 +32,9 @@ struct IncrementTarget<'a> {
     root: &'a [u8],
     element: Option<&'a [u8]>,
     originals: Option<(Option<*mut TclObj>, Option<*mut TclObj>, bool)>,
+    /// The array is a compiled local, which a failed lookup does not name in
+    /// its `-errorcode`.
+    slot: bool,
 }
 
 impl Interp {
@@ -85,6 +88,7 @@ impl Interp {
                 root: base,
                 element,
                 originals: None,
+                slot: false,
             },
             (amount, legacy_amount),
             policy,
@@ -143,7 +147,7 @@ impl Interp {
             }
             let captured = match reached {
                 Ok(captured) => captured,
-                Err(code) => return code,
+                Err(code) => return self.increment_lookup_error(code, policy),
             };
             let code = self.increment_retained_receiver(
                 IncrementTarget {
@@ -152,6 +156,7 @@ impl Interp {
                     root: &captured.root,
                     element: captured.element.as_deref(),
                     originals: Some((Some(original), None, true)),
+                    slot: false,
                 },
                 (amount_owner.as_ref().map(Owned::as_ptr).or(amount), legacy),
                 policy,
@@ -180,7 +185,7 @@ impl Interp {
                 protocol.recipe(),
                 &amount,
             ) {
-                Ok(amount) => Some(amount),
+                Ok(amount) => Some(amount.in_place(true)),
                 Err(error) => return self.report_cmd_error(error),
             }
         } else {
@@ -220,7 +225,8 @@ impl Interp {
                 &mut self.namespaces.borrow_mut(),
                 slot,
                 element.clone(),
-                true,
+                // 8.4 does not make an array to read an element of.
+                element.is_none() || policy != NativeRmwReadPolicy::RequireContents,
             );
             let capture_result = capture_result.and_then(|captured| {
                 if let Some((_, home)) = &captured {
@@ -248,6 +254,7 @@ impl Interp {
                         root,
                         element: element.as_deref(),
                         originals: Some(originals),
+                        slot: true,
                     };
                     return self.increment_target_receiver_error(&target, error, policy);
                 }
@@ -276,8 +283,11 @@ impl Interp {
             };
             match captured {
                 Ok(Some(captured)) => captured,
-                Ok(None) => return self.no_such_variable(root, element),
-                Err(code) => return code,
+                Ok(None) => {
+                    let code = self.no_such_variable(root, element);
+                    return self.increment_lookup_error(code, policy);
+                }
+                Err(code) => return self.increment_lookup_error(code, policy),
             }
         };
         if dialect
@@ -295,6 +305,7 @@ impl Interp {
                 root: &captured.root,
                 element: captured.element.as_deref(),
                 originals: Some(originals),
+                slot: slot.is_some(),
             },
             (Some(amount), legacy),
             policy,
@@ -377,8 +388,10 @@ impl Interp {
                 .pending_err
                 .take()
                 .unwrap_or_default();
+            let code = self.var_trace_error(name, b"read", &reason);
+            // From 8.5 the failed read counts as zero, but its error code stays.
             if policy == NativeRmwReadPolicy::RequireContents {
-                return self.var_trace_error(name, b"read", &reason);
+                return self.increment_read_error(code);
             }
             None
         } else {
@@ -387,7 +400,10 @@ impl Interp {
                 // Modern Tcl treats a failed fetch as zero, then reports the
                 // actual captured receiver's failure at the store boundary.
                 Err(_) if policy == NativeRmwReadPolicy::InitialiseZero => None,
-                Err(error) => return self.increment_target_receiver_error(&target, error, policy),
+                Err(error) => {
+                    let code = self.increment_target_receiver_error(&target, error, policy);
+                    return self.increment_read_error(code);
+                }
             }
         };
         if current.is_none() && policy == NativeRmwReadPolicy::RequireContents {
@@ -396,7 +412,8 @@ impl Interp {
             } else {
                 NativeRmwReadFailure::MissingVariable
             };
-            return self.increment_target_read_failure(&target, failure, policy);
+            let code = self.increment_target_read_failure(&target, failure, policy);
+            return self.increment_read_error(code);
         }
         let default_amount = (amount.is_none() && legacy_amount.is_none())
             .then(|| Owned::fresh(obj::new_wide_int_obj(1)));
@@ -406,6 +423,16 @@ impl Interp {
                 Err(error) => return self.report_cmd_error(error),
             };
             let original = current.map(crate::value_ops::RuntimeAppendValue::borrowed);
+            let traced = [b"read".as_slice(), b"write", b"unset", b"array"]
+                .iter()
+                .any(|operation| {
+                    self.original_variable_trace_requires_name(&home, element, operation)
+                });
+            let amount = if traced {
+                amount.in_place(false)
+            } else {
+                amount
+            };
             match tcl_cmd_core::native_increment::increment_legacy(
                 &objects,
                 original.as_ref(),
@@ -490,6 +517,26 @@ impl Interp {
         })
     }
 
+    /// 8.4 frames the error of an `incr` that cannot read its variable.
+    fn increment_read_error(&mut self, code: Code) -> Code {
+        if code == Code::Error && !self.host_refusal_pending() {
+            self.append_frame_noline(
+                tcl_cmd_core::native_increment::READING_VARIABLE_FRAME.as_bytes(),
+            );
+        }
+        code
+    }
+
+    /// The same for a variable looked up by name, which only 8.4 requires to
+    /// exist. A compiled local's failed lookup has no frame.
+    fn increment_lookup_error(&mut self, code: Code, policy: NativeRmwReadPolicy) -> Code {
+        if policy == NativeRmwReadPolicy::RequireContents {
+            self.increment_read_error(code)
+        } else {
+            code
+        }
+    }
+
     fn increment_target_receiver_error(
         &mut self,
         target: &IncrementTarget<'_>,
@@ -500,7 +547,14 @@ impl Interp {
             Ok(name) => name,
             Err(code) => return code,
         };
-        self.increment_receiver_error(&name, target.root, error, policy)
+        let code = self.increment_receiver_error(&name, target.root, error, policy);
+        if target.slot && target.element.is_some() && error == VarError::IsScalar {
+            let message = self.result_bytes();
+            if self.runtime_version() >= tcl_dialect::TclVersion::V8_6 {
+                return self.error_with_code(&message, b"TCL LOOKUP VARNAME");
+            }
+        }
+        code
     }
 
     fn increment_target_read_failure(

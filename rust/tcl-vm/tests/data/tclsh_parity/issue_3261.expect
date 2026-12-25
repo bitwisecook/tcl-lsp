@@ -1,0 +1,62 @@
+==== 8.4 file ====
+can't create procedure "::tcl::array::mine": unknown namespace
+    while executing
+"proc ::tcl::array::mine {} {array set a {k v}; set a(k)}"
+    (file "parity.tcl" line 2)
+==== 8.4 stdin ====
+1
+--- stderr
+can't create procedure "::tcl::array::mine": unknown namespace
+invalid command name "::tcl::array::mine"
+==== 8.5 file ====
+can't create procedure "::tcl::array::mine": unknown namespace
+    while executing
+"proc ::tcl::array::mine {} {array set a {k v}; set a(k)}"
+    (file "parity.tcl" line 2)
+==== 8.5 stdin ====
+1
+--- stderr
+can't create procedure "::tcl::array::mine": unknown namespace
+invalid command name "::tcl::array::mine"
+==== 8.6 file ====
+wrong # args: should be "set arrayName list"
+    while executing
+"set a(k)"
+    (procedure "::tcl::array::mine" line 1)
+    invoked from within
+"::tcl::array::mine"
+    invoked from within
+"puts [::tcl::array::mine]"
+    (file "parity.tcl" line 3)
+==== 8.6 stdin ====
+--- stderr
+wrong # args: should be "set arrayName list"
+list must have an even number of elements
+==== 9.0 file ====
+wrong # args: should be "set arrayName list"
+    while executing
+"set a(k)"
+    (procedure "::tcl::array::mine" line 1)
+    invoked from within
+"::tcl::array::mine"
+    invoked from within
+"puts [::tcl::array::mine]"
+    (file "parity.tcl" line 3)
+==== 9.0 stdin ====
+--- stderr
+wrong # args: should be "set arrayName list"
+list must have an even number of elements
+==== 9.1 file ====
+wrong # args: should be "set arrayName list"
+    while executing
+"set a(k)"
+    (procedure "::tcl::array::mine" line 1)
+    invoked from within
+"::tcl::array::mine"
+    invoked from within
+"puts [::tcl::array::mine]"
+    (file "parity.tcl" line 3)
+==== 9.1 stdin ====
+--- stderr
+wrong # args: should be "set arrayName list"
+list must have an even number of elements

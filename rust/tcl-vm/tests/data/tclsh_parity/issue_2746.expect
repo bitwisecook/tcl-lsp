@@ -1,0 +1,207 @@
+==== 8.4 file ====
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch foo m o"
+    (compiling body of proc "show", line 1)
+    invoked from within
+"show"
+    ("foreach" body line 1)
+    invoked from within
+"foreach op {leave leavestep enter enterstep} { trace add execution foo $op t; show; trace remove execution foo $op t }"
+    (file "parity.tcl" line 5)
+==== 8.4 stdin ====
+rm
+1gone
+3bb
+1bad option "-level": must be -code, -errorcode, or -errorinfo
+1bad option "-level": must be -code, -errorcode, or -errorinfo
+--- stderr
+wrong # args: should be "catch command ?varName?"
+wrong # args: should be "catch command ?varName?"
+wrong # args: should be "catch command ?varName?"
+wrong # args: should be "catch command ?varName?"
+wrong # args: should be "catch command ?varName?"
+==== 8.5 file ====
+hello b 0
+hello b 0
+hello b 0
+hello b 0
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+rm
+1gone
+hello b 0
+rm2
+hello b 0
+hello b 0
+3bb
+oops
+{return -code 0 -options {a b} hello} 2 hello leavestep foo 0 hello leavestep {return -code error -errorcode {MY CODE} -errorinfo info oops} 2 oops leavestep bad 1 oops leavestep
+MY CODE
+7seven
+7seven
+==== 8.5 stdin ====
+hello b 0
+hello b 0
+hello b 0
+hello b 0
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+rm
+1gone
+hello b 0
+rm2
+hello b 0
+hello b 0
+3bb
+oops
+{return -code 0 -options {a b} hello} 2 hello leavestep foo 0 hello leavestep {return -code error -errorcode {MY CODE} -errorinfo info oops} 2 oops leavestep bad 1 oops leavestep
+MY CODE
+7seven
+7seven
+==== 8.6 file ====
+hello b 0
+hello b 0
+hello b 0
+hello b 0
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+rm
+1gone
+hello b 0
+rm2
+hello b 0
+hello b 0
+3bb
+oops
+{return -code 0 -options {a b} hello} 2 hello leavestep foo 0 hello leavestep {return -code error -errorcode {MY CODE} -errorinfo info oops} 2 oops leavestep bad 1 oops leavestep
+MY CODE
+7seven
+7seven
+==== 8.6 stdin ====
+hello b 0
+hello b 0
+hello b 0
+hello b 0
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+rm
+1gone
+hello b 0
+rm2
+hello b 0
+hello b 0
+3bb
+oops
+{return -code 0 -options {a b} hello} 2 hello leavestep foo 0 hello leavestep {return -code error -errorcode {MY CODE} -errorinfo info oops} 2 oops leavestep bad 1 oops leavestep
+MY CODE
+7seven
+7seven
+==== 9.0 file ====
+hello b 0
+hello b 0
+hello b 0
+hello b 0
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+rm
+1gone
+hello b 0
+rm2
+hello b 0
+hello b 0
+3bb
+oops
+{return -code 0 -options {a b} hello} 2 hello leavestep foo 0 hello leavestep {return -code error -errorcode {MY CODE} -errorinfo info oops} 2 oops leavestep bad 1 oops leavestep
+MY CODE
+7seven
+7seven
+==== 9.0 stdin ====
+hello b 0
+hello b 0
+hello b 0
+hello b 0
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+rm
+1gone
+hello b 0
+rm2
+hello b 0
+hello b 0
+3bb
+oops
+{return -code 0 -options {a b} hello} 2 hello leavestep foo 0 hello leavestep {return -code error -errorcode {MY CODE} -errorinfo info oops} 2 oops leavestep bad 1 oops leavestep
+MY CODE
+7seven
+7seven
+==== 9.1 file ====
+hello b 0
+hello b 0
+hello b 0
+hello b 0
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+rm
+1gone
+hello b 0
+rm2
+hello b 0
+hello b 0
+3bb
+oops
+{return -code 0 -options {a b} hello} 2 hello leavestep foo 0 hello leavestep {return -code error -errorcode {MY CODE} -errorinfo info oops} 2 oops leavestep bad 1 oops leavestep
+MY CODE
+7seven
+7seven
+==== 9.1 stdin ====
+hello b 0
+hello b 0
+hello b 0
+hello b 0
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+oops {MY CODE} {info
+    invoked from within
+"bad"} {MY CODE}
+rm
+1gone
+hello b 0
+rm2
+hello b 0
+hello b 0
+3bb
+oops
+{return -code 0 -options {a b} hello} 2 hello leavestep foo 0 hello leavestep {return -code error -errorcode {MY CODE} -errorinfo info oops} 2 oops leavestep bad 1 oops leavestep
+MY CODE
+7seven
+7seven

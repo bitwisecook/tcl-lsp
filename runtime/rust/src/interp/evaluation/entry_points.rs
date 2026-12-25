@@ -58,7 +58,7 @@ impl Interp {
         // numbered by the file's own lines (base 0, the file *is* the script).
         let mut frame = self.inherited_cmd_frame();
         frame.kind = FrameKind::Source;
-        frame.file = Some(Rc::from(name));
+        frame.file = Some(self.script_file_location(name));
         frame.line_base = 0;
         self.next_evaluation.set(Some(evaluation));
         let code = if self.invocation_string_protocol()
@@ -118,6 +118,22 @@ impl Interp {
         self.eval_sourced_boundary(script, name, evaluation, |_, code| code)
     }
 
+    /// The path `info frame` gives for the script file `name`: C normalises it,
+    /// Jim keeps it as given.
+    fn script_file_location(&self, name: &[u8]) -> Rc<[u8]> {
+        if name.is_empty() || self.uses_jim_error_stack() {
+            return Rc::from(name);
+        }
+        let host = self.host();
+        let path = tcl_cmd_core::path::normalize(
+            name,
+            self.runtime_version(),
+            host.env(),
+            host.filesystem(),
+        );
+        path.map_or_else(|_| Rc::from(name), Rc::from)
+    }
+
     /// Run `f`, whose script loop evaluates the script the command `command`
     /// runs from `script_words` words, evaluating that script's commands
     /// directly where the release does
@@ -143,6 +159,14 @@ impl Interp {
         result
     }
 
+    /// Whether the release evaluates the next script's commands one at a time
+    /// rather than compiling it.
+    pub(super) fn next_evaluation_is_direct(&self) -> bool {
+        let next = self.next_evaluation.take();
+        self.next_evaluation.set(next);
+        next == Some(CommandEvaluation::Direct)
+    }
+
     /// The script file `tclsh` is given, named `name`, and its owned,
     /// byte-preserving completion: its commands are evaluated directly with no
     /// command active, so a completion leaving one is settled as C settles one
@@ -156,9 +180,16 @@ impl Interp {
         script: &[u8],
         name: &[u8],
     ) -> Result<tcl_runtime_api::ScriptCompletion, tcl_runtime_api::NativeExecutionError> {
+        let script = match self.script_file_text(script, name) {
+            Ok(script) => script,
+            Err(error) => {
+                let code = self.report_cmd_error(error);
+                return crate::completion::capture_bytes(self, code);
+            }
+        };
         self.next_top_level_file.set(true);
         let completion = self.eval_sourced_boundary(
-            script,
+            &script,
             name,
             CommandEvaluation::Direct,
             crate::completion::capture_bytes,
@@ -167,6 +198,27 @@ impl Interp {
             return Err(error);
         }
         completion
+    }
+
+    /// The text of the script file `name` as this release reads it. Jim
+    /// converts nothing.
+    fn script_file_text<'a>(
+        &self,
+        script: &'a [u8],
+        name: &[u8],
+    ) -> Result<std::borrow::Cow<'a, [u8]>, tcl_cmd_core::CmdError> {
+        if self
+            .native_invocation_dialect()
+            .native_jim_enum_protocol()
+            .is_some()
+        {
+            return Ok(script.into());
+        }
+        let version = self.runtime_version();
+        let encoding =
+            tcl_cmd_core::channel::main_script_encoding(self.default_system_encoding(), version);
+        tcl_cmd_core::channel::decode_script_file(name, script, encoding, version)
+            .map(|text| text.into_bytes().into())
     }
 
     /// Evaluate a package file in the interpreter-global frame and namespace.
@@ -314,6 +366,28 @@ impl Interp {
         self.eval_str_boundary(src, CommandEvaluation::Direct, |_, code| code)
     }
 
+    /// Evaluate a `[…]` operand of an expression, which the release compiles
+    /// with the expression wherever that stands.
+    pub(crate) fn eval_expression_substitution(&mut self, src: &[u8]) -> Code {
+        self.next_evaluation.set(Some(CommandEvaluation::Compiled));
+        let code = self.eval_str(src);
+        self.next_evaluation.set(None);
+        code
+    }
+
+    /// Evaluate the script a callback assembled, in an `info frame` level of
+    /// its own.
+    pub(in super::super) fn eval_callback(&mut self, src: &[u8]) -> Code {
+        if self.cmd_frames.borrow().is_empty() {
+            return self.eval_str(src);
+        }
+        let frame = self.unlocated_frame();
+        self.cmd_frames.borrow_mut().push(frame);
+        let code = self.eval_str(src);
+        self.cmd_frames.borrow_mut().pop();
+        code
+    }
+
     /// Evaluate a script and return an owned, byte-preserving completion.
     ///
     /// This is the public host/embedding boundary. The result and live return
@@ -407,7 +481,12 @@ impl Interp {
         if scope.currency().ensure_current_or_refuse().is_err() {
             return refused(self);
         }
-        let projected = crate::completion::capture_bytes(self, code);
+        // `tclsh` reads no string from the result of a chunk that succeeds.
+        let projected = if code == Code::Ok {
+            Ok(empty_completion())
+        } else {
+            crate::completion::capture_bytes(self, code)
+        };
         self.finish_outermost_eval(code);
         let _ = scope.currency().ensure_current_or_refuse();
         if let Some(error) = self.native_execution_refusal() {
@@ -467,7 +546,8 @@ impl Interp {
     /// [`Self::eval_compiled_completion`]. A chunk that does not complete
     /// normally hands its result to `report`, and the next runs, as `tclsh`
     /// prints the error and reads on; an `exit` ends the run, and an
-    /// incomplete last chunk never runs. The completion is the last chunk's.
+    /// incomplete last chunk never runs. The completion is the last chunk's,
+    /// whose result is left in the interpreter when it succeeds.
     ///
     /// # Errors
     /// Returns the first chunk's retained host execution refusal; no later
@@ -477,13 +557,17 @@ impl Interp {
         script: &[u8],
         mut report: impl FnMut(&mut Self, &[u8]),
     ) -> Result<tcl_runtime_api::ScriptCompletion, tcl_runtime_api::NativeExecutionError> {
-        let mut completion = tcl_runtime_api::ScriptCompletion::new(
-            tcl_runtime_api::Code::Ok,
-            Vec::new(),
-            b"-code 0 -level 0".to_vec(),
-        );
+        let mut completion = empty_completion();
+        let text = self.native_invocation_dialect().tcl_version.map(|version| {
+            tcl_cmd_core::channel::decode_script_input(
+                script,
+                self.default_system_encoding(),
+                version,
+            )
+        });
+        let script = text.as_ref().map_or(script, |text| text.as_bytes());
         let mut start = 0;
-        for end in tcl_lexer::stdin_chunk_ends(script) {
+        for end in tcl_lexer::stdin_chunk_ends(script, self.lexer_config()) {
             completion = self.eval_top_level_chunk(&script[start..end])?;
             start = end;
             if self.exit_pending() {
@@ -495,4 +579,12 @@ impl Interp {
         }
         Ok(completion)
     }
+}
+
+fn empty_completion() -> tcl_runtime_api::ScriptCompletion {
+    tcl_runtime_api::ScriptCompletion::new(
+        tcl_runtime_api::Code::Ok,
+        Vec::new(),
+        b"-code 0 -level 0".to_vec(),
+    )
 }

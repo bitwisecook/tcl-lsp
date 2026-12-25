@@ -136,6 +136,8 @@ mod conditional_declarations;
 mod invocation_advice;
 mod tape_preparation;
 mod transition_capture;
+mod uncertain_operations;
+pub use uncertain_operations::UncertainOperations;
 
 use advice_graph::{lookup_key, root_context};
 pub(crate) use advice_tape::OriginalSourceTransitionAdviceLookup;
@@ -516,7 +518,7 @@ pub struct OriginalSourceCommandTransitionAdvice {
     roles: Option<Vec<(usize, tcl_registry::ArgRole)>>,
     lineage: Vec<Arc<OriginalSourceCommandTransition>>,
     obligations: Vec<SourceCommandTransitionObligation>,
-    uncertain_operations: Vec<Arc<[NativeWord]>>,
+    uncertain_operations: UncertainOperations,
     logical_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     declaration: Option<Arc<[super::declaration_layout::DeclarationLayoutObservation]>>,
     logical_body: Option<Arc<crate::registry_invocation::OriginalSourceScriptBody>>,
@@ -686,7 +688,7 @@ struct AdviceGraph {
     logical_namespace: Option<ByteNamespacePath>,
     c_source_namespace: Option<ByteNamespacePath>,
     dialect: InvocationDialect,
-    uncertain_operations: Vec<Arc<[NativeWord]>>,
+    uncertain_operations: UncertainOperations,
     /// Coordinates a possible branch created but did not install. A lookup
     /// may not fall through one of them; they are never cells or headers.
     possible_occupants: BTreeSet<ByteCommandSlot>,

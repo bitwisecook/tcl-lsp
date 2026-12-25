@@ -1,0 +1,184 @@
+==== 8.4 file ====
+1 invalid command name "unicode" 
+==== 8.4 stdin ====
+1 invalid command name "unicode" 
+==== 8.5 file ====
+1 invalid command name "unicode" 
+==== 8.5 stdin ====
+1 invalid command name "unicode" 
+==== 8.6 file ====
+1 invalid command name "unicode" 
+==== 8.6 stdin ====
+1 invalid command name "unicode" 
+==== 9.0 file ====
+1 invalid command name "unicode" 
+==== 9.0 stdin ====
+1 invalid command name "unicode" 
+==== 9.1 file ====
+0 <E9>
+0 e<301>
+0 A
+0 ffi
+0 a<FFFD>
+0 <FFFD>
+1 unexpected character at index 1: 'U+00D800' | TCL ENCODING ILLEGALSEQUENCE 1
+1 unexpected character at index 2: 'U+00DC00' | TCL ENCODING ILLEGALSEQUENCE 2
+1 Invalid value "tcl8" supplied for option "-profile". Must be "strict" or "replace". | NONE
+1 Invalid value "bogus" supplied for option "-profile". Must be "strict" or "replace". | NONE
+1 bad option "-foo": must be -profile | TCL LOOKUP INDEX option -foo
+1 wrong # args: should be "unicode tonfc ?-profile PROFILE? STRING" | TCL WRONGARGS
+1 wrong # args: should be "unicode tonfc ?-profile PROFILE? STRING" | TCL WRONGARGS
+1 wrong # args: should be "unicode tonfc ?-profile PROFILE? STRING" | TCL WRONGARGS
+1 wrong # args: should be "unicode subcommand ?arg ...?" | TCL WRONGARGS
+1 unknown or ambiguous subcommand "foo": must be tonfc, tonfd, tonfkc, or tonfkd | TCL LOOKUP SUBCOMMAND foo
+1 unknown or ambiguous subcommand "tonf": must be tonfc, tonfd, tonfkc, or tonfkd | TCL LOOKUP SUBCOMMAND tonf
+0 12
+0 
+0 <1100><1161><11A8>
+0 3
+0 e<301>
+0 <1F1EB><1F1F7>
+0 
+0 
+0 2
+0 4
+0 -1
+0 e<301><1F1EB><1F1F7>
+0 <1F1EB><1F1F7>x
+0 
+0 e<301><1F1EB><1F1F7>x
+0 x<1F1EB><1F1F7>e<301>
+0 e<301> <1F1EB><1F1F7> x
+0 a { } b
+0 0
+0 
+0 
+0 1
+0 1
+0 1
+0 2
+0 b<D800>a
+1 bad index "x": must be integer?[+-]integer? or end?[+-]integer? | TCL VALUE INDEX
+1 bad index "x": must be integer?[+-]integer? or end?[+-]integer? | TCL VALUE INDEX
+0 e<301>
+0 2
+0 <1F1EB><1F1F7>
+0 4
+0 x
+0 
+0 5
+0 x
+0 4
+0 <1F1EB><1F1F7>
+0 e<301>
+0 
+0 0
+0 <301>
+0 2
+0 x
+0 4
+0 x
+0 4
+0 
+0 99
+1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? | TCL VALUE INDEX
+1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? | TCL VALUE INDEX
+0 e<301>
+0 2
+0 e<301>
+0 2
+1 wrong # args: should be "gr next string indexVar" | TCL WRONGARGS
+1 wrong # args: should be "gr next string indexVar" | TCL WRONGARGS
+1 wrong # args: should be "gr range string grFirst grLast" | TCL WRONGARGS
+1 wrong # args: should be "gr index string grIndex" | TCL WRONGARGS
+1 wrong # args: should be "gr length string" | TCL WRONGARGS
+1 wrong # args: should be "gr subcommand ?arg ...?" | TCL WRONGARGS
+1 unknown or ambiguous subcommand "bogus": must be index, length, next, offset, prev, range, reverse, or split | TCL LOOKUP SUBCOMMAND bogus
+0 3
+1 wrong # args: should be "::tcl::unsupported::grapheme length string" | TCL WRONGARGS
+1 wrong # args: should be "::tcl::unsupported::grapheme subcommand ?arg ...?" | TCL WRONGARGS
+1 wrong # args: should be "u2 tonfc ?-profile PROFILE? STRING" | TCL WRONGARGS
+==== 9.1 stdin ====
+0 <E9>
+0 e<301>
+0 A
+0 ffi
+0 a<FFFD>
+0 <FFFD>
+1 unexpected character at index 1: 'U+00D800' | TCL ENCODING ILLEGALSEQUENCE 1
+1 unexpected character at index 2: 'U+00DC00' | TCL ENCODING ILLEGALSEQUENCE 2
+1 Invalid value "tcl8" supplied for option "-profile". Must be "strict" or "replace". | NONE
+1 Invalid value "bogus" supplied for option "-profile". Must be "strict" or "replace". | NONE
+1 bad option "-foo": must be -profile | TCL LOOKUP INDEX option -foo
+1 wrong # args: should be "unicode tonfc ?-profile PROFILE? STRING" | TCL WRONGARGS
+1 wrong # args: should be "unicode tonfc ?-profile PROFILE? STRING" | TCL WRONGARGS
+1 wrong # args: should be "unicode tonfc ?-profile PROFILE? STRING" | TCL WRONGARGS
+1 wrong # args: should be "unicode subcommand ?arg ...?" | TCL WRONGARGS
+1 unknown or ambiguous subcommand "foo": must be tonfc, tonfd, tonfkc, or tonfkd | TCL LOOKUP SUBCOMMAND foo
+1 unknown or ambiguous subcommand "tonf": must be tonfc, tonfd, tonfkc, or tonfkd | TCL LOOKUP SUBCOMMAND tonf
+0 12
+0 
+0 <1100><1161><11A8>
+0 3
+0 e<301>
+0 <1F1EB><1F1F7>
+0 
+0 
+0 2
+0 4
+0 -1
+0 e<301><1F1EB><1F1F7>
+0 <1F1EB><1F1F7>x
+0 
+0 e<301><1F1EB><1F1F7>x
+0 x<1F1EB><1F1F7>e<301>
+0 e<301> <1F1EB><1F1F7> x
+0 a { } b
+0 0
+0 
+0 
+0 1
+0 1
+0 1
+0 2
+0 b<D800>a
+1 bad index "x": must be integer?[+-]integer? or end?[+-]integer? | TCL VALUE INDEX
+1 bad index "x": must be integer?[+-]integer? or end?[+-]integer? | TCL VALUE INDEX
+0 e<301>
+0 2
+0 <1F1EB><1F1F7>
+0 4
+0 x
+0 
+0 5
+0 x
+0 4
+0 <1F1EB><1F1F7>
+0 e<301>
+0 
+0 0
+0 <301>
+0 2
+0 x
+0 4
+0 x
+0 4
+0 
+0 99
+1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? | TCL VALUE INDEX
+1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? | TCL VALUE INDEX
+0 e<301>
+0 2
+0 e<301>
+0 2
+1 wrong # args: should be "gr next string indexVar" | TCL WRONGARGS
+1 wrong # args: should be "gr next string indexVar" | TCL WRONGARGS
+1 wrong # args: should be "gr range string grFirst grLast" | TCL WRONGARGS
+1 wrong # args: should be "gr index string grIndex" | TCL WRONGARGS
+1 wrong # args: should be "gr length string" | TCL WRONGARGS
+1 wrong # args: should be "gr subcommand ?arg ...?" | TCL WRONGARGS
+1 unknown or ambiguous subcommand "bogus": must be index, length, next, offset, prev, range, reverse, or split | TCL LOOKUP SUBCOMMAND bogus
+0 3
+1 wrong # args: should be "::tcl::unsupported::grapheme length string" | TCL WRONGARGS
+1 wrong # args: should be "::tcl::unsupported::grapheme subcommand ?arg ...?" | TCL WRONGARGS
+1 wrong # args: should be "u2 tonfc ?-profile PROFILE? STRING" | TCL WRONGARGS

@@ -253,6 +253,26 @@ mod private_tcl_namespace {
         assert_eq!(ds[0].2, vec!["chan truncate".to_string()]);
     }
 
+    /// The member is part of the written name, so the arguments are not read as
+    /// `chan` or `string` members.
+    #[test]
+    fn a_worker_s_arguments_are_not_subcommands() {
+        crate::install_surfaces();
+        for (call, public) in [
+            ("::tcl::chan::eof stdin", "chan eof"),
+            ("::tcl::chan::names", "chan names"),
+            ("::tcl::string::length abc", "string length"),
+            ("::tcl::info::exists c", "info exists"),
+        ] {
+            let ds = of_code(call, D, "W143");
+            assert_eq!(ds.len(), 1, "{call}");
+            assert_eq!(ds[0].2, vec![public.to_string()], "{call}");
+            for code in ["W001", "W145", "E001"] {
+                assert!(!fires(call, D, code), "unexpected {code} for {call}");
+            }
+        }
+    }
+
     // (b) A file that defines the command itself owns that name — a user's
     // own `proc ::tcl::dict::mine` is not a call into Tcl's internals.
     #[test]
@@ -509,8 +529,16 @@ mod recursive_call_command_world {
             "proc g {n} { if {$n} { g 0 } else { rename puts p2 } }\ng 1\n",
             "proc g {n {m 0}} { if {$n} { g 0 1 } elseif {$m} { rename puts p2 } }\ng 1\n",
         ] {
+            let registry = tcl_registry::CommandRegistry::build_default();
+            let unit = tcl_unit::api::CompilationUnit::build_for(callee, registry.facts(), false);
+            let world = tcl_binding::command_binding::scan_module_command_mutations(
+                &unit.ir_module,
+                registry.facts(),
+            );
+            assert!(!world.trusts("puts"), "{callee}");
+            // tclsh reads `$nope`, and fails, before it looks `puts` up.
             let src = format!("{callee}{LATER}");
-            assert!(!fires(&src, D, "W210"), "{callee}: {:?}", codes(&src, D));
+            assert!(fires(&src, D, "W210"), "{callee}: {:?}", codes(&src, D));
         }
     }
 }
@@ -544,13 +572,13 @@ mod declared_command_call {
     }
 
     #[test]
-    fn an_undeclared_call_still_widens() {
+    fn a_read_before_an_undeclared_call_is_reported() {
         crate::install_surfaces();
-        // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
+        // `putz` may bring in any `puts`; tclsh still reads `$nope` first.
         let found = codes(
             "set ::auto_index(putz) {source lib.tcl}\nputz hi\nputa hi\nproc f {b} { puts $nope }\nf 1\n",
             D,
         );
-        assert!(!found.iter().any(|c| c == "W210"), "{found:?}");
+        assert!(found.iter().any(|c| c == "W210"), "{found:?}");
     }
 }

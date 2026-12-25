@@ -59,6 +59,7 @@ use crate::index;
 use crate::prefix::OptionTable;
 use crate::regex::{RegexEngine, RegexFlags, decode_utf8};
 use crate::sort::{self, SortMode};
+use crate::string::units;
 
 // C's `options[]` in `Tcl_LsearchObjCmd` (`tclCmdIL.c`), resolved with
 // abbreviations allowed (flags 0), so `lsearch -exa …`/`lsearch -inl …` work
@@ -654,9 +655,13 @@ fn lsearch_with<O: NativeIndexOps, R>(
     let reached = (|ops: &mut O| {
         let n = args.len();
         if n < 2 {
-            return Err(LsearchError::msg(
-                "wrong # args: should be \"lsearch ?-option value ...? list pattern\"",
-            ));
+            return Err(LsearchError::from_command(crate::CmdError::wrong_args(
+                if version == TclVersion::V8_4 {
+                    "lsearch ?options? list pattern"
+                } else {
+                    "lsearch ?-option value ...? list pattern"
+                },
+            )));
         }
         let o = parse_options(ops, args)?;
 
@@ -830,15 +835,14 @@ fn linear_search<O: NativeIndexOps, R>(
                 let kb = index::checked_operand_bytes(ops, index::key_value::<O>(&key))
                     .map_err(LsearchError::from_command)?;
                 // C matches the NUL-terminated strings (Tcl_StringCaseMatch).
-                match (
-                    str_opt(tcl_core_types::c_string_extent(
-                        pattern.expect("glob pattern"),
-                    )),
-                    str_opt(tcl_core_types::c_string_extent(&kb)),
-                ) {
-                    (Some(p), Some(e)) => tcl_syntax::glob::string_case_match(p, e, o.nocase),
-                    _ => false,
-                }
+                let release = units::release(ops);
+                let decoded =
+                    |bytes| units::decode(tcl_core_types::c_string_extent(bytes), release);
+                tcl_syntax::glob::unit_case_match(
+                    &decoded(pattern.expect("glob pattern")),
+                    &decoded(&kb),
+                    o.nocase.then(|| units::unicode_release(ops)),
+                )
             }
             SearchMode::Regexp => regex_matches(
                 ops,
@@ -932,9 +936,10 @@ fn elem_cmp<O: NativeIndexOps>(
     pattern: &[u8],
     obj: &O::Value,
 ) -> Result<Ordering, LsearchError> {
+    let release = crate::string::units::unicode_release(ops);
     let ob = index::checked_operand_bytes(ops, obj).map_err(LsearchError::from_command)?;
     Ok(match dtype {
-        SortMode::Dictionary => sort::dictionary_compare(pattern, &ob),
+        SortMode::Dictionary => sort::dictionary_compare(pattern, &ob, release),
         SortMode::Integer | SortMode::Real => {
             unreachable!("numeric comparisons use their original scalar owner")
         }
@@ -943,7 +948,8 @@ fn elem_cmp<O: NativeIndexOps>(
                 // Full-range fold, as C's `TclUtfCasecmp` (#2125): tclsh
                 // 8.5.19 onwards answer `lsearch -nocase [list \u00c9] \u00e9`
                 // with `0`, in `-exact` and `-sorted` alike.
-                crate::string::fold_lower_bytes(pattern).cmp(&crate::string::fold_lower_bytes(&ob))
+                crate::string::fold_lower_bytes(pattern, release)
+                    .cmp(&crate::string::fold_lower_bytes(&ob, release))
             } else {
                 pattern.cmp(ob.as_ref())
             }

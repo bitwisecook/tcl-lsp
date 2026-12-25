@@ -380,7 +380,10 @@ pub(crate) fn trace_var_error(interp: &mut Interp, name: &[u8], error: VarError)
     message.extend_from_slice(name);
     message.extend_from_slice(b"\": ");
     message.extend_from_slice(reason);
-    interp.set_error(&message)
+    match interp.variable_write_error_code(name, error) {
+        Some(code) => interp.error_with_code(&message, &code),
+        None => interp.set_error(&message),
+    }
 }
 
 fn trace_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {

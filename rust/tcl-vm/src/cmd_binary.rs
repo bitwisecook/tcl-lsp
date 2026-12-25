@@ -24,6 +24,7 @@
 //! (8/16/32/64-bit integers, little/big-endian), `H`/`h` (hex, high/low nibble
 //! first) and `x` (null padding).
 
+use tcl_cmd_core::binary::EncodeOption;
 use tcl_runtime_api::Completion;
 
 use crate::error::TclError;
@@ -202,10 +203,7 @@ fn binary_wrong_args(
     {
         header.push(Value::string(codec));
     }
-    let header = tcl_cmd_core::ensemble::rewrite_argument_usage(
-        &header,
-        &vm.native_invocation.usage_rewrites,
-    );
+    let header = vm.rewritten_usage_words(&header);
     let Some(tail) = vm
         .native_invocation_dialect()
         .binary_argument_usage(operation)
@@ -509,7 +507,7 @@ fn binary_encode_wrapped_in_original(
     let mut wrapchar: Vec<u8> = b"\n".to_vec();
     let mut string_wrap = false;
     let mut i = 0;
-    while i + 1 < args.len() {
+    while args.len() % 2 == 1 && i + 1 < args.len() {
         let option = if original.authored.is_none() {
             match vm.native_name_operand_bytes_checked(&args[i]) {
                 Ok(bytes) => bytes,
@@ -521,16 +519,25 @@ fn binary_encode_wrapped_in_original(
         original
             .current(vm)
             .map_err(TclError::from_execution_failure)?;
-        match option.as_ref() {
-            b"-maxlen" => {
-                let n = wrapped_line_length(vm, &args[i + 1], uu, original)?;
-                if n < 0 {
-                    return Ok(err("line length out of range"));
-                }
-                maxlen = usize::try_from(n).unwrap_or(usize::MAX);
+        let option = match EncodeOption::parse(&option) {
+            Ok(option) => option,
+            Err(error) => return Ok(crate::command::completion_from_cmd_error(vm, error)),
+        };
+        match option {
+            EncodeOption::MaxLength => {
+                let length = wrapped_line_length(vm, &args[i + 1], uu, original)?;
+                let checked = if uu {
+                    tcl_cmd_core::binary::uu_line_length(length)
+                } else {
+                    usize::try_from(length).map_err(|_| tcl_cmd_core::binary::line_length_refusal())
+                };
+                maxlen = match checked {
+                    Ok(length) => length,
+                    Err(error) => return Ok(crate::command::completion_from_cmd_error(vm, error)),
+                };
                 i += 2;
             }
-            b"-wrapchar" => {
+            EncodeOption::Wrap => {
                 let Some(policy) = vm.native_invocation_dialect().binary_decode_source() else {
                     return Ok(vm.refuse_host_command(
                         "native binary wrap conversion is unresolved".to_owned(),
@@ -548,16 +555,13 @@ fn binary_encode_wrapped_in_original(
                     tcl_native_model::native_binary_value::NativeBinaryDecodeInput::String(_)
                 );
                 wrapchar = input.bytes().to_vec();
+                if uu
+                    && let Err(error) =
+                        tcl_cmd_core::binary::check_uu_wrap(&wrapchar, vm.runtime_version())
+                {
+                    return Ok(crate::command::completion_from_cmd_error(vm, error));
+                }
                 i += 2;
-            }
-            _ => {
-                return Ok(binary_wrong_args(
-                    vm,
-                    invocation,
-                    "encode",
-                    Some(codec),
-                    tcl_native_model::native_binary_usage::NativeBinaryArgumentUsage::EncodeWrapped,
-                ));
             }
         }
     }
@@ -811,7 +815,7 @@ fn binary_format_with_invocation(
                         grammar.extent(&fmt_bytes),
                         args,
                         formats,
-                        &mut |field| binary_bad_field(grammar, field),
+                        &mut |refusal| binary_field_refusal(grammar, refusal),
                     );
                     if let Err(error) = &reached {
                         crate::interp::original_authored_operands::OriginalAuthoredOperandScope::retain(ops.vm, error);
@@ -835,10 +839,13 @@ fn binary_formats(vm: &Vm) -> tcl_dialect::BinaryFormats {
         })
 }
 
-fn binary_bad_field(
+fn binary_field_refusal(
     grammar: tcl_native_model::native_binary_value::NativeBinaryFormatGrammar,
-    field: &[u8],
+    refusal: tcl_cmd_core::binary::FieldRefusal<'_>,
 ) -> tcl_cmd_core::CmdError {
+    let tcl_cmd_core::binary::FieldRefusal::Unknown(field) = refusal else {
+        return tcl_cmd_core::CmdError::new(refusal.message().unwrap_or_default());
+    };
     let (message, store_none) = grammar.bad_field(field);
     let mut details = tcl_cmd_core::CmdError::new_bytes(message).into_byte_details();
     details.error_code = if store_none {
@@ -924,6 +931,10 @@ impl tcl_cmd_core::binary::FormatValueOps for OriginalBinaryFormat<'_> {
         self.original.current_for_value(self.vm, value)?;
         reached
     }
+    fn binary_format_nan(&mut self, value: &Value) -> Result<Option<f64>, tcl_cmd_core::CmdError> {
+        let text = self.original.raw_bytes(self.vm, value)?;
+        Ok(tcl_cmd_core::binary::nan_operand(&text, self.syntax))
+    }
     fn binary_format_elements(
         &mut self,
         value: &Value,
@@ -1004,6 +1015,12 @@ impl tcl_cmd_core::binary::FormatValueOps for Vm {
         Ok(tcl_syntax::value::ValueOps::as_double(self, value)?)
     }
 
+    fn binary_format_nan(&mut self, value: &Value) -> Result<Option<f64>, tcl_cmd_core::CmdError> {
+        let syntax = self.native_invocation_dialect().numbers;
+        let text = tcl_syntax::value::ValueOps::native_string_bytes(self, value)?;
+        Ok(tcl_cmd_core::binary::nan_operand(&text, syntax))
+    }
+
     fn binary_format_elements(
         &mut self,
         value: &Value,
@@ -1060,12 +1077,12 @@ fn binary_scan_with_invocation(
                                 .map_err(|error| {
                                     crate::command::completion_from_cmd_error(vm, error)
                                 })?;
-                            let Some(var) = vars.get(assigned) else {
-                                return Err(err("not enough arguments for all format specifiers"));
-                            };
-                            let name = original.binary_string(vm, var).map_err(|error| {
-                                crate::command::completion_from_cmd_error(vm, error)
-                            })?;
+                            let name =
+                                original
+                                    .binary_string(vm, &vars[assigned])
+                                    .map_err(|error| {
+                                        crate::command::completion_from_cmd_error(vm, error)
+                                    })?;
                             let value = match field {
                                 tcl_cmd_core::binary::ScanValue::Bytes(bytes) => {
                                     original.binary_result(vm, bytes).map_err(|error| {
@@ -1102,10 +1119,11 @@ fn binary_scan_with_invocation(
                             Ok(())
                         },
                         formats,
-                        &mut |field| {
+                        vars.len(),
+                        &mut |refusal| {
                             crate::command::completion_from_cmd_error(
                                 &mut vm.borrow_mut(),
-                                binary_bad_field(grammar, field),
+                                binary_field_refusal(grammar, refusal),
                             )
                         },
                     );

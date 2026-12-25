@@ -26,6 +26,7 @@ use crate::namespace::GLOBAL;
 use crate::obj;
 use crate::obj::TclObj;
 use std::rc::Rc;
+use tcl_cmd_core::interp_limit::{self, LimitRequest};
 use tcl_registry::special_vars::BootstrapDialect;
 
 impl Interp {
@@ -235,11 +236,13 @@ impl Interp {
                 // A safe interpreter may not touch any hidden-command table
                 // (checked on the executing interp).
                 if self.is_safe() {
-                    return self.error(if hide {
-                        b"permission denied: safe interpreter cannot hide commands"
-                    } else {
-                        b"permission denied: safe interpreter cannot expose commands"
-                    });
+                    return self.report_cmd_error(tcl_cmd_core::interp::unsafe_operation(
+                        if hide {
+                            "permission denied: safe interpreter cannot hide commands"
+                        } else {
+                            "permission denied: safe interpreter cannot expose commands"
+                        },
+                    ));
                 }
                 crate::cmd_alias::hidectl_in(self, &[name.to_vec()], op, &argv[2..])
             }
@@ -251,9 +254,11 @@ impl Interp {
                 if let Err(error) = self.check_original_child_command(command, arguments) {
                     return self.report_cmd_error(error);
                 }
-                usage.extend_from_slice(
-                    b" invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?",
-                );
+                usage.extend_from_slice(b" invokehidden ");
+                if self.runtime_version() > tcl_dialect::TclVersion::V8_4 {
+                    usage.extend_from_slice(b"?-namespace ns? ");
+                }
+                usage.extend_from_slice(b"?-global? ?--? cmd ?arg ..?");
                 crate::cmd_alias::invokehidden_in(self, &[name.to_vec()], &argv[2..], &usage)
             }
             b"hidden" => {
@@ -306,6 +311,10 @@ impl Interp {
                 } else {
                     None
                 };
+                if newlimit.is_some() && self.is_safe() {
+                    return self
+                        .report_cmd_error(tcl_cmd_core::interp::safe_recursion_limit_error());
+                }
                 match self.with_child(name, |c| c.recursion_limit_apply(newlimit)) {
                     // C answers a new limit with the word it was given.
                     Some(Ok(n)) => {
@@ -346,11 +355,27 @@ impl Interp {
             // safe interpreter).
             b"marktrusted" => {
                 if self.is_safe() {
-                    return self.error(b"permission denied: safe interpreter cannot mark trusted");
+                    return self.report_cmd_error(tcl_cmd_core::interp::unsafe_operation(
+                        "permission denied: safe interpreter cannot mark trusted",
+                    ));
                 }
                 self.with_child(name, |c| c.mark_trusted());
                 self.set_result_bytes(b"");
                 Code::Ok
+            }
+            b"set" => {
+                if !matches!(argv.len(), 3 | 4) {
+                    return self.child_wrong_args(
+                        command,
+                        argv,
+                        arguments,
+                        b" set varName ?value?",
+                    );
+                }
+                self.call_at_child_path(&[name.to_vec()], |child| {
+                    crate::builtins::set(child, &argv[1..])
+                })
+                .unwrap_or_else(|| self.error(b"could not find interpreter"))
             }
             // `$child debug ?-frame ?bool??` — the per-interp frame-debug switch.
             b"debug" => {
@@ -375,26 +400,28 @@ impl Interp {
             // `$child limit limitType ?-option value …?` — query/configure the
             // child's commands/time limit.
             b"limit" => {
+                let version = self.runtime_version();
                 if argv.len() < 3 {
-                    return self.child_wrong_args(
-                        command,
-                        argv,
-                        arguments,
-                        b" limit limitType ?-option value ...?",
-                    );
+                    let usage = [b" limit ".as_slice(), interp_limit::type_usage(version)].concat();
+                    return self.child_wrong_args(command, argv, arguments, &usage);
                 }
-                let ltype = match arguments.bytes(2) {
-                    Ok(value) => value,
+                let limit = match arguments
+                    .bytes(2)
+                    .and_then(|word| interp_limit::LimitType::from_word(&word))
+                {
+                    Ok(limit) => limit,
                     Err(error) => return self.report_cmd_error(error),
                 };
                 if let Err(error) = self.check_original_child_command(command, arguments) {
                     return self.report_cmd_error(error);
                 }
-                let opts: Vec<*mut TclObj> = argv[3..].to_vec();
-                match self.with_child(name, |c| c.limit_apply(&ltype, &opts)) {
-                    Some(Ok(o)) => {
-                        self.set_result(o);
+                match self.limit_apply(&[name.to_vec()], limit, &argv[3..]) {
+                    Some(Ok(LimitRequest::Answer(value))) => {
+                        self.set_result(value);
                         Code::Ok
+                    }
+                    Some(Ok(_)) => {
+                        self.wrong_args_for_prefix(argv, 3, interp_limit::option_usage(version))
                     }
                     Some(Err(error)) => self.report_cmd_error(error),
                     None => self.error(b"could not find interpreter"),
@@ -417,7 +444,8 @@ impl Interp {
     }
 
     /// Create a C Tcl child, then initialise its trusted library from the
-    /// same installation as its parent.
+    /// same installation as its parent, unless `env(TCL_LIBRARY)` has since
+    /// named another.
     pub(crate) fn create_tcl_child(
         &mut self,
         name: Option<Vec<u8>>,
@@ -433,9 +461,25 @@ impl Interp {
             self.with_child(&name, |child| child.make_safe());
             return Ok(name);
         }
-        let Some(library) = library else {
+        if self
+            .runtime_version()
+            .new_interpreter_resets_system_encoding()
+        {
+            self.set_system_encoding(self.default_system_encoding());
+        }
+        let Some(mut library) = library else {
             return Ok(name);
         };
+        let host = self.host();
+        if let Some(named) = host.env().get("TCL_LIBRARY") {
+            if !named.is_empty()
+                && host
+                    .filesystem()
+                    .is_some_and(|files| files.exists(&format!("{named}/init.tcl")))
+            {
+                library = named;
+            }
+        }
         let failed = self.with_child(&name, |child| {
             (child.init_library_from(Some(library)) != Code::Ok).then(|| child.clone())
         });
@@ -475,6 +519,11 @@ impl Interp {
             Interp::with_host(self.host())
         };
         child.native_child_interpreter.set(true);
+        assert!(
+            child.events.set(Rc::clone(self.shared_events())).is_ok(),
+            "a new interpreter has no events"
+        );
+        child.parent.replace(Rc::downgrade(&self.0));
         // A child interpreter is another interpreter of the *same* Tcl build,
         // not a different release — C compiles one library in, so every child
         // reports and behaves as its parent's release. Inherited before the
@@ -550,9 +599,18 @@ impl Interp {
             child.0.debug_frame.set(true);
             child.invalidate_interpreter_policy();
         }
+        // C reads `TCL_PKG_PREFER_LATEST` as each interpreter is created, so a
+        // child sees an `env` written since its parent began.
+        if self
+            .var_get_elem(b"env", b"TCL_PKG_PREFER_LATEST")
+            .is_some()
+        {
+            child.packages.borrow_mut().prefer_latest();
+        }
         if self.host_refusal_pending() {
             return name;
         }
+        *child.limits.borrow_mut() = self.limits.borrow().inherited();
         let command = ChildInterpreterCommand::new(name.clone(), child.clone());
         self.children
             .borrow_mut()
@@ -597,8 +655,7 @@ impl Interp {
     /// `self` — a child's aliased `source`/`invokehidden` calling back to the
     /// parent — and even re-enter the same child through a fresh handle: the
     /// shared `InterpState` is reached via the `Rc` plus per-field interior
-    /// mutability, never an aliased `&mut`. The child's `parent` `Weak` is set for
-    /// the call so re-entrancy can reach up, and restored after.
+    /// mutability, never an aliased `&mut`.
     ///
     /// The child is marked active for the call ([`eval_active`](InterpState)), so
     /// a deleted child remains alive through this retained activation while its
@@ -614,18 +671,21 @@ impl Interp {
             .get(name)
             .filter(|child| !child.pending_delete.get())?
             .clone();
-        // Parent association and active/deferred-delete lifecycle are part of
-        // child-interpreter policy. A token minted before this entry must not
-        // survive into a differently-associated child evaluation.
-        child.invalidate_interpreter_policy();
-        let saved_parent = child.parent.replace(Rc::downgrade(&self.0));
-        child.eval_active.set(child.eval_active.get() + 1);
-        let r = f(&mut child);
-        child.eval_active.set(child.eval_active.get() - 1);
-        *child.parent.borrow_mut() = saved_parent;
-        child.invalidate_interpreter_policy();
+        let r = child.while_active(f);
         self.retire_pending_children();
         Some(r)
+    }
+
+    /// Run `f` here as an activation of this interpreter, which outlives its
+    /// own deletion until the activation ends.
+    pub(crate) fn while_active<R>(&mut self, f: impl FnOnce(&mut Interp) -> R) -> R {
+        // A token minted before this entry must not survive into it.
+        self.invalidate_interpreter_policy();
+        self.eval_active.set(self.eval_active.get() + 1);
+        let r = f(self);
+        self.eval_active.set(self.eval_active.get() - 1);
+        self.invalidate_interpreter_policy();
+        r
     }
 
     /// Run `f` against the interpreter addressed by a (possibly multi-level)
@@ -760,6 +820,8 @@ impl Interp {
         }
         child.retire_ordinary_entry_observation();
         child.pending_delete.set(true);
+        self.events_mut()
+            .retain_owners(|owner| owner.upgrade().is_some_and(|owner| !owner.is_deleted()));
         child.invalidate_interpreter_policy();
         self.retire_pending_children();
         self.invalidate_command_environment();

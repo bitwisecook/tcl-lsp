@@ -208,6 +208,7 @@ pub(crate) fn codegen_hook_locals(
     probe.cmd_arg_braced.clone_from(&ctx.cmd_arg_braced);
     probe.current_span = ctx.current_span;
     probe.current_span_is_command = ctx.current_span_is_command;
+    probe.current_span_is_extent = ctx.current_span_is_extent;
     probe.direct_commands.clone_from(&ctx.direct_commands);
     probe.invocation_tokens.clone_from(&ctx.invocation_tokens);
     let mut used_generic_invoke = false;
@@ -1123,7 +1124,11 @@ pub(crate) fn emit_lappend_values(
     values: &[(String, bool, bool)],
 ) {
     let address = emit_append_address(ctx, variable);
-    let script_frame = !ctx.compiles_locals();
+    let script_frame = !ctx.compiles_locals()
+        && !((ctx.is_proc || ctx.borrowed_local_layout.is_some())
+            && ctx
+                .target_version()
+                .is_some_and(tcl_dialect::TclVersion::evaluated_lappend_follows_procedure_frame));
     let single = values.len() == 1 && !values[0].2 && !script_frame;
     if single {
         ctx.emit_native_argument_word(1, &values[0].0, values[0].1);

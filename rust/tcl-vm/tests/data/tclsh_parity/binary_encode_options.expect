@@ -1,0 +1,586 @@
+==== 8.4 file ====
+uuencode {} 1 {bad option "encode": must be format or scan} NONE
+base64 {} 1 {bad option "encode": must be format or scan} NONE
+uuencode abc 1 {bad option "encode": must be format or scan} NONE
+base64 abc 1 {bad option "encode": must be format or scan} NONE
+uuencode {-foo 30 abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-foo 30 abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-foo abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-foo abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen 4 abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen 4 abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen 86 abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen 86 abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen 5 abcabc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen 5 abcabc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen 12 abcabcabcabc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen 12 abcabcabcabc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen x abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen x abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-max 5 abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-max 5 abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-wrapchar x abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-wrapchar x abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-wrapchar \n\n abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-wrapchar \n\n abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-wrapchar \n\t abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-wrapchar \n\t abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-wrapchar \t\n abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-wrapchar \t\n abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-wrapchar {} abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-wrapchar {} abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-wrapchar \nx abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-wrapchar \nx abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen -1 abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen -1 abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen 5 -wrapchar \r abcabc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen 5 -wrapchar \r abcabc} 1 {bad option "encode": must be format or scan} NONE
+==== 8.4 stdin ====
+uuencode {} 1 {bad option "encode": must be format or scan} NONE
+base64 {} 1 {bad option "encode": must be format or scan} NONE
+uuencode abc 1 {bad option "encode": must be format or scan} NONE
+base64 abc 1 {bad option "encode": must be format or scan} NONE
+uuencode {-foo 30 abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-foo 30 abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-foo abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-foo abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen 4 abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen 4 abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen 86 abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen 86 abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen 5 abcabc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen 5 abcabc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen 12 abcabcabcabc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen 12 abcabcabcabc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen x abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen x abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-max 5 abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-max 5 abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-wrapchar x abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-wrapchar x abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-wrapchar \n\n abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-wrapchar \n\n abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-wrapchar \n\t abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-wrapchar \n\t abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-wrapchar \t\n abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-wrapchar \t\n abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-wrapchar {} abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-wrapchar {} abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-wrapchar \nx abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-wrapchar \nx abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen -1 abc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen -1 abc} 1 {bad option "encode": must be format or scan} NONE
+uuencode {-maxlen 5 -wrapchar \r abcabc} 1 {bad option "encode": must be format or scan} NONE
+base64 {-maxlen 5 -wrapchar \r abcabc} 1 {bad option "encode": must be format or scan} NONE
+==== 8.5 file ====
+uuencode {} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode abc 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 abc 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-foo 30 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-foo 30 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-foo abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-foo abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen 4 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen 4 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen 86 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen 86 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen 5 abcabc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen 5 abcabc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen 12 abcabcabcabc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen 12 abcabcabcabc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen x abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen x abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-max 5 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-max 5 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-wrapchar x abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-wrapchar x abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-wrapchar \n\n abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-wrapchar \n\n abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-wrapchar \n\t abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-wrapchar \n\t abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-wrapchar \t\n abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-wrapchar \t\n abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-wrapchar {} abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-wrapchar {} abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-wrapchar \nx abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-wrapchar \nx abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen -1 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen -1 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen 5 -wrapchar \r abcabc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen 5 -wrapchar \r abcabc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+==== 8.5 stdin ====
+uuencode {} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode abc 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 abc 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-foo 30 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-foo 30 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-foo abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-foo abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen 4 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen 4 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen 86 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen 86 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen 5 abcabc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen 5 abcabc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen 12 abcabcabcabc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen 12 abcabcabcabc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen x abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen x abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-max 5 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-max 5 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-wrapchar x abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-wrapchar x abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-wrapchar \n\n abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-wrapchar \n\n abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-wrapchar \n\t abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-wrapchar \n\t abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-wrapchar \t\n abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-wrapchar \t\n abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-wrapchar {} abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-wrapchar {} abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-wrapchar \nx abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-wrapchar \nx abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen -1 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen -1 abc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+uuencode {-maxlen 5 -wrapchar \r abcabc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+base64 {-maxlen 5 -wrapchar \r abcabc} 1 {bad option "encode": must be format or scan} {TCL LOOKUP INDEX option encode}
+==== 8.6 file ====
+uuencode {} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode abc 0 {#86)C
+} {}
+base64 abc 0 YWJj {}
+uuencode {-foo 30 abc} 1 {bad option "-foo": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -foo}
+base64 {-foo 30 abc} 1 {bad option "-foo": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -foo}
+uuencode {-foo abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-foo abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-maxlen 4 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen 4 abc} 0 YWJj {}
+uuencode {-maxlen 86 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen 86 abc} 0 YWJj {}
+uuencode {-maxlen 5 abcabc} 0 {#86)C
+#86)C
+} {}
+base64 {-maxlen 5 abcabc} 0 {YWJjY
+WJj} {}
+uuencode {-maxlen 12 abcabcabcabc} 0 {&86)C86)C
+&86)C86)C
+} {}
+base64 {-maxlen 12 abcabcabcabc} 0 {YWJjYWJjYWJj
+YWJj} {}
+uuencode {-maxlen x abc} 1 {expected integer but got "x"} {TCL VALUE INTEGER}
+base64 {-maxlen x abc} 1 {expected integer but got "x"} {TCL VALUE INTEGER}
+uuencode {-max 5 abc} 1 {bad option "-max": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -max}
+base64 {-max 5 abc} 1 {bad option "-max": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -max}
+uuencode {-wrapchar x abc} 1 {invalid wrapchar; will defeat decoding} {TCL BINARY ENCODE WRAPCHAR}
+base64 {-wrapchar x abc} 0 YWJj {}
+uuencode {-wrapchar \n\n abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \n\n abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar \n\t abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \n\t abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar \t\n abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \t\n abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar {} abc} 0 #86)C {}
+base64 {-wrapchar {} abc} 0 YWJj {}
+uuencode {-wrapchar \nx abc} 1 {invalid wrapchar; will defeat decoding} {TCL BINARY ENCODE WRAPCHAR}
+base64 {-wrapchar \nx abc} 0 YWJj {}
+uuencode {-maxlen -1 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen -1 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+uuencode {-maxlen 5 -wrapchar \r abcabc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-maxlen 5 -wrapchar \r abcabc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+{!``
+} {!``
+}
+{"```
+} {"```
+}
+{$``````
+} {$``````
+}
+{!80
+} {!80
+}
+{"86(
+} {"86(
+}
+{$86)C9`
+} {$86)C9`
+}
+{M86)C9&%B8V1A8F-D86)C9&%B8V1A8F-D86)C9&%B8V1A8F-D86)C9&%B8V1A
+#8F-D
+} {&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+}
+==== 8.6 stdin ====
+uuencode {} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode abc 0 {#86)C
+} {}
+base64 abc 0 YWJj {}
+uuencode {-foo 30 abc} 1 {bad option "-foo": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -foo}
+base64 {-foo 30 abc} 1 {bad option "-foo": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -foo}
+uuencode {-foo abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-foo abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-maxlen 4 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen 4 abc} 0 YWJj {}
+uuencode {-maxlen 86 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen 86 abc} 0 YWJj {}
+uuencode {-maxlen 5 abcabc} 0 {#86)C
+#86)C
+} {}
+base64 {-maxlen 5 abcabc} 0 {YWJjY
+WJj} {}
+uuencode {-maxlen 12 abcabcabcabc} 0 {&86)C86)C
+&86)C86)C
+} {}
+base64 {-maxlen 12 abcabcabcabc} 0 {YWJjYWJjYWJj
+YWJj} {}
+uuencode {-maxlen x abc} 1 {expected integer but got "x"} {TCL VALUE INTEGER}
+base64 {-maxlen x abc} 1 {expected integer but got "x"} {TCL VALUE INTEGER}
+uuencode {-max 5 abc} 1 {bad option "-max": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -max}
+base64 {-max 5 abc} 1 {bad option "-max": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -max}
+uuencode {-wrapchar x abc} 1 {invalid wrapchar; will defeat decoding} {TCL BINARY ENCODE WRAPCHAR}
+base64 {-wrapchar x abc} 0 YWJj {}
+uuencode {-wrapchar \n\n abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \n\n abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar \n\t abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \n\t abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar \t\n abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \t\n abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar {} abc} 0 #86)C {}
+base64 {-wrapchar {} abc} 0 YWJj {}
+uuencode {-wrapchar \nx abc} 1 {invalid wrapchar; will defeat decoding} {TCL BINARY ENCODE WRAPCHAR}
+base64 {-wrapchar \nx abc} 0 YWJj {}
+uuencode {-maxlen -1 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen -1 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+uuencode {-maxlen 5 -wrapchar \r abcabc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-maxlen 5 -wrapchar \r abcabc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+{!``
+} {!``
+}
+{"```
+} {"```
+}
+{$``````
+} {$``````
+}
+{!80
+} {!80
+}
+{"86(
+} {"86(
+}
+{$86)C9`
+} {$86)C9`
+}
+{M86)C9&%B8V1A8F-D86)C9&%B8V1A8F-D86)C9&%B8V1A8F-D86)C9&%B8V1A
+#8F-D
+} {&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+}
+==== 9.0 file ====
+uuencode {} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode abc 0 {#86)C
+} {}
+base64 abc 0 YWJj {}
+uuencode {-foo 30 abc} 1 {bad option "-foo": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -foo}
+base64 {-foo 30 abc} 1 {bad option "-foo": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -foo}
+uuencode {-foo abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-foo abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-maxlen 4 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen 4 abc} 0 YWJj {}
+uuencode {-maxlen 86 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen 86 abc} 0 YWJj {}
+uuencode {-maxlen 5 abcabc} 0 {#86)C
+#86)C
+} {}
+base64 {-maxlen 5 abcabc} 0 {YWJjY
+WJj} {}
+uuencode {-maxlen 12 abcabcabcabc} 0 {&86)C86)C
+&86)C86)C
+} {}
+base64 {-maxlen 12 abcabcabcabc} 0 {YWJjYWJjYWJj
+YWJj} {}
+uuencode {-maxlen x abc} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+base64 {-maxlen x abc} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+uuencode {-max 5 abc} 1 {bad option "-max": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -max}
+base64 {-max 5 abc} 1 {bad option "-max": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -max}
+uuencode {-wrapchar x abc} 1 {invalid wrapchar; will defeat decoding} {TCL BINARY ENCODE WRAPCHAR}
+base64 {-wrapchar x abc} 0 YWJj {}
+uuencode {-wrapchar \n\n abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \n\n abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar \n\t abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \n\t abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar \t\n abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \t\n abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar {} abc} 0 #86)C {}
+base64 {-wrapchar {} abc} 0 YWJj {}
+uuencode {-wrapchar \nx abc} 1 {invalid wrapchar; will defeat decoding} {TCL BINARY ENCODE WRAPCHAR}
+base64 {-wrapchar \nx abc} 0 YWJj {}
+uuencode {-maxlen -1 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen -1 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+uuencode {-maxlen 5 -wrapchar \r abcabc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-maxlen 5 -wrapchar \r abcabc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+{!``
+} {!``
+}
+{"```
+} {"```
+}
+{$``````
+} {$``````
+}
+{!80
+} {!80
+}
+{"86(
+} {"86(
+}
+{$86)C9`
+} {$86)C9`
+}
+{M86)C9&%B8V1A8F-D86)C9&%B8V1A8F-D86)C9&%B8V1A8F-D86)C9&%B8V1A
+#8F-D
+} {&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+}
+==== 9.0 stdin ====
+uuencode {} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode abc 0 {#86)C
+} {}
+base64 abc 0 YWJj {}
+uuencode {-foo 30 abc} 1 {bad option "-foo": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -foo}
+base64 {-foo 30 abc} 1 {bad option "-foo": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -foo}
+uuencode {-foo abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-foo abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-maxlen 4 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen 4 abc} 0 YWJj {}
+uuencode {-maxlen 86 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen 86 abc} 0 YWJj {}
+uuencode {-maxlen 5 abcabc} 0 {#86)C
+#86)C
+} {}
+base64 {-maxlen 5 abcabc} 0 {YWJjY
+WJj} {}
+uuencode {-maxlen 12 abcabcabcabc} 0 {&86)C86)C
+&86)C86)C
+} {}
+base64 {-maxlen 12 abcabcabcabc} 0 {YWJjYWJjYWJj
+YWJj} {}
+uuencode {-maxlen x abc} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+base64 {-maxlen x abc} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+uuencode {-max 5 abc} 1 {bad option "-max": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -max}
+base64 {-max 5 abc} 1 {bad option "-max": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -max}
+uuencode {-wrapchar x abc} 1 {invalid wrapchar; will defeat decoding} {TCL BINARY ENCODE WRAPCHAR}
+base64 {-wrapchar x abc} 0 YWJj {}
+uuencode {-wrapchar \n\n abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \n\n abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar \n\t abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \n\t abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar \t\n abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \t\n abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar {} abc} 0 #86)C {}
+base64 {-wrapchar {} abc} 0 YWJj {}
+uuencode {-wrapchar \nx abc} 1 {invalid wrapchar; will defeat decoding} {TCL BINARY ENCODE WRAPCHAR}
+base64 {-wrapchar \nx abc} 0 YWJj {}
+uuencode {-maxlen -1 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen -1 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+uuencode {-maxlen 5 -wrapchar \r abcabc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-maxlen 5 -wrapchar \r abcabc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+{!``
+} {!``
+}
+{"```
+} {"```
+}
+{$``````
+} {$``````
+}
+{!80
+} {!80
+}
+{"86(
+} {"86(
+}
+{$86)C9`
+} {$86)C9`
+}
+{M86)C9&%B8V1A8F-D86)C9&%B8V1A8F-D86)C9&%B8V1A8F-D86)C9&%B8V1A
+#8F-D
+} {&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+}
+==== 9.1 file ====
+uuencode {} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode abc 0 {#86)C
+} {}
+base64 abc 0 YWJj {}
+uuencode {-foo 30 abc} 1 {bad option "-foo": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -foo}
+base64 {-foo 30 abc} 1 {bad option "-foo": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -foo}
+uuencode {-foo abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-foo abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-maxlen 4 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen 4 abc} 0 YWJj {}
+uuencode {-maxlen 86 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen 86 abc} 0 YWJj {}
+uuencode {-maxlen 5 abcabc} 0 {#86)C
+#86)C
+} {}
+base64 {-maxlen 5 abcabc} 0 {YWJjY
+WJj} {}
+uuencode {-maxlen 12 abcabcabcabc} 0 {&86)C86)C
+&86)C86)C
+} {}
+base64 {-maxlen 12 abcabcabcabc} 0 {YWJjYWJjYWJj
+YWJj} {}
+uuencode {-maxlen x abc} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+base64 {-maxlen x abc} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+uuencode {-max 5 abc} 1 {bad option "-max": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -max}
+base64 {-max 5 abc} 1 {bad option "-max": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -max}
+uuencode {-wrapchar x abc} 1 {invalid wrapchar; will defeat decoding} {TCL BINARY ENCODE WRAPCHAR}
+base64 {-wrapchar x abc} 0 YWJj {}
+uuencode {-wrapchar \n\n abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \n\n abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar \n\t abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \n\t abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar \t\n abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \t\n abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar {} abc} 0 #86)C {}
+base64 {-wrapchar {} abc} 0 YWJj {}
+uuencode {-wrapchar \nx abc} 1 {invalid wrapchar; will defeat decoding} {TCL BINARY ENCODE WRAPCHAR}
+base64 {-wrapchar \nx abc} 0 YWJj {}
+uuencode {-maxlen -1 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen -1 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+uuencode {-maxlen 5 -wrapchar \r abcabc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-maxlen 5 -wrapchar \r abcabc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+{!``
+} {!``
+}
+{"```
+} {"```
+}
+{$``````
+} {$``````
+}
+{!80
+} {!80
+}
+{"86(
+} {"86(
+}
+{$86)C9`
+} {$86)C9`
+}
+{M86)C9&%B8V1A8F-D86)C9&%B8V1A8F-D86)C9&%B8V1A8F-D86)C9&%B8V1A
+#8F-D
+} {&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+}
+==== 9.1 stdin ====
+uuencode {} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode abc 0 {#86)C
+} {}
+base64 abc 0 YWJj {}
+uuencode {-foo 30 abc} 1 {bad option "-foo": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -foo}
+base64 {-foo 30 abc} 1 {bad option "-foo": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -foo}
+uuencode {-foo abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-foo abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-maxlen 4 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen 4 abc} 0 YWJj {}
+uuencode {-maxlen 86 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen 86 abc} 0 YWJj {}
+uuencode {-maxlen 5 abcabc} 0 {#86)C
+#86)C
+} {}
+base64 {-maxlen 5 abcabc} 0 {YWJjY
+WJj} {}
+uuencode {-maxlen 12 abcabcabcabc} 0 {&86)C86)C
+&86)C86)C
+} {}
+base64 {-maxlen 12 abcabcabcabc} 0 {YWJjYWJjYWJj
+YWJj} {}
+uuencode {-maxlen x abc} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+base64 {-maxlen x abc} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+uuencode {-max 5 abc} 1 {bad option "-max": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -max}
+base64 {-max 5 abc} 1 {bad option "-max": must be -maxlen or -wrapchar} {TCL LOOKUP INDEX option -max}
+uuencode {-wrapchar x abc} 1 {invalid wrapchar; will defeat decoding} {TCL BINARY ENCODE WRAPCHAR}
+base64 {-wrapchar x abc} 0 YWJj {}
+uuencode {-wrapchar \n\n abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \n\n abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar \n\t abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \n\t abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar \t\n abc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-wrapchar \t\n abc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+uuencode {-wrapchar {} abc} 0 #86)C {}
+base64 {-wrapchar {} abc} 0 YWJj {}
+uuencode {-wrapchar \nx abc} 1 {invalid wrapchar; will defeat decoding} {TCL BINARY ENCODE WRAPCHAR}
+base64 {-wrapchar \nx abc} 0 YWJj {}
+uuencode {-maxlen -1 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+base64 {-maxlen -1 abc} 1 {line length out of range} {TCL BINARY ENCODE LINE_LENGTH}
+uuencode {-maxlen 5 -wrapchar \r abcabc} 1 {wrong # args: should be "binary encode uuencode ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+base64 {-maxlen 5 -wrapchar \r abcabc} 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"} {TCL WRONGARGS}
+{!``
+} {!``
+}
+{"```
+} {"```
+}
+{$``````
+} {$``````
+}
+{!80
+} {!80
+}
+{"86(
+} {"86(
+}
+{$86)C9`
+} {$86)C9`
+}
+{M86)C9&%B8V1A8F-D86)C9&%B8V1A8F-D86)C9&%B8V1A8F-D86)C9&%B8V1A
+#8F-D
+} {&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+&86)C9&%B
+&8V1A8F-D
+}

@@ -71,6 +71,7 @@ impl CodegenCtx<'_> {
             lines: self.line_index.clone(),
             span: self.current_span,
             command: self.current_span_is_command,
+            extent: self.current_span_is_extent,
             exact_command: self.exact_command_source.clone(),
             namespace: self.current_command_namespace.clone(),
             namespace_context: self.current_command_namespace_context.clone(),
@@ -80,6 +81,7 @@ impl CodegenCtx<'_> {
             self.source = image;
         }
         self.set_command_source_span(source_span);
+        self.current_span_is_extent = command.source_extent == Some(source_span);
         self.exact_command_source = Some(exact);
         if let Some(namespace) = self.native_entry.and_then(|entry| {
             entry
@@ -128,6 +130,17 @@ impl CodegenCtx<'_> {
                 }
             }
             Ok(NativeByteCommandPlan::Generic) => {
+                // The parser expands a literal `{*}` word, and the command compiles
+                // from the words it leaves.
+                if command.words.iter().any(|word| word.group().expand)
+                    && let Ok(text) =
+                        std::str::from_utf8(&self.source.bytes()[source_span.as_range()])
+                    && self.expands_as_parsed(text)
+                {
+                    let text = text.to_owned();
+                    self.emit_inline_cmd_subst(&text);
+                    return;
+                }
                 self.schedule_native_generic(command, pending);
             }
             Err(_) => {
@@ -148,20 +161,20 @@ impl CodegenCtx<'_> {
         self.instructions[boundary].no_fold = true;
         let expanded = command.words.iter().any(|word| word.group().expand);
         let count = super::super::bytecode_imm(command.words.len());
-        pending.push(NativeEmissionTask::Operation(
-            if expanded {
-                Op::INVOKE_EXPANDED
-            } else if count < 256 {
+        pending.push(if expanded {
+            NativeEmissionTask::Operation(Op::INVOKE_EXPANDED, vec![])
+        } else {
+            let op = if count < 256 {
                 Op::INVOKE_STK1
             } else {
                 Op::INVOKE_STK4
-            },
-            if expanded {
-                vec![]
-            } else {
-                vec![Operand::Imm(count)]
-            },
-        ));
+            };
+            let operands = vec![Operand::Imm(count)];
+            match self.native_release_compiled(&command.words) {
+                Some(compiled) => NativeEmissionTask::GenericInvoke(op, operands, compiled),
+                None => NativeEmissionTask::Operation(op, operands),
+            }
+        });
         let command_head = self.intern_original_native_command_literal(&command.words);
         for (index, word) in command.words.into_iter().enumerate().rev() {
             if expanded && word.group().expand {
@@ -181,6 +194,53 @@ impl CodegenCtx<'_> {
         if expanded {
             self.emit(Op::EXPAND_START, vec![]);
         }
+    }
+
+    /// How the release compiles the command `words` write
+    /// ([`tcl_bytecode::Instruction::release_compiled`]).
+    fn native_release_compiled(
+        &mut self,
+        words: &[tcl_lexer::NativeWord],
+    ) -> Option<tcl_bytecode::ReleaseCompiled> {
+        // A substitution in a statement the release evaluates directly is
+        // evaluated directly too.
+        if self.expr_depth == 0 && self.direct_statement_error_info().is_some() {
+            return None;
+        }
+        let contents = words
+            .iter()
+            .map(|word| {
+                let content = word.content_span().ok()?.as_range();
+                let text = std::str::from_utf8(word.image().bytes().get(content)?).ok()?;
+                Some((text, word.bytes().first() == Some(&b'{')))
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let (&(command, braced), args) = contents.split_first()?;
+        if tcl_syntax::naming::word_is_dynamic(command, braced) {
+            return None;
+        }
+        // The invocation being emitted may only hold this command in its
+        // words, and its proof then names another command.
+        let names_command = self.invocation_tokens.as_deref().is_some_and(|tokens| {
+            tcl_binding::registry_invocation::static_command_word(
+                tokens,
+                self.escapes,
+                self.word_rules,
+            )
+            .is_some_and(|name| name == command)
+        });
+        if names_command {
+            return self.release_compiled(command, args);
+        }
+        self.resolution_namespace()?;
+        let enclosing = self.invocation_tokens.take();
+        let namespace = self.current_command_namespace.clone();
+        let context = self.current_command_namespace_context.clone();
+        let compiled = self.release_compiled(command, args);
+        self.invocation_tokens = enclosing;
+        self.current_command_namespace = namespace;
+        self.current_command_namespace_context = context;
+        compiled
     }
 
     fn schedule_native_named(

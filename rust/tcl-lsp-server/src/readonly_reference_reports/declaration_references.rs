@@ -77,16 +77,9 @@ impl Backend {
         let inputs_epoch = self.diag_inputs_epoch();
         let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let documents = self.original_declaration_documents(selected).await?;
-        let mut retained = Vec::with_capacity(documents.len());
-        for (owner, source, _) in documents {
-            let Some(document) = self
-                .capture_readonly_reference_document(&owner, source)
-                .await?
-            else {
-                return Ok(ControlFlow::Break(None));
-            };
-            retained.push(document);
-        }
+        let Some(retained) = self.capture_readonly_reference_documents(documents).await? else {
+            return Ok(ControlFlow::Break(None));
+        };
         let Some(owner) = retained
             .iter()
             .find(|document| document.uri.as_str() == identity.uri())

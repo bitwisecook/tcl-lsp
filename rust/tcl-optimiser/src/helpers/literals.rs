@@ -160,6 +160,21 @@ pub fn quoted_interpolation_text(value: &str, config: tcl_lexer::LexerConfig) ->
     tcl_syntax::backslash::literal_quoted_source_fragment_in_braced_script(value, config)
 }
 
+/// Whether `prefix`, part of a quoted word, ends in a `$name` that `following`
+/// would become a part of.
+#[must_use]
+pub fn extends_open_reference(prefix: &str, following: Option<char>) -> bool {
+    let extends_a_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':');
+    following.is_some_and(|c| extends_a_name(c) || matches!(c, '{' | '('))
+        && prefix
+            .trim_end_matches(extends_a_name)
+            .strip_suffix('$')
+            .is_some_and(|before| {
+                let slashes = before.bytes().rev().take_while(|b| *b == b'\\').count();
+                slashes % 2 == 0
+            })
+}
+
 /// Whether splicing `text` between `prefix` and `suffix` of a quoted word
 /// leaves both as they were read: no escape and no `$name` of the prefix takes
 /// characters from what follows it. `escapes` are the grammars that may read
@@ -172,20 +187,7 @@ pub fn quoted_splice_is_inert(
     escapes: &[tcl_dialect::EscapeSyntax],
 ) -> bool {
     let joined = format!("{prefix}{text}{suffix}");
-    let extends_a_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':');
-    let open_reference = prefix
-        .trim_end_matches(extends_a_name)
-        .strip_suffix('$')
-        .is_some_and(|before| {
-            let slashes = before.bytes().rev().take_while(|b| *b == b'\\').count();
-            slashes % 2 == 0
-        });
-    if open_reference
-        && joined[prefix.len()..]
-            .chars()
-            .next()
-            .is_some_and(|c| extends_a_name(c) || matches!(c, '{' | '('))
-    {
+    if extends_open_reference(prefix, joined[prefix.len()..].chars().next()) {
         return false;
     }
     escapes.iter().all(|escapes| {

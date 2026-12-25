@@ -127,10 +127,7 @@ fn append_logical(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 interp.set_result(o);
                 Code::Ok
             }
-            None => {
-                let msg = interp.read_miss_msg(&base, elem.as_deref());
-                interp.set_error(&msg)
-            }
+            None => interp.no_such_variable(&base, elem.as_deref()),
         };
     }
 
@@ -436,10 +433,20 @@ fn compiled_string(
                 .and_then(|class| {
                     tcl_cmd_core::string_is::resolve_class(&class, interp.runtime_version()).ok()
                 });
-            if compiles && class.is_some_and(tcl_cmd_core::string_is::is_character_class) {
-                crate::list::read_as_string(argv[argv.len() - 1]);
+            let class = class.filter(|class| tcl_cmd_core::string_is::is_character_class(class))?;
+            let value = argv[argv.len() - 1];
+            crate::list::read_as_string(value);
+            let bytes = obj_bytes(value);
+            if bytes.is_ascii() {
+                return None;
             }
-            None
+            let member = tcl_cmd_core::string_is::compiled_class_check(
+                class,
+                &bytes,
+                interp.runtime_version(),
+            );
+            interp.set_result_bytes(if member { b"1" } else { b"0" });
+            Some(Code::Ok)
         }
         // `INST_STR_EQ` for a literal pattern with no glob character, else
         // `INST_STR_MATCH`, which reads both by character only where either
@@ -462,9 +469,12 @@ fn compiled_string(
                 crate::list::read_as_string(pattern);
                 crate::list::read_as_string(string);
             }
-            let pattern = String::from_utf8_lossy(&obj_bytes(pattern)).into_owned();
-            let string = String::from_utf8_lossy(&obj_bytes(string)).into_owned();
-            let matched = tcl_syntax::glob::string_case_match(&pattern, &string, nocase);
+            let matched = tcl_cmd_core::string::glob_match_bytes(
+                &obj_bytes(pattern),
+                &obj_bytes(string),
+                nocase,
+                interp.runtime_version(),
+            );
             interp.set_result(obj::new_boolean_obj(i32::from(matched)));
             Some(Code::Ok)
         }
@@ -955,7 +965,7 @@ fn str_first_last(interp: &mut Interp, argv: &[*mut TclObj], first: bool) -> Cod
 }
 
 /// `string match ?-nocase? pattern string` — glob match (the shared
-/// `tcl_syntax::glob` engine, so the dialect never drifts from the compiler /
+/// engine, so the dialect never drifts from the compiler /
 /// `switch -glob` / `lsearch -glob`).
 fn str_match(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 || argv.len() > 5 {
@@ -972,11 +982,7 @@ fn str_match(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let pat = obj_bytes(argv[argv.len() - 2]);
     let s = obj_bytes(argv[argv.len() - 1]);
-    let m = tcl_syntax::glob::string_case_match(
-        &String::from_utf8_lossy(&pat),
-        &String::from_utf8_lossy(&s),
-        nocase,
-    );
+    let m = tcl_cmd_core::string::glob_match_bytes(&pat, &s, nocase, interp.runtime_version());
     interp.set_result_bytes(if m { b"1" } else { b"0" });
     Code::Ok
 }
@@ -1195,15 +1201,8 @@ fn str_is(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
     let s = obj_bytes(argv[last]);
     let class_str = std::str::from_utf8(class).unwrap_or("");
-    let s_str = String::from_utf8_lossy(&s);
-    // The numeric classes follow the emulated release's numeral grammar (the
-    // ambient syntax this interpreter installed for its runtime version).
-    let (ok, fail_index) = tcl_cmd_core::string_is::class_check(
-        class_str,
-        &s_str,
-        strict,
-        tcl_syntax::number::runtime_syntax(),
-    );
+    let (ok, fail_index) =
+        tcl_cmd_core::string_is::class_check_bytes(class_str, &s, strict, interp.runtime_version());
 
     if !ok {
         if let Some(var) = failvar {

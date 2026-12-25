@@ -252,7 +252,13 @@ impl Interp {
             }
         };
         match error.error_code {
-            Some(code) => self.error_with_code(&error.message, &code),
+            // The diagnostic holds the selected release's own code.
+            Some(code) => {
+                let status = self.error(&error.message);
+                self.exc.borrow_mut().code = code;
+                self.capture_native_error_objects();
+                status
+            }
             None => self.error(&error.message),
         }
     }
@@ -263,13 +269,42 @@ impl Interp {
         match binding {
             Some(binding) => {
                 let fqn = tcl_syntax::naming::root_unrooted_key_bytes(name);
-                self.dispatch_prebound(argv, Some((fqn, binding)))
+                let code = self.dispatch_prebound(argv, Some((fqn, binding)));
+                self.log_hidden_invocation(argv, code)
             }
             None => self.report_command_visibility_failure(
                 tcl_syntax::naming::NativeCommandVisibilityFailure::InvokeHiddenMissing,
                 name,
             ),
         }
+    }
+
+    /// Log a failed hidden command with its words, as `TclObjInvoke` does.
+    fn log_hidden_invocation(&mut self, argv: &[*mut TclObj], code: Code) -> Code {
+        if code != Code::Error || self.host_refusal_pending() || self.exc.borrow().already_logged {
+            return code;
+        }
+        if self.runtime_version() > tcl_dialect::TclVersion::V8_4 {
+            let list = crate::obj::Owned::fresh(self.new_list_object(argv));
+            match self.native_object_string_bytes(list.as_ptr()) {
+                Ok(command) => self.log_command_bytes(1, &command),
+                Err(error) => return self.report_cmd_error(error.into()),
+            }
+        } else {
+            let mut words = Vec::with_capacity(argv.len());
+            for word in argv {
+                match self.native_object_string_bytes(*word) {
+                    Ok(bytes) => words.push(bytes),
+                    Err(error) => return self.report_cmd_error(error.into()),
+                }
+            }
+            let words: Vec<&[u8]> = words.iter().map(|word| &**word).collect();
+            let in_progress = self.exc.borrow().info.is_some();
+            let frame = tcl_cmd_core::interp::hidden_invocation_frame(in_progress, &words);
+            self.append_error_info_context(frame.strip_prefix(b"\n    ").unwrap_or(&frame));
+        }
+        self.exc.borrow_mut().already_logged = false;
+        code
     }
 
     /// Sorted names of the hidden commands (`interp hidden`).

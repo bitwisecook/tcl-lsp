@@ -305,7 +305,8 @@ case "$PATH_TO_CLASSIFY" in
     rust/tcl-runtime-api/* | \
     rust/tcl-syntax/* | \
     rust/tcl-test-support/* | \
-    rust/tcl-value-syntax/*)
+    rust/tcl-value-syntax/* | \
+    rust/vendor/unicode-segmentation/*)
         exit 0
         ;;
     # Build inputs and the gate's own definition: a toolchain bump, a lockfile

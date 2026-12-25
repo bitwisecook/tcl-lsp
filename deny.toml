@@ -849,6 +849,7 @@ deny = [
         "tcl-fuzz", "tcl-irule-test", "tcl-irule-test-it", "tcl-spec-hooks", "tcl-spectcl-it",
         "tcl-unit", "tcl-vm-cli", "tcl-vm-it", "tcl-vm-wasm", "xtask-backing"
     ] },
+    { name = "unicode-segmentation", wrappers = ["tcl-cmd-core"] },
     # END crate-layer
 ]
 

@@ -560,7 +560,7 @@ impl Interp {
                         .map_err(|error| self.report_cmd_error(error))?;
                     }
                 }
-                Code::Continue => {}
+                Code::Continue if !execution.leaves_loops => {}
                 Code::Break => break,
                 other => return Ok(other),
             }

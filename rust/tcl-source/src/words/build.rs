@@ -369,8 +369,9 @@ fn validate_braced_fragments(sm: &SourceMap<'_>, fragments: &[Token]) -> Result<
         .filter(|token| token.kind == TokenType::Str && opener_of(*token) == Some(b'{'))
     {
         let local = localise(token, base);
-        let close = tcl_lexer::word_closer_offset_at(source, local.span)
-            .ok_or(tcl_lexer::word_parts::MISSING_CLOSE_BRACE)?;
+        let close = tcl_lexer::word_closer_offset_at(source, local.span).ok_or_else(|| {
+            tcl_lexer::missing_close_brace_message(source.as_bytes(), local.span.start() as usize)
+        })?;
         let written = source
             .get(local.span.start() as usize..close as usize + 1)
             .ok_or(tcl_lexer::word_parts::MISSING_CLOSE_BRACE)?;

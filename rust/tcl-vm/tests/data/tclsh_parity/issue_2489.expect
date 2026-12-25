@@ -1,0 +1,70 @@
+==== 8.4 file ====
+boom
+    while executing
+"error boom"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (procedure "s" line 4)
+    invoked from within
+"s"
+    (file "parity.tcl" line 9)
+==== 8.4 stdin ====
+--- stderr
+boom
+==== 8.5 file ====
+boom
+    while executing
+"error boom"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (procedure "s" line 4)
+    invoked from within
+"s"
+    (file "parity.tcl" line 9)
+==== 8.5 stdin ====
+--- stderr
+boom
+==== 8.6 file ====
+boom
+    while executing
+"error boom"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (procedure "s" line 4)
+    invoked from within
+"s"
+    (file "parity.tcl" line 9)
+==== 8.6 stdin ====
+--- stderr
+boom
+==== 9.0 file ====
+boom
+    while executing
+"error boom"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (procedure "s" line 4)
+    invoked from within
+"s"
+    (file "parity.tcl" line 9)
+==== 9.0 stdin ====
+--- stderr
+boom
+==== 9.1 file ====
+boom
+    while executing
+"error boom"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (procedure "s" line 4)
+    invoked from within
+"s"
+    (file "parity.tcl" line 9)
+==== 9.1 stdin ====
+--- stderr
+boom

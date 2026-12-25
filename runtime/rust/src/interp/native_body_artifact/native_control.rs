@@ -23,6 +23,7 @@ use super::{
     EvaluatedTarget, ExecutablePartArena, HashMap, Interp, NativeBodyArtifact, NativeCompilerWords,
     Span,
 };
+use std::collections::HashSet;
 #[cfg(have_tommath)]
 use std::rc::Rc;
 #[cfg(have_tommath)]
@@ -50,6 +51,12 @@ pub(super) struct PreparedNativeExpression {
     #[cfg_attr(not(have_tommath), allow(dead_code))]
     folded: HashMap<tcl_syntax::expr::NativeExprNode, Result<usize, (usize, usize)>>,
     logical_left84: HashMap<tcl_syntax::expr::NativeExprNode, [usize; 2]>,
+    /// The `!x` nodes a jump consumes by testing `x`.
+    jump_negations: HashSet<tcl_syntax::expr::NativeExprNode>,
+}
+
+fn is_negation(node: &tcl_syntax::expr::NativeExprNode) -> bool {
+    matches!(node, ExprNode::Unary { op, .. } if *op == tcl_syntax::expr::UnaryOp::Not)
 }
 
 enum BodyExpressionUse {
@@ -217,6 +224,63 @@ impl Builder<'_> {
         }
     }
 
+    /// The options `TclCompileSyntaxError` stores: `Tcl_GetReturnOptions` of the
+    /// failure, whose `-errorinfo` 9.1 shares with an unextended message.
+    fn expression_syntax_options(
+        &mut self,
+        error_code: Option<Vec<u8>>,
+        error_info: Vec<u8>,
+        message: Option<usize>,
+    ) -> usize {
+        use tcl_runtime_api::native_return_literal::{
+            NativeKnownWordLiteral, NativeReturnOptionsLiteral,
+        };
+        let shared = message.filter(|_| {
+            self.interp
+                .native_invocation_dialect()
+                .native_return_options_application(
+                    tcl_native_model::native_return_options::NativeReturnOptionsApplication::Syntax,
+                )
+                .is_some_and(|recipe| recipe.syntax_options_share_message())
+        });
+        let mut words = vec![
+            b"-code".to_vec(),
+            b"1".to_vec(),
+            b"-level".to_vec(),
+            b"0".to_vec(),
+            b"-errorcode".to_vec(),
+            error_code.unwrap_or_else(|| b"NONE".to_vec()),
+        ];
+        if shared.is_none() {
+            words.extend([
+                b"-errorinfo".to_vec(),
+                error_info,
+                b"-errorline".to_vec(),
+                b"1".to_vec(),
+            ]);
+        }
+        let options = self
+            .literals
+            .register_private_return_options(NativeReturnOptionsLiteral {
+                protocol: self.stamp.source_protocol,
+                size: words.len() / 2 - 2,
+                words: words
+                    .into_iter()
+                    .map(|bytes| NativeKnownWordLiteral {
+                        pieces: vec![bytes],
+                        composite: false,
+                    })
+                    .collect(),
+                code: 1,
+                level: 0,
+                retains_controls: true,
+            });
+        if let Some(message) = shared {
+            self.literals.retain_syntax_error_info(options, message);
+        }
+        options
+    }
+
     pub(super) fn expression_operation(
         &mut self,
         captured: &NativeCompilerWords<'_>,
@@ -262,6 +326,7 @@ impl Builder<'_> {
             rejected: None,
             folded: HashMap::new(),
             logical_left84: HashMap::new(),
+            jump_negations: HashSet::new(),
         };
         let NativeExpressionTree::Parsed(tree) = &program.tree else {
             if self.stamp.physical == tcl_dialect::TclVersion::V8_4 {
@@ -296,39 +361,23 @@ impl Builder<'_> {
             else {
                 unreachable!()
             };
+            let mut info = message.clone();
+            info.extend(tcl_syntax::expr::ExprSyntaxError::error_info_frame_bytes(
+                &program.source,
+            ));
             let message = self.expression_syntax_message(message);
-            let options = self.literals.register_private_return_options(
-                tcl_runtime_api::native_return_literal::NativeReturnOptionsLiteral {
-                    protocol: self.stamp.source_protocol,
-                    words: vec![
-                        tcl_runtime_api::native_return_literal::NativeKnownWordLiteral {
-                            pieces: vec![b"-errorcode".to_vec()],
-                            composite: false,
-                        },
-                        tcl_runtime_api::native_return_literal::NativeKnownWordLiteral {
-                            pieces: vec![error_code.clone().unwrap_or_else(|| b"NONE".to_vec())],
-                            composite: false,
-                        },
-                    ],
-                    code: 0,
-                    level: 1,
-                    size: 1,
-                    retains_controls: false,
-                },
-            );
+            let options = self.expression_syntax_options(error_code.clone(), info, None);
             prepared.rejected = Some((message, options));
-            if self
-                .interp
-                .native_invocation_dialect()
-                .native_return_options_application(
-                    tcl_native_model::native_return_options::NativeReturnOptionsApplication::Syntax,
-                )
-                .is_some_and(|recipe| recipe.syntax_options_share_message())
-            {
-                self.literals.retain_syntax_error_info(options, message);
-            }
             return Ok(prepared);
         };
+        if self.stamp.physical.jumps_on_negated_operand() {
+            prepared.jump_negations = tree
+                .jump_operands()
+                .into_iter()
+                .filter(|node| is_negation(node))
+                .cloned()
+                .collect();
+        }
         let physical = tcl_native_model::InvocationDialect::for_version(self.stamp.physical);
         if tcl_native_model::native_expression_program::expression_program_emission_for_policy(
             program,
@@ -364,10 +413,12 @@ impl Builder<'_> {
             )
             .is_some_and(|trees| trees.first().is_some_and(|tree| *tree == node))
             {
-                let value = crate::expr::eval_compiler_constant(
-                    node,
-                    &mut ConstantExpressionContext::prepare(node, self.interp)?,
-                );
+                let mut context = ConstantExpressionContext::prepare(node, self.interp)?;
+                let value = if node == tree && program.keeps_constant_spelling() {
+                    crate::expr::eval_compiled_expression_node(node, &mut context)
+                } else {
+                    crate::expr::eval_compiler_constant(node, &mut context)
+                };
                 let folded = match value {
                     Ok(original) => {
                         let index = if tcl_native_model::native_expression_program::native_expression_boolean_operator(node) {
@@ -424,26 +475,8 @@ impl Builder<'_> {
                             );
                         }
                         let message = self.expression_syntax_message(&error.msg);
-                        let options = self.literals.register_private_return_options(
-                            tcl_runtime_api::native_return_literal::NativeReturnOptionsLiteral {
-                                protocol: self.stamp.source_protocol,
-                                words: vec![
-                                    tcl_runtime_api::native_return_literal::NativeKnownWordLiteral {
-                                        pieces: vec![b"-errorcode".to_vec()], composite: false,
-                                    },
-                                    tcl_runtime_api::native_return_literal::NativeKnownWordLiteral {
-                                        pieces: vec![error.code.unwrap_or_else(|| b"NONE".to_vec())], composite: false,
-                                    },
-                                ],
-                                code: 0, level: 1, size: 1, retains_controls: false,
-                            },
-                        );
-                        if self.interp.native_invocation_dialect()
-                            .native_return_options_application(tcl_native_model::native_return_options::NativeReturnOptionsApplication::Syntax)
-                            .is_some_and(|recipe| recipe.syntax_options_share_message())
-                        {
-                            self.literals.retain_syntax_error_info(options, message);
-                        }
+                        let options =
+                            self.expression_syntax_options(error.code, error.msg, Some(message));
                         Err((message, options))
                     }
                 };
@@ -693,6 +726,8 @@ struct CompiledExpressionContext<'a> {
     execution: &'a mut BodyExecution,
     propagated: Option<Code>,
     original: Rc<BodyObjectOperation>,
+    /// The whole expression, where it is a `!x` a jump consumes.
+    negated_root: Option<&'a tcl_syntax::expr::NativeExprNode>,
 }
 #[cfg(have_tommath)]
 impl CompiledExpressionContext<'_> {
@@ -726,6 +761,8 @@ impl crate::expr::ExprCtx for CompiledExpressionContext<'_> {
         self.execution.native_i64_add.is_some()
             || !self.prepared.folded.is_empty()
             || !self.prepared.logical_left84.is_empty()
+            || !self.prepared.jump_negations.is_empty()
+            || self.negated_root.is_some()
     }
     fn compiled_node(
         &mut self,
@@ -773,7 +810,26 @@ impl crate::expr::ExprCtx for CompiledExpressionContext<'_> {
                 )
             })());
         }
-        let folded = *self.prepared.folded.get(node)?;
+        let Some(folded) = self.prepared.folded.get(node).copied() else {
+            let ExprNode::Unary { operand, .. } = node else {
+                return None;
+            };
+            if self.negated_root != Some(node) && !self.prepared.jump_negations.contains(node) {
+                return None;
+            }
+            return Some((|| {
+                let value = crate::expr::eval_compiled_expression_node(operand, self)?;
+                let truth = self.original_boolean(
+                    value.as_ptr(),
+                    tcl_native_model::native_boolean_truth::NativeBooleanTruthPurpose::ConditionalJump,
+                )?;
+                crate::expr::native_integer_result(
+                    self.interp.native_invocation_dialect(),
+                    i64::from(!truth),
+                    &[],
+                )
+            })());
+        };
         Some(match folded {
             Ok(index) => Ok(obj::Owned::retain(
                 self.artifact
@@ -1043,15 +1099,24 @@ impl Interp {
                 execution,
                 propagated: None,
                 original: original.clone(),
+                negated_root: Some(tree).filter(|tree| {
+                    matches!(purpose, BodyExpressionUse::Condition)
+                        && artifact.stamp.physical.jumps_on_negated_operand()
+                        && is_negation(tree)
+                }),
             };
             let result =
                 crate::expr::eval_compiled_expression_node(tree, &mut context).and_then(|value| {
-                    let convert = matches!(purpose, BodyExpressionUse::Command)
-                        || prepared.program.context.native_syntax
+                    let converts = if matches!(purpose, BodyExpressionUse::Command) {
+                        prepared.program.converts_command_result()
+                    } else {
+                        prepared.program.context.native_syntax
                             == tcl_syntax::expr::parser::NativeExprSyntax::Tcl(
                                 tcl_dialect::TclVersion::V8_4,
-                            );
-                    if convert && tree.needs_numeric_result_conversion() {
+                            )
+                            && tree.needs_numeric_result_conversion()
+                    };
+                    if converts {
                         crate::expr::normalise_compiled_numeric_result(value, context.interp)
                     } else {
                         Ok(value)
@@ -1088,6 +1153,21 @@ impl Interp {
             Err(code) => return code,
         };
         self.eval_compiled_stack_control_body(original.as_ptr())
+    }
+    /// [`Self::execute_control_body`] in a compiled exception range, and
+    /// whether its completion passes that range's handlers.
+    pub(super) fn execute_exception_body(
+        &mut self,
+        artifact: &NativeBodyArtifact,
+        command: &CommandInstruction,
+        prepared: &super::native_control_preparation::PreparedControlOperands,
+        body: &NativeControlBody,
+        execution: &mut BodyExecution,
+    ) -> (Code, bool) {
+        let frame = self.cmd_frames.borrow().len();
+        self.with_exception_range(Some(body.script.is_some()), frame, |interp| {
+            interp.execute_control_body(artifact, command, prepared, body, execution)
+        })
     }
     pub(super) fn body_control_operand(
         &mut self,
@@ -1249,7 +1329,8 @@ impl Interp {
                         return Ok(code);
                     }
                     match code {
-                        Code::Ok | Code::Continue => {}
+                        Code::Ok => {}
+                        Code::Continue if !execution.leaves_loops => {}
                         Code::Break => break,
                         other => return Ok(other),
                     }
@@ -1299,7 +1380,8 @@ impl Interp {
                         return Ok(code);
                     }
                     match code {
-                        Code::Ok | Code::Continue => {}
+                        Code::Ok => {}
+                        Code::Continue if !execution.leaves_loops => {}
                         Code::Break => break,
                         other => return Ok(other),
                     }
@@ -1316,7 +1398,13 @@ impl Interp {
                     match code {
                         Code::Ok => {}
                         Code::Break => break,
-                        other => return Ok(other),
+                        other => {
+                            execution.leaves_loops |= other == Code::Continue
+                                && !self
+                                    .runtime_version()
+                                    .for_step_continue_reaches_outer_loop();
+                            return Ok(other);
+                        }
                     }
                 }
             }
@@ -1344,20 +1432,31 @@ impl Interp {
                     } else {
                         None
                     };
-                    let code = if let Some(original) = dynamic {
-                        self.eval_compiled_stack_control_body(original.as_ptr())
-                    } else {
-                        self.execute_body_region(
-                            artifact,
-                            body.script.expect("static catch script"),
-                            execution,
-                        )
-                    };
+                    let frame = self.cmd_frames.borrow().len();
+                    let (code, skip_handler) =
+                        self.with_exception_range(Some(dynamic.is_none()), frame, |interp| {
+                            if let Some(original) = &dynamic {
+                                interp.eval_compiled_stack_control_body(original.as_ptr())
+                            } else {
+                                interp.execute_body_region(
+                                    artifact,
+                                    body.script.expect("static catch script"),
+                                    execution,
+                                )
+                            }
+                        });
+                    execution.leaves_loops = false;
                     variable_original
                         .check(self)
                         .map_err(|error| self.report_cmd_error_using(error, Some(&stage)))?;
-                    if self.host_refusal_pending() || execution.done {
+                    if skip_handler || self.host_refusal_pending() || execution.done {
                         return Ok(code);
+                    }
+                    // An error leaving a substituted script logs the `catch`
+                    // before its range catches it.
+                    if code == Code::Error && dynamic.is_some() {
+                        self.clear_error_logged();
+                        self.log_current_command();
                     }
                     obj::check_native_liveness(self.result_obj())
                         .map_err(|error| self.report_cmd_error_using(error.into(), Some(&stage)))?;
@@ -1755,205 +1854,4 @@ mod no_tower_owner_tests;
 mod original_cat_boundary_tests;
 
 #[cfg(test)]
-mod compiled_stack_object_tests {
-    use super::*;
-    use crate::interp::native_body_artifact::cache;
-    use crate::interp::native_body_artifact::Operation;
-    use crate::obj::TclObj;
-    use tcl_dialect::TclVersion;
-    use tcl_syntax::native_object::NativeObjectCacheSnapshot;
-
-    fn native(profile: &str) -> Interp {
-        Interp::with_native_core(
-            crate::interp::default_host(),
-            crate::environment::profile_for_dialect(profile),
-            tcl_registry::special_vars::NativeBootstrapInputs::default(),
-        )
-        .expect("authenticated original core constructor")
-    }
-
-    fn original_list(interp: &Interp, words: &[&[u8]]) -> obj::Owned {
-        let words = words
-            .iter()
-            .map(|word| obj::Owned::fresh(obj::new_string_bytes(word)))
-            .collect::<Vec<_>>();
-        obj::Owned::fresh(
-            interp.new_list_object(&words.iter().map(obj::Owned::as_ptr).collect::<Vec<_>>()),
-        )
-    }
-
-    fn assert_compiled(original: &obj::Owned, version: TclVersion) {
-        let snapshot = obj::native_object_snapshot(original.as_ptr()).unwrap();
-        assert!(snapshot.resident.is_some(), "{version:?}");
-        assert!(
-            matches!(snapshot.cache,
-                NativeObjectCacheSnapshot::Bytecode { version: actual } if actual == version
-            ),
-            "{version:?}: {snapshot:?}"
-        );
-        assert!(
-            cache(original.as_ptr()).is_some(),
-            "actual emitted body artifact"
-        );
-    }
-
-    #[test]
-    fn compiled_stack_control_sites_compile_the_same_original_list_header() {
-        for (profile, version) in [
-            ("tcl8.4", TclVersion::V8_4),
-            ("tcl8.5", TclVersion::V8_5),
-            ("tcl8.6", TclVersion::V8_6),
-            ("tcl9.0", TclVersion::V9_0),
-            ("tcl9.1", TclVersion::V9_1),
-        ] {
-            for (source, catch) in [
-                (&b"proc p {body} {catch $body result; set result}"[..], true),
-                (
-                    &b"proc p {body} {for $body 0 {} {}; set written}"[..],
-                    false,
-                ),
-            ] {
-                let mut interp = native(profile);
-                assert_eq!(interp.eval_str(source), Code::Ok, "{profile}");
-                let original = original_list(&interp, &[b"set", b"written", b"VALUE"]);
-                let before = obj::native_object_snapshot(original.as_ptr()).unwrap();
-                assert!(before.resident.is_none(), "{profile}");
-                assert!(matches!(
-                    before.cache,
-                    NativeObjectCacheSnapshot::List { length: 3, .. }
-                ));
-                let head = obj::Owned::fresh(obj::new_string_bytes(b"p"));
-                let code = interp.eval_original_object_vector(&[head.as_ptr(), original.as_ptr()]);
-                assert_eq!(code, Code::Ok, "{profile}: {:?}", interp.result_bytes());
-                assert_eq!(interp.result_bytes(), b"VALUE", "{profile}");
-                assert!(!interp.host_refusal_pending(), "{profile}");
-                let procedure = interp.proc_def(b"p").unwrap();
-                let artifact =
-                    cache(procedure.body.as_ptr()).expect("actual outer compiler artifact");
-                assert!(
-                    artifact
-                        .scripts
-                        .values()
-                        .flat_map(|script| &script.commands)
-                        .any(|command| {
-                            let Operation::Control(control) = &command.operation else {
-                                return false;
-                            };
-                            match &control.recipe.outcome {
-                                NativeControlOutcome::Inline(NativeControlInstruction::Catch {
-                                    body,
-                                    ..
-                                }) => catch && body.script.is_none(),
-                                NativeControlOutcome::Inline(NativeControlInstruction::For {
-                                    start,
-                                    ..
-                                }) => !catch && start.script.is_none(),
-                                _ => false,
-                            }
-                        }),
-                    "{profile}: retained EVAL_STK recipe"
-                );
-                assert_compiled(&original, version);
-            }
-        }
-    }
-
-    fn original_element(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-        assert_eq!(argv.len(), 2);
-        interp.set_result(argv[1]);
-        Code::Ok
-    }
-
-    #[test]
-    fn compiled_stack_purpose_keeps_generic_lists_and_literal_compilation_distinct() {
-        for (profile, version) in [
-            ("tcl8.4", TclVersion::V8_4),
-            ("tcl8.5", TclVersion::V8_5),
-            ("tcl8.6", TclVersion::V8_6),
-            ("tcl9.0", TclVersion::V9_0),
-            ("tcl9.1", TclVersion::V9_1),
-        ] {
-            let mut interp = native(profile);
-            interp.register_builtin(b"original_element", original_element);
-            let element = obj::Owned::fresh(obj::new_string_bytes(b"VALUE"));
-            let head = obj::Owned::fresh(obj::new_string_bytes(b"original_element"));
-            for resident in [false, true] {
-                let generic =
-                    obj::Owned::fresh(interp.new_list_object(&[head.as_ptr(), element.as_ptr()]));
-                if resident {
-                    assert_eq!(
-                        interp.eval_object_bytes(generic.as_ptr()).unwrap(),
-                        b"original_element VALUE"
-                    );
-                }
-                assert_eq!(
-                    interp.eval_generic_control_body(generic.as_ptr()),
-                    Code::Ok,
-                    "{profile}"
-                );
-                if version == TclVersion::V8_4 {
-                    assert_compiled(&generic, version);
-                } else {
-                    let snapshot = obj::native_object_snapshot(generic.as_ptr()).unwrap();
-                    assert_eq!(snapshot.resident.is_some(), resident, "{profile}");
-                    assert!(matches!(
-                        snapshot.cache,
-                        NativeObjectCacheSnapshot::List { length: 2, .. }
-                    ));
-                    assert_eq!(
-                        interp.result_obj(),
-                        element.as_ptr(),
-                        "original List element identity"
-                    );
-                }
-            }
-            for resident in [false, true] {
-                let selected = original_list(&interp, &[b"original_element", b"VALUE"]);
-                if resident {
-                    assert_eq!(
-                        interp
-                            .eval_object_bytes(selected.as_ptr())
-                            .unwrap()
-                            .as_slice(),
-                        b"original_element VALUE"
-                    );
-                    let snapshot = obj::native_object_snapshot(selected.as_ptr()).unwrap();
-                    assert!(
-                        matches!(snapshot.cache, NativeObjectCacheSnapshot::List { canonical, .. } if canonical == (version != TclVersion::V8_4)),
-                        "{profile}: reached native List updater"
-                    );
-                }
-                assert_eq!(
-                    interp.eval_compiled_stack_control_body(selected.as_ptr()),
-                    Code::Ok,
-                    "{profile}"
-                );
-                assert_eq!(interp.result_bytes(), b"VALUE", "{profile}");
-                assert_compiled(&selected, version);
-            }
-            let literal = obj::Owned::fresh(obj::new_string_bytes(b"original_element VALUE"));
-            assert_eq!(
-                interp.eval_generic_control_body(literal.as_ptr()),
-                Code::Ok,
-                "{profile}"
-            );
-            assert_eq!(interp.result_bytes(), b"VALUE", "{profile}");
-            assert_compiled(&literal, version);
-        }
-    }
-
-    #[test]
-    fn compiled_stack_rejects_jim_before_changing_the_original_header() {
-        let mut interp = native("jim");
-        let original = original_list(&interp, &[b"set", b"written", b"VALUE"]);
-        let before = obj::native_object_snapshot(original.as_ptr()).unwrap();
-        assert_eq!(
-            interp.eval_compiled_stack_control_body(original.as_ptr()),
-            Code::Error
-        );
-        assert_eq!(
-            obj::native_object_snapshot(original.as_ptr()).unwrap(),
-            before
-        );
-    }
-}
+mod compiled_stack_object_tests;

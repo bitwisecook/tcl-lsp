@@ -92,7 +92,10 @@ type Expected = Result<i64, (&'static str, &'static str)>;
 
 fn scan(version: TclVersion, input: &str, options: &[&str]) -> Expected {
     let grammar = version.release_policy().clock;
-    assert_eq!(grammar.free_scan, ClockFreeScan::Tcl9);
+    assert!(matches!(
+        grammar.free_scan,
+        ClockFreeScan::Tcl9 | ClockFreeScan::Tcl905
+    ));
     let now = Now {
         secs: 1_700_000_000,
         millis: 1_700_000_000_000,
@@ -119,13 +122,17 @@ fn scan(version: TclVersion, input: &str, options: &[&str]) -> Expected {
 
 /// Each row's result and error, measured from `tclsh` 9.0.4 and 9.1.0 with
 /// `TZ=UTC`, each row in a fresh interpreter (the two releases agree on every
-/// row). C caches the last zone period per interpreter, so a repeated local
+/// row; [`CASES_905`] holds what 9.0.5 changed). C caches the last zone period per interpreter, so a repeated local
 /// time can read differently after an earlier scan in the same interpreter.
 #[test]
 fn free_scan_matches_tclsh_9() {
     let mut failures = Vec::new();
     for &(input, options, expected) in CASES {
         for version in [TclVersion::V9_0, TclVersion::V9_1] {
+            let expected = CASES_905
+                .iter()
+                .find(|row| version == TclVersion::V9_0 && (row.0, row.1) == (input, options))
+                .map_or(expected, |row| row.2);
             let got = scan(version, input, options);
             if got != expected {
                 failures.push(format!(
@@ -141,6 +148,30 @@ fn free_scan_matches_tclsh_9() {
         failures.join("\n")
     );
 }
+
+/// The [`CASES`] rows 9.0.5 answers differently, each checked against its
+/// tclsh.
+#[rustfmt::skip]
+const CASES_905: &[(&str, &[&str], Expected)] = &[
+    ("1 jan 2020 10:00 nst", &["-base", "1700000000", "-gmt", "1"], Ok(1_577_885_400)),
+    ("1 jan 2020 10:00 ist", &["-base", "1700000000", "-gmt", "1"], Ok(1_577_853_000)),
+    ("1 jan 2147483648", &["-base", "1700000000", "-gmt", "1"], Err(("unable to convert input string: invalid year", "CLOCK invInpStr year"))),
+    ("1 jan 4294967297", &["-base", "1700000000", "-gmt", "1"], Err(("unable to convert input string: invalid year", "CLOCK invInpStr year"))),
+    ("9223372036854775807 seconds", &["-base", "1700000000", "-gmt", "1"], Err(("unable to convert input string: invalid year", "CLOCK invInpStr year"))),
+    ("9223372036854775807 days", &["-base", "1700000000", "-gmt", "1"], Err(("unable to convert input string: invalid year", "CLOCK invInpStr year"))),
+    ("9223372036854775807 months", &["-base", "1700000000", "-gmt", "1"], Err(("unable to convert input string: invalid year", "CLOCK invInpStr year"))),
+    ("2147483648 months", &["-base", "1700000000", "-gmt", "1"], Ok(5_647_338_233_251_200)),
+    ("4294967296 years", &["-base", "1700000000", "-gmt", "1"], Err(("unable to convert input string: invalid year", "CLOCK invInpStr year"))),
+    ("1 year ago", &["-base", "-63000000000", "-gmt", "1"], Ok(-63_031_564_800)),
+    ("next year", &["-base", "-1000000000000", "-gmt", "1"], Ok(-999_968_544_000)),
+    ("1 jan 2020 10:00 jt", &["-base", "1699920000", "-gmt", "1"], Ok(1_577_845_800)),
+    ("9223372036854775807 seconds", &["-base", "1699920000", "-timezone", ":America/New_York"], Ok(1_152_921_506_306_766_976)),
+    ("-9223372036854775807 seconds", &["-base", "1699920000", "-gmt", "1"], Err(("unable to convert input string: invalid year", "CLOCK invInpStr year"))),
+    ("2147483648 monday", &["-base", "1699920000", "-gmt", "1"], Ok(1_298_799_810_144_000)),
+    ("10000000000:00", &["-base", "1699920000", "-gmt", "1", "-validate", "0"], Ok(7_732_641_049_200)),
+    ("4294967306:00", &["-base", "1699920000", "-gmt", "1"], Err(("unable to convert input string: invalid time (hour)", "CLOCK invInpStr hour"))),
+    ("4294967306:00", &["-base", "1699920000", "-gmt", "1", "-validate", "0"], Ok(7_732_641_049_200)),
+];
 
 #[rustfmt::skip]
 const CASES: &[(&str, &[&str], Expected)] = &[

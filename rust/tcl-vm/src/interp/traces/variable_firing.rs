@@ -446,26 +446,33 @@ impl Vm {
         tcl_runtime_api::NativeExecutionError,
     > {
         // From 8.6 the failed access sets the bare `TCL READ|WRITE VARNAME`
-        // code (`tclVar.c` 9.0.4:1472, :2073); 8.4 and 8.5 keep whatever code
-        // the callback left.
+        // code (`tclVar.c` 9.0.4:1472, :2073); 8.5 keeps whatever code the
+        // callback left. 8.4 starts a new error for the access, so its code is
+        // `NONE`, while a caller that swallows the failure leaves the
+        // callback's.
+        let c_names = self.native_c_variable_name_protocol().is_some();
+        let codes = self.runtime_version >= tcl_dialect::TclVersion::V8_6;
         if op != "array"
-            && (self.native_c_variable_name_protocol().is_none()
-                || self.runtime_version >= tcl_dialect::TclVersion::V8_6)
+            && (!c_names || codes || self.runtime_version == tcl_dialect::TclVersion::V8_4)
         {
-            let kind = if op == "write" { "WRITE" } else { "READ" };
-            let mut words = vec![
-                Value::string("TCL"),
-                Value::string(kind),
-                Value::string("VARNAME"),
-            ];
-            if self.native_c_variable_name_protocol().is_none() {
-                words.push(Value::from_string_bytes(name));
-            }
-            let code = Value::list(words);
+            let code = if c_names && !codes {
+                Value::string("NONE")
+            } else {
+                let kind = if op == "write" { "WRITE" } else { "READ" };
+                let mut words = vec![
+                    Value::string("TCL"),
+                    Value::string(kind),
+                    Value::string("VARNAME"),
+                ];
+                if !c_names {
+                    words.push(Value::from_string_bytes(name));
+                }
+                Value::list(words)
+            };
             scope.check_native(self)?;
             // `Tcl_SetErrorCode`: the interpreter's code is the access's, not
             // the one the callback's `return -errorcode` left.
-            if self.native_c_variable_name_protocol().is_some() {
+            if c_names && codes {
                 self.restore_guest_error_code(code.clone());
                 scope.check_native(self)?;
             }

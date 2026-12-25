@@ -21,8 +21,7 @@
 use super::super::frame_effects::{FrameContext, FrameTarget};
 use super::body_walk::walk_script;
 use super::frame_commands::{
-    record_frame_replacement, upframe_body_is_braced, widen_beyond_caller,
-    widen_level_beyond_caller,
+    record_frame_replacement, widen_beyond_caller, widen_level_beyond_caller,
 };
 use super::logical_frame_invocations::record_logical_frame_statement;
 use super::{UpvarBindings, UpvarInfo};
@@ -67,7 +66,7 @@ pub(super) fn record_resolved_frame_body(
                 // An arbitrary script evaluated directly in the caller can
                 // read, write, or unset any caller cell.
                 FrameContext::DirectCaller => {
-                    info.caller_frame_opaque_writes = true;
+                    info.widen_caller_writes();
                     info.caller_frame_opaque_reads = true;
                 }
                 // The selected frame is further out: opaque there, and
@@ -83,7 +82,7 @@ pub(super) fn record_resolved_frame_body(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn record_readable_frame_body(
+pub(super) fn record_readable_frame_body(
     source: &str,
     selected: FrameContext,
     params: &[String],
@@ -94,7 +93,7 @@ fn record_readable_frame_body(
     depth: u32,
 ) {
     if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
-        info.caller_frame_opaque_writes = true;
+        info.widen_caller_writes();
         info.caller_frame_opaque_reads = true;
         return;
     }
@@ -121,7 +120,6 @@ fn record_readable_frame_body(
             } else {
                 record_upframe_body_at_depth(
                     &module.top_level,
-                    false,
                     registry,
                     Some(bindings),
                     namespace,
@@ -138,7 +136,6 @@ fn record_readable_frame_body(
 /// reach past it and must not disappear from the summary.
 pub(super) fn record_upframe_body_at_depth(
     body: &Script,
-    source_body_is_braced: bool,
     registry: FactView<'_>,
     bindings: Option<UpvarBindings<'_>>,
     namespace: &tcl_names::namespace::SourceNamespaceKey,
@@ -146,7 +143,7 @@ pub(super) fn record_upframe_body_at_depth(
     depth: u32,
 ) {
     if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
-        info.caller_frame_opaque_writes = true;
+        info.widen_caller_writes();
         info.caller_frame_opaque_reads = true;
         return;
     }
@@ -171,12 +168,7 @@ pub(super) fn record_upframe_body_at_depth(
     );
     let requires_runtime_resolution =
         tcl_binding::ir_helpers::requires_runtime_command_namespace(body, registry);
-    let projected_names: BTreeSet<String> = if source_body_is_braced || !requires_runtime_resolution
-    {
-        projection.literal_names.into_iter().collect()
-    } else {
-        BTreeSet::new()
-    };
+    let projected_names: BTreeSet<String> = projection.literal_names.into_iter().collect();
     if let Some(bindings) = bindings {
         compose_selected_frame_alias_writes(
             body,
@@ -189,7 +181,9 @@ pub(super) fn record_upframe_body_at_depth(
         );
     }
     info.uplevel_literal_writes.extend(projected_names);
-    info.caller_frame_opaque_writes |= projection.opaque_variable_frame;
+    if projection.opaque_variable_frame {
+        info.widen_caller_writes();
+    }
 
     // A relative `uplevel` evaluates in the *target frame's* namespace. The
     // procedure's defining namespace is therefore not a sound substitute for
@@ -197,7 +191,7 @@ pub(super) fn record_upframe_body_at_depth(
     // arbitrary variable write. Keep literal names as useful hints, but widen
     // unless every directly evaluated command spelling is absolute.
     if requires_runtime_resolution {
-        info.caller_frame_opaque_writes = true;
+        info.widen_head_dependent_writes();
         info.caller_frame_opaque_reads = true;
     }
     record_nested_upframe_effects(body, registry, bindings, namespace, info, depth + 1);
@@ -220,7 +214,7 @@ fn compose_selected_frame_alias_writes(
     depth: u32,
 ) {
     if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
-        info.caller_frame_opaque_writes = true;
+        info.widen_caller_writes();
         return;
     }
     let any_write = opaque_write || !projected_names.is_empty();
@@ -508,7 +502,7 @@ fn compose_selected_alias(
         SelectedAliasTarget::SameExact(target) => {
             info.uplevel_literal_writes.insert(target);
         }
-        SelectedAliasTarget::SameOpaque => info.caller_frame_opaque_writes = true,
+        SelectedAliasTarget::SameOpaque => info.widen_caller_writes(),
         SelectedAliasTarget::Past(levels) => widen_beyond_caller(
             info,
             FrameTarget::past_the_caller(levels.saturating_add(1)).unwrap_or(FrameTarget::Unknown),
@@ -532,7 +526,7 @@ fn record_nested_upframe_effects(
     depth: u32,
 ) {
     if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
-        info.caller_frame_opaque_writes = true;
+        info.widen_caller_writes();
         info.caller_frame_opaque_reads = true;
         return;
     }
@@ -540,7 +534,7 @@ fn record_nested_upframe_effects(
         if !stmt.is_executable_invocation() {
             continue;
         }
-        record_frame_replacement(stmt, registry, bindings, namespace, info);
+        record_frame_replacement(stmt, false, registry, bindings, namespace, info);
         if let Statement::Call { command, .. } | Statement::Barrier { command, .. } = stmt {
             if record_logical_frame_statement(
                 script, stmt, registry, bindings, namespace, info, depth,
@@ -579,17 +573,8 @@ fn record_nested_upframe_effects(
                 absolute: false,
                 frame_shift: 0,
                 body,
-                tokens,
                 ..
-            } => record_upframe_body_at_depth(
-                body,
-                upframe_body_is_braced(tokens.as_ref()),
-                registry,
-                bindings,
-                namespace,
-                info,
-                depth + 1,
-            ),
+            } => record_upframe_body_at_depth(body, registry, bindings, namespace, info, depth + 1),
             Statement::UpFrame {
                 absolute: true,
                 frame_shift: 0,

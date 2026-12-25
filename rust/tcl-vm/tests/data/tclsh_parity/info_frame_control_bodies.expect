@@ -1,0 +1,622 @@
+==== 8.4 file ====
+skipped
+==== 8.4 stdin ====
+skipped
+==== 8.5 file ====
+1 type source line 6 file parity.tcl cmd {catch {wr}} level 1
+2 type source line 6 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 8 file parity.tcl cmd {if 1 {wr}} level 1
+2 type source line 8 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 10 file parity.tcl cmd {while 1 {wr; break}} level 1
+2 type source line 10 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 12 file parity.tcl cmd {for {} 1 {} {wr; break}} level 1
+2 type source line 12 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 14 file parity.tcl cmd {foreach a 1 {wr}} level 1
+2 type source line 14 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 16 file parity.tcl cmd {switch a a {wr}} level 1
+2 type source line 16 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 18 file parity.tcl cmd {switch a {
+  a {wr}
+}} level 1
+2 type source line 19 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 22 file parity.tcl cmd {catch {
+   if 1 {
+      wr
+   }
+}} level 1
+2 type source line 24 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 28 file parity.tcl cmd {eval {wr}} level 1
+2 type source line 28 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 30 file parity.tcl cmd {namespace eval a {::wr}} level 2
+2 type source line 30 file parity.tcl cmd ::wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 32 file parity.tcl cmd {uplevel #0 {wr}} level 1
+2 type source line 32 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 34 file parity.tcl cmd {time {wr}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 36 file parity.tcl cmd {dict for {a b} {1 2} {wr}} level 1
+2 type source line 36 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 38 file parity.tcl cmd {if {[wr] eq ""} {wr}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 38 file parity.tcl cmd {if {[wr] eq ""} {wr}} level 1
+2 type source line 38 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 43 file parity.tcl cmd a level 1
+2 type source line 41 file parity.tcl cmd {uplevel 1 {wr}} proc ::a
+3 type eval line 1 cmd wr proc ::a
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 48 file parity.tcl cmd b level 2
+2 type source line 46 file parity.tcl cmd {eval {wr}} proc ::b level 1
+3 type source line 46 file parity.tcl cmd wr proc ::b level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 59 file parity.tcl cmd c level 1
+2 type source line 51 file parity.tcl cmd {uplevel 1 {
+     wr
+  }} proc ::c
+3 type eval line 2 cmd wr proc ::c
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 59 file parity.tcl cmd c level 1
+2 type source line 55 file parity.tcl cmd {uplevel 1 {
+     wr
+  }} proc ::c
+3 type eval line 2 cmd wr proc ::c
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 69 file parity.tcl cmd d level 2
+2 type source line 62 file parity.tcl cmd {time {
+    wr
+  }} proc ::d level 1
+3 type eval line 2 cmd wr proc ::d level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 69 file parity.tcl cmd d level 3
+2 type source line 65 file parity.tcl cmd {namespace eval foo {
+     ::wr
+  }} proc ::d level 2
+3 type source line 66 file parity.tcl cmd ::wr level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 80 file parity.tcl cmd f level 2
+2 type source line 73 file parity.tcl cmd {e {
+    wr
+  }} proc ::f level 1
+3 type source line 71 file parity.tcl cmd {uplevel 1 $s} proc ::e
+4 type eval line 2 cmd wr proc ::e
+5 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 80 file parity.tcl cmd f level 2
+2 type source line 76 file parity.tcl cmd {subst {
+    [wr]}} proc ::f level 1
+3 type eval line 1 cmd wr proc ::f level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 80 file parity.tcl cmd f level 2
+2 type source line 78 file parity.tcl cmd {subst {[wr]}} proc ::f level 1
+3 type eval line 1 cmd wr proc ::f level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 81 file parity.tcl cmd {subst {
+    [wr]}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 88 file parity.tcl cmd {xa {[wr] eq ""}} level 2
+2 type eval line 1 cmd wr proc ::xa level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 91 file parity.tcl cmd {expr $e} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 93 file parity.tcl cmd {expr {[wr] eq ""}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 95 file parity.tcl cmd {if $e {}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 100 file parity.tcl cmd {xb $e} level 2
+2 type source line 98 file parity.tcl cmd {if $e {}} proc ::xb level 1
+3 type eval line 1 cmd wr proc ::xb level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 105 file parity.tcl cmd {xc $e} level 2
+2 type source line 103 file parity.tcl cmd {if [set e] {}} proc ::xc level 1
+3 type eval line 1 cmd wr proc ::xc level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 110 file parity.tcl cmd {xd $e} level 2
+2 type source line 108 file parity.tcl cmd {while $e {break}} proc ::xd level 1
+3 type eval line 1 cmd wr proc ::xd level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+==== 8.5 stdin ====
+skipped
+==== 8.6 file ====
+1 type source line 6 file parity.tcl cmd {catch {wr}} level 1
+2 type source line 6 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 8 file parity.tcl cmd {if 1 {wr}} level 1
+2 type source line 8 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 10 file parity.tcl cmd {while 1 {wr; break}} level 1
+2 type source line 10 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 12 file parity.tcl cmd {for {} 1 {} {wr; break}} level 1
+2 type source line 12 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 14 file parity.tcl cmd {foreach a 1 {wr}} level 1
+2 type source line 14 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 16 file parity.tcl cmd {switch a a {wr}} level 1
+2 type source line 16 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 18 file parity.tcl cmd {switch a {
+  a {wr}
+}} level 1
+2 type source line 19 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 22 file parity.tcl cmd {catch {
+   if 1 {
+      wr
+   }
+}} level 1
+2 type source line 24 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 28 file parity.tcl cmd {eval {wr}} level 1
+2 type source line 28 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 30 file parity.tcl cmd {namespace eval a {::wr}} level 2
+2 type source line 30 file parity.tcl cmd ::wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 32 file parity.tcl cmd {uplevel #0 {wr}} level 1
+2 type source line 32 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 34 file parity.tcl cmd {time {wr}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 36 file parity.tcl cmd {dict for {a b} {1 2} {wr}} level 1
+2 type source line 36 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 38 file parity.tcl cmd {if {[wr] eq ""} {wr}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 38 file parity.tcl cmd {if {[wr] eq ""} {wr}} level 1
+2 type source line 38 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 43 file parity.tcl cmd a level 1
+2 type source line 41 file parity.tcl cmd {uplevel 1 {wr}} proc ::a
+3 type eval line 1 cmd wr proc ::a
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 48 file parity.tcl cmd b level 2
+2 type source line 46 file parity.tcl cmd {eval {wr}} proc ::b level 1
+3 type source line 46 file parity.tcl cmd wr proc ::b level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 59 file parity.tcl cmd c level 1
+2 type source line 51 file parity.tcl cmd {uplevel 1 {
+     wr
+  }} proc ::c
+3 type eval line 2 cmd wr proc ::c
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 59 file parity.tcl cmd c level 1
+2 type source line 55 file parity.tcl cmd {uplevel 1 {
+     wr
+  }} proc ::c
+3 type eval line 2 cmd wr proc ::c
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 69 file parity.tcl cmd d level 2
+2 type source line 62 file parity.tcl cmd {time {
+    wr
+  }} proc ::d level 1
+3 type eval line 2 cmd wr proc ::d level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 69 file parity.tcl cmd d level 3
+2 type source line 65 file parity.tcl cmd {namespace eval foo {
+     ::wr
+  }} proc ::d level 2
+3 type source line 66 file parity.tcl cmd ::wr level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 80 file parity.tcl cmd f level 2
+2 type source line 73 file parity.tcl cmd {e {
+    wr
+  }} proc ::f level 1
+3 type source line 71 file parity.tcl cmd {uplevel 1 $s} proc ::e
+4 type eval line 2 cmd wr proc ::e
+5 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 80 file parity.tcl cmd f level 2
+2 type source line 77 file parity.tcl cmd wr proc ::f level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 80 file parity.tcl cmd f level 2
+2 type source line 78 file parity.tcl cmd wr proc ::f level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 81 file parity.tcl cmd {subst {
+    [wr]}} level 1
+2 type eval line 2 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 88 file parity.tcl cmd {xa {[wr] eq ""}} level 2
+2 type source line 86 file parity.tcl cmd {expr $e} proc ::xa level 1
+3 type eval line 1 cmd wr proc ::xa level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 91 file parity.tcl cmd {expr $e} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 93 file parity.tcl cmd {expr {[wr] eq ""}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 95 file parity.tcl cmd {if $e {}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 100 file parity.tcl cmd {xb $e} level 2
+2 type source line 98 file parity.tcl cmd {if $e {}} proc ::xb level 1
+3 type eval line 1 cmd wr proc ::xb level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 105 file parity.tcl cmd {xc $e} level 2
+2 type source line 103 file parity.tcl cmd {if [set e] {}} proc ::xc level 1
+3 type eval line 1 cmd wr proc ::xc level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 110 file parity.tcl cmd {xd $e} level 2
+2 type source line 108 file parity.tcl cmd {while $e {break}} proc ::xd level 1
+3 type eval line 1 cmd wr proc ::xd level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+==== 8.6 stdin ====
+skipped
+==== 9.0 file ====
+1 type source line 6 file parity.tcl cmd {catch {wr}} level 1
+2 type source line 6 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 8 file parity.tcl cmd {if 1 {wr}} level 1
+2 type source line 8 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 10 file parity.tcl cmd {while 1 {wr; break}} level 1
+2 type source line 10 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 12 file parity.tcl cmd {for {} 1 {} {wr; break}} level 1
+2 type source line 12 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 14 file parity.tcl cmd {foreach a 1 {wr}} level 1
+2 type source line 14 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 16 file parity.tcl cmd {switch a a {wr}} level 1
+2 type source line 16 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 18 file parity.tcl cmd {switch a {
+  a {wr}
+}} level 1
+2 type source line 19 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 22 file parity.tcl cmd {catch {
+   if 1 {
+      wr
+   }
+}} level 1
+2 type source line 24 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 28 file parity.tcl cmd {eval {wr}} level 1
+2 type source line 28 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 30 file parity.tcl cmd {namespace eval a {::wr}} level 2
+2 type source line 30 file parity.tcl cmd ::wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 32 file parity.tcl cmd {uplevel #0 {wr}} level 1
+2 type source line 32 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 34 file parity.tcl cmd {time {wr}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 36 file parity.tcl cmd {dict for {a b} {1 2} {wr}} level 1
+2 type source line 36 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 38 file parity.tcl cmd {if {[wr] eq ""} {wr}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 38 file parity.tcl cmd {if {[wr] eq ""} {wr}} level 1
+2 type source line 38 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 43 file parity.tcl cmd a level 1
+2 type source line 41 file parity.tcl cmd {uplevel 1 {wr}} proc ::a
+3 type eval line 1 cmd wr proc ::a
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 48 file parity.tcl cmd b level 2
+2 type source line 46 file parity.tcl cmd {eval {wr}} proc ::b level 1
+3 type source line 46 file parity.tcl cmd wr proc ::b level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 59 file parity.tcl cmd c level 1
+2 type source line 51 file parity.tcl cmd {uplevel 1 {
+     wr
+  }} proc ::c
+3 type eval line 2 cmd wr proc ::c
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 59 file parity.tcl cmd c level 1
+2 type source line 55 file parity.tcl cmd {uplevel 1 {
+     wr
+  }} proc ::c
+3 type eval line 2 cmd wr proc ::c
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 69 file parity.tcl cmd d level 2
+2 type source line 62 file parity.tcl cmd {time {
+    wr
+  }} proc ::d level 1
+3 type eval line 2 cmd wr proc ::d level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 69 file parity.tcl cmd d level 3
+2 type source line 65 file parity.tcl cmd {namespace eval foo {
+     ::wr
+  }} proc ::d level 2
+3 type source line 66 file parity.tcl cmd ::wr level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 80 file parity.tcl cmd f level 2
+2 type source line 73 file parity.tcl cmd {e {
+    wr
+  }} proc ::f level 1
+3 type source line 71 file parity.tcl cmd {uplevel 1 $s} proc ::e
+4 type eval line 2 cmd wr proc ::e
+5 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 80 file parity.tcl cmd f level 2
+2 type source line 77 file parity.tcl cmd wr proc ::f level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 80 file parity.tcl cmd f level 2
+2 type source line 78 file parity.tcl cmd wr proc ::f level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 81 file parity.tcl cmd {subst {
+    [wr]}} level 1
+2 type eval line 2 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 88 file parity.tcl cmd {xa {[wr] eq ""}} level 2
+2 type source line 86 file parity.tcl cmd {expr $e} proc ::xa level 1
+3 type eval line 1 cmd wr proc ::xa level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 91 file parity.tcl cmd {expr $e} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 93 file parity.tcl cmd {expr {[wr] eq ""}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 95 file parity.tcl cmd {if $e {}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 100 file parity.tcl cmd {xb $e} level 2
+2 type source line 98 file parity.tcl cmd {if $e {}} proc ::xb level 1
+3 type eval line 1 cmd wr proc ::xb level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 105 file parity.tcl cmd {xc $e} level 2
+2 type source line 103 file parity.tcl cmd {if [set e] {}} proc ::xc level 1
+3 type eval line 1 cmd wr proc ::xc level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 110 file parity.tcl cmd {xd $e} level 2
+2 type source line 108 file parity.tcl cmd {while $e {break}} proc ::xd level 1
+3 type eval line 1 cmd wr proc ::xd level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+==== 9.0 stdin ====
+skipped
+==== 9.1 file ====
+1 type source line 6 file parity.tcl cmd {catch {wr}} level 1
+2 type source line 6 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 8 file parity.tcl cmd {if 1 {wr}} level 1
+2 type source line 8 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 10 file parity.tcl cmd {while 1 {wr; break}} level 1
+2 type source line 10 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 12 file parity.tcl cmd {for {} 1 {} {wr; break}} level 1
+2 type source line 12 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 14 file parity.tcl cmd {foreach a 1 {wr}} level 1
+2 type source line 14 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 16 file parity.tcl cmd {switch a a {wr}} level 1
+2 type source line 16 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 18 file parity.tcl cmd {switch a {
+  a {wr}
+}} level 1
+2 type source line 19 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 22 file parity.tcl cmd {catch {
+   if 1 {
+      wr
+   }
+}} level 1
+2 type source line 24 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 28 file parity.tcl cmd {eval {wr}} level 1
+2 type source line 28 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 30 file parity.tcl cmd {namespace eval a {::wr}} level 2
+2 type source line 30 file parity.tcl cmd ::wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 32 file parity.tcl cmd {uplevel #0 {wr}} level 1
+2 type source line 32 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 34 file parity.tcl cmd {time {wr}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 36 file parity.tcl cmd {dict for {a b} {1 2} {wr}} level 1
+2 type source line 36 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 38 file parity.tcl cmd {if {[wr] eq ""} {wr}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 38 file parity.tcl cmd {if {[wr] eq ""} {wr}} level 1
+2 type source line 38 file parity.tcl cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 43 file parity.tcl cmd a level 1
+2 type source line 41 file parity.tcl cmd {uplevel 1 {wr}} proc ::a
+3 type eval line 1 cmd wr proc ::a
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 48 file parity.tcl cmd b level 2
+2 type source line 46 file parity.tcl cmd {eval {wr}} proc ::b level 1
+3 type source line 46 file parity.tcl cmd wr proc ::b level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 59 file parity.tcl cmd c level 1
+2 type source line 51 file parity.tcl cmd {uplevel 1 {
+     wr
+  }} proc ::c
+3 type eval line 2 cmd wr proc ::c
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 59 file parity.tcl cmd c level 1
+2 type source line 55 file parity.tcl cmd {uplevel 1 {
+     wr
+  }} proc ::c
+3 type eval line 2 cmd wr proc ::c
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 69 file parity.tcl cmd d level 2
+2 type source line 62 file parity.tcl cmd {time {
+    wr
+  }} proc ::d level 1
+3 type eval line 2 cmd wr proc ::d level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 69 file parity.tcl cmd d level 3
+2 type source line 65 file parity.tcl cmd {namespace eval foo {
+     ::wr
+  }} proc ::d level 2
+3 type source line 66 file parity.tcl cmd ::wr level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 80 file parity.tcl cmd f level 2
+2 type source line 73 file parity.tcl cmd {e {
+    wr
+  }} proc ::f level 1
+3 type source line 71 file parity.tcl cmd {uplevel 1 $s} proc ::e
+4 type eval line 2 cmd wr proc ::e
+5 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 80 file parity.tcl cmd f level 2
+2 type source line 77 file parity.tcl cmd wr proc ::f level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 80 file parity.tcl cmd f level 2
+2 type source line 78 file parity.tcl cmd wr proc ::f level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+1 type source line 81 file parity.tcl cmd {subst {
+    [wr]}} level 1
+2 type eval line 2 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 88 file parity.tcl cmd {xa {[wr] eq ""}} level 2
+2 type source line 86 file parity.tcl cmd {expr $e} proc ::xa level 1
+3 type eval line 1 cmd wr proc ::xa level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 91 file parity.tcl cmd {expr $e} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 93 file parity.tcl cmd {expr {[wr] eq ""}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 95 file parity.tcl cmd {if $e {}} level 1
+2 type eval line 1 cmd wr level 1
+3 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 100 file parity.tcl cmd {xb $e} level 2
+2 type source line 98 file parity.tcl cmd {if $e {}} proc ::xb level 1
+3 type eval line 1 cmd wr proc ::xb level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 105 file parity.tcl cmd {xc $e} level 2
+2 type source line 103 file parity.tcl cmd {if [set e] {}} proc ::xc level 1
+3 type eval line 1 cmd wr proc ::xc level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+--
+1 type source line 110 file parity.tcl cmd {xd $e} level 2
+2 type source line 108 file parity.tcl cmd {while $e {break}} proc ::xd level 1
+3 type eval line 1 cmd wr proc ::xd level 1
+4 type source line 5 file parity.tcl cmd {info frame $i} proc ::wr level 0
+==== 9.1 stdin ====
+skipped

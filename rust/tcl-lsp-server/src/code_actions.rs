@@ -36,7 +36,10 @@ use tcl_registry::CommandRegistry;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{CodeActionOrCommand, CodeActionParams, Range, Uri};
 
+mod compiler_checks;
 mod requests;
+
+pub(super) use compiler_checks::RecentCompilerChecks;
 
 /// [`code_action_report`]'s inputs beyond the document and its analysis,
 /// grouped so the call site does not spell out seven parameters.
@@ -45,6 +48,7 @@ pub(super) struct CodeActionReportInputs {
     pub(super) registry: Arc<CommandRegistry>,
     pub(super) generic_patterns: Option<Vec<String>>,
     pub(super) evidence: Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
+    pub(super) recent_checks: Arc<RecentCompilerChecks>,
     pub(super) layers: PolicyLayers,
     pub(super) style_line_length: u32,
     pub(super) xc_for_irules: bool,
@@ -62,20 +66,20 @@ pub(super) struct CodeActionReportInputs {
 /// compiler suggestions while the existing analyser findings remain available.
 pub(super) fn code_action_report(
     doc: &DocumentState,
-    analysis: &AnalysisResult,
+    analysis: &Arc<AnalysisResult>,
     inputs: &CodeActionReportInputs,
 ) -> core_policy::Report {
-    let checks = tcl_db::compiler_check_diagnostics_uncached_from_analysis(
+    let checks = inputs.recent_checks.for_analysis(
         &doc.text,
         inputs.registry.facts(),
         analysis,
-        inputs.generic_patterns.as_deref(),
-        inputs.evidence.as_deref(),
+        inputs.generic_patterns.as_ref(),
+        inputs.evidence.as_ref(),
     );
     let produced = published_findings(
         &inputs.published,
         &checks,
-        inputs.xc_for_irules.then_some(analysis),
+        inputs.xc_for_irules.then_some(analysis.as_ref()),
         &doc.text,
     );
     // `doc.text` is already this snapshot's analysis form
@@ -221,6 +225,7 @@ impl Backend {
             registry: Arc::clone(&registry),
             generic_patterns,
             evidence: self.session.database.cross_file_evidence_for(uri).await,
+            recent_checks: Arc::clone(&self.code_action_checks),
             layers: policy_layers,
             style_line_length: self.resolved_style_line_length(uri).await,
             xc_for_irules,

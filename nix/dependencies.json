@@ -1,0 +1,22 @@
+{
+  "bigip-archive-rs": {
+    "rev": "8218f3cecc1835bc126675e5ccb603802f7967175f0c2563b873cc72e4642c88",
+    "hash": "sha256-zbJeH1EqA90yOjwE5fEwF17/dPIq0FynF8PKP+/zYZY="
+  },
+  "bigip-conf-rs": {
+    "rev": "27729c82a7550e9b76eca05ececf4448e1fdcb5834a8b6c333d44b992e1986e6",
+    "hash": "sha256-lBaTQ8k7H28mEQFVxPcUlmmkGEMcZ09k/2RHjR4pbxQ="
+  },
+  "bigip-conf-tree-rs": {
+    "rev": "aab2fe0245b8e3f6c123e3fe31a8e84f1a79f4505264b053325aa7a81fd976a2",
+    "hash": "sha256-uv0vLnOSSeaoDD8okuZ20OXTjNe2Xot+FWJDrZKBylw="
+  },
+  "bigip-control-rs": {
+    "rev": "2f42852b2fb17ea69cf8859bf3a82360f25e7228cd304e62ae25c8a77eef1171",
+    "hash": "sha256-dSNmox6k6tO2+1fsn1I4YMG/TCjTlB+SeHocpU2zTYE="
+  },
+  "f5q-rs": {
+    "rev": "9facc1b119181cc24950fa7253e7a6c5a24115a3a9879de747acdfeb5913cf78",
+    "hash": "sha256-Xv8eIJQK+atx52oPK34UJNpJtOycPVi04SWIKdBPnq8="
+  }
+}

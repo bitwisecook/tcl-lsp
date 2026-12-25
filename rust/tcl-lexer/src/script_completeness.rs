@@ -109,10 +109,41 @@ pub fn script_image_is_complete(
     }
 }
 
+/// Where each chunk `tclsh` evaluates from its stdin ends: it reads lines
+/// until the lines read form complete commands (`Tcl_CommandComplete`) and
+/// evaluates them. An incomplete last chunk never runs, so has no end here.
+/// Lines whose completeness is unavailable are left for their evaluation to
+/// refuse.
+#[must_use]
+pub fn stdin_chunk_ends(src: &[u8], config: LexerConfig) -> Vec<usize> {
+    let mut ends = Vec::new();
+    let mut start = 0;
+    let mut end = 0;
+    for line in src.split_inclusive(|&byte| byte == b'\n') {
+        end += line.len();
+        if script_image_is_complete(&SourceImage::native(&src[start..end]), config).unwrap_or(true)
+        {
+            ends.push(end);
+            start = end;
+        }
+    }
+    ends
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use tcl_dialect::model::{Family, Release, grammar};
+
+    #[test]
+    fn stdin_chunks_end_where_the_lines_read_complete_commands() {
+        let ends = |src: &[u8]| stdin_chunk_ends(src, LexerConfig::default());
+        assert_eq!(ends(b"set a 1\nset b {\n2}\nputs \"\xe9"), [8, 19]);
+        assert_eq!(ends(b"a; b\nc"), [5, 6]);
+        assert_eq!(ends(b""), Vec::<usize>::new());
+        // An expansion prefix's braced word may span lines, also in a bracket.
+        assert_eq!(ends(b"a [b {*}{c\nd}]\ne\n"), [15, 17]);
+    }
 
     #[test]
     fn original_parse_issue_kinds_keep_nested_order_and_diagnostic_presentations() {

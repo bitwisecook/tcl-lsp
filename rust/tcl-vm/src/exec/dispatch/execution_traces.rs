@@ -428,6 +428,11 @@ impl Vm {
         // no callback fails, so a callback's own errors leave no mark on the
         // traced command's.
         let saved_errors = self.saved_error_state();
+        // From 8.5 evaluating a callback resets the result, which first
+        // publishes the command's error to the global variables.
+        if c.code == Code::Error && self.runtime_version() > tcl_dialect::TclVersion::V8_4 {
+            self.publish_accumulated_error();
+        }
         // Most releases thread a successful leave callback's result to the
         // next callback, while the traced command's own completion remains `c`.
         // The list is intentionally live: when this owner already had a trace
@@ -437,7 +442,7 @@ impl Vm {
         // C's interpreter holds its own reference to the result while leave
         // traces run. The completion may carry it unowned, where the first
         // reference a callback takes and drops would release it.
-        let _held = HeldResult(Some(c.result.clone()));
+        let _held = HeldResult::new(Some(c.result.clone()));
         let keep_result = self.runtime_version().leave_traces_keep_command_result();
         let mut trace_result = c.result.clone();
         if let Some(owner) = &ctx.leave_owner

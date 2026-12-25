@@ -290,7 +290,7 @@ struct CachedCallStep {
     provider: OoId,
     method: Vec<u8>,
     is_object: bool,
-    is_filter: bool,
+    filter: Option<super::FilterDeclarer>,
     declaring_facet: Option<Weak<()>>,
 }
 impl CachedCallStep {
@@ -300,7 +300,7 @@ impl CachedCallStep {
             provider: step.provider,
             method: step.method.clone(),
             is_object: step.is_object,
-            is_filter: step.is_filter,
+            filter: step.filter,
             declaring_facet: step.declaring_facet.clone(),
         })
     }
@@ -310,7 +310,7 @@ impl CachedCallStep {
             provider: self.provider,
             method: self.method.clone(),
             is_object: self.is_object,
-            is_filter: self.is_filter,
+            filter: self.filter,
             synthetic_type: None,
             declaring_facet: self.declaring_facet.clone(),
         })

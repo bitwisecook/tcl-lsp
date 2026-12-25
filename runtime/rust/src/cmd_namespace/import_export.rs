@@ -91,10 +91,8 @@ pub(super) fn ns_export(
             Err(error) => return interp.report_cmd_error(error),
         };
         if tcl_syntax::naming::is_qualified(&pattern) {
-            let mut message = b"invalid export pattern \"".to_vec();
-            message.extend_from_slice(&pattern);
-            message.extend_from_slice(b"\": pattern can't specify a namespace");
-            return interp.set_error(&message);
+            return interp
+                .report_cmd_error(tcl_cmd_core::namespace::qualified_export_pattern(&pattern));
         }
         interp.namespaces_mut().export(cur, &pattern);
         if let Err(error) = arguments.check() {
@@ -176,18 +174,18 @@ pub(super) fn ns_import(
                     tcl_cmd_core::namespace::Qualifier::Absolute(prefix)
                     | tcl_cmd_core::namespace::Qualifier::Relative(prefix) => prefix,
                     tcl_cmd_core::namespace::Qualifier::Unqualified => {
-                        return interp.set_error(&problem.message());
+                        return interp.report_cmd_error(problem.into());
                     }
                 };
                 let Some(source) = interp.namespaces().dying_namespace(dest, qualifier) else {
-                    return interp.set_error(&problem.message());
+                    return interp.report_cmd_error(problem.into());
                 };
                 tcl_cmd_core::namespace::ImportPattern {
                     source: tcl_runtime_api::NsId(source as u32),
                     tail: tcl_cmd_core::namespace::tail(pat).to_vec(),
                 }
             }
-            Err(problem) => return interp.set_error(&problem.message()),
+            Err(problem) => return interp.report_cmd_error(problem.into()),
         };
         let src_ns = validated.source.0 as usize;
         let tail_pat = validated.tail;
@@ -305,19 +303,11 @@ pub(super) fn ns_forget(
             Some(NativeNamespacePatternSource::C(path)) => {
                 let source = interp.namespaces().namespace_at_path(path);
                 let Some(source) = source else {
-                    let mut message = b"unknown namespace in namespace forget pattern \"".to_vec();
-                    message.extend_from_slice(parts.selected.as_bytes());
-                    message.push(b'"');
-                    if interp.runtime_version() >= tcl_dialect::TclVersion::V8_5 {
-                        let error_code = error_code_list(&[
-                            b"TCL",
-                            b"LOOKUP",
-                            b"NAMESPACE",
+                    return interp.report_cmd_error(
+                        tcl_cmd_core::namespace::unknown_forget_namespace(
                             parts.selected.as_bytes(),
-                        ]);
-                        return interp.error_with_code(&message, &error_code);
-                    }
-                    return interp.set_error(&message);
+                        ),
+                    );
                 };
                 Some(source)
             }

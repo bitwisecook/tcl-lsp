@@ -638,6 +638,11 @@ impl SourceAnalysisEntry {
                     metadata_context,
                     invocation_dialect: Some(dialect),
                     stock_tclsh_stdout,
+                    trusted_package_loaders: super::stock_distribution_loaders(
+                        registry,
+                        profile.or_else(|| registry.profile()),
+                    )
+                    .into(),
                     native_compilation:
                         tcl_model::environment_ingress::authoring_native_compilation(),
                     ..Self::default()

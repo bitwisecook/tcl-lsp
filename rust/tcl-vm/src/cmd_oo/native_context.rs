@@ -81,6 +81,34 @@ pub(super) fn current_method(vm: &Vm) -> Option<&OoFrame> {
         .find(|frame| frame.activation == Some(activation))
 }
 
+/// The error frame of the running method body, named by the entity declaring it.
+pub(crate) fn running_method_frame_text(vm: &Vm) -> Vec<u8> {
+    use tcl_cmd_core::error::{MethodMember, method_frame_text};
+    use tcl_native_model::native_tcloo_method_definition::NativeTclooMethodReportRole;
+    let Some(frame) = current_method(vm) else {
+        return method_frame_text(false, b"unknown or deleted", MethodMember::Named(b""));
+    };
+    let step = &frame.chain[frame.index];
+    let member = match frame.chain.report_role() {
+        NativeTclooMethodReportRole::Named => MethodMember::Named(
+            match &step.role {
+                super::StepRole::Method => &frame.method,
+                super::StepRole::Filter(filter) => &filter.name,
+                super::StepRole::Unknown => "unknown",
+            }
+            .as_bytes(),
+        ),
+        NativeTclooMethodReportRole::Constructor => MethodMember::Constructor,
+        NativeTclooMethodReportRole::Destructor => MethodMember::Destructor,
+    };
+    let owner = if vm.oo.names.contains_key(&step.provider) {
+        super::display_oo_bytes(vm, step.provider)
+    } else {
+        b"unknown or deleted".to_vec()
+    };
+    method_frame_text(step.is_object, &owner, member)
+}
+
 /// Readonly cleanup observation of the exact pushed OO frame, including synthetic eval.
 /// This does not issue method-context, provider, callable or Native reference authority.
 #[derive(Clone)]

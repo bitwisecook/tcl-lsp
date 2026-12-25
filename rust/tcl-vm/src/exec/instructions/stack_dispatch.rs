@@ -232,7 +232,18 @@ impl Vm {
                                 "native literal object-array index is unavailable".into(),
                             ));
                         };
-                        value
+                        // `Tcl_EvalEx` makes each word a new string, which no
+                        // literal table has read as an integer.
+                        if instr.evaluation == tcl_runtime_api::CommandEvaluation::Direct
+                            && matches!(
+                                value.native_scalar_cache(),
+                                Some(tcl_syntax::scalar_getter::NativeScalarCache::Tcl84Long(_))
+                            )
+                        {
+                            Value::new_native_string_bytes(value.string_bytes())
+                        } else {
+                            value
+                        }
                     };
                     if let Some(line) = instr.source_value_line {
                         let base = f.source_location.as_ref();

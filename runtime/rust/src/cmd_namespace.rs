@@ -767,10 +767,10 @@ fn ns_which(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 // path
 
-/// `namespace path ?nsList?` — query (FQN list) or set the current ns's path.
+/// `namespace path ?pathList?` — query (FQN list) or set the current ns's path.
 fn ns_path(interp: &mut Interp, argv: &[*mut TclObj], arguments: &OriginalArguments) -> Code {
     if argv.len() > 3 {
-        return interp.wrong_args_for_prefix(argv, 2, b"?nsList?");
+        return interp.wrong_args_for_prefix(argv, 2, b"?pathList?");
     }
     let owner = match interp.original_namespace_consumer(arguments) {
         Ok(owner) => owner,

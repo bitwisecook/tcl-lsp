@@ -30,10 +30,12 @@ use tcl_syntax::{list, number};
 impl Value {
     /// The string representation, generating and caching it from the typed rep
     /// on first call (Tcl's `Tcl_GetString` / lazy `updateStringProc`).
+    /// Text no host string can hold, such as half of a surrogate pair, reads
+    /// as U+FFFD; [`Self::string_bytes`] keeps it.
     #[must_use]
     pub fn to_str(&self) -> Rc<str> {
         self.try_to_str()
-            .expect("the legacy Unicode accessor requires a checked value")
+            .unwrap_or_else(|_| String::from_utf8_lossy(&self.string_bytes()).into())
     }
 
     /// Exact string bytes, generating a typed representation without Unicode
@@ -207,7 +209,7 @@ impl Value {
                     .tcl_version()
                     .expect("native C String unit backing");
                 let bytes = tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(version)
-                    .encode_units(unicode)
+                    .encode_string(unicode)
                     .expect("validated native Unicode units");
                 (RawString::from_bytes(bytes), false)
             }

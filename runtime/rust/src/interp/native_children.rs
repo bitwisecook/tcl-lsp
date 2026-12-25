@@ -119,7 +119,7 @@ impl Interp {
         Ok(())
     }
 
-    pub(super) fn retire_pending_children(&mut self) {
+    pub(crate) fn retire_pending_children(&mut self) {
         let changed = {
             let mut children = self.children.borrow_mut();
             let before = children.len();
@@ -131,7 +131,12 @@ impl Interp {
         }
     }
 
-    fn transfer_child_completion(&mut self, result: obj::Owned, options: obj::Owned) -> Code {
+    fn transfer_child_completion(
+        &mut self,
+        result: obj::Owned,
+        options: obj::Owned,
+        withholds_traceback: bool,
+    ) -> Code {
         use tcl_cmd_core::return_options::{self, ReturnOptionsPurpose};
         let (mut ops, protocol) = match crate::return_options::NativeReturnOps::selected(self) {
             Ok(selected) => selected,
@@ -139,7 +144,12 @@ impl Interp {
         };
         let purpose = ReturnOptionsPurpose::InternalDictionary;
         let prepared = return_options::prepare_option_pairs(&mut ops, protocol, &options, purpose)
-            .and_then(|pairs| {
+            .and_then(|mut pairs| {
+                if withholds_traceback {
+                    pairs.pairs.retain(|pair| {
+                        !tcl_cmd_core::interp::TRACEBACK_OPTIONS.contains(&pair.key_bytes.as_ref())
+                    });
+                }
                 return_options::prepare_return_pairs(
                     &mut ops,
                     protocol,
@@ -168,37 +178,150 @@ impl Interp {
                 Err(error) => return self.report_cmd_error(error),
             }
         };
-        match self.with_child(name, |child| {
-            let scope = match super::native_operation_currency::NativeOperationScope::enter(child) {
-                Ok(scope) => scope,
-                Err(first) => {
-                    child.refuse_native_execution(first);
-                    return Err(child.clone());
-                }
-            };
-            let code = child.eval_body_obj(script.as_ptr());
-            let completion = match crate::state_traits::capture_completion_checked(
-                child,
-                scope.currency(),
-                code,
-            ) {
+        match self.eval_at_child_path(&[name.to_vec()], &script) {
+            Some(code) => code,
+            None => self.error(b"could not find interpreter"),
+        }
+    }
+
+    /// Evaluate `script` in the interpreter at `path` and move its whole
+    /// completion here, as `Tcl_TransferResult` does: the parent's own log line
+    /// follows the child's trace. `None` when no interpreter is there.
+    pub(crate) fn eval_at_child_path(
+        &mut self,
+        path: &[Vec<u8>],
+        script: &obj::Owned,
+    ) -> Option<Code> {
+        if path.is_empty() {
+            self.reset_idle_descendant_cancellations();
+            let code = self.eval_body_obj(script.as_ptr());
+            self.exc.borrow_mut().already_logged = false;
+            return Some(code);
+        }
+        let location = self.arg_loc(script.as_ptr());
+        let code = self.call_at_child_path(path, |child| {
+            let idle = child.eval_depth.get() == 0;
+            child.reset_idle_descendant_cancellations();
+            let code = child.eval_body_obj_at(script.as_ptr(), location);
+            // C settles a `return` where the interpreter's own evaluation ends.
+            if idle {
+                child.settle_return(code)
+            } else {
+                code
+            }
+        })?;
+        if code == Code::Error && !self.host_refusal_pending() {
+            let frame = tcl_cmd_core::interp::child_error_frame(
+                self.runtime_version(),
+                self.error_line.get(),
+                self.exc.borrow().info.as_deref().unwrap_or_default(),
+            );
+            if let Some(frame) = frame {
+                self.append_frame_line(frame);
+            }
+            self.exc.borrow_mut().already_logged = false;
+        }
+        Some(code)
+    }
+
+    /// Run `call` in the interpreter at `path` and hand its completion to this
+    /// one with the child's `errorInfo` and `errorCode` (C's
+    /// `Tcl_TransferResult`).
+    pub(crate) fn call_at_child_path(
+        &mut self,
+        path: &[Vec<u8>],
+        call: impl FnOnce(&mut Interp) -> Code,
+    ) -> Option<Code> {
+        if path.is_empty() {
+            return Some(call(self));
+        }
+        let (outcome, safe) = self.with_child_path(path, |child| {
+            (child.complete_for_caller(call), child.is_safe())
+        })?;
+        Some(self.adopt_completion(outcome, safe))
+    }
+
+    /// Run `call` here for another interpreter: its result and return options,
+    /// or this interpreter once it refuses to run.
+    fn complete_for_caller(
+        &mut self,
+        call: impl FnOnce(&mut Self) -> Code,
+    ) -> Result<(obj::Owned, obj::Owned), Self> {
+        let scope = match super::native_operation_currency::NativeOperationScope::enter(self) {
+            Ok(scope) => scope,
+            Err(first) => {
+                self.refuse_native_execution(first);
+                return Err(self.clone());
+            }
+        };
+        let code = call(self);
+        if code == Code::Error && !self.host_refusal_pending() {
+            let started = self.unwinding_error_info().is_some();
+            if self.seed_error_info_checked(scope.currency()).is_err() {
+                return Err(self.clone());
+            }
+            if !started {
+                self.publish_c84_child_error();
+            }
+        }
+        let completion =
+            match crate::state_traits::capture_completion_checked(self, scope.currency(), code) {
                 Ok(completion) => completion,
                 Err(first) => {
-                    child.refuse_native_execution(first);
-                    return Err(child.clone());
+                    self.refuse_native_execution(first);
+                    return Err(self.clone());
                 }
             };
-            // SAFETY: checked capture transfers one owning reference to each handle.
-            Ok(unsafe {
-                (
-                    obj::Owned::from_raw(completion.result),
-                    obj::Owned::from_raw(completion.options),
-                )
-            })
-        }) {
-            Some(Ok((result, options))) => self.transfer_child_completion(result, options),
-            Some(Err(child)) => self.transport_host_refusal_from(&child),
-            None => self.error(b"could not find interpreter"),
+        // SAFETY: checked capture transfers one owning reference to each handle.
+        let completion = unsafe {
+            (
+                obj::Owned::from_raw(completion.result),
+                obj::Owned::from_raw(completion.options),
+            )
+        };
+        // The error is the caller's from here on.
+        if code == Code::Error {
+            self.publish_and_reset_error();
+        } else if let Err(first) = self.reset_original_c_result() {
+            self.refuse_native_execution(first);
+            return Err(self.clone());
+        }
+        Ok(completion)
+    }
+
+    /// Run `call` in `target` and take its completion with the `errorInfo` and
+    /// `errorCode` it holds there.
+    pub(crate) fn call_in_interpreter(
+        &mut self,
+        target: &mut Self,
+        call: impl FnOnce(&mut Self) -> Code,
+    ) -> Code {
+        let outcome = target.complete_for_caller(call);
+        let safe = target.is_safe();
+        self.adopt_completion(outcome, safe)
+    }
+
+    /// Take the completion of an interpreter that is `safe` or trusted.
+    fn adopt_completion(
+        &mut self,
+        outcome: Result<(obj::Owned, obj::Owned), Self>,
+        safe: bool,
+    ) -> Code {
+        match outcome {
+            Ok((result, options)) => {
+                let withholds_traceback = self.is_safe()
+                    && !safe
+                    && self
+                        .runtime_version()
+                        .withholds_traceback_from_safe_interpreters();
+                let code = self.transfer_child_completion(result, options, withholds_traceback);
+                if code == Code::Error {
+                    self.publish_c84_child_error();
+                }
+                self.exc.borrow_mut().already_logged = false;
+                code
+            }
+            Err(refused) => self.transport_host_refusal_from(&refused),
         }
     }
 
@@ -1046,6 +1169,8 @@ mod completion_capture_tests {
         if state.mode == 0 {
             Code::Other(7)
         } else {
+            // Logging the command would spell the operand before the capture.
+            child.exc.borrow_mut().already_logged = true;
             Code::Error
         }
     }
@@ -1089,22 +1214,21 @@ mod completion_capture_tests {
             let code = parent.child_eval_original(b"child", &[script.as_ptr()]);
             let child = weak.upgrade().unwrap();
             assert_eq!(child.runtime_context(), child_context);
-            assert_eq!(child.result_obj(), original.as_ptr());
             assert!(child.entered_native_operations.borrow().is_empty());
             assert!(parent.entered_native_operations.borrow().is_empty());
             assert_eq!(obj::obj_type_ptr(original.as_ptr()), &METADATA as *const _);
             if mode == 0 {
                 assert_eq!(code, Code::Other(7));
                 assert_eq!(parent.result_obj(), original.as_ptr());
+                assert_eq!(child.result_bytes(), b"");
                 assert_eq!(getters.get(), 0);
                 assert!(!obj::has_string_rep(original.as_ptr()));
                 assert!(parent.native_execution_refusal().is_none());
                 assert!(child.native_execution_refusal().is_none());
-                // Only the parent result gains a reference; capture's own
-                // transferred result has been consumed exactly once.
+                // The child result's reference is the parent's now.
                 assert_eq!(
                     unsafe { (*original.as_ptr()).ref_count },
-                    capture_references.get() + 1
+                    capture_references.get()
                 );
             } else {
                 assert_eq!(code, Code::Error);
@@ -1127,6 +1251,7 @@ mod completion_capture_tests {
                 };
                 assert_eq!(child.native_execution_refusal(), Some(first.clone()));
                 assert_eq!(parent.native_execution_refusal(), Some(first));
+                assert_eq!(child.result_obj(), original.as_ptr());
                 assert_eq!(parent.result_obj(), prior);
                 assert_eq!(parent.result_bytes(), b"PARENT RESULT\0\xff");
                 assert_eq!(getters.get(), 1);

@@ -26,7 +26,7 @@ use super::super::{
 use crate::command::{Command, err_with_code};
 use crate::value::Value;
 use tcl_core_types::NameBytes;
-use tcl_runtime_api::{Completion, ROOT_NS};
+use tcl_runtime_api::{Code, Completion, ROOT_NS};
 use tcl_syntax::naming::{NamePolicyProtocol, NativeCommandVisibilityFailure};
 
 /// A typed failure while moving a command between an interpreter's visible
@@ -166,13 +166,44 @@ impl Vm {
             message.push(b'"');
             return err(message);
         }
-        self.invoke_resolved_command_value_with_usage(
+        if let Some(canceled) = self.poll_cancellation() {
+            return canceled;
+        }
+        let completion = self.invoke_resolved_command_value_with_usage(
             original,
             CommandSidecarKey::hidden(key),
             hidden,
             args,
             &[],
-        )
+        );
+        self.log_hidden_invocation(original, args, completion)
+    }
+
+    fn log_hidden_invocation(
+        &mut self,
+        original: &Value,
+        args: &[Value],
+        completion: Completion<Value>,
+    ) -> Completion<Value> {
+        if self.runtime_version() > tcl_dialect::TclVersion::V8_4 {
+            return self.log_original_object_vector_completion(original, args, completion);
+        }
+        if completion.code == Code::Error
+            && self.execution_refusal.is_none()
+            && !self.command_error_is_logged()
+        {
+            let words: Vec<_> = std::iter::once(original)
+                .chain(args)
+                .map(Value::string_bytes)
+                .collect();
+            let words: Vec<&[u8]> = words.iter().map(|word| &**word).collect();
+            let frame = tcl_cmd_core::interp::hidden_invocation_frame(
+                self.native_errors.error_info.is_some(),
+                &words,
+            );
+            self.seed_error_info_frame(&*completion.result.string_bytes(), frame);
+        }
+        completion
     }
 
     pub(crate) fn take_invoked_sidecar(&mut self) -> Option<CommandSidecarKey> {
@@ -256,12 +287,6 @@ impl Vm {
             policy,
         )?;
         let token = self.reserve_hidden_storage_key(token_name.clone());
-        if self.hidden.commands.contains_key(&token) {
-            return Err(CommandVisibilityError::AlreadyHidden(
-                token_name.clone(),
-                policy,
-            ));
-        }
         let source =
             match self.resolve_command_bytes_checked(self.current_ns_id(), cmd.as_bytes(), true) {
                 Ok(Some(key)) => key,
@@ -279,6 +304,12 @@ impl Vm {
             .is_some_and(|command| self.builtin_command_visible_for_surface(&source, &command))
         {
             return Err(CommandVisibilityError::MissingCommand(cmd.clone(), policy));
+        }
+        if self.hidden.commands.contains_key(&token) {
+            return Err(CommandVisibilityError::AlreadyHidden(
+                token_name.clone(),
+                policy,
+            ));
         }
         let source_generation = self.live_command_generation(&source);
         let import_origin = self.imported_commands.get(&source).cloned();
@@ -487,7 +518,7 @@ impl Vm {
         if !self.interp_alive(id) {
             return None;
         }
-        Some(self.in_interp(id, |vm| match namespace {
+        Some(self.call_in_child(id, |vm| match namespace {
             Some(namespace) => vm.invoke_own_hidden_in_namespace(cmd, args, namespace),
             None => vm.invoke_own_hidden_value(cmd, args),
         }))

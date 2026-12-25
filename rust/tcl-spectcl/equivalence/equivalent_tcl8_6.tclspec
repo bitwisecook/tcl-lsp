@@ -3,7 +3,7 @@
 # The native `tcl8.6` command surface (2225 commands) as SpecTcl, for
 # like-for-like comparison with the compiled-in specs. Not loaded by any
 # product; see docs/design/registry/spectcl-compiled-surface-plan.md.
-# Fields the renderer cannot carry: 1804.
+# Fields the renderer cannot carry: 1825.
 
 # Rendered from the tcl-lsp command registry by the spec studio's SpecTcl
 #   renderer (rust/tcl-spec-studio/src/render_spectcl.rs).
@@ -7106,6 +7106,9 @@ chan close $sock}
         detail {Test whether the last input operation would have blocked; only ever true on a channel configured non-blocking.}
         synopsis {chan blocked channelId}
         return_type Boolean
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
         side_effect FileIo -reads
     }
@@ -7117,6 +7120,9 @@ chan close $sock}
         synopsis {chan close channelId ?direction?}
         traits FIRE_AND_FORGET_TEARDOWN
         return_type String
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         destructive
         arg_values_accept_prefix
         arg 0 -role Channel
@@ -7182,6 +7188,9 @@ chan close $sock}
         detail {Copy data between channels, blocking until complete unless -command is given.}
         synopsis {chan copy inputChan outputChan ?-size size? ?-command callback?}
         return_type Int
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         option_prefix_words 2
         arg 0 -role Channel
         arg 1 -role Channel
@@ -7198,6 +7207,9 @@ chan close $sock}
         detail {Create a reflected channel implemented by a Tcl command handler (see refchan(n)).}
         synopsis {chan create mode cmdPrefix}
         return_type Channel
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         arg 0 -values-from chan-create-arg0
         arg 1 -appends Unknown
         literal_argument_validator -native chan::create::literal_argument_validator
@@ -7209,6 +7221,9 @@ chan close $sock}
         detail {Test for end of file.}
         synopsis {chan eof channelId}
         return_type Boolean
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
         side_effect FileIo -reads
     }
@@ -7223,6 +7238,9 @@ chan close $sock}
         # TODO(spectcl): `body_execution` is set on the source spec. The DSL
         #   spells it `body_execution -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
         arg 2 -role Body
         arg 1 -values-from chan-event-arg1 -closed
@@ -7234,6 +7252,9 @@ chan close $sock}
         detail {Flush buffered output.}
         synopsis {chan flush channelId}
         return_type String
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         mutator
         arg 0 -role Channel
         side_effect FileIo -writes
@@ -7245,6 +7266,9 @@ chan close $sock}
         synopsis {chan gets channelId ?varName?}
         traits {UNCONDITIONAL_VARIABLE_WRITE TAINT_SOURCE}
         return_type String
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
         arg 1 -role VarWrite
         side_effect FileIo -reads
@@ -7256,6 +7280,9 @@ chan close $sock}
         detail {List open channels, optionally filtered by a glob pattern.}
         synopsis {chan names ?pattern?}
         return_type List
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         pattern_type Glob
         arg 0 -role Pattern
         side_effect InterpState -reads
@@ -7266,6 +7293,9 @@ chan close $sock}
         detail {Return the number of bytes currently buffered internally for input or output.}
         synopsis {chan pending mode channelId}
         return_type Int
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         arg 1 -role Channel
         arg 0 -values-from chan-pending-arg0 -closed
         side_effect FileIo -reads
@@ -7277,6 +7307,9 @@ chan close $sock}
         synopsis {chan pipe}
         available {tcl 8.6-}
         return_type List
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         side_effect FileIo -writes
     }
 
@@ -7286,6 +7319,9 @@ chan close $sock}
         synopsis {chan pop channelId}
         available {tcl 8.6-}
         return_type String
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         mutator
         arg 0 -role Channel
         side_effect FileIo -writes
@@ -7297,6 +7333,9 @@ chan close $sock}
         synopsis {chan push channelId cmdPrefix}
         available {tcl 8.6-}
         return_type Channel
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         mutator
         arg 0 -role Channel
         arg 1 -appends Unknown
@@ -7308,6 +7347,9 @@ chan close $sock}
         detail {Write to a channel (default stdout).}
         synopsis {chan puts ?-nonewline? ?channelId? string}
         return_type String
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         mutator
         prefix_matching Strict
         arg_role_layout_resolver -native chan::puts::arg_role_layout_resolver
@@ -7324,6 +7366,9 @@ chan close $sock}
         synopsis {chan read channelId ?numChars?}
         traits TAINT_SOURCE
         return_type String
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         prefix_matching Strict
         side_effect FileIo -reads
 
@@ -7336,6 +7381,9 @@ chan close $sock}
         detail {Set access position.}
         synopsis {chan seek channelId offset ?origin?}
         return_type String
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         mutator
         arg_values_accept_prefix
         arg 0 -role Channel
@@ -7348,6 +7396,9 @@ chan close $sock}
         detail {Return current position.}
         synopsis {chan tell channelId}
         return_type Int
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
         side_effect FileIo -reads
     }
@@ -7357,6 +7408,9 @@ chan close $sock}
         detail {Truncate a channel.}
         synopsis {chan truncate channelId ?length?}
         return_type String
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
         side_effect FileIo -writes
     }
@@ -7367,6 +7421,9 @@ chan close $sock}
         synopsis {chan isbinary channelId}
         available {tcl 9.0-}
         return_type Boolean
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
         side_effect FileIo -reads
     }
@@ -7376,6 +7433,9 @@ chan close $sock}
         detail {Post an event to a reflected channel created with chan create.}
         synopsis {chan postevent channelId eventSpec}
         return_type String
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
         arg 1 -values-from chan-postevent-arg1
         literal_argument_validator -native chan::postevent::literal_argument_validator
@@ -65241,6 +65301,9 @@ command zlib {
     # TODO(spectcl): `evaluation_contexts` is set on the source spec. The DSL
     #   spells it `evaluation_context (command/subcommand/form)`, but the loader
     #   has no reader for that property word yet.
+    # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+    #   spells it `native_compilation -native CONTRACT`, but a draft records
+    #   only that the field is set, never the expression that set it.
 
     side_effect Unknown -reads -writes
 

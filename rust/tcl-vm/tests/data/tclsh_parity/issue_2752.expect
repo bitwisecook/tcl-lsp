@@ -1,0 +1,228 @@
+==== 8.4 file ====
+0
+1
+==== 8.4 stdin ====
+0
+1
+==== 8.5 file ====
+0
+1
+==== 8.5 stdin ====
+0
+1
+==== 8.6 file ====
+0
+1
+==== 8.6 stdin ====
+0
+1
+==== 9.0 file ====
+0
+1
+==== 9.0 stdin ====
+0
+1
+==== 9.1 file ====
+0 <42> 
+0 <42> 
+0 <42> 
+0 <a b> 
+0 <a b> 
+0 <5> 
+0 <5> 
+0 <7> 
+0 <7> 
+1 <can't read "nope": no such variable> TCL LOOKUP VARNAME nope
+can't read "nope": no such variable
+    invoked from within
+"interp set k nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <can't read "nope": no such variable> TCL LOOKUP VARNAME nope
+can't read "nope": no such variable
+    invoked from within
+"k set nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <wrong # args: should be "interp set path varName ?value?"> TCL WRONGARGS
+wrong # args: should be "interp set path varName ?value?"
+    while executing
+"interp set k"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <wrong # args: should be "interp set path varName ?value?"> TCL WRONGARGS
+wrong # args: should be "interp set path varName ?value?"
+    while executing
+"interp set k a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <wrong # args: should be "k set varName ?value?"> TCL WRONGARGS
+wrong # args: should be "k set varName ?value?"
+    while executing
+"k set"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <wrong # args: should be "k set varName ?value?"> TCL WRONGARGS
+wrong # args: should be "k set varName ?value?"
+    while executing
+"k set a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <could not find interpreter "missing"> TCL LOOKUP INTERP missing
+could not find interpreter "missing"
+    while executing
+"interp set missing x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+0 <one> 
+0 <1 one> 
+1 <can't set "arr": variable is array> TCL WRITE VARNAME
+can't set "arr": variable is array
+    invoked from within
+"interp set k arr 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <can't read "arr": variable is array> TCL READ VARNAME
+can't read "arr": variable is array
+    invoked from within
+"interp set k arr"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <can't set "::ns::v": parent namespace doesn't exist> TCL LOOKUP VARNAME ::ns::v
+can't set "::ns::v": parent namespace doesn't exist
+    invoked from within
+"interp set k ::ns::v 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+0 <9> 
+0 <10> 
+0 <{x {} write} {x {} write}> 
+1 <can't set "bad": refused> TCL WRITE VARNAME
+refused
+    while executing
+"error refused"
+    (lambda term "args {error refused}" line 1)
+    invoked from within
+"apply {args {error refused}} bad {} write"
+    (write trace on "bad")
+    invoked from within
+"interp set k bad 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+0 <1> 
+0 <2> 
+0 <3> 
+0 <10> 
+==== 9.1 stdin ====
+0 <42> 
+0 <42> 
+0 <42> 
+0 <a b> 
+0 <a b> 
+0 <5> 
+0 <5> 
+0 <7> 
+0 <7> 
+1 <can't read "nope": no such variable> TCL LOOKUP VARNAME nope
+can't read "nope": no such variable
+    invoked from within
+"interp set k nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <can't read "nope": no such variable> TCL LOOKUP VARNAME nope
+can't read "nope": no such variable
+    invoked from within
+"k set nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <wrong # args: should be "interp set path varName ?value?"> TCL WRONGARGS
+wrong # args: should be "interp set path varName ?value?"
+    while executing
+"interp set k"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <wrong # args: should be "interp set path varName ?value?"> TCL WRONGARGS
+wrong # args: should be "interp set path varName ?value?"
+    while executing
+"interp set k a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <wrong # args: should be "k set varName ?value?"> TCL WRONGARGS
+wrong # args: should be "k set varName ?value?"
+    while executing
+"k set"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <wrong # args: should be "k set varName ?value?"> TCL WRONGARGS
+wrong # args: should be "k set varName ?value?"
+    while executing
+"k set a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <could not find interpreter "missing"> TCL LOOKUP INTERP missing
+could not find interpreter "missing"
+    while executing
+"interp set missing x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+0 <one> 
+0 <1 one> 
+1 <can't set "arr": variable is array> TCL WRITE VARNAME
+can't set "arr": variable is array
+    invoked from within
+"interp set k arr 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <can't read "arr": variable is array> TCL READ VARNAME
+can't read "arr": variable is array
+    invoked from within
+"interp set k arr"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+1 <can't set "::ns::v": parent namespace doesn't exist> TCL LOOKUP VARNAME ::ns::v
+can't set "::ns::v": parent namespace doesn't exist
+    invoked from within
+"interp set k ::ns::v 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+0 <9> 
+0 <10> 
+0 <{x {} write} {x {} write}> 
+1 <can't set "bad": refused> TCL WRITE VARNAME
+refused
+    while executing
+"error refused"
+    (lambda term "args {error refused}" line 1)
+    invoked from within
+"apply {args {error refused}} bad {} write"
+    (write trace on "bad")
+    invoked from within
+"interp set k bad 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+0 <1> 
+0 <2> 
+0 <3> 
+0 <10> 

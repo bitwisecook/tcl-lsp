@@ -1,0 +1,244 @@
+==== 8.4 file ====
+lset l 1 5 x: 1 list index out of range / a {b c} d
+lset l 9 x: 1 list index out of range / a {b c} d
+lset l {1 99999999999999999999} x: 1 bad index "99999999999999999999": must be integer or end?-integer? / a {b c} d
+lset l 1 end+1 z: 1 bad index "end+1": must be integer or end?-integer? / a {b c} d
+lset l 1 1 1 q: 1 list index out of range / a {b c} d
+lset l -1 x: 1 list index out of range / a {b c} d
+lset l foo x: 1 bad index "foo": must be integer or end?-integer? / a {b c} d
+lset l 1 foo x: 1 bad index "foo": must be integer or end?-integer? / a {b c} d
+lset l {} new: 0 new / new
+lset l end-9 x: 1 list index out of range / a {b c} d
+lset l 4611686018427387904 x: 1 bad index "4611686018427387904": must be integer or end?-integer? / a {b c} d
+lset l {1 1} {2 2} x: 1 bad index "1 1": must be integer or end?-integer? / a {b c} d
+nolseq
+==== 8.4 stdin ====
+lset l 1 5 x: 1 list index out of range / a {b c} d
+lset l 9 x: 1 list index out of range / a {b c} d
+lset l {1 99999999999999999999} x: 1 bad index "99999999999999999999": must be integer or end?-integer? / a {b c} d
+lset l 1 end+1 z: 1 bad index "end+1": must be integer or end?-integer? / a {b c} d
+lset l 1 1 1 q: 1 list index out of range / a {b c} d
+lset l -1 x: 1 list index out of range / a {b c} d
+lset l foo x: 1 bad index "foo": must be integer or end?-integer? / a {b c} d
+lset l 1 foo x: 1 bad index "foo": must be integer or end?-integer? / a {b c} d
+lset l {} new: 0 new / new
+lset l end-9 x: 1 list index out of range / a {b c} d
+lset l 4611686018427387904 x: 1 bad index "4611686018427387904": must be integer or end?-integer? / a {b c} d
+lset l {1 1} {2 2} x: 1 bad index "1 1": must be integer or end?-integer? / a {b c} d
+nolseq
+==== 8.5 file ====
+lset l 1 5 x: 1 list index out of range / a {b c} d
+lset l 9 x: 1 list index out of range / a {b c} d
+lset l {1 99999999999999999999} x: 1 bad index "99999999999999999999": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l 1 end+1 z: 1 list index out of range / a {b c} d
+lset l 1 1 1 q: 1 list index out of range / a {b c} d
+lset l -1 x: 1 list index out of range / a {b c} d
+lset l foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l 1 foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l {} new: 0 new / new
+lset l end-9 x: 1 list index out of range / a {b c} d
+lset l 4611686018427387904 x: 1 bad index "4611686018427387904": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l {1 1} {2 2} x: 1 bad index "1 1": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+nolseq
+==== 8.5 stdin ====
+lset l 1 5 x: 1 list index out of range / a {b c} d
+lset l 9 x: 1 list index out of range / a {b c} d
+lset l {1 99999999999999999999} x: 1 bad index "99999999999999999999": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l 1 end+1 z: 1 list index out of range / a {b c} d
+lset l 1 1 1 q: 1 list index out of range / a {b c} d
+lset l -1 x: 1 list index out of range / a {b c} d
+lset l foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l 1 foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l {} new: 0 new / new
+lset l end-9 x: 1 list index out of range / a {b c} d
+lset l 4611686018427387904 x: 1 bad index "4611686018427387904": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l {1 1} {2 2} x: 1 bad index "1 1": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+nolseq
+==== 8.6 file ====
+lset l 1 5 x: 1 list index out of range / a {b c} d
+lset l 9 x: 1 list index out of range / a {b c} d
+lset l {1 99999999999999999999} x: 1 bad index "99999999999999999999": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l 1 end+1 z: 0 a {b c z} d / a {b c z} d
+lset l 1 1 1 q: 0 a {b {c q}} d / a {b {c q}} d
+lset l -1 x: 1 list index out of range / a {b c} d
+lset l foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l 1 foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l {} new: 0 new / new
+lset l end-9 x: 1 list index out of range / a {b c} d
+lset l 4611686018427387904 x: 1 bad index "4611686018427387904": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l {1 1} {2 2} x: 1 bad index "1 1": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+nolseq
+==== 8.6 stdin ====
+lset l 1 5 x: 1 list index out of range / a {b c} d
+lset l 9 x: 1 list index out of range / a {b c} d
+lset l {1 99999999999999999999} x: 1 bad index "99999999999999999999": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l 1 end+1 z: 0 a {b c z} d / a {b c z} d
+lset l 1 1 1 q: 0 a {b {c q}} d / a {b {c q}} d
+lset l -1 x: 1 list index out of range / a {b c} d
+lset l foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l 1 foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l {} new: 0 new / new
+lset l end-9 x: 1 list index out of range / a {b c} d
+lset l 4611686018427387904 x: 1 bad index "4611686018427387904": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l {1 1} {2 2} x: 1 bad index "1 1": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+nolseq
+==== 9.0 file ====
+lset l 1 5 x: 1 index "5" out of range / a {b c} d
+lset l 9 x: 1 index "9" out of range / a {b c} d
+lset l {1 99999999999999999999} x: 1 index "99999999999999999999" out of range / a {b c} d
+lset l 1 end+1 z: 0 a {b c z} d / a {b c z} d
+lset l 1 1 1 q: 0 a {b {c q}} d / a {b {c q}} d
+lset l -1 x: 1 index "-1" out of range / a {b c} d
+lset l foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l 1 foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l {} new: 0 new / new
+lset l end-9 x: 1 index "end-9" out of range / a {b c} d
+lset l 4611686018427387904 x: 1 index "4611686018427387904" out of range / a {b c} d
+lset l {1 1} {2 2} x: 1 bad index "1 1": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+set q [lseq 5]; lset q 1 x; set q: 0 0 x 2 3 4
+set q [lseq 5]; lset q 9 x: 1 index "9" out of range
+set q [list [lseq 3] [lseq 2]]; lset q 0 1 z; set q: 0 {0 z 2} {0 1}
+set q [list [lseq 3]]; lset q 0 9 z: 1 index "9" out of range
+set q [lrepeat 2 [lseq 3]]; lset q 1 0 z; set q: 0 {0 1 2} {z 1 2}
+set q [lreverse [lseq 4]]; lset q 0 z;set q: 0 z 2 1 0
+lindex [lseq 5] 1 0: 0 1
+lindex [lseq 5] 1 1: 0 
+lindex [lrepeat 2 [lseq 3]] 1 2: 0 2
+lrange [lseq 10] 2 4: 0 2 3 4
+lindex [lseq 10] end-1: 0 8
+llength [lseq 1 10 2]: 0 5
+lseq 1 10 0: 0 1
+lseq a: 1 expected number but got "a"
+lseq 1.5 3 0.5: 0 1.5 2.0 2.5 3.0
+lseq 5 1: 0 5 4 3 2 1
+lseq 0 count -1: 0 
+lseq 3 by 2: 0 0 2 4
+lsort -decreasing [lseq 4]: 0 3 2 1 0
+lreplace [lseq 4] 1 1: 0 0 2 3
+linsert [lseq 3] 1 q: 0 0 q 1 2
+lsearch [lseq 5] 3: 0 3
+set q [lseq 5]; lset q {} x; set q: 0 x
+set q [lseq 3]; lappend q x; set q: 0 0 1 2 x
+set q [list [list [lseq 2]]]; lset q 0 0 1 w; set q: 0 {{0 w}}
+join [lseq 4] -: 0 0-1-2-3
+foreach x [lseq 3] {append r $x}; set r: 0 012
+==== 9.0 stdin ====
+lset l 1 5 x: 1 index "5" out of range / a {b c} d
+lset l 9 x: 1 index "9" out of range / a {b c} d
+lset l {1 99999999999999999999} x: 1 index "99999999999999999999" out of range / a {b c} d
+lset l 1 end+1 z: 0 a {b c z} d / a {b c z} d
+lset l 1 1 1 q: 0 a {b {c q}} d / a {b {c q}} d
+lset l -1 x: 1 index "-1" out of range / a {b c} d
+lset l foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l 1 foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l {} new: 0 new / new
+lset l end-9 x: 1 index "end-9" out of range / a {b c} d
+lset l 4611686018427387904 x: 1 index "4611686018427387904" out of range / a {b c} d
+lset l {1 1} {2 2} x: 1 bad index "1 1": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+set q [lseq 5]; lset q 1 x; set q: 0 0 x 2 3 4
+set q [lseq 5]; lset q 9 x: 1 index "9" out of range
+set q [list [lseq 3] [lseq 2]]; lset q 0 1 z; set q: 0 {0 z 2} {0 1}
+set q [list [lseq 3]]; lset q 0 9 z: 1 index "9" out of range
+set q [lrepeat 2 [lseq 3]]; lset q 1 0 z; set q: 0 {0 1 2} {z 1 2}
+set q [lreverse [lseq 4]]; lset q 0 z;set q: 0 z 2 1 0
+lindex [lseq 5] 1 0: 0 1
+lindex [lseq 5] 1 1: 0 
+lindex [lrepeat 2 [lseq 3]] 1 2: 0 2
+lrange [lseq 10] 2 4: 0 2 3 4
+lindex [lseq 10] end-1: 0 8
+llength [lseq 1 10 2]: 0 5
+lseq 1 10 0: 0 1
+lseq a: 1 expected number but got "a"
+lseq 1.5 3 0.5: 0 1.5 2.0 2.5 3.0
+lseq 5 1: 0 5 4 3 2 1
+lseq 0 count -1: 0 
+lseq 3 by 2: 0 0 2 4
+lsort -decreasing [lseq 4]: 0 3 2 1 0
+lreplace [lseq 4] 1 1: 0 0 2 3
+linsert [lseq 3] 1 q: 0 0 q 1 2
+lsearch [lseq 5] 3: 0 3
+set q [lseq 5]; lset q {} x; set q: 0 x
+set q [lseq 3]; lappend q x; set q: 0 0 1 2 x
+set q [list [list [lseq 2]]]; lset q 0 0 1 w; set q: 0 {{0 w}}
+join [lseq 4] -: 0 0-1-2-3
+foreach x [lseq 3] {append r $x}; set r: 0 012
+==== 9.1 file ====
+lset l 1 5 x: 1 index "5" out of range / a {b c} d
+lset l 9 x: 1 index "9" out of range / a {b c} d
+lset l {1 99999999999999999999} x: 1 index "99999999999999999999" out of range / a {b c} d
+lset l 1 end+1 z: 0 a {b c z} d / a {b c z} d
+lset l 1 1 1 q: 0 a {b {c q}} d / a {b {c q}} d
+lset l -1 x: 1 index "-1" out of range / a {b c} d
+lset l foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l 1 foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l {} new: 0 new / new
+lset l end-9 x: 1 index "end-9" out of range / a {b c} d
+lset l 4611686018427387904 x: 1 index "4611686018427387904" out of range / a {b c} d
+lset l {1 1} {2 2} x: 1 bad index "1 1": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+set q [lseq 5]; lset q 1 x; set q: 0 0 x 2 3 4
+set q [lseq 5]; lset q 9 x: 1 index "9" out of range
+set q [list [lseq 3] [lseq 2]]; lset q 0 1 z; set q: 0 {0 z 2} {0 1}
+set q [list [lseq 3]]; lset q 0 9 z: 1 index "9" out of range
+set q [lrepeat 2 [lseq 3]]; lset q 1 0 z; set q: 0 {0 1 2} {z 1 2}
+set q [lreverse [lseq 4]]; lset q 0 z;set q: 0 z 2 1 0
+lindex [lseq 5] 1 0: 0 1
+lindex [lseq 5] 1 1: 0 
+lindex [lrepeat 2 [lseq 3]] 1 2: 0 2
+lrange [lseq 10] 2 4: 0 2 3 4
+lindex [lseq 10] end-1: 0 8
+llength [lseq 1 10 2]: 0 5
+lseq 1 10 0: 0 1
+lseq a: 1 expected number but got "a"
+lseq 1.5 3 0.5: 0 1.5 2.0 2.5 3.0
+lseq 5 1: 0 5 4 3 2 1
+lseq 0 count -1: 0 
+lseq 3 by 2: 0 0 2 4
+lsort -decreasing [lseq 4]: 0 3 2 1 0
+lreplace [lseq 4] 1 1: 0 0 2 3
+linsert [lseq 3] 1 q: 0 0 q 1 2
+lsearch [lseq 5] 3: 0 3
+set q [lseq 5]; lset q {} x; set q: 0 x
+set q [lseq 3]; lappend q x; set q: 0 0 1 2 x
+set q [list [list [lseq 2]]]; lset q 0 0 1 w; set q: 0 {{0 w}}
+join [lseq 4] -: 0 0-1-2-3
+foreach x [lseq 3] {append r $x}; set r: 0 012
+==== 9.1 stdin ====
+lset l 1 5 x: 1 index "5" out of range / a {b c} d
+lset l 9 x: 1 index "9" out of range / a {b c} d
+lset l {1 99999999999999999999} x: 1 index "99999999999999999999" out of range / a {b c} d
+lset l 1 end+1 z: 0 a {b c z} d / a {b c z} d
+lset l 1 1 1 q: 0 a {b {c q}} d / a {b {c q}} d
+lset l -1 x: 1 index "-1" out of range / a {b c} d
+lset l foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l 1 foo x: 1 bad index "foo": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+lset l {} new: 0 new / new
+lset l end-9 x: 1 index "end-9" out of range / a {b c} d
+lset l 4611686018427387904 x: 1 index "4611686018427387904" out of range / a {b c} d
+lset l {1 1} {2 2} x: 1 bad index "1 1": must be integer?[+-]integer? or end?[+-]integer? / a {b c} d
+set q [lseq 5]; lset q 1 x; set q: 0 0 x 2 3 4
+set q [lseq 5]; lset q 9 x: 1 index "9" out of range
+set q [list [lseq 3] [lseq 2]]; lset q 0 1 z; set q: 0 {0 z 2} {0 1}
+set q [list [lseq 3]]; lset q 0 9 z: 1 index "9" out of range
+set q [lrepeat 2 [lseq 3]]; lset q 1 0 z; set q: 0 {0 1 2} {z 1 2}
+set q [lreverse [lseq 4]]; lset q 0 z;set q: 0 z 2 1 0
+lindex [lseq 5] 1 0: 0 1
+lindex [lseq 5] 1 1: 0 
+lindex [lrepeat 2 [lseq 3]] 1 2: 0 2
+lrange [lseq 10] 2 4: 0 2 3 4
+lindex [lseq 10] end-1: 0 8
+llength [lseq 1 10 2]: 0 5
+lseq 1 10 0: 0 1
+lseq a: 1 expected number but got "a"
+lseq 1.5 3 0.5: 0 1.5 2.0 2.5 3.0
+lseq 5 1: 0 5 4 3 2 1
+lseq 0 count -1: 0 
+lseq 3 by 2: 0 0 2 4
+lsort -decreasing [lseq 4]: 0 3 2 1 0
+lreplace [lseq 4] 1 1: 0 0 2 3
+linsert [lseq 3] 1 q: 0 0 q 1 2
+lsearch [lseq 5] 3: 0 3
+set q [lseq 5]; lset q {} x; set q: 0 x
+set q [lseq 3]; lappend q x; set q: 0 0 1 2 x
+set q [list [list [lseq 2]]]; lset q 0 0 1 w; set q: 0 {{0 w}}
+join [lseq 4] -: 0 0-1-2-3
+foreach x [lseq 3] {append r $x}; set r: 0 012

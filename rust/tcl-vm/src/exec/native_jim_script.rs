@@ -189,13 +189,7 @@ impl Vm {
                 match self.prepare_original_expression_value(original.value()) {
                     Ok(node) => {
                         return Err(Box::new(Tick::PushExpression {
-                            req: Box::new(ExpressionReq {
-                                state: tcl_syntax::expr::ExprEvalState::new(node),
-                                awaiting_array: None,
-                                normalize: false,
-                                jim_objects: original.value().native_jim_expression_objects(),
-                                restore_primary: original.value().retain_expression_primary(),
-                            }),
+                            req: Box::new(ExpressionReq::new(original.value(), node, false)),
                             placeholder: Box::new(self.current_placeholder_unit()),
                         }));
                     }

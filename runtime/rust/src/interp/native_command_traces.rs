@@ -38,6 +38,6 @@ impl Interp {
                 .into(),
             );
         };
-        self.eval_str(protocol.command_callback_source(execution, assembled))
+        self.eval_callback(protocol.command_callback_source(execution, assembled))
     }
 }

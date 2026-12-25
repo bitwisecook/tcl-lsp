@@ -342,18 +342,24 @@ impl RetainedArrayCell {
         }
     }
 
-    /// Exact current member key, without a new native reference or key header.
+    /// The current member's key object, made now for an element that was stored
+    /// by its bytes.
     pub(crate) fn original_member_key(&self, key: &[u8]) -> Option<*mut TclObj> {
-        let contents = self.contents.borrow();
+        let mut contents = self.contents.borrow_mut();
         if contents.binding_id != Some(self.id)
             || contents.rmw_array_epoch != self.epoch
             || !matches!(contents.var.as_ref(),Some(Var::Array(map)) if map.contains_key(key))
         {
             return None;
         }
-        contents
-            .native_member_keys
-            .original_key(*contents.element_ids.get(key)?, key)
+        let id = *contents.element_ids.get(key)?;
+        if contents.native_member_keys.original_key(id, key).is_none() {
+            let made = obj::Owned::fresh(obj::new_string_bytes(key));
+            contents
+                .native_member_keys
+                .ensure(id, key, Some(made.as_ptr()));
+        }
+        contents.native_member_keys.original_key(id, key)
     }
     pub(crate) fn identity(&self) -> VarId {
         self.id
@@ -388,6 +394,20 @@ impl RetainedArrayCell {
             }
             _ => None,
         }
+    }
+
+    /// `Tcl_HashStats` over this incarnation's element table, or `None` once it
+    /// is unset.
+    pub(crate) fn statistics(&self, unguarded_empty_average: bool) -> Option<String> {
+        let contents = self.contents.borrow();
+        if contents
+            .detached_arrays
+            .contains_key(&(self.id, self.epoch))
+        {
+            return None;
+        }
+        self.members(&contents)?;
+        contents.member_order.statistics(unguarded_empty_average)
     }
 
     /// Physical attached key inventory of this selected array incarnation.
@@ -489,11 +509,20 @@ impl RetainedArrayCell {
     }
 
     pub(crate) fn remove(&self, element: &[u8]) -> bool {
-        let (removed, old) = self.publish_remove(element);
+        let (removed, old) = self.publish_remove(element, true);
         drop(old);
         removed
     }
-    pub(crate) fn publish_remove(&self, element: &[u8]) -> (bool, super::RetiredVariableParts) {
+    /// The entry of a traced element outlives its aliases.
+    pub(crate) fn mark_trace_member(&self, element: &[u8]) {
+        self.contents.borrow_mut().rmw_member_shells.remove(element);
+    }
+
+    pub(crate) fn publish_remove(
+        &self,
+        element: &[u8],
+        ends_searches: bool,
+    ) -> (bool, super::RetiredVariableParts) {
         let mut old = super::RetiredVariableParts::default();
         let mut contents = self.contents.borrow_mut();
         if contents.rmw_array_epoch != self.epoch
@@ -503,7 +532,8 @@ impl RetainedArrayCell {
         {
             return (false, old);
         }
-        if contents.binding_id == Some(self.id)
+        if ends_searches
+            && contents.binding_id == Some(self.id)
             && contents.rmw_array_epoch == self.epoch
             && contents.member_order.contains_key(element)
         {
@@ -525,12 +555,18 @@ impl RetainedArrayCell {
         if !contents
             .detached_arrays
             .contains_key(&(self.id, self.epoch))
-            && !contents.element_operation_refs.contains_key(element)
-            && !contents.native_member_keys.has_aliases(element)
         {
-            contents.element_ids.remove(element);
-            contents.member_order.remove(element);
-            old.key(contents.native_member_keys.take_key(element));
+            if contents.element_operation_refs.contains_key(element)
+                || contents.native_member_keys.has_aliases(element)
+            {
+                if value.is_some() {
+                    contents.rmw_member_shells.insert(element.to_vec());
+                }
+            } else {
+                contents.element_ids.remove(element);
+                contents.member_order.remove(element);
+                old.key(contents.native_member_keys.take_key(element));
+            }
         }
         let removed = value.is_some();
         old.value(value.map(Var::Scalar));
@@ -701,6 +737,8 @@ impl VarTable {
             let Some(Var::Array(members)) = contents.take_value() else {
                 unreachable!("selected array")
             };
+            contents.namespace_declared = false;
+            contents.undefined_shell = false;
             let mut entry_order = std::mem::take(&mut contents.member_order);
             entry_order.select_recipe(self.hash_recipe.get());
             let native_keys = std::mem::take(&mut contents.native_member_keys);

@@ -34,8 +34,11 @@ use crate::error::CmdError;
 /// How `%Z` names the zone.
 #[derive(Debug, Clone)]
 enum Label {
-    /// The zone's own abbreviation (`EST`, `CET`, `+03`).
+    /// The zone's own abbreviation (`EST`, `CET`, `<+03>`).
     Abbreviation,
+    /// A database zone's abbreviation, where Tcl's data spells a numeric one
+    /// (`+03`) as the whole offset (`+0300`).
+    Named,
     /// A fixed string: `GMT` for `-gmt 1`, the spelling of a numeric `-timezone`.
     Literal(String),
     /// The numeric offset, as `:localtime` renders.
@@ -122,13 +125,13 @@ impl Zone {
         let named = |name: &str| {
             clock.time_zone(name).map(|tz| Self {
                 tz,
-                label: Label::Abbreviation,
+                label: Label::Named,
             })
         };
         if let Some(name) = spec.strip_prefix(':') {
             return named(name).ok_or_else(|| not_found(spec));
         }
-        let (posix_spec, renamed) = pad_short_names(spec);
+        let (posix_spec, renamed) = pad_short_names(&count_days_from_zero(spec));
         let posix = TimeZone::posix(&posix_spec).or_else(|error| {
             with_default_rules(&posix_spec)
                 .ok_or(error)
@@ -161,6 +164,11 @@ impl Zone {
         let offset = info.offset().seconds();
         let abbreviation = match &self.label {
             Label::Abbreviation => info.abbreviation().to_string(),
+            Label::Named => match info.abbreviation() {
+                // `-00` marks a time before the place had a clock.
+                name if name.starts_with(['+', '-']) && name != "-00" => format_offset(offset),
+                name => name.to_string(),
+            },
             Label::Literal(text) => text.clone(),
             Label::Numeric => format_offset(offset),
             Label::Renamed(names) => {
@@ -347,6 +355,24 @@ fn pad_short_names(spec: &str) -> (String, Vec<(String, String)>) {
     }
     out.push_str(rest);
     (out, renamed)
+}
+
+/// Tcl counts the plain day `n` of a rule from 1, where POSIX counts from 0.
+fn count_days_from_zero(spec: &str) -> String {
+    let mut parts = spec.split(',');
+    let mut out = parts.next().unwrap_or_default().to_string();
+    for rule in parts {
+        out.push(',');
+        let digits = rule.bytes().take_while(u8::is_ascii_digit).count();
+        match rule[..digits].parse::<u32>() {
+            Ok(day @ 1..) => {
+                out.push_str(&(day - 1).to_string());
+                out.push_str(&rule[digits..]);
+            }
+            _ => out.push_str(rule),
+        }
+    }
+    out
 }
 
 /// EU rules for a standard offset 0 to 12 hours east of UTC, US rules

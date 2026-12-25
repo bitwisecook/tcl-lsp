@@ -230,22 +230,35 @@ impl Vm {
         {
             return None;
         }
-        let c = match self.publish_and_log_completion(acts, c) {
+        let loops = matches!(c.code, Code::Break | Code::Continue);
+        let canceled_loop = if loops && acts.last().is_some_and(Frame::has_inline_handler) {
+            self.poll_cancellation()
+        } else {
+            None
+        };
+        let skips_loop = canceled_loop.is_some();
+        let c = match self.publish_and_log_completion(acts, canceled_loop.unwrap_or(c)) {
             Ok(completion) => completion,
             Err(completion) => return Some(completion),
         };
-        let c = match self
-            .absorb_catch_range(acts.last_mut().expect("activation stack is non-empty"), c)
-        {
+        let skip_handlers = skips_loop
+            || (matches!(c.code, Code::Error | Code::Return | Code::Other(_))
+                && self.cancellation.skip_exception_handler());
+        let c = match self.absorb_catch_range(
+            acts.last_mut().expect("activation stack is non-empty"),
+            c,
+            skip_handlers,
+        ) {
             Ok(()) => return None,
             Err(c) => c,
         };
-        if matches!(c.code, Code::Break | Code::Continue)
+        if !skip_handlers
+            && matches!(c.code, Code::Break | Code::Continue)
             && Self::catch_loop_completion(acts.last_mut().expect("still non-empty"), c.code)
         {
             return None;
         }
-        self.unwind(acts, c)
+        self.unwind(acts, c, skip_handlers)
     }
 
     pub(super) fn publish_and_log_completion(
@@ -475,23 +488,35 @@ impl Vm {
     /// and `pc` moves to the handler. `Err(c)` gives the completion back:
     /// no live range, an uncatchable `exit`, or a `break`/`continue` whose
     /// inline loop is nested *inside* the range (the loop's redirect wins, as
-    /// C picks the smallest enclosing exception range).
+    /// C picks the smallest enclosing exception range). `skip_handlers` passes
+    /// over the ranges of the canceled bytecode unit: only one outside an
+    /// inlined `eval` body, which C compiles apart, may still absorb it.
     pub(super) fn absorb_catch_range(
         &mut self,
         f: &mut Frame,
         c: Completion<Value>,
+        skip_handlers: bool,
     ) -> Result<(), Completion<Value>> {
-        if self.exit_pending() {
+        if self.exit_pending() || self.cancellation.is_unwinding() {
             return Err(c);
         }
+        let canceled_unit = if skip_handlers {
+            let Some(region) = f.inlined_eval_region() else {
+                return Err(c);
+            };
+            Some(region)
+        } else {
+            None
+        };
         // Innermost range not already in its handler (an exception inside a
         // handler belongs to the *enclosing* range, per C's pc containment).
         let fault = f.pc.wrapping_sub(1);
-        let Some(pos) = f
-            .catch_ranges
-            .iter()
-            .rposition(|r| !r.in_handler && fault >= r.start_idx && fault < r.end_idx)
-        else {
+        let Some(pos) = f.catch_ranges.iter().rposition(|r| {
+            !r.in_handler
+                && fault >= r.start_idx
+                && fault < r.end_idx
+                && canceled_unit.is_none_or(|region| f.starts_outside(r.begin_idx, region))
+        }) else {
             return Err(c);
         };
         if matches!(c.code, Code::Break | Code::Continue) {
@@ -561,14 +586,19 @@ impl Vm {
                     .control
                     .as_ref()
                     .is_some_and(|control| control.logs_invoking_command());
-            if let Some((cmd, line, enclosing)) = acts.last().and_then(|parent| {
+            let evaluating = acts.last().and_then(|parent| {
                 parent
                     .asm
                     .instructions
                     .get(parent.pc.saturating_sub(1))
                     .filter(|instruction| control_logs || instruction.op == Op::EVAL_STK)
-                    .map(logged_command)
-            }) {
+            });
+            if let Some(command) = evaluating
+                .and_then(|instruction| instruction.error_info_command.as_ref())
+                .filter(|command| command.script)
+            {
+                self.log_enclosing_commands(&command.enclosing, b"", message);
+            } else if let Some((cmd, line, enclosing)) = evaluating.map(logged_command) {
                 self.clear_error_logged();
                 self.log_command_with_enclosing(
                     &cmd,
@@ -711,8 +741,11 @@ impl Vm {
             exit.retire(self, original);
             return None;
         }
-        let tailcall = act.is_proc.then(|| self.take_frame_tailcall()).flatten();
-        if act.is_proc {
+        let tailcall = act
+            .is_procedure()
+            .then(|| self.take_frame_tailcall())
+            .flatten();
+        if act.is_procedure() {
             self.unwind_proc_frame(act, acts, c, oo_exit);
         } else if let Some(previous) = act.replay_namespace_restore.take() {
             self.leave_replay_namespace(previous);
@@ -752,7 +785,11 @@ impl Vm {
             || act.control.is_some()
             || act.expression.is_some();
         if !defer_exec_leave && !act.exec_leave.is_empty() {
+            let unlogged = act.is_procedure() && act.exec_leave.iter().any(|leave| leave.traces);
             c = self.settle_exec_leaves(&mut act.exec_leave, c);
+            if unlogged {
+                self.log_invoking_command(acts, &c);
+            }
         }
         // `apply`'s temporary lambda proc is torn down here, once its script
         // activation completes — on every completion code, matching a
@@ -795,6 +832,7 @@ impl Vm {
         &mut self,
         acts: &mut Vec<Frame>,
         c: Completion<Value>,
+        skip_handlers: bool,
     ) -> Option<Completion<Value>> {
         let original: Vec<_> = acts
             .iter()
@@ -806,7 +844,7 @@ impl Vm {
         if let Some(target) = &target {
             let _ = target.check_current(self);
         }
-        let reached = self.unwind_in_original_scope(acts, c);
+        let reached = self.unwind_in_original_scope(acts, c, skip_handlers);
         if self.execution_refusal.is_some() {
             drop(reached);
             return Some(self.abort_refused_activations_using(acts, target.as_ref()));
@@ -826,6 +864,7 @@ impl Vm {
         &mut self,
         acts: &mut Vec<Frame>,
         mut c: Completion<Value>,
+        mut skip_handlers: bool,
     ) -> Option<Completion<Value>> {
         if self.execution_refusal.is_some() {
             return Some(self.abort_refused_activations(acts));
@@ -840,6 +879,17 @@ impl Vm {
         c = self.validate_unwind_boundary(acts, c);
         loop {
             let mut act = acts.pop().expect("unwinding a non-empty stack");
+            if let Some(location) = &act.command_location {
+                self.command_frame = location.physical_caller();
+            }
+            // An ordinary cancellation abandons the whole bytecode unit, whose
+            // inline bodies can be activations of their own here.
+            skip_handlers =
+                skip_handlers && act.shares_exception_unit() && act.inlined_eval_region().is_none();
+            if skip_handlers {
+                act.catch = None;
+                act.try_ctx = None;
+            }
             if acts.is_empty() && !c.code.is_ok() {
                 // An error already logged as it left its command is not
                 // logged again at the top level.
@@ -922,7 +972,7 @@ impl Vm {
                     // inside the range, so this is C's "command returned
                     // non-OK inside a catch range" path at the parent's
                     // invoke instruction.
-                    match self.absorb_catch_range(parent, c) {
+                    match self.absorb_catch_range(parent, c, skip_handlers) {
                         Ok(()) => return None,
                         Err(back) => c = back,
                     }
@@ -937,7 +987,9 @@ impl Vm {
                     // lowered the carried return to its requested completion.
                     // `catch`, `subst`, and runtime-fallback each-loops consume
                     // their own completions above before reaching this hand-off.
-                    if matches!(c.code, Code::Break | Code::Continue)
+                    if !skip_handlers
+                        && !self.cancellation.is_unwinding()
+                        && matches!(c.code, Code::Break | Code::Continue)
                         && Self::catch_loop_completion(parent, c.code)
                     {
                         return None;
@@ -968,7 +1020,7 @@ impl Vm {
             };
         }
         if parent.each_loop.is_some() {
-            return match Self::fold_each_loop(parent, completion) {
+            return match self.fold_each_loop(parent, completion) {
                 EachLoopFold::Resume => ChildCompletion::Resume,
                 EachLoopFold::Unwind(completion) => ChildCompletion::Unwind(completion),
             };
@@ -1008,7 +1060,7 @@ impl Vm {
         };
         match self.fold_child_completion(parent, completion) {
             ChildCompletion::Resume => None,
-            ChildCompletion::Unwind(completion) => self.unwind(acts, completion),
+            ChildCompletion::Unwind(completion) => self.unwind(acts, completion, false),
             ChildCompletion::Bytecode(completion) if completion.code == Code::Ok => {
                 parent.jim_evaluation.invocation = Value::empty();
                 parent.last_options = completion.options;
@@ -1019,31 +1071,22 @@ impl Vm {
         }
     }
 
-    fn settle_unexpected_proc_completion(&mut self, act: &Frame, c: &mut Completion<Value>) {
+    fn settle_unexpected_proc_completion(&mut self, c: &mut Completion<Value>) {
         if matches!(c.code, Code::Break | Code::Continue) {
             let word = if c.code == Code::Break {
                 "break"
             } else {
                 "continue"
             };
-            // Report the offending command's own line in the proc frame (C's
-            // `iPtr->errorLine`), taken from the instruction that produced the
-            // completion.
-            if let Some(line) = act
-                .asm
-                .instructions
-                .get(act.pc.saturating_sub(1))
-                .map(|i| i.source_line)
-                .filter(|&l| l != 0)
-            {
-                self.set_error_line(line);
-            }
+            // C leaves `iPtr->errorLine` as the last logged error set it.
             let message = format!("invoked \"{word}\" outside of a loop");
             // Through the command-error path so the release's errorCode is
             // the interpreter's (`NONE` before 8.6), not only an option.
             let error = if self.runtime_version().has_unexpected_result_error_codes() {
                 tcl_cmd_core::CmdError::with_error_code(message.clone(), "TCL RESULT UNEXPECTED")
             } else {
+                // Before 8.6 the body's own return options do not outlive it.
+                self.reset_native_error_result();
                 tcl_cmd_core::CmdError::new(message.clone())
             };
             *c = crate::command::completion_from_cmd_error(self, error);
@@ -1079,7 +1122,7 @@ impl Vm {
         // `TCL RESULT UNEXPECTED`.  Done before the `(procedure …)` frame is
         // appended so the error is logged with the proc's trace, exactly as C's
         // `errorProc` does after the transform.
-        self.settle_unexpected_proc_completion(act, c);
+        self.settle_unexpected_proc_completion(c);
         if !self.check_oo_proc_exit(oo_exit) {
             return;
         }
@@ -1104,14 +1147,13 @@ impl Vm {
             };
             // An `apply` lambda's body names its lambda (C's `MakeLambdaError`).
             // C names a procedure by the word that invoked it.
-            let invoked = if act.oo_call_exit.is_none() {
-                self.current_invoking_word()
+            if act.oo_call_exit.is_some() {
+                self.append_method_frame(n);
+            } else if let Some(lambda) = self.current_lambda_term() {
+                self.append_lambda_frame(&lambda.to_str(), n);
             } else {
-                None
-            };
-            match self.current_lambda_term() {
-                Some(lambda) => self.append_lambda_frame(&lambda.to_str(), n),
-                None => self.append_proc_frame(invoked.as_deref().unwrap_or(&name), n),
+                let invoked = self.current_invoking_word();
+                self.append_proc_frame(invoked.as_deref().unwrap_or(&name), n);
             }
         }
         if !self.check_oo_proc_exit(oo_exit) {
@@ -1153,14 +1195,21 @@ impl Vm {
         {
             self.log_tailcall_invocation(&words, c);
         }
-        self.log_settled_command(acts, c);
+        self.log_coroutine_body(acts, c);
+        // C runs the leave traces before the caller logs the command.
+        if act.exec_leave.iter().all(|leave| !leave.traces) {
+            self.log_invoking_command(acts, c);
+        }
     }
 
     /// The caller logs the command whose procedure or deferred script an
-    /// error left: its TIP 348 context is the invoke and the words it was
-    /// called with (`invokeStk1 vret x`), and when nothing logged the error
-    /// yet its message seeds errorInfo (8.5's `return -code error`).
+    /// error left.
     pub(super) fn log_settled_command(&mut self, acts: &[Frame], c: &Completion<Value>) {
+        self.log_coroutine_body(acts, c);
+        self.log_invoking_command(acts, c);
+    }
+
+    fn log_coroutine_body(&mut self, acts: &[Frame], c: &Completion<Value>) {
         // A coroutine's body command (`coroutine c1 boom`) runs as a command
         // of the coroutine's own top level: C logs its words before the
         // resume or `coroutine` command that ran it.
@@ -1169,6 +1218,13 @@ impl Vm {
         {
             self.log_tailcall_invocation(&words, c);
         }
+    }
+
+    /// The caller logs the command that invoked the procedure: its
+    /// TIP 348 context is the invoke and the words it was called with
+    /// (`invokeStk1 vret x`), and when nothing logged the error yet its
+    /// message seeds errorInfo (8.5's `return -code error`).
+    fn log_invoking_command(&mut self, acts: &[Frame], c: &Completion<Value>) {
         if c.code == Code::Error
             && let Some((cmd, line, enclosing, context)) = acts.last().and_then(|parent| {
                 let index = parent.pc.saturating_sub(1);
@@ -1195,6 +1251,17 @@ impl Vm {
         let message = c.result.string_bytes();
         self.log_command_info_with_context(&*text, Value::list(words.to_vec()), &*message, 0);
         self.clear_error_logged();
+    }
+
+    /// Publish an error whose return level is spent; `false` leaves the
+    /// failure to do so in `c`.
+    fn settle_spent_return_error(&mut self, c: &mut Completion<Value>) -> bool {
+        if let Err(error) = self.settle_return_error(c) {
+            *c = crate::command::completion_from_tcl_error(self, error);
+            return false;
+        }
+        self.clear_error_logged();
+        true
     }
 
     /// C's `TclUpdateReturnInfo`, run where a `return` completion reaches a
@@ -1230,8 +1297,8 @@ impl Vm {
             self.settle_native_c_return_level(level);
             if level == 0 {
                 c.code = Code::from_int(code);
-                if c.code == Code::Error {
-                    self.clear_error_logged();
+                if c.code == Code::Error && !self.settle_spent_return_error(c) {
+                    return false;
                 }
                 // C's `TclUpdateReturnInfo` resets the carried options once the
                 // level is spent: a `-code return` reaching its level is a
@@ -1308,7 +1375,9 @@ impl Vm {
                     // A carried `-errorinfo` suppresses the `return` command's
                     // own frame, but the call site that receives the settled
                     // error must still be appended.
-                    self.clear_error_logged();
+                    if !self.settle_spent_return_error(c) {
+                        return false;
+                    }
                 }
             }
         }

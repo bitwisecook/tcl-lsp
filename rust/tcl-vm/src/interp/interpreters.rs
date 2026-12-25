@@ -23,6 +23,7 @@ use super::{InterpId, InterpSlot, InterpState, Vm, native_operation_currency};
 use crate::command::Command;
 
 mod aliases;
+mod cancellation;
 mod child_command;
 mod children;
 mod hidden_commands;
@@ -128,14 +129,6 @@ impl Vm {
             .native_eval_object_protocol()?
             .deleted_interpreter_error()?;
         Some(crate::command::err_with_code(message, code))
-    }
-
-    /// Whether `id` is torn down when the evaluation running in it unwinds: it
-    /// was deleted, and that evaluation is its last in-flight one.
-    pub(super) fn interp_retires_on_return(&self, id: InterpId) -> bool {
-        self.interps
-            .get(id.0)
-            .is_some_and(|slot| slot.dying && slot.active == 1)
     }
 
     fn cleanup_return_target(
@@ -263,6 +256,7 @@ impl Vm {
             });
         }
         self.alias_backrefs.retain(|b| b.target != id);
+        self.events.retain_owners(|owner| *owner != id);
         let slot = &mut self.interps[id.0];
         slot.dying = true;
         if slot.active == 0 {

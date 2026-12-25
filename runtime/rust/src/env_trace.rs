@@ -148,8 +148,15 @@ impl Interp {
 
     /// Run the `env` trace for `op` on element `elem` (`None` for the array
     /// itself). Returns `true` when a read finds no such host variable, which
-    /// fails the read as the trace's error.
-    pub(crate) fn run_env_trace(&mut self, elem: Option<&[u8]>, op: &[u8]) -> bool {
+    /// fails the read as the trace's error. C stores through the name the
+    /// access used, so it changes something only where the access names the
+    /// element, as one of the array it calls `element_of`.
+    pub(crate) fn run_env_trace(
+        &mut self,
+        elem: Option<&[u8]>,
+        op: &[u8],
+        element_of: Option<&[u8]>,
+    ) -> bool {
         if op == b"array" {
             self.sync_env_array();
             return false;
@@ -168,8 +175,18 @@ impl Interp {
             }
             b"unset" => host.env().unset(&name),
             _ => match host.env().get(&name) {
-                Some(value) => self.store_env_element(elem, value.as_bytes()),
-                None => return true,
+                Some(value) if element_of.is_some() => {
+                    self.store_env_element(elem, value.as_bytes())
+                }
+                Some(_) => {}
+                None => {
+                    if self.runtime_version().failed_env_read_unsets_element() {
+                        if let Some(array) = element_of {
+                            self.var_unset_elem_reported(GLOBAL_ENV, Some(array), elem);
+                        }
+                    }
+                    return true;
+                }
             },
         }
         false
@@ -569,9 +586,8 @@ mod tests {
                 "no such variable\n    (read trace on \"env(LATER)\")\n    \
                  invoked from within\n\"set env(LATER)\""
             );
-            // A cached element the host has lost still exists, as in C,
-            // until an `array` command re-syncs the array.
-            assert_eq!(ok(interp, "info exists env(LATER)"), "1");
+            // The failed read unset the element.
+            assert_eq!(ok(interp, "info exists env(LATER)"), "0");
             assert_eq!(ok(interp, "array names env LATER"), "");
             assert_eq!(ok(interp, "info exists env(LATER)"), "0");
             assert_eq!(ok(interp, "info exists env(NEVER)"), "0");
@@ -669,7 +685,7 @@ mod tests {
             ok(interp, "set env(FROM_PARENT) p");
             assert_eq!(ok(interp, "child eval {set env(FROM_PARENT)}"), "p");
             ok(interp, "unset env(FROM_PARENT)");
-            assert_eq!(ok(interp, "child eval {info exists env(FROM_PARENT)}"), "1");
+            assert_eq!(ok(interp, "child eval {info exists env(FROM_PARENT)}"), "0");
             assert_eq!(
                 ok(
                     interp,

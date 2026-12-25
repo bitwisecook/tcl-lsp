@@ -956,16 +956,13 @@ fn census_requests(
     let methods = original_source_self_method_references(document.source, document.analysis)?;
     let properties = original_source_self_property_references(document.source, document.analysis)?;
     let old = method.original_name_input();
-    let covered = |name| {
-        member_census::complete_member_name_census(
-            name,
-            old.policy().string_protocol(),
-            document.source,
-            document.analysis,
-            &methods,
-            &properties,
-        )
-    };
+    let census = member_census::MemberCommandCensus::capture(
+        document.source,
+        document.analysis,
+        &methods,
+        &properties,
+    )?;
+    let covered = |name| census.covers(name, old.policy().string_protocol());
     if !covered(old.bytes()) || (old.bytes() != wanted && !covered(wanted)) {
         return None;
     }

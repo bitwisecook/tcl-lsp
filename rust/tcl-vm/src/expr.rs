@@ -324,9 +324,13 @@ impl<'a> ExprEval<'a> {
 
     pub(crate) fn finish_expression_result(
         self,
-        result: &Value,
+        converts: bool,
+        result: Value,
     ) -> Result<tcl_runtime_api::Completion<Value>, TclError> {
-        let result = normalize_result_for_vm(self.vm, result,
+        if keeps_unchecked_result(self.vm, converts, &result) {
+            return Ok(self.finish(result));
+        }
+        let result = normalize_result_for_vm(self.vm, &result,
             tcl_native_model::native_boolean_truth::NativeBooleanExpressionResultProduction::PublicExpressionApi)?;
         Ok(self.finish(result))
     }
@@ -334,6 +338,16 @@ impl<'a> ExprEval<'a> {
     pub(crate) fn finish(self, result: Value) -> tcl_runtime_api::Completion<Value> {
         tcl_runtime_api::Completion::new(Code::Ok, result, self.options)
     }
+}
+
+/// Whether `value` leaves an expression without the check of a final
+/// conversion: 8.4 keeps a negated infinity or NaN.
+pub(crate) fn keeps_unchecked_result(vm: &Vm, converts: bool, value: &Value) -> bool {
+    !converts
+        && vm.runtime_version().raises_float_range_errors()
+        && value
+            .double_representation()
+            .is_some_and(|double| !double.is_finite())
 }
 
 impl ExprOps for ExprEval<'_> {
@@ -571,13 +585,11 @@ impl ExprOps for ExprEval<'_> {
             // (tclsh 8.6.16 / 9.0.4: `expr {frobnicate(1)}` →
             // `invalid command name "tcl::mathfunc::frobnicate"`).
             let message = format!("invalid command name \"{name}\"");
-            return Err(
-                if self.vm.runtime_version().has_lookup_error_code("COMMAND") {
-                    TclError::with_error_code(message, format!("TCL LOOKUP COMMAND {name}"))
-                } else {
-                    TclError::new(message)
-                },
-            );
+            return Err(if self.vm.runtime_version().tags_unknown_command_calls() {
+                TclError::with_error_code(message, format!("TCL LOOKUP COMMAND {name}"))
+            } else {
+                TclError::new(message)
+            });
         }
         let c = self.vm.invoke_command(name, &args);
         self.accept_completion(c)

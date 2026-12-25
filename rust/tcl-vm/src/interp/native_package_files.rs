@@ -211,6 +211,13 @@ impl Vm {
                     self.jim_errors.pending_return.level = 0;
                 } else {
                     self.settle_native_c_return_level(0);
+                    if completion.code == tcl_core_types::Code::Error {
+                        if let Err(error) = self.settle_return_error(&completion) {
+                            return crate::command::completion_from_tcl_error(self, error);
+                        }
+                        // The call that receives the settled error logs its own frame.
+                        self.clear_error_logged();
+                    }
                 }
             }
             _ => {

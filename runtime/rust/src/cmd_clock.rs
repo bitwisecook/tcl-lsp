@@ -423,6 +423,7 @@ const CLOCK_MEMBERS: &[(&[u8], crate::interp::BuiltinFn)] = &[
     (b"format", clock_format),
     (b"microseconds", clock_microseconds),
     (b"milliseconds", clock_milliseconds),
+    (b"monotonic", clock_monotonic),
     (b"scan", clock_scan),
     (b"seconds", clock_seconds),
 ];
@@ -448,6 +449,9 @@ fn clock_milliseconds(i: &mut Interp, a: &[*mut TclObj]) -> Code {
 }
 fn clock_microseconds(i: &mut Interp, a: &[*mut TclObj]) -> Code {
     clock_member(i, a, b"microseconds")
+}
+fn clock_monotonic(i: &mut Interp, a: &[*mut TclObj]) -> Code {
+    clock_member(i, a, b"monotonic")
 }
 fn clock_clicks(i: &mut Interp, a: &[*mut TclObj]) -> Code {
     clock_member(i, a, b"clicks")

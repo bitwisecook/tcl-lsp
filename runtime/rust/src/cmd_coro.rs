@@ -737,7 +737,7 @@ fn coroutine_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 #[cfg(not(target_arch = "wasm32"))]
 fn yield_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 2 {
-        return interp.wrong_arguments_message(b"wrong # args: should be \"yield ?value?\"");
+        return interp.wrong_arguments_message(b"wrong # args: should be \"yield ?returnValue?\"");
     }
     let value = argv.get(1).map_or_else(
         || obj::Owned::fresh(obj::new_string_bytes(b"")),

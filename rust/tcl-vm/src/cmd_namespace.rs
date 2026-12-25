@@ -145,10 +145,7 @@ fn namespace_usage_header(
     if matches!(invocation, NamespaceInvocation::Public) {
         header.push(Value::string(member));
     }
-    let usage = tcl_cmd_core::ensemble::rewrite_argument_usage(
-        &header,
-        &vm.native_invocation.usage_rewrites,
-    );
+    let usage = vm.rewritten_usage_words(&header);
     vm.native_argument_usage_header(&usage)
 }
 
@@ -674,7 +671,7 @@ fn cmd_namespace_in(
                 }
                 _ => crate::command::native_wrong_arguments_message(
                     vm,
-                    "wrong # args: should be \"namespace path ?nsList?\"",
+                    "wrong # args: should be \"namespace path ?pathList?\"",
                 ),
             },
             // `namespace forget ?pattern ...?` — remove previously imported commands

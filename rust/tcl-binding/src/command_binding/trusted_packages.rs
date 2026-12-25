@@ -772,6 +772,186 @@ fn install_trusted_package_provider(
     );
 }
 
+/// Names some audited release has beyond `present`; none once a version is
+/// selected, because that version's surface is then exact.
+fn unselected_optional<'a>(
+    version: Option<&str>,
+    possible: impl FnOnce() -> Vec<&'a str>,
+    present: &[&'a str],
+) -> Vec<String> {
+    if version.is_some() {
+        return Vec::new();
+    }
+    possible()
+        .into_iter()
+        .filter(|name| !present.contains(name))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Adapt explicitly selected stock distribution data to the shared source
+/// kernel. `None` retains the audited intersection without guessing a version.
+#[must_use]
+pub fn stock_body_provider_loader(
+    provider: tcl_registry::body_execution::StockBodyProvider,
+    version: Option<&str>,
+) -> Option<TrustedPackageLoader> {
+    let (commands, exports) = if let Some(version) = version {
+        let selected = provider
+            .versions
+            .iter()
+            .find(|selected| selected.version == version)?;
+        (
+            selected.commands.split_whitespace().collect::<Vec<_>>(),
+            selected.exports.split_whitespace().collect::<Vec<_>>(),
+        )
+    } else {
+        (provider.common_commands(), provider.common_exports())
+    };
+    if commands.is_empty() {
+        return None;
+    }
+    let namespace = provider.namespace.to_owned();
+    let optional_commands =
+        unselected_optional(version, || provider.possible_commands(), &commands);
+    let optional_exports = unselected_optional(version, || provider.possible_exports(), &exports);
+    let (core_heads, required_heads) = if let Some(version) = version {
+        let heads = provider
+            .versions
+            .iter()
+            .find(|selected| selected.version == version)?
+            .core_lookups
+            .to_vec();
+        (heads.clone(), heads)
+    } else {
+        (
+            provider.possible_core_lookups(),
+            provider.common_core_lookups(),
+        )
+    };
+    let lookup_dependencies = provider
+        .core_lookup_namespaces
+        .iter()
+        .flat_map(|namespace| {
+            core_heads.iter().map(|head| TrustedCommandLookup {
+                head: (*head).into(),
+                namespace: (*namespace).into(),
+                registry_identity: tcl_syntax::naming::rooted_member_key("::", head),
+                required: required_heads.contains(head),
+            })
+        })
+        .collect();
+    Some(TrustedPackageLoader {
+        required_core_family: Some(provider.required_core_family),
+        package: provider.package.into(),
+        version: version.map(str::to_owned),
+        accepts_any_requested_version: false,
+        implementation_id: provider.implementation_id.into(),
+        // The audited stock body provider surface consists of Tcl procedures.
+        compiler_hooks: commands
+            .iter()
+            .map(|command| {
+                (
+                    (*command).to_owned(),
+                    tcl_runtime_api::native_compilation::NativeCompilerHookPresence::Absent,
+                )
+            })
+            .collect(),
+        command_surface: commands.into_iter().map(str::to_owned).collect(),
+        definition_dispatchers: BTreeSet::new(),
+        optional_command_surface: optional_commands,
+        optional_namespace_exports: [(namespace.clone(), optional_exports)]
+            .into_iter()
+            .collect(),
+        namespace_exports: [(namespace, exports.into_iter().map(str::to_owned).collect())]
+            .into_iter()
+            .collect(),
+        lookup_dependencies,
+        installed_lookup_dependencies: Vec::new(),
+        state_dependency_namespaces: provider
+            .state_dependency_namespaces
+            .iter()
+            .map(|namespace| (*namespace).to_owned())
+            .collect(),
+        modelled_state_variables: provider
+            .modelled_state_variables
+            .iter()
+            .map(|variable| (*variable).to_owned())
+            .collect(),
+    })
+}
+
+impl TrustedPackageLoader {
+    /// Counts on each optional command, a Tcl procedure, that every release
+    /// of the document's Tcl `ships`.
+    fn require_optional(&mut self, ships: impl Fn(&str) -> bool) {
+        let (shipped, optional) = std::mem::take(&mut self.optional_command_surface)
+            .into_iter()
+            .partition(|command| ships(command));
+        self.optional_command_surface = optional;
+        for command in Vec::<String>::into_iter(shipped) {
+            for (namespace, exports) in &mut self.optional_namespace_exports {
+                let exported = |name: &String| {
+                    tcl_syntax::naming::rooted_member_key(namespace, name) == command
+                };
+                if let Some(at) = exports.iter().position(exported) {
+                    self.namespace_exports
+                        .entry(namespace.clone())
+                        .or_default()
+                        .push(exports.remove(at));
+                }
+            }
+            self.compiler_hooks.insert(
+                command.clone(),
+                tcl_runtime_api::native_compilation::NativeCompilerHookPresence::Absent,
+            );
+            self.command_surface.push(command);
+        }
+    }
+}
+
+/// The stock loader of every package whose captured lifecycle `registry`
+/// describes, for a document that runs in a fresh standard-distribution
+/// interpreter. A runtime compiler cannot assert which package it will load.
+#[must_use]
+pub fn stock_distribution_loaders(
+    registry: FactView<'_>,
+    profile: Option<&tcl_dialect::DialectProfile>,
+) -> Vec<TrustedPackageLoader> {
+    use tcl_registry::body_execution::BodyExecutionSpec;
+    if profile.is_none_or(|profile| {
+        profile.is_irules() || profile.package_protocol() != Some(tcl_dialect::PackageProtocol::Tcl)
+    }) {
+        return Vec::new();
+    }
+    let surface = registry.own_surface_query();
+    let ships = |command: &str| {
+        registry
+            .get(tcl_syntax::naming::without_leading_colons(command))
+            .is_some_and(|spec| {
+                spec.surface
+                    .is_none_or(|rows| tcl_dialect::model::surface_admits(rows, surface.as_ref()))
+            })
+    };
+    registry
+        .command_names()
+        .filter_map(
+            |name| match registry.get(name).and_then(|spec| spec.body_execution) {
+                Some(BodyExecutionSpec::CapturedLifecycle(contract)) => {
+                    stock_body_provider_loader(contract.provider, None)
+                }
+                _ => None,
+            },
+        )
+        .map(|mut loader| {
+            loader.require_optional(ships);
+            (loader.package.clone(), loader)
+        })
+        .collect::<BTreeMap<_, _>>()
+        .into_values()
+        .collect()
+}
+
 /// A loader for `package` when the registry declares its commands, through a
 /// loaded `SpecTcl` pack or a shipped package spec. The written package key
 /// selects matching registry descriptors and their declared aliases. The

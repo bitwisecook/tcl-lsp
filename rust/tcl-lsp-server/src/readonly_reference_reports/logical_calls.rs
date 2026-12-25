@@ -162,16 +162,9 @@ impl Backend {
         selected: &Uri,
     ) -> DocumentSourceResult<Option<Vec<OriginalReadonlyReferenceDocument>>> {
         let documents = self.original_declaration_documents(selected).await?;
-        let mut retained = Vec::with_capacity(documents.len());
-        for (uri, source, _) in documents {
-            let Some(document) = self
-                .capture_readonly_reference_document(&uri, source)
-                .await?
-            else {
-                return Ok(None);
-            };
-            retained.push(document);
-        }
+        let Some(retained) = self.capture_readonly_reference_documents(documents).await? else {
+            return Ok(None);
+        };
         if !retained.iter().any(|document| document.uri == *selected) {
             return Ok(None);
         }

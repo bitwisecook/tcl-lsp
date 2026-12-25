@@ -1,0 +1,25 @@
+==== 8.4 file ====
+wrong # args: should be "catch command ?varName?"
+    while executing
+"catch {nosuch} m o"
+    (file "parity.tcl" line 2)
+==== 8.4 stdin ====
+--- stderr
+wrong # args: should be "catch command ?varName?"
+can't read "o": no such variable
+==== 8.5 file ====
+NONE
+==== 8.5 stdin ====
+NONE
+==== 8.6 file ====
+TCL LOOKUP COMMAND nosuch
+==== 8.6 stdin ====
+TCL LOOKUP COMMAND nosuch
+==== 9.0 file ====
+TCL LOOKUP COMMAND nosuch
+==== 9.0 stdin ====
+TCL LOOKUP COMMAND nosuch
+==== 9.1 file ====
+TCL LOOKUP COMMAND nosuch
+==== 9.1 stdin ====
+TCL LOOKUP COMMAND nosuch

@@ -173,6 +173,10 @@ pub(in super::super) struct ConditionWrites {
     truthy: Vec<(String, BlockId)>,
     /// `(name, condition block)` for every condition substitution's write.
     written: Vec<(String, BlockId)>,
+    /// `(name, condition block)` for what the text of a condition sets where
+    /// the CFG records only that it ran a script, as it does for
+    /// `if {[catch {gets $in x}]}` in a body with an `eval`.
+    spelled: Vec<(String, BlockId)>,
 }
 
 impl ConditionWrites {
@@ -188,21 +192,24 @@ impl ConditionWrites {
         block: BlockId,
         may_be_defined: bool,
     ) -> bool {
+        let follows = |writes: &[(String, BlockId)]| {
+            writes.iter().any(|(written, condition)| {
+                written == name && block != *condition && block_dominated_by(ssa, block, *condition)
+            })
+        };
         self.truthy
             .iter()
             .any(|(written, arm)| written == name && block_dominated_by(ssa, block, *arm))
-            || may_be_defined
-                && self.written.iter().any(|(written, condition)| {
-                    written == name
-                        && block != *condition
-                        && block_dominated_by(ssa, block, *condition)
-                })
+            || may_be_defined && follows(&self.written)
+            || follows(&self.spelled)
     }
 }
 
 pub(in super::super) fn collect_condition_writes(
     fu: &tcl_unit::api::FunctionUnit,
+    set_names: impl Fn(&str) -> Vec<String>,
 ) -> ConditionWrites {
+    use tcl_binding::command_binding::ir::{Statement, SyntheticMarker};
     let mut out = ConditionWrites::default();
     for (&block_id, block) in &fu.cfg.blocks {
         let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
@@ -213,8 +220,19 @@ pub(in super::super) fn collect_condition_writes(
         else {
             continue;
         };
+        let unread = block.statements.iter().any(|statement| {
+            matches!(statement, Statement::Barrier { tokens: Some(tokens), .. }
+                if tokens.synthetic == Some(SyntheticMarker::GlobalFrameScript))
+        });
+        if unread {
+            let names = condition.command_texts().into_iter().flat_map(|text| {
+                let text = text.strip_prefix('[').unwrap_or(&text);
+                set_names(text.strip_suffix(']').unwrap_or(text))
+            });
+            out.spelled.extend(names.map(|name| (name, block_id)));
+        }
         for statement in &block.statements {
-            let tcl_binding::command_binding::ir::Statement::Call {
+            let Statement::Call {
                 defs,
                 tokens: Some(tokens),
                 ..
@@ -222,9 +240,7 @@ pub(in super::super) fn collect_condition_writes(
             else {
                 continue;
             };
-            if tokens.synthetic
-                != Some(tcl_binding::command_binding::ir::SyntheticMarker::Condition)
-            {
+            if tokens.synthetic != Some(SyntheticMarker::Condition) {
                 continue;
             }
             for name in defs {
@@ -260,7 +276,7 @@ pub(in super::super) fn block_dominated_by(
 /// The query operands of `node` whose truth value the branch's `edge`
 /// decides, each with that value: both operands of `&&` on its true edge and
 /// of `||` on its false edge, through `!`. Nothing else is implied.
-fn bound_atoms<'a>(
+pub(in super::super) fn bound_atoms<'a>(
     node: &'a tcl_syntax::expr::ExprNode,
     edge: bool,
     out: &mut Vec<(&'a tcl_syntax::expr::ExprNode, bool)>,
@@ -282,6 +298,28 @@ fn bound_atoms<'a>(
         {
             bound_atoms(left, edge, out, depth + 1);
             bound_atoms(right, edge, out, depth + 1);
+        }
+        // `[info exists x] == 0`: of a comparison that says only what the value
+        // is not, nothing is known of its truth.
+        ExprNode::Binary {
+            op: op @ (BinOp::Eq | BinOp::Ne),
+            left,
+            right,
+        } => {
+            let constant = |node: &ExprNode| match node {
+                ExprNode::Literal { text, .. } if text == "0" => Some(false),
+                ExprNode::Literal { text, .. } if text == "1" => Some(true),
+                _ => None,
+            };
+            let equal = edge == (*op == BinOp::Eq);
+            let bound = match (constant(left), constant(right)) {
+                (Some(value), None) => Some((right, value)),
+                (None, Some(value)) => Some((left, value)),
+                _ => None,
+            };
+            if let Some((operand, value)) = bound.filter(|&(_, value)| equal || !value) {
+                bound_atoms(operand, equal == value, out, depth + 1);
+            }
         }
         ExprNode::Command { .. } => out.push((node, edge)),
         _ => {}

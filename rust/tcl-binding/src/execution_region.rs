@@ -236,12 +236,30 @@ pub struct EvaluatedBodyRegion {
     pub phases: Vec<ExecutionPhase>,
     /// Wrapper completion effects after the explicitly represented phases.
     pub residual_effects: WrapperEffectProjection,
+    /// The word that decides whether the wrapper runs its scripts at all.
+    pub constraint: Option<tcl_lexer::Span>,
     /// Optional dictionary ingress and completion-sensitive writeback protocol.
     pub scope: Option<Box<DictionaryScopeRegion>>,
     /// Analysis-only possible body inventory; runtime retains the original call.
     pub possible_bodies: Option<Box<PossibleBodyRegion>>,
     /// Iterations repeat phases and residual effects, without rebuilding argv.
     pub repetition: RegionRepetition,
+}
+
+/// Whether `tokens` is a boundary of a captured lifecycle whose scripts the
+/// graph lowers as phases: they are all the invocation runs in this frame.
+#[must_use]
+pub fn frame_effects_are_lowered_phases(
+    tokens: &crate::command_binding::ir::CommandTokens,
+) -> bool {
+    use crate::command_binding::ir::SyntheticMarker;
+    use crate::command_binding::ir_facts::CommandTokensBinding as _;
+    matches!(
+        tokens.synthetic,
+        Some(SyntheticMarker::EvaluatedArguments | SyntheticMarker::EvaluatedWrapper)
+    ) && tokens
+        .evaluated_body()
+        .is_some_and(|region| region.possible_bodies.is_none() && region.scope.is_none())
 }
 
 impl EvaluatedBodyRegion {
@@ -262,6 +280,7 @@ impl EvaluatedBodyRegion {
                 abrupt: RegionTarget::Propagate,
             }],
             residual_effects: WrapperEffectProjection::Transparent,
+            constraint: None,
             scope: None,
             possible_bodies: None,
             repetition: RegionRepetition::Once,
@@ -300,10 +319,18 @@ impl EvaluatedBodyRegion {
                 },
             ],
             residual_effects: WrapperEffectProjection::OpaqueResidual,
+            constraint: None,
             scope: None,
             possible_bodies: None,
             repetition: RegionRepetition::Once,
         }
+    }
+
+    /// Record the word that constrains the lifecycle.
+    #[must_use]
+    pub fn with_constraint(mut self, constraint: Option<tcl_lexer::Span>) -> Self {
+        self.constraint = constraint;
+        self
     }
 
     /// Surround one caller-frame body with dictionary entry and writeback effects.

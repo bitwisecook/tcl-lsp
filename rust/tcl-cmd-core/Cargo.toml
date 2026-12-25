@@ -58,6 +58,11 @@ md-5 = "0.11"
 sha1 = "0.11"
 sha2 = "0.11"
 data-encoding = "2.11"
+# `frexp`, `modf` and `remquo` (`list_math`).
+libm = "0.2"
+# Tcl 9.1's `unicode` and grapheme commands, over Unicode 18.
+unicode-normalization = "0.1.26"
+unicode-segmentation = { path = "../vendor/unicode-segmentation", version = "1.13.3" }
 
 [lints]
 workspace = true

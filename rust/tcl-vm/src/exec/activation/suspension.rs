@@ -179,7 +179,7 @@ impl Vm {
             if let Some(original) = original {
                 let retired = original.in_original(self, |vm| {
                     activation.close_native_script();
-                    if activation.is_proc {
+                    if activation.is_procedure() {
                         if let Some(exit) = activation
                             .oo_call_exit
                             .as_ref()
@@ -310,7 +310,7 @@ impl Vm {
             // Defensive: the `yield` builtin's boundary check rejects a
             // top-level suspend (`cannot yield: C stack busy`) before here.
             DriveMode::Plain => self
-                .unwind(acts, err("cannot yield: C stack busy"))
+                .unwind(acts, err("cannot yield: C stack busy"), false)
                 .map(RunExit::Done),
         }
     }

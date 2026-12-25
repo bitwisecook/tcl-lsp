@@ -82,9 +82,10 @@ pub(super) fn run_define(vm: &mut Vm, args: &[Value], is_class: bool) -> Complet
             "oo::objdefine"
         };
         if args.len() < 2 {
-            return err(format!(
-                "wrong # args: should be \"{verb} target ?arg ...?\""
-            ));
+            return crate::command::native_wrong_arguments_message(
+                vm,
+                format!("wrong # args: should be \"{verb} target ?arg ...?\""),
+            );
         }
         let target = match object_key(vm, &args[0]) {
             Ok(target) => target,
@@ -124,12 +125,22 @@ pub(super) fn run_define(vm: &mut Vm, args: &[Value], is_class: bool) -> Complet
                     Ok(bytes) => tcl_lexer::SourceImage::native(bytes.as_ref()),
                     Err(error) => return crate::command::completion_from_cmd_error(vm, error),
                 };
-                let reached = vm.eval_source_image_at_internal(&source, args[1].source_location());
+                let frame = vm.literal_body_location(&args[1]).into();
+                let reached = vm.evaluating_at(frame, |vm| {
+                    vm.eval_source_image_at_internal(&source, args[1].source_location())
+                });
                 definition_script_completion(vm, &definition, reached)
             } else {
                 // Single-command form: dispatch `sub args…` as one definition directive
                 // (no definition-script frame — the directive is the command itself).
-                native_context::magic_definition_invoke(vm, &args[1], &args[2..])
+                let written = vm
+                    .command_frame
+                    .clone()
+                    .map(|frame| (frame, args.len() + 1));
+                let outer = std::mem::replace(&mut vm.oo.inline_definition, written);
+                let result = native_context::magic_definition_invoke(vm, &args[1], &args[2..]);
+                vm.oo.inline_definition = outer;
+                result
             }
         });
         definition.finish(vm, result)
@@ -255,6 +266,7 @@ pub(super) fn build_method(
         },
         compiled_body: None,
         body_src,
+        body_location: None,
         forward: None,
         property: None,
         intrinsic: None,
@@ -262,6 +274,22 @@ pub(super) fn build_method(
         exported,
         private: false,
     })
+}
+
+/// Where the command being run wrote a method's `body`, `argc` its words.
+fn method_location(vm: &Vm, body: &Value, argc: usize) -> Option<crate::cmd_frames::FrameOrigin> {
+    if vm.runtime_version() != tcl_dialect::TclVersion::V8_6 {
+        return vm.literal_body_location(body);
+    }
+    // Tcl 8.6 reads word 3 of the definition command as it was written.
+    let frame = vm.command_frame.as_ref()?;
+    let argc = vm
+        .oo
+        .inline_definition
+        .as_ref()
+        .filter(|(written, _)| Rc::ptr_eq(written, frame))
+        .map_or(argc, |(_, argc)| *argc);
+    frame.literal_argument_at_index(vm.lexer_config(), 3, argc)
 }
 
 pub(super) fn def_method(
@@ -314,6 +342,7 @@ pub(super) fn def_method(
             Ok(m) => m,
             Err(e) => return e,
         };
+        method.body_location = method_location(vm, &args[layout.body], args.len() + 1);
         if let Err(error) = original_names.check_target(vm) {
             return crate::command::completion_from_cmd_error(vm, error);
         }
@@ -379,10 +408,11 @@ pub(super) fn def_constructor(
             }
             return ok(Value::empty());
         }
-        let method = match build_method(vm, params, body, true) {
+        let mut method = match build_method(vm, params, body, true) {
             Ok(m) => m,
             Err(e) => return e,
         };
+        method.body_location = method_location(vm, body, args.len() + 1);
         if let Err(error) = original_names.check_target(vm) {
             return crate::command::completion_from_cmd_error(vm, error);
         }
@@ -438,10 +468,11 @@ pub(super) fn def_destructor(
             }
             return ok(Value::empty());
         }
-        let method = match build_method(vm, &Value::empty(), body, true) {
+        let mut method = match build_method(vm, &Value::empty(), body, true) {
             Ok(m) => m,
             Err(e) => return e,
         };
+        method.body_location = method_location(vm, body, args.len() + 1);
         if let Err(error) = original_names.check_target(vm) {
             return crate::command::completion_from_cmd_error(vm, error);
         }
@@ -706,6 +737,7 @@ fn def_forward(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Com
             },
             compiled_body: None,
             body_src: Value::empty(),
+            body_location: None,
             forward: Some(prefix.to_vec()),
             property: None,
             intrinsic: None,

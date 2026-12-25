@@ -51,7 +51,7 @@ use tcl_runtime_api::{CompileService, Completion};
 use tcl_syntax::value::ValueOps;
 
 use crate::error::TclError;
-use crate::interp::{Vm, err, ok};
+use crate::interp::{InterpreterWorld, Vm, err, ok};
 use crate::value::Value;
 
 /// The main interpreter's thread id (C Tcl numbers the initial thread first).
@@ -418,8 +418,8 @@ fn cmd_thread_create(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     );
 
     let worker_shared = Arc::clone(&shared);
-    let pin = vm.pinned_context();
-    let join = std::thread::spawn(move || run_worker(&worker_shared, pin, id, rx, &script));
+    let world = vm.interpreter_world();
+    let join = std::thread::spawn(move || run_worker(&worker_shared, world, id, rx, &script));
 
     if let Some(w) = shared.workers.lock().expect("workers lock").get_mut(&id) {
         w.join = Some(join);
@@ -428,18 +428,19 @@ fn cmd_thread_create(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 /// A worker's own interpreter: a native-core interpreter of the parent's
-/// engine writing to the shared sink, standing on the parent's pin. `None`
+/// engine writing to the shared sink, standing on the parent's world. `None`
 /// when the parent had no engine.
 ///
 /// The pin is the parent's whole context — environment, release, package
 /// floors and overlay — as a child interpreter's is: a worker that kept only
 /// the profile compiled for 8.6 but ran at 9.0 before the profile was carried,
-/// and without the floors and overlay it admits modules its parent refuses.
-fn worker_vm(shared: &Arc<Shared>, pin: tcl_registry::model::PinnedContext) -> Option<Vm> {
+/// and without the floors and overlay it admits modules its parent refuses. The
+/// pack facts come too, or every unit resting on a pack runs plain here.
+fn worker_vm(shared: &Arc<Shared>, world: InterpreterWorld) -> Option<Vm> {
     let out: Box<dyn Write> = Box::new(SharedOut(Arc::clone(&shared.output)));
     let mut vm = Vm::with_native_core_recipe(out, shared.native_core.clone()?)?;
     vm.set_compiler((shared.factory)());
-    vm.inherit_pin(pin);
+    vm.inherit_world(world);
     assert!(
         vm.set_command_surface_profile(shared.command_surface_profile),
         "worker command surface must remain compatible with its dialect"
@@ -455,12 +456,12 @@ fn worker_vm(shared: &Arc<Shared>, pin: tcl_registry::model::PinnedContext) -> O
 /// it never crosses a thread boundary.
 fn run_worker(
     shared: &Arc<Shared>,
-    pin: tcl_registry::model::PinnedContext,
+    world: InterpreterWorld,
     id: u64,
     inbox: Receiver<Job>,
     script: &str,
 ) {
-    let Some(mut vm) = worker_vm(shared, pin) else {
+    let Some(mut vm) = worker_vm(shared, world) else {
         shared.workers.lock().expect("workers lock").remove(&id);
         return;
     };
@@ -1080,11 +1081,11 @@ struct PoolInner {
 /// run the optional `initcmd`, then drain jobs until the pool shuts down.
 fn run_pool_worker(
     shared: &Arc<Shared>,
-    pin: tcl_registry::model::PinnedContext,
+    world: InterpreterWorld,
     queue: &Arc<PoolQueue>,
     initcmd: Option<&str>,
 ) {
-    let Some(mut vm) = worker_vm(shared, pin) else {
+    let Some(mut vm) = worker_vm(shared, world) else {
         return;
     };
     let id = shared.next_id.fetch_add(1, Ordering::SeqCst);
@@ -1172,9 +1173,9 @@ fn cmd_tpool_create(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         let ws = Arc::clone(&shared);
         let wq = Arc::clone(&queue);
         let ic = initcmd.clone();
-        let pin = vm.pinned_context();
+        let world = vm.interpreter_world();
         handles.push(std::thread::spawn(move || {
-            run_pool_worker(&ws, pin, &wq, ic.as_deref());
+            run_pool_worker(&ws, world, &wq, ic.as_deref());
         }));
     }
     let handle = shared.next_handle("tpool");

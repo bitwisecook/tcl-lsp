@@ -37,6 +37,7 @@ use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
 use crate::index::{self, IndexReading};
+use crate::string::units;
 use crate::value_size;
 
 fn ilen(n: usize) -> i64 {
@@ -244,6 +245,35 @@ pub fn lreverse<O: ValueOps>(ops: &mut O, value: &O::Value) -> Result<O::Value, 
     let mut elems = ops.list_elements(value)?;
     elems.reverse();
     Ok(ops.new_list(elems))
+}
+
+/// `lremove list ?index ...?`: `list` without the elements at `indices`, where
+/// an index outside the list removes nothing.
+pub fn lremove<O: NativeIndexOps>(
+    ops: &mut O,
+    value: &O::Value,
+    indices: &[O::Value],
+) -> Result<O::Value, CmdError> {
+    let elements = ops.list_elements(value)?;
+    if indices.is_empty() {
+        return Ok(value.clone());
+    }
+    let mut removed = vec![false; elements.len()];
+    for index in indices {
+        let index = index::resolve_value(ops, index, elements.len())?;
+        if let Some(slot) = usize::try_from(index)
+            .ok()
+            .and_then(|index| removed.get_mut(index))
+        {
+            *slot = true;
+        }
+    }
+    let kept = elements
+        .into_iter()
+        .zip(removed)
+        .filter_map(|(element, removed)| (!removed).then_some(element))
+        .collect();
+    Ok(ops.new_list(kept))
 }
 
 /// Return the selected command usage on an arity failure, before reading the count.
@@ -774,7 +804,7 @@ pub fn join<O: ValueOps>(
 /// carriage return, `Tcl_SplitObjCmd`'s `" \n\t\r"` — not the vertical tab or
 /// the form feed, both of which `concat` trims (tclsh 8.4.20 to 9.1.0
 /// split `"a\vb\fc d"` into two elements).
-const SPLIT_WS: &[char] = &[' ', '\n', '\t', '\r'];
+const SPLIT_WS: [u32; 4] = [b' ' as u32, b'\n' as u32, b'\t' as u32, b'\r' as u32];
 
 /// `split string ?splitChars?` — split into a list. The default split set is
 /// [`SPLIT_WS`]; an empty split set splits into individual characters.
@@ -786,25 +816,24 @@ pub fn split<O: ValueOps>(
     if let Some(result) = ops.native_split(value, chars)? {
         return Ok(result);
     }
-    let string = ops.try_as_str(value)?.to_string();
-    let set = chars.map(|c| ops.try_as_str(c)).transpose()?;
-    let pieces: Vec<String> = if string.is_empty() {
+    let release = units::release(ops);
+    let string = units::decode(&ops.native_string_bytes(value)?, release);
+    let set = match chars {
+        Some(chars) => units::decode(&ops.native_string_bytes(chars)?, release),
+        None => SPLIT_WS.to_vec(),
+    };
+    let pieces: Vec<&[u32]> = if string.is_empty() {
         // `split ""` is the empty list (not a single empty element).
         Vec::new()
-    } else if set.as_deref() == Some("") {
-        // An empty split set makes each character its own element.
-        string.chars().map(|c| c.to_string()).collect()
+    } else if set.is_empty() {
+        string.chunks(1).collect()
     } else {
-        let set: Vec<char> = set.map_or_else(|| SPLIT_WS.to_vec(), |c| c.chars().collect());
-        string
-            .split(|c| set.contains(&c))
-            .map(str::to_string)
-            .collect()
+        string.split(|unit| set.contains(unit)).collect()
     };
-    let mut values = Vec::with_capacity(pieces.len());
-    for p in pieces {
-        values.push(ops.new_text(p));
-    }
+    let values = pieces
+        .into_iter()
+        .map(|piece| units::value(ops, piece, release))
+        .collect();
     Ok(ops.new_list(values))
 }
 

@@ -110,8 +110,11 @@ impl Interp {
         if self.host_refusal_pending() {
             return Err(Code::Error);
         }
-        receiver
-            .read()
+        let value = match receiver.read() {
+            Err(crate::frame::VarError::DeletedArray) if selected.element.is_some() => Ok(None),
+            value => value,
+        };
+        value
             .map_err(|error| {
                 self.original_c_lookup_var_error_using(original, purpose, error, stage)
             })?
@@ -119,7 +122,9 @@ impl Interp {
                 self.original_c_variable_failure_for_object_using(
                     original,
                     purpose,
-                    if selected.element.is_some() && receiver.is_array() {
+                    if selected.element.is_some()
+                        && (receiver.is_array() || self.variable_is_defined(&selected.root))
+                    {
                         tcl_syntax::naming::NativeVariableDiagnosticReason::NoSuchElement
                     } else {
                         tcl_syntax::naming::NativeVariableDiagnosticReason::NoSuchVariable

@@ -65,7 +65,7 @@ mod nested_procedure_navigation_tests {
                 let call = tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
                     source, &analysis, offset,
                 ).unwrap();
-                assert_eq!(call.uncertain_operations(), []);
+                assert!(call.uncertain_operations().is_empty());
                 assert!(!call.has_lookup_operand_effects());
                 let independent = Analyser::new().analyse(source, dialect);
                 assert!(call.declaration(&independent).is_none());
@@ -91,9 +91,8 @@ mod nested_procedure_navigation_tests {
                 let declaration = call.declaration(&analysis).unwrap();
                 assert_eq!(declaration.name_input().bytes(), b"host_old");
                 assert!(!call.has_lookup_operand_effects());
-                let [earlier] = call.uncertain_operations() else {
-                    panic!("expected the earlier channel write's unresolved effects");
-                };
+                assert_eq!(call.uncertain_operations().len(), 1);
+                let earlier = &call.uncertain_operations()[0];
                 assert_eq!(earlier.len(), 2);
                 assert_eq!(earlier[0].bytes(), b"puts");
                 assert_eq!(earlier[1].bytes(), payload.as_bytes());

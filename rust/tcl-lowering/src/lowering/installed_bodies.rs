@@ -92,6 +92,19 @@ impl Lowerer<'_> {
             if already_named || declared.contains(&context) {
                 continue;
             }
+            // The native card also places the declaration's reads.
+            if original_declaration
+                && let Some(card) = native_cards.iter().find(|card| {
+                    card.site() == &installed.allocation.site
+                        && card
+                            .body_span()
+                            .is_some_and(|span| span.start() == installed.source.base())
+                })
+                && self.retain_original_native_body(card)
+            {
+                declared.insert(context);
+                continue;
+            }
             let count = retained_per_site
                 .entry(installed.allocation.site.clone())
                 .or_insert(0usize);
@@ -103,7 +116,7 @@ impl Lowerer<'_> {
             self.retain_installed_body(installed, original_declaration);
         }
         self.retain_original_logical_bodies(logical_cards);
-        self.retain_original_native_bodies(native_cards);
+        self.retain_original_native_bodies(&native_cards);
         self.suppress_proc_register = previous;
         self.module_source_bindings = self.exchange_boxed_source_bindings(enclosing);
     }
@@ -131,7 +144,7 @@ impl Lowerer<'_> {
 
     fn retain_original_native_bodies(
         &mut self,
-        cards: Vec<std::sync::Arc<tcl_binding::command_binding::OriginalNativeProcedureBody>>,
+        cards: &[std::sync::Arc<tcl_binding::command_binding::OriginalNativeProcedureBody>],
     ) {
         for card in cards {
             let already_retained =
@@ -145,7 +158,7 @@ impl Lowerer<'_> {
                             && card.parameters_text() == Some(procedure.params_raw.as_str())
                     });
             if !already_retained {
-                self.retain_original_native_body(&card);
+                self.retain_original_native_body(card);
             }
         }
     }
@@ -153,12 +166,12 @@ impl Lowerer<'_> {
     fn retain_original_native_body(
         &mut self,
         card: &std::sync::Arc<tcl_binding::command_binding::OriginalNativeProcedureBody>,
-    ) {
+    ) -> bool {
         let Some(input) = self.module.source_metadata_input.as_ref() else {
-            return;
+            return false;
         };
         if !card.matches_source(&self.module.source, input, self.registry) {
-            return;
+            return false;
         }
         let (
             Some(span),
@@ -177,7 +190,7 @@ impl Lowerer<'_> {
                 .and_then(tcl_names::namespace::SourceNamespaceKey::display),
         )
         else {
-            return;
+            return false;
         };
         let children = self
             .source_bindings
@@ -226,6 +239,7 @@ impl Lowerer<'_> {
             .facts
             .original_native_declaration_body_units
             .insert(id, card);
+        true
     }
 
     fn retain_original_logical_body(

@@ -303,6 +303,7 @@ pub(crate) struct VarArena {
     cells: rustc_hash::FxHashMap<VarId, VarCell>,
     released_statics: Rc<RefCell<Vec<VarId>>>,
     released_native_alias_entries: Vec<(VarBinding, VarId)>,
+    released_element_shells: Vec<VarId>,
 }
 
 /// The reached original search header and its already selected byte/cache views.
@@ -575,7 +576,20 @@ impl VarArena {
         std::mem::take(&mut self.released_native_alias_entries)
     }
 
-    fn note_native_alias_release(&mut self, target: VarId) {
+    /// Undefined elements whose last alias has gone.
+    pub(crate) fn take_released_element_shells(&mut self) -> Vec<VarId> {
+        std::mem::take(&mut self.released_element_shells)
+    }
+
+    /// Queue an undefined entry nothing links to any more for removal.
+    pub(crate) fn note_native_alias_release(&mut self, target: VarId) {
+        if self.cells.get(&target).is_some_and(|cell| {
+            cell.link_refs == 0
+                && cell.parent.is_some()
+                && matches!(cell.state, VarState::Undefined)
+        }) {
+            self.released_element_shells.push(target);
+        }
         if let Some(cell) = self.cells.get(&target)
             && cell.link_refs == 0
             && let Some(binding) = &cell.native_entry
@@ -793,6 +807,27 @@ impl VarArena {
             .parent
             .as_ref()
             .map(|(parent, key)| (*parent, key))
+    }
+
+    /// Whether a root cell cannot hold elements: a scalar, or a cell that is
+    /// itself an array element (C's `TclLookupArrayElement`).
+    pub(crate) fn refuses_elements(&self, id: VarId) -> bool {
+        self.cells.get(&id).is_some_and(|cell| match cell.state() {
+            VarState::Scalar(_) => true,
+            VarState::Undefined => cell.parent.is_some(),
+            _ => false,
+        })
+    }
+
+    /// Why a lookup in root cell `id` finds no element.
+    pub(crate) fn missing_element_reason(&self, id: Option<VarId>) -> &'static str {
+        match id {
+            Some(id) if self.refuses_elements(id) => "variable isn't array",
+            Some(id) if matches!(self.get(id).map(VarCell::state), Some(VarState::Array(_))) => {
+                "no such element in array"
+            }
+            _ => "no such variable",
+        }
     }
 
     pub(crate) fn begin_element_destruction(&mut self, ids: impl Iterator<Item = VarId>) {

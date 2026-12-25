@@ -76,7 +76,7 @@ fn original_replacement_matches_every_native_observed_projection() {
                 }
                 assert_eq!(
                     vm.index_operand_bytes(&result).unwrap().as_ref(),
-                    unhex(row.output),
+                    super::held_bytes(row.dialect, unhex(row.output)),
                     "{label:?}"
                 );
             }

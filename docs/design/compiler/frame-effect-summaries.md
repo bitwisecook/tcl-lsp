@@ -37,6 +37,7 @@ doc for transcripts):
 | `upvar 1 x y` / `upvar x y` | the caller | `UpvarInfo` named binding |
 | `upvar #0 g l` / `uplevel #0 {…}` | the global frame | `GlobalWriteInfo` |
 | `upvar 0 x y` / `uplevel 0 {…}` | the callee's own frame | neither (no cross-frame effect) |
+| `tailcall cmd …` | what `cmd` writes in its own frame lands in the caller, and each level it selects is one further out | `UpvarInfo`, read by `upvar_info/tail_calls.rs`; a procedure of the module comes in through `UpvarInfo::tail_calls` |
 | `upvar 2 …` / `uplevel 2 …` | exactly that many frames out | `UpvarInfo::beyond_caller` `Caller(n)`, carried out along ordinary calls |
 | `upvar #3 …` / `upvar $lvl …` / `uplevel $lvl …` | a frame nothing static places | `UpvarInfo` `Unknown` (widens the caller) and `GlobalWriteInfo` (it may be `#0`) |
 
@@ -49,7 +50,8 @@ respect the ordering — a level may only ever be *widened*:
 1. **Named** — the effect is a known literal name (`literal_targets`,
    `uplevel_literal_writes`, `GlobalWriteInfo::names`) or a name resolvable
    from the call site's own arguments (`param_targets`,
-   `uplevel_param_writes`, `args_tail_upvar`). The call site widens exactly
+   `uplevel_param_writes`, `args_tail_upvar`, and `caller_name_lists` for a
+   parameter an entry `foreach` links name by name). The call site widens exactly
    those names (merged into the call's `defs`, so SCCP/O102 see a fresh
    definition).
 2. **Opaque frame** — the effect is real but no name is enumerable

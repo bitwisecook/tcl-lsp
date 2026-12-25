@@ -258,9 +258,10 @@ fn run() -> i32 {
                 let _ = write_result_line(&mut io::stderr().lock(), b"", message);
             });
             // A failed last chunk has already been reported.
-            if completion
-                .as_ref()
-                .is_ok_and(|completion| !completion.is_ok())
+            if !interp.exit_pending()
+                && completion
+                    .as_ref()
+                    .is_ok_and(|completion| !completion.is_ok())
             {
                 return 0;
             }
@@ -274,6 +275,9 @@ fn run() -> i32 {
             return 2;
         }
     };
+    if let Some(status) = interp.take_exit() {
+        return status;
+    }
     // As `Tcl_Main` reports a script file's error: the global `errorInfo`,
     // else the message, then exit 1.
     if path.is_some() && completion.code == CompletionCode::Error {

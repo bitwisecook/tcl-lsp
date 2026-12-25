@@ -55,6 +55,10 @@ examples include:
 - **Tcl runtime library** (`runtime/rust/vendor/tcl_library/`) — licensed under
   the standard Tcl/BSD-style license; see
   [`runtime/rust/vendor/tcl_library/license.terms`](runtime/rust/vendor/tcl_library/license.terms).
+- **Tcl encoding tables** (`rust/tcl-cmd-core/vendor/tcl_encoding/`) — the
+  unmodified `.enc` files of Tcl 8.4.20, 8.6.18 and 9.0.5, under the same Tcl
+  license; see
+  [`rust/tcl-cmd-core/vendor/tcl_encoding/license.terms`](rust/tcl-cmd-core/vendor/tcl_encoding/license.terms).
 - **Henry Spencer's Advanced Regular Expression test corpus**
   (`rust/tcl-regex/tests/data/reg.test`) — Copyright © 1998, 1999 Henry
   Spencer; retained verbatim under Spencer's permissive regex license.

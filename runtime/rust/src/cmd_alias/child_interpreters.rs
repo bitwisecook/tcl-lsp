@@ -22,16 +22,16 @@ use crate::interp::native_arguments::OriginalArguments;
 use crate::interp::{drop_fresh, Code, Interp};
 use crate::obj;
 use crate::obj::TclObj;
+use tcl_cmd_core::interp_limit::{self, LimitRequest};
 use tcl_syntax::value::ValueOps;
 
 /// `interp target path alias` — the interp-path (from this interp) to the
 /// target interpreter of `alias`, as installed in the interpreter addressed
 /// by `path`. Cheap given the two alias shapes this runtime supports
 /// (same-interp, or child-to-immediate-parent) — see
-/// [`Interp::alias_target_path`]. `cancel`/`share`/`transfer` are the other
-/// three subcommands tclsh advertises here that this runtime does not
-/// implement; unlike `target` they need infrastructure (script cancellation,
-/// cross-interp channel sharing) this runtime has none of.
+/// [`Interp::alias_target_path`]. `share`/`transfer` are the other two
+/// subcommands tclsh advertises here that this runtime does not implement;
+/// unlike `target` they need cross-interp channel sharing.
 pub(super) fn interp_target(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let arguments = match OriginalArguments::enter(interp, argv) {
         Ok(arguments) => arguments,
@@ -53,6 +53,9 @@ fn interp_target_original(
         Ok(path) => path,
         Err(code) => return code,
     };
+    if interp.with_child_path(&path, |_| ()).is_none() {
+        return not_found_original_path(interp, argv[2]);
+    }
     let alias = match arguments.bytes(3) {
         Ok(bytes) => bytes,
         Err(error) => return interp.report_cmd_error(error),
@@ -71,17 +74,14 @@ fn interp_target_original(
         }
         Err(error) => interp.report_cmd_error(error.into()),
         Ok(None) => {
-            let mut m = b"alias \"".to_vec();
-            m.extend_from_slice(&alias);
-            m.extend_from_slice(b"\" in path \"");
             let original_path = match arguments.bytes(2) {
                 Ok(bytes) => bytes,
                 Err(error) => return interp.report_cmd_error(error),
             };
-            m.extend_from_slice(&original_path);
-            m.extend_from_slice(b"\" not found");
-            let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"ALIAS", &alias]);
-            interp.error_with_code(&m, &code)
+            interp.report_cmd_error(tcl_cmd_core::interp::alias_not_found(
+                &alias,
+                Some(&original_path),
+            ))
         }
     }
 }
@@ -342,7 +342,8 @@ pub(super) fn not_found_path(interp: &mut Interp, path: &[Vec<u8>]) -> Code {
     let mut m = b"could not find interpreter \"".to_vec();
     m.extend_from_slice(&rendered);
     m.push(b'"');
-    arguments.finish(interp.set_error(&m))
+    let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"INTERP", &rendered]);
+    arguments.finish(interp.error_with_code(&m, &code))
 }
 
 /// `interp limit path limitType ?-option value …?` — query/configure the
@@ -363,35 +364,36 @@ fn interp_limit_original(
 ) -> Code {
     // argv = [interp, limit, path, limitType, opts…]
     if argv.len() < 4 {
-        return interp.wrong_args(b"interp limit path limitType ?-option value ...?");
+        let usage = [
+            b"interp limit path ".as_slice(),
+            interp_limit::type_usage(interp.runtime_version()),
+        ]
+        .concat();
+        return interp.wrong_args(&usage);
     }
     // Validate the limit type before the current-interp guard so a bad type is
     // reported ahead of the inaccessibility error (interp-35.3 vs .23).
-    if let Err(m) = interp.native_static_option_index(
-        argv[3],
-        crate::interp::LIMIT_TYPES.names(),
-        false,
-        "limit type",
-    ) {
-        return interp.report_cmd_error(m);
-    }
+    let limit = match arguments
+        .bytes(3)
+        .and_then(|word| interp_limit::LimitType::from_word(&word))
+    {
+        Ok(limit) => limit,
+        Err(error) => return interp.report_cmd_error(error),
+    };
     let path = match interp_path(interp, argv[2]) {
         Ok(path) => path,
         Err(code) => return code,
     };
-    if path.is_empty() {
-        return interp.set_error(b"limits on current interpreter inaccessible");
-    }
-    let ltype = match arguments.bytes(3) {
-        Ok(bytes) => bytes,
-        Err(error) => return interp.report_cmd_error(error),
-    };
-    let opts: Vec<*mut TclObj> = argv[4..].to_vec();
-    match interp.with_child_path(&path, |c| c.limit_apply(&ltype, &opts)) {
-        Some(Ok(o)) => {
-            interp.set_result(o);
+    match interp.limit_apply(&path, limit, &argv[4..]) {
+        Some(Ok(LimitRequest::Answer(value))) => {
+            interp.set_result(value);
             Code::Ok
         }
+        Some(Ok(_)) => interp.wrong_args_for_prefix(
+            argv,
+            4,
+            interp_limit::option_usage(interp.runtime_version()),
+        ),
         Some(Err(error)) => interp.report_cmd_error(error),
         None => not_found_original_path(interp, argv[2]),
     }
@@ -404,7 +406,9 @@ pub(super) fn interp_marktrusted(interp: &mut Interp, argv: &[*mut TclObj]) -> C
         return interp.wrong_args(b"interp marktrusted path");
     }
     if interp.is_safe() {
-        return interp.set_error(b"permission denied: safe interpreter cannot mark trusted");
+        return interp.report_cmd_error(tcl_cmd_core::interp::unsafe_operation(
+            "permission denied: safe interpreter cannot mark trusted",
+        ));
     }
     let path = match interp_path(interp, argv[2]) {
         Ok(path) => path,
@@ -443,6 +447,40 @@ pub(super) fn interp_debug(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
 }
 
+/// `interp cancel ?-unwind? ?--? ?path? ?result?`: cancel the script the named
+/// interpreter, and every descendant of it, is evaluating.
+pub(super) fn interp_cancel(
+    interp: &mut Interp,
+    argv: &[*mut TclObj],
+    arguments: &OriginalArguments,
+) -> Code {
+    let mut words = Vec::with_capacity(argv.len() - 2);
+    for index in 2..argv.len() {
+        match arguments.bytes(index) {
+            Ok(bytes) => words.push(bytes.to_vec()),
+            Err(error) => return interp.report_cmd_error(error),
+        }
+    }
+    let (unwind, operands) = match tcl_cmd_core::interp::cancel_arguments(&words, Vec::as_slice) {
+        Ok(parsed) => parsed,
+        Err(error) => return interp.report_cmd_error(error),
+    };
+    let original = argv.get(argv.len() - operands.len()).copied();
+    let path = match original.map(|original| interp_path(interp, original)) {
+        None => Vec::new(),
+        Some(Ok(path)) => path,
+        Some(Err(code)) => return code,
+    };
+    let message = operands.get(1).cloned().unwrap_or_default();
+    let canceled = interp.with_child_path(&path, |target| {
+        target.request_cancellation(unwind, message);
+    });
+    match (canceled, original) {
+        (None, Some(original)) => not_found_original_path(interp, original),
+        _ => Code::Ok,
+    }
+}
+
 /// `interp eval path arg ?arg ...?` — evaluate a script in a child interpreter.
 pub(super) fn interp_eval(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let arguments = match OriginalArguments::enter(interp, argv) {
@@ -476,42 +514,12 @@ fn interp_eval_original(
     if let Err(error) = arguments.check() {
         return interp.report_cmd_error(error);
     }
-    let outcome = interp.with_child_path(&path, |target| {
-        let scope =
-            match crate::interp::native_operation_currency::NativeOperationScope::enter(target) {
-                Ok(scope) => scope,
-                Err(first) => {
-                    target.refuse_native_execution(first);
-                    return Err(target.clone());
-                }
-            };
-        let code = target.eval_body_obj(script.as_ptr());
-        if let Err(first) = scope.currency().ensure_current_or_refuse() {
-            target.refuse_native_execution(first);
-            return Err(target.clone());
-        }
-        // Preserve the actual owned result, without an extra options getter or
-        // a String reconstruction that would change this existing contract.
-        let result = obj::Owned::retain(target.get_obj_result());
-        if let Err(first) = scope.currency().ensure_current_or_refuse() {
-            target.refuse_native_execution(first);
-            return Err(target.clone());
-        }
-        Ok((code, result))
-    });
+    let outcome = interp.eval_at_child_path(&path, &script);
     drop(script);
     if let Err(error) = arguments.check() {
         return interp.report_cmd_error(error);
     }
-    match outcome {
-        Some(Ok((code, result))) => {
-            interp.set_result(result.as_ptr());
-            drop(result);
-            code
-        }
-        Some(Err(child)) => interp.transport_host_refusal_from(&child),
-        None => not_found_original_path(interp, argv[2]),
-    }
+    outcome.unwrap_or_else(|| not_found_original_path(interp, argv[2]))
 }
 
 /// `interp delete ?path ...?` — delete each named child interpreter.
@@ -522,7 +530,7 @@ pub(super) fn interp_delete(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Err(code) => return code,
         };
         let Some((leaf, parent)) = path.split_last() else {
-            return not_found_original_path(interp, a);
+            return interp.report_cmd_error(tcl_cmd_core::interp::delete_self_error());
         };
         let leaf = leaf.clone();
         match interp.with_child_path(parent, |p| p.delete_child(&leaf)) {

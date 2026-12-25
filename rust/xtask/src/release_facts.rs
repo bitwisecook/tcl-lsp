@@ -33,6 +33,8 @@ use crate::util::{format_rust, repo_root, write_if_changed};
 
 #[path = "release_policies.rs"]
 mod policies;
+#[path = "release_unicode.rs"]
+mod unicode;
 
 const DATA: &str = "rust/tcl-dialect/data/release-facts.tsv";
 /// The pinned patchlevel and source tag per release: the one owner of those
@@ -539,8 +541,11 @@ fn render_command_surfaces(rows: &[Vec<&str>], text: &mut String) -> Result<()> 
 }
 
 pub fn run(check: bool, verify_sources: bool) -> Result<ExitCode> {
-    policies::run(check, verify_sources)?;
     let root = repo_root();
+    if verify_sources {
+        unicode::run(&root, check)?;
+    }
+    policies::run(check, verify_sources)?;
     if verify_sources {
         let measured = extract(&root)?;
         if check {

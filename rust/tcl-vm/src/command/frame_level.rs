@@ -171,7 +171,7 @@ pub(crate) fn compiled_uplevel(vm: &mut Vm, level: &Value, script: Value) -> Com
         Err(error) => return error,
     };
     let location = script.source_location();
-    eval_original_uplevel(vm, target, script, location)
+    eval_original_uplevel(vm, target, script, location, true)
 }
 
 /// `uplevel ?level? arg ?arg ...?` — evaluate the concatenated args as a script
@@ -202,7 +202,7 @@ pub(crate) fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         .first()
         .filter(|_| rest.len() == 1)
         .and_then(Value::source_location);
-    eval_original_uplevel(vm, target, script, location)
+    eval_original_uplevel(vm, target, script, location, rest.len() == 1)
 }
 
 /// Enter the selected variable frame before inspecting or preparing the source.
@@ -212,7 +212,16 @@ fn eval_original_uplevel(
     target: usize,
     script: Value,
     location: Option<tcl_runtime_api::script_source_location::ScriptSourceLocation>,
+    single: bool,
 ) -> Completion<Value> {
+    let frame = crate::cmd_frames::ScriptFrame::Uplevel(
+        single
+            .then(|| {
+                vm.direct_literal_body_location(&script)
+                    .or_else(|| vm.forwarded_literal_location(&script))
+            })
+            .flatten(),
+    );
     let selected = match vm.select_execution_frame(target) {
         Ok(selected) => selected,
         Err(message) => return err(message),
@@ -251,7 +260,9 @@ fn eval_original_uplevel(
                     }
                 };
                 vm.pending.eval = Some(crate::exec::EvalReq {
-                    script: unit.with_source_location(location.clone()),
+                    script: unit
+                        .with_source_location(location.clone())
+                        .with_frame(frame),
                     label: Some("uplevel"),
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
@@ -263,7 +274,7 @@ fn eval_original_uplevel(
             } else {
                 let completion = prepared.fatal_tail.map_or_else(
                     || ok(Value::empty()),
-                    |tail| vm.raise_script_parse_failure(tail, location),
+                    |tail| vm.raise_labelled_parse_failure(tail, location, "uplevel"),
                 );
                 vm.restore_execution_frame(selected);
                 completion

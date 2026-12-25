@@ -200,9 +200,11 @@ pub struct MatchLimits<'c> {
 /// The compile-time options that affect matching, in an engine-neutral form
 /// (each provider maps these to its own flags). `-line` sets both `linestop`
 /// and `lineanchor`.
-#[derive(Default, Clone, Copy)]
+#[derive(Clone, Copy)]
 #[allow(clippy::struct_excessive_bools)] // option flags, not a state machine
 pub struct RegexFlags {
+    /// The release whose Unicode tables classes and `-nocase` read.
+    pub characters: TclVersion,
     /// `-nocase` — case-insensitive.
     pub nocase: bool,
     /// `-expanded` — whitespace/comments in the pattern are ignored.
@@ -224,6 +226,24 @@ pub struct RegexFlags {
     pub empty_star: bool,
     /// Native LSEARCH suppresses subexpression storage on its first compilation.
     pub nosub: bool,
+}
+
+impl Default for RegexFlags {
+    /// No switches and no release's own readings, over the newest tables.
+    fn default() -> Self {
+        Self {
+            characters: TclVersion::V9_1,
+            nocase: false,
+            expanded: false,
+            linestop: false,
+            lineanchor: false,
+            z_anchor: false,
+            split_star: false,
+            long_hex: false,
+            empty_star: false,
+            nosub: false,
+        }
+    }
 }
 
 impl RegexFlags {
@@ -255,8 +275,9 @@ impl RegexFlags {
             | ((self.z_anchor as u32) << 4)
             | ((self.nosub as u32) << 5)
             | ((self.split_star as u32) << 6)
-            | ((self.empty_star as u32) << 7)
-            | ((self.long_hex as u32) << 8)
+            | ((self.long_hex as u32) << 7)
+            | ((self.empty_star as u32) << 8)
+            | ((self.characters as u32) << 9)
     }
 
     /// The same switches, with the escapes `version` accepts.
@@ -273,6 +294,7 @@ impl RegexFlags {
     #[must_use]
     pub const fn for_release(version: TclVersion) -> Self {
         Self {
+            characters: version,
             nocase: false,
             expanded: false,
             linestop: false,
@@ -284,6 +306,19 @@ impl RegexFlags {
             nosub: false,
         }
         .with_release_escapes(version)
+    }
+
+    /// These switches with what `version` reads differently.
+    #[must_use]
+    pub const fn at_release(self, version: TclVersion) -> Self {
+        Self {
+            nocase: self.nocase,
+            expanded: self.expanded,
+            linestop: self.linestop,
+            lineanchor: self.lineanchor,
+            nosub: self.nosub,
+            ..Self::for_release(version)
+        }
     }
 }
 
@@ -435,7 +470,7 @@ impl From<crate::CmdError> for RegexError {
 }
 
 /// The `REG_*` name `regerror` gives each compile failure (`regerrs.h`),
-/// keyed by its message.
+/// keyed by the message the regular-expression engine reports.
 const REG_ERROR_NAMES: &[(&str, &str)] = &[
     ("invalid regexp (reg version 0.8)", "REG_BADPAT"),
     ("invalid collating element", "REG_ECOLLATE"),
@@ -449,13 +484,24 @@ const REG_ERROR_NAMES: &[(&str, &str)] = &[
     ("invalid character range", "REG_ERANGE"),
     ("out of memory", "REG_ESPACE"),
     ("invalid quantifier operand", "REG_BADRPT"),
-    ("\"cannot happen\" -- you found a bug", "REG_ASSERT"),
+    ("\"can't happen\" -- you found a bug", "REG_ASSERT"),
     ("invalid argument to regex function", "REG_INVARG"),
     ("character widths of regex and string differ", "REG_MIXED"),
     ("invalid embedded option", "REG_BADOPT"),
-    ("regular expression is too complex", "REG_ETOOBIG"),
+    ("nfa has too many states", "REG_ETOOBIG"),
     ("too many colors", "REG_ECOLORS"),
 ];
+
+/// The text `version` gives the failure `name`, where releases differ from
+/// what the engine reports.
+fn release_error_text(version: TclVersion, name: &str) -> Option<&'static str> {
+    match name {
+        "REG_BADRPT" if version < TclVersion::V9_0 => Some("quantifier operand invalid"),
+        "REG_ASSERT" if version >= TclVersion::V9_0 => Some("\"cannot happen\" -- you found a bug"),
+        "REG_ETOOBIG" if version >= TclVersion::V8_6 => Some("regular expression is too complex"),
+        _ => None,
+    }
+}
 
 /// The outcome of [`regexp`] for the adapter to apply (var writes stay in the
 /// adapter — they are Family-B state).
@@ -496,23 +542,6 @@ pub struct RegsubResult {
     pub var: Option<Vec<u8>>,
 }
 
-impl RegexFlags {
-    /// All compile flags, including original no-capture compilation, packed for
-    /// the pattern cache key.
-    #[must_use]
-    pub const fn packed(self) -> u16 {
-        (self.nocase as u16)
-            | ((self.expanded as u16) << 1)
-            | ((self.linestop as u16) << 2)
-            | ((self.lineanchor as u16) << 3)
-            | ((self.z_anchor as u16) << 4)
-            | ((self.nosub as u16) << 5)
-            | ((self.split_star as u16) << 6)
-            | ((self.empty_star as u16) << 7)
-            | ((self.long_hex as u16) << 8)
-    }
-}
-
 /// The compiled-pattern cache key (`docs/design/compiler/value-evaluation.md`
 /// § *The pattern cache, its bound, and the cancellation point*). Every field
 /// is part of the identity a compiled pattern is only valid under.
@@ -521,7 +550,7 @@ pub struct PatternCacheKey {
     /// The pattern's exact bytes, never a normalised or trimmed form.
     pub pattern: Rc<[u8]>,
     /// Every [`RegexFlags`] compile flag, packed ([`RegexFlags::packed`]).
-    pub flags: u16,
+    pub flags: u32,
     /// The engine's identity and revision, so a change to the engine cannot
     /// serve a stale compilation.
     pub engine: EngineIdentity,
@@ -703,7 +732,7 @@ impl Run<'_, '_> {
         };
         let key = PatternCacheKey {
             pattern: Rc::from(pattern),
-            flags: flags.packed(),
+            flags: flags.cache_key(),
             engine: E::IDENTITY,
             target: analysis.target,
         };
@@ -759,6 +788,28 @@ impl Run<'_, '_> {
             }
         }
     }
+}
+
+/// Whether `subject` matches, where C answers from the pattern's equivalent
+/// glob: from 8.5, for a plain search that wants no ranges. `-nocase` then
+/// compares lower case alone, so `i` matches `İ`.
+#[must_use]
+pub fn glob_equivalent_match(
+    pattern: &[u8],
+    subject: &[u8],
+    flags: RegexFlags,
+    version: TclVersion,
+) -> Option<bool> {
+    if version < TclVersion::V8_5 || flags.expanded || flags.linestop || flags.lineanchor {
+        return None;
+    }
+    let (glob, _) = tcl_syntax::glob::re_to_glob(pattern)?;
+    Some(crate::string::glob_match_bytes(
+        &glob,
+        subject,
+        flags.nocase,
+        version,
+    ))
 }
 
 /// Decode UTF-8 `bytes` into codepoints plus a parallel byte-offset table. The
@@ -882,6 +933,18 @@ impl SearchFrom {
     }
 }
 
+/// Where `regexp -all` searches next after a search from `offset` matched
+/// `so..eo`. It steps past a zero-length match, or the search would never end;
+/// 8.4 steps only past one at `offset` itself, so it finds a later one twice.
+fn next_regexp_offset(so: usize, eo: usize, offset: usize, version: TclVersion) -> usize {
+    let step = if version == TclVersion::V8_4 {
+        eo == offset
+    } else {
+        eo == so
+    };
+    eo + usize::from(step)
+}
+
 /// Whether a `-all` search is over once the next one would start at `offset`.
 fn search_is_spent(offset: usize, length: usize, version: TclVersion) -> bool {
     offset > length || (offset == length && !version.regex_keeps_initial_subject())
@@ -937,14 +1000,23 @@ fn resolve_start_original<O: NativeIndexOps>(
     let (Some(spec), Some(at)) = (common.start.as_deref(), common.start_at) else {
         return Ok(0);
     };
+    resolve_start_word(ops, &args[at], spec, char_len)
+}
+
+fn resolve_start_word<O: NativeIndexOps>(
+    ops: &mut O,
+    word: &O::Value,
+    spec: &[u8],
+    char_len: usize,
+) -> Result<usize, RegexError> {
     let syntax = ops
         .index_syntax()
         .ok_or_else(|| RegexError::new(b"regex offset dialect is not selected".to_vec()))?;
     if syntax.regex_start_grammar() == tcl_dialect::RegexStartGrammar::Integer {
         return resolve_start_checked(ops, spec, char_len);
     }
-    let idx = crate::index::resolve_value(ops, &args[at], end_basis(char_len))
-        .map_err(RegexError::from)?;
+    let idx =
+        crate::index::resolve_value(ops, word, end_basis(char_len)).map_err(RegexError::from)?;
     Ok(usize::try_from(idx).unwrap_or(0))
 }
 
@@ -982,15 +1054,15 @@ fn wrong_args(usage: &[u8]) -> RegexError {
 /// `regerror`'s.
 #[must_use]
 pub fn compile_error(version: TclVersion, detail: &[u8]) -> RegexError {
-    let mut m = version.regex_compile_error_prefix().as_bytes().to_vec();
-    m.extend_from_slice(detail);
+    let mut message = version.regex_compile_error_prefix().as_bytes().to_vec();
     let text = String::from_utf8_lossy(detail);
-    match REG_ERROR_NAMES.iter().find(|(message, _)| *message == text) {
-        Some((_, name)) => {
-            RegexError::coded(m, tcl_syntax::list::join_list(["REGEXP", name, &text]))
-        }
-        None => RegexError::new(m),
-    }
+    let Some((_, name)) = REG_ERROR_NAMES.iter().find(|(message, _)| *message == text) else {
+        message.extend_from_slice(detail);
+        return RegexError::new(message);
+    };
+    let text = release_error_text(version, name).unwrap_or(&text);
+    message.extend_from_slice(text.as_bytes());
+    RegexError::coded(message, tcl_syntax::list::join_list(["REGEXP", name, text]))
 }
 
 #[cfg(test)]

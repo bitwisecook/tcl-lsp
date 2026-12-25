@@ -110,6 +110,13 @@ pub(crate) fn upvar_link_error_bytes_in(
 /// proc — at top level and inside `namespace eval`, even `global (x)` and
 /// `global a(b)` are accepted. Verified on 8.6.16 and 9.0.4, which agree.
 pub(super) fn cmd_global(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    // 8.6 made `global` with no names do nothing.
+    if args.is_empty() && vm.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+        return super::native_wrong_arguments_message(
+            vm,
+            "wrong # args: should be \"global varName ?varName ...?\"",
+        );
+    }
     if tcl_registry::VariableAliasDestination::ProcedureLocal
         .is_active_in_frame(vm.variable_alias_frame(), vm.native_invocation_dialect())
         != Some(true)

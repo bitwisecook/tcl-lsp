@@ -370,6 +370,8 @@ fn publish_error_fields(
     } else {
         for pair in &prepared.options {
             match pair.name_in(ops.protocol) {
+                // The return boundary stores it (`settle_return_error`).
+                b"-errorinfo" if vm.uses_c84_global_error_info() => {}
                 b"-errorinfo" => match with_original_return_ops(vm, scope, ops, |checked| {
                     checked.bytes(&pair.value)
                 }) {
@@ -403,18 +405,6 @@ fn publish_error_fields(
         original.map(|pair| &pair.value),
         ops.protocol != ReturnOptionsProtocol::Jim084,
     );
-    // C8.4's `return -errorcode` stores the global code at once
-    // (`Tcl_SetObjErrorCode`), which the first errorInfo frame then keeps
-    // (8.4.20: `return -errorcode {A B} -code error y` → `{A B}`).
-    if ops.protocol == ReturnOptionsProtocol::Tcl84
-        && vm.uses_c84_global_error_info()
-        && let Some(pair) = original
-    {
-        vm.restore_guest_error_code(pair.value.clone());
-        if let Some(refusal) = vm.refused_completion() {
-            return Some(refusal);
-        }
-    }
     None
 }
 
@@ -444,7 +434,7 @@ pub(crate) fn publish(
             .native_error_variable_protocol()
             .is_some()
     {
-        vm.mark_native_error_copy();
+        vm.set_native_error_copy(prepared.level == 0);
     }
     let mut options = Vec::with_capacity(prepared.options.len() * 2 + 4);
     options.extend([

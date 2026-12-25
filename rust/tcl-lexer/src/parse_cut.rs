@@ -273,7 +273,7 @@ pub fn parse_cuts_in(
                 offset,
                 term,
                 kind,
-                message: kind.message(),
+                message: kind.message_in(src.as_bytes(), term as usize),
             });
         }
     }
@@ -527,7 +527,7 @@ fn first_parse_cut_channel_in_anchored(
                 offset,
                 term,
                 kind,
-                message: kind.message(),
+                message: kind.message_in(src, term as usize),
             }));
         }
     }

@@ -1,0 +1,61 @@
+==== 8.4 file ====
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+    while executing
+"namespace ensemble create -command ::probe::table -map {read ::probe::value}"
+    (in namespace eval "::probe" script line 3)
+    invoked from within
+"namespace eval ::probe {
+    proc value {key} { return [list supplied $key] }
+    namespace ensemble create -command ::probe::table -map {read ::probe..."
+    (file "parity.tcl" line 2)
+==== 8.4 stdin ====
+restored 1
+--- stderr
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+invalid command name "::probe::table"
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+can't read "saved": no such variable
+invalid command name "dict"
+can't read "saved": no such variable
+==== 8.5 file ====
+user {supplied sample}
+builtin 1
+added {supplied sample} size 1
+restored 1
+==== 8.5 stdin ====
+user {supplied sample}
+builtin 1
+added {supplied sample} size 1
+restored 1
+==== 8.6 file ====
+user {supplied sample}
+builtin 1
+added {supplied sample} size 1
+restored 1
+==== 8.6 stdin ====
+user {supplied sample}
+builtin 1
+added {supplied sample} size 1
+restored 1
+==== 9.0 file ====
+user {supplied sample}
+builtin 1
+added {supplied sample} size 1
+restored 1
+==== 9.0 stdin ====
+user {supplied sample}
+builtin 1
+added {supplied sample} size 1
+restored 1
+==== 9.1 file ====
+user {supplied sample}
+builtin 1
+added {supplied sample} size 1
+restored 1
+==== 9.1 stdin ====
+user {supplied sample}
+builtin 1
+added {supplied sample} size 1
+restored 1

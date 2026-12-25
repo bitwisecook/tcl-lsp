@@ -36,6 +36,7 @@
 mod cli;
 mod commands;
 mod live_entry;
+mod parallel;
 #[cfg(feature = "tui")]
 mod tui;
 

@@ -58,7 +58,7 @@ pub fn entry(registry: &CommandRegistry, providers: &[Provider]) -> Arc<SourceAn
                 let version = profile
                     .effective_tcl_version(None)
                     .map(tcl_test_support::tcltest_reference_package_version);
-                return tcl_lowering::lowering::stock_body_provider_loader(
+                return tcl_binding::command_binding::stock_body_provider_loader(
                     tcl_registry::body_execution::TCLTEST_STOCK_PROVIDER,
                     version,
                 )

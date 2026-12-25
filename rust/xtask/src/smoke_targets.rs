@@ -181,6 +181,9 @@ struct LexedToken {
 #[derive(Clone, Debug)]
 struct CargoRuntime {
     target: String,
+    /// Cargo's configuration names the target, so every build already selects
+    /// it explicitly.
+    target_is_configured: bool,
     target_directory: PathBuf,
     runner: Option<PathAndArgs>,
     rustc: PathAndArgs,

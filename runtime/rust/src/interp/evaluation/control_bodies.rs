@@ -18,12 +18,31 @@
 
 //! Evaluating the body of a control command, `eval`, `uplevel` or a definition: located and unlocated bodies, body objects and command substitution.
 
-use super::super::{native_jim_lookup, obj_bytes, CmdFrame, Code, FrameKind, Interp};
+use super::super::{native_jim_lookup, obj_bytes, ArgLoc, CmdFrame, Code, FrameKind, Interp};
 use super::{line_of, scan_list_offsets, OriginalBodyEvaluation, PreparedOriginalBodyEvaluation};
 use crate::obj;
 use crate::obj::TclObj;
 use std::rc::Rc;
 use tcl_runtime_api::CommandEvaluation;
+
+/// The `info frame` level the commands an expression or a `subst` template
+/// substitutes run in.
+#[cfg(have_tommath)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SubstitutionFrame {
+    /// The level of the command holding the text, which is compiled with it.
+    Shared,
+    /// A level of its own.
+    Own,
+    /// A level of its own that stands in for the one running it.
+    InPlaceOfCaller,
+}
+
+#[cfg(have_tommath)]
+pub(crate) enum EnteredSubstitutionFrame {
+    Shared,
+    Own { hidden: Option<Box<CmdFrame>> },
+}
 
 impl Interp {
     /// Evaluate a TclOO definition body. With `src = Some((file, line_base))`
@@ -40,11 +59,24 @@ impl Interp {
                 frame.kind = FrameKind::Source;
                 frame.file = Some(file);
                 frame.line_base = line_base;
-                frame.oo = None;
+                frame.owner = None;
                 self.eval_framed(body, frame)
             }
             None => self.eval_str(body),
         }
+    }
+
+    /// Run `run` in the variable scope and namespace of the frame that called
+    /// the running procedure or method.
+    pub(crate) fn in_caller_frame<T>(&mut self, run: impl FnOnce(&mut Self) -> T) -> T {
+        let caller = self.frames.borrow().current_level().saturating_sub(1);
+        let level = self.frames.borrow_mut().set_active_level(caller);
+        let namespace = self.current_ns.get();
+        self.current_ns.set(self.frames.borrow().frame_ns(caller));
+        let result = run(self);
+        self.frames.borrow_mut().set_active_level(level);
+        self.current_ns.set(namespace);
+        result
     }
 
     /// `uplevel`: evaluate `script` in the variable scope **and** namespace of
@@ -60,16 +92,12 @@ impl Interp {
         self.current_ns
             .set(self.frames.borrow().frame_ns(target_level));
         // The `uplevel` body is a fresh dynamically-evaluated script: `type
-        // eval`, **no** file, body-relative lines (base 0) — but it keeps the
-        // invoking proc's name and runs at the target call level (with no
-        // `level` key, the redirected scope). Matches tclsh, where `uplevel`'s
-        // body is not inlined into the proc bytecode.
+        // eval`, **no** file, body-relative lines (base 0). It keeps the
+        // invoking procedure and that procedure's call frame.
         let mut frame = self.inherited_cmd_frame();
         frame.kind = FrameKind::Eval;
         frame.file = None;
         frame.line_base = 0;
-        frame.level = target_level;
-        frame.omit_level = true;
         let code = self.eval_framed(script, frame);
         self.frames.borrow_mut().set_active_level(prev_level);
         self.current_ns.set(prev_ns);
@@ -153,7 +181,16 @@ impl Interp {
         if inline && self.compiles_locals() {
             self.next_proc_body.set(true);
         }
-        self.eval_unlocated_body(&obj_bytes(body))
+        let handler_frame = self.cancellation_handler_frame.get();
+        let depth = self.cmd_frames.borrow().len();
+        if inline && handler_frame == Some(depth) {
+            // This body gets a location frame while remaining in the same
+            // bytecode unit as the enclosing exception range.
+            self.cancellation_handler_frame.set(Some(depth + 1));
+        }
+        let code = self.eval_unlocated_body(&obj_bytes(body));
+        self.cancellation_handler_frame.set(handler_frame);
+        code
     }
 
     /// Evaluate a located-literal control body that is **inlined** into the
@@ -202,6 +239,58 @@ impl Interp {
     /// enclosing file + the list word's line, to derive its sub-bodies' lines.
     pub(crate) fn arg_location(&self, obj: *mut TclObj) -> Option<(Option<Rc<[u8]>>, u32)> {
         self.arg_loc(obj)
+    }
+
+    /// Enter the `info frame` level the commands substituted in `source` run
+    /// in.
+    #[cfg(have_tommath)]
+    pub(crate) fn enter_substitution_frame(
+        &self,
+        frame: SubstitutionFrame,
+        source: &[u8],
+    ) -> EnteredSubstitutionFrame {
+        if frame == SubstitutionFrame::Shared || !source.contains(&b'[') {
+            return EnteredSubstitutionFrame::Shared;
+        }
+        let own = self.unlocated_frame();
+        let mut frames = self.cmd_frames.borrow_mut();
+        let hidden = if frame == SubstitutionFrame::InPlaceOfCaller {
+            frames.pop().map(Box::new)
+        } else {
+            None
+        };
+        frames.push(own);
+        EnteredSubstitutionFrame::Own { hidden }
+    }
+
+    /// Leave a level [`Self::enter_substitution_frame`] entered.
+    #[cfg(have_tommath)]
+    pub(crate) fn leave_substitution_frame(&self, entered: EnteredSubstitutionFrame) {
+        if let EnteredSubstitutionFrame::Own { hidden } = entered {
+            let mut frames = self.cmd_frames.borrow_mut();
+            frames.pop();
+            frames.extend(hidden.map(|frame| *frame));
+        }
+    }
+
+    /// The `info frame` level of the expression the command `argv` is given.
+    #[cfg(have_tommath)]
+    pub(crate) fn substitution_frame(&self, argv: &[*mut TclObj]) -> SubstitutionFrame {
+        match self.compiled_words(argv) {
+            None => SubstitutionFrame::Own,
+            Some(literal) if literal.iter().all(|&literal| literal) => SubstitutionFrame::Shared,
+            Some(_) => self.computed_expression_frame(),
+        }
+    }
+
+    /// The `info frame` level of an expression that compiled code computes.
+    #[cfg(have_tommath)]
+    pub(crate) fn computed_expression_frame(&self) -> SubstitutionFrame {
+        if self.runtime_version().computed_expression_hides_caller() {
+            SubstitutionFrame::InPlaceOfCaller
+        } else {
+            SubstitutionFrame::Own
+        }
     }
 
     /// Point the current shared frame's `line_base` at `line` (a condition word's
@@ -364,6 +453,8 @@ impl Interp {
                 frame.line_base = 0;
             }
         }
+        // An error names its line in this body, not in the script around it.
+        frame.proc_line_base = frame.line_base;
         self.eval_original_body_framed(purpose, original, frame)
     }
 
@@ -387,6 +478,27 @@ impl Interp {
 
     pub(crate) fn eval_body_obj(&mut self, obj: *mut TclObj) -> Code {
         self.eval_body_obj_with_inventory(obj, &mut None)
+    }
+
+    /// [`Self::eval_body_obj`] for a script another interpreter was given at
+    /// `location`.
+    pub(in super::super) fn eval_body_obj_at(
+        &mut self,
+        obj: *mut TclObj,
+        location: Option<(Option<Rc<[u8]>>, u32)>,
+    ) -> Code {
+        let Some((file, line)) = location else {
+            return self.eval_body_obj(obj);
+        };
+        self.arg_locs.borrow_mut().push(ArgLoc {
+            object: obj,
+            file,
+            line,
+            direct: true,
+        });
+        let code = self.eval_body_obj(obj);
+        self.arg_locs.borrow_mut().pop();
+        code
     }
 
     pub(in super::super) fn eval_body_obj_with_inventory(
@@ -414,6 +526,8 @@ impl Interp {
                 frame.line_base = 0;
             }
         }
+        // An error names its line in this body, not in the script around it.
+        frame.proc_line_base = frame.line_base;
         self.eval_original_body_framed_with_inventory(
             tcl_native_model::native_eval_object::EvalObjectPurpose::Eval,
             obj,
@@ -436,10 +550,12 @@ impl Interp {
         &mut self,
         purpose: tcl_native_model::native_eval_object::EvalObjectPurpose,
         original: *mut TclObj,
-        frame: CmdFrame,
+        mut frame: CmdFrame,
         inventory: &mut Option<Rc<native_jim_lookup::OriginalJimCommandInventoryReturn>>,
     ) -> Code {
         *inventory = None;
+        // The body is its own `codePtr->source`, which `errorLine` counts from.
+        frame.proc_line_base = frame.line_base;
         let mut prepared = match self.prepare_original_body_evaluation(purpose, original) {
             Ok(prepared) => prepared,
             Err(code) => return code,
@@ -523,6 +639,7 @@ impl Interp {
             }));
         }
         if protocol.compiles_source(purpose)
+            && !self.next_evaluation_is_direct()
             && self.native_invocation_dialect().tcl_version.is_some()
         {
             match self.prepare_original_c_body(owner.as_ptr(), self.current_ns.get(), None) {
@@ -533,14 +650,8 @@ impl Interp {
                         owner: Some(owner),
                     }));
                 }
-                Ok(None) if compiled_stack => {
-                    return Err(self.report_cmd_error(
-                        tcl_syntax::value::ValueError::CommandProtocolUnavailable(
-                            "native compiled-stack body artifact",
-                        )
-                        .into(),
-                    ));
-                }
+                // A body holding an instruction this runtime does not build runs
+                // from its source.
                 Ok(None) => {}
                 Err(code) => return Err(code),
             }
@@ -579,7 +690,7 @@ impl Interp {
             self.set_result_bytes(b"");
             return Code::Ok;
         }
-        frame.original_command = Some(owner);
+        frame.original_command = Some(owner.clone());
         frame.cmd.clear();
         frame.line = frame.line_base + 1;
         self.cmd_frames.borrow_mut().push(frame);
@@ -589,6 +700,19 @@ impl Interp {
             "body.list_dispatch_return_error",
             Some(code == Code::Error),
         );
+        // Jim keeps an error stack and never spells the evaluated list.
+        if code == Code::Error
+            && !self.host_refusal_pending()
+            && !self.uses_jim_error_stack()
+            && !self.exc.borrow().already_logged
+        {
+            match tcl_syntax::value::ValueOps::native_string_bytes(self, &owner.as_ptr())
+                .map(|command| command.to_vec())
+            {
+                Ok(command) => self.log_evaluated_command_bytes(1, &command),
+                Err(error) => return self.report_cmd_error(error.into()),
+            }
+        }
         self.cmd_frames.borrow_mut().pop();
         code
     }
@@ -600,14 +724,12 @@ impl Interp {
         if let Err(first) = self.clear_return_options_checked() {
             return self.refuse_native_execution(first);
         }
-        let loc = self.arg_loc(obj);
+        let loc = self.directly_evaluated_arg_loc(obj);
         let prev_level = self.frames.borrow_mut().set_active_level(target_level);
         let prev_ns = self.current_ns.get();
         self.current_ns
             .set(self.frames.borrow().frame_ns(target_level));
         let mut frame = self.inherited_cmd_frame();
-        frame.level = target_level;
-        frame.omit_level = true;
         match loc {
             Some((file, line)) => {
                 frame.kind = FrameKind::Source;

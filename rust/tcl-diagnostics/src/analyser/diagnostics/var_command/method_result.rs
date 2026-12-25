@@ -28,9 +28,8 @@
 use super::W307FunctionRange;
 use super::computed_command_names::w307_function_at;
 use super::declared_receiver::DeclaredClasses;
-use super::factory_objects::{
-    original_source_facts, original_source_return_operand, statement_assignments,
-};
+use super::factory_objects::{original_source_facts, original_source_return_operand};
+use super::receiver_facts::ReceiverFacts;
 use crate::analyser::class_hierarchy::ClassHierarchy;
 use crate::analyser::state::{Analyser, CmdCommandSite, DispatchReceiver, VarCommandSite};
 use tcl_binding::command_binding::cfg::Terminator;
@@ -65,6 +64,7 @@ pub(super) struct DeclaredFlow<'a> {
     pub(super) functions: &'a [W307FunctionRange<'a>],
     pub(super) hierarchy: Option<&'a ClassHierarchy>,
     pub(super) classes: &'a DeclaredClasses,
+    pub(super) facts: &'a ReceiverFacts<'a>,
 }
 
 /// Assignments and calls followed before giving up, which also ends a
@@ -121,34 +121,22 @@ impl Analyser {
         let unit = w307_function_at(flow.functions, off)?;
         let steps = steps.checked_sub(1)?;
         let context = self.analysis_context();
-        let facts = context.commands().facts();
-        let module = &flow.cu.ir_module;
+        let writes = flow
+            .facts
+            .writes(unit, &flow.cu.ir_module, &context, self.lexer_config());
+        let writes = writes.get(name)?;
+        if writes.unreadable {
+            return None;
+        }
         let mut known: Option<DeclaredObject> = None;
-        for statement in unit.cfg.blocks.values().flat_map(|block| &block.statements) {
-            let assigned: Vec<_> =
-                statement_assignments((module, &context), statement, self.lexer_config())
-                    .into_iter()
-                    .filter(|assignment| assignment.name == name)
-                    .collect();
-            if assigned.is_empty() {
-                if tcl_lowering::ssa::defs_of_with_registry(statement, Some(facts))
-                    .iter()
-                    .any(|written| written == name)
-                {
-                    return None;
-                }
-                continue;
-            }
+        for (statement, value) in &writes.assigned {
             let span = statement.span();
             let base = unit.abs_span(span).start() - span.start();
-            for assignment in assigned {
-                let object =
-                    self.declared_word(&assignment.value, statement.tokens(), base, flow, steps)?;
-                known = Some(match known {
-                    Some(previous) if previous != object => DeclaredObject::Unclassed,
-                    _ => object,
-                });
-            }
+            let object = self.declared_word(value, statement.tokens(), base, flow, steps)?;
+            known = Some(match known {
+                Some(previous) if previous != object => DeclaredObject::Unclassed,
+                _ => object,
+            });
         }
         // Per-object methods and mixins are not in the class's method table.
         known.map(|object| {

@@ -356,10 +356,23 @@ impl Interp {
     pub(super) fn save_native_error_trace_state(&self) -> Option<NativeErrorTraceState> {
         self.native_invocation_dialect()
             .native_error_variable_protocol()?;
+        Some(self.save_error_trace_state())
+    }
+
+    /// The error state an execution trace keeps for its command. 8.4 holds it
+    /// in the interpreter's flags (`saveInterpFlags`).
+    pub(super) fn save_execution_trace_error_state(&self) -> Option<NativeErrorTraceState> {
+        self.save_native_error_trace_state().or_else(|| {
+            self.uses_c84_global_error_info()
+                .then(|| self.save_error_trace_state())
+        })
+    }
+
+    fn save_error_trace_state(&self) -> NativeErrorTraceState {
         let currency =
             super::native_operation_currency::SavedNativeOperationCurrency::capture(self);
         let exc = self.exc.borrow();
-        Some(NativeErrorTraceState {
+        NativeErrorTraceState {
             currency,
             originals: exc.native.clone(),
             info: exc.info.clone(),
@@ -368,7 +381,7 @@ impl Interp {
             logged: exc.already_logged,
             primitive_getter: exc.primitive_getter.clone(),
             expression_error_stage: exc.expression_error_stage.clone(),
-        })
+        }
     }
 
     pub(super) fn restore_native_error_trace_state(
@@ -387,7 +400,11 @@ impl Interp {
             // Tcl_RestoreInterpState restores ERR_ALREADY_LOGGED, not ERR_LEGACY_COPY.
             let copy = exc.native.legacy_copy;
             let retired = std::mem::replace(&mut exc.native, saved.originals);
-            exc.native.legacy_copy = copy;
+            // 8.4 restores every flag, the mark that `::errorInfo` holds the
+            // error in progress included.
+            if !self.uses_c84_global_error_info() {
+                exc.native.legacy_copy = copy;
+            }
             exc.info = saved.info;
             exc.code = saved.code;
             exc.code_explicit = saved.explicit;
@@ -868,21 +885,60 @@ impl Interp {
         if !self.uses_c84_global_error_info() {
             return;
         }
-        let global = Variable::ErrorCode.global_name().as_bytes();
+        self.store_c84_global(Variable::ErrorCode, original);
+        // Tcl_SetObjErrorCode ignores setter failure and sets this flag after
+        // the actual callback, independently of projected -errorcode bytes.
+        self.exc.borrow_mut().native.global_code_set = true;
+    }
+
+    /// C8.4's `TclTransferResult` stores a child's `errorInfo` and `errorCode`
+    /// in the target's globals and leaves the error in progress there.
+    pub(super) fn publish_c84_child_error(&mut self) {
+        if !self.uses_c84_global_error_info() {
+            return;
+        }
+        if self.exc.borrow().info.is_some() {
+            self.publish_c84_return_error();
+        }
+    }
+
+    /// C8.4's `TclUpdateReturnInfo` stores a returned error's `-errorcode`, and
+    /// its `-errorinfo` when it has one. An error without one starts
+    /// `errorInfo` from its message at the first command logged.
+    pub(super) fn publish_c84_return_error(&mut self) {
+        let (info, code) = {
+            let exc = self.exc.borrow();
+            let code = if exc.code.is_empty() && !exc.code_explicit {
+                b"NONE".to_vec()
+            } else {
+                exc.code.clone()
+            };
+            (exc.info.clone(), code)
+        };
+        if let Some(info) = &info {
+            let original = obj::Owned::fresh(new_string(info));
+            self.store_c84_global(Variable::ErrorInfo, original.as_ptr());
+        }
+        {
+            let mut exc = self.exc.borrow_mut();
+            exc.native.info_len = info.as_ref().map_or(0, Vec::len);
+            exc.native.legacy_copy = info.is_some();
+        }
+        let original = obj::Owned::fresh(new_string(&code));
+        self.publish_original_c84_error_code(original.as_ptr());
+    }
+
+    fn store_c84_global(&mut self, variable: Variable, original: *mut obj::TclObj) {
+        let global = variable.global_name().as_bytes();
         let stored = self.store_captured_byte_variable(GLOBAL, None, global, None, original);
         if stored.is_ok() && self.has_variable_traces() {
             let home = self.trace_identity(global);
-            let bare = tcl_registry::special_vars::NativeBootstrapVariable::ErrorCode
-                .name()
-                .as_bytes();
+            let bare = variable.simple_name().as_bytes();
             let access = self.trace_access(bare, bare, None, &home, false);
             if let Err(first) = self.fire_var_trace_resolved(&home, &access, b"write") {
                 self.refuse_native_execution(first);
             }
         }
-        // Tcl_SetObjErrorCode ignores setter failure and sets this flag after
-        // the actual callback, independently of projected -errorcode bytes.
-        self.exc.borrow_mut().native.global_code_set = true;
     }
 
     /// A nonempty C8.4 error info argument extends the current result through
@@ -1083,8 +1139,17 @@ impl Interp {
         if self.exc.borrow().info.is_some() {
             return Ok(());
         }
+        let has_variables = self
+            .native_invocation_dialect()
+            .native_error_variable_protocol()
+            .is_some();
         let original = obj::NativeObjectLifetime::retain(self.result.get());
-        let bytes = self.completion_result_bytes_checked()?;
+        let reached = self.completion_result_bytes_checked();
+        if has_variables && (reached.is_err() || currency.ensure_current_or_refuse().is_err()) {
+            // C retains the result as `errorInfo` before it reads its string.
+            self.exc.borrow_mut().native.info = Some(obj::Owned::retain(original.as_ptr()));
+        }
+        let bytes = reached?;
         currency.ensure_current_or_refuse()?;
         obj::check_native_liveness(original.as_ptr())
             .map_err(|error| self.refuse_completion_value_access(error))?;
@@ -1095,11 +1160,7 @@ impl Interp {
                 ),
             ));
         }
-        if self
-            .native_invocation_dialect()
-            .native_error_variable_protocol()
-            .is_some()
-        {
+        if has_variables {
             self.replace_native_error_object_checked(
                 currency,
                 Variable::ErrorInfo,

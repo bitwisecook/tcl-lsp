@@ -247,6 +247,26 @@ fn source_reads_through_the_hosts_filesystem() {
     );
 }
 
+/// A file's `return -code error` settles where `source` ends, so the trace
+/// starts at its `-errorinfo` and names the `source` command that received it
+/// (tclsh 8.4.20 to 9.1.0).
+#[test]
+fn a_sourced_returned_error_logs_the_source_command() {
+    crate::install_surfaces();
+    let mut vm = vm_on(seam::Seam::with_files(&[(
+        "/virtual/fails.tcl",
+        b"return -code error -errorinfo {SOURCE INFO} -errorcode {SOURCE CODE} FAILURE",
+    )]));
+    let caught = eval(
+        &mut vm,
+        "list [catch {source /virtual/fails.tcl} m] $m $::errorInfo $::errorCode",
+    );
+    assert_eq!(
+        caught.result.to_str().as_ref(),
+        "1 FAILURE {SOURCE INFO\n    invoked from within\n\"source /virtual/fails.tcl\"} {SOURCE CODE}"
+    );
+}
+
 /// `source -encoding` decodes the file as the encoding it names: the same
 /// bytes are `é` as ISO-8859-1 and a replacement character as UTF-8, and a
 /// name the VM does not know is Tcl's `unknown encoding`. Tcl 9's `-nopkg`
@@ -261,16 +281,20 @@ fn source_honours_its_encoding_option() {
     assert_eq!(as_latin1.code, tcl_runtime_api::Code::Ok);
     assert_eq!(as_latin1.result.to_str().as_ref(), "233");
 
-    let as_utf8 = eval(&mut vm, "source -encoding utf-8 /virtual/latin1.tcl");
-    assert_eq!(as_utf8.result.to_str().as_ref(), "65533");
-    let default = eval(&mut vm, "source /virtual/latin1.tcl");
-    assert_eq!(
-        default.result.to_str().as_ref(),
-        "65533",
-        "Tcl 9 reads UTF-8"
-    );
-    let no_package = eval(&mut vm, "source -nopkg /virtual/latin1.tcl");
-    assert_eq!(no_package.result.to_str().as_ref(), "65533");
+    for form in [
+        "source -encoding utf-8 /virtual/latin1.tcl",
+        "source /virtual/latin1.tcl",
+        "source -nopkg /virtual/latin1.tcl",
+    ] {
+        let refused = eval(&mut vm, form);
+        assert_eq!(refused.code, tcl_runtime_api::Code::Error, "{form}");
+        assert_eq!(
+            refused.result.to_str().as_ref(),
+            "couldn't read file \"/virtual/latin1.tcl\": \
+             invalid or incomplete multibyte or wide character",
+            "{form}"
+        );
+    }
 
     for (form, message) in [
         (
@@ -303,18 +327,60 @@ fn source_honours_its_encoding_option() {
     );
 }
 
+/// A single-byte table from C Tcl's catalogue reads a sourced file as pinned
+/// tclsh 8.5.19 to 9.1.0 do (#2997): 9.0 leaves cp1252's 0x81 undefined, so
+/// strict reading fails there.
+#[test]
+fn source_reads_a_single_byte_table() {
+    crate::install_surfaces();
+    let files: &[(&str, &[u8])] = &[
+        ("/virtual/cp1252.tcl", b"set s \"\x80\x8a\xe9\""),
+        ("/virtual/undefined.tcl", b"set s \"\x81\""),
+        // `set s "a\u009cb"`, then EBCDIC's EOF byte 0x3f, then `error`.
+        (
+            "/virtual/ebcdic.tcl",
+            b"\xa2\x85\xa3\x40\xa2\x40\x7f\x81\x1a\x82\x7f\x3f\x85\x99\x99\x96\x99",
+        ),
+    ];
+    for release in [
+        tcl_dialect::TclVersion::V8_5,
+        tcl_dialect::TclVersion::V8_6,
+        tcl_dialect::TclVersion::V9_0,
+        tcl_dialect::TclVersion::V9_1,
+    ] {
+        let mut vm = vm_of_release_on(release, seam::Seam::with_files(files));
+        let read = eval(&mut vm, "source -encoding cp1252 /virtual/cp1252.tcl");
+        assert_eq!(read.code, tcl_runtime_api::Code::Ok);
+        assert_eq!(read.result.to_str().as_ref(), "\u{20ac}\u{160}\u{e9}");
+        let ebcdic = eval(&mut vm, "source -encoding ebcdic /virtual/ebcdic.tcl");
+        assert_eq!(ebcdic.code, tcl_runtime_api::Code::Ok);
+        assert_eq!(ebcdic.result.to_str().as_ref(), "a\u{9c}b");
+        let undefined = eval(&mut vm, "source -encoding cp1252 /virtual/undefined.tcl");
+        if release < tcl_dialect::TclVersion::V9_0 {
+            assert_eq!(undefined.result.to_str().as_ref(), "\u{81}");
+        } else {
+            assert_eq!(undefined.code, tcl_runtime_api::Code::Error);
+            assert_eq!(
+                undefined.result.to_str().as_ref(),
+                "couldn't read file \"/virtual/undefined.tcl\": invalid or incomplete multibyte or wide character"
+            );
+        }
+    }
+}
+
 /// Tcl 9 reads a script as UTF-8 whatever the host's system encoding is; before
 /// it the default is the system encoding, which the host states.
 #[test]
 fn source_defaults_to_the_system_encoding_before_tcl_nine() {
     crate::install_surfaces();
-    let bytes: &[u8] = b"scan [string index \"\xe9\" 0] %c";
+    let bytes: &[u8] = b"scan [string index \"\xc3\xa9\" 0] %c";
     let mut nine = vm_on(
         seam::Seam::with_files(&[("/virtual/latin1.tcl", bytes)])
             .system_encoding_is(tcl_platform::SystemEncoding::Iso88591),
     );
     let current = eval(&mut nine, "source /virtual/latin1.tcl");
-    assert_eq!(current.result.to_str().as_ref(), "65533");
+    assert_eq!(current.code, tcl_runtime_api::Code::Ok);
+    assert_eq!(current.result.to_str().as_ref(), "233");
 
     let mut vm = vm_of_release_on(
         tcl_dialect::TclVersion::V8_6,
@@ -322,5 +388,20 @@ fn source_defaults_to_the_system_encoding_before_tcl_nine() {
             .system_encoding_is(tcl_platform::SystemEncoding::Iso88591),
     );
     let legacy = eval(&mut vm, "source /virtual/latin1.tcl");
-    assert_eq!(legacy.result.to_str().as_ref(), "233");
+    assert_eq!(legacy.code, tcl_runtime_api::Code::Ok);
+    assert_eq!(legacy.result.to_str().as_ref(), "195");
+}
+/// Source strips the UTF-8 BOM, translates CR/CRLF, and stops before the
+/// control-Z marker under both pinned Tcl 8.6.18 and 9.0.5 (#2997).
+#[test]
+fn source_normalises_before_parsing_and_ignores_bytes_after_eof() {
+    crate::install_surfaces();
+    let path = "/virtual/source.tcl";
+    let bytes = b"\xef\xbb\xbfset title {a\rb\r\nc}\rset title\x1a\xff";
+    for release in [tcl_dialect::TclVersion::V8_6, tcl_dialect::TclVersion::V9_0] {
+        let mut vm = vm_of_release_on(release, seam::Seam::with_files(&[(path, bytes)]));
+        let result = eval(&mut vm, "source -encoding utf-8 /virtual/source.tcl");
+        assert_eq!(result.code, tcl_runtime_api::Code::Ok);
+        assert_eq!(result.result.to_str().as_ref(), "a\nb\nc");
+    }
 }

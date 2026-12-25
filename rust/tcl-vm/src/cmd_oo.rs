@@ -40,6 +40,7 @@
 //! Declaration objects retain counted byte keys independently of `CString`
 //! validation. Constructed command slots remain separate from reporting names.
 
+pub(crate) use native_context::running_method_frame_text;
 use std::collections::{BTreeMap, BTreeSet};
 
 use tcl_native_model::native_tcloo_method_definition::{
@@ -116,6 +117,8 @@ struct Method {
     parameters: MethodParameters,
     compiled_body: Option<(String, crate::compiled::CompiledUnit)>,
     body_src: Value,
+    /// Where the body was written, for `info frame`.
+    body_location: Option<crate::cmd_frames::FrameOrigin>,
     /// `None` for an ordinary method; `Some(prefix)` for a `forward` (invoking
     /// the method evaluates `prefix args…`).
     forward: Option<Vec<Value>>,
@@ -261,15 +264,24 @@ enum StepRole {
     /// An implementation of the invoked method.
     Method,
     /// A filter wrapping the call; runs the named filter method.
-    Filter(String),
+    Filter(FilterStep),
     /// A handler for a lookup miss; runs `unknown`.
     Unknown,
 }
 
+/// A filter's method and the object or class whose `filter` declaration
+/// applies it, which may differ from the provider of the method.
+#[derive(Clone, PartialEq, Eq)]
+struct FilterStep {
+    name: String,
+    declarer: OoId,
+    declared_on_object: bool,
+}
+
 impl Step {
-    fn filter(&self) -> Option<&str> {
+    fn filter(&self) -> Option<&FilterStep> {
         match &self.role {
-            StepRole::Filter(name) => Some(name),
+            StepRole::Filter(filter) => Some(filter),
             _ => None,
         }
     }
@@ -293,8 +305,6 @@ pub(crate) struct OoFrame {
     /// The object as the caller named it (`obj`, `::oo::Obj7`, …), reused by
     /// `my`/`next` to build a `wrong # args` usage that echoes the call site.
     invoked: Value,
-    /// The `wrong # args` leading words for the running step (`obj m`, `C new`).
-    usage_prefix: Vec<Value>,
 }
 
 /// The actual object facet selected by a definition worker's native client data.
@@ -379,6 +389,7 @@ pub(crate) struct OoState {
     def_stack: Vec<(DefTarget, u64, NsId, u64)>,
     /// Original single-directive invocation words for native usage rewriting.
     definition_usage: native_context::DefinitionUsage,
+    inline_definition: Option<InlineDefinition>,
 }
 
 /// The per-flow OO execution stacks — the subset of [`OoState`] that a coroutine
@@ -390,6 +401,35 @@ pub(crate) struct OoExec {
     def_stack: Vec<(DefTarget, u64, NsId, u64)>,
     private_depth: usize,
     definition_usage: native_context::DefinitionUsage,
+    inline_definition: Option<InlineDefinition>,
+}
+
+/// The command `oo::define target sub arg …` was written in, and its words.
+type InlineDefinition = (Rc<crate::cmd_frames::CommandFrame>, usize);
+
+impl OoFrame {
+    /// How `info frame` names the method this step runs.
+    pub(crate) fn command_frame_owner(&self) -> crate::cmd_frames::FrameOwner {
+        let step = &self.chain[self.index];
+        let name = match &step.role {
+            StepRole::Filter(filter) => filter.name.as_str(),
+            StepRole::Unknown => "unknown",
+            StepRole::Method if self.method.is_empty() => "<constructor>",
+            StepRole::Method => self.method.as_str(),
+        };
+        crate::cmd_frames::FrameOwner::Method {
+            name: name.to_owned(),
+            declaring_key: if step.is_object { "object" } else { "class" },
+            declaring: step.provider,
+        }
+    }
+}
+
+/// An object's present command name, empty once it is deleted.
+pub(crate) fn live_display_name(vm: &Vm, id: OoId) -> Vec<u8> {
+    vm.oo.names.get(&id).map_or_else(Vec::new, |name| {
+        tcl_syntax::naming::root_unrooted_key_bytes(name.as_bytes())
+    })
 }
 
 impl OoState {
@@ -451,6 +491,7 @@ impl OoState {
         std::mem::swap(&mut self.def_stack, &mut e.def_stack);
         std::mem::swap(&mut self.private_depth, &mut e.private_depth);
         std::mem::swap(&mut self.definition_usage, &mut e.definition_usage);
+        std::mem::swap(&mut self.inline_definition, &mut e.inline_definition);
     }
 }
 

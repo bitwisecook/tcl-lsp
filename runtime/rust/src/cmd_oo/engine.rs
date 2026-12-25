@@ -133,26 +133,26 @@ impl Interp {
         oo.objects.is_empty() && oo.classes.is_empty()
     }
 
-    /// Whether `obj` has any active filter (its own object filters, or a class
-    /// filter anywhere along its precedence) — so a built-in target like
-    /// `destroy` must be dispatched through the filter chain, not directly.
-    fn object_has_filters(&self, obj: OoId) -> bool {
-        if self
-            .oo
-            .borrow()
-            .objects
-            .get(&obj)
-            .is_some_and(|o| !o.filters.is_empty())
-        {
-            return true;
-        }
-        self.method_chain(obj).iter().any(|p| {
-            self.oo
-                .borrow()
-                .classes
-                .get(p)
-                .is_some_and(|c| !c.filters.is_empty())
-        })
+    /// Whether a call of the built-in `method` on `obj` runs script methods
+    /// first: a filter, or an override anywhere along its precedence.
+    fn wraps_builtin(&self, obj: OoId, method: &[u8]) -> bool {
+        self.method_chain_faceted(obj)
+            .into_iter()
+            .any(|(provider, is_object)| {
+                let has_filters = {
+                    let oo = self.oo.borrow();
+                    if is_object {
+                        oo.objects
+                            .get(&provider)
+                            .is_some_and(|object| !object.filters.is_empty())
+                    } else {
+                        oo.classes
+                            .get(&provider)
+                            .is_some_and(|class| !class.filters.is_empty())
+                    }
+                };
+                has_filters || self.oo_has_method(provider, method, is_object)
+            })
     }
 
     /// Dispatch a command bound to a stable OO object/class identity.
@@ -162,11 +162,12 @@ impl Interp {
             if interp.oo.borrow().classes.contains_key(&object) {
                 // The class instantiation built-ins honour the class's own
                 // `export`/`unexport` for this external call.
-                if let Some(sub) = if argv.len() > 1 {
+                let factory = if argv.len() > 1 {
                     Some(oo_original_bytes!(interp, originals, 1))
                 } else {
                     None
-                } {
+                };
+                if let Some(sub) = factory.filter(|sub| !interp.wraps_builtin(object, sub)) {
                     if let Some(code) = interp.oo_class_factory(
                         object,
                         &invoked,
@@ -185,10 +186,8 @@ impl Interp {
                 }
                 .as_deref()
                 {
-                    Some(b"destroy") => {
-                        interp.oo_destroy_class(object);
-                        interp.set_result_bytes(b"");
-                        Code::Ok
+                    Some(b"destroy") if !interp.wraps_builtin(object, b"destroy") => {
+                        interp.oo_builtin_destroy(object, &argv[2..], Some(argv))
                     }
                     // Any other subcommand is a class-object method (defined via
                     // `oo::define … interp method`); dispatch it on the class object.
@@ -235,12 +234,9 @@ impl Interp {
                         if m == b"destroy"
                             && (interp.method_exported(object, b"destroy")
                                 || !interp.method_visibility_flags(object, b"destroy").1)
-                            // An active filter must wrap `destroy` too, so route it
-                            // through oo_invoke (which prepends the filter chain) in
-                            // that case rather than tearing down directly (oo-12.2).
-                            && !interp.object_has_filters(object) =>
+                            && !interp.wraps_builtin(object, b"destroy") =>
                     {
-                        interp.oo_destroy(object)
+                        interp.oo_builtin_destroy(object, &argv[2..], Some(argv))
                     }
                     Some(method) => interp.oo_invoke_with_original(
                         object,

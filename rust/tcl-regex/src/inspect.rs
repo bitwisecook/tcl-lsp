@@ -1635,9 +1635,9 @@ mod tests {
 
     #[test]
     fn complete_shorter_branch_coverage_spends_the_shared_budget() {
-        let p = CharSet::one(u32::from('p'), false);
-        let q = CharSet::one(u32::from('q'), false);
-        let r = CharSet::one(u32::from('r'), false);
+        let p = CharSet::one(u32::from('p'), false, tcl_dialect::TclVersion::V9_1);
+        let q = CharSet::one(u32::from('q'), false, tcl_dialect::TclVersion::V9_1);
+        let r = CharSet::one(u32::from('r'), false, tcl_dialect::TclVersion::V9_1);
         let long = [&p, &q, &r];
         let first = [&p];
         let last = [&q, &r];

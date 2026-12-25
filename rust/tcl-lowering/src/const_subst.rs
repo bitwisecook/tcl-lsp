@@ -57,8 +57,9 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_dialect::TclVersion;
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::{
-    Budget, EvalAnswer, EvalRoute, EvaluatorOwner, ExactValue, ExactValueOrUnavailable,
-    LiteralInputs, RepresentationEvidence, ResolvedSemantics, resolve_semantics,
+    Budget, CompletionOutcome, EvalAnswer, EvalRoute, EvaluatorOwner, ExactValue,
+    ExactValueOrUnavailable, LiteralInputs, RepresentationEvidence, ResolvedSemantics,
+    resolve_semantics,
 };
 use tcl_registry::{CommandSpec, SubCommand, TclType};
 use tcl_runtime_api::CommandBindingIdentity;
@@ -960,8 +961,8 @@ fn registry_route(spec: &CommandSpec, sub: Option<&SubCommand>) -> Option<Resolv
 
 /// What `route` answers for `command ?sub? args…` over literal words under
 /// `version` — with none, the answer every release gives — as a literal the
-/// engine may write back into a script: an exact result with no store, never
-/// a byte array, which has no lossless spelling in a script, and never text
+/// engine may write back into a script: an exact result of a call that
+/// completes normally with no store, never a byte array, which has no lossless spelling in a script, and never text
 /// beyond ASCII, which 8.x reads in the system encoding.
 fn route_literal(
     route: ResolvedSemantics,
@@ -978,7 +979,10 @@ fn route_literal(
     else {
         return None;
     };
-    if outcome.has_stores() || outcome.types.result == Some(TclType::ByteArray) {
+    if outcome.completion != CompletionOutcome::Normal
+        || outcome.has_stores()
+        || outcome.types.result == Some(TclType::ByteArray)
+    {
         return None;
     }
     let ExactValueOrUnavailable::Exact(value) = outcome.result else {

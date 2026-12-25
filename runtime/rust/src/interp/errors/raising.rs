@@ -261,6 +261,24 @@ impl Interp {
         }
     }
 
+    /// Drop the error in flight, as a command that replaces it with its own.
+    pub(crate) fn forget_error(&mut self) {
+        drop(self.exc.replace(ExceptionState::default()));
+    }
+
+    /// The `errorInfo` gathered so far for the error in flight.
+    pub(crate) fn unwinding_error_info(&self) -> Option<Vec<u8>> {
+        self.exc.borrow().info.clone()
+    }
+
+    /// Let the error in flight add to an earlier error's `errorInfo`.
+    pub(crate) fn continue_error_info(&mut self, info: Option<Vec<u8>>) {
+        if info.is_some() {
+            self.exc.borrow_mut().info = info;
+            self.capture_native_error_objects();
+        }
+    }
+
     /// Like [`error`](Self::error) but with an explicit `-errorcode` (the trace
     /// still builds up as the error unwinds). For commands that mirror C's
     /// richer error codes (`TCL LOOKUP INDEX …`, `TCL OO …`).
@@ -386,7 +404,12 @@ impl Interp {
         let Ok(scope) = native_operation_currency::NativeOperationScope::enter(self) else {
             return Code::Error;
         };
-        let details = error.into_byte_details();
+        let mut details = error.into_byte_details();
+        if matches!(&details.error_code, tcl_cmd_core::CmdErrorCodeUpdate::Set(code)
+            if !self.runtime_version().sets_error_code(code))
+        {
+            details.error_code = tcl_cmd_core::CmdErrorCodeUpdate::Default;
+        }
         let explicit_code_store =
             matches!(details.error_code, tcl_cmd_core::CmdErrorCodeUpdate::Set(_));
         let wrong_arguments = matches!(
@@ -402,6 +425,13 @@ impl Interp {
             Ok(update) => update,
             Err(refusal) => return self.refuse_native_access(refusal),
         };
+        if wrong_arguments {
+            match self.respelt_builtin_usage(&details.message) {
+                Ok(Some(message)) => details.message = message,
+                Ok(None) => {}
+                Err(code) => return code,
+            }
+        }
         let string_result =
             match self.command_error_string_result(details.string_result, wrong_arguments) {
                 Ok(result) => result,
@@ -461,6 +491,11 @@ impl Interp {
         exc.already_logged = false;
         exc.primitive_getter = details.primitive_getter;
         exc.expression_error_stage = None;
+        if self.uses_c84_global_error_info() {
+            // A new error starts `errorInfo` over, even where a compiled
+            // `catch` left the last one in progress.
+            exc.native.legacy_copy = false;
+        }
         drop(exc);
         if let Some(original_info) = original_info {
             if self
@@ -502,7 +537,7 @@ impl Interp {
         let mut msg = b"unknown command \"".to_vec();
         msg.extend_from_slice(name);
         msg.push(b'"');
-        self.error(&msg)
+        self.report_cmd_error(tcl_cmd_core::CmdError::lookup(msg, "COMMAND", name))
     }
 
     /// Set an error result and return [`Code::Error`] — for builtins.
@@ -548,6 +583,49 @@ impl Interp {
             self.wrong_args(&usage)
         })();
         originals.finish(code)
+    }
+
+    /// The argument-count `message` of the running builtin naming it by the
+    /// words of the call, as `Tcl_WrongNumArgs` does, where it names it by its
+    /// registered name.
+    fn respelt_builtin_usage(&mut self, message: &[u8]) -> Result<Option<Vec<u8>>, Code> {
+        if !matches!(
+            self.native_invocation_dialect()
+                .native_source_string_protocol(),
+            Some(tcl_syntax::native_string::NativeStringProtocol::C(_))
+        ) {
+            return Ok(None);
+        }
+        let Some(identity) = self
+            .active_native_builtin_identity()
+            .and_then(|identity| String::from_utf8(identity).ok())
+        else {
+            return Ok(None);
+        };
+        let worded = tcl_cmd_core::usage::release_usage(self.runtime_version(), &identity, message);
+        let message = worded.as_deref().unwrap_or(message);
+        let mut words = self.active_native_builtin_arguments();
+        words.truncate(1);
+        let Some(&called) = words.first() else {
+            return Ok(worded);
+        };
+        let called = crate::interp::obj_bytes(called);
+        let registry = self.0.profile_registry.get();
+        let Some(usage) =
+            tcl_cmd_core::ensemble::BuiltinUsage::of(message, &identity, &called, |word| {
+                registry
+                    .and_then(|registry| registry.get(&identity))
+                    .is_some_and(|spec| spec.subcommand(word).is_some())
+            })
+        else {
+            return Ok(worded);
+        };
+        let member = usage
+            .member
+            .map(|member| obj::Owned::fresh(new_string(member)));
+        words.extend(member.as_ref().map(obj::Owned::as_ptr));
+        let header = self.argument_usage_prefix(&words, words.len())?;
+        Ok(Some(usage.respell(&header)))
     }
 
     /// Render only the retained actual handler header, without touching operands.

@@ -19,7 +19,7 @@
 //! The module facts prepared before any CFG is built: `upvar` detection, entered procedures and the shared context bundle.
 
 use super::summary_candidates::OriginalProcedureSummaryOwners;
-use super::upvar_info::UpvarInfo;
+use super::upvar_info::{OpaqueWriteReason, UpvarInfo};
 use super::{CfgCommandClasses, CfgContext, PreparedCfgContext, frame_effects};
 use std::collections::HashMap;
 use tcl_binding::command_binding::ModuleCommandBindings;
@@ -113,9 +113,20 @@ pub fn prepare_cfg_context_with_registry(module: &Module, registry: FactView<'_>
 pub fn prepare_cfg_context_bundle(module: &Module, registry: FactView<'_>) -> PreparedCfgContext {
     let command_bindings = ModuleCommandBindings::analyse(module, registry);
     let frame_effects::FrameEffectSummaries {
-        caller: upvar_procs,
+        caller: mut upvar_procs,
         global: global_write_procs,
     } = frame_effects::detect_frame_effect_bodies(module, registry);
+    // A procedure named after a shipped command can answer for it in the
+    // caller's namespace.
+    if module.procedures.values().any(|procedure| {
+        registry
+            .get(tcl_syntax::naming::key_holder_and_tail(&procedure.qualified_name).1)
+            .is_some()
+    }) {
+        for info in upvar_procs.values_mut() {
+            info.opaque_write_reason = OpaqueWriteReason::Unreadable;
+        }
+    }
     let proc_params = module
         .summary_procedure_bodies()
         .filter(|(id, procedure)| {

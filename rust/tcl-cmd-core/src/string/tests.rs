@@ -18,8 +18,8 @@
 
 use super::*;
 
-fn chars(s: &str) -> Vec<char> {
-    s.chars().collect()
+fn chars(s: &str) -> Vec<u32> {
+    s.chars().map(u32::from).collect()
 }
 
 /// A throwaway string-only `ValueOps` for the `first`/`last` index tests.
@@ -282,6 +282,30 @@ fn string_last_empty_haystack_with_index_does_not_panic() {
 }
 
 #[test]
+fn string_first_and_last_count_characters_and_miss_an_empty_needle() {
+    let first_of = |needle: &str, haystack: &str| {
+        let (needle, haystack) = (needle.to_owned(), haystack.to_owned());
+        first(&mut StrOps, &needle, &haystack, None, NumberSyntax::Tcl90).expect("string first")
+    };
+    assert_eq!(first_of("é", "héllo"), "1");
+    assert_eq!(first_of("llo", "héllo"), "2");
+    assert_eq!(last_of("l", "héllo", None), 3);
+    assert_eq!(first_of("", "hello"), "-1");
+    assert_eq!(first_of("", ""), "-1");
+    assert_eq!(last_of("", "hello", None), -1);
+}
+
+#[test]
+fn nocase_abbreviates_to_two_characters_or_more() {
+    for option in ["-nocase", "-n", "-noc"] {
+        assert!(super::is_nocase(option), "{option}");
+    }
+    for option in ["-", "-x", "", "-nocasex"] {
+        assert!(!super::is_nocase(option), "{option}");
+    }
+}
+
+#[test]
 fn string_last_basic() {
     assert_eq!(last_of("a", "banana", None), 5);
     assert_eq!(last_of("an", "banana", None), 3);
@@ -341,12 +365,12 @@ fn string_compare_equal_share_option_and_unicode_semantics() {
 fn word_start_finds_word_boundaries() {
     // Tcl `string wordstart` semantics. "abc def" = indices a0 b1 c2 ' '3 d4 e5 f6.
     let c = chars("abc def");
-    assert_eq!(word_start(&c, 1), 0); // inside "abc"
-    assert_eq!(word_start(&c, 5), 4); // inside "def"
-    assert_eq!(word_start(&c, 3), 3); // the space is its own word
-    assert_eq!(word_start(&c, 0), 0);
-    assert_eq!(word_start(&c, 100), 4); // clamps to last char of "def"
-    assert_eq!(word_start(&[], 3), 0); // empty
+    assert_eq!(word_start(&c, 1, TclVersion::V9_0), 0); // inside "abc"
+    assert_eq!(word_start(&c, 5, TclVersion::V9_0), 4); // inside "def"
+    assert_eq!(word_start(&c, 3, TclVersion::V9_0), 3); // the space is its own word
+    assert_eq!(word_start(&c, 0, TclVersion::V9_0), 0);
+    assert_eq!(word_start(&c, 100, TclVersion::V9_0), 4); // clamps to last char of "def"
+    assert_eq!(word_start(&[], 3, TclVersion::V9_0), 0); // empty
 }
 
 #[test]
@@ -388,8 +412,8 @@ fn case_mapping_is_simple_not_full() {
     // point through `Tcl_UniCharTo{Upper,Lower,Title}` (`tclUtf.c:1777-1858`),
     // which hold only Unicode's *simple* mappings — so a Rust *full* mapping
     // that expands has no C counterpart and the character is preserved.
-    assert_eq!(simple_upper('\u{00DF}'), '\u{00DF}'); // ß, not SS
-    assert_eq!(simple_upper('\u{FB01}'), '\u{FB01}'); // ﬁ, not FI
+    assert_eq!(simple_upper('\u{00DF}', TclVersion::V9_0), '\u{00DF}'); // ß, not SS
+    assert_eq!(simple_upper('\u{FB01}', TclVersion::V9_0), '\u{FB01}'); // ﬁ, not FI
     // …but an expanding *full* mapping does not imply the character has no
     // simple mapping, and U+0130 is the one place that matters: its full
     // lowercase is `i` + U+0307, while `Tcl_UniCharToLower` maps it to plain
@@ -397,34 +421,34 @@ fn case_mapping_is_simple_not_full() {
     // expansion alone made `string tolower` and `STR_LOWER` disagree with C.
     // It is the only such code point — the only one in Unicode whose full
     // lowercase expands at all.
-    assert_eq!(simple_lower('\u{0130}'), 'i');
+    assert_eq!(simple_lower('\u{0130}', TclVersion::V9_0), 'i');
     // Ordinary 1:1 mappings still apply, including the shrinking ones.
-    assert_eq!(simple_upper('a'), 'A');
-    assert_eq!(simple_lower('É'), 'é');
-    assert_eq!(simple_upper('\u{0131}'), 'I'); // ı (2 bytes) → I (1 byte)
+    assert_eq!(simple_upper('a', TclVersion::V9_0), 'A');
+    assert_eq!(simple_lower('É', TclVersion::V9_0), 'é');
+    assert_eq!(simple_upper('\u{0131}', TclVersion::V9_0), 'I'); // ı (2 bytes) → I (1 byte)
     // C's length guard keeps a mapping that would *grow* the UTF-8 encoding
     // ("only copy the upper case char to dst if its size is <= the original
     // char", `tclUtf.c:1338-1345`): ɐ (U+0250, 2 bytes) does not become
     // Ɐ (U+2C6F, 3 bytes).
-    assert_eq!(simple_upper('\u{0250}'), '\u{0250}');
+    assert_eq!(simple_upper('\u{0250}', TclVersion::V9_0), '\u{0250}');
     // Titlecase differs from uppercase only for the Latin digraphs.
-    assert_eq!(simple_title('\u{01F3}'), '\u{01F2}'); // dz → Dž
-    assert_eq!(simple_title('h'), 'H');
+    assert_eq!(simple_title('\u{01F3}', TclVersion::V9_0), '\u{01F2}'); // dz → Dž
+    assert_eq!(simple_title('h', TclVersion::V9_0), 'H');
     // `Tcl_UtfToTitle`'s rest-of-string rule lowercases, except the Georgian
     // Mtavruli block it deliberately skips (`tclUtf.c:1452-1456`).
-    assert_eq!(simple_title_rest('A'), 'a');
-    assert_eq!(simple_title_rest('\u{1C90}'), '\u{1C90}');
-    assert_eq!(simple_title_rest('\u{1CC0}'), '\u{1CC0}'); // just past the block
+    assert_eq!(simple_title_rest('A', TclVersion::V9_0), 'a');
+    assert_eq!(simple_title_rest('\u{1C90}', TclVersion::V9_0), '\u{1C90}');
+    assert_eq!(simple_title_rest('\u{1CC0}', TclVersion::V9_0), '\u{1CC0}'); // just past the block
 }
 
 #[test]
 fn word_end_finds_word_boundaries() {
     // Tcl `string wordend` — end is one past the last word char.
     let c = chars("abc def");
-    assert_eq!(word_end(&c, 1), 3); // end of "abc" (exclusive)
-    assert_eq!(word_end(&c, 4), 7); // end of "def"
-    assert_eq!(word_end(&c, 3), 4); // a non-word char advances exactly one
-    assert_eq!(word_end(&c, 100), 7); // past end → length
+    assert_eq!(word_end(&c, 1, TclVersion::V9_0), 3); // end of "abc" (exclusive)
+    assert_eq!(word_end(&c, 4, TclVersion::V9_0), 7); // end of "def"
+    assert_eq!(word_end(&c, 3, TclVersion::V9_0), 4); // a non-word char advances exactly one
+    assert_eq!(word_end(&c, 100, TclVersion::V9_0), 7); // past end → length
 }
 
 #[test]

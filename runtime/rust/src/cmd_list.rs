@@ -385,7 +385,15 @@ fn lreplace(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let compiled = interp.compiled_index_argv(IndexCompiler::Lreplace, argv, &[2, 3]);
     let argv = compiled.as_ref().map_or(argv, |c| c.argv.as_slice());
-    let r = list_core::lreplace(interp, &argv[1], &argv[2], &argv[3], &argv[4..]);
+    let release = interp.runtime_version();
+    let r = list_core::lreplace_for(
+        interp,
+        &argv[1],
+        &argv[2],
+        &argv[3],
+        &argv[4..],
+        Some(release),
+    );
     adapt(interp, r)
 }
 
@@ -402,10 +410,7 @@ fn read_list_var(
         Some(k) => interp.var_get_elem(base, k),
         None => interp.var_get(base),
     };
-    cur.ok_or_else(|| {
-        let msg = interp.read_miss_msg(base, elem);
-        interp.set_error(&msg)
-    })
+    cur.ok_or_else(|| interp.no_such_variable(base, elem))
 }
 
 /// `lset listVar ?index ...? value` — set the element at the index path in the
@@ -528,35 +533,13 @@ fn lpop(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-/// `lremove list ?index ...?` — return `list` with the elements at the given
-/// indices removed. Indices resolve (radix + `end`-relative), duplicates
-/// collapse, and out-of-range indices are ignored.
+/// `lremove list ?index ...?` over the shared [`list_core::lremove`].
 fn lremove(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"lremove list ?index ...?");
     }
-    let elems = match list::list_elements(argv[1]) {
-        Ok(v) => v,
-        Err(e) => return interp.report_cmd_error(e.into()),
-    };
-    let len = elems.len();
-    let mut remove = vec![false; len];
-    for &iv in &argv[2..] {
-        match tcl_cmd_core::index::resolve_value(interp, &iv, len) {
-            Ok(i) if i >= 0 && usize::try_from(i).is_ok_and(|i| i < len) => {
-                remove[usize::try_from(i).expect("checked native index")] = true;
-            }
-            Ok(_) => {} // out of range is ignored by the selected command.
-            Err(error) => return interp.report_cmd_error(error),
-        }
-    }
-    let out: Vec<*mut TclObj> = elems
-        .iter()
-        .enumerate()
-        .filter_map(|(i, e)| (!remove[i]).then_some(*e))
-        .collect();
-    set_list(interp, &out);
-    Code::Ok
+    let r = list_core::lremove(interp, &argv[1], &argv[2..]);
+    adapt(interp, r)
 }
 
 /// `lsearch ?-option value ...? list pattern` — a thin adapter over the shared
@@ -821,7 +804,7 @@ fn lsort_compare_original(
         let words = interp
             .index_list_elements(command)
             .map_err(|error| interp.report_cmd_error(error))?;
-        interp.dispatch(&words)
+        interp.eval_original_object_vector(&words)
     };
     interp
         .check_index_operation(original)

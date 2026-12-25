@@ -1,0 +1,30 @@
+==== 8.4 file ====
+cancel 1 {bad option "cancel": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer}
+child 0 ready
+==== 8.4 stdin ====
+cancel 1 {bad option "cancel": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer}
+child 0 ready
+==== 8.5 file ====
+cancel 1 {bad option "cancel": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}
+child 0 ready
+==== 8.5 stdin ====
+cancel 1 {bad option "cancel": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}
+child 0 ready
+==== 8.6 file ====
+cancel 0 {}
+child 1 {eval canceled}
+==== 8.6 stdin ====
+cancel 0 {}
+child 1 {eval canceled}
+==== 9.0 file ====
+cancel 0 {}
+child 1 {eval canceled}
+==== 9.0 stdin ====
+cancel 0 {}
+child 1 {eval canceled}
+==== 9.1 file ====
+cancel 0 {}
+child 1 {eval canceled}
+==== 9.1 stdin ====
+cancel 0 {}
+child 1 {eval canceled}

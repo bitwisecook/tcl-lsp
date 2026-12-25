@@ -96,6 +96,12 @@ impl ResolvedBindingInvocation {
         spec.successful_layout(arguments).layout
     }
 
+    /// How many arguments the call passes, where expansion leaves that known.
+    #[must_use]
+    pub const fn exact_argument_count(&self) -> Option<usize> {
+        self.exact_argument_count
+    }
+
     #[must_use]
     pub fn literal_argument(&self, index: usize) -> Option<&str> {
         self.literal_arguments.get(index)?.as_deref()
@@ -330,6 +336,8 @@ impl ModuleCommandBindings {
                     | tcl_registry::InvocationArgument::Missing => None,
                 })
                 .collect();
+            // One lexer config serves the whole command; few commands need it.
+            let config = std::cell::OnceCell::new();
             let source_scalar_arguments = arguments
                 .iter()
                 .enumerate()
@@ -337,16 +345,17 @@ impl ModuleCommandBindings {
                     let written = index.checked_sub(target.prepended.len())?;
                     let tokens = tokens.as_ref()?;
                     let word = tokens.words().get(written.checked_add(1)?)?;
-                    if word.legacy_text() != *args.get(written)? {
-                        return None;
-                    }
-                    let config = tokens
-                        .source_binding()?
-                        .original_lexer_config_for_tokens(tokens)?;
                     let (spelling, source) = word.sole_variable_substitution()?;
-                    if source.provenance != tcl_source::words::Provenance::Source {
+                    if source.provenance != tcl_source::words::Provenance::Source
+                        || !word.legacy_text_is(args.get(written)?)
+                    {
                         return None;
                     }
+                    let config = (*config.get_or_init(|| {
+                        tokens
+                            .source_binding()?
+                            .original_lexer_config_for_tokens(tokens)
+                    }))?;
                     tcl_syntax::naming::whole_scalar_variable_reference_name(spelling, config)
                         .map(str::to_owned)
                 })

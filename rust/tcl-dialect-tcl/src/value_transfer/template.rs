@@ -30,6 +30,7 @@
 //! frame, the variable reads outside them, and the backslash escapes that
 //! materialise.
 
+use std::borrow::Cow;
 use tcl_dialect::model::{Family, SpecSurface, SurfaceQuery};
 use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_lexer::word_parts::{SpannedPart, SubstFlags, VarRef, WordPart as Part};
@@ -372,7 +373,12 @@ fn record(
                 let key = index
                     .as_ref()
                     .and_then(|_| text.get(from..end.saturating_sub(1)));
+                // An index without substitutions or escapes records nothing.
                 if let Some(key) = key
+                    && !matches!(
+                        index.as_deref(),
+                        Some([Part::Text(Cow::Borrowed(text))]) if text.len() == key.len()
+                    )
                     && !record(
                         key,
                         base,
@@ -388,8 +394,8 @@ fn record(
                     return false;
                 };
                 let element = match (index, key) {
-                    (Some(_), Some(key)) => {
-                        let Some(key) = literal_key(key, config) else {
+                    (Some(index), Some(key)) => {
+                        let Some(key) = literal_key(&index, key) else {
                             return false;
                         };
                         Some(key)
@@ -424,17 +430,12 @@ fn record(
 
 /// An array index's key: its value when the index substitutes nothing but
 /// escapes, else the index as the source spells it, which names no one key.
-fn literal_key(index: &str, config: LexerConfig) -> Option<String> {
-    let parts = tcl_lexer::word_parts::decompose_spanned_checked(
-        index.as_bytes(),
-        SubstFlags::default(),
-        config,
-    )
-    .ok()?;
+/// `parts` is the index as the enclosing word was decomposed.
+fn literal_key(parts: &[Part<'_>], source: &str) -> Option<String> {
     let mut key = String::new();
-    for SpannedPart { part, .. } in &parts {
+    for part in parts {
         let Part::Text(text) = part else {
-            return Some(index.to_owned());
+            return Some(source.to_owned());
         };
         key.push_str(std::str::from_utf8(text).ok()?);
     }
@@ -503,6 +504,15 @@ mod tests {
             config,
             &mut plan()
         ));
-        assert_eq!(literal_key("\u{fffd}", config).as_deref(), Some("\u{fffd}"));
+        let mut read = plan();
+        assert!(record(
+            "$a(\u{fffd})",
+            7,
+            0,
+            SubstFlags::default(),
+            config,
+            &mut read
+        ));
+        assert_eq!(read.reads[0].element.as_deref(), Some("\u{fffd}"));
     }
 }

@@ -134,29 +134,6 @@ pub(in super::super) fn slice(items: &[Value], lo: isize, hi: isize) -> Value {
     Value::list(items[lo..=hi].to_vec())
 }
 
-/// Character index of `needle` in `hay` (`string first`/`last`), or -1.
-///
-/// An **empty needle is a miss**: both C helpers open with an explicit
-/// `if (ln == 0) { /* We don't find empty substrings.  Bizarre! */ goto …End; }`
-/// that leaves the result at `-1` (`tclStringObj.c:3853-3858` `TclStringFirst`,
-/// `:3948-3956` `TclStringLast`). Rust's `str::find`/`rfind` instead *do* match
-/// the empty needle, at 0 and at the haystack length respectively, so
-/// `INST_STR_FIND`/`INST_STR_FIND_LAST` returned `0`/`len` where C returns `-1`
-/// (and where our own `string first`/`last` builtins already returned `-1`).
-pub(in super::super) fn char_find(hay: &str, needle: &str, last: bool) -> i64 {
-    if needle.is_empty() {
-        return -1;
-    }
-    let byte = if last {
-        hay.rfind(needle)
-    } else {
-        hay.find(needle)
-    };
-    byte.map_or(-1, |b| {
-        i64::try_from(hay[..b].chars().count()).unwrap_or(-1)
-    })
-}
-
 pub(super) fn label_to_idx(
     asm: &FunctionAsm,
     off2idx: &rustc_hash::FxHashMap<i32, usize>,
@@ -322,7 +299,7 @@ pub(super) fn irule(vm: &mut Vm, f: &mut Frame, op: BinOp) -> Result<(), Complet
 /// else `TCL_NUMBER_WIDE` (2); a bignum within `±UWIDE_MAX` is wide too.
 pub(super) fn native_numeric_type(text: &str, version: tcl_dialect::TclVersion) -> i64 {
     use tcl_syntax::number::{Number, ParseFlags, parse_whole_with};
-    let parsed = parse_whole_with(text.trim(), ParseFlags::for_syntax(version.number_syntax()));
+    let parsed = parse_whole_with(text, ParseFlags::for_syntax(version.number_syntax()));
     let refined = version < tcl_dialect::TclVersion::V9_0;
     match parsed {
         Some(Number::Int(value)) if refined => {

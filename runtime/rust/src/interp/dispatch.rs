@@ -56,18 +56,13 @@ pub(crate) enum ProcFrame<'a> {
     /// `owner` is that entity's name, and `what` selects the method/ctor/dtor.
     Method {
         kind: &'a [u8],
+        declarer: tcl_core_types::OoId,
         owner: &'a [u8],
         what: MethodFrameWhat<'a>,
     },
 }
 
-/// What a TclOO method-body error frame names: a method (`method "NAME"`) or a
-/// constructor/destructor (a bare keyword).
-pub(crate) enum MethodFrameWhat<'a> {
-    Named(&'a [u8]),
-    Constructor,
-    Destructor,
-}
+pub(crate) use tcl_cmd_core::error::MethodMember as MethodFrameWhat;
 
 /// What a proc/lambda call contributes to the diagnostic stacks: the errorInfo
 /// frame (PC-4) plus the `info frame` proc FQN and defining-source (PC-5).
@@ -77,8 +72,6 @@ pub(crate) struct CallMeta<'a> {
     pub original_argv: Option<&'a [*mut TclObj]>,
     /// The errorInfo `(procedure/lambda ...)` frame.
     pub err: ProcFrame<'a>,
-    /// The proc's FQN — the `info frame` `proc` key (`None` for a lambda).
-    pub fqn: Option<&'a [u8]>,
     /// The file the body was defined in (`source`d) — makes its `info frame`
     /// `type source` with this `file`.
     pub source: Option<Rc<[u8]>>,
@@ -233,6 +226,9 @@ impl Interp {
             let mut m = b"invalid command name \"tcl::mathfunc::".to_vec();
             m.extend_from_slice(fname);
             m.push(b'"');
+            if !self.runtime_version().tags_unknown_command_calls() {
+                return self.error(&m);
+            }
             let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", &rel]);
             return self.error_with_code(&m, &error_code);
         };

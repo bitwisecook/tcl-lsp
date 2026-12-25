@@ -277,7 +277,7 @@ impl Vm {
         };
         if !bytes.is_empty() {
             return super::err(
-                "wrong # args: should be \"interp alias path alias ?targetPath targetCmd ?arg ...?\"",
+                "wrong # args: should be \"interp alias childPath childCmd ?parentPath parentCmd? ?arg ...?\"",
             );
         }
         let source = match self.resolve_interp_path_original(path) {
@@ -292,7 +292,8 @@ impl Vm {
             let scope = OriginalNameConsumerScope::enter(vm)?;
             let reached = (|| {
                 let Some((token, command)) = vm.alias_registration_binding(name)? else {
-                    return Ok(());
+                    let name = vm.native_name_operand_bytes_checked(name)?;
+                    return Err(tcl_cmd_core::interp::alias_not_found(&name, None));
                 };
                 scope.current_for_value(vm, name)?;
                 vm.retire_registered_real_command(&token, &command);
@@ -323,7 +324,14 @@ impl Vm {
                     Ok(bytes) => bytes,
                     Err(error) => return completion_from_cmd_error(self, error),
                 };
-                return super::err([b"alias \"".as_slice(), &bytes, b"\" not found"].concat());
+                let path = match self.native_name_operand_bytes_checked(path) {
+                    Ok(path) => path,
+                    Err(error) => return completion_from_cmd_error(self, error),
+                };
+                return completion_from_cmd_error(
+                    self,
+                    tcl_cmd_core::interp::alias_not_found(&bytes, Some(&path)),
+                );
             }
             Err(error) => return completion_from_cmd_error(self, error),
         };

@@ -35,6 +35,7 @@ use std::borrow::Cow;
 use tcl_cmd_core::error::CmdError;
 use tcl_cmd_core::path::{self, PathReading};
 use tcl_dialect::model::{surface_admits, SurfaceQuery};
+use tcl_dialect::TclVersion;
 use tcl_platform::{Filesystem, HostError};
 
 use crate::interp::{new_string, obj_bytes, Code, Interp};
@@ -293,9 +294,22 @@ const FILE_RUNTIME_ARITIES: &[(&str, u16, u16)] = &[
     ("writable", 1, 1),
 ];
 
+/// The argument-count error of the `file` subcommand `member`.
+fn file_usage_error(interp: &mut Interp, member: &str) -> Code {
+    let version = interp.runtime_version();
+    let usage = tcl_cmd_core::file_usage::usage(member, version).unwrap_or_default();
+    interp.wrong_args(usage.as_bytes())
+}
+
 fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
-        return interp.wrong_args(b"file subcommand ?arg ...?");
+        return interp.wrong_args(
+            if interp.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+                b"file option ?arg ...?"
+            } else {
+                b"file subcommand ?arg ...?"
+            },
+        );
     }
     let raw = obj_bytes(argv[1]);
     // The registry owns both the ensemble names and their release gates.
@@ -333,11 +347,10 @@ fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 )
             });
         let argc = (argv.len().saturating_sub(2) - usize::from(option_count)) as u16;
-        if argc < *min || argc > *max {
-            let mut usage = b"file ".to_vec();
-            usage.extend_from_slice(&sub);
-            usage.extend_from_slice(b" ?arg ...?");
-            return interp.wrong_args(&usage);
+        let no_paths = argc == 0
+            && !tcl_cmd_core::file_usage::admits_no_paths(as_str(&sub), interp.runtime_version());
+        if argc < *min || argc > *max || no_paths {
+            return file_usage_error(interp, as_str(&sub));
         }
     }
     let arg = |n: usize| argv.get(n).map(|&a| obj_bytes(a));
@@ -433,26 +446,12 @@ fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             let kind = path::path_type(&arg(2).unwrap_or_default(), reading(interp));
             str_result(interp, kind.name().as_bytes())
         }
-        b"delete" => file_delete(interp, argv),
-        b"mkdir" => {
-            for &a in &argv[2..] {
-                let p = obj_bytes(a);
-                if p.is_empty() {
-                    continue;
-                }
-                let res = interp
-                    .host()
-                    .filesystem()
-                    .map_or(Err(HostError::Unsupported), |fs| {
-                        fs.create_dir_all(as_str(&p))
-                    });
-                if let Err(e) = res {
-                    return host_fs_error(interp, b"can't create directory", &p, &e.reason());
-                }
-            }
-            interp.set_result_bytes(b"");
-            Code::Ok
-        }
+        b"delete" => file_change(interp, &argv[2..], tcl_cmd_core::file_change::delete),
+        b"mkdir" => file_change(
+            interp,
+            &argv[2..],
+            tcl_cmd_core::file_change::make_directories,
+        ),
         b"mtime" => file_time(interp, argv, false),
         b"size" => {
             let p = arg(2).unwrap_or_default();
@@ -526,38 +525,21 @@ fn file_unknown_subcommand(
     ))
 }
 
-/// `file delete ?-force? ?--? ?pathname ...?` — delete files / directories.
-/// A non-existent path is silently ignored; `-force` removes non-empty
-/// directories recursively. Returns the empty string.
-fn file_delete(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let mut force = false;
-    let mut i = 2;
-    while i < argv.len() {
-        match obj_bytes(argv[i]).as_slice() {
-            b"-force" => force = true,
-            b"--" => {
-                i += 1;
-                break;
-            }
-            _ => break,
-        }
-        i += 1;
-    }
-    for &a in &argv[i..] {
-        let p = obj_bytes(a);
-        // The host's `remove` already takes its own (non-following)
-        // `symlink_metadata` to decide file-vs-recursive-dir, so a symlink to a
-        // directory is unlinked rather than recursed — matching the prior
-        // inline logic. A missing path yields `NotFound`, which we swallow
-        // (`file delete` ignores absent targets).
-        let res = interp
-            .host()
-            .filesystem()
-            .map_or(Ok(()), |fs| fs.remove(as_str(&p), force));
-        match res {
-            Ok(()) | Err(HostError::NotFound) => {}
-            Err(e) => return host_fs_error(interp, b"error deleting", &p, &e.reason()),
-        }
+/// Runs a `file` subcommand that changes the filesystem on its `words`.
+fn file_change(
+    interp: &mut Interp,
+    words: &[*mut TclObj],
+    change: fn(&dyn Filesystem, &[&str], TclVersion) -> Result<(), CmdError>,
+) -> Code {
+    let words: Vec<Vec<u8>> = words.iter().map(|&word| obj_bytes(word)).collect();
+    let words: Vec<&str> = words.iter().map(|word| as_str(word)).collect();
+    let release = interp.runtime_version();
+    let changed = interp.host().filesystem().map_or_else(
+        || Err(CmdError::new("filesystem not available")),
+        |fs| change(fs, &words, release),
+    );
+    if let Err(error) = changed {
+        return interp.report_cmd_error(error);
     }
     interp.set_result_bytes(b"");
     Code::Ok
@@ -626,9 +608,9 @@ fn path_result(interp: &mut Interp, path: Result<Vec<u8>, CmdError>) -> Code {
     }
 }
 
-fn one_path(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Option<Vec<u8>> {
+fn one_path(interp: &mut Interp, argv: &[*mut TclObj], member: &str) -> Option<Vec<u8>> {
     if argv.len() != 3 {
-        interp.wrong_args(usage);
+        file_usage_error(interp, member);
         None
     } else {
         Some(obj_bytes(argv[2]))
@@ -637,11 +619,7 @@ fn one_path(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Option<V
 
 fn file_time(interp: &mut Interp, argv: &[*mut TclObj], access: bool) -> Code {
     if argv.len() != 3 && argv.len() != 4 {
-        return interp.wrong_args(if access {
-            b"file atime name ?time?"
-        } else {
-            b"file mtime name ?time?"
-        });
+        return file_usage_error(interp, if access { "atime" } else { "mtime" });
     }
     let path = obj_bytes(argv[2]);
     let host = interp.host();
@@ -677,7 +655,7 @@ fn file_time(interp: &mut Interp, argv: &[*mut TclObj], access: bool) -> Code {
 
 fn file_attributes(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 3 {
-        return interp.wrong_args(b"file attributes name ?option? ?value ...?");
+        return file_usage_error(interp, "attributes");
     }
     let path = obj_bytes(argv[2]);
     let host = interp.host();
@@ -743,23 +721,9 @@ fn file_permissions(interp: &Interp, mode: u32) -> Vec<u8> {
 
 fn file_channels(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 3 {
-        return interp.wrong_args(b"file channels ?pattern?");
+        return file_usage_error(interp, "channels");
     }
-    let pattern = argv.get(2).map(|a| obj_bytes(*a));
-    let names: Vec<Vec<u8>> = interp
-        .channels
-        .borrow()
-        .names()
-        .into_iter()
-        .filter(|n| {
-            pattern
-                .as_ref()
-                .is_none_or(|p| tcl_syntax::glob::string_match(as_str(p), as_str(n)))
-        })
-        .collect();
-    let objs: Vec<*mut TclObj> = names.iter().map(|n| new_string(n)).collect();
-    interp.set_result(interp.new_list_object(&objs));
-    Code::Ok
+    crate::cmd_chan::list_channels(interp, argv.get(2).copied())
 }
 
 fn file_copy(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -777,7 +741,7 @@ fn file_copy(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         i += 1;
     }
     if argv.len() - i < 2 {
-        return interp.wrong_args(b"file copy ?-force? ?--? source ?source ...? target");
+        return file_usage_error(interp, "copy");
     }
     let target = obj_bytes(argv[argv.len() - 1]);
     let host = interp.host();
@@ -810,7 +774,7 @@ fn file_copy(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 fn file_home(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 3 {
-        return interp.wrong_args(b"file home ?user?");
+        return file_usage_error(interp, "home");
     }
     let user = argv.get(2).map(|&a| obj_bytes(a)).unwrap_or_default();
     let release = interp.runtime_version();
@@ -835,7 +799,7 @@ fn file_link(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return file_readlink_at(interp, &obj_bytes(argv[i]));
     }
     if n != 2 {
-        return interp.wrong_args(b"file link ?-linktype? linkName ?target?");
+        return file_usage_error(interp, "link");
     }
     let link = obj_bytes(argv[i]);
     let target = obj_bytes(argv[i + 1]);
@@ -850,7 +814,7 @@ fn file_link(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 }
 
 fn file_owned(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let Some(path) = one_path(interp, argv, b"file owned name") else {
+    let Some(path) = one_path(interp, argv, "owned") else {
         return Code::Error;
     };
     bool_result(interp, fs_exists(interp, &path))
@@ -868,7 +832,7 @@ fn file_readlink_at(interp: &mut Interp, path: &[u8]) -> Code {
 }
 
 fn file_readlink(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let Some(path) = one_path(interp, argv, b"file readlink name") else {
+    let Some(path) = one_path(interp, argv, "readlink") else {
         return Code::Error;
     };
     file_readlink_at(interp, &path)
@@ -889,7 +853,7 @@ fn file_rename(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         i += 1;
     }
     if argv.len() - i < 2 {
-        return interp.wrong_args(b"file rename ?-force? ?--? source ?source ...? target");
+        return file_usage_error(interp, "rename");
     }
     let target = obj_bytes(argv[argv.len() - 1]);
     let host = interp.host();
@@ -921,11 +885,7 @@ fn file_rename(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 fn file_stat(interp: &mut Interp, argv: &[*mut TclObj], no_follow: bool) -> Code {
     if argv.len() != 3 && argv.len() != 4 {
-        return interp.wrong_args(if no_follow {
-            b"file lstat name ?varName?"
-        } else {
-            b"file stat name ?varName?"
-        });
+        return file_usage_error(interp, if no_follow { "lstat" } else { "stat" });
     }
     let path = obj_bytes(argv[2]);
     let host = interp.host();
@@ -988,7 +948,7 @@ fn stat_fields(meta: tcl_platform::Metadata) -> Vec<(&'static [u8], Vec<u8>)> {
 }
 
 fn file_system(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let Some(_path) = one_path(interp, argv, b"file system name") else {
+    let Some(_path) = one_path(interp, argv, "system") else {
         return Code::Error;
     };
     if interp.host().filesystem().is_none() {
@@ -999,7 +959,7 @@ fn file_system(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 fn file_tempdir(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 3 {
-        return interp.wrong_args(b"file tempdir ?template?");
+        return file_usage_error(interp, "tempdir");
     }
     let template = argv
         .get(2)
@@ -1022,7 +982,7 @@ fn file_tempdir(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 fn file_tempfile(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 4 {
-        return interp.wrong_args(b"file tempfile ?nameVar? ?template?");
+        return file_usage_error(interp, "tempfile");
     }
     let var = argv.get(2).map(|a| obj_bytes(*a));
     let template = argv
@@ -1119,7 +1079,7 @@ fn temporary_path(
 }
 
 fn file_tildeexpand(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let Some(name) = one_path(interp, argv, b"file tildeexpand path") else {
+    let Some(name) = one_path(interp, argv, "tildeexpand") else {
         return Code::Error;
     };
     let release = interp.runtime_version();
@@ -1130,7 +1090,7 @@ fn file_tildeexpand(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 fn file_volumes(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 2 {
-        return interp.wrong_args(b"file volumes");
+        return file_usage_error(interp, "volumes");
     }
     if interp.host().filesystem().is_none() {
         return interp.set_error(b"filesystem not available");

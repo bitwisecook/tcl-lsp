@@ -104,6 +104,7 @@ pub use readonly_references::{
     MemberOccurrenceCensus, ReadonlyReferenceCoverage, ReadonlyReferenceReport,
     readonly_reference_report, reference_spans,
 };
+pub(crate) use readonly_references::{SelfMemberReferences, readonly_reference_report_among};
 pub use self_dispatch_scan::{scan_method_sites, scan_my_method_sites};
 use tcl_ide_names::next_dispatch::{
     constructor_next_chain_references, destructor_next_chain_references,

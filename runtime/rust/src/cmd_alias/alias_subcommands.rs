@@ -41,7 +41,8 @@ fn interp_alias_original(
     arguments: &OriginalArguments,
 ) -> Code {
     if argv.len() < 4 {
-        return interp.wrong_args(b"interp alias srcPath srcCmd ?targetPath targetCmd? ?arg ...?");
+        return interp
+            .wrong_args(b"interp alias childPath childCmd ?parentPath parentCmd? ?arg ...?");
     }
     let source_path = match interp_path(interp, argv[2]) {
         Ok(path) => path,
@@ -59,14 +60,17 @@ fn interp_alias_original(
     if child.is_some_and(|child| !interp.child_exists(child)) {
         return not_found_original_path(interp, argv[2]);
     }
-    if argv.len() >= 5
-        && !match interp_path(interp, argv[4]) {
+    if let Some(&target) = argv.get(4) {
+        let path = match interp_path(interp, target) {
             Ok(path) => path,
             Err(code) => return code,
+        };
+        if interp.with_child_path(&path, |_| ()).is_none() {
+            return not_found_original_path(interp, target);
         }
-        .is_empty()
-    {
-        return only_single_interp(interp);
+        if !path.is_empty() {
+            return only_single_interp(interp);
+        }
     }
     let Some(recipe) = interp
         .name_policy_protocol()
@@ -88,8 +92,9 @@ fn interp_alias_original(
         };
         if recipe.alias_pretested_target_is_empty(&target) == Some(true) {
             if argv.len() > 6 {
-                return interp
-                    .wrong_args(b"interp alias srcPath srcCmd ?targetPath targetCmd? ?arg ...?");
+                return interp.wrong_args(
+                    b"interp alias childPath childCmd ?parentPath parentCmd? ?arg ...?",
+                );
             }
             true
         } else {
@@ -143,12 +148,15 @@ fn interp_alias_original(
                             return Err(owner.clone());
                         }
                     };
-                if let Err(error) = owner.delete_original_alias_registration(&name) {
-                    owner.refuse_completion_value_access(error);
-                    return Err(owner.clone());
-                }
+                let deleted = match owner.delete_original_alias_registration(&name) {
+                    Ok(deleted) => deleted,
+                    Err(error) => {
+                        owner.refuse_completion_value_access(error);
+                        return Err(owner.clone());
+                    }
+                };
                 match scope.currency().ensure_current_or_refuse() {
-                    Ok(()) => Ok(()),
+                    Ok(()) => Ok(deleted),
                     Err(first) => {
                         owner.refuse_native_execution(first);
                         Err(owner.clone())
@@ -158,15 +166,26 @@ fn interp_alias_original(
             if let Err(error) = arguments.check() {
                 return interp.report_cmd_error(error);
             }
-            if let Some(Err(owner)) = deleted {
-                return interp.transport_host_refusal_from(&owner);
+            match deleted {
+                Some(Err(owner)) => return interp.transport_host_refusal_from(&owner),
+                Some(Ok(false)) => {
+                    return interp
+                        .report_cmd_error(tcl_cmd_core::interp::alias_not_found(&name, None));
+                }
+                _ => {}
             }
         } else {
-            if let Err(error) = interp.delete_original_alias_registration(&name) {
-                return interp.report_cmd_error(error.into());
-            }
+            let deleted = interp.delete_original_alias_registration(&name);
             if let Err(error) = arguments.check() {
                 return interp.report_cmd_error(error);
+            }
+            match deleted {
+                Ok(true) => {}
+                Ok(false) => {
+                    return interp
+                        .report_cmd_error(tcl_cmd_core::interp::alias_not_found(&name, None));
+                }
+                Err(error) => return interp.report_cmd_error(error.into()),
             }
         }
         interp.set_result_bytes(b"");
@@ -330,7 +349,7 @@ pub(crate) fn child_alias_handle_original(
             ValueError::CommandProtocolUnavailable("original child alias recipe").into(),
         );
     };
-    let usage = b"alias aliasName ?targetName? ?arg ...?";
+    let usage = tcl_cmd_core::interp::child_alias_usage(interp.runtime_version());
     if argv.len() < 3 || (!recipe.child_alias_target_string_precedes_capture() && argv.len() < 4) {
         return interp.wrong_args_for_invocation(argv, usage);
     }
@@ -390,10 +409,13 @@ pub(crate) fn child_alias_handle_original(
         }
     };
     if delete {
-        if let Err(error) = owner.delete_original_alias_registration(&name) {
-            owner.refuse_completion_value_access(error);
-            return interp.transport_host_refusal_from(&owner);
-        }
+        let deleted = match owner.delete_original_alias_registration(&name) {
+            Ok(deleted) => deleted,
+            Err(error) => {
+                owner.refuse_completion_value_access(error);
+                return interp.transport_host_refusal_from(&owner);
+            }
+        };
         if let Err(first) = scope.currency().ensure_current_or_refuse() {
             owner.refuse_native_execution(first);
         }
@@ -404,6 +426,9 @@ pub(crate) fn child_alias_handle_original(
             return interp.transport_host_refusal_from(&owner);
         }
         drop(scope);
+        if !deleted && !recipe.is_jim084() {
+            return interp.report_cmd_error(tcl_cmd_core::interp::alias_not_found(&name, None));
+        }
         interp.set_result_bytes(b"");
         return Code::Ok;
     }

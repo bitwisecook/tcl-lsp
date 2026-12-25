@@ -1,0 +1,830 @@
+==== 8.4 file ====
+3
+XXX
+{1 1}
+\Aa aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\Aa {a aa} 1 {0 0} X aa  a aa
+\Aa {a
+aa} 1 {0 0} X
+aa  a
+aa
+\ma aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ma {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ma {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ma aaa 0  aaa  aaa
+\Ma {a aa} 0  a aa  a aa
+\Ma {a
+aa} 0  a
+aa  a
+aa
+\ya aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ya {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ya {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ya aaa 1 {1 1} aXa {2 2} aaX
+\Ya {a aa} 1 {3 3} a aX {3 3} a aX
+\Ya {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+^a aaa 1 {0 0} Xaa  aaa
+^a {a aa} 1 {0 0} X aa  a aa
+^a {a
+aa} 1 {0 0} X
+aa  a
+aa
+(?n)^a aaa 1 {0 0} Xaa  aaa
+(?n)^a {a aa} 1 {0 0} X aa  a aa
+(?n)^a {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+a\M aaa 1 {2 2} aaX {2 2} aaX
+a\M {a aa} 2 {0 0} {3 3} X aX {3 3} a aX
+a\M {a
+aa} 2 {0 0} {3 3} X
+aX {3 3} a
+aX
+a\Z aaa 1 {2 2} aaX {2 2} aaX
+a\Z {a aa} 1 {3 3} a aX {3 3} a aX
+a\Z {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+\A aaa 3 {0 -1} {1 0} {2 1} XaXaXaX {1 0} aXaa
+\A {a aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX XaXaX {1 0} aX aa
+\A {a
+aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX
+XaXaX {1 0} aX
+aa
+\m aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\m {a aa} 4 {0 -1} {2 1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\m {a
+aa} 4 {0 -1} {2 1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\y aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\y {a aa} 4 {0 -1} {2 1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\y {a
+aa} 4 {0 -1} {2 1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\Y aaa 2 {1 0} {2 1} aXaa {2 1} aaXa
+\Y {a aa} 1 {3 2} a aXaX {1 0} aX aa
+\Y {a
+aa} 1 {3 2} a
+aXaX {1 0} aX
+aa
+3 1 XXX
+==== 8.4 stdin ====
+3
+XXX
+{1 1}
+\Aa aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\Aa {a aa} 1 {0 0} X aa  a aa
+\Aa {a
+aa} 1 {0 0} X
+aa  a
+aa
+\ma aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ma {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ma {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ma aaa 0  aaa  aaa
+\Ma {a aa} 0  a aa  a aa
+\Ma {a
+aa} 0  a
+aa  a
+aa
+\ya aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ya {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ya {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ya aaa 1 {1 1} aXa {2 2} aaX
+\Ya {a aa} 1 {3 3} a aX {3 3} a aX
+\Ya {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+^a aaa 1 {0 0} Xaa  aaa
+^a {a aa} 1 {0 0} X aa  a aa
+^a {a
+aa} 1 {0 0} X
+aa  a
+aa
+(?n)^a aaa 1 {0 0} Xaa  aaa
+(?n)^a {a aa} 1 {0 0} X aa  a aa
+(?n)^a {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+a\M aaa 1 {2 2} aaX {2 2} aaX
+a\M {a aa} 2 {0 0} {3 3} X aX {3 3} a aX
+a\M {a
+aa} 2 {0 0} {3 3} X
+aX {3 3} a
+aX
+a\Z aaa 1 {2 2} aaX {2 2} aaX
+a\Z {a aa} 1 {3 3} a aX {3 3} a aX
+a\Z {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+\A aaa 3 {0 -1} {1 0} {2 1} XaXaXaX {1 0} aXaa
+\A {a aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX XaXaX {1 0} aX aa
+\A {a
+aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX
+XaXaX {1 0} aX
+aa
+\m aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\m {a aa} 4 {0 -1} {2 1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\m {a
+aa} 4 {0 -1} {2 1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\y aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\y {a aa} 4 {0 -1} {2 1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\y {a
+aa} 4 {0 -1} {2 1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\Y aaa 2 {1 0} {2 1} aXaa {2 1} aaXa
+\Y {a aa} 1 {3 2} a aXaX {1 0} aX aa
+\Y {a
+aa} 1 {3 2} a
+aXaX {1 0} aX
+aa
+3 1 XXX
+==== 8.5 file ====
+3
+XXX
+{1 1}
+\Aa aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\Aa {a aa} 1 {0 0} X aa  a aa
+\Aa {a
+aa} 1 {0 0} X
+aa  a
+aa
+\ma aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ma {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ma {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ma aaa 0  aaa  aaa
+\Ma {a aa} 0  a aa  a aa
+\Ma {a
+aa} 0  a
+aa  a
+aa
+\ya aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ya {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ya {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ya aaa 1 {1 1} aXa {2 2} aaX
+\Ya {a aa} 1 {3 3} a aX {3 3} a aX
+\Ya {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+^a aaa 1 {0 0} Xaa  aaa
+^a {a aa} 1 {0 0} X aa  a aa
+^a {a
+aa} 1 {0 0} X
+aa  a
+aa
+(?n)^a aaa 1 {0 0} Xaa  aaa
+(?n)^a {a aa} 1 {0 0} X aa  a aa
+(?n)^a {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+a\M aaa 1 {2 2} aaX {2 2} aaX
+a\M {a aa} 2 {0 0} {3 3} X aX {3 3} a aX
+a\M {a
+aa} 2 {0 0} {3 3} X
+aX {3 3} a
+aX
+a\Z aaa 1 {2 2} aaX {2 2} aaX
+a\Z {a aa} 1 {3 3} a aX {3 3} a aX
+a\Z {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+\A aaa 3 {0 -1} {1 0} {2 1} XaXaXaX {1 0} aXaa
+\A {a aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX XaXaX {1 0} aX aa
+\A {a
+aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX
+XaXaX {1 0} aX
+aa
+\m aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\m {a aa} 3 {0 -1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\m {a
+aa} 3 {0 -1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\y aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\y {a aa} 3 {0 -1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\y {a
+aa} 3 {0 -1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\Y aaa 1 {1 0} aXaa {2 1} aaXa
+\Y {a aa} 1 {3 2} a aXaX {1 0} aX aa
+\Y {a
+aa} 1 {3 2} a
+aXaX {1 0} aX
+aa
+3 1 XXX
+==== 8.5 stdin ====
+3
+XXX
+{1 1}
+\Aa aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\Aa {a aa} 1 {0 0} X aa  a aa
+\Aa {a
+aa} 1 {0 0} X
+aa  a
+aa
+\ma aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ma {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ma {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ma aaa 0  aaa  aaa
+\Ma {a aa} 0  a aa  a aa
+\Ma {a
+aa} 0  a
+aa  a
+aa
+\ya aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ya {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ya {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ya aaa 1 {1 1} aXa {2 2} aaX
+\Ya {a aa} 1 {3 3} a aX {3 3} a aX
+\Ya {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+^a aaa 1 {0 0} Xaa  aaa
+^a {a aa} 1 {0 0} X aa  a aa
+^a {a
+aa} 1 {0 0} X
+aa  a
+aa
+(?n)^a aaa 1 {0 0} Xaa  aaa
+(?n)^a {a aa} 1 {0 0} X aa  a aa
+(?n)^a {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+a\M aaa 1 {2 2} aaX {2 2} aaX
+a\M {a aa} 2 {0 0} {3 3} X aX {3 3} a aX
+a\M {a
+aa} 2 {0 0} {3 3} X
+aX {3 3} a
+aX
+a\Z aaa 1 {2 2} aaX {2 2} aaX
+a\Z {a aa} 1 {3 3} a aX {3 3} a aX
+a\Z {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+\A aaa 3 {0 -1} {1 0} {2 1} XaXaXaX {1 0} aXaa
+\A {a aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX XaXaX {1 0} aX aa
+\A {a
+aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX
+XaXaX {1 0} aX
+aa
+\m aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\m {a aa} 3 {0 -1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\m {a
+aa} 3 {0 -1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\y aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\y {a aa} 3 {0 -1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\y {a
+aa} 3 {0 -1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\Y aaa 1 {1 0} aXaa {2 1} aaXa
+\Y {a aa} 1 {3 2} a aXaX {1 0} aX aa
+\Y {a
+aa} 1 {3 2} a
+aXaX {1 0} aX
+aa
+3 1 XXX
+==== 8.6 file ====
+3
+XXX
+{1 1}
+\Aa aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\Aa {a aa} 1 {0 0} X aa  a aa
+\Aa {a
+aa} 1 {0 0} X
+aa  a
+aa
+\ma aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ma {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ma {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ma aaa 0  aaa  aaa
+\Ma {a aa} 0  a aa  a aa
+\Ma {a
+aa} 0  a
+aa  a
+aa
+\ya aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ya {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ya {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ya aaa 1 {1 1} aXa {2 2} aaX
+\Ya {a aa} 1 {3 3} a aX {3 3} a aX
+\Ya {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+^a aaa 1 {0 0} Xaa  aaa
+^a {a aa} 1 {0 0} X aa  a aa
+^a {a
+aa} 1 {0 0} X
+aa  a
+aa
+(?n)^a aaa 1 {0 0} Xaa  aaa
+(?n)^a {a aa} 1 {0 0} X aa  a aa
+(?n)^a {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+a\M aaa 1 {2 2} aaX {2 2} aaX
+a\M {a aa} 2 {0 0} {3 3} X aX {3 3} a aX
+a\M {a
+aa} 2 {0 0} {3 3} X
+aX {3 3} a
+aX
+a\Z aaa 1 {2 2} aaX {2 2} aaX
+a\Z {a aa} 1 {3 3} a aX {3 3} a aX
+a\Z {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+\A aaa 3 {0 -1} {1 0} {2 1} XaXaXaX {1 0} aXaa
+\A {a aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX XaXaX {1 0} aX aa
+\A {a
+aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX
+XaXaX {1 0} aX
+aa
+\m aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\m {a aa} 3 {0 -1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\m {a
+aa} 3 {0 -1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\y aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\y {a aa} 3 {0 -1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\y {a
+aa} 3 {0 -1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\Y aaa 1 {1 0} aXaa {2 1} aaXa
+\Y {a aa} 1 {3 2} a aXaX {1 0} aX aa
+\Y {a
+aa} 1 {3 2} a
+aXaX {1 0} aX
+aa
+3 1 XXX
+==== 8.6 stdin ====
+3
+XXX
+{1 1}
+\Aa aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\Aa {a aa} 1 {0 0} X aa  a aa
+\Aa {a
+aa} 1 {0 0} X
+aa  a
+aa
+\ma aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ma {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ma {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ma aaa 0  aaa  aaa
+\Ma {a aa} 0  a aa  a aa
+\Ma {a
+aa} 0  a
+aa  a
+aa
+\ya aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ya {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ya {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ya aaa 1 {1 1} aXa {2 2} aaX
+\Ya {a aa} 1 {3 3} a aX {3 3} a aX
+\Ya {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+^a aaa 1 {0 0} Xaa  aaa
+^a {a aa} 1 {0 0} X aa  a aa
+^a {a
+aa} 1 {0 0} X
+aa  a
+aa
+(?n)^a aaa 1 {0 0} Xaa  aaa
+(?n)^a {a aa} 1 {0 0} X aa  a aa
+(?n)^a {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+a\M aaa 1 {2 2} aaX {2 2} aaX
+a\M {a aa} 2 {0 0} {3 3} X aX {3 3} a aX
+a\M {a
+aa} 2 {0 0} {3 3} X
+aX {3 3} a
+aX
+a\Z aaa 1 {2 2} aaX {2 2} aaX
+a\Z {a aa} 1 {3 3} a aX {3 3} a aX
+a\Z {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+\A aaa 3 {0 -1} {1 0} {2 1} XaXaXaX {1 0} aXaa
+\A {a aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX XaXaX {1 0} aX aa
+\A {a
+aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX
+XaXaX {1 0} aX
+aa
+\m aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\m {a aa} 3 {0 -1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\m {a
+aa} 3 {0 -1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\y aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\y {a aa} 3 {0 -1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\y {a
+aa} 3 {0 -1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\Y aaa 1 {1 0} aXaa {2 1} aaXa
+\Y {a aa} 1 {3 2} a aXaX {1 0} aX aa
+\Y {a
+aa} 1 {3 2} a
+aXaX {1 0} aX
+aa
+3 1 XXX
+==== 9.0 file ====
+1
+Xaa
+{1 1}
+\Aa aaa 1 {0 0} Xaa {1 1} aXa
+\Aa {a aa} 1 {0 0} X aa  a aa
+\Aa {a
+aa} 1 {0 0} X
+aa  a
+aa
+\ma aaa 1 {0 0} Xaa {1 1} aXa
+\ma {a aa} 2 {0 0} {2 2} X Xa {2 2} a Xa
+\ma {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+\Ma aaa 0  aaa  aaa
+\Ma {a aa} 0  a aa  a aa
+\Ma {a
+aa} 0  a
+aa  a
+aa
+\ya aaa 1 {0 0} Xaa {1 1} aXa
+\ya {a aa} 2 {0 0} {2 2} X Xa {2 2} a Xa
+\ya {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+\Ya aaa 2 {1 1} {2 2} aXX {2 2} aaX
+\Ya {a aa} 1 {3 3} a aX {3 3} a aX
+\Ya {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+^a aaa 1 {0 0} Xaa  aaa
+^a {a aa} 1 {0 0} X aa  a aa
+^a {a
+aa} 1 {0 0} X
+aa  a
+aa
+(?n)^a aaa 1 {0 0} Xaa  aaa
+(?n)^a {a aa} 1 {0 0} X aa  a aa
+(?n)^a {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+a\M aaa 1 {2 2} aaX {2 2} aaX
+a\M {a aa} 2 {0 0} {3 3} X aX {3 3} a aX
+a\M {a
+aa} 2 {0 0} {3 3} X
+aX {3 3} a
+aX
+a\Z aaa 1 {2 2} aaX {2 2} aaX
+a\Z {a aa} 1 {3 3} a aX {3 3} a aX
+a\Z {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+\A aaa 1 {0 -1} Xaaa {1 0} aXaa
+\A {a aa} 1 {0 -1} Xa aa {1 0} aX aa
+\A {a
+aa} 1 {0 -1} Xa
+aa {1 0} aX
+aa
+\m aaa 1 {0 -1} Xaaa {1 0} aXaa
+\m {a aa} 2 {0 -1} {2 1} Xa Xaa {2 1} a Xaa
+\m {a
+aa} 2 {0 -1} {2 1} Xa
+Xaa {2 1} a
+Xaa
+\y aaa 2 {0 -1} {3 2} XaaaX {1 0} aXaa
+\y {a aa} 4 {0 -1} {1 0} {2 1} {4 3} XaX XaaX {2 1} a Xaa
+\y {a
+aa} 4 {0 -1} {1 0} {2 1} {4 3} XaX
+XaaX {2 1} a
+Xaa
+\Y aaa 2 {1 0} {2 1} aXaXa {2 1} aaXa
+\Y {a aa} 1 {3 2} a aXa {1 0} aX aa
+\Y {a
+aa} 1 {3 2} a
+aXa {1 0} aX
+aa
+1 1 Xaa
+==== 9.0 stdin ====
+1
+Xaa
+{1 1}
+\Aa aaa 1 {0 0} Xaa {1 1} aXa
+\Aa {a aa} 1 {0 0} X aa  a aa
+\Aa {a
+aa} 1 {0 0} X
+aa  a
+aa
+\ma aaa 1 {0 0} Xaa {1 1} aXa
+\ma {a aa} 2 {0 0} {2 2} X Xa {2 2} a Xa
+\ma {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+\Ma aaa 0  aaa  aaa
+\Ma {a aa} 0  a aa  a aa
+\Ma {a
+aa} 0  a
+aa  a
+aa
+\ya aaa 1 {0 0} Xaa {1 1} aXa
+\ya {a aa} 2 {0 0} {2 2} X Xa {2 2} a Xa
+\ya {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+\Ya aaa 2 {1 1} {2 2} aXX {2 2} aaX
+\Ya {a aa} 1 {3 3} a aX {3 3} a aX
+\Ya {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+^a aaa 1 {0 0} Xaa  aaa
+^a {a aa} 1 {0 0} X aa  a aa
+^a {a
+aa} 1 {0 0} X
+aa  a
+aa
+(?n)^a aaa 1 {0 0} Xaa  aaa
+(?n)^a {a aa} 1 {0 0} X aa  a aa
+(?n)^a {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+a\M aaa 1 {2 2} aaX {2 2} aaX
+a\M {a aa} 2 {0 0} {3 3} X aX {3 3} a aX
+a\M {a
+aa} 2 {0 0} {3 3} X
+aX {3 3} a
+aX
+a\Z aaa 1 {2 2} aaX {2 2} aaX
+a\Z {a aa} 1 {3 3} a aX {3 3} a aX
+a\Z {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+\A aaa 1 {0 -1} Xaaa {1 0} aXaa
+\A {a aa} 1 {0 -1} Xa aa {1 0} aX aa
+\A {a
+aa} 1 {0 -1} Xa
+aa {1 0} aX
+aa
+\m aaa 1 {0 -1} Xaaa {1 0} aXaa
+\m {a aa} 2 {0 -1} {2 1} Xa Xaa {2 1} a Xaa
+\m {a
+aa} 2 {0 -1} {2 1} Xa
+Xaa {2 1} a
+Xaa
+\y aaa 2 {0 -1} {3 2} XaaaX {1 0} aXaa
+\y {a aa} 4 {0 -1} {1 0} {2 1} {4 3} XaX XaaX {2 1} a Xaa
+\y {a
+aa} 4 {0 -1} {1 0} {2 1} {4 3} XaX
+XaaX {2 1} a
+Xaa
+\Y aaa 2 {1 0} {2 1} aXaXa {2 1} aaXa
+\Y {a aa} 1 {3 2} a aXa {1 0} aX aa
+\Y {a
+aa} 1 {3 2} a
+aXa {1 0} aX
+aa
+1 1 Xaa
+==== 9.1 file ====
+3
+XXX
+{1 1}
+\Aa aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\Aa {a aa} 1 {0 0} X aa  a aa
+\Aa {a
+aa} 1 {0 0} X
+aa  a
+aa
+\ma aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ma {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ma {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ma aaa 0  aaa  aaa
+\Ma {a aa} 0  a aa  a aa
+\Ma {a
+aa} 0  a
+aa  a
+aa
+\ya aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ya {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ya {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ya aaa 1 {1 1} aXa {2 2} aaX
+\Ya {a aa} 1 {3 3} a aX {3 3} a aX
+\Ya {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+^a aaa 1 {0 0} Xaa  aaa
+^a {a aa} 1 {0 0} X aa  a aa
+^a {a
+aa} 1 {0 0} X
+aa  a
+aa
+(?n)^a aaa 1 {0 0} Xaa  aaa
+(?n)^a {a aa} 1 {0 0} X aa  a aa
+(?n)^a {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+a\M aaa 1 {2 2} aaX {2 2} aaX
+a\M {a aa} 2 {0 0} {3 3} X aX {3 3} a aX
+a\M {a
+aa} 2 {0 0} {3 3} X
+aX {3 3} a
+aX
+a\Z aaa 1 {2 2} aaX {2 2} aaX
+a\Z {a aa} 1 {3 3} a aX {3 3} a aX
+a\Z {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+\A aaa 3 {0 -1} {1 0} {2 1} XaXaXaX {1 0} aXaa
+\A {a aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX XaXaX {1 0} aX aa
+\A {a
+aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX
+XaXaX {1 0} aX
+aa
+\m aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\m {a aa} 3 {0 -1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\m {a
+aa} 3 {0 -1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\y aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\y {a aa} 3 {0 -1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\y {a
+aa} 3 {0 -1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\Y aaa 1 {1 0} aXaa {2 1} aaXa
+\Y {a aa} 1 {3 2} a aXaX {1 0} aX aa
+\Y {a
+aa} 1 {3 2} a
+aXaX {1 0} aX
+aa
+3 1 XXX
+==== 9.1 stdin ====
+3
+XXX
+{1 1}
+\Aa aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\Aa {a aa} 1 {0 0} X aa  a aa
+\Aa {a
+aa} 1 {0 0} X
+aa  a
+aa
+\ma aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ma {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ma {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ma aaa 0  aaa  aaa
+\Ma {a aa} 0  a aa  a aa
+\Ma {a
+aa} 0  a
+aa  a
+aa
+\ya aaa 3 {0 0} {1 1} {2 2} XXX {1 1} aXa
+\ya {a aa} 3 {0 0} {2 2} {3 3} X XX {2 2} a Xa
+\ya {a
+aa} 3 {0 0} {2 2} {3 3} X
+XX {2 2} a
+Xa
+\Ya aaa 1 {1 1} aXa {2 2} aaX
+\Ya {a aa} 1 {3 3} a aX {3 3} a aX
+\Ya {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+^a aaa 1 {0 0} Xaa  aaa
+^a {a aa} 1 {0 0} X aa  a aa
+^a {a
+aa} 1 {0 0} X
+aa  a
+aa
+(?n)^a aaa 1 {0 0} Xaa  aaa
+(?n)^a {a aa} 1 {0 0} X aa  a aa
+(?n)^a {a
+aa} 2 {0 0} {2 2} X
+Xa {2 2} a
+Xa
+a\M aaa 1 {2 2} aaX {2 2} aaX
+a\M {a aa} 2 {0 0} {3 3} X aX {3 3} a aX
+a\M {a
+aa} 2 {0 0} {3 3} X
+aX {3 3} a
+aX
+a\Z aaa 1 {2 2} aaX {2 2} aaX
+a\Z {a aa} 1 {3 3} a aX {3 3} a aX
+a\Z {a
+aa} 1 {3 3} a
+aX {3 3} a
+aX
+\A aaa 3 {0 -1} {1 0} {2 1} XaXaXaX {1 0} aXaa
+\A {a aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX XaXaX {1 0} aX aa
+\A {a
+aa} 4 {0 -1} {1 0} {2 1} {3 2} XaX
+XaXaX {1 0} aX
+aa
+\m aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\m {a aa} 3 {0 -1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\m {a
+aa} 3 {0 -1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\y aaa 3 {0 -1} {1 0} {2 1} XaXaXa {1 0} aXaa
+\y {a aa} 3 {0 -1} {2 1} {3 2} Xa XaXa {2 1} a Xaa
+\y {a
+aa} 3 {0 -1} {2 1} {3 2} Xa
+XaXa {2 1} a
+Xaa
+\Y aaa 1 {1 0} aXaa {2 1} aaXa
+\Y {a aa} 1 {3 2} a aXaX {1 0} aX aa
+\Y {a
+aa} 1 {3 2} a
+aXaX {1 0} aX
+aa
+3 1 XXX

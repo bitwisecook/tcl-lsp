@@ -92,12 +92,12 @@ pub(crate) fn string_is(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             format!("wrong # args: should be \"string is {class} ?-strict? ?-failindex var? str\""),
         );
     }
-    let s = rest[i].to_str();
+    let s = rest[i].string_bytes();
     // The emulated release's numeral grammar: the numeric classes inherit
     // every version difference in it (`string is integer 08` is false up to
     // 8.6, true from 9.0).
     let (member, fail) =
-        tcl_cmd_core::string_is::class_check_in_release(class, &s, strict, vm.runtime_version());
+        tcl_cmd_core::string_is::class_check_bytes(class, &s, strict, vm.runtime_version());
     if !member
         && let Some(var) = fail_var
         && let Err(e) = vm.set_var(&var.to_str(), Value::int(fail))

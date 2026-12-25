@@ -292,7 +292,7 @@ fn the_cores_the_routes_call_read_only_admitted_axes() {
 
     let mut budget = Budget::evaluation();
     let mut ops = ConstOps::admit(&context, &mut budget, Needs::NONE).expect("admits");
-    let _ = tcl_cmd_core::string::length(&mut ops, &ConstValue::text("abc"));
+    let _ = tcl_cmd_core::string::length(&mut ops, &ConstValue::text("caf\u{e9}"));
     assert_eq!(
         closed(ops),
         Some(DeclineReason::MalformedAnswer),

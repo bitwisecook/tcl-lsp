@@ -25,6 +25,7 @@ use super::{
     NativeBodyArtifact, NativeCompilationFrame, NativeCompilationMode, NativeStringProtocol, Rc,
     RetainedBodyLocalTable, SourceImage, Span, TclObj,
 };
+use std::cell::OnceCell;
 use tcl_runtime_api::native_substitution::NativeSubstitutionFlags;
 
 struct NativeSubstitutionArtifact {
@@ -202,6 +203,7 @@ impl Interp {
                     stamp,
                     owner: BodyContext::Script,
                     image,
+                    lines: OnceCell::new(),
                     region,
                     scripts: builder.scripts,
                     literals,

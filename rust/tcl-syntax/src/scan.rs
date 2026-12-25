@@ -56,21 +56,48 @@ impl SizeModifier {
     }
 }
 
-/// A `%[...]` character set.
+/// A character of a format: a Rust character, or a native unit, which can be a
+/// surrogate no Rust character holds.
+pub trait FormatUnit: Copy {
+    /// The unit as the format grammar reads it; a surrogate has no meaning there.
+    fn character(self) -> char;
+    /// The unit's code point.
+    fn code(self) -> u32;
+}
+
+impl FormatUnit for char {
+    fn character(self) -> char {
+        self
+    }
+    fn code(self) -> u32 {
+        u32::from(self)
+    }
+}
+
+impl FormatUnit for u32 {
+    fn character(self) -> char {
+        char::from_u32(self).unwrap_or(char::REPLACEMENT_CHARACTER)
+    }
+    fn code(self) -> u32 {
+        self
+    }
+}
+
+/// A `%[...]` character set, by code point.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CharSet {
     /// `^` — match characters *not* in the set.
     pub negated: bool,
     /// Literal members (a leading `]`, after the optional `^`, is one of these).
-    pub members: Vec<char>,
+    pub members: Vec<u32>,
     /// Inclusive ranges `a-z`.
-    pub ranges: Vec<(char, char)>,
+    pub ranges: Vec<(u32, u32)>,
 }
 
 impl CharSet {
     /// Whether `c` is a member (before applying [`negated`](Self::negated)).
     #[must_use]
-    pub fn contains(&self, c: char) -> bool {
+    pub fn contains(&self, c: u32) -> bool {
         self.members.contains(&c)
             || self
                 .ranges
@@ -81,7 +108,7 @@ impl CharSet {
     /// Whether `c` matches the set, accounting for `^` negation — the predicate
     /// the matcher consumes a run by.
     #[must_use]
-    pub fn matches(&self, c: char) -> bool {
+    pub fn matches(&self, c: u32) -> bool {
         self.contains(c) != self.negated
     }
 }
@@ -202,7 +229,10 @@ impl ScanSpecError {
 /// # Errors
 /// Returns a [`ScanSpecError`] for a width on `%c`, a wide size modifier on
 /// `%c`/`%n`/`%s`/`%[`, an unterminated `%[`, or an unknown verb.
-pub fn parse_conversion(fmt: &[char], i: &mut usize) -> Result<ScanConversion, ScanSpecError> {
+pub fn parse_conversion(
+    fmt: &[impl FormatUnit],
+    i: &mut usize,
+) -> Result<ScanConversion, ScanSpecError> {
     parse_conversion_with_offsets(fmt, i, &mut ConversionOffsets::default(), false)
 }
 
@@ -291,13 +321,13 @@ pub fn conversion_spans(value: &str, profile: &tcl_dialect::DialectProfile) -> V
 }
 
 fn parse_conversion_with_offsets(
-    fmt: &[char],
+    fmt: &[impl FormatUnit],
     i: &mut usize,
     offsets: &mut ConversionOffsets,
     jim: bool,
 ) -> Result<ScanConversion, ScanSpecError> {
     let flen = fmt.len();
-    let peek = |k: usize| if k < flen { fmt[k] } else { '\0' };
+    let peek = |k: usize| if k < flen { fmt[k].character() } else { '\0' };
 
     // `%%` — a literal percent (no flags/width/size).
     if peek(*i) == '%' {
@@ -386,9 +416,9 @@ fn parse_conversion_with_offsets(
     }
 }
 
-fn parse_size(fmt: &[char], i: &mut usize) -> Option<SizeModifier> {
+fn parse_size(fmt: &[impl FormatUnit], i: &mut usize) -> Option<SizeModifier> {
     // Size modifier (`hh` is not accepted; a second `h` falls to the verb).
-    match fmt.get(*i).copied() {
+    match fmt.get(*i).map(|unit| unit.character()) {
         Some('z' | 't' | 'j' | 'q') => {
             *i += 1;
             Some(SizeModifier::Long)
@@ -399,7 +429,7 @@ fn parse_size(fmt: &[char], i: &mut usize) -> Option<SizeModifier> {
         }
         Some('l') => {
             *i += 1;
-            if fmt.get(*i) == Some(&'l') {
+            if fmt.get(*i).is_some_and(|unit| unit.character() == 'l') {
                 *i += 1;
                 Some(SizeModifier::Big)
             } else {
@@ -416,10 +446,10 @@ fn parse_size(fmt: &[char], i: &mut usize) -> Option<SizeModifier> {
 
 /// Parse a `%[...]` set body, with `i` just past the `[`, advancing past the
 /// closing `]`. A `]` immediately after `[` (or `[^`) is a literal member.
-fn parse_charset(fmt: &[char], i: &mut usize) -> Result<CharSet, ScanSpecError> {
+fn parse_charset(fmt: &[impl FormatUnit], i: &mut usize) -> Result<CharSet, ScanSpecError> {
     let flen = fmt.len();
     let mut negated = false;
-    if *i < flen && fmt[*i] == '^' {
+    if *i < flen && fmt[*i].character() == '^' {
         negated = true;
         *i += 1;
     }
@@ -431,7 +461,7 @@ fn parse_charset(fmt: &[char], i: &mut usize) -> Result<CharSet, ScanSpecError> 
             return Err(ScanSpecError::UnmatchedBracket);
         }
         let c = fmt[*i];
-        if c == ']' && !first {
+        if c.character() == ']' && !first {
             *i += 1;
             return Ok(CharSet {
                 negated,
@@ -441,11 +471,11 @@ fn parse_charset(fmt: &[char], i: &mut usize) -> Result<CharSet, ScanSpecError> 
         }
         first = false;
         // A range `a-z`, but not a trailing `-` or a `-]`.
-        if *i + 2 < flen && fmt[*i + 1] == '-' && fmt[*i + 2] != ']' {
-            ranges.push((c, fmt[*i + 2]));
+        if *i + 2 < flen && fmt[*i + 1].character() == '-' && fmt[*i + 2].character() != ']' {
+            ranges.push((c.code(), fmt[*i + 2].code()));
             *i += 3;
         } else {
-            members.push(c);
+            members.push(c.code());
             *i += 1;
         }
     }
@@ -454,13 +484,11 @@ fn parse_charset(fmt: &[char], i: &mut usize) -> Result<CharSet, ScanSpecError> 
 /// Parse a run of decimal digits starting at `start`, returning `(value,
 /// end_index)`. Saturates rather than overflowing (a field this large is
 /// rejected elsewhere).
-fn decimal(fmt: &[char], start: usize) -> (u64, usize) {
+fn decimal(fmt: &[impl FormatUnit], start: usize) -> (u64, usize) {
     let mut j = start;
     let mut val: u64 = 0;
-    while j < fmt.len() && fmt[j].is_ascii_digit() {
-        val = val
-            .saturating_mul(10)
-            .saturating_add(u64::from(fmt[j].to_digit(10).unwrap()));
+    while let Some(digit) = fmt.get(j).and_then(|unit| unit.character().to_digit(10)) {
+        val = val.saturating_mul(10).saturating_add(u64::from(digit));
         j += 1;
     }
     (val, j)

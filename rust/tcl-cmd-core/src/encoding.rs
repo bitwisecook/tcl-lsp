@@ -18,8 +18,8 @@
 
 //! `encoding convertfrom` / `encoding convertto`: the argument grammar, the
 //! string-to-bytes view of the data word, and the conversions themselves for
-//! the encodings the native runtimes name (`utf-8`, `unicode`, `ascii`,
-//! `iso8859-1`).
+//! the encodings the native runtimes implement (`utf-8`, `unicode`, `ascii`,
+//! `iso8859-1`) and the single-byte tables of C Tcl's catalogue ([`table`]).
 //!
 //! Each release reads malformed input its own way. Tcl 8.4/8.5 cap a UTF-8
 //! character at three bytes and accept overlong forms; 8.6 rejects overlongs
@@ -52,6 +52,9 @@ use crate::CmdError;
 use crate::channel::{EncodingProfile, resolve_profile};
 use crate::prefix::OptionTable;
 
+pub mod table;
+mod table_index;
+
 /// The encoding the target's script reader decodes a source file with
 /// (`docs/design/compiler/value-evaluation.md` § *`SOURCE_ENCODING`*).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -83,12 +86,12 @@ impl ScriptEncoding {
         if value == "auto" {
             return Some(Self::Auto);
         }
-        match resolve_encoding(value).ok()? {
+        match resolve_encoding(TclVersion::V9_0, value).ok()? {
             encoding
             @ (SystemEncoding::Utf8 | SystemEncoding::Iso88591 | SystemEncoding::Ascii) => {
                 Some(Self::Declared(encoding))
             }
-            SystemEncoding::Identity | SystemEncoding::Unicode => None,
+            SystemEncoding::Identity | SystemEncoding::Unicode | SystemEncoding::Table(_) => None,
         }
     }
 
@@ -262,7 +265,7 @@ pub fn parse_convert_args(
                 data: 0,
             }),
             [name, _] => Ok(ConvertArgs {
-                encoding: Some(resolve_encoding(name)?),
+                encoding: Some(resolve_encoding(version, name)?),
                 profile: EncodingProfile::Tcl8,
                 fail_var: None,
                 data: 1,
@@ -304,26 +307,48 @@ pub fn parse_convert_args(
         }
         at += 1;
     }
-    parsed.encoding = Some(resolve_encoding(words[encoding_at])?);
+    parsed.encoding = Some(resolve_encoding(version, words[encoding_at])?);
     parsed.data = encoding_at + 1;
     Ok(parsed)
 }
 
-/// Resolve an exact encoding name the conversions implement.
+/// `encoding names`: the encodings `version` converts.
+#[must_use]
+pub fn names(version: TclVersion) -> String {
+    let identity = (version < TclVersion::V9_0).then_some(SystemEncoding::Identity);
+    let built_in = [
+        SystemEncoding::Utf8,
+        SystemEncoding::Unicode,
+        SystemEncoding::Ascii,
+        SystemEncoding::Iso88591,
+    ];
+    tcl_syntax::list::join_list(
+        built_in
+            .into_iter()
+            .chain(identity)
+            .map(SystemEncoding::as_str)
+            .chain(table::names(version)),
+    )
+}
+
+/// Resolve an exact encoding name the conversions implement in `version`.
 ///
 /// # Errors
 /// Any other name, with Tcl's `TCL LOOKUP ENCODING` identity.
-pub fn resolve_encoding(name: &str) -> Result<SystemEncoding, CmdError> {
-    match name {
-        "utf-8" => Ok(SystemEncoding::Utf8),
-        "iso8859-1" => Ok(SystemEncoding::Iso88591),
-        "ascii" => Ok(SystemEncoding::Ascii),
-        "unicode" => Ok(SystemEncoding::Unicode),
-        _ => Err(CmdError::with_error_code(
-            format!("unknown encoding \"{name}\""),
-            tcl_syntax::list::join_list(["TCL", "LOOKUP", "ENCODING", name]),
-        )),
+pub fn resolve_encoding(version: TclVersion, name: &str) -> Result<SystemEncoding, CmdError> {
+    implemented_encoding(version, name.as_bytes()).ok_or_else(|| unknown_encoding(version, name))
+}
+
+/// The refusal of an encoding name; its error code dates from 8.5.
+pub(crate) fn unknown_encoding(version: TclVersion, name: &str) -> CmdError {
+    let message = format!("unknown encoding \"{name}\"");
+    if version < TclVersion::V8_5 {
+        return CmdError::new(message);
     }
+    CmdError::with_error_code(
+        message,
+        tcl_syntax::list::join_list(["TCL", "LOOKUP", "ENCODING", name]),
+    )
 }
 
 /// A character outside the byte domain of a Tcl 9 string read as bytes.
@@ -459,12 +484,9 @@ pub fn convert_from(
 ) -> Converted<String> {
     match encoding {
         SystemEncoding::Utf8 => utf8_decode(bytes, version, profile),
-        // C's identity encoding copies the bytes without decoding them; a
-        // `String` result can carry them only where they are UTF-8.
-        SystemEncoding::Identity => Converted {
-            value: String::from_utf8_lossy(bytes).into_owned(),
-            failure: None,
-        },
+        // C's identity encoding copies the bytes into the string, whose reader
+        // takes a stray byte as the character of its number.
+        SystemEncoding::Identity => utf8_decode(bytes, version, EncodingProfile::Tcl8),
         SystemEncoding::Unicode => utf16_decode(bytes, version, profile),
         SystemEncoding::Iso88591 => Converted {
             value: bytes.iter().copied().map(char::from).collect(),
@@ -489,6 +511,36 @@ pub fn convert_from(
                 failure: None,
             }
         }
+        SystemEncoding::Table(name) => table_decode(bytes, name, version, profile),
+    }
+}
+
+/// `TableToUtfProc`: a byte the table leaves undefined reads as a stray byte
+/// does under `profile`.
+fn table_decode(
+    bytes: &[u8],
+    name: &str,
+    version: TclVersion,
+    profile: EncodingProfile,
+) -> Converted<String> {
+    let table = table::lookup(version, name);
+    let mut value = String::with_capacity(bytes.len());
+    for (at, &byte) in bytes.iter().enumerate() {
+        let Some(ch) = table
+            .and_then(|table| table.decode(byte))
+            .and_then(char::from_u32)
+            .or_else(|| stray_byte(version, profile, byte))
+        else {
+            return Converted {
+                value,
+                failure: Some(ConversionFailure::byte(bytes, at)),
+            };
+        };
+        value.push(ch);
+    }
+    Converted {
+        value,
+        failure: None,
     }
 }
 
@@ -537,6 +589,62 @@ fn utf8_step(version: TclVersion, rest: &[u8]) -> Utf8Step {
         Utf8Step::Char(ch, len)
     } else {
         Utf8Step::Stray
+    }
+}
+
+/// The characters `version` counts in `bytes`, leaving out a sequence the end
+/// cuts short.
+pub(crate) fn complete_characters(
+    bytes: &[u8],
+    encoding: SystemEncoding,
+    version: TclVersion,
+) -> usize {
+    match encoding {
+        SystemEncoding::Utf8 => {
+            let mut at = 0;
+            let mut count = 0;
+            while at < bytes.len() {
+                let rest = &bytes[at..];
+                match utf8_step(version, rest) {
+                    Utf8Step::Char(ch, len) => {
+                        at += len;
+                        count += if version == TclVersion::V8_6 && ch > 0xFFFF {
+                            2
+                        } else {
+                            1
+                        };
+                    }
+                    Utf8Step::Stray => {
+                        let len = match rest[0] {
+                            0xC0..=0xDF => 2,
+                            0xE0..=0xEF => 3,
+                            0xF0..=0xF4 if version >= TclVersion::V8_6 => 4,
+                            _ => 1,
+                        };
+                        if rest.len() < len && (1..rest.len()).all(|at| is_continuation(rest, at)) {
+                            break;
+                        }
+                        at += 1;
+                        count += 1;
+                    }
+                }
+            }
+            count
+        }
+        SystemEncoding::Unicode => {
+            let units = bytes
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .copied()
+                .map(u16::from_ne_bytes);
+            if version < TclVersion::V9_0 {
+                units.count()
+            } else {
+                char::decode_utf16(units).count()
+            }
+        }
+        _ => bytes.len(),
     }
 }
 
@@ -658,8 +766,8 @@ fn utf16_decode(bytes: &[u8], version: TclVersion, profile: EncodingProfile) -> 
 }
 
 /// Encode `text` into `encoding` as `version` does under `profile`. A
-/// character the encoding cannot represent becomes `?`, or fails under
-/// `strict`.
+/// character the encoding cannot represent becomes its fallback, `?` but in a
+/// few tables, or fails under `strict`.
 #[must_use]
 pub fn convert_to(
     text: &str,
@@ -685,18 +793,40 @@ pub fn convert_to(
         // Tcl 8's `ascii` table has no DEL.
         SystemEncoding::Ascii if version < TclVersion::V9_0 => 0x7E,
         SystemEncoding::Ascii => 0x7F,
+        // The table decides each character.
+        SystemEncoding::Table(_) => 0,
+    };
+    let table = match encoding {
+        SystemEncoding::Table(name) => table::lookup(version, name),
+        _ => None,
     };
     let mut value = Vec::with_capacity(text.len());
     for (index, ch) in text.chars().enumerate() {
-        match u8::try_from(u32::from(ch)) {
-            Ok(byte) if byte <= limit => value.push(byte),
-            _ if profile == EncodingProfile::Strict => {
+        let byte = match table {
+            Some(table) => table.encode(u32::from(ch)),
+            None => u8::try_from(u32::from(ch))
+                .ok()
+                .filter(|&byte| byte <= limit),
+        };
+        match byte {
+            Some(byte) => value.push(byte),
+            None if profile == EncodingProfile::Strict => {
                 return Converted {
                     value,
                     failure: Some(ConversionFailure::character(text, index, ch)),
                 };
             }
-            _ => value.push(b'?'),
+            // One fallback for each character the release addresses.
+            None => {
+                let addressed = match version {
+                    _ if u32::from(ch) <= 0xFFFF => 1,
+                    TclVersion::V8_4 | TclVersion::V8_5 => ch.len_utf8(),
+                    TclVersion::V8_6 => ch.len_utf16(),
+                    TclVersion::V9_0 | TclVersion::V9_1 => 1,
+                };
+                let fallback = table.map_or(b'?', table::Table::fallback);
+                value.extend(std::iter::repeat_n(fallback, addressed));
+            }
         }
     }
     Converted {
@@ -711,7 +841,8 @@ mod native_controls;
 mod original_names;
 pub use original_names::{
     NativeEncodingNameProtocol, NativeEncodingNamePurpose, NativeSourceFileProtocol,
-    OriginalSourceFileOps, PreparedSourceFile, prepare_source_file, resolve_original_encoding_name,
+    OriginalSourceFileOps, PreparedSourceFile, is_unconverted_stock_encoding, prepare_source_file,
+    resolve_original_encoding_name,
 };
 
 pub(crate) use original_names::implemented_encoding;

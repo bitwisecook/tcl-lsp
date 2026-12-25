@@ -396,6 +396,7 @@ fn frame_is_closed(frame: &UpvarInfo, params: &[String]) -> bool {
         && !frame.reaches_past_the_caller()
         && frame.literal_targets.is_empty()
         && frame.args_tail_upvar.is_empty()
+        && frame.caller_name_lists.is_empty()
         && frame.uplevel_literal_writes.is_empty()
         && frame.uplevel_param_writes.is_empty()
         && frame.uplevel_forwarded_calls.is_empty()

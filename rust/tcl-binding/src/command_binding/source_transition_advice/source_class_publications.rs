@@ -29,7 +29,7 @@ use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use crate::signature_scan::scope::SignatureSourceCommand;
 use std::sync::Arc;
 use tcl_core_types::ByteCommandSlot;
-use tcl_lexer::{LexerConfig, NativeWord, SourceImage};
+use tcl_lexer::{LexerConfig, SourceImage};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::{ContextRegistry, ResolvedContext};
 use tcl_syntax::naming::NamePolicyProtocol;
@@ -41,7 +41,7 @@ pub struct OriginalSourceClassPublication {
     declaration: Arc<OriginalSourceClassDeclaration>,
     policy: NamePolicyProtocol,
     obligations: Vec<SourceCommandTransitionObligation>,
-    uncertain_operations: Vec<Arc<[NativeWord]>>,
+    uncertain_operations: super::UncertainOperations,
 }
 impl OriginalSourceClassPublication {
     /// Canonical original factory and name operand, preserving move lineage.
@@ -71,7 +71,7 @@ impl OriginalSourceClassPublication {
     }
     /// Whole original source operations with unresolved mutation effects.
     #[must_use]
-    pub fn uncertain_operations(&self) -> &[Arc<[NativeWord]>] {
+    pub fn uncertain_operations(&self) -> &super::UncertainOperations {
         &self.uncertain_operations
     }
     /// Genuine canonical declaration metadata, without a reported-name lookup.

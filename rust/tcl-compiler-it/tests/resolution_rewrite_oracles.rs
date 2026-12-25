@@ -233,6 +233,14 @@ fn proved_constant_rewrite_changes_source_and_preserves_native_result() {
     }
 }
 
+/// The Jim half of the control above, for a machine with no Jim oracle.
+#[test]
+fn jim_keeps_a_constant_procedure_call() {
+    crate::install_surfaces();
+    let source = "proc p {} {expr {2 + 3}}\nputs [p]\n";
+    assert_eq!(optimise(source, "jim"), source);
+}
+
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read.
 fn install_surfaces() {

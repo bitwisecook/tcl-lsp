@@ -175,6 +175,13 @@ impl NativeArraySearchProtocol {
     pub fn sets_lookup_error_code(self) -> bool {
         self.version != TclVersion::V8_4
     }
+    /// C8.5 leaves a malformed handle without an errorCode of its own.
+    #[must_use]
+    pub fn sets_failure_error_code(self, failure: NativeArraySearchFailure) -> bool {
+        self.sets_lookup_error_code()
+            && (failure != NativeArraySearchFailure::IllegalIdentifier
+                || self.version != TclVersion::V8_5)
+    }
 }
 
 #[cfg(test)]

@@ -53,6 +53,8 @@
 //!   body the lowering already turned into [`Statement::UpFrame`]) and
 //!   `uplevel 1 [list ::set n …]`. An unqualified constructed command head
 //!   resolves in the selected caller namespace and therefore widens.
+//! * **`caller_name_lists`** — a parameter whose value lists the names an
+//!   entry loop links one by one.
 //! * **`uplevel_param_writes`** — a caller-side name supplied through a
 //!   parameter even when the local alias name is dynamic (`upvar 1 $param
 //!   $local`), resolved at the call site exactly like `param_targets`.
@@ -83,6 +85,7 @@
 //! | `upvar 2 far f` | the caller's caller | widen (see below) |
 //! | `upvar $lvl a b` | unknown | widen |
 //! | `uplevel 1 $body` | the caller | opaque write **and** read |
+//! | `tailcall set x 1` | the caller, whose frame the command runs in | as `uplevel 1` |
 //! | `eval $body` | the callee's own frame | nothing — [`tcl_binding::dynamic_names`] owns it |
 //!
 //! A level the summary cannot place at the direct caller is widened to an
@@ -107,8 +110,21 @@ mod body_walk;
 mod frame_commands;
 mod logical_frame_invocations;
 mod selected_frame_bodies;
+mod spelled_frame_body;
+mod tail_calls;
 
 use body_walk::collect_upvar_targets_inner;
+
+/// Why a call may write any name of its caller's.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum OpaqueWriteReason {
+    /// The script, or the name it writes, cannot be read.
+    #[default]
+    Unreadable,
+    /// Only because the caller may give a command name of the script another
+    /// meaning. Advice reads the script as it is spelled; nothing else may.
+    CommandNames,
+}
 
 /// Per-proc summary of every `upvar` declaration in the body.
 ///
@@ -134,6 +150,9 @@ pub struct UpvarInfo {
     /// the order here matches the order of declarations in the
     /// proc body.
     pub args_tail_upvar: Vec<String>,
+    /// Each parameter whose value lists caller-side names a loop links one
+    /// by one: `foreach n $names {upvar 1 $n v; …}`.
+    pub caller_name_lists: BTreeSet<String>,
     /// The proc has an `upvar` whose CALLER-side name cannot be resolved
     /// statically (`upvar 1 $computed x`, or `$foo` where `foo` is not a
     /// parameter): the callee can write *any* caller variable, so
@@ -168,6 +187,8 @@ pub struct UpvarInfo {
     /// created or overwritten, so a call site must widen instead of
     /// enumerating.
     pub caller_frame_opaque_writes: bool,
+    /// Why [`Self::caller_frame_opaque_writes`] holds.
+    pub opaque_write_reason: OpaqueWriteReason,
     /// The same script may **read** any caller-frame name, so no store in
     /// the caller can be proved dead across the call.
     pub caller_frame_opaque_reads: bool,
@@ -201,6 +222,10 @@ pub struct UpvarInfo {
     /// structural bookkeeping, not a caller-side effect, so it stays out of
     /// [`Self::is_empty`].
     pub plain_calls: BTreeSet<String>,
+    /// The procedures of the module this one may leave its frame to
+    /// (`tailcall`): their caller is this procedure's caller. Bookkeeping for
+    /// the interprocedural closure, like [`Self::plain_calls`].
+    pub tail_calls: BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
     /// Each parameter whose value names a caller-frame variable
     /// ([`Self::param_targets`], [`Self::uplevel_param_writes`]) that has a
     /// default: the name a call omitting it binds it to, as Tcl decodes the
@@ -278,6 +303,7 @@ impl UpvarInfo {
         self.literal_targets.is_empty()
             && self.param_targets.is_empty()
             && self.args_tail_upvar.is_empty()
+            && self.caller_name_lists.is_empty()
             && self.uplevel_literal_writes.is_empty()
             && self.uplevel_param_writes.is_empty()
             && self.uplevel_forwarded_calls.is_empty()
@@ -288,6 +314,29 @@ impl UpvarInfo {
             && !self.caller_frame_opaque_writes
             && !self.caller_frame_opaque_reads
             && self.beyond_caller.is_empty()
+    }
+
+    pub(super) fn widen_caller_writes(&mut self) {
+        self.caller_frame_opaque_writes = true;
+        self.opaque_write_reason = OpaqueWriteReason::Unreadable;
+    }
+
+    /// As [`Self::widen_caller_writes`], where a shipped command is spelled
+    /// that the caller's frame may give another meaning.
+    fn widen_head_dependent_writes(&mut self) {
+        if !self.caller_frame_opaque_writes {
+            self.opaque_write_reason = OpaqueWriteReason::CommandNames;
+        }
+        self.caller_frame_opaque_writes = true;
+    }
+
+    /// Whether a call may write names of its caller's that the procedure does
+    /// not spell, as advice about a read asks it.
+    #[must_use]
+    pub fn writes_unspelled_caller_names(&self) -> bool {
+        self.has_unresolvable_caller_target
+            || (self.caller_frame_opaque_writes
+                && self.opaque_write_reason == OpaqueWriteReason::Unreadable)
     }
 
     /// Whether any effect lands past the direct caller.
@@ -426,6 +475,7 @@ impl UpvarInfo {
         &self,
         call_args: InvocationArguments<'_>,
         params: &[String],
+        rules: tcl_syntax::word_rules::WordValueRules,
     ) -> CallerSideEffects {
         let mut effects = CallerSideEffects::default();
         for name in self
@@ -468,6 +518,30 @@ impl UpvarInfo {
                     }
                     InvocationArgument::Missing => {}
                 }
+            }
+        }
+        for param_name in &self.caller_name_lists {
+            let Some(index) = params.iter().position(|param| param == param_name) else {
+                continue;
+            };
+            let names = match call_args.argv_at(index) {
+                InvocationArgument::Word(InvocationWord::Literal(names)) => names,
+                InvocationArgument::Word(_) | InvocationArgument::Indeterminate => {
+                    effects.opaque = true;
+                    continue;
+                }
+                InvocationArgument::Missing => match self.param_defaults.get(param_name) {
+                    None => continue,
+                    Some(Some(names)) => names,
+                    Some(None) => {
+                        effects.opaque = true;
+                        continue;
+                    }
+                },
+            };
+            // The loop raises before its first pass on a value that is no list.
+            for name in rules.split_list(names).unwrap_or_default() {
+                push_caller_side_def(&mut effects, &name);
             }
         }
         effects
@@ -683,6 +757,7 @@ pub(super) fn name_param_defaults(
         .param_targets
         .values()
         .chain(info.uplevel_param_writes.iter())
+        .chain(info.caller_name_lists.iter())
         .map(String::as_str)
         .collect();
     if named.is_empty() {

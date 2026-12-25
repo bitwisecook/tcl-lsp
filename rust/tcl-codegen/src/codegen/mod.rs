@@ -122,14 +122,27 @@ struct InlineLoopRegion {
     break_target: String,
 }
 
-/// The compiled locals of a script body's own compile, keyed by its text and
-/// re-lex configuration ([`CodegenCtx::intern_script_locals`]). One compile
-/// shares it with the nested compiles it makes for that purpose, so a body
-/// nested `n` deep is compiled for its locals once rather than once per
-/// enclosing level.
-pub(crate) type ScriptLocalsMemo = std::rc::Rc<
-    std::cell::RefCell<HashMap<(String, tcl_lexer::LexerConfig), std::rc::Rc<[String]>>>,
->;
+/// What decides the compiled locals of a script body's own compile: the command
+/// surface, the dialect and re-lex configuration, and the body's text.
+#[derive(PartialEq, Eq, Hash)]
+pub(crate) struct ScriptLocalsKey {
+    pub(crate) registry_generation: u64,
+    pub(crate) dialect: Option<*const tcl_dialect::DialectProfile>,
+    pub(crate) config: tcl_lexer::LexerConfig,
+    pub(crate) script: String,
+}
+
+/// Bodies the memo holds before it starts again.
+pub(crate) const SCRIPT_LOCALS_LIMIT: usize = 1024;
+
+std::thread_local! {
+    /// The compiled locals of each script body
+    /// ([`CodegenCtx::intern_script_locals`]), so a nested body, and a library
+    /// procedure every child interpreter loads, is compiled for them once.
+    pub(crate) static SCRIPT_LOCALS: std::cell::RefCell<
+        HashMap<ScriptLocalsKey, std::rc::Rc<[String]>>,
+    > = std::cell::RefCell::default();
+}
 
 /// Mutable context for bytecode emission.
 ///
@@ -235,8 +248,6 @@ pub struct CodegenCtx<'r> {
     pub(crate) label_positions: HashMap<String, usize>,
     /// Monotonic counter for generating unique label names.
     label_counter: u32,
-    /// [`ScriptLocalsMemo`] of this compile and the nested ones it makes.
-    script_locals_memo: ScriptLocalsMemo,
     /// Whether we are compiling a proc body (affects LVT vs stack ops).
     ///
     /// This is the *function's* shape. It is not the same question as "may a
@@ -283,6 +294,9 @@ pub struct CodegenCtx<'r> {
     pub pending_cond_end_label: Option<String>,
     /// Label targeting the trailing proc `done` (dead-code jumps after return).
     pub proc_exit_label: Option<String>,
+    /// The layout index an `if` join was last looked up from, and the join's
+    /// own index (the layout's length when there is none).
+    following_if_join: Option<(usize, usize)>,
     /// Pending `startCommand` end labels for constant-folded branches.
     pub pending_join_labels: HashMap<String, String>,
     /// 1-based source line of the current statement (for `errorInfo`).
@@ -385,6 +399,9 @@ pub struct CodegenCtx<'r> {
     /// Both need source ranges for diagnostics, but only a command supplies a
     /// safe whole script for runtime command-table revalidation.
     current_span_is_command: bool,
+    /// `current_span` already runs to its command's terminator, or to the end
+    /// of its script.
+    current_span_is_extent: bool,
     /// Complete original command extent supplied by the byte word owner.
     /// Its closing delimiters need no legacy representative-span widening.
     exact_command_source: Option<tcl_lexer::SourceImage>,
@@ -509,7 +526,6 @@ impl<'r> CodegenCtx<'r> {
             instructions: Vec::new(),
             label_positions: HashMap::new(),
             label_counter: 0,
-            script_locals_memo: ScriptLocalsMemo::default(),
             is_proc,
             same_frame_eval_spans: Vec::new(),
             cmd_index: 0,
@@ -526,6 +542,7 @@ impl<'r> CodegenCtx<'r> {
             expr_func_depth: 0,
             pending_cond_end_label: None,
             proc_exit_label: None,
+            following_if_join: None,
             pending_join_labels: HashMap::new(),
             current_source_line: 0,
             current_span: None,
@@ -561,6 +578,7 @@ impl<'r> CodegenCtx<'r> {
             source: tcl_lexer::SourceImage::default(),
             line_index: None,
             current_span_is_command: false,
+            current_span_is_extent: false,
             exact_command_source: None,
             direct_commands: Vec::new(),
             direct_body: false,

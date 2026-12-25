@@ -605,6 +605,10 @@ fn divmod(a: *mut TclObj, b: *mut TclObj, want_quotient: bool) -> Result<*mut Tc
             return Err(ArithError::NonInteger);
         }
         let (p, q) = (as_f64(x), as_f64(y));
+        // 8.4 divides no double by zero.
+        if q == 0.0 && tcl_syntax::expr::errors::ambient_release().raises_float_range_errors() {
+            return Err(ArithError::DivideByZero);
+        }
         return Ok(obj::new_double_obj(double_result(p / q)?));
     }
     // The integer tier is the shared tower's (`int_div` / `int_mod` over the
@@ -746,7 +750,7 @@ pub fn compare(a: *mut TclObj, b: *mut TclObj) -> Option<NumericCompare> {
 
 /// Whether the operand is a NaN — a typed double NaN, or an untyped string
 /// spelling one (`NaN`, `nan(...)`) per the shared number grammar.
-fn is_nan_operand(obj: *mut TclObj) -> bool {
+pub(crate) fn is_nan_operand(obj: *mut TclObj) -> bool {
     let tp = obj::obj_type_ptr(obj);
     if tp == &obj::TCL_DOUBLE_TYPE {
         return obj::double_of(obj).is_nan();

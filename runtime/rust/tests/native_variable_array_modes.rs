@@ -164,17 +164,6 @@ fn array_name_mode_validation_boundaries_match_original_oracles() {
     ] {
         for row in original.lines() {
             let (input, expected) = tcl_test_support::fixture::tsv_split_once(row).expect("retained oracle vector");
-            // These adapter admission questions remain separately recorded gaps.
-            if matches!(environment, "tcl8.4" | "tcl8.5")
-                && matches!(
-                    input,
-                    "cases/arity-no-name.tcl"
-                        | "traces/populated-too-many.tcl"
-                        | "traces/populated-fail-too-many.tcl"
-                )
-            {
-                continue;
-            }
             // The original Jim shell never reaches these trace questions.
             if environment == "jim" && input.starts_with("traces/") {
                 continue;
@@ -192,15 +181,6 @@ fn array_name_mode_validation_boundaries_match_original_oracles() {
             )
             .expect("matching native core");
             let code = interp.eval_str(adapted.as_bytes());
-            if environment != "jim"
-                && matches!(
-                    input,
-                    "cases/populated-invalid-regexp.tcl" | "cases/populated-regexp-valid.tcl"
-                )
-            {
-                assert_eq!(interp.native_access_refusal(), Some(tcl_syntax::raw_string::NativeValueAccessRefusal::CommandProtocolUnavailable("array names original regular-expression worker")), "{environment}: {input}");
-                continue;
-            }
             assert_eq!(
                 code,
                 Code::Ok,

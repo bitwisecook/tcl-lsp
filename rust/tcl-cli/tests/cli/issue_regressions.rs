@@ -160,6 +160,34 @@ fn issue_3198_a_tailcalled_uplevel_reaches_the_callers_caller() {
     }
 }
 
+/// tclsh 8.6.18 and 9.0.5 print 7 for each: the command a `tailcall` names
+/// runs with the caller's frame as its own.
+#[test]
+fn issue_3198_a_tail_call_writes_its_callers_variables() {
+    for body in [
+        "proc q {} {tailcall set n 7}",
+        "proc q {} {tailcall {*}{set n 7}}",
+        "proc t {} {uplevel 1 {set n 7}}\nproc q {} {tailcall t}",
+        "proc t {v} {upvar 1 $v w; set w 7}\nproc q {} {tailcall t n}",
+        "proc t {} {tailcall set n 7}\nproc q {} {tailcall t}",
+    ] {
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            let program = format!("{body}\nproc r {{}} {{set n 1; q; return $n}}\nlindex [r]\n");
+            let rewritten = optimised(dialect, &program);
+            assert!(rewritten.contains("return $n"), "{dialect}: {rewritten}");
+        }
+    }
+    for body in [
+        "proc q {} {tailcall string length abc}",
+        "proc t {} {return 5}\nproc q {} {tailcall t}",
+        "proc q {} {tailcall uplevel 1 {set n 7}}",
+    ] {
+        let program = format!("{body}\nproc r {{}} {{set n 1; q; return $n}}\nlindex [r]\n");
+        let rewritten = optimised("tcl8.6", &program);
+        assert!(rewritten.contains("return 1"), "{rewritten}");
+    }
+}
+
 /// tclsh prints `x` then 1.
 #[test]
 fn issue_3295_an_array_index_command_runs_before_later_reads() {
@@ -702,4 +730,115 @@ fn issue_2711_an_invalid_literal_pattern_is_reported() {
         "proc p {re} {regexp $re abc}\nregexp {(a)} abc\n",
         &["E208"],
     );
+}
+
+/// A script passed to a procedure that runs it is analysed in the frame the
+/// procedure runs it in. Every tclsh from 8.4 to 9.1 agrees on the frames.
+#[test]
+fn issue_2551_a_script_argument_is_analysed_where_it_runs() {
+    let runners = "proc caller {label script} {\n\
+                   \x20   if {[catch {uplevel 1 $script} r]} { return \"ERR $r\" } else { return $r }\n\
+                   }\n\
+                   proc own {script} { eval $script }\n\
+                   proc global {script} { uplevel #0 $script }\n";
+    let in_caller = format!(
+        "{runners}proc p {{}} {{\n    caller a {{nosuchcommand 1; string length -bogus x y}}\n    \
+         caller b {{set x 1}}\n    puts $x\n}}\np\n"
+    );
+    assert_reported("tcl8.6", &in_caller, "W123", "nosuchcommand");
+    assert_reported("tcl8.6", &in_caller, "E003", "string length");
+    assert_silent("tcl8.6", &in_caller, &["W210"]);
+
+    let in_own =
+        format!("{runners}proc q {{}} {{\n    set local 1\n    own {{puts $local}}\n}}\nq\n");
+    assert_reported("tcl8.6", &in_own, "W210", "local");
+
+    let in_global =
+        format!("{runners}proc r {{}} {{\n    global {{set z 3}}\n    puts $::z\n}}\nr\n");
+    assert_silent("tcl8.6", &in_global, &["W210"]);
+
+    let channel = format!("{runners}set f [open /tmp/x w]\ncaller bad-dir {{close $f sideways}}\n");
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        assert_reported(dialect, &channel, "W127", "sideways");
+    }
+}
+
+/// `tcl diag` checks its files on every processor and still answers in the
+/// order they were named, with what each file gives on its own.
+#[test]
+fn issue_2961_many_files_answer_like_one_at_a_time() {
+    let scratch = Scratch::new("issue-2961");
+    let files: Vec<String> = (0..6)
+        .map(|index| {
+            let name = format!("f{index}.tcl");
+            let text = format!("proc p{index} {{}} {{ puts $missing{index} }}\np{index}\n");
+            let path = scratch.write(&name, &text);
+            path.to_str().expect("utf-8 path").to_owned()
+        })
+        .collect();
+    let diag = |files: &[String]| {
+        let mut args = vec!["diag", "--json", "--dialect", "tcl8.6"];
+        args.extend(files.iter().map(String::as_str));
+        diag_messages(&args)
+    };
+    let one_at_a_time: Vec<String> = files
+        .iter()
+        .flat_map(|file| diag(std::slice::from_ref(file)))
+        .collect();
+    assert!(one_at_a_time.len() >= files.len(), "{one_at_a_time:?}");
+    assert_eq!(diag(&files), one_at_a_time);
+}
+
+/// A document is read once for its commands and for the place Tcl stops
+/// parsing it: the commands before that place are still checked.
+#[test]
+fn issue_2950_a_document_cut_short_keeps_its_earlier_commands() {
+    let source = "string length -bogus x y\nproc p {} {\n    set a \"b\n}\nputs \"open\n";
+    assert_reported("tcl8.6", source, "E003", "string length");
+    assert_reported("tcl8.6", source, "E202", "missing");
+}
+
+/// `foreach` holds its list before the loop runs, so code the body calls
+/// cannot turn an integer element into a string.
+#[test]
+fn issue_3515_a_foreach_element_keeps_its_type_when_the_body_runs_unseen_code() {
+    for unseen in ["mk 1", "$n"] {
+        let source = format!(
+            "proc q {{n}} {{\n    set l {{}}\n    lappend l [llength $n]\n    \
+             foreach p $l {{\n        puts [expr {{$p - 2}}]\n        {unseen}\n    }}\n}}\n\
+             proc mk {{x}} {{return [$x a]}}\n"
+        );
+        assert_silent("tcl8.6", &source, &["S100", "S101"]);
+    }
+    let string = "proc q {n} {\n    set p [string trim $n]\n    puts [expr {$p - 2}]\n}\n";
+    assert_reported("tcl8.6", string, "S100", "'p'");
+}
+
+/// #2990: folds that stand beside each other, and an escape that an empty fold
+/// leaves beside the next one. tclsh prints the same for every rewrite.
+#[test]
+fn issue_2990_neighbouring_folds_keep_the_word() {
+    for (word, folded) in [
+        ("a[string length foo][string length bar]", "a33"),
+        (
+            "x[string length foo][string length ab][string length a] [string length abcd]",
+            "x321 4",
+        ),
+        ("[string length foo][string length ab]", "32"),
+        ("\\x4z[string length foo][string length abc]", "\\x4z33"),
+    ] {
+        let rewritten = optimised("tcl8.6", &format!("proc p {{}} {{puts \"{word}\"}}\np\n"));
+        assert!(
+            rewritten.contains(&format!("puts \"{folded}\"")),
+            "{word}: {rewritten}"
+        );
+    }
+    for escape in ["\\x", "\\x4", "\\u00", "\\1"] {
+        let word = format!("{escape}[string repeat a 0][string length abc]");
+        let rewritten = optimised("tcl8.6", &format!("proc p {{}} {{puts \"{word}\"}}\np\n"));
+        assert!(
+            !rewritten.contains(&format!("{escape}3")),
+            "{word}: {rewritten}"
+        );
+    }
 }

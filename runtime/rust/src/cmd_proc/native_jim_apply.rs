@@ -98,7 +98,6 @@ pub(super) fn apply(
         CallMeta {
             original_argv: Some(&invocation),
             err: ProcFrame::JimLambda,
-            fqn: None,
             source,
             body_line_base,
             link_vars: &[],

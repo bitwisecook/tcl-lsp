@@ -21,10 +21,12 @@
 use super::super::frame_effects::FrameContext;
 use super::frame_commands::{
     record_frame_effect, record_frame_replacement, record_plain_call, record_resolved_alias_pairs,
-    record_upframe_body, upframe_body_is_braced, widen_level_beyond_caller,
+    record_upframe_body, widen_level_beyond_caller,
 };
 use super::logical_frame_invocations::record_logical_frame_invocation;
 use super::selected_frame_bodies::{record_embedded_aliases, record_resolved_frame_body};
+use super::spelled_frame_body::settle_spelled_frame_body;
+use super::tail_calls::{record_tail_call, replaces_frame};
 use super::{FrameCommandContext, LogicalFrameScan, UpvarBindings, UpvarInfo};
 use std::collections::BTreeSet;
 use tcl_binding::command_binding::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
@@ -40,8 +42,100 @@ pub(super) fn collect_upvar_targets_inner(
     namespace: &tcl_names::namespace::SourceNamespaceKey,
 ) -> UpvarInfo {
     let mut info = UpvarInfo::default();
-    walk_script(body, params, registry, bindings, namespace, &mut info);
+    let looped = name_list_loop(body, params);
+    if let Some(looped) = &looped {
+        looped.record(params, registry, bindings, namespace, &mut info);
+    }
+    let skipped = usize::from(looped.is_some());
+    walk_script_after(
+        body, skipped, params, registry, bindings, namespace, &mut info,
+    );
     info
+}
+
+/// A procedure's first statement where it loops over the names a parameter
+/// lists: the parameter still has the value the call gave it.
+struct NameListLoop<'a> {
+    formal: String,
+    item: &'a String,
+    body: &'a Script,
+}
+
+fn name_list_loop<'a>(body: &'a Script, params: &[String]) -> Option<NameListLoop<'a>> {
+    let statement = body.statements.first()?;
+    let Statement::Foreach {
+        iterators,
+        body: passes,
+        is_dict_iteration: false,
+        is_array_iteration: false,
+        ..
+    } = statement
+    else {
+        return None;
+    };
+    let [iterator] = iterators.as_slice() else {
+        return None;
+    };
+    let [item] = iterator.vars.as_slice() else {
+        return None;
+    };
+    let tokens = body.retained_source_tokens_for_statement(statement)?;
+    let config = tokens
+        .source_binding()?
+        .original_lexer_config_for_tokens(tokens)?;
+    let [_, _, list, _] = tokens.words() else {
+        return None;
+    };
+    let (spelling, _) = list.sole_variable_substitution()?;
+    let formal = tcl_syntax::naming::whole_scalar_variable_reference_name(spelling, config)?;
+    (params.iter().any(|param| param == formal)
+        && !tcl_syntax::formal_params::is_variadic_formal_name(formal)
+        && !params.contains(item))
+    .then(|| NameListLoop {
+        formal: formal.to_owned(),
+        item,
+        body: passes,
+    })
+}
+
+impl NameListLoop<'_> {
+    /// Records one pass. The loop variable is sure to hold the element only
+    /// where the first statement is a command, before anything can write it.
+    fn record(
+        &self,
+        params: &[String],
+        registry: FactView<'_>,
+        bindings: Option<UpvarBindings<'_>>,
+        namespace: &tcl_names::namespace::SourceNamespaceKey,
+        info: &mut UpvarInfo,
+    ) {
+        let named: Vec<String> = params.iter().chain([self.item]).cloned().collect();
+        let is_call = matches!(
+            self.body.statements.first(),
+            Some(Statement::Call { .. } | Statement::Barrier { .. })
+        );
+        for (index, stmt) in self.body.statements.iter().enumerate() {
+            walk_stmt(
+                stmt,
+                self.body.retained_source_tokens_for_statement(stmt),
+                if index == 0 && is_call {
+                    &named
+                } else {
+                    params
+                },
+                registry,
+                bindings,
+                namespace,
+                info,
+            );
+        }
+        let linked = info.param_targets.len();
+        info.param_targets.retain(|_, param| param != self.item);
+        let written = info.uplevel_param_writes.remove(self.item);
+        if written || info.param_targets.len() < linked {
+            info.caller_name_lists.insert(self.formal.clone());
+        }
+    }
 }
 
 pub(super) fn walk_script(
@@ -52,8 +146,27 @@ pub(super) fn walk_script(
     namespace: &tcl_names::namespace::SourceNamespaceKey,
     info: &mut UpvarInfo,
 ) {
-    for stmt in &script.statements {
-        record_frame_replacement(stmt, registry, bindings, namespace, info);
+    walk_script_after(script, 0, params, registry, bindings, namespace, info);
+}
+
+/// [`walk_script`] without its first `skipped` statements.
+fn walk_script_after(
+    script: &Script,
+    skipped: usize,
+    params: &[String],
+    registry: FactView<'_>,
+    bindings: Option<UpvarBindings<'_>>,
+    namespace: &tcl_names::namespace::SourceNamespaceKey,
+    info: &mut UpvarInfo,
+) {
+    for stmt in script.statements.iter().skip(skipped) {
+        let followed = bindings.is_some_and(|bindings| {
+            bindings
+                .resolve_statement(stmt, registry, namespace)
+                .iter()
+                .any(replaces_frame)
+        });
+        record_frame_replacement(stmt, followed, registry, bindings, namespace, info);
         record_embedded_aliases(stmt, registry, bindings, namespace, info);
         walk_stmt(
             stmt,
@@ -87,7 +200,7 @@ fn record_original_child_frame_effects(
     let mut seen = BTreeSet::new();
     while let Some((parent, depth)) = pending.pop() {
         if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
-            info.caller_frame_opaque_writes = true;
+            info.widen_caller_writes();
             info.caller_frame_opaque_reads = true;
             continue;
         }
@@ -95,7 +208,7 @@ fn record_original_child_frame_effects(
             .source_binding()
             .and_then(|binding| binding.invocation_site())
         else {
-            info.caller_frame_opaque_writes = true;
+            info.widen_caller_writes();
             info.caller_frame_opaque_reads = true;
             continue;
         };
@@ -109,7 +222,7 @@ fn record_original_child_frame_effects(
                 &parent,
             );
         let Some(selected) = selected else {
-            info.caller_frame_opaque_writes = true;
+            info.widen_caller_writes();
             info.caller_frame_opaque_reads = true;
             continue;
         };
@@ -134,7 +247,7 @@ fn record_original_child_frame_effects(
             ) {
                 pending.extend(children.into_iter().map(|child| (child, depth + 1)));
             } else {
-                info.caller_frame_opaque_writes = true;
+                info.widen_caller_writes();
                 info.caller_frame_opaque_reads = true;
             }
         }
@@ -150,12 +263,12 @@ fn record_original_child_frame_effects(
                 if let Some(child) = child.tokens {
                     pending.push((child, depth + 1));
                 } else {
-                    info.caller_frame_opaque_writes = true;
+                    info.widen_caller_writes();
                     info.caller_frame_opaque_reads = true;
                 }
             }
         } else {
-            info.caller_frame_opaque_writes = true;
+            info.widen_caller_writes();
             info.caller_frame_opaque_reads = true;
         }
     }
@@ -198,7 +311,7 @@ fn walk_stmt(
                 info,
             );
         } else {
-            info.caller_frame_opaque_writes = true;
+            info.widen_caller_writes();
             info.caller_frame_opaque_reads = true;
         }
         return;
@@ -228,13 +341,14 @@ fn walk_stmt(
         if let Some(candidates) = candidates {
             info.uplevel_literal_writes.extend(candidates.bindings);
         }
-        info.caller_frame_opaque_writes = true;
+        info.widen_caller_writes();
         info.caller_frame_opaque_reads = true;
         return;
     }
     match stmt {
         Statement::Call { command, args, .. } | Statement::Barrier { command, args, .. } => {
             if let Some(bindings) = bindings {
+                let widened_before = info.caller_frame_opaque_writes;
                 // Ordinary-call composition needs the effective retained user
                 // procedure, not the source spelling. An alias, namespace
                 // fallback, or user-defined unknown handler can all select a
@@ -250,6 +364,9 @@ fn walk_stmt(
                 // consulting the source head would drop a leading frame level
                 // or miss the effect entirely.
                 for invocation in bindings.resolve_statement(stmt, registry, namespace) {
+                    if replaces_frame(&invocation) {
+                        record_tail_call(&invocation, registry, bindings, namespace, info);
+                    }
                     let Some(spec) = invocation.facts.frame_effect else {
                         continue;
                     };
@@ -287,8 +404,20 @@ fn walk_stmt(
                 // effect (or arbitrary caller-frame Tcl), so preserve the
                 // known alternatives above and widen for the unknown one.
                 if bindings.target_resolution_may_be_unknown(command, namespace) {
-                    info.caller_frame_opaque_writes = true;
+                    if registry
+                        .get(tcl_syntax::naming::without_leading_colons(command))
+                        .is_some()
+                    {
+                        info.widen_head_dependent_writes();
+                    } else {
+                        info.widen_caller_writes();
+                    }
                     info.caller_frame_opaque_reads = true;
+                }
+                if info.caller_frame_opaque_writes && !widened_before {
+                    settle_spelled_frame_body(
+                        command, args, tokens, registry, bindings, namespace, info,
+                    );
                 }
                 return;
             }
@@ -324,18 +453,10 @@ fn walk_stmt(
             frame_shift,
             absolute,
             body,
-            tokens,
             ..
         } => match (*absolute, *frame_shift) {
             (false, 1) => {
-                record_upframe_body(
-                    body,
-                    upframe_body_is_braced(tokens.as_ref()),
-                    registry,
-                    bindings,
-                    namespace,
-                    info,
-                );
+                record_upframe_body(body, registry, bindings, namespace, info);
             }
             // `uplevel 0` preserves the callee frame. Its direct writes stay
             // local, but a nested `uplevel 1` still reaches this procedure's
@@ -394,7 +515,7 @@ fn walk_stmt(
                     info,
                 );
             } else {
-                info.caller_frame_opaque_writes = true;
+                info.widen_caller_writes();
                 info.caller_frame_opaque_reads = true;
             }
         }

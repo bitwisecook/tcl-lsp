@@ -104,6 +104,8 @@ mod test_storage;
 pub mod cmd_lseq;
 // `::tcl::mathfunc::*` / `::tcl::mathop::*` commands; need the numeric tower.
 #[cfg(have_tommath)]
+mod cmd_list_math;
+#[cfg(have_tommath)]
 pub mod cmd_mathfunc;
 #[cfg(have_tommath)]
 pub mod cmd_mathop;
@@ -113,6 +115,7 @@ pub mod cmd_oo;
 pub mod cmd_package;
 pub mod cmd_proc;
 pub mod cmd_scan;
+mod cmd_unicode;
 // `regexp`/`regsub`, driven by the pure-Rust `tcl-regex` ARE engine. The engine
 // is wasm32-clean (no FFI), so regular expressions work on every target.
 pub mod cmd_regex;

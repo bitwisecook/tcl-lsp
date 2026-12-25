@@ -165,8 +165,8 @@ impl Vm {
             && !self.uses_jim_error_stack()
         {
             let mut text = tail.message.as_bytes().to_vec();
-            text.extend_from_slice(info.as_bytes());
-            self.seed_error_info(text);
+            text.extend_from_slice(info);
+            self.seed_compilation_error_info(tail.message.as_bytes(), text);
             self.clear_error_logged();
             if tail.line != 0 {
                 self.set_error_line(tail.line);
@@ -183,14 +183,37 @@ impl Vm {
                 .last()
                 .map_or(0, |frame| frame.procedure_level);
             return self.raise_jim_script_parse_failure(tail, level, None);
-        } else if tail.command_text.is_empty() {
+        } else if self.fatal_tail_text(&tail).is_empty() {
             self.seed_error_info(tail.message.clone());
         } else {
-            self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
+            let text = self.fatal_tail_text(&tail).to_vec();
+            self.log_command_info_only(&text, &tail.message, tail.line);
         }
         match tail.error_code {
             Some(code) => err_with_code(tail.message, &code),
             None => err(tail.message),
+        }
+    }
+
+    /// Start `errorInfo` at `information`, the frames a compile logged after
+    /// `message`. C8.4 stores the message in the global `errorInfo` first,
+    /// then appends each compiler frame to it.
+    fn seed_compilation_error_info(&mut self, message: &[u8], information: Vec<u8>) {
+        if self.uses_c84_global_error_info() {
+            self.seed_native_error_result_object(message);
+            self.native_errors.error_info = Some(information);
+            self.update_native_error_info();
+        } else {
+            self.seed_error_info(information);
+        }
+    }
+
+    /// The text `errorInfo` names for the command of `tail`, by the rule of
+    /// [`tcl_syntax::native_parse_context::parse_failure_extent`].
+    pub(crate) fn fatal_tail_text<'t>(&self, tail: &'t FatalTail) -> &'t [u8] {
+        match tail.compilation_command_text.as_deref() {
+            Some(text) if self.runtime_version().parse_errors_name_remaining_source() => text,
+            _ => &tail.command_text,
         }
     }
 
@@ -231,15 +254,7 @@ impl Vm {
                 "native procedure parse-failure context is unavailable".into(),
             );
         };
-        if self.uses_c84_global_error_info() {
-            // C8.4 stores the message in the global errorInfo first, then
-            // appends each compiler frame to it.
-            self.seed_native_error_result_object(tail.message.as_bytes());
-            self.native_errors.error_info = Some(information.clone());
-            self.update_native_error_info();
-        } else {
-            self.seed_error_info(information.clone());
-        }
+        self.seed_compilation_error_info(tail.message.as_bytes(), information.clone());
         self.clear_error_logged();
         self.set_error_line(tail.line);
         let options = crate::command::options_dict(
@@ -270,6 +285,19 @@ impl Vm {
         } else {
             self.raise_fatal_tail(tail)
         }
+    }
+
+    /// [`Self::raise_script_parse_failure`] for the script of an `eval` or
+    /// `uplevel`, which adds its body frame.
+    pub(crate) fn raise_labelled_parse_failure(
+        &mut self,
+        tail: FatalTail,
+        location: Option<tcl_runtime_api::script_source_location::ScriptSourceLocation>,
+        label: &str,
+    ) -> Completion<Value> {
+        let completion = self.raise_script_parse_failure(tail, location);
+        self.append_body_frame(label);
+        completion
     }
 
     /// Present a validated native compilation failure at its actual entry.
@@ -587,6 +615,20 @@ impl Vm {
         }
         self.write_scalar_from(0, "::errorInfo", Value::from_string_bytes(info));
         self.write_scalar_from(0, "::errorCode", code.clone());
+    }
+
+    /// Publish the error logged so far, as C's `Tcl_ResetResult` does before
+    /// a script runs while the error is still in flight.
+    pub(crate) fn publish_accumulated_error(&mut self) {
+        let Some(info) = self.native_errors.error_info.clone() else {
+            return;
+        };
+        let code = self
+            .native_errors
+            .primitive_error_code
+            .clone()
+            .unwrap_or_else(|| Value::from_string_bytes(b"NONE".as_slice()));
+        self.publish_error_bytes(info.as_ref(), &code);
     }
 
     /// Publish the `errorInfo` global alone, leaving `errorCode` as it is.

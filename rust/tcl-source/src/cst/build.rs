@@ -88,13 +88,47 @@ pub fn build_document_image(
     image: &SourceImage,
     config: LexerConfig,
 ) -> Option<(GreenNode, Vec<LexWarning>)> {
-    let source = image.try_text().ok()?;
-    build_document_mapped(
-        source,
-        &SourceMap::from_image(image),
-        config,
-        std::collections::BTreeMap::new(),
-    )
+    let sm = SourceMap::from_image(image);
+    let lexed = LexedDocument::new(&sm, config, std::collections::BTreeMap::new()).ok()?;
+    Some((lexed.document(image.try_text().ok()?, &sm), lexed.warnings))
+}
+
+/// One document's token stream and command grouping, which the tree and the
+/// strict parse cut both read.
+pub(crate) struct LexedDocument {
+    pub(crate) config: LexerConfig,
+    pub(crate) tokens: Vec<Token>,
+    pub(crate) commands: Vec<CommandSpan>,
+    warnings: Vec<LexWarning>,
+}
+
+impl LexedDocument {
+    pub(crate) fn new(
+        sm: &SourceMap<'_>,
+        config: LexerConfig,
+        ghosts: std::collections::BTreeMap<u32, u8>,
+    ) -> Result<Self, tcl_lexer::LexError> {
+        let config = LexerConfig {
+            base_offset: 0,
+            base_line: 0,
+            base_col: 0,
+            ..config
+        };
+        let lexer = Lexer::with_source_map(sm.clone(), config).with_ghosts(ghosts);
+        let (tokens, warnings) = lexer.tokenise_all_with_warnings()?;
+        let commands = group_commands_bytes(&tokens, sm.source_bytes(), config);
+        Ok(Self {
+            config,
+            tokens,
+            commands,
+            warnings,
+        })
+    }
+
+    pub(crate) fn document(&self, source: &str, sm: &SourceMap<'_>) -> GreenNode {
+        let plan = Plan::new(&self.commands, &self.tokens, source);
+        Builder::new(source, sm, &self.tokens, plan).run()
+    }
 }
 
 fn build_document_mapped(
@@ -103,21 +137,8 @@ fn build_document_mapped(
     config: LexerConfig,
     ghosts: std::collections::BTreeMap<u32, u8>,
 ) -> Option<(GreenNode, Vec<LexWarning>)> {
-    let config = LexerConfig {
-        base_offset: 0,
-        base_line: 0,
-        base_col: 0,
-        ..config
-    };
-    let lexer = Lexer::with_source_map(sm.clone(), config).with_ghosts(ghosts);
-    let (tokens, warnings) = lexer.tokenise_all_with_warnings().ok()?;
-    let plan = Plan::new(
-        &group_commands_bytes(&tokens, source.as_bytes(), config),
-        &tokens,
-        source,
-    );
-    let document = Builder::new(source, sm, &tokens, plan).run();
-    Some((document, warnings))
+    let lexed = LexedDocument::new(sm, config, ghosts).ok()?;
+    Some((lexed.document(source, sm), lexed.warnings))
 }
 
 /// [`group_commands_bytes`]'s answers, projected onto the token stream so the

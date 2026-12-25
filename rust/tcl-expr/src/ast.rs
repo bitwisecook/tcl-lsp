@@ -165,7 +165,114 @@ pub enum ExprNode<Text = String> {
     },
 }
 
+impl<Text: AsRef<[u8]>> ExprNode<Text> {
+    /// Whether this tree, the parse of `source`, is one constant in
+    /// parentheses. A compiled `expr` command from 8.5 folds it to the value
+    /// as written: `expr {(1.50)}` is `1.50`, though `expr {1.50}` is `1.5`.
+    #[must_use]
+    pub fn is_parenthesised_constant(&self, source: &[u8]) -> bool {
+        let source = source.trim_ascii();
+        if !source.starts_with(b"(") || !self.has_constant_operands() {
+            return false;
+        }
+        let mut depth = 0_u32;
+        let mut quoted = false;
+        let mut at = 0;
+        while at < source.len() {
+            match source[at] {
+                b'\\' => at += 1,
+                b'"' => quoted = !quoted,
+                b'(' if !quoted => depth += 1,
+                b')' if !quoted => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return at + 1 == source.len();
+                    }
+                }
+                _ => {}
+            }
+            at += 1;
+        }
+        false
+    }
+
+    /// Whether nothing in the tree is read or called when it is evaluated.
+    fn has_constant_operands(&self) -> bool {
+        match self {
+            Self::Literal { .. } => true,
+            Self::String { text, .. } => {
+                let text = text.as_ref();
+                text.starts_with(b"{") || !text.iter().any(|byte| matches!(byte, b'$' | b'['))
+            }
+            Self::Unary { operand, .. } => operand.has_constant_operands(),
+            Self::Binary { left, right, .. } => {
+                left.has_constant_operands() && right.has_constant_operands()
+            }
+            Self::Ternary {
+                condition,
+                true_branch,
+                false_branch,
+            } => {
+                condition.has_constant_operands()
+                    && true_branch.has_constant_operands()
+                    && false_branch.has_constant_operands()
+            }
+            _ => false,
+        }
+    }
+}
+
 impl<Text> ExprNode<Text> {
+    /// Whether the value can be an operand of `**` as it was written, which
+    /// `CompileExprTree` returns without `INST_TRY_CVT_TO_NUMERIC`: `0x10 ** 1`
+    /// is `0x10`, though `1 ? 0x10 ** 1 : 0` is `16`.
+    #[must_use]
+    pub fn returns_first_power(&self) -> bool {
+        match self {
+            Self::Binary { op, .. } => *op == BinOp::Pow,
+            Self::Ternary {
+                true_branch,
+                false_branch,
+                ..
+            } => {
+                !true_branch.needs_numeric_result_conversion()
+                    && !false_branch.needs_numeric_result_conversion()
+                    && (true_branch.returns_first_power() || false_branch.returns_first_power())
+            }
+            _ => false,
+        }
+    }
+
+    /// The operands in the tree whose truth a compiled jump tests: each side
+    /// of `&&` and `||` and the condition of `?:`.
+    #[must_use]
+    pub fn jump_operands(&self) -> Vec<&Self> {
+        let mut found = Vec::new();
+        let mut pending = vec![self];
+        while let Some(node) = pending.pop() {
+            match node {
+                Self::Unary { operand, .. } => pending.push(operand),
+                Self::Binary { op, left, right } => {
+                    if matches!(op, BinOp::And | BinOp::Or) {
+                        found.extend([&**left, &**right]);
+                    }
+                    pending.extend([&**left, &**right]);
+                }
+                Self::Ternary {
+                    condition,
+                    true_branch,
+                    false_branch,
+                } => {
+                    found.push(condition);
+                    pending.extend([&**condition, &**true_branch, &**false_branch]);
+                }
+                Self::Call { args, .. } => pending.extend(args),
+                _ => {}
+            }
+        }
+        found
+    }
+
     /// Whether this node consists of a numeric or Boolean literal,
     /// optionally preceded by a unary sign. This classifies syntax only.
     #[must_use]
@@ -183,19 +290,23 @@ impl<Text> ExprNode<Text> {
         }
     }
 
-    /// Scalar leaf results need numeric conversion independently of command spelling.
+    /// Scalar leaf results need numeric conversion independently of command spelling,
+    /// and so does a ternary with such a leaf for either value.
     /// Opaque fallback text remains conservative; checked Native syntax validates it separately.
     #[must_use]
-    pub const fn needs_numeric_result_conversion(&self) -> bool {
-        matches!(
-            self,
-            Self::Literal { .. }
-                | Self::String { .. }
-                | Self::Var { .. }
-                | Self::Command { .. }
-                | Self::Call { .. }
-                | Self::Raw { .. }
-        )
+    pub fn needs_numeric_result_conversion(&self) -> bool {
+        match self {
+            Self::Ternary {
+                true_branch,
+                false_branch,
+                ..
+            } => {
+                true_branch.needs_numeric_result_conversion()
+                    || false_branch.needs_numeric_result_conversion()
+            }
+            Self::Binary { .. } | Self::Unary { .. } | Self::CompiledWord { .. } => false,
+            _ => true,
+        }
     }
 
     /// Change leaf ownership without changing operators, ordering or offsets.

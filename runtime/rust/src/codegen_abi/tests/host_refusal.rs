@@ -25,7 +25,7 @@ fn reached_unicode_refusal_keeps_argv_completion_output_untouched() {
     leak_free(|| unsafe {
         let interp = tcl_runtime_create_interp();
         tcl_runtime_set_current_interp(interp);
-        let words = [b"string".as_slice(), b"toupper", b"A\xff"].map(|bytes| {
+        let words = [b"clock".as_slice(), b"scan", b"A\xff"].map(|bytes| {
             tcl_obj_new_string_owned(bytes.as_ptr(), i32::try_from(bytes.len()).unwrap())
         });
         let mut out = TclCompletionAbi {
@@ -53,10 +53,10 @@ fn reached_unicode_refusal_keeps_argv_completion_output_untouched() {
 #[test]
 fn reached_refusal_bypasses_capture_finally_and_rmw_read_error_recovery() {
     for script in [
-            b"incr prior; catch {string toupper $raw} captured options; set after YES".as_slice(),
-            b"incr prior; try {string toupper $raw} finally {set final YES}; set after YES",
-            b"incr prior; set x 10; proc cb {args} {string toupper $::raw}; trace add variable x read cb; incr x; set after YES",
-            b"incr prior; array set a {k 1}; proc cb {args} {string toupper $::raw}; trace add variable a(k) read cb; catch {array get a} captured options; set after YES",
+            b"incr prior; catch {clock scan $raw} captured options; set after YES".as_slice(),
+            b"incr prior; try {clock scan $raw} finally {set final YES}; set after YES",
+            b"incr prior; set x 10; proc cb {args} {clock scan $::raw}; trace add variable x read cb; incr x; set after YES",
+            b"incr prior; array set a {k 1}; proc cb {args} {clock scan $::raw}; trace add variable a(k) read cb; catch {array get a} captured options; set after YES",
         ] {
             leak_free(|| {
                 let mut interp = Interp::new();

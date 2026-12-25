@@ -128,6 +128,20 @@ pub(crate) fn new_series(
         Box::into_raw(Box::new(Header { backing, protocol })) as usize as u64,
     ))
 }
+/// The members of `value` in `range` as a series of their own, or an empty
+/// object for none (`TclArithSeriesObjRange`).
+pub(crate) fn slice(
+    value: *mut TclObj,
+    range: std::ops::Range<usize>,
+    protocol: NativeStringProtocol,
+) -> Result<obj::Owned, ValueError> {
+    validate(value, protocol)?;
+    let made = match header(value).backing.series.slice(range) {
+        Some(series) => new_series(series, protocol)?,
+        None => obj::new_string_bytes(b""),
+    };
+    Ok(obj::Owned::fresh(made))
+}
 /// Observe the actual original cache before any Index/GetElements call.
 #[cfg(test)]
 pub(crate) fn has_element_cache(value: *mut TclObj) -> bool {

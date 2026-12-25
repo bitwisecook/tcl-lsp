@@ -399,9 +399,14 @@ fn registered_command_plan(
     let dependencies = spec
         .implementation_prerequisites(dialect)
         .ok_or(NativeByteCommandUnavailable::Dependencies)?;
-    // These initial ordinary recipes have no ensemble/private path. A nonempty
-    // path needs original mapping attestation, not merely same-named slot rows.
-    if !dependencies.is_empty() {
+    // A member's own implementation, invoked by its private name, is the whole
+    // of its path. Any longer path needs original mapping attestation, not
+    // merely same-named slot rows.
+    let private = |name| tcl_syntax::naming::unroot_rooted_key(name).unwrap_or(name);
+    if dependencies
+        .iter()
+        .any(|lookup| private(lookup.slot) != private(&compiler.registry_identity))
+    {
         return Err(NativeByteCommandUnavailable::Dependencies);
     }
     let selection = spec.select_native_words(captured, 1, Some(dialect), context);

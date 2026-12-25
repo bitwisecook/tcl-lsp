@@ -42,7 +42,7 @@ fn measured_bare_matches_runtime_requires_independent_authored_policy() {
                 super::eval_expr_prepared_source(interp, None, fields[0].as_bytes()),
                 Code::Ok,
                 "{row}: {:?}",
-                interp.result_bytes()
+                interp.native_execution_refusal()
             );
             assert_eq!(interp.result_bytes(), fields[2].as_bytes(), "{row}");
         }
@@ -805,7 +805,10 @@ fn a_condition_object_caches_its_ast_and_keeps_its_spelling() {
         unsafe { crate::obj::incr_ref_count(cond) };
 
         crate::expr::reset_expr_parse_count();
-        assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+        assert_eq!(
+            crate::builtins::eval_bool_expr(i, cond, crate::interp::SubstitutionFrame::Own),
+            Ok(true)
+        );
         assert_eq!(crate::expr::expr_parse_count(), 1);
         assert!(
             core::ptr::eq(crate::obj::obj_type_ptr(cond), &crate::expr::TCL_EXPR_TYPE),
@@ -817,7 +820,10 @@ fn a_condition_object_caches_its_ast_and_keeps_its_spelling() {
             "the spelling survives the shimmer"
         );
 
-        assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+        assert_eq!(
+            crate::builtins::eval_bool_expr(i, cond, crate::interp::SubstitutionFrame::Own),
+            Ok(true)
+        );
         assert_eq!(
             crate::expr::expr_parse_count(),
             1,
@@ -831,7 +837,10 @@ fn a_condition_object_caches_its_ast_and_keeps_its_spelling() {
             crate::obj::obj_type_ptr(cond),
             &crate::expr::TCL_EXPR_TYPE
         ));
-        assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+        assert_eq!(
+            crate::builtins::eval_bool_expr(i, cond, crate::interp::SubstitutionFrame::Own),
+            Ok(true)
+        );
         assert_eq!(crate::expr::expr_parse_count(), 2);
 
         // SAFETY: balances the reference taken above.
@@ -851,11 +860,17 @@ fn a_cached_expression_is_revalidated_when_the_release_changes() {
         unsafe { crate::obj::incr_ref_count(cond) };
 
         crate::expr::reset_expr_parse_count();
-        assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+        assert_eq!(
+            crate::builtins::eval_bool_expr(i, cond, crate::interp::SubstitutionFrame::Own),
+            Ok(true)
+        );
         assert_eq!(crate::expr::expr_parse_count(), 1);
 
         i.set_runtime_version(tcl_dialect::TclVersion::V8_6);
-        assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+        assert_eq!(
+            crate::builtins::eval_bool_expr(i, cond, crate::interp::SubstitutionFrame::Own),
+            Ok(true)
+        );
         assert_eq!(
             crate::expr::expr_parse_count(),
             2,

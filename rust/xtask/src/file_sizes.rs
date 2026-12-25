@@ -28,8 +28,8 @@
 //! until every part fits.
 //!
 //! Outside the budget, as for the licence-header check: a generated file
-//! (first line `// @generated` or `// Generated from`) and recorded test data
-//! (a file under a `tests/data/` directory).
+//! (first line `// @generated` or `// Generated from`), a vendored third-party
+//! crate and recorded test data (a file under a `tests/data/` directory).
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -45,6 +45,7 @@ const LEDGER: &str = "docs/generated/rust-file-sizes.md";
 const ROOTS: &[&str] = &["rust", "runtime/rust"];
 const GENERATED_MARKERS: &[&str] = &["// @generated", "// Generated from"];
 const RECORDED_DATA: &str = "/tests/data/";
+const VENDORED: &str = "rust/vendor/";
 const ENTRY_PREFIX: &str = "- `";
 const ENTRY_SUFFIX: &str = "`";
 
@@ -88,6 +89,7 @@ fn scan(root: &Path) -> BTreeSet<String> {
         })
         .filter(|(relative, path)| {
             !relative.contains(RECORDED_DATA)
+                && !relative.starts_with(VENDORED)
                 && std::fs::read_to_string(path).is_ok_and(|text| over_budget(&text))
         })
         .map(|(relative, _)| relative)

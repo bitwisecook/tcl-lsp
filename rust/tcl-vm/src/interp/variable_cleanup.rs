@@ -488,7 +488,7 @@ impl OriginalVariableCleanup {
             return;
         };
         let detached = self
-            .unset_state(vm, id, true)
+            .unset_state(vm, id, true, false)
             .unwrap_or(DetachedVariableState {
                 state: Local::Undefined,
                 default: None,
@@ -655,10 +655,9 @@ impl OriginalVariableCleanup {
                     }
                 }
                 let discard = vm.var_arena.is_final_operation_ref(id)
-                    && matches!(
-                        vm.var_arena.get(id).map(crate::vars::VarCell::state),
-                        Some(Local::Undefined)
-                    )
+                    && vm.var_arena.get(id).is_some_and(|cell| {
+                        matches!(cell.state(), Local::Undefined) && !cell.namespace_declared()
+                    })
                     && !vm.var_arena.has_link_refs(id)
                     && !vm.variable_observers.script_traces.contains_key(&id);
                 if !discard {
@@ -785,7 +784,7 @@ impl OriginalVariableCleanup {
             });
             (raw_is_link, selected)
         };
-        let old = self.unset_state(vm, id, false)?;
+        let old = self.unset_state(vm, id, false, resolved.elem.is_none())?;
         let existed = matches!(old.state, Local::Scalar(_) | Local::Array(_));
         let remove = !raw_is_link
             && self.state_mut(vm).is_ok_and(|state| {
@@ -1083,7 +1082,7 @@ impl OriginalVariableCleanup {
         if !self.has_cell(vm, &cell) {
             return None;
         }
-        let old = self.unset_state(vm, id, false)?;
+        let old = self.unset_state(vm, id, false, false)?;
         let existed = matches!(old.state, Local::Scalar(_) | Local::Array(_));
         let remove = !raw_is_link
             && self.state_mut(vm).is_ok_and(|state| {
@@ -1113,20 +1112,24 @@ impl OriginalVariableCleanup {
         vm: &mut Vm,
         id: VarId,
         mandatory: bool,
+        named_whole: bool,
     ) -> Option<DetachedVariableState> {
-        if self.c_protocol.is_none() {
+        let Some(protocol) = self.c_protocol else {
             return self.retire(vm, VariableRetirement::unset(id)).map(|state| {
                 DetachedVariableState {
                     state,
                     default: None,
                 }
             });
-        }
+        };
         let selected = self.cell(vm, id)?;
         let searches = self
             .state_mut(vm)
             .ok()
-            .and_then(|state| state.var_arena.original_unset_search_owner(id));
+            .and_then(|state| state.var_arena.original_unset_search_owner(id))
+            .filter(|owner| {
+                *owner == id || !named_whole || protocol.version().unset_alias_ends_array_searches()
+            });
         if let Some(searches) = searches {
             let _ = self.retire(vm, VariableRetirement::searches(searches));
         }

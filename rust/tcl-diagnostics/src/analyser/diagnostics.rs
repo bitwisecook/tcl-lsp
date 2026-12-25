@@ -157,10 +157,22 @@ struct UnitCommandResolver<'a> {
     /// The walk's realm, for the lookup state at a site with no execution
     /// proof, where the Logical declaration path is not in use.
     realm: Option<std::sync::Arc<tcl_binding::realm::CommandBindingRealm>>,
+    /// What a call resolves to by its spelling, where the walk lost it.
+    shipped: Option<helpers::ShippedCommands<'a>>,
 }
 
 impl UnitCommandResolver<'_> {
     fn resolves(&self, statement: &tcl_binding::command_binding::ir::Statement) -> bool {
+        use tcl_binding::command_binding::ir::Statement;
+        self.resolves_at_site(statement)
+            || matches!(
+                statement,
+                Statement::Call { command, .. } | Statement::Barrier { command, .. }
+                    if self.shipped.as_ref().is_some_and(|shipped| shipped.contains(command))
+            )
+    }
+
+    fn resolves_at_site(&self, statement: &tcl_binding::command_binding::ir::Statement) -> bool {
         let binding = statement
             .tokens()
             .and_then(|tokens| tokens.source_binding());
@@ -282,6 +294,7 @@ impl Analyser {
     fn unit_command_resolver<'a>(
         &self,
         registry: tcl_registry::facts::FactView<'a>,
+        module: &tcl_unit::interprocedural::ModuleProcedures<'a>,
     ) -> UnitCommandResolver<'a> {
         UnitCommandResolver {
             registry,
@@ -308,6 +321,11 @@ impl Analyser {
             realm: (!self.result.allows_retained_logical_declaration_advice())
                 .then(|| self.result.retained_command_realm_arc().cloned())
                 .flatten(),
+            shipped: helpers::ShippedCommands::of(
+                registry,
+                module.command_mutations(),
+                &self.result,
+            ),
         }
     }
 }
@@ -712,7 +730,8 @@ impl Analyser {
         // name it is handed, so the names it *spells* stop being provably
         // unset here.  Per frame, and per name: everything else in the frame
         // still reports.
-        let unit_commands = self.unit_command_resolver(registry);
+        let module = tcl_unit::interprocedural::ModuleProcedures::of_unit(cu, registry);
+        let unit_commands = self.unit_command_resolver(registry, &module);
         let opaque_callee_defs = |fu: &tcl_unit::api::FunctionUnit| {
             executable_opaque_callee_name_args(fu, &|statement| unit_commands.resolves(statement))
         };
@@ -724,7 +743,6 @@ impl Analyser {
         // Iterate top-level explicitly so we can pass the IR
         // module through.
         trace_phase("module-suppression");
-        let module = tcl_unit::interprocedural::ModuleProcedures::of_unit(cu, registry);
         self.emit_cfg_ssa_diagnostics_for_function_with_cells(
             &cu.top_level,
             BodyFrame::TopLevel,
@@ -787,6 +805,7 @@ impl Analyser {
             // Other event bodies may read these same retained connection cells.
             let (mut cross_event_vars, mut extra_known_defined) =
                 when_proc_cross_event_names(cu, id);
+            cross_event_vars.extend(self.read_indirectly_later(cu, id));
             extra_known_defined.extend(executable_opaque_callee_name_args(fu, &|statement| {
                 unit_commands.resolves(statement)
             }));
@@ -968,6 +987,15 @@ impl Analyser {
             &global_aliases,
             self.undef_suppression_semantics(&context, Some(module)),
         );
+        let constrained = dataflow::ConstrainedScripts::of(
+            function,
+            self,
+            helpers::ShippedCommands::of(
+                context.commands().facts(),
+                module.command_mutations(),
+                &self.result,
+            ),
+        );
         self.emit_read_before_set_diagnostics(
             function,
             Some(procedure),
@@ -980,6 +1008,7 @@ impl Analyser {
                 extra_known_defined: known_bound,
                 cell_facts: &helpers::DiagnosticCellFacts::default(),
                 supp: &supp,
+                constrained: &constrained,
             },
         );
     }
@@ -1174,6 +1203,17 @@ impl Analyser {
         );
         let rbs_params: HashSet<&str> =
             ir_proc.map_or_default(|p| p.params.iter().map(String::as_str).collect());
+        let constrained = dataflow::ConstrainedScripts::of(
+            function_unit,
+            self,
+            module.and_then(|module| {
+                helpers::ShippedCommands::of(
+                    suppression_context.commands().facts(),
+                    module.command_mutations(),
+                    &self.result,
+                )
+            }),
+        );
         let read_before_set_ctx = dataflow::ReadBeforeSetCtx {
             initial_global,
             original_unit: None,
@@ -1183,6 +1223,7 @@ impl Analyser {
             extra_known_defined,
             cell_facts,
             supp: &supp,
+            constrained: &constrained,
         };
         let already_reported =
             self.emit_read_before_set_diagnostics(function_unit, ir_proc, &read_before_set_ctx);
@@ -1192,6 +1233,7 @@ impl Analyser {
         self.emit_return_phi_undef_w210(
             function_unit,
             &dataflow::ReturnUndefCtx {
+                procedure: ir_proc,
                 registry: self.profile_registry(),
                 exists_guards: &exists_guards,
                 already_reported: &already_reported,
@@ -1205,6 +1247,7 @@ impl Analyser {
                 defined_vars: &defined,
                 considered: &considered,
                 supp: &supp,
+                constrained: &constrained,
             },
         );
         // W210 on reads of a provably-no-match regexp / scan output var.

@@ -23,6 +23,7 @@ use rustc_hash::FxHashSet;
 use std::collections::BTreeSet;
 use tcl_binding::command_binding::ir::{CommandTokens, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::execution_region::frame_effects_are_lowered_phases;
 
 impl CfgBuilder<'_> {
     /// Registry-owned variable writes projected in the function's actual
@@ -73,6 +74,9 @@ impl CfgBuilder<'_> {
         let Some(calls) = calls else {
             combined.has_unresolvable_target = true;
             combined.opaque_arguments = true;
+            combined.authored_writes = tokens
+                .and_then(|tokens| tokens.argv_texts.first())
+                .is_some_and(|head| self.spelled_procedure_writes_caller(head));
             combined.frame_barrier = tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT;
             return combined;
         };
@@ -96,6 +100,7 @@ impl CfgBuilder<'_> {
                 })
         {
             combined.has_unresolvable_target = true;
+            combined.authored_writes = true;
             combined.frame_barrier =
                 combined
                     .frame_barrier
@@ -131,6 +136,23 @@ impl CfgBuilder<'_> {
         combined
     }
 
+    /// Whether a procedure of the module that a call spelled `head` may name
+    /// writes its caller's frame under names no analysis can enumerate.
+    fn spelled_procedure_writes_caller(&self, head: &str) -> bool {
+        let tail = tcl_syntax::naming::key_holder_and_tail(head).1;
+        self.procedure_summary_owners
+            .module(self.registry)
+            .is_some_and(|module| {
+                module.procedures.iter().any(|(id, procedure)| {
+                    tcl_syntax::naming::key_holder_and_tail(&procedure.qualified_name).1 == tail
+                        && self
+                            .upvar_procs
+                            .get(id)
+                            .is_none_or(super::UpvarInfo::writes_unspelled_caller_names)
+                })
+            })
+    }
+
     /// Fold one binding-resolved terminal user procedure into a caller-frame
     /// effect set. Both direct statements and parsed embedded commands enter
     /// here, so their parameter projection and barrier semantics cannot drift.
@@ -144,13 +166,19 @@ impl CfgBuilder<'_> {
         else {
             combined.has_unresolvable_target = true;
             combined.opaque_arguments = true;
+            combined.authored_writes = true;
             combined.frame_barrier = combined
                 .frame_barrier
                 .union(tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
             return;
         };
-        let effects = info.caller_side_effects(arguments, params);
+        let effects = info.caller_side_effects(
+            arguments,
+            params,
+            tcl_syntax::word_rules::WordValueRules::of_profile(self.registry.profile()),
+        );
         combined.opaque_arguments |= effects.opaque;
+        combined.authored_writes |= effects.opaque || info.writes_unspelled_caller_names();
         combined.has_unresolvable_target |= info.has_unresolvable_caller_target;
         combined.frame_barrier = combined.frame_barrier.union(info.caller_frame_barrier());
         for name in effects.defs {
@@ -206,6 +234,9 @@ impl CfgBuilder<'_> {
     /// Whether the call `tokens` reaches only a document-declared command
     /// whose declaration states it runs in its own frame or in none.
     fn declares_no_caller_frame(&self, tokens: &CommandTokens) -> bool {
+        if frame_effects_are_lowered_phases(tokens) {
+            return true;
+        }
         summary_candidates::original_head(tokens)
             .or_else(|| tokens.argv_texts.first().cloned())
             .is_some_and(|head| self.declared_head_has_no_caller_frame(&head))
@@ -232,7 +263,7 @@ impl CfgBuilder<'_> {
         tokens: Option<&CommandTokens>,
     ) -> ResolvedUpvarEffects {
         let mut combined = ResolvedUpvarEffects::default();
-        if commands.is_empty() && tokens.is_none() {
+        if commands.is_empty() && tokens.is_none_or(frame_effects_are_lowered_phases) {
             return combined;
         }
         let Some(children) = tokens.and_then(|tokens| {
@@ -240,12 +271,17 @@ impl CfgBuilder<'_> {
                 .children(tokens, self.registry)
         }) else {
             combined.opaque_arguments = true;
+            combined.authored_writes = commands
+                .iter()
+                .filter_map(|words| words.first())
+                .any(|head| self.spelled_procedure_writes_caller(&head.text));
             combined.frame_barrier = tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT;
             return combined;
         };
         for child in &children {
             let effects = self.source_upvar_effects(Some(child));
             combined.opaque_arguments |= effects.opaque_arguments;
+            combined.authored_writes |= effects.authored_writes;
             combined.has_unresolvable_target |= effects.has_unresolvable_target;
             combined.frame_barrier = combined.frame_barrier.union(effects.frame_barrier);
             for name in effects.defs {
@@ -294,7 +330,7 @@ impl CfgBuilder<'_> {
         commands: &[Vec<tcl_binding::ir_helpers::CommandWord>],
         tokens: Option<&CommandTokens>,
     ) -> (Vec<String>, bool) {
-        if commands.is_empty() && tokens.is_none() {
+        if commands.is_empty() && tokens.is_none_or(frame_effects_are_lowered_phases) {
             return (Vec::new(), false);
         }
         let Some(children) = tokens.and_then(|tokens| {

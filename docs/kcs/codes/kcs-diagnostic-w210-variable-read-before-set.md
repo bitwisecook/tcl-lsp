@@ -50,9 +50,11 @@ exists` false.) A check also narrows the branches it guards: inside
 still unset and still flagged. The narrowing holds through `&&` — inside
 `if {[info exists X] && $ok} { … }` too — and lasts until a command the
 analyser cannot see through, such as an `eval` of a computed script, may
-have unset the variable again. It narrows the procedure's own variables
-only: a global, a variable reached through `global` or `upvar`, an object's
-variable or an interpreter variable such as `errorInfo` can be set or unset
+have unset the variable again. An `unset X` in the guarded body ends it as
+well: a read that always follows that `unset`, in the body or after the
+`if`, is flagged. It narrows the procedure's own variables only: a global, a
+variable reached through `global` or `upvar`, an object's variable or an
+interpreter variable such as `errorInfo` can be set or unset
 by any call, so a check on one proves nothing past it — reading one inside
 `if {[info exists ::errorInfo]} { … }` is still not flagged, but a later
 check on it is never folded. When existence is statically provable the check
@@ -138,7 +140,9 @@ behaves on real data. Two cases still fire:
 
 - A **provably empty** loop never runs its body, so the variable is definitely
   unset: `foreach x {} { set y $x }; puts $y`, or a `while 0` / a `for` whose
-  condition is false on entry.
+  condition is false on entry. A `foreach` or `lmap` over a provably empty list
+  never binds its own loop variable either: `foreach x {} {}; puts $x` is
+  flagged, unless `x` was set before the loop.
 - A read **inside** the loop body, *before* the body's own assignment, is a
   first-iteration read-before-set: `foreach x $items { puts $y; set y $x }`.
 
@@ -202,20 +206,55 @@ proc f {s} {
 Without the `set a before` line first, `$a` is still flagged: a no-match
 preserves whatever was there, and an unset variable stays unset.
 
+## A `dict with` or `dict update` body sees the keys the dictionary holds then
+
+`dict with d {…}` sets a variable for each key `d` holds when the command
+runs, and `dict update` sets each variable whose key `d` holds then. A
+`dict unset` or `dict set` before the command counts:
+
+```tcl
+proc f {} {
+    set d {a 1}
+    dict unset d a
+    dict with d {puts $a}    ;# flagged — d no longer holds a
+}
+```
+
+When the analyser cannot tell what the dictionary holds, such as a
+dictionary passed in as an argument, reads in the body are not flagged.
+
 ## Computed variable names silence the check
 
 Tcl can compute a variable's *name* at run time:
 
 ```tcl
 proc handle {name} {
-    set $name 1        ;# sets whatever variable $name spells
+    puts $bar           ;# flagged — nothing has run yet that could set it
+    set $name 1         ;# sets whatever variable $name spells
     puts $foo           ;# not flagged — `$name` may have been "foo"
 }
 ```
 
-Once a proc contains such a write, no local in it can be proved unset, so
-`W210` goes silent for the whole proc. Spell the name out to get the check
-back.
+After such a write no local can be proved unset, so `W210` goes silent for
+every read that can follow it. Spell the name out to get the check back.
+
+## Each array element is set on its own
+
+Setting one element of an array does not set another:
+
+```tcl
+proc p {} {
+    set a(k) 1
+    puts $a(j)          ;# W210 — only a(k) was set
+}
+```
+
+An element a whole-array write (`array set a $pairs`), a computed one
+(`set a($n) 1`), a linked array (`upvar`, `global`), an `array default` or a
+call the analyser cannot see may have made is not flagged, nor is a read
+whose element is itself computed (`$a($n)`), nor a read in a command whose words
+substitute another command, which may set the element first
+(`puts "[eval {set a(j) 1}] $a(j)"`).
 
 ## A procedure you call can set your variables
 
@@ -277,6 +316,20 @@ definition list — the procedure could write *any* of your variables, so
 `W210` goes silent for the whole calling procedure, exactly as it does for a
 computed name.
 
+A script that spells its names is not one of those. After a call to
+`proc F {} {uplevel 1 [list set from 1]}`, or to one running
+`uplevel 1 {set from 1}`, only `from` counts as set, and a read of any other
+variable nothing set is still flagged:
+
+```tcl
+proc F {} {uplevel 1 [list set from 1]}
+proc a {} {
+    F
+    puts $from        ;# not flagged — F sets from
+    puts $nodata      ;# flagged — nothing sets nodata
+}
+```
+
 Note the difference between `eval` and `uplevel`: `eval $script` runs in the
 procedure that writes it, so it can set that procedure's own locals;
 `uplevel 1 $script` runs one frame up, so it cannot.
@@ -306,6 +359,19 @@ call, is not flagged:
 ```tcl
 source other.tcl
 puts $g            ;# not flagged — other.tcl may have set g
+```
+
+That stays true where the file sets the name only after the call, on some
+paths: in the loop the read sits in, or in one branch of an `if`. On the other
+paths the name still holds whatever the call left:
+
+```tcl
+foo                ;# defined in another file
+while {1} {
+    puts $g        ;# not flagged — foo may have set g
+    if {$g == 1} break
+    set g 1
+}
 ```
 
 The same holds after a `catch` whose body runs such a call. Inside a procedure
@@ -353,6 +419,44 @@ proc b {} {
     puts $row              ;# not flagged — db_bind may have set row
 }
 ```
+
+## A tcltest `test` reads what its phases and earlier tests leave
+
+The `-setup`, `-body` and `-cleanup` scripts of a `test` share the frame that
+calls it, so a name one of them sets is set in the later ones, and in the tests
+after it, until something unsets it. A test whose constraint is not met runs
+none of them. A name that only a constrained test, or an `if` on that
+constraint, sets is therefore set in another test only when that test asks for
+the same constraint:
+
+```tcl
+package require tcltest
+namespace import ::tcltest::*
+testConstraint net [info exists env(NET)]
+if {[testConstraint net]} { set sock 1 }
+
+test a-1 {asks for net} -constraints net -body { puts $sock }   ;# not flagged
+test a-2 {asks for nothing} -body { puts $sock }                ;# flagged
+```
+
+tcltest runs each script once, so `puts $i; unset i` in a `-body` draws
+nothing for a second run. An `unset` in a test that a constraint may skip is
+not counted on either.
+
+The same holds where the file imports tcltest under a condition, as Tcl's own
+tests do with `if {"::tcltest" ni [namespace children]} { ... }`. There a name
+in a namespace is never flagged, because the package may set it.
+
+`errorCode` and `errorInfo` are not flagged after a `catch` or a `try`, which
+record the errors they catch.
+
+## A `return` value is read like any other word
+
+Every rule on this page applies to every read, wherever it sits: a word of a
+command, a branch condition, or the value of a `return`. A `return $x` is
+flagged exactly where `puts $x` in the same place would be, and silenced by
+the same guards, aliases and calls. `W213` (an `unset` of a variable that
+may not exist) is decided by the same check.
 
 ## How to suppress
 

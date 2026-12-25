@@ -109,14 +109,7 @@ impl Vm {
         list.remove(index);
         if list.is_empty() {
             self.variable_observers.script_traces.remove(&key);
-            self.var_arena.unpin(key);
-            if let Some((parent, element)) = self
-                .var_arena
-                .element_parent(key)
-                .map(|(parent, key)| (parent, key.to_owned()))
-            {
-                self.discard_undefined_array_shell(parent, &element, key);
-            }
+            self.release_untraced_shell(key);
         }
         self.invalidate_guard_domain(GuardDomain::VariableTrace);
         true

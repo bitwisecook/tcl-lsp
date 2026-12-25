@@ -40,7 +40,7 @@ pub struct OriginalSourceProcedureCall {
     procedure: Arc<OriginalSourceProcedureBody>,
     prefix: Vec<SourceAdviceWord>,
     caller: Option<Arc<OriginalSourceScriptBody>>,
-    uncertain_operations: Vec<Arc<[tcl_lexer::NativeWord]>>,
+    uncertain_operations: super::UncertainOperations,
     future_body: bool,
     input: Option<tcl_model::input::ResolvedAnalysisInput>,
     analysis_owner: Option<Arc<crate::command_binding::OriginalSourceAnalysisOwner>>,
@@ -274,7 +274,7 @@ impl OriginalSourceProcedureCall {
     }
     /// Earlier unknown mutation vectors remain debt, never an absence proof.
     #[must_use]
-    pub fn uncertain_operations(&self) -> &[Arc<[tcl_lexer::NativeWord]>] {
+    pub fn uncertain_operations(&self) -> &super::UncertainOperations {
         &self.uncertain_operations
     }
     /// The body was surveyed conditionally rather than observed entered.

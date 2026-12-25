@@ -91,7 +91,6 @@ impl Default for InterpreterCounters {
             chan_counter: 2,
             interp_counter: 0,
             commands_run: 0,
-            limit_tick: 0,
         }
     }
 }
@@ -183,6 +182,7 @@ impl Vm {
             authored_timers: crate::retained_activation::AuthoredTimers::default(),
             authored_tmm_static: authored_tmm_static::AuthoredTmmStaticDomain::default(),
             cur: ROOT_INTERP,
+            events: crate::cmd_event::EventQueue::default(),
             interps: vec![InterpSlot {
                 parked: None,
                 active: 0,
@@ -197,6 +197,7 @@ impl Vm {
             native_command_depth: 0,
             standard_channels,
             stdin_eof: false,
+            stdin_input: tcl_cmd_core::channel::InputState::default(),
             system_encoding,
             default_system_encoding: system_encoding,
             alias_backrefs: Vec::new(),
@@ -344,6 +345,7 @@ impl InterpState {
             native_compiler_pass_owner: Self::fresh_compiler_pass_owner(owner, interpreter),
             ns_exports: HashMap::new(),
             imported_commands: HashMap::new(),
+            command_frame: None,
             builtin_identities: HashMap::new(),
             registry_object_roots: HashMap::new(),
             ns_unknowns: HashMap::new(),
@@ -373,6 +375,7 @@ impl InterpState {
             compiler: None,
             pack_facts: Vec::new(),
             initialised_library: None,
+            library_environment: None,
             pin: tcl_registry::model::PinnedContext::for_profile(environment.profile),
             debug_hooks: InterpreterDebugHooks::default(),
             pending_exit: None,
@@ -398,7 +401,9 @@ impl InterpState {
             oo: crate::cmd_oo::OoState::default(),
             coro: crate::cmd_coro::CoroSystem::default(),
             pending: PendingControl::default(),
-            events: crate::cmd_event::EventQueue::default(),
+            cancellation: tcl_cmd_core::interp::Cancellation::default(),
+            evaluation_depth: 0,
+            background_errors: crate::cmd_event::BackgroundErrors::default(),
             timer_epoch: Rc::new(crate::frame::ActivationIdentity::new()),
             timer_rules: HashMap::new(),
             timer_anchor: None,
@@ -644,7 +649,7 @@ impl Vm {
     /// name`, matching C's miss. Requires a compiler (uses `eval_source`); call
     /// after [`Self::set_compiler`]. Returns the bootstrap's completion.
     pub fn init_auto_load(&mut self) -> Completion<Value> {
-        let errorcode = if self.runtime_version.has_lookup_error_code("COMMAND") {
+        let errorcode = if self.runtime_version.tags_unknown_command_calls() {
             "-errorcode [list TCL LOOKUP COMMAND $cmd]"
         } else {
             ""
@@ -896,6 +901,7 @@ impl Vm {
             return crate::command::completion_from_cmd_error(self, error);
         }
         if completion.code.is_ok() {
+            self.state.library_environment = self.host_rc().env().get("TCL_LIBRARY");
             self.state.initialised_library = self
                 .get_var("::tcl_library")
                 .map(|library| Value::new_native_string_bytes(library.to_str().as_bytes()));
@@ -1059,6 +1065,7 @@ impl Vm {
                 statics: None,
                 body: None,
                 body_src: source_value,
+                body_location: None,
                 usage_name: None,
                 call_identity: None,
                 lambda_term: None,
