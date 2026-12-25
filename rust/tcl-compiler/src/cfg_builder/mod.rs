@@ -255,6 +255,9 @@ struct ResolvedUpvarEffects {
     /// ([`crate::unwritten_instance_vars`]) decides by its own rule.
     opaque_except_computed_heads: bool,
     has_unresolvable_target: bool,
+    /// Whether the call dispatches on its own object to a method that may
+    /// write this frame. The marker for unseen code beside it states its reads.
+    dispatches_to_frame_writer: bool,
     frame_barrier: crate::dynamic_names::DynamicNameBarrier,
     /// Whether [`Self::frame_barrier`]'s `writes` has a cause other than a
     /// callee's caller-frame script that spells the names it writes
@@ -940,7 +943,7 @@ impl<'a> CfgBuilder<'a> {
             // method's caller-frame effects bypass this frame (#2607).
             let is_oo_dispatch = self.dispatches_on_own_object(command);
             if self.oo_dispatch == CallerFrameReach::Reaches && is_oo_dispatch {
-                combined.has_unresolvable_target = true;
+                combined.dispatches_to_frame_writer = true;
                 combined.write_names = WriteNames::Unspelled;
                 combined.frame_barrier =
                     combined
@@ -2101,13 +2104,24 @@ impl<'a> CfgBuilder<'a> {
             .is_some_and(|info| literal_head && info.opaque_global_frame);
         let source_opaque_upvar = direct_upvar.opaque_arguments;
         let opaque_variable_write = self.variable_write_projection(stmt).opaque_variable_frame;
-        if !unresolvable_upvar && !source_opaque_upvar && !opaque_global && !opaque_variable_write {
+        let opaque_dispatch = direct_upvar.dispatches_to_frame_writer;
+        if !unresolvable_upvar
+            && !source_opaque_upvar
+            && !opaque_dispatch
+            && !opaque_global
+            && !opaque_variable_write
+        {
             return None;
         }
         let (reason, marker) = if unresolvable_upvar || source_opaque_upvar {
             (
                 format!("{command} upvar-aliases a dynamic caller variable"),
                 crate::ir::SyntheticMarker::CallerFrameOpaque,
+            )
+        } else if opaque_dispatch {
+            (
+                format!("{command} dispatches to a method that may write this frame"),
+                crate::ir::SyntheticMarker::GlobalFrameOpaque,
             )
         } else if opaque_global {
             (

@@ -3067,6 +3067,11 @@ fn an_unused_store_is_reported_beside_an_unseen_call_3516() {
         "oo::class create k {method f {h m} {\n\
          if {$m} {if {$h} {tailcall my error 4}; set q 1}\n\
          if {$h} {my varname p}}}\n",
+        "oo::class create k {method f {c m l} {\n\
+         if {$c} {foreach q $l {tailcall h}; set v [h]}\n\
+         my varname $m; return 1}}\n",
+        "oo::class create k {method f {c m l} {\n\
+         if {$c} {if {$l} {tailcall h}; set v 1}; catch {my foo $m}; return 1}}\n",
         "proc p {r} {if {$r} {set q 1} else {set q 2}; catch {other $r}; return $r}\n",
     ];
     let read = [
