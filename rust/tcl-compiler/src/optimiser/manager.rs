@@ -205,6 +205,7 @@ pub fn optimise_unit_raw(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
+    let cu = cu.for_rewrites();
     let mut ctx = build_pass_context(cu, registry, dialect);
     run_passes(&mut ctx, cu, &PassId::all());
 
@@ -265,6 +266,7 @@ pub fn finalise_optimisations(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
+    let cu = cu.for_rewrites();
     let raw = without_rewrites_the_module_forbids(raw, cu, registry);
     let mut selected = select_non_overlapping(&raw);
     // Couple constant propagation with dead-store removal: a `set x <const>`
@@ -924,6 +926,7 @@ pub fn find_dead_stores(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<DeadStore> {
+    let cu = cu.for_rewrites();
     let mut ctx = build_pass_context(cu, registry, dialect);
     run_passes(&mut ctx, cu, &PassId::all());
     ctx.dead_stores

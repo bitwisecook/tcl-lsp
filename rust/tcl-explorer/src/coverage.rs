@@ -206,6 +206,14 @@ pub const ARTIFACT_COVERAGE: &[ArtifactCoverage] = &[
         ),
     },
     ArtifactCoverage {
+        artifact: "CompilationUnit::rewrite_unit",
+        view: None,
+        exclusion: Some(
+            "the same document built again for the rewrites when a definition's name is \
+             computed; what it allows shows in the optimiser's results (`opt`)",
+        ),
+    },
+    ArtifactCoverage {
         artifact: "FunctionUnit::name",
         view: None,
         exclusion: Some(
@@ -279,6 +287,7 @@ durable_inventory!(
     caller_scope,
     declared_commands,
     transfers,
+    rewrite_unit,
 );
 
 /// Exhaustive field witness. Adding a field to either durable compiler type

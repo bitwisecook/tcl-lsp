@@ -1395,6 +1395,12 @@ pub struct CompilationUnit {
     /// Each procedure's transfer summary: what a call to it does to its
     /// caller's places.
     pub transfers: crate::interprocedural::TransferSummaries,
+    /// This document again, for the rewrites ([`Self::for_rewrites`]), when
+    /// it has a definition whose name is computed. Such a definition may take
+    /// over any command, so a rewrite has to allow for every later call
+    /// running code no analysis sees, which leaves nothing for a report to
+    /// say about the locals (#3568).
+    pub rewrite_unit: Option<Box<CompilationUnit>>,
 }
 
 /// The unit-scope facts a build resolved, kept on the finished
@@ -1463,19 +1469,13 @@ impl ModuleWideFacts {
     }
 }
 
-/// Lower `source` to IR, run the module-level pre-CFG passes, and build the
-/// module CFG — the front half of a [`CompilationUnit`] build, shared by every
-/// entry point.
-fn lower_and_build_cfg(
+/// Lower `source` to IR and run the module-level pre-CFG passes, the first
+/// step of a [`CompilationUnit`] build, shared by every entry point.
+fn lower_module(
     source: &str,
     options: UnitBuildOptions<'_>,
     body_cache: Option<&BodyLoweringCache<'_>>,
-) -> (
-    IrModule,
-    CfgModule,
-    HashMap<String, HashSet<String>>,
-    PreparedCfgContext,
-) {
+) -> IrModule {
     let registry = options.registry;
     // One lowerer shape for both paths, so the document's own declarations
     // (`UnitBuildOptions::declared_commands`) reach the memoised body-cache
@@ -1499,17 +1499,32 @@ fn lower_and_build_cfg(
     // every passthrough callsite is replaced with a Statement::Block
     // that splices the body inline.
     crate::inline_uplevel::inline_uplevel_passthrough(&mut ir_module, registry);
-    let cfg_context = prepare_cfg_context_bundle(&ir_module, registry);
+    ir_module
+}
+
+/// A module's CFG, the global writes [`enrich_instance_taint_cfg`] found, and
+/// the context the CFG was built under.
+///
+/// [`enrich_instance_taint_cfg`]: crate::interprocedural::enrich_instance_taint_cfg
+type ModuleCfg = (
+    CfgModule,
+    HashMap<String, HashSet<String>>,
+    PreparedCfgContext,
+);
+
+fn build_module_cfg(ir_module: &IrModule, options: UnitBuildOptions<'_>) -> ModuleCfg {
+    let registry = options.registry;
+    let cfg_context = prepare_cfg_context_bundle(ir_module, registry);
     let mut cfg_module = build_cfg_with_registry_and_context(
-        &ir_module,
+        ir_module,
         options.defer_top_level,
         registry,
         &cfg_context,
         options.config,
     );
     let tainted_global_writes =
-        crate::interprocedural::enrich_instance_taint_cfg(&ir_module, &mut cfg_module, registry);
-    (ir_module, cfg_module, tainted_global_writes, cfg_context)
+        crate::interprocedural::enrich_instance_taint_cfg(ir_module, &mut cfg_module, registry);
+    (cfg_module, tainted_global_writes, cfg_context)
 }
 
 /// Resolve everything the interprocedural constant seed needs to know about
@@ -2144,9 +2159,40 @@ impl CompilationUnit {
         body_cache: Option<&BodyLoweringCache<'_>>,
     ) -> Self {
         let options = options.reading_as_dialect();
+        let mut ir_module = lower_module(source, options, body_cache);
+        ir_module.computed_definitions = crate::ir::ComputedDefinitions::HaveNewNames;
+        let module_cfg = build_module_cfg(&ir_module, options);
+        let has_computed_definition = module_cfg.2.command_bindings().has_unnameable_definition();
+        let rewrite_unit = has_computed_definition.then(|| {
+            let mut ir_module = ir_module.clone();
+            ir_module.computed_definitions = crate::ir::ComputedDefinitions::MayReplaceAny;
+            let module_cfg = build_module_cfg(&ir_module, options);
+            Box::new(Self::build_lowered(
+                source, ir_module, module_cfg, options, None,
+            ))
+        });
+        Self {
+            rewrite_unit,
+            ..Self::build_lowered(source, ir_module, module_cfg, options, cache)
+        }
+    }
+
+    /// The unit whose facts a rewrite may rely on. It is this one, unless the
+    /// document has a definition whose name is computed
+    /// ([`Self::rewrite_unit`]).
+    #[must_use]
+    pub fn for_rewrites(&self) -> &Self {
+        self.rewrite_unit.as_deref().unwrap_or(self)
+    }
+
+    fn build_lowered(
+        source: &str,
+        ir_module: IrModule,
+        (cfg_module, tainted_global_writes, prepared_cfg_context): ModuleCfg,
+        options: UnitBuildOptions<'_>,
+        cache: Option<&mut ProcLatticeCache<'_>>,
+    ) -> Self {
         let (registry, dialect) = (options.registry, options.dialect);
-        let (ir_module, cfg_module, tainted_global_writes, prepared_cfg_context) =
-            lower_and_build_cfg(source, options, body_cache);
         let (command_mutations, proc_binding_trust) =
             prepared_command_trust(&ir_module, options, &prepared_cfg_context);
         // The module's analysis context: one value every per-procedure
@@ -2242,6 +2288,7 @@ impl CompilationUnit {
         let connection_scope = Self::build_connection_scope(&procedures, &ir_module, registry);
         Self {
             transfers: module_procedures.into_summaries(),
+            rewrite_unit: None,
             source: source.to_owned(),
             ir_module,
             cfg_module,
@@ -2530,6 +2577,9 @@ impl CompilationUnit {
         }
 
         self.interproc = Some(interproc);
+        self.rewrite_unit = self.rewrite_unit.map(|unit| {
+            Box::new(unit.with_interprocedural_bindings(registry, dialect, identities))
+        });
         self
     }
 
@@ -2594,6 +2644,9 @@ impl CompilationUnit {
         }
 
         self.interproc = Some(interproc);
+        self.rewrite_unit = self.rewrite_unit.map(|unit| {
+            Box::new(unit.with_interprocedural_bindings(registry, dialect, &identities))
+        });
         self
     }
 
@@ -2611,6 +2664,9 @@ impl CompilationUnit {
             out.insert(k, fu.with_memory_ssa(registry, context));
         }
         self.procedures = out;
+        self.rewrite_unit = self
+            .rewrite_unit
+            .map(|unit| Box::new(unit.with_memory_ssa(registry, context)));
         self
     }
 

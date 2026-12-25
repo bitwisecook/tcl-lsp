@@ -549,6 +549,7 @@ mod tests {
                 top_level_namespace: "::".to_owned(),
                 dialect: None,
                 plain_command_dispatch: false,
+                computed_definitions: crate::ir::ComputedDefinitions::default(),
                 top_level_evaluation: crate::ir::CommandEvaluation::Compiled,
                 top_level: crate::ir::Script::new(),
                 procedures: HashMap::new(),
@@ -587,6 +588,7 @@ mod tests {
             caller_scope: crate::compilation_unit::UnitCallerScope::default(),
             declared_commands: tcl_registry::model::DeclaredSurface::new(),
             transfers: crate::interprocedural::TransferSummaries::default(),
+            rewrite_unit: None,
         }
     }
 

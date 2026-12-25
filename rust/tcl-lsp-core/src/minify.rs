@@ -1913,6 +1913,7 @@ fn compacted_variable_name_offset(source: &str, span: Span, name: &str) -> Optio
 /// `uplevel` itself, or install a trace that does, and reach a frame chosen at
 /// runtime, as a caller-frame command does, so no variable is renamed.
 fn unseen_code_may_run(cu: &CompilationUnit) -> bool {
+    let cu = cu.for_rewrites();
     std::iter::once(&cu.top_level)
         .chain(cu.procedures.values())
         .chain(cu.methods.values())

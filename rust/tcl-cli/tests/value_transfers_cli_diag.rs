@@ -3163,3 +3163,46 @@ fn w210_an_asn_decoder_sets_its_result() {
                   ::asn::asnGetByte data tag\n    puts $tag$data\n}\n";
     assert_eq!(diagnostics_at(source, "tcl8.6", &["W220"]), []);
 }
+
+/// A procedure whose name is computed is reported on as one with a name of its
+/// own: what the file's other procedures are told stays the same (#3568).
+#[test]
+fn a_computed_definition_leaves_the_other_reports_alone_3568() {
+    let others = "proc p {} {\n    set prefix 1\n    puts x\n}\n\
+                  proc q {} {\n    set y 1\n    puts x\n    set y 2\n    puts $y\n}\n\
+                  proc r {l} {\n    if {$l} {set seen 1}\n    puts x\n    puts $seen\n}\n\
+                  proc s {} {\n    set a abc\n    puts x\n    incr a\n    return $a\n}\n";
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for (computed, literal) in [
+            (
+                "foreach n {a b} {proc $n {} {return 1}}",
+                "foreach n {a b} {proc a {} {return 1}}",
+            ),
+            (
+                "proc def {n b} {uplevel 1 [list proc $n {} $b]}",
+                "proc def {n b} {uplevel 1 [list proc a {} $b]}",
+            ),
+            (
+                "proc def {n b} {proc $n {} $b}",
+                "proc def {n b} {proc a {} $b}",
+            ),
+        ] {
+            let reports = |definer: &str| {
+                let found = diagnostics_at(&format!("{definer}\n{others}"), &dialect, &[]);
+                found
+                    .into_iter()
+                    .filter(|(line, _, _)| *line > 1)
+                    .collect::<Vec<_>>()
+            };
+            let found = reports(computed);
+            for code in ["S100", "W210", "W211", "W220"] {
+                assert!(
+                    found.iter().any(|(_, _, reported)| reported == code),
+                    "{dialect}: {code}: {computed}: {found:?}"
+                );
+            }
+            assert_eq!(found, reports(literal), "{dialect}: {computed}");
+        }
+    }
+}

@@ -3472,6 +3472,7 @@ pub fn function_optimisations<'db>(
         // This synthetic optimisation unit models the ordinary compiler path;
         // it is never a trace/mutation recovery artefact.
         plain_command_dispatch: false,
+        computed_definitions: tcl_compiler::ir::ComputedDefinitions::default(),
         top_level_evaluation: tcl_compiler::ir::CommandEvaluation::Compiled,
         top_level: tcl_compiler::ir::Script::new(),
         procedures: HashMap::from([(qname.clone(), proc)]),
@@ -3512,10 +3513,8 @@ pub fn function_optimisations<'db>(
             tcl_lsp_core::environment_for_dialect(&dialect).grammar(),
         ),
     );
-    let mut cfg_procs = HashMap::new();
-    cfg_procs.insert(qname.clone(), fu.cfg.clone());
-    let mut fu_procs = HashMap::new();
-    fu_procs.insert(qname.clone(), (*fu).clone());
+    let cfg_procs = HashMap::from([(qname.clone(), fu.cfg.clone())]);
+    let fu_procs = HashMap::from([(qname, (*fu).clone())]);
     let cu = CompilationUnit {
         source: body_source,
         ir_module,
@@ -3538,6 +3537,7 @@ pub fn function_optimisations<'db>(
         caller_scope: tcl_compiler::compilation_unit::UnitCallerScope::default(),
         declared_commands: tcl_registry::model::DeclaredSurface::new(),
         transfers: tcl_compiler::interprocedural::TransferSummaries::default(),
+        rewrite_unit: None,
     };
     Arc::new(tcl_compiler::optimiser::optimise_unit_raw(
         &cu,
@@ -3770,6 +3770,7 @@ fn top_level_only_unit(
             top_level_namespace: cu.ir_module.top_level_namespace.clone(),
             dialect: cu.ir_module.dialect.clone(),
             plain_command_dispatch: cu.ir_module.plain_command_dispatch,
+            computed_definitions: cu.ir_module.computed_definitions,
             top_level_evaluation: cu.ir_module.top_level_evaluation,
             top_level: cu.ir_module.top_level.clone(),
             procedures: HashMap::new(),
@@ -3808,6 +3809,7 @@ fn top_level_only_unit(
         caller_scope: cu.caller_scope.clone(),
         declared_commands: cu.declared_commands.clone(),
         transfers: cu.transfers.clone(),
+        rewrite_unit: None,
     }
 }
 
