@@ -243,3 +243,79 @@ fn a_rename_onto_a_name_tclsh_does_not_hold_moves_the_procedure_3199() {
         assert_eq!(diagnostic_lines(&gone, "W123"), [2], "{name}");
     }
 }
+
+/// tclsh 8.4 to 9.1 run each call. The calls before a command goes away, in
+/// another file or in a procedure that makes the command again, still count.
+#[test]
+fn calls_made_while_a_command_existed_keep_their_target_3100() {
+    let mut lsp = Lsp::tcl();
+    let (target, alias) = (unique_uri("tcl"), unique_uri("tcl"));
+    lsp.open_ready(&target, "proc target_3100 {} {return T}\n");
+    lsp.open_ready(
+        &alias,
+        "interp alias {} a {} target_3100\nputs [a]\nrename a {}\n",
+    );
+    let uses = locations(&lsp.references(&target, 0, 6, false));
+    assert!(
+        uses.iter()
+            .any(|found| found.uri == alias && found.range["start"]["line"] == 1),
+        "{uses:?}"
+    );
+
+    let again = "proc target {} {puts T}\n\
+                 proc caller {} {interp alias {} a {} target; a}\n\
+                 caller\nrename a {}\ncaller\n";
+    let conditional = "proc target {} {puts T}\ninterp alias {} a {} target\n\
+                       if {0} {interp alias {} a {}}\n::a\n";
+    for directive in DIRECTIVES {
+        assert_eq!(answers(again, directive, 1, 45).1, [0]);
+        assert!(diagnostic_lines(&format!("{directive}{conditional}"), "W123").is_empty());
+    }
+}
+
+/// tclsh 8.4 to 9.1 answer `invalid command name "saved"`: the import went
+/// with its new name.
+#[test]
+fn a_renamed_import_ends_with_its_namespace_forget_3100() {
+    let source = "namespace eval ::src {proc helper {} {}; namespace export helper}\n\
+                  namespace eval ::dst {namespace import ::src::helper; rename helper saved; \
+                  namespace forget ::src::helper; saved}\n";
+    let saved = u32::try_from(source.lines().nth(1).unwrap().rfind("saved").unwrap()).unwrap();
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, source);
+    let uses = locations(&lsp.references(&uri, 0, 29, false));
+    assert!(
+        uses.iter()
+            .all(|found| found.range["start"]["character"] != saved),
+        "{uses:?}"
+    );
+}
+
+/// tclsh 8.4 and 8.5 print `lib` and `local`: neither call reaches the builtin
+/// `format`, which knows no `%b` there.
+#[test]
+fn a_command_that_still_answers_is_not_checked_as_the_builtin_3101() {
+    for source in [
+        "namespace eval lib {proc format args {return lib}; namespace export *}\n\
+         namespace eval n {proc format args {}; namespace import -force ::lib::format; \
+         namespace forget ::lib::format; namespace import ::lib::format; puts [format %b 5]}\n",
+        "namespace eval n {proc format args {return local}; namespace delete ::n; \
+         puts [format %b 5]}\n",
+    ] {
+        let source = format!("# tcl-dialect: tcl8.4\n{source}");
+        assert!(diagnostic_lines(&source, "W138").is_empty(), "{source}");
+    }
+}
+
+/// `moved destroy` runs the object `::n::moved`, not the renamed procedure.
+#[test]
+fn an_object_answers_before_a_renamed_procedure_of_the_global_namespace_3101() {
+    let source = "proc original {old} {}\nrename original moved\n\
+                  namespace eval n {oo::object create moved; moved destroy}\n";
+    for directive in DIRECTIVES {
+        let (hover, lines) = answers(source, directive, 2, 45);
+        assert!(!hover.contains("{old}"), "{hover}");
+        assert!(lines.is_empty(), "{lines:?}");
+    }
+}

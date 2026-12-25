@@ -58,6 +58,7 @@ impl Analyser {
                 .resolved_qualified_name
                 .as_ref()
                 .filter(|name| self.result.all_classes.contains_key(*name))
+                .or_else(|| self.foreign_class_called(invocation))
             else {
                 continue;
             };
@@ -83,6 +84,19 @@ impl Analyser {
             declared.called_at.insert(off, class_q.clone());
         }
         declared
+    }
+
+    /// The class of another document that a call no command here answers
+    /// names, searched in the order Tcl looks the word up.
+    fn foreign_class_called<'a>(
+        &self,
+        invocation: &'a tcl_binding::signature_scan::types::SignatureCommandInvocation,
+    ) -> Option<&'a String> {
+        let foreign = self.workspace_class_defs.as_ref()?;
+        invocation
+            .resolution_candidates
+            .iter()
+            .find(|name| foreign.contains_key(*name) && self.result.all_classes.contains_key(*name))
     }
 
     fn configures_beyond_its_class(

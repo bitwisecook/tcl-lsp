@@ -35,6 +35,8 @@ impl Analyser {
         creation_ns: &str,
         site_offset: u32,
     ) {
+        self.record_root_class_object(cmd_name, args);
+        self.record_object_copy(cmd_name, args, creation_ns, site_offset);
         // Source class labels retain their genuine naming/setter declarations.
         // Successful publications and lifetime remain with the shared bindings.
         let bound_registry_factory = self.record_registry_factory_instance(site_offset);
@@ -56,8 +58,9 @@ impl Analyser {
                     site_offset,
                 )
                 .is_some();
+            let shape_copy = self.manufactured_name(args).is_some();
             // A registry factory already bound above needs no user-class replay.
-            if (shape_a || shape_b)
+            if (shape_a || shape_b || shape_copy)
                 && !bound_registry_factory
                 && let Some(pending) = self.pending_instances.as_mut()
             {
@@ -93,6 +96,116 @@ impl Analyser {
             return;
         }
         self.record_named_construction(creation_ns, site_offset);
+        self.record_construction_through_copy(cmd_name, args, creation_ns, site_offset);
+    }
+
+    /// Record `oo::copy SRC DST` with literal names, from the registry's copy
+    /// transition. A copy that is then defined further has methods of its own,
+    /// so its record is dropped.
+    fn record_object_copy(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        creation_ns: &str,
+        site_offset: u32,
+    ) {
+        use tcl_registry::state_transition::{
+            ObjectDispatchTarget, ObjectDispatchTransition, StateTransition,
+        };
+        let Some(registry) = self.registry.as_deref().filter(|_| args.len() > 1) else {
+            return;
+        };
+        let copies = registry
+            .invocation_traits(cmd_name, &[], None)
+            .contains(tcl_registry::Traits::TCLOO_RUNTIME_HANDLE_RESULT);
+        if !copies && self.result.object_copies.is_empty() {
+            return;
+        }
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let Some(invocation) = registry.resolve_invocation(cmd_name, &words, None) else {
+            return;
+        };
+        let named = |subject: &tcl_registry::state_transition::TransitionSubject| {
+            subject
+                .literal()
+                .filter(|name| !name.contains(['$', '[', '\\']))
+                .map(|name| tcl_syntax::naming::qualify(creation_ns, name))
+        };
+        for fact in invocation.state_transitions().facts() {
+            match &fact.transition {
+                StateTransition::ObjectDispatch(ObjectDispatchTransition::Copy {
+                    source,
+                    target: ObjectDispatchTarget::Named(target),
+                    ..
+                }) => {
+                    if let (Some(source), Some(target)) = (named(source), named(target)) {
+                        self.result
+                            .object_copies
+                            .insert(target, (source, site_offset));
+                    }
+                }
+                StateTransition::ObjectDispatch(ObjectDispatchTransition::Configure {
+                    target,
+                    ..
+                }) => {
+                    if let Some(target) = named(target) {
+                        self.result.object_copies.remove(&target);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// The literal name that `create NAME ...` gives a new object.
+    fn manufactured_name<'w>(&self, args: &'w [String]) -> Option<&'w String> {
+        let facts = self.registry.as_deref()?.facts();
+        args.get(facts.uniform_manufacturer_names_instance_at(args.first()?)?)
+            .filter(|name| !name.is_empty() && !name.contains(['$', '[', '\\']))
+    }
+
+    /// Bind the object that `DST create NAME` makes, for a `DST` that
+    /// `oo::copy` made.
+    fn record_construction_through_copy(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        creation_ns: &str,
+        site_offset: u32,
+    ) {
+        let class_q = tcl_syntax::naming::qualify(creation_ns, cmd_name);
+        let Some(&(_, copied_at)) = self.result.object_copies.get(&class_q) else {
+            return;
+        };
+        if !super::super::indirection::in_effect(&self.result, copied_at, site_offset) {
+            return;
+        }
+        let Some(name) = self.manufactured_name(args) else {
+            return;
+        };
+        let binding = tcl_binding::declarations::InstanceCommandBinding {
+            qualified_name: tcl_syntax::naming::qualify(creation_ns, name),
+            class_q,
+        };
+        if !self.result.instance_command_bindings.contains(&binding) {
+            self.result.instance_command_bindings.push(binding);
+        }
+    }
+
+    /// `oo::object create name` names an object of no class of the document.
+    fn record_root_class_object(&mut self, cmd_name: &str, args: &[String]) {
+        if !super::super::diagnostics::OO_BASE
+            .contains(&tcl_syntax::naming::normalise_qualified_name(cmd_name).as_str())
+        {
+            return;
+        }
+        let name = args.first().and_then(|word| {
+            let facts = self.registry.as_deref()?.facts();
+            args.get(facts.uniform_manufacturer_names_instance_at(word)?)
+        });
+        if let Some(name) = name.filter(|name| !name.is_empty() && !name.contains(['$', '['])) {
+            self.result.created_instance_commands.insert(name.clone());
+        }
     }
 
     /// Bind the object command a constructor call names (`C create name`).
@@ -351,6 +464,11 @@ impl Analyser {
                 .then_some(method);
         };
         (!class.class_unexports.contains(word)
+            && !tcl_binding::command_binding::class_object_may_answer(
+                class,
+                word.as_bytes(),
+                &self.result.all_classes,
+            )
             && (method.visibility == tcl_registry::definer::MemberVisibility::Exported
                 || class.class_exports.contains(word)))
         .then_some(method)

@@ -27,7 +27,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use tcl_ide_names::receiver_identity::{
-    WorkspaceCommands, method_at_command, object_method_rename_at, workspace_method_words,
+    WorkspaceCommands, WorkspaceMethodWord, class_object_calls, method_at_command,
+    object_method_rename_at, object_method_sites_at, workspace_method_words,
 };
 use tower_lsp_server::ls_types::Location;
 
@@ -59,6 +60,8 @@ struct OtherMethods {
     /// The classes whose instances reach the renamed method, and the commands
     /// of the workspace.
     classes: Option<(Vec<String>, Arc<WorkspaceCommands>)>,
+    /// The renamed method is one of the class object itself.
+    on_class_object: bool,
 }
 
 impl OtherMethods {
@@ -69,6 +72,13 @@ impl OtherMethods {
         method: &str,
     ) -> Vec<tcl_lexer::Span> {
         self.classes.as_ref().map_or_default(|(family, commands)| {
+            if self.on_class_object {
+                return class_object_calls(analysis, source, method, commands)
+                    .iter()
+                    .filter(|call| !family.contains(&call.class))
+                    .map(WorkspaceMethodWord::span)
+                    .collect();
+            }
             let words = workspace_method_words(analysis, source, method, commands);
             words
                 .named
@@ -233,10 +243,8 @@ impl Backend {
         };
         self.add_listed_calls(uri, &method, listed, new_name, &mut changes)
             .await?;
-        let classes = if is_classmethod {
-            None
-        } else {
-            self.method_family_classes(
+        let classes = self
+            .method_family_classes(
                 tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                 ConsumerTarget {
                     seed_class: &class,
@@ -245,11 +253,11 @@ impl Backend {
                     coverage: ConsumerCoverage::ConstructorSites,
                 },
             )
-            .await
-        };
+            .await;
         let others = OtherMethods {
             spans: Vec::new(),
             classes,
+            on_class_object: is_classmethod,
         };
         Ok(self
             .edits_explain_every_word(uri, &method, &changes, &others)
@@ -426,6 +434,7 @@ impl Backend {
         let others = OtherMethods {
             spans: rename.others,
             classes: None,
+            on_class_object: false,
         };
         if !self
             .edits_explain_every_word(uri, &rename.name, &changes, &others)
@@ -494,23 +503,51 @@ impl Backend {
         pos: Position,
     ) -> DocumentSourceResult<Option<PrepareRenameResponse>> {
         let view = analysis.for_name_advice();
-        if self
-            .resolve_method_rename_target(uri, doc, &view, pos)
-            .await?
-            .is_none()
-        {
+        let Some(cursor) = line_col_to_byte_offset(&doc.text, pos.line, pos.character)
+            .and_then(|offset| u32::try_from(offset).ok())
+        else {
             return Ok(None);
-        }
-        Ok(core_rename::prepare_rename_in_program(
-            &doc.text,
-            pos.line,
-            pos.character,
-            &view,
-            tcl_ide_names::call_resolution::CallResolution::document_only(),
-        )
-        .map(|word| PrepareRenameResponse::RangeWithPlaceholder {
-            range: lift_lsp_range(word.range),
-            placeholder: word.placeholder,
+        };
+        let covers = |span: &tcl_lexer::Span| span.start() <= cursor && cursor <= span.end();
+        let target = self
+            .resolve_method_rename_target(uri, doc, &view, pos)
+            .await?;
+        // The document alone may not say which class the receiver is.
+        let word = match target {
+            Some((_, method, _)) => {
+                if let Some(word) = core_rename::prepare_rename_in_program(
+                    &doc.text,
+                    pos.line,
+                    pos.character,
+                    &view,
+                    tcl_ide_names::call_resolution::CallResolution::document_only(),
+                ) {
+                    return Ok(Some(PrepareRenameResponse::RangeWithPlaceholder {
+                        range: lift_lsp_range(word.range),
+                        placeholder: word.placeholder,
+                    }));
+                }
+                whole_words(&doc.text, &method)
+                    .filter_map(|(start, end)| {
+                        let span = (u32::try_from(start).ok()?, u32::try_from(end).ok()?);
+                        Some(tcl_lexer::Span::new(span.0, span.1))
+                    })
+                    .find(covers)
+            }
+            None => object_method_sites_at(&view, &doc.text, cursor).and_then(|sites| {
+                let mut words = sites.declarations.into_iter().chain(sites.calls);
+                words.find(covers)
+            }),
+        };
+        Ok(word.and_then(|span| {
+            Some(PrepareRenameResponse::RangeWithPlaceholder {
+                range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
+                    &doc.text,
+                    &doc.line_index,
+                    span,
+                )),
+                placeholder: doc.text.get(span.as_range())?.to_owned(),
+            })
         }))
     }
 }

@@ -311,6 +311,16 @@ impl AdviceGraph {
                     })
                     .cloned()
                     .collect::<Vec<_>>();
+                // Code running inside the namespace still finds its commands
+                // until it ends, so they are not gone yet.
+                let inside = self
+                    .source_transition_namespace(receipt, &NamespaceTransitionTarget::Current)
+                    .is_some_and(|current| {
+                        current.as_segments().starts_with(namespace.as_segments())
+                    });
+                if inside && !removed.is_empty() {
+                    return None;
+                }
                 for slot in removed {
                     self.remove_namespace_import_origin(&slot);
                     self.namespace_imports.remove(&slot);

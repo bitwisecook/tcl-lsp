@@ -26,11 +26,11 @@ use std::str::FromStr;
 use std::sync::Arc;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::receiver_identity::{
-    ConstructedReceiver, MadeInstances, WorkspaceCommands, constructed_receiver,
-    constructor_call_at, made_instances, workspace_method_words,
+    ConstructedReceiver, MadeInstances, WorkspaceCommands, WorkspaceMethodWord, class_object_calls,
+    constructed_receiver, constructor_call_at, made_instances, selector_at, workspace_method_words,
 };
 use tcl_ide_nav::references as core_references;
-use tcl_ide_workspace::workspace_index::WorkspaceIndex;
+use tcl_ide_workspace::workspace_index::{MethodAccess, WorkspaceIndex};
 use tower_lsp_server::ls_types::{Position, Range, Uri};
 
 /// How wide a document set a pure-consumer method scan covers.
@@ -155,6 +155,35 @@ impl Backend {
         drop(index);
         let receiver = constructed_receiver(&view, source, &call, &commands);
         Some((call.texts.get(1)?.clone(), receiver))
+    }
+
+    /// The method at `pos` where only the text says which workspace class its
+    /// object is of: no receiver is typed after a call the analysis cannot
+    /// follow, such as `puts [info script]`.
+    pub(in super::super) async fn workspace_method_at(
+        &self,
+        (source, dialect): (&str, &'static tcl_dialect::DialectProfile),
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> Option<(String, String, bool, MethodAccess)> {
+        let cursor =
+            tcl_lsp_session::positions::line_col_to_byte_offset(source, pos.line, pos.character)
+                .and_then(|offset| u32::try_from(offset).ok())?;
+        let view = analysis.for_name_advice();
+        let method = selector_at(&view, source, cursor)?;
+        let registry = crate::registry_for_dialect(&self.session.packs, dialect.name).await;
+        let index = self.session.workspace.workspace_index.read().await;
+        let commands = workspace_commands(&index, &registry);
+        drop(index);
+        if !commands.methods.contains(&method) {
+            return None;
+        }
+        let class = workspace_method_words(&view, source, &method, &commands)
+            .named
+            .into_iter()
+            .find(|word| word.start <= cursor && cursor <= word.end)?
+            .class;
+        Some((class, method, false, MethodAccess::External))
     }
 
     /// Cross-file references from **pure-consumer** documents: `$obj method`
@@ -430,7 +459,19 @@ impl Backend {
                 ));
             }
             let mut foreign = Vec::new();
-            if !is_classmethod {
+            if is_classmethod {
+                // A class of another file can shadow the one this file declares.
+                foreign.extend(
+                    class_object_calls(&analysis, &source, &method_owned, &commands)
+                        .iter()
+                        .filter(|call| {
+                            !family.contains(&call.class)
+                                && !classmethod_cmd_names.contains(&call.class)
+                        })
+                        .map(WorkspaceMethodWord::span),
+                );
+                all.retain(|site| !foreign.contains(site));
+            } else {
                 let words = workspace_method_words(&analysis, &source, &method_owned, &commands);
                 let (ours, others): (Vec<_>, Vec<_>) = words
                     .named

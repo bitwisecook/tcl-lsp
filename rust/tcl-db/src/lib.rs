@@ -764,6 +764,11 @@ pub struct SourceFile {
     /// defines, sourced in full when the document calls one while absent.
     #[returns(ref)]
     pub workspace_source_modules: Option<Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
+    /// Classes other workspace documents write that this document can meet,
+    /// for the checks on their instances. Set by the server
+    /// (compare-then-set) from the workspace index.
+    #[returns(ref)]
+    pub workspace_class_defs: Option<Arc<tcl_binding::declarations::WorkspaceClassDefs>>,
 }
 
 impl SourceFile {
@@ -777,7 +782,9 @@ impl SourceFile {
         dialect: String,
         path: Option<String>,
     ) -> Self {
-        Self::with_call_site_evidence(db, text, dialect, path, None, None, None, 0, None, None)
+        Self::with_call_site_evidence(
+            db, text, dialect, path, None, None, None, 0, None, None, None,
+        )
     }
 }
 

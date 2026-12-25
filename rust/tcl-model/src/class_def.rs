@@ -87,6 +87,15 @@ pub enum MixinSlot {
     Written,
 }
 
+/// A superclass or mixin that a later member of the class took out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DroppedRelation {
+    /// The dropped name as written, a key of [`ClassDef::relation_lookups`].
+    pub written: String,
+    /// The member that dropped it.
+    pub span: Span,
+}
+
 /// Class definition record.
 ///
 /// The structural fields (`superclasses`, `mixins`, `methods`,
@@ -158,6 +167,9 @@ pub struct ClassDef<R: ClassReceipts> {
     /// written slot operation may have replaced it; `mixins` alone cannot
     /// show that, since `mixin -clear` also leaves it empty.
     pub mixin_slot: MixinSlot,
+    /// Superclasses and mixins a later member dropped (`superclass -clear`,
+    /// `mixin -remove M`). A call written before the drop still reaches them.
+    pub dropped_relations: Vec<DroppedRelation>,
     /// Superclasses and mixins written for the **class object** (`self mixin
     /// M`). No instance inherits them, so they never join `mixins`.
     pub class_object_relations: Vec<String>,
@@ -359,6 +371,15 @@ pub struct ClassDef<R: ClassReceipts> {
     pub factory: Option<ClassFactory>,
 }
 
+/// Add the entries of `from` that `into` lacks.
+fn append_missing<T: Clone + PartialEq>(into: &mut Vec<T>, from: &[T]) {
+    for entry in from {
+        if !into.contains(entry) {
+            into.push(entry.clone());
+        }
+    }
+}
+
 /// Concatenate an **appended** ordered slot (`variable`, `filter`) from a
 /// record whose words ran `from_ran_second` relative to `into`'s.
 ///
@@ -504,6 +525,7 @@ impl<R: ClassReceipts> ClassDef<R> {
             superclasses: _,
             mixins,
             mixin_slot,
+            dropped_relations,
             class_object_relations,
             methods,
             class_methods,
@@ -565,6 +587,7 @@ impl<R: ClassReceipts> ClassDef<R> {
         if *mixin_slot == MixinSlot::Written {
             self.mixin_slot = MixinSlot::Written;
         }
+        append_missing(&mut self.dropped_relations, dropped_relations);
         for (into, from) in [
             (&mut self.class_object_relations, class_object_relations),
             (&mut self.variables, variables),
@@ -580,16 +603,8 @@ impl<R: ClassReceipts> ClassDef<R> {
             self.destructor.clone_from(destructor);
         }
 
-        for record in retracted_members {
-            if !self.retracted_members.contains(record) {
-                self.retracted_members.push(record.clone());
-            }
-        }
-        for record in renamed_members {
-            if !self.renamed_members.contains(record) {
-                self.renamed_members.push(record.clone());
-            }
-        }
+        append_missing(&mut self.retracted_members, retracted_members);
+        append_missing(&mut self.renamed_members, renamed_members);
         if other_ran_second {
             self.apply_retractions(retracted_members);
         }
@@ -744,6 +759,7 @@ impl<R: ClassReceipts> Default for ClassDef<R> {
             superclasses: Vec::new(),
             mixins: Vec::new(),
             mixin_slot: MixinSlot::AsCreated,
+            dropped_relations: Vec::new(),
             class_object_relations: Vec::new(),
             methods: HashMap::new(),
             class_methods: HashMap::new(),

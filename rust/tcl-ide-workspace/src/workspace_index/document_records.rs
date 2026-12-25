@@ -230,7 +230,16 @@ impl DocumentRecords {
         // order is the stable, meaningful order: it is also the order the
         // records take effect in when the file is sourced.
         for proc_def in sorted_by_span(analysis.all_procs.values(), |p| p.name_span) {
-            if let Some(declaration) = analysis.logical_source_procedure_declaration(proc_def) {
+            let logical = analysis.logical_source_procedure_declaration(proc_def);
+            // Logical source keeps no formals on the procedure itself.
+            let arity = if let Some(declaration) = logical
+                && let Some(formals) = declaration.formal_count_projection()
+            {
+                formals.arity()
+            } else {
+                proc_def.arity()
+            };
+            if let Some(declaration) = logical {
                 self.logical_procedure_declarations
                     .push(declaration.clone());
             }
@@ -240,7 +249,7 @@ impl DocumentRecords {
                 name: proc_def.name.clone(),
                 qualified_name: proc_def.qualified_name.clone(),
                 param_count: proc_def.params.len(),
-                arity: proc_def.arity(),
+                arity,
                 name_span: proc_def.name_span,
                 nested: analysis.offset_is_inside_any_definition_body(proc_def.name_span.start()),
             });

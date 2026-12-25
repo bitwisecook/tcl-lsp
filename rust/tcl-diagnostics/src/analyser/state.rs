@@ -160,6 +160,9 @@ pub struct Analyser {
     /// Genuine lexical definition parent during its member inventory only.
     pub(super) original_class_definition_body:
         Option<Arc<tcl_binding::registry_invocation::OriginalSourceScriptBody>>,
+    /// Where the command whose handler is running starts: the lookup point of
+    /// the words in a definition script it reads.
+    pub(super) definer_offset: u32,
     /// The source walk that answers every class operand of the file.
     pub(super) class_definition_walks: tcl_binding::command_binding::ClassDefinitionWalkMemo,
     /// Source-file path (for the LSP `Diagnostic.uri` field), or
@@ -867,6 +870,10 @@ pub struct Analyser {
     /// Procedures other workspace documents define that a call may trust,
     /// as declarations; the document's own declarations win over them.
     pub workspace_declared_commands: Option<std::sync::Arc<tcl_registry::model::DeclaredSurface>>,
+    /// Classes other workspace documents write that this document can meet.
+    /// Only the object-dispatch checks read them. `None` leaves an instance
+    /// of such a class unchecked.
+    pub workspace_class_defs: Option<std::sync::Arc<tcl_binding::declarations::WorkspaceClassDefs>>,
     /// Sibling workspace files an implicit auto-load index offers, sourced in
     /// full when the document calls one of their commands while it is absent.
     pub workspace_source_modules:

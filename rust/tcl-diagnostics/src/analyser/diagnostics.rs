@@ -117,8 +117,9 @@ pub(in crate::analyser::diagnostics) use usage::{
 #[cfg(test)]
 pub(in crate::analyser::diagnostics) use validity::contains_gated_word;
 pub(in crate::analyser) use validity::{
-    PendingPrivateTclSourceAdvice, emit_invalid_formal_parameter_list_diagnostics,
-    emit_invalid_lambda_parameter_list_diagnostics, emit_invalid_static_variable_list_diagnostics,
+    ExcessArgs, PendingPrivateTclSourceAdvice, arity_verdict,
+    emit_invalid_formal_parameter_list_diagnostics, emit_invalid_lambda_parameter_list_diagnostics,
+    emit_invalid_static_variable_list_diagnostics,
 };
 
 // The W110 operator-anchor selector is consumed by the EXPR-argument
@@ -140,6 +141,7 @@ mod unresolved;
 mod usage;
 mod validity;
 mod var_command;
+pub(in crate::analyser) use var_command::OO_BASE;
 pub(in crate::analyser) mod version_gate;
 pub(in crate::analyser) mod widget_command;
 

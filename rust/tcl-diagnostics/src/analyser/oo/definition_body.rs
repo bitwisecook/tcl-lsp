@@ -31,7 +31,7 @@ use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::arg_role::ArgRole;
 use tcl_registry::definer::{
     DefinitionBodyGrammar, MemberCurrentNamespace, MemberEffect, MemberKind, MemberReceiver,
-    MemberSpec,
+    MemberSpec, TclOoDefinitionSide,
 };
 use tcl_syntax::word_rules::WordValueRules;
 
@@ -261,7 +261,7 @@ impl Analyser {
         body_tok: Token,
         class_def: &mut ClassDef,
         scope_path: &[usize],
-        grammar: Option<&'static DefinitionBodyGrammar>,
+        grammar: Option<(&'static DefinitionBodyGrammar, TclOoDefinitionSide)>,
         definer_disabled: bool,
     ) {
         if body_tok.kind != TokenType::Str {
@@ -270,7 +270,7 @@ impl Analyser {
         // Member recognition + argument layout come from the definer's registry
         // grammar; without one (only possible when the analyser has no registry,
         // e.g. a direct unit-test call) there is nothing to walk.
-        let Some(grammar) = grammar else {
+        let Some((grammar, side)) = grammar else {
             return;
         };
         // A Clay class is a fresh TclOO class whose relation members reach
@@ -304,7 +304,7 @@ impl Analyser {
             accessors: accessor_bodies,
             initialisers: init_bodies,
         } = self.collect_oo_definition_members(
-            grammar,
+            (grammar, side),
             &cmds,
             class_def,
             scope_path,
@@ -377,7 +377,7 @@ impl Analyser {
     /// retain body-bearing members for the later scope walk.
     fn collect_oo_definition_members(
         &mut self,
-        grammar: &DefinitionBodyGrammar,
+        grammar: (&DefinitionBodyGrammar, TclOoDefinitionSide),
         cmds: &[tcl_source::segment::SegmentedCommand],
         class_def: &mut ClassDef,
         scope_path: &[usize],
@@ -403,7 +403,7 @@ impl Analyser {
     /// grammar, including wrapper expansion and profile-aware argument roles.
     fn collect_oo_definition_member(
         &mut self,
-        grammar: &DefinitionBodyGrammar,
+        (grammar, side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
         cmd: &tcl_source::segment::SegmentedCommand,
         class_def: &mut ClassDef,
         scope_path: &[usize],
@@ -413,12 +413,21 @@ impl Analyser {
         self.retain_original_member_metadata(grammar, cmd, class_def, scope_path);
         self.retain_logical_relation_command(grammar, cmd, class_def);
         let spliced = splice_static_member_expansions(&self.source, cmd, self.file_lexer_config());
-        let (texts, argv) = spliced.as_ref().map_or(
+        let (written, argv) = spliced.as_ref().map_or(
             (cmd.texts.as_slice(), cmd.argv.as_slice()),
             |(texts, argv)| (texts.as_slice(), argv.as_slice()),
         );
+        let canonical = self.canonical_definition_words((grammar, side), written);
+        let texts = canonical.as_ref();
         if let (Some(subcmd), Some(token)) = (texts.first(), argv.first()) {
             self.emit_w002_oo_member_disabled(grammar, subcmd, *token, definer_disabled);
+            if !definer_disabled {
+                self.record_definition_script_command(
+                    (grammar, side),
+                    (&written[0], *token),
+                    &class_def.metaclass,
+                );
+            }
         }
         if let Some(member) = texts.first().and_then(|subcmd| grammar.member(subcmd))
             && self.emit_w002_oo_member_option_disabled(
@@ -456,6 +465,9 @@ impl Analyser {
             },
         );
         for (texts, argv) in member_calls {
+            if !definer_disabled {
+                self.check_definition_member_word_count((grammar, side), texts, argv);
+            }
             if let Some((keyword, args)) = texts.split_first()
                 && let Some(member) = grammar.member(keyword)
             {
@@ -481,13 +493,11 @@ impl Analyser {
             );
             self.retain_class_relation_lookups(grammar, texts, class_def, scope_path);
             self.record_member_command_references(grammar, texts, argv, scope_path);
-            if let Some(method) = collect_method_body(
-                grammar,
-                texts,
-                argv,
-                Some(self.analysis_context().context().authoring_query()),
-                self.word_rules(),
-            ) {
+            let context = self.analysis_context();
+            let surface = Some(context.context().authoring_query());
+            if let Some(method) =
+                collect_method_body(grammar, texts, argv, surface, self.word_rules())
+            {
                 bodies.methods.push(method);
             }
         }

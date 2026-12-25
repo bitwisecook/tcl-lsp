@@ -29,7 +29,6 @@ pub mod logical_calls;
 pub mod responses;
 pub mod semantic_tokens;
 pub mod source_views;
-pub mod workspace_calls;
 
 use std::ops::ControlFlow;
 

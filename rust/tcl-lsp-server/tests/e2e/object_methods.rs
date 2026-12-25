@@ -142,3 +142,22 @@ fn rename_refuses_a_name_the_object_already_answers() {
         assert!(refusal.contains(reason), "{new_name}: {refusal}");
     }
 }
+
+/// #2585: `oo::copy C D` gives `D` the methods of `C`. tclsh 8.6.18 / 9.0.4
+/// print `ran` twice, and `own` once `D` defines the method itself.
+#[test]
+fn a_method_is_referenced_through_a_copied_class_2585() {
+    let copied = "oo::class create C {\n    method start {} { return ran }\n}\noo::copy C D\nD create x\nputs [x start]\nset y [D new]\nputs [$y start]\n";
+    assert_eq!(reference_lines(copied, 1, 12), [1, 5, 7]);
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, copied);
+    let (title, _) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &uri, 1));
+    assert_eq!(title.trim_start_matches("at least "), "2 references");
+
+    let redefined = copied.replace(
+        "D create x",
+        "oo::define D method start {} { return own }; D create x",
+    );
+    assert_eq!(reference_lines(&redefined, 1, 12), [1]);
+}

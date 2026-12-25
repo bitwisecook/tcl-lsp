@@ -46,8 +46,10 @@ mod computed_command_names;
 mod declared_receiver;
 mod dispatch_tables;
 mod factory_objects;
+mod foreign_classes;
 mod method_dispatch;
 mod method_resolution;
+pub(in crate::analyser) use method_resolution::OO_BASE;
 mod method_result;
 mod properties;
 mod receiver_facts;
@@ -137,6 +139,18 @@ impl Analyser {
     /// check), or a positive OO-dispatch signal (`$self`, `my`/`self`
     /// self-dispatch, namespaced ensemble, callback-array, dict-with unpack).
     pub(super) fn emit_var_command_diagnostics(
+        &mut self,
+        cu: &tcl_unit::api::CompilationUnit,
+        registry: tcl_registry::facts::FactView<'_>,
+    ) {
+        // Classes other documents write join the view for these checks and
+        // leave it again at the end (#2613).
+        let displaced = self.admit_foreign_classes();
+        self.emit_object_dispatch_diagnostics(cu, registry);
+        self.restore_local_classes(displaced);
+    }
+
+    fn emit_object_dispatch_diagnostics(
         &mut self,
         cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,

@@ -50,6 +50,7 @@ impl Analyser {
             extra_commands: Arc::new(HashSet::new()),
             last_comment: String::new(),
             original_class_definition_body: None,
+            definer_offset: 0,
             class_definition_walks: tcl_binding::command_binding::ClassDefinitionWalkMemo::default(
             ),
             file_path: None,
@@ -158,6 +159,7 @@ impl Analyser {
             workspace_class_factories: None,
             workspace_subclass_methods: None,
             workspace_declared_commands: None,
+            workspace_class_defs: None,
             workspace_source_modules: None,
             defer_proc_bodies: false,
             pack_definer_seen: false,
@@ -363,6 +365,17 @@ impl Analyser {
         factories: Option<std::sync::Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     ) -> Self {
         self.workspace_class_factories = factories;
+        self
+    }
+
+    /// Supply the classes other workspace documents write, for the checks on
+    /// their instances. See [`Self::workspace_class_defs`].
+    #[must_use]
+    pub fn with_workspace_class_defs(
+        mut self,
+        classes: Option<std::sync::Arc<tcl_binding::declarations::WorkspaceClassDefs>>,
+    ) -> Self {
+        self.workspace_class_defs = classes;
         self
     }
 

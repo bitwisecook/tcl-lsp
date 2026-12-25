@@ -353,6 +353,9 @@ impl Analyser {
             &super::super::source_settings::capture(self),
             &mut fresh,
         );
+        fresh
+            .workspace_class_defs
+            .clone_from(&self.workspace_class_defs);
         fresh.rules.clone_from(&self.rules);
         fresh.defer_proc_bodies = false;
         fresh

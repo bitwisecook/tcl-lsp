@@ -30,6 +30,8 @@ The check is not limited to builtin commands. It also covers:
   ?args?`), checked against the nearest explicit `constructor` in the class's
   inheritance chain. A class with no `constructor` anywhere in its hierarchy is
   never checked: TclOO's default constructor accepts any number of arguments.
+- The words of a TclOO definition, in a class body or after `oo::define` and
+  `oo::objdefine`: `method m {x}` lacks its body.
 - `next` / `nextto` inside a method body, checked against the resolved
   next-in-MRO method or `nextto`'s named target.
 - Direct calls to an inline `apply {{params} body} ?args?` lambda.

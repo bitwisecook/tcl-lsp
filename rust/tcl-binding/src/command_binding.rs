@@ -215,7 +215,7 @@ pub use source_transition_advice::{
     OriginalSourceProcedurePublications, OriginalSourceProducedCommandPrefix,
     OriginalSourceRegisteredHandleBinding, OriginalSourceRegisteredInstance,
     OriginalSourceRegisteredInstanceWords, SourceAdviceNameInput,
-    SourceCommandTransitionObligation, logical_math_function_at,
+    SourceCommandTransitionObligation, class_object_may_answer, logical_math_function_at,
 };
 pub use source_transition_advice::{
     OriginalAuthoredJimClass, OriginalConditionalLambdaFormattingBody,

@@ -34,6 +34,8 @@ mod cr_terminated_documents;
 mod diag_findings;
 #[path = "cli/diag_formats.rs"]
 mod diag_formats;
+#[path = "cli/diag_workspace.rs"]
+mod diag_workspace;
 #[path = "cli/dialect_flag.rs"]
 mod dialect_flag;
 #[path = "cli/hostname_regex.rs"]

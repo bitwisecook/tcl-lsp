@@ -276,6 +276,18 @@ impl FoldedPathConstants {
             ..Self::default()
         }
     }
+    /// A view holding only the variable an interpreter sets to the path of the
+    /// script it was started with.
+    #[must_use]
+    pub fn started_with(policy: Option<NamePolicyProtocol>, path: String) -> Self {
+        let mut view = Self::empty(policy);
+        if let Some(policy) = policy {
+            let name = tcl_registry::special_vars::NativeBootstrapVariable::Argv0.name();
+            view.globals
+                .insert(global_key(policy.recipe(), "", name), path);
+        }
+        view
+    }
     /// Exact exported global key, without a written-name reinterpretation.
     #[must_use]
     pub fn get(&self, key: &str) -> Option<&String> {
@@ -330,6 +342,13 @@ impl FoldedPathConstants {
                 .all(|view| view.globals.get(name) == Some(value))
         });
         agreed
+    }
+    /// The same values if no unread command, such as an earlier `source`,
+    /// changed them. Only for candidates that a person chooses to follow.
+    #[must_use]
+    pub fn assuming_unread_commands_keep_values(mut self) -> Self {
+        self.barriers.clear();
+        self
     }
     /// Bind lookup to an exact original source offset.
     #[must_use]
@@ -663,14 +682,18 @@ fn target(
 }
 /// Where an unread command's own effects can begin: Tcl substitutes every
 /// word before it invokes the command, so at the first nested command
-/// substitution, which runs first, or else at the command's end.
+/// substitution, which runs first, or else at the command's end. The
+/// substitution's own start is before that: a path expression looks its
+/// variables up there, and one that runs an unread command has no value.
 fn effect_barrier(command: &tcl_source::segment::SegmentedCommand) -> u32 {
     command
         .word_fragments
         .iter()
         .flatten()
         .find(|fragment| fragment.token.kind == tcl_lexer::TokenType::Cmd)
-        .map_or(command.span.end(), |fragment| fragment.token.span.start())
+        .map_or(command.span.end(), |fragment| {
+            fragment.token.span.start().saturating_add(1)
+        })
 }
 
 #[derive(Clone, Copy)]

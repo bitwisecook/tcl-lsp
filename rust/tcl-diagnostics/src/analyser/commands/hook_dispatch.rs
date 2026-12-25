@@ -85,6 +85,7 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         let arg_single = words.single;
+        self.definer_offset = cmd_tok.span.start();
         if self.dispatch_analyser_hook(cmd_name, args, arg_tokens, words, cmd_tok, scope_path) {
             return;
         }

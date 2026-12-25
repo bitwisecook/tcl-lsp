@@ -292,14 +292,15 @@ deny = [
     { name = "tcl-ide-model", wrappers = [
         "tcl-cli-support", "tcl-ide-assist", "tcl-ide-diagnostics", "tcl-ide-edit", "tcl-ide-f5",
         "tcl-ide-format", "tcl-ide-names", "tcl-ide-nav", "tcl-ide-symbols", "tcl-ide-tokens",
-        "tcl-ide-views", "tcl-ide-workspace", "tcl-lsp-documents", "tcl-lsp-it",
-        "tcl-lsp-navigation", "tcl-lsp-server", "tcl-lsp-session", "tcl-lsp-workspace", "tcl-mcp"
+        "tcl-ide-views", "tcl-ide-workspace", "tcl-lsp-diagnostics", "tcl-lsp-documents",
+        "tcl-lsp-it", "tcl-lsp-navigation", "tcl-lsp-server", "tcl-lsp-session",
+        "tcl-lsp-workspace", "tcl-mcp"
     ] },
     { name = "tcl-ide-names", wrappers = [
         "tcl-cli", "tcl-cli-support", "tcl-ide-assist", "tcl-ide-edit", "tcl-ide-nav",
         "tcl-ide-symbols", "tcl-ide-tokens", "tcl-ide-views", "tcl-ide-workspace",
-        "tcl-lsp-diagnostics", "tcl-lsp-it", "tcl-lsp-navigation", "tcl-lsp-server", "tcl-mcp",
-        "tcl-spec-studio"
+        "tcl-lsp-diagnostics", "tcl-lsp-it", "tcl-lsp-navigation", "tcl-lsp-server",
+        "tcl-lsp-workspace", "tcl-mcp", "tcl-spec-studio"
     ] },
     { name = "tcl-ide-nav", wrappers = [
         "tcl-cli-support", "tcl-ide-edit", "tcl-lsp-commands", "tcl-lsp-it", "tcl-lsp-navigation",
@@ -601,19 +602,19 @@ deny = [
         "tcl-native-plan", "tcl-optimiser", "tcl-spectcl", "tcl-unit", "tcl-vm-cli", "tcl-vm-it"
     ] },
     { name = "tcl-lsp-commands", wrappers = ["tcl-lsp-server"] },
-    { name = "tcl-lsp-diagnostics", wrappers = ["tcl-lsp-server"] },
+    { name = "tcl-lsp-diagnostics", wrappers = ["tcl-cli", "tcl-lsp-server"] },
     { name = "tcl-lsp-documents", wrappers = [
-        "tcl-lsp-diagnostics", "tcl-lsp-server", "tcl-lsp-workspace"
+        "tcl-cli", "tcl-lsp-diagnostics", "tcl-lsp-server", "tcl-lsp-workspace"
     ] },
     { name = "tcl-lsp-navigation", wrappers = ["tcl-lsp-server"] },
     { name = "tcl-lsp-server", wrappers = [
         "tcl-cli", "tcl-lsp-server-it", "tcl-lsp-server-wasi", "tcl-lsp-server-wasm"
     ] },
     { name = "tcl-lsp-session", wrappers = [
-        "tcl-db-it", "tcl-lsp-diagnostics", "tcl-lsp-documents", "tcl-lsp-navigation",
+        "tcl-cli", "tcl-db-it", "tcl-lsp-diagnostics", "tcl-lsp-documents", "tcl-lsp-navigation",
         "tcl-lsp-server", "tcl-lsp-workspace"
     ] },
-    { name = "tcl-lsp-workspace", wrappers = ["tcl-lsp-diagnostics", "tcl-lsp-server"] },
+    { name = "tcl-lsp-workspace", wrappers = ["tcl-cli", "tcl-lsp-diagnostics", "tcl-lsp-server"] },
     { name = "tcl-model", wrappers = [
         "bpf-tcl-ir", "f5-xc", "f5-xc-it", "tcl-analysis", "tcl-binding", "tcl-cli",
         "tcl-cli-support", "tcl-codegen", "tcl-codegen-it", "tcl-compile", "tcl-compiler-it",

@@ -16,10 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Checked Logical workspace command lookup for LSP features.
+//! Workspace command lookup for LSP features: checked Logical requests, and
+//! the calls that only a name can settle.
 
 use std::collections::{HashMap, HashSet};
 
+use tcl_binding::signature_scan::types::SignatureCommandInvocation;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_session::source_inputs::workspace_reporting_context;
@@ -88,9 +90,15 @@ pub type ProcArityRange = (u32, Option<u32>);
 
 type ProcArityUnion = Vec<ProcArityRange>;
 
-/// Retain reporting settlement only for exact Logical source requests and
-/// current external source declarations. Diagnostic names and workspace-wide
-/// report-name sets do not supply lookup candidates.
+/// Whether [`settle_cross_file_calls`] can find anything to settle: a call
+/// proved missing, or calls after a `source` that ended the proof.
+#[must_use]
+pub fn needs_cross_file_settlement(analysis: &AnalysisResult) -> bool {
+    !analysis.unresolved_command_sites.is_empty() || !analysis.source_targets.is_empty()
+}
+
+/// Settle `analysis`'s calls against the other documents of the workspace:
+/// first the exact Logical source requests, then the rest by name.
 #[must_use]
 pub fn settle_cross_file_calls(
     index: &core_workspace_index::WorkspaceIndex,
@@ -99,21 +107,154 @@ pub fn settle_cross_file_calls(
     uri: &str,
 ) -> CrossFileCalls {
     let mut out = CrossFileCalls::default();
+    let unresolved = analysis
+        .unresolved_command_sites
+        .iter()
+        .map(|(span, _)| (span.start(), span.end()))
+        .collect::<HashSet<_>>();
+    settle_logical_calls(index, analysis, registry, uri, &unresolved, &mut out);
+    settle_calls_by_name(index, analysis, registry, uri, &unresolved, &mut out);
+    out
+}
+
+/// Settle the calls that the proof leaves open by the names they can mean, as
+/// go to definition does. A `source` ends the proof for the rest of the file.
+///
+/// A name that this document or the registry also provides is left alone. So
+/// is every call that is not proved missing once a package, a `load` or an
+/// `unknown` handler can add commands the workspace does not hold.
+fn settle_calls_by_name(
+    index: &core_workspace_index::WorkspaceIndex,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    uri: &str,
+    unresolved: &HashSet<(u32, u32)>,
+    out: &mut CrossFileCalls,
+) {
+    if analysis.has_original_vendor_source_names() {
+        return;
+    }
+    let versioned = !analysis.allows_lexical_declaration_advice();
+    let reads_unproved = !analysis.source_targets.is_empty()
+        && !analysis.has_dynamic_providers
+        && analysis.package_requires.is_empty();
+    // One site stands for all the calls of a missing name.
+    let missing: Vec<_> = analysis
+        .command_invocations
+        .iter()
+        .filter(|call| unresolved.contains(&(call.range.start(), call.range.end())))
+        .collect();
+    let is_missing = |call: &SignatureCommandInvocation| {
+        missing.iter().any(|known| {
+            known.name == call.name && known.resolution_candidates == call.resolution_candidates
+        })
+    };
+    let is_candidate = |call: &SignatureCommandInvocation| {
+        let key = (call.range.start(), call.range.end());
+        !call.is_mathfunc_call
+            && !call.resolved_user_definition
+            && !out.resolved.contains(&key)
+            && (reads_unproved || is_missing(call))
+            && call
+                .resolution_candidates
+                .iter()
+                .any(|name| index.workspace_command_exists(name))
+    };
+    let calls: Vec<_> = analysis
+        .command_invocations
+        .iter()
+        .filter(|call| is_candidate(call))
+        .collect();
+    if calls.is_empty() {
+        return;
+    }
+    let by_name;
+    let view = if versioned {
+        by_name = analysis.for_name_advice();
+        &by_name
+    } else {
+        analysis
+    };
+    let Some(context) = workspace_reporting_context(view, registry) else {
+        return;
+    };
+    out.command_queries = WorkspaceCommandQueries::Broad;
+    let exports = index.export_snapshot();
+    for call in calls {
+        let provided_here = |name: &String| {
+            context.resolve_command(name).is_some() || index.command_exists_in_document(name, uri)
+        };
+        if call.resolution_candidates.iter().any(provided_here) {
+            continue;
+        }
+        let Some(settled) = settle_call_against_workspace(
+            |name, _| index.workspace_command_exists(name),
+            view,
+            registry,
+            uri,
+            call,
+            exports.as_ref(),
+            call.range.start(),
+        ) else {
+            continue;
+        };
+        let key = (call.range.start(), call.range.end());
+        out.resolved.insert(key);
+        if let Some(ranges) = workspace_procedure_arities(index, settled) {
+            out.arity.insert(key, ranges);
+        }
+    }
+}
+
+/// The argument counts that the procedures named `name` accept, or `None`
+/// when a class, an alias or an import of that name can answer the call.
+fn workspace_procedure_arities(
+    index: &core_workspace_index::WorkspaceIndex,
+    name: &str,
+) -> Option<ProcArityUnion> {
+    let rooted = tcl_registry::rooted_command_descriptor_label(name);
+    if index
+        .live_classes()
+        .any(|class| class.qualified_name == rooted)
+        || index.resolve_command_target(name) != rooted
+    {
+        return None;
+    }
+    let mut ranges: Vec<_> = index
+        .live_procs()
+        .filter(|procedure| procedure.qualified_name == rooted)
+        .map(|procedure| arity_range(procedure.arity))
+        .collect();
+    ranges.sort_unstable();
+    ranges.dedup();
+    (!ranges.is_empty()).then_some(ranges)
+}
+
+fn arity_range(arity: tcl_registry::Arity) -> ProcArityRange {
+    (
+        u32::from(arity.min),
+        (arity.max != tcl_registry::Arity::UNLIMITED).then(|| u32::from(arity.max)),
+    )
+}
+
+fn settle_logical_calls(
+    index: &core_workspace_index::WorkspaceIndex,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    uri: &str,
+    unresolved: &HashSet<(u32, u32)>,
+    out: &mut CrossFileCalls,
+) {
     if workspace_reporting_context(analysis, registry).is_none() {
-        return out;
+        return;
     }
     let Some(source) = analysis
         .retained_command_realm()
         .and_then(|realm| realm.original_source_image())
         .and_then(|image| image.try_text().ok())
     else {
-        return out;
+        return;
     };
-    let unresolved = analysis
-        .unresolved_command_sites
-        .iter()
-        .map(|(span, _)| (span.start(), span.end()))
-        .collect::<HashSet<_>>();
     out.command_queries = WorkspaceCommandQueries::Broad;
     for invocation in &analysis.command_invocations {
         let key = (invocation.range.start(), invocation.range.end());
@@ -174,21 +315,57 @@ pub fn settle_cross_file_calls(
                 })
                 .collect::<Option<Vec<_>>>();
             if let Some(ranges) = ranges {
-                let mut ranges = ranges
-                    .into_iter()
-                    .map(|arity| {
-                        (
-                            u32::from(arity.min),
-                            (arity.max != tcl_registry::Arity::UNLIMITED)
-                                .then(|| u32::from(arity.max)),
-                        )
-                    })
-                    .collect::<Vec<_>>();
+                let mut ranges = ranges.into_iter().map(arity_range).collect::<Vec<_>>();
                 ranges.sort_unstable();
                 ranges.dedup();
                 out.arity.insert(key, ranges);
             }
         }
     }
-    out
+}
+
+/// Select a workspace command candidate for navigation through the current
+/// Logical reporting context and the caller's workspace index read.
+#[must_use]
+pub fn settle_call_against_workspace<'a>(
+    command_exists: impl Fn(&str, bool) -> bool,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    uri: &str,
+    inv: &'a SignatureCommandInvocation,
+    exports: &dyn tcl_ide_names::namespace_import::NamespaceExportOracle,
+    call_off: u32,
+) -> Option<&'a str> {
+    let context = workspace_reporting_context(analysis, registry)?;
+    if tcl_ide_names::call_resolution::forced_import_shadows_call(
+        analysis,
+        tcl_ide_names::call_resolution::CallResolution::document_only().in_program(
+            tcl_ide_names::call_resolution::ProgramExports {
+                uri,
+                oracle: exports,
+            },
+        ),
+        &inv.name,
+        &inv.resolution_candidates,
+        call_off,
+    ) {
+        return None;
+    }
+    let certain = if tcl_ide_names::call_resolution::object_may_answer_first(analysis, inv) {
+        1
+    } else {
+        inv.resolution_candidates.len()
+    };
+    inv.resolution_candidates
+        .iter()
+        .take(certain)
+        .map(String::as_str)
+        .find(|candidate| {
+            let has_builtin = context.resolve_command(candidate).is_some();
+            if tcl_ide_names::call_resolution::indirection_pending_at(analysis, candidate, call_off)
+            {
+                return false;
+            }
+            command_exists(candidate, has_builtin)
+        })
 }

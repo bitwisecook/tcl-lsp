@@ -74,6 +74,7 @@ mod itcl;
 mod jim_classes;
 mod member_effects;
 mod member_references;
+mod member_word_counts;
 mod method_bodies;
 mod retained_member_source;
 mod snit;

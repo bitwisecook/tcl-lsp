@@ -183,6 +183,7 @@ async fn workspace_candidate_passes_decoded_source_and_captured_override_to_anal
             resource: ResourceAnalyserInputs::default(),
             workspace_declared_commands: None,
             workspace_source_modules: None,
+            workspace_class_defs: None,
         },
     ));
 

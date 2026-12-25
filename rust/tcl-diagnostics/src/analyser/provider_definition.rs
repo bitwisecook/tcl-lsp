@@ -184,7 +184,7 @@ impl Analyser {
             call.arg_tokens[body],
             &mut class,
             call.scope_path,
-            Some(grammar),
+            Some((grammar, tcl_registry::definer::TclOoDefinitionSide::Class)),
             disabled,
         );
         self.original_class_definition_body = enclosing;

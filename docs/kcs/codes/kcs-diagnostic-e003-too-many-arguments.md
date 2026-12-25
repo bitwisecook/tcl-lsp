@@ -20,8 +20,8 @@ Why do I see a red squiggle saying a command was called with too many arguments?
 Passing more arguments than a command accepts will raise a runtime error. The extra words are never silently ignored, so the script will fail.
 
 `E003` covers the same call shapes as its too-few sibling — same-file `proc`s,
-`interp alias`, `rename`, TclOO methods, `forward`s, constructors,
-`next`/`nextto`, Tk widget instance commands, and `apply` lambdas. The
+`interp alias`, `rename`, TclOO methods, `forward`s, constructors, the words
+of a TclOO definition (`method`, `constructor`, …), `next`/`nextto`, Tk widget instance commands, and `apply` lambdas. The
 [E002 page](kcs-diagnostic-e002-too-few-arguments.md#why) lists them.
 
 ## Symptoms

@@ -87,6 +87,7 @@ mod class_objects;
 mod command_settlement;
 mod declarations;
 mod document_records;
+mod foreign_classes;
 mod load_order;
 mod logical_navigation;
 mod method_workspace;
@@ -323,6 +324,8 @@ pub struct WorkspaceIndex {
     /// map, with the document's own filesystem path standing in for
     /// `[info script]`.
     constant_folder: Option<ConstantFolder>,
+    /// The path a document has as the script an interpreter is started with.
+    source_entry_path: Option<fn(&str) -> Option<String>>,
     /// The `source`-graph load order derived from it — see
     /// [`WorkspaceIndex::run_order`].
     run_order: Derived<tcl_ide_names::source_graph::RunOrder>,

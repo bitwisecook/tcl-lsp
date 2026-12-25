@@ -42,7 +42,13 @@ use tcl_lsp_session::document_path::DocumentPath as _;
 pub fn new_workspace_index() -> core_workspace_index::WorkspaceIndex {
     let mut index = core_workspace_index::WorkspaceIndex::new();
     index.set_source_resolver(resolve_source_edge, fold_document_constants);
+    index.set_source_entry_path(source_entry_path);
     index
+}
+
+fn source_entry_path(uri: &str) -> Option<String> {
+    let uri = Uri::from_str(uri).ok()?;
+    Some(uri.document_path()?.to_str()?.to_owned())
 }
 
 /// The [`core_workspace_index::ConstantFolder`] this server installs: the

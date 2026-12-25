@@ -137,7 +137,7 @@ fn tcloo_forward_to_bare_method_name_abstains() {
     // `forward`'s TARGET is looked up as an ordinary command and a
     // `method` never creates one. Must abstain, not guess an arity.
     let src = "\
-oo::class create Bad { method base {a b c} {} forward fwdBad base }
+oo::class create Bad { method base {a b c} {}; forward fwdBad base }
 set b1 [Bad new]
 $b1 fwdBad 1 2 3 4 5
 ";

@@ -260,6 +260,7 @@ impl Analyser {
                 self.result.all_classes.get(class),
                 hierarchy,
                 (reach, site.receiver.receiver_kind()),
+                site.cmd_span.start(),
             )
         }) {
             let [class] = classes else {
@@ -767,6 +768,7 @@ impl Analyser {
                             tcl_registry::definer::MethodReach::ObjectCommand,
                             ReceiverKind::Instance,
                         ),
+                        site.cmd_span.start(),
                     );
                     if !method_ok && Self::method_word_is_literal(method) {
                         let diag = self.w308_diagnostic(
