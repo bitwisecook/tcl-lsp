@@ -4768,6 +4768,40 @@ fn a_renamed_command_keeps_the_arity_it_had_at_the_rename_3116() {
             format!("{foo}interp alias {{}} foo {{}} list\nfoo a b\n"),
             None,
         ),
+        // Which command a procedure renames depends on when it is called: its
+        // only call, as the file loads, settles it.
+        (
+            format!(
+                "{fb}namespace import fb::s\nproc h {{}} {{rename s t}}\nh\nputs [t 1]\nproc s {{a b c}} {{}}\n"
+            ),
+            None,
+        ),
+        (
+            format!("{foo}proc h {{}} {{rename foo t}}\nh\nproc foo {{a b}} {{}}\nt 1\n"),
+            None,
+        ),
+        (
+            format!("{foo}proc h {{}} {{rename foo t}}\nh\nt 1 2\n"),
+            many,
+        ),
+        (
+            format!("{foo}proc h {{}} {{rename foo t}}\nh\nproc foo {{}} {{}}\nt 1 2\n"),
+            many,
+        ),
+        (
+            format!("{foo}proc h {{}} {{rename foo t}}\nproc foo {{}} {{}}\nh\nt\n"),
+            None,
+        ),
+        (
+            format!(
+                "{foo}proc h {{}} {{rename foo t}}\nproc k {{}} {{h}}\nk\nproc foo {{}} {{}}\nt 1\n"
+            ),
+            None,
+        ),
+        (
+            format!("{foo}proc h {{}} {{rename foo t}}\nh\nproc foo {{b}} {{}}\nt 1 2\n"),
+            many,
+        ),
         // The later of a rename and an alias holds the name.
         (
             format!("proc g {{}} {{}}\nrename g f\n{foo}interp alias {{}} f {{}} foo\nf 1\n"),

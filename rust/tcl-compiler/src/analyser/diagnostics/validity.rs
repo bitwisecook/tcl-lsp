@@ -3654,6 +3654,36 @@ impl Analyser {
         direct.map(super::super::types::ProcDef::arity)
     }
 
+    /// Whether the rename `slot` stands for runs in a body, and `name` may hold
+    /// commands of different arities when that body is called.
+    fn renamed_command_is_unsettled(
+        &self,
+        name: &str,
+        slot: &PendingUserCallArity,
+        cand: &PendingUserCallArity,
+    ) -> bool {
+        let Some(body) = self.result.innermost_definition_body_span(slot.call_off) else {
+            return false;
+        };
+        let in_body = |def: &&super::super::types::ProcDef| {
+            let at = def.name_span.start();
+            body.start() <= at && at < body.end()
+        };
+        let declarations = || self.result.proc_declarations(name);
+        if declarations().any(|def| in_body(&def) && def.name_span.start() < slot.call_off) {
+            return false;
+        }
+        let rebound = [&self.rename_offsets, &self.alias_offsets]
+            .into_iter()
+            .any(|offsets| offsets.contains_key(name));
+        let mut held = declarations()
+            .filter(|def| !in_body(def))
+            .map(super::super::types::ProcDef::arity)
+            .chain(self.imported_procedure_arity(name, None, slot, cand));
+        held.next()
+            .is_some_and(|first| rebound || held.any(|other| other != first))
+    }
+
     /// The words `spec` takes, its options counted: `puts` has at most two
     /// arguments, but three words with `-nonewline`.
     fn arity_with_options(&self, spec: &tcl_registry::CommandSpec) -> Arity {
@@ -3673,13 +3703,47 @@ impl Analyser {
         Arity::new(spec.arity.min, max)
     }
 
-    /// `cand` as if it were made where the rename at `at` runs.
-    fn at_rename(&self, cand: &PendingUserCallArity, at: u32) -> PendingUserCallArity {
+    /// `cand` as if it were made where the rename of `old` at `at` runs.
+    fn at_rename(&self, cand: &PendingUserCallArity, old: &str, at: u32) -> PendingUserCallArity {
+        let run = self.sole_load_call_running(cand, old, at).unwrap_or(at);
         PendingUserCallArity {
-            enforce_order: !self.result.offset_is_inside_any_definition_body(at),
-            call_off: at,
+            enforce_order: !self.result.offset_is_inside_any_definition_body(run),
+            call_off: run,
             ..cand.clone()
         }
+    }
+
+    /// The call that runs the procedure body holding the rename of `old` at
+    /// `at`, when it is the only one in the file, made as the file loads.
+    /// `None` too when the body gives `old` a definition of its own first.
+    fn sole_load_call_running(
+        &self,
+        cand: &PendingUserCallArity,
+        old: &str,
+        at: u32,
+    ) -> Option<u32> {
+        let body = self.result.innermost_definition_body_span(at)?;
+        let holds = |off: u32| body.start() <= off && off < body.end();
+        let defined_here = qualify_candidates(&cand.ns, old)
+            .iter()
+            .flat_map(|name| self.result.proc_declarations(name))
+            .any(|def| holds(def.name_span.start()));
+        if defined_here {
+            return None;
+        }
+        let name = self.result.enclosing_definition_qualified_name(at)?;
+        self.result.all_procs.get(name)?;
+        let tail = |name: &str| name.rsplit("::").next().map(str::to_owned);
+        let mut calls = self
+            .result
+            .command_invocations
+            .iter()
+            .filter(|call| !call.existence_probe && tail(&call.name) == tail(name));
+        let call = calls.next()?;
+        let run = call.range.start();
+        let as_it_loads =
+            call.callback_arity.is_none() && !self.result.offset_is_inside_any_definition_body(run);
+        (as_it_loads && calls.next().is_none()).then_some(run)
     }
 
     fn resolve_indirect_call_target(&self, cand: &PendingUserCallArity) -> Option<Arity> {
@@ -3698,6 +3762,13 @@ impl Analyser {
         for _ in 0..MAX_HOPS {
             let candidates = qualify_candidates(&cand.ns, &cur);
             let slot = renamed.as_ref().unwrap_or(cand);
+            if renamed.is_some()
+                && candidates
+                    .iter()
+                    .any(|c| self.renamed_command_is_unsettled(c, slot, cand))
+            {
+                return None;
+            }
             for c in &candidates {
                 if let Some(arity) = self.local_procedure_arity(c, renamed.as_ref(), cand) {
                     return Some(shift_arity(arity, prepended_total));
@@ -3728,7 +3799,7 @@ impl Analyser {
                     prepended_total.saturating_add(u16::try_from(prepended).unwrap_or(u16::MAX));
                 cur.clone_from(source);
                 hopped = true;
-                renamed = renamed_at.map(|at| self.at_rename(cand, at));
+                renamed = renamed_at.map(|at| self.at_rename(cand, &cur, at));
                 continue;
             }
             if hopped {
