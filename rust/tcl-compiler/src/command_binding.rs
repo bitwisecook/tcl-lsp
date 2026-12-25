@@ -1806,6 +1806,18 @@ impl ModuleCommandBindings {
     pub(crate) fn mutation_projection(&self, registry: &CommandRegistry) -> ModuleCommandMutations {
         ModuleCommandMutations {
             names: self.moved_builtins(registry),
+            several_targets: self
+                .bindings
+                .iter()
+                .filter(|(_, observed)| {
+                    observed
+                        .iter()
+                        .filter(|binding| !matches!(binding, MayBinding::Missing))
+                        .nth(1)
+                        .is_some()
+                })
+                .map(|(name, _)| name.clone())
+                .collect(),
             rebound: self
                 .rebound_names
                 .iter()
@@ -4636,6 +4648,10 @@ fn apply_may_binding_transition(
                     bindings.mark_opaque_binding_mutation();
                     return;
                 };
+                if *kind == CommandBindingDefinitionKind::Command {
+                    bindings.record_proc_rebound_candidates(name, namespace);
+                    bindings.rebound_names.insert(key.clone());
+                }
                 let binding = if *kind == CommandBindingDefinitionKind::Procedure {
                     if let Some((defined_name, retained_definition)) = precise_procedure
                         && defined_name == key
@@ -4669,7 +4685,7 @@ fn apply_may_binding_transition(
                     bindings.replace(key, BTreeSet::from([binding]));
                 }
             } else {
-                bindings.mark_opaque_binding_mutation();
+                bindings.mark_unnameable_rebinding_subject();
             }
         }
         CommandBindingTransition::Unknown { .. } => bindings.mark_unnameable_rebinding_subject(),
@@ -5350,6 +5366,11 @@ pub struct ModuleCommandMutations {
     /// trustworthy binding) — only `rename` / `interp alias` touching the
     /// name is recorded. Feeds [`Self::trusts_proc_binding`].
     rebound: std::collections::HashSet<String>,
+    /// Canonical names that denote more than one command over the module's
+    /// life: an alias declared twice, or one a `proc` later replaces. A call
+    /// lowered to one of those commands may run another
+    /// ([`Self::may_reach_another_command`]).
+    several_targets: std::collections::HashSet<String>,
     /// A body performs a dynamic `rename`/alias/proc (target not
     /// statically known) → resolution of *any* name is opaque.
     dynamic: bool,
@@ -5525,6 +5546,18 @@ impl ModuleCommandMutations {
         self.dynamic && self.dynamic_scope != DynamicMutationScope::ComputedHeadsOnly
     }
 
+    /// Whether a call spelled `written`, lowered to the target of an alias or
+    /// a rename, may run some other command: the name denotes several over the
+    /// module's life. The namespace a relative name resolves in is not asked,
+    /// so a namespaced name of the same spelling counts.
+    #[must_use]
+    pub(crate) fn may_reach_another_command(&self, written: &str) -> bool {
+        let written = nqn(written);
+        self.several_targets
+            .iter()
+            .any(|name| name.ends_with(&written))
+    }
+
     /// Whether a `rename` / `interp alias` / `proc` / delete ran whose
     /// subject this scan could not name — see [`Self::rebinding_subjects`].
     /// Unlike [`Self::has_dynamic_mutation`] it does not rise for an
@@ -5567,6 +5600,19 @@ impl ModuleCommandMutations {
             let canonical = name.strip_prefix("::").unwrap_or(name);
             canonical.starts_with(bare)
         })
+    }
+
+    /// Whether a command named `tail` may be bound in a namespace other than
+    /// the global one: the question for a body whose namespace the caller
+    /// cannot name.
+    #[must_use]
+    pub fn may_bind_in_some_namespace(&self, tail: &str) -> bool {
+        !self.opaque_namespaces.is_empty()
+            || self
+                .names
+                .iter()
+                .chain(&self.rebound)
+                .any(|name| crate::naming::key_tail(&nqn(name)) == tail)
     }
 
     /// The named rebindings touch only math functions. With any other
@@ -5697,6 +5743,7 @@ impl ModuleCommandMutations {
         Self {
             names: std::collections::HashSet::new(),
             rebound: std::collections::HashSet::new(),
+            several_targets: std::collections::HashSet::new(),
             dynamic: true,
             dynamic_scope: DynamicMutationScope::Full,
             rebinding_subjects: RebindingSubjects::SomeUnnameable,
@@ -5717,9 +5764,12 @@ impl ModuleCommandMutations {
         untrusted_builtins.sort_unstable();
         let mut rebound: Vec<String> = self.rebound.iter().cloned().collect();
         rebound.sort_unstable();
+        let mut several_targets: Vec<String> = self.several_targets.iter().cloned().collect();
+        several_targets.sort_unstable();
         CommandTrustSnapshot {
             untrusted_builtins,
             rebound,
+            several_targets,
             dynamic: self.dynamic,
             dynamic_scope: self.dynamic_scope,
             runtime_selected_frames: self.runtime_selected_frames,
@@ -5810,6 +5860,17 @@ impl ModuleCommandMutations {
         !self.import_shadowed(proc_name) && !self.rebound.contains(&nqn(proc_name))
     }
 
+    /// Whether no rebinding the module writes can give `proc_name` to another
+    /// command, so a call the procedure makes to itself runs its own body
+    /// again. A computed subject (`proc [namespace current]::f …`) may be this
+    /// name; a `package require` or a computed head is not one.
+    #[must_use]
+    pub(crate) fn keeps_proc_binding(&self, proc_name: &str) -> bool {
+        self.observed_proc_binding(proc_name)
+            && !self.several_targets.contains(&nqn(proc_name))
+            && !self.has_unnameable_rebinding_subject()
+    }
+
     /// Whether a `rename` or `interp alias` in the module names a command
     /// whose last component is `tail` in a namespace other than the global
     /// one — a candidate for shadowing the relative head `tail` in whichever
@@ -5833,6 +5894,7 @@ impl ModuleCommandMutations {
 pub struct CommandTrustSnapshot {
     untrusted_builtins: Vec<String>,
     rebound: Vec<String>,
+    several_targets: Vec<String>,
     dynamic: bool,
     dynamic_scope: DynamicMutationScope,
     /// Part of the key: a memo taken while every rebinding subject was
@@ -5874,6 +5936,7 @@ impl CommandTrustSnapshot {
         ModuleCommandMutations {
             names: self.untrusted_builtins.iter().cloned().collect(),
             rebound: self.rebound.iter().cloned().collect(),
+            several_targets: self.several_targets.iter().cloned().collect(),
             dynamic: self.dynamic,
             dynamic_scope: self.dynamic_scope,
             rebinding_subjects: self.rebinding_subjects,
@@ -6015,60 +6078,14 @@ fn collect_proc_rebindings(
     {
         for fact in transitions.facts() {
             match &fact.transition {
-                StateTransition::CommandBinding(CommandBindingTransition::Move { from, to }) => {
-                    let (Some(from), Some(to)) = (literal_subject(from), literal_subject(to))
-                    else {
+                StateTransition::CommandBinding(transition) => {
+                    let Some(names) = rebound_names(transition) else {
                         mark_unknown_subject(rebind);
                         return;
                     };
-                    insert_rebound_candidates(from, namespace, rebound);
-                    if !to.is_empty() {
-                        insert_rebound_candidates(to, namespace, rebound);
-                    }
-                }
-                StateTransition::CommandBinding(CommandBindingTransition::Delete {
-                    interpreter,
-                    name,
-                }) => {
-                    let affects_current = match interpreter {
-                        None => true,
-                        Some(subject) => match literal_subject(subject) {
-                            Some("") => true,
-                            Some(_) => false,
-                            None => {
-                                mark_unknown_subject(rebind);
-                                return;
-                            }
-                        },
-                    };
-                    if affects_current {
-                        let Some(name) = literal_subject(name) else {
-                            mark_unknown_subject(rebind);
-                            return;
-                        };
+                    for name in names {
                         insert_rebound_candidates(name, namespace, rebound);
                     }
-                }
-                StateTransition::CommandBinding(CommandBindingTransition::Alias {
-                    source_interpreter,
-                    alias,
-                    ..
-                }) => {
-                    let Some(source_interpreter) = literal_subject(source_interpreter) else {
-                        mark_unknown_subject(rebind);
-                        return;
-                    };
-                    if source_interpreter.is_empty() {
-                        let Some(alias) = literal_subject(alias) else {
-                            mark_unknown_subject(rebind);
-                            return;
-                        };
-                        insert_rebound_candidates(alias, namespace, rebound);
-                    }
-                }
-                StateTransition::CommandBinding(CommandBindingTransition::Unknown { .. }) => {
-                    mark_unknown_subject(rebind);
-                    return;
                 }
                 StateTransition::Widen(widening)
                     if widening
@@ -6099,8 +6116,7 @@ fn collect_proc_rebindings(
                         return;
                     }
                 }
-                StateTransition::CommandBinding(CommandBindingTransition::Define { .. })
-                | StateTransition::Interpreter(_)
+                StateTransition::Interpreter(_)
                 | StateTransition::VariableCellAlias(_)
                 | StateTransition::Trace(_)
                 | StateTransition::ObjectDispatch(_)
@@ -6108,6 +6124,47 @@ fn collect_proc_rebindings(
             }
         }
     }
+}
+
+/// The names in this interpreter that `transition` takes from the procedures
+/// that had them, or `None` when it does not spell one of them.
+fn rebound_names(transition: &CommandBindingTransition) -> Option<Vec<&str>> {
+    let names = match transition {
+        CommandBindingTransition::Move { from, to } => {
+            let (from, to) = (literal_subject(from)?, literal_subject(to)?);
+            if to.is_empty() {
+                vec![from]
+            } else {
+                vec![from, to]
+            }
+        }
+        CommandBindingTransition::Delete { interpreter, name } => {
+            match interpreter.as_ref().map(literal_subject) {
+                None | Some(Some("")) => vec![literal_subject(name)?],
+                Some(Some(_)) => Vec::new(),
+                Some(None) => return None,
+            }
+        }
+        CommandBindingTransition::Alias {
+            source_interpreter,
+            alias,
+            ..
+        } => {
+            if literal_subject(source_interpreter)?.is_empty() {
+                vec![literal_subject(alias)?]
+            } else {
+                Vec::new()
+            }
+        }
+        // A coroutine or a child interpreter replaces a procedure.
+        CommandBindingTransition::Define {
+            name,
+            kind: CommandBindingDefinitionKind::Command,
+        } => vec![literal_subject(name)?],
+        CommandBindingTransition::Define { .. } => Vec::new(),
+        CommandBindingTransition::Unknown { .. } => return None,
+    };
+    Some(names)
 }
 
 /// Record every name a bare `rename` / `interp alias` argument could
@@ -6391,9 +6448,12 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     // Project its closed may-state into the same optimiser trust summary so
     // every compiler consumer agrees about those runtime-created procedures.
     let projected = command_bindings.mutation_projection(registry);
-    let beyond_computed_heads = dynamic || projected.has_dynamic_mutation_except_computed_heads();
+    let beyond_computed_heads = dynamic
+        || ir_module.has_dynamic_trace
+        || projected.has_dynamic_mutation_except_computed_heads();
     names.extend(projected.names);
     rebound.extend(projected.rebound);
+    let several_targets = projected.several_targets;
     dynamic |= projected.dynamic;
     // Joined like every other axis: the source-recursive walk never sees a
     // body installed through an alias prefix, so for those the projection is
@@ -6402,10 +6462,35 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     rebinding_subjects = rebinding_subjects.join(projected.rebinding_subjects);
     resolution_changed |= projected.resolution_changed;
     opaque_namespaces.extend(projected.opaque_namespaces);
+    // An execution trace runs its callback with each call of the command, so
+    // a call evaluated or removed ahead of time is as wrong as one of a
+    // command bound to something else (#3456).
+    // `trace` resolves a relative name from the namespace it runs in, so the
+    // name may be that of a procedure in any.
+    let traced = ir_module.traced_commands.iter().flat_map(|name| {
+        let tail = nqn(name);
+        let procedures = ir_module.procedures.keys();
+        let relative = procedures.filter(|it| it.ends_with(&tail)).cloned();
+        relative.chain([nqn(name)]).collect::<Vec<_>>()
+    });
+    for traced in traced {
+        untrusted_names_for(
+            &traced,
+            default_binding(&traced, registry).kind,
+            registry,
+            &mut names,
+        );
+        rebound.insert(traced);
+    }
+    if ir_module.has_dynamic_trace {
+        dynamic = true;
+        rebinding_subjects = RebindingSubjects::SomeUnnameable;
+    }
 
     ModuleCommandMutations {
         names,
         rebound,
+        several_targets,
         dynamic,
         dynamic_scope: DynamicMutationScope::of(dynamic, beyond_computed_heads),
         rebinding_subjects,
@@ -6419,6 +6504,140 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
         } else {
             AssignmentTrace::Absent
         },
+    }
+}
+
+/// What the text of a file would rebind if it ran, wherever it is written:
+/// in a bracket, a quoted script or a value that is evaluated later.
+#[derive(Debug, Default)]
+pub struct WrittenRebindings {
+    /// The final name segments of the commands it names.
+    pub names: std::collections::HashSet<String>,
+    /// Some name is computed, or some namespace's command lookup is changed.
+    pub unnamed: bool,
+}
+
+/// The [`WrittenRebindings`] of `source`.
+///
+/// [`ModuleCommandMutations`] names only the subjects of the code it can place
+/// and otherwise widens to every name. This is the evidence for a consumer
+/// that must not widen so far, yet must respect a rebinding the file spells
+/// out. It does not ask whether the text runs, or where.
+#[must_use]
+pub fn written_rebindings(source: &str, registry: &CommandRegistry) -> WrittenRebindings {
+    let mut script = String::new();
+    let mut seen = std::collections::HashSet::new();
+    for line in source.split_inclusive('\n') {
+        if line.trim_start().starts_with('#') {
+            continue;
+        }
+        let from = line.as_ptr() as usize - source.as_ptr() as usize;
+        let separates =
+            |c: char| c.is_whitespace() || matches!(c, ';' | '{' | '}' | '"' | '[' | ']');
+        for word in line.split(separates) {
+            if registry.get(word).is_none() {
+                continue;
+            }
+            let at = from + (word.as_ptr() as usize - line.as_ptr() as usize);
+            let command = written_command(&source[at..]);
+            if !seen.contains(&command) && rebinds_commands(word, &command, registry) {
+                script.push_str(&command);
+                script.push('\n');
+            }
+            seen.insert(command);
+        }
+    }
+    if script.is_empty() {
+        return WrittenRebindings::default();
+    }
+    let module = lower_recovered_procedure_body(&script, "::", registry);
+    let mutations = scan_module_command_mutations(&module, registry);
+    WrittenRebindings {
+        names: mutations
+            .names
+            .iter()
+            .chain(&mutations.rebound)
+            .map(|name| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned())
+            .collect(),
+        unnamed: mutations.has_unnameable_rebinding_subject()
+            || !mutations.opaque_namespaces.is_empty(),
+    }
+}
+
+fn rebinds_commands(head: &str, command: &str, registry: &CommandRegistry) -> bool {
+    // At least as many as the command has: a word may hold spaces.
+    let arguments: Vec<&str> = command.split_whitespace().skip(1).collect();
+    let too_few = registry
+        .get(head)
+        .is_some_and(|spec| arguments.len() < usize::from(registry.release_arity(spec).min));
+    if too_few {
+        return false;
+    }
+    registry
+        .resolve_invocation(head, &arguments, registry.own_surface_query())
+        .is_some_and(|invocation| {
+            invocation.state_transitions().facts().iter().any(|fact| {
+                matches!(
+                    fact.transition,
+                    StateTransition::CommandBinding(_) | StateTransition::Namespace(_)
+                )
+            })
+        })
+}
+
+/// The command written at the start of `text`, up to the end of its line or
+/// of the script around it, with whatever it leaves open closed. A command
+/// names what it rebinds early, so a long line is not read to its end. A
+/// braced word that holds code is emptied: its commands are read on their own.
+fn written_command(text: &str) -> String {
+    const LONGEST: usize = 256;
+    let mut command = String::new();
+    let mut open: Vec<char> = Vec::new();
+    let mut braced = 0;
+    let mut chars = text.chars().take(LONGEST);
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => match chars.next() {
+                Some('\n') | None => command.push(' '),
+                // Only a quote once the string around it is a script.
+                Some('"') => {}
+                Some(escaped) => command.extend(['\\', escaped]),
+            },
+            '\n' => break,
+            '{' | '[' => {
+                if open.is_empty() {
+                    braced = command.len();
+                }
+                open.push(if c == '{' { '}' } else { ']' });
+                command.push(c);
+            }
+            '"' if open.is_empty() && command.ends_with(char::is_whitespace) => {
+                open.push(c);
+                command.push(c);
+            }
+            '}' | ']' | '"' if open.last() == Some(&c) => {
+                open.pop();
+                if c == '}' && open.is_empty() {
+                    empty_code(&mut command, braced);
+                }
+                command.push(c);
+            }
+            ';' | '}' | ']' | '"' if open.is_empty() => break,
+            _ => command.push(c),
+        }
+    }
+    if open.first() == Some(&'}') {
+        empty_code(&mut command, braced);
+        open.truncate(1);
+    }
+    command.extend(open.iter().rev());
+    command
+}
+
+/// Empty the braced word opened at `brace` when it holds code.
+fn empty_code(command: &mut String, brace: usize) {
+    if command[brace + 1..].contains(['$', '[', '{', ';']) {
+        command.truncate(brace + 1);
     }
 }
 
@@ -6476,6 +6695,44 @@ mod tests {
         let reg = CommandRegistry::build_default();
         let cu = CompilationUnit::build_for(src, &reg, false);
         (cu, reg)
+    }
+
+    #[test]
+    fn a_rebinding_is_read_from_any_text_that_spells_it() {
+        for (source, names, unnamed) in [
+            ("puts [eval {rename string {}}]", &["string"][..], false),
+            ("eval \"rename \\\"string\\\" {}\"", &["string"], false),
+            ("eval \"proc ::n::string {a b} {}\"", &["string"], false),
+            ("set s {interp alias {} list {} foo}", &["list"], false),
+            (
+                "puts [eval [list rename string \\\n {}]]",
+                &["string"],
+                false,
+            ),
+            (
+                "puts \"caf\u{e9} [eval {rename string {}}]\"",
+                &["string"],
+                false,
+            ),
+            ("eval \"interp alias {} \\${n}::string {} foo\"", &[], true),
+            ("eval {namespace path ::other}", &[], true),
+            ("proc f {string} {rename $string {}}", &[], true),
+            ("oo::class create C {method m {} {eval $x}}", &[], false),
+            ("  # rename string {}\nset x \"a proc string\"", &[], false),
+            ("proc string", &[], false),
+            ("rename {string", &[], false),
+            ("", &[], false),
+        ] {
+            let written = written_rebindings(source, &analyse("").1);
+            for name in names {
+                assert!(written.names.contains(*name), "{source}: {written:?}");
+            }
+            assert!(
+                !names.is_empty() || !written.names.contains("string"),
+                "{source}: {written:?}"
+            );
+            assert_eq!(written.unnamed, unnamed, "{source}: {written:?}");
+        }
     }
 
     #[test]
@@ -6796,6 +7053,7 @@ mod tests {
         let every = ModuleCommandMutations {
             names: std::iter::once("llength".to_owned()).collect(),
             rebound: std::iter::once("p".to_owned()).collect(),
+            several_targets: std::iter::once("::add".to_owned()).collect(),
             dynamic: true,
             dynamic_scope: DynamicMutationScope::Full,
             rebinding_subjects: RebindingSubjects::SomeUnnameable,
@@ -6815,6 +7073,7 @@ mod tests {
             },
             ModuleCommandMutations {
                 rebound: every.rebound.clone(),
+                several_targets: every.several_targets.clone(),
                 ..base.clone()
             },
             ModuleCommandMutations {

@@ -3569,6 +3569,29 @@ fn e003_proc_body_call_not_order_gated() {
 }
 
 #[test]
+fn a_created_command_takes_the_arity_check_off_a_builtin_name_3421() {
+    for source in [
+        "interp create llength\nputs [llength eval {set x 1}]\n",
+        "set i [interp create llength]\nputs [llength eval {set x 1}]\n",
+        "if {[catch {interp create llength}]} {exit}\nputs [llength eval {set x 1}]\n",
+        "proc gen {} {while 1 {yield ok}}\ncoroutine llength gen\nputs [llength]\n",
+        "namespace eval n {proc gen {} {while 1 {yield ok}}\ncoroutine llength gen\nputs [llength]}\n",
+        "proc make {} {interp create llength}\nproc use {} {llength eval {set x 1}}\n",
+    ] {
+        assert_eq!(e00x_codes_for(source), Vec::<String>::new(), "{source}");
+    }
+    // Before the name is taken, in another namespace, or for a path that names
+    // a command of a child, the builtin answers.
+    for source in [
+        "puts [llength]\ninterp create llength\n",
+        "namespace eval n {coroutine llength gen}\nputs [llength]\n",
+        "interp create {kid llength}\nputs [llength]\n",
+    ] {
+        assert_eq!(e00x_codes_for(source), vec!["E002".to_owned()], "{source}");
+    }
+}
+
+#[test]
 fn e003_static_rename_onto_builtin_name_suppresses_arity() {
     // Once `close` is deleted, `rename myimpl close` makes `close` a real
     // command backed by `myimpl`'s own 3-parameter signature, not the
@@ -11203,6 +11226,30 @@ my_cmd $x foo
         "W123 must not fire for stub-declared commands; got {:?}",
         r.diagnostics,
     );
+}
+
+/// #3227: a stub with a qualified name is known where its namespace's
+/// commands are called without one, and nowhere else.
+#[test]
+fn analyse_w123_finds_a_qualified_stub_from_its_namespace() {
+    for (call, unknown) in [
+        ("namespace eval fwk {step a {}}", false),
+        ("namespace eval fwk {proc p {} {step a {}}}", false),
+        ("step a {}", true),
+        ("namespace eval n {step a {}}", true),
+    ] {
+        let src = format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub ::fwk::step {{name body:body}}\n\
+             # tcl-lsp: stubs-end\n{call}\n"
+        );
+        let result = Analyser::new().analyse(&src, "tcl8.6");
+        assert_eq!(
+            result.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+            unknown,
+            "{call}: {:?}",
+            result.diagnostics
+        );
+    }
 }
 
 #[test]
