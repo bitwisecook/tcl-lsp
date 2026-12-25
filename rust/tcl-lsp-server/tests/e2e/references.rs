@@ -978,7 +978,7 @@ fn ensemble_dispatch_call_sites_are_found_from_both_directions_923_idx85() {
     );
 }
 
-/// TN for the above — a `-map` built with `[list …]` is not a literal
+/// TN for the above — a `-map` read from a variable is not a literal
 /// mapping, so no `subcommand -> target` fact exists and the dispatch site
 /// must stay unattributed. A deliberate abstention, not an oversight: the
 /// mapping is genuinely dynamic and guessing would manufacture a navigation
@@ -990,11 +990,11 @@ fn a_dynamically_mapped_ensemble_dispatch_is_not_attributed_923_idx85() {
     lsp.open_ready(
         &uri,
         concat!(
-            "proc ::app::widget::Setup {} {\n",
-            "    namespace ensemble create -map [list show ::app::widget::Show]\n",
+            "proc ::app::widget::Setup {map} {\n",
+            "    namespace ensemble create -map $map\n",
             "}\n",
             "proc ::app::widget::Show {} {}\n",
-            "::app::widget::Setup\n",
+            "::app::widget::Setup [list show ::app::widget::Show]\n",
             "::app::widget show\n",
         ),
     );
