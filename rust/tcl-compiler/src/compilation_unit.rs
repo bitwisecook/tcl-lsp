@@ -483,11 +483,15 @@ fn frame_facts(
         config,
     );
     let barrier = own.union(cfg.caller_frame_barrier);
+    let elsewhere = own.writes || cfg.caller_frame_unspelled_writes;
     let unseen = crate::unseen_effects::UnseenEffects::build(
         cfg,
         registry,
         barrier,
-        own.writes || cfg.caller_frame_unspelled_writes,
+        crate::unseen_effects::UnspelledWrites {
+            anywhere: elsewhere || !cfg.opaque_scripts.is_empty(),
+            elsewhere,
+        },
     );
     (barrier, unseen)
 }

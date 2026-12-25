@@ -443,8 +443,8 @@ impl Analyser {
 
     /// The W210 read verdict: whether `read` may find its variable absent.
     ///
-    /// In order: a function that writes a name it computes may define any
-    /// name; the read's version must reach an undef origin, and the name
+    /// In order: code that writes a name it computes may define any name
+    /// read after it; the read's version must reach an undef origin, and the name
     /// must not be bound by its frame ([`Self::read_name_facts`]); the path
     /// to the read must not write it ([`read_path_writes`]); the
     /// statement must really read it, outside a guard that proves it bound
@@ -458,7 +458,11 @@ impl Analyser {
         state: &mut ReadState<'_>,
         read: &Read<'_>,
     ) -> Verdict {
-        if frame.unseen.may_write_by_name() || read.class == UseClass::Quoted {
+        if frame
+            .unseen
+            .may_write_by_name_before(read.block, read.index)
+            || read.class == UseClass::Quoted
+        {
             return Verdict::Silent;
         }
         if self.rebound_name_read(fu, read) || self.only_in_unread_arguments(frame, read) {

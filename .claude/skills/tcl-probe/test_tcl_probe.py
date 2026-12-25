@@ -741,6 +741,28 @@ def test_settle_waits_for_later_workspace_publications(tmp_path, monkeypatch):
     assert session.diagnostics_for(app)["diagnostics"] == [{"code": "W123"}]
 
 
+def test_settle_reports_a_diagnostics_worker_that_panicked(tmp_path):
+    app = (tmp_path / "app.tcl").as_uri()
+
+    class Client:
+        process = SimpleNamespace(poll=lambda: None)
+
+        def get_stderr_lines(self):
+            return []
+
+        def diagnostic_publications(self, uri=None):
+            return []
+
+        def get_log_messages(self):
+            return [f"[timing] deep diagnostics failed (uri={app})"]
+
+    session = tp.LspSession(tmp_path, tmp_path / "server")
+    session.client = Client()
+    session.texts = {app: "set x 1\n"}
+    with pytest.raises(tp.ProbeError, match=r"panicked on app\.tcl"):
+        session.diagnostics_for(app, settle=True)
+
+
 def test_apply_code_action_preserves_utf16_coordinates_and_crlf():
     uri = "file:///script.tcl"
     edits = [

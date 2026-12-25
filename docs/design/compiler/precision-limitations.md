@@ -146,7 +146,8 @@ may fire on its first store. A store is sunk unless such code may run after it
 on a path that meets no sunk copy first, or such a trace fires on it
 (`StoreObservers::unseen_observes_move`). A command substitution in the
 decision's condition that runs unseen code blocks the sink; a call in the
-branch after the sunk store does not.
+branch after the sunk store does not. A callee that writes a name its summary
+cannot state (`set ::$nm 7`) blocks it in the same places (#3441).
 
 Before S17 code sinking asked none of these: it moved `set x 1` past `if
 {[show x] eq "9"}` where `show` reads `x` through `upvar`, past a later `puts
@@ -189,7 +190,9 @@ live and never read before set, because the script's own command may bind it
 (`dict with`). A name that only a script here may set, and that some path
 through it leaves alone, is still reported where it is read later: `set r
 [if {$c} {set a 1}]; puts $a` is a W210, and with an `else` that sets `a` it
-is not (#3404, `certain_writes.rs`). A script for a named child interpreter
+is not (#3404, `certain_writes.rs`). A script that is run-time data silences a read
+only where it may have run before (`unseen_effects.rs`): `puts $a; puts [if 1
+$script]` is a W210, and `puts [if 1 $script]; puts $a` is not. A script for a named child interpreter
 writes nothing here.
 
 In a file that redefines a builtin, a W210 or a T101 after such a script can be
