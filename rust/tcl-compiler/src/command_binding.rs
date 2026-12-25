@@ -433,6 +433,11 @@ impl ReboundBuiltins {
                     .split(|c: char| c.is_whitespace() || "{}[]$\"\\;".contains(c))
                     .any(|word| !word.is_empty() && self.names.contains(&nqn(word)))
     }
+
+    /// Whether `command` is the name of a replaced builtin.
+    pub(crate) fn names(&self, command: &str) -> bool {
+        !self.names.is_empty() && self.names.contains(&nqn(command))
+    }
 }
 
 impl PartialEq for ModuleCommandBindings {
