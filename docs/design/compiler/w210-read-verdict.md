@@ -223,7 +223,7 @@ and to an array element count.
 
 The replay needs to know the place behind each linked name. Where the function
 also has a link that leaves the frame (`global`, `upvar 1`, a computed target),
-its calls are not replayed and the statement's own verdict stands. In the
+or the module may trace a command or a linked variable, its calls are not replayed and the statement's own verdict stands. In the
 straight-line start of a procedure the link facts of `same_frame_links` give
 the state of a linked name before the call. Elsewhere a name an earlier
 statement may have written through a link is `Pending`, and silent.

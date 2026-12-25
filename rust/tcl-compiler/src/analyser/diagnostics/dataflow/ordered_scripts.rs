@@ -2746,10 +2746,11 @@ fn projection_calls<'a>(
     let mut calls = Vec::new();
     let mut host_count = 0;
     // A spelling may refer to another cell. Unless each link is one to a place
-    // in this frame, the verdict on the statement has more evidence.
+    // in this frame, and no trace may undo a write through it, the verdict on
+    // the statement has more evidence.
     let knows_cells = frame.scope_aliases.iter().all(|alias| {
-        made.iter()
-            .any(|(_, links)| links.within_frame().contains(alias))
+        frame.trace_evidence != TraceEvidence::Possible
+            && (made.iter()).any(|(_, links)| links.within_frame().contains(alias))
     });
     for &block in frame.considered {
         let Some(cfg_block) = fu.cfg.blocks.get(&block) else {
