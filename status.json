@@ -2212,16 +2212,18 @@
     "note": "Tracks C182. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 reproduced both products on fresh `32922c361` across all seven C Tcl builds. The Tcl 8.4/8.5 255-digit and wrap controls differ; Tcl 8.6+ matches. [Current baseline](notes/3016/chunk-12/README.md)."
   },
   "3017": {
-    "status": "fixing",
-    "note": "Tracks C193, C194. [PR 3245](https://github.com/bitwisecook/tcl-lsp/pull/3245) is open and passes its local gates. Merge is held until after 2.2.8. See [receipt](notes/3017/README.md)."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
   },
   "3018": {
     "status": "investigating",
     "note": "Tracks C196. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "3019": {
-    "status": "fixing",
-    "note": "Tracks C93, C99. [PR 3234](https://github.com/bitwisecook/tcl-lsp/pull/3234) is open and passes its local gates and replay. Merge is held until after 2.2.8. See [receipt](notes/3019/README.md)."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
   },
   "940": {
     "status": "verified complete",
@@ -2644,9 +2646,9 @@
     "owner": "unassigned"
   },
   "3170": {
-    "status": "reproduced",
-    "note": "Filed from 2.2.8 independent validation; see findings.json.",
-    "owner": "unassigned"
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
   },
   "3171": {
     "status": "reproduced",
@@ -3197,5 +3199,120 @@
     "status": "verified complete",
     "owner": "2.2.8 chunk 06",
     "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3224#issuecomment-8047245697). Confirmed by the steward. Issue closed."
+  },
+  "3227": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3248": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3262": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3263": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. A call in a pack body is still missed right after both files open: #3567. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3264": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3278": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3282": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3293": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3294": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3340": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3385": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3421": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3441": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3456": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3458": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3459": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. A call in a pack body is still missed right after both files open: #3567. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3460": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. Unit tests only: no input makes a worker panic. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3495": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3496": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3508": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3511": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 08",
+    "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
+  },
+  "3566": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 08",
+    "note": "`upvar` through a helper's `uplevel` script or `apply`; O126 deletes the store. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md)."
+  },
+  "3567": {
+    "status": "reproduced",
+    "owner": "2.2.8 chunk 08",
+    "note": "Find References misses a call in a pack body right after both files open. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md)."
   }
 }
