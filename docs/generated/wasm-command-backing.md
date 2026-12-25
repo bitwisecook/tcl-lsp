@@ -272,7 +272,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `open` | shipped-builtin | builtin | builtin |  |
 | `package` | shipped-builtin | builtin | builtin |  |
 | `parray` | tcl-body parray.tcl | stdlib parray.tcl | absent |  |
-| `pid` | shipped-builtin | builtin | absent |  |
+| `pid` | shipped-builtin | builtin | builtin |  |
 | `pkg::create` | tcl-body package.tcl | stdlib package.tcl | absent |  |
 | `pkg_mkindex` | none | absent | absent |  |
 | `proc` | shipped-builtin | builtin | builtin |  |
