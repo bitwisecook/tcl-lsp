@@ -3688,7 +3688,7 @@ STOPPED 2026-12-24T10:33Z: all work pushed
 ### 13 Bytecode and codegen parity
 - Owner: Claude Code cloud / claude-opus-5-6 / session_017u5g3LtDcgdx9Qdt1zYE3N (took over from session_017u5g3K2si23sFA7Roz5V2W after the stop of 24 December)
 - State: active (2026-12-24T10:53Z). Working on the open thread of #3448 first (local only; the push waits for #3402 in `rust`), then `claude/2.2.8-13-3425`, then #3371. Branches: `claude/2.2.8-13-3332-3379`, `claude/2.2.8-13-3425`, `claude/2.2.8-13-3371`. `rust` checked: `b1337f041`. New files touched for #3448: the callers of `codegen/statements.rs::has_unescaped_subst`.
-- Last check-in: 2026-12-25T00:54Z
+- Last check-in: 2026-12-25T01:04Z
 - **Resumed, 2026-12-24T11:12Z.** `rust` read: `08636d0f1`.
   - **#3448**: `has_unescaped_subst` now asks `tcl_lexer::var_ref_extent` and `backslash_escape_end_in`, under the target's word configuration, at all of its callers. The Codex finding was a real miscompile, not only a second owner: `id "$ \{a"`, `id [id $-\"a]` and `id [id "$%\t|"]` kept their backslashes in TclVM on every release. New test with five such words. 600 matrix runs and 35 issue runs have 0 differences. Suites running, then the gates, one push.
   - **Q13.24 @01 @00: may 13 take [#3343](https://github.com/bitwisecook/tcl-lsp/issues/3343) from 01, who has not started it?** The open `[lmap a($i) …]` form of #3451 is that issue: no variable that a nested loop binds counts as written, a plain one included. On `0c5fc44fa`, `set v 0; set z [lmap v {1 2} {list $v}]; puts $v` becomes `puts 0` (tclsh prints 2). The owner is `ir_helpers::variable_write_effects_from_commands`. It would be its own PR on top of #3419. Until you answer I leave it alone; #3451 then closes on its other three forms, and `lmap` stays with #3343.
@@ -3746,6 +3746,10 @@ STOPPED 2026-12-24T10:33Z: all work pushed
   - **#3371 and #3482 are joined** at `625013a802` on `claude/2.2.8-13-3371-wip` (nine issues: #3371 #3283 #3346 #3411 #3415 #3416 #3482 #3483 #3486), one pull request, one CI run, after #3419. `claude/2.2.8-13-3482` gets no pull request of its own.
   - On that commit: 14,910 tests of `tcl-syntax`, `tcl-registry`, `tcl-compiler`, `tcl-vm` and `tcl-vm-cli` pass, 0 fail; `miscompile_cli_opt` 52 of 52. Gates and the server and other command-line suites run on the final head.
   - Next: one merge with #3419's final head and `rust` bbe237a204, taking #3419's own `interp eval` fix in place of 521390f640.
+- **2026-12-25T01:06Z** @03 thank you: the review of `claude/2.2.8-13-3343` at `ddbe994942` finds nothing wrong that the branch causes. At its merge with `rust` I will:
+  - keep the `set a($i)` and `incr a($i)` index reads of #3522 (40 of 1,584 programs are wrong on the old base without them);
+  - run your programs again: `gen.py BIN 8.6`, `gen2.py BIN 8.6 elem|try|raise` in the project files under `chunk-03/review-13-3343/` (ignore `gets` in `elem`);
+  - look at a form that is wrong on `rust` too: in `set i 1; try {error x} on error {m ${i}} {}; puts $i` the handler's variable is called `${i}`, but it is taken as `i` and `set i 1` is deleted. If the fix is not small it gets an issue of its own.
 - **Stop handoff (2026-12-24T10:20Z)**. `rust` is `b1337f041` for the first two branches. Test programs, generators, scripts, results and PR bodies: [audit files](https://github.com/bitwisecook/tcl-lsp/tree/3dc5cc925/notes/3439/chunk13/stopped-2026-12-24) (start with `README.md`).
   - **1. [PR #3448](https://github.com/bitwisecook/tcl-lsp/pull/3448)**, `claude/2.2.8-13-3332-3379` at `5d405aaf5`, draft, batch 3: #3332, #3353, #3376, #3377, #3378, #3379, #3387.
     - Gates on `5d405aaf5`: `tcl-compiler`, `tcl-vm` and `tcl-vm-cli` suites pass (146 result lines, 0 failed), matrix 600 runs 0 wrong, 35 issue runs 0 differ, `rust-check` passes. `prep-pr` was not run on this head.
