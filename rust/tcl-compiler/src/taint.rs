@@ -6444,8 +6444,7 @@ mod tests {
     fn a_loop_that_swaps_widget_commands_settles() {
         let swap = "rename .a .t\nrename .b .a\nrename .t .b\nrename .k .a\n";
         for head in ["foreach x $l", "while {$more}"] {
-            let source =
-                format!("entry .a\ntext .b\nlistbox .k\n{head} {{\n{swap}}}\nputs done\n");
+            let source = format!("entry .a\ntext .b\nlistbox .k\n{head} {{\n{swap}}}\nputs done\n");
             assert_eq!(classes_at(&source, "puts done", ".k"), None);
         }
     }
