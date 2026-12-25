@@ -65,7 +65,8 @@ pub(crate) use encoding_command::refresh_encoding_profile;
 use encoding_command::register_encoding;
 use error_completion::cmd_error;
 pub(crate) use error_completion::{
-    completion_from_cmd_error, completion_from_tcl_error, err_with_code, options_dict,
+    completion_from_cmd_error, completion_from_tcl_error, err_with_code, invoked_usage_name,
+    options_dict,
 };
 pub(crate) use frame_level::{cmd_uplevel, compiled_uplevel, runtime_explicit_frame_selection};
 use procedure_definition::cmd_proc;
@@ -169,6 +170,8 @@ pub struct ProcDef {
     pub(crate) body: Option<crate::compiled::CompiledUnit>,
     /// Original body source text — used by `info body`.
     pub body_src: Value,
+    /// Where the body was written, for `info frame`.
+    pub(crate) body_location: Option<crate::cmd_frames::FrameOrigin>,
     /// Overrides the leading token of the `wrong # args` usage message. `None`
     /// uses the (simple) proc name; `apply` sets `"apply lambdaExpr"` so the
     /// message reads `wrong # args: should be "apply lambdaExpr …"` rather than
@@ -404,6 +407,7 @@ pub(crate) fn register_builtins_with_native_core(
     crate::cmd_format::register(vm);
     crate::cmd_info::register(vm);
     crate::cmd_math::register(vm, native);
+    crate::cmd_unicode::register(vm);
     if native.registers_core_binary() {
         crate::cmd_binary::register(vm);
     }
@@ -504,7 +508,7 @@ pub(crate) fn native_wrong_arguments_message(
 }
 
 /// `set varName ?newValue?` — read or write a scalar.
-fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [name, rest @ ..] = args else {
         return native_wrong_args(vm, "set varName ?newValue?");
     };
@@ -815,11 +819,13 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     selected_frame_restore: None,
                     package: None,
                     source_file: None,
-                    script: unit.with_source_location(
-                        args.first()
-                            .filter(|_| args.len() == 1)
-                            .and_then(Value::source_location),
-                    ),
+                    script: unit
+                        .with_source_location(
+                            args.first()
+                                .filter(|_| args.len() == 1)
+                                .and_then(Value::source_location),
+                        )
+                        .with_frame(eval_frame(vm, args)),
                     label: Some("eval"),
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
@@ -830,16 +836,37 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             None => prepared.fatal_tail.map_or_else(
                 || ok(Value::empty()),
                 |tail| {
-                    vm.raise_script_parse_failure(
-                        tail,
-                        args.first()
-                            .filter(|_| args.len() == 1)
-                            .and_then(Value::source_location),
-                    )
+                    let location = args
+                        .first()
+                        .filter(|_| args.len() == 1)
+                        .and_then(Value::source_location);
+                    vm.raise_labelled_parse_failure(tail, location, "eval")
                 },
             ),
         },
         Err(e) => completion_from_tcl_error(vm, e),
+    }
+}
+
+/// Where `info frame` places the script `eval` runs for `args`.
+fn eval_frame(vm: &Vm, args: &[Value]) -> crate::cmd_frames::ScriptFrame {
+    use crate::cmd_frames::ScriptFrame;
+    let [body] = args else {
+        return ScriptFrame::Eval;
+    };
+    let origin = vm
+        .literal_body_location(body)
+        .or_else(|| vm.forwarded_literal_location(body));
+    let direct = tcl_registry::release_compilation::evaluates_script_directly(
+        vm.runtime_version(),
+        "eval",
+        1,
+    );
+    match origin {
+        Some(origin) if direct && vm.direct_source_frame_active() => {
+            ScriptFrame::DirectSource(origin)
+        }
+        origin => origin.into(),
     }
 }
 
@@ -924,7 +951,7 @@ fn cmd_subst(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 /// `puts ?-nonewline? ?channelId? string` — write to the VM's output sink.
-fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+pub(crate) fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let mut rest = args;
     let mut newline = true;
     if let Some(first) = rest.first() {
@@ -943,7 +970,7 @@ fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 Err(error) => return completion_from_cmd_error(vm, error.into()),
             }
         } else {
-            &*first.to_str() == "-nonewline"
+            &*first.string_bytes() == b"-nonewline"
         };
         if nonewline {
             newline = false;
@@ -954,13 +981,14 @@ fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // members are numbers produces its string through the interpreter's
     // numeric operation, which an unchecked read cannot reach.
     let text_of = |vm: &mut Vm, value: &Value| {
+        let release = vm.runtime_version();
         tcl_syntax::value::ValueOps::native_string_bytes(vm, value)
             .map(|bytes| {
                 // A Tcl NUL is stored as `C0 80` and leaves the channel as a NUL.
                 tcl_syntax::raw_string::RawString::from_bytes(bytes.as_ref())
                     .unicode()
                     .map_or_else(
-                        |_| String::from_utf8_lossy(&bytes).into_owned(),
+                        |_| tcl_cmd_core::string::lossy_text(&bytes, release),
                         |text| text.to_string(),
                     )
             })
@@ -979,7 +1007,7 @@ fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         _ => {
             return native_wrong_arguments_message(
                 vm,
-                "wrong # args: should be \"puts ?-nonewline? ?channelId? string\"",
+                "wrong # args: should be \"puts ?-nonewline? ?channel? string\"",
             );
         }
     };
@@ -1007,7 +1035,12 @@ fn cmd_incr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             return completion_from_cmd_error(vm, error);
         }
     };
-    match vm.increment_captured_bytes(&name, None, amount) {
+    match vm.increment_captured_bytes(
+        &name,
+        None,
+        amount,
+        tcl_runtime_api::CommandEvaluation::Direct,
+    ) {
         Ok(stored) => Completion::new(Code::Ok, stored.value, stored.options),
         Err(error) => error,
     }
@@ -1039,13 +1072,7 @@ fn cmd_expr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     match vm.prepare_original_expression_value(&source) {
         Ok(node) => {
-            vm.pending.expression = Some(crate::exec::ExpressionReq {
-                state: tcl_syntax::expr::ExprEvalState::new(node),
-                awaiting_array: None,
-                normalize: true,
-                jim_objects: source.native_jim_expression_objects(),
-                restore_primary: source.retain_expression_primary(),
-            });
+            vm.pending.expression = Some(crate::exec::ExpressionReq::new(&source, node, true));
             ok(Value::empty())
         }
         Err(error) => completion_from_tcl_error(vm, error),
@@ -1147,11 +1174,15 @@ fn cmd_time(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let start = vm.host_rc().clock().now_micros();
     let mut i = count;
     while i > 0 {
-        match vm.eval_original_script_value(
-            &args[0],
-            tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
-            args[0].source_location(),
-        ) {
+        // `Tcl_TimeObjCmd` evaluates the script without saying where it stands.
+        let reached = vm.evaluating_at(crate::cmd_frames::ScriptFrame::Eval, |vm| {
+            vm.eval_original_script_value(
+                &args[0],
+                tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
+                args[0].source_location(),
+            )
+        });
+        match reached {
             Ok(c) if c.code.is_ok() => {}
             Ok(c) => return c,
             Err(e) => return completion_from_tcl_error(vm, e),

@@ -28,7 +28,7 @@ use tcl_registry::Traits;
 use tcl_syntax::naming::AuthoredCompactNameSequence;
 
 use super::symbol_map::SymbolMap;
-use super::{MinifyEnv, MinifyHost, SourceEdit, apply_edits, lexical_keywords, lexical_metadata};
+use super::{MinifyEnv, Revisions, SourceEdit, apply_edits, lexical_keywords, lexical_metadata};
 
 // Aggressive-tier aliasing (command / argument / string-literal)
 
@@ -81,12 +81,12 @@ pub(super) struct LiveNameInventory {
 pub(super) fn collect_live_names(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
-    host: &dyn MinifyHost,
+    revisions: &Revisions<'_>,
 ) -> LiveNameInventory {
     let mut out: HashSet<String> = HashSet::new();
 
     // Analyser scope tables.
-    let analysis = host.analyse(source, input);
+    let analysis = revisions.analyse(source);
     let mut stack: Vec<&Scope> = vec![&analysis.global_scope];
     while let Some(scope) = stack.pop() {
         out.extend(scope.variables.keys().cloned());
@@ -189,11 +189,11 @@ pub(super) fn source_alias_uses(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
     purpose: AliasWordPurpose,
-    host: &dyn MinifyHost,
+    revisions: &Revisions<'_>,
 ) -> (Vec<String>, HashMap<String, Vec<usize>>) {
     let mut order = Vec::new();
     let mut uses = HashMap::<String, Vec<usize>>::new();
-    let analysis = host.analyse(source, input);
+    let analysis = revisions.analyse(source);
     let Some(identities) = analysis.retained_command_realm() else {
         return (order, uses);
     };
@@ -335,9 +335,9 @@ pub(super) fn alias_repeated_commands(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
     claimed: &mut HashSet<String>,
-    host: &dyn MinifyHost,
+    revisions: &Revisions<'_>,
 ) -> (String, BTreeMap<String, String>) {
-    let (order, uses) = source_alias_uses(source, input, AliasWordPurpose::CommandHead, host);
+    let (order, uses) = source_alias_uses(source, input, AliasWordPurpose::CommandHead, revisions);
     alias_by_uses(source, &order, &uses, claimed, input.lexer_config())
 }
 
@@ -369,9 +369,9 @@ pub(super) fn alias_repeated_commands(
 pub(super) fn abbreviate_keywords(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
-    host: &dyn MinifyHost,
+    revisions: &Revisions<'_>,
 ) -> (String, usize) {
-    let analysis = host.analyse(source, input);
+    let analysis = revisions.analyse(source);
     let Some(identities) = analysis.retained_command_realm() else {
         return (source.to_owned(), 0);
     };
@@ -397,9 +397,9 @@ pub(super) fn alias_repeated_arguments(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
     claimed: &mut HashSet<String>,
-    host: &dyn MinifyHost,
+    revisions: &Revisions<'_>,
 ) -> (String, BTreeMap<String, String>) {
-    let (order, uses) = source_alias_uses(source, input, AliasWordPurpose::Argument, host);
+    let (order, uses) = source_alias_uses(source, input, AliasWordPurpose::Argument, revisions);
     alias_by_uses(source, &order, &uses, claimed, input.lexer_config())
 }
 
@@ -511,9 +511,9 @@ pub(super) fn alias_string_literals(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
     claimed: &mut HashSet<String>,
-    host: &dyn MinifyHost,
+    revisions: &Revisions<'_>,
 ) -> (String, BTreeMap<String, String>) {
-    let fragments = collect_string_literals(source, input, host);
+    let fragments = collect_string_literals(source, input, revisions);
     let occ = string_alias_candidates(&fragments);
     if occ.is_empty() {
         return (source.to_owned(), BTreeMap::new());
@@ -628,9 +628,9 @@ pub(super) struct StringLiteralFragment {
 pub(super) fn collect_string_literals(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
-    host: &dyn MinifyHost,
+    revisions: &Revisions<'_>,
 ) -> Vec<StringLiteralFragment> {
-    let analysis = host.analyse(source, input);
+    let analysis = revisions.analyse(source);
     let Some(identities) = analysis.retained_command_realm() else {
         return Vec::new();
     };

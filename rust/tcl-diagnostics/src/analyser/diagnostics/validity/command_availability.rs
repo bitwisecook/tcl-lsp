@@ -142,7 +142,8 @@ impl Analyser {
         };
         use tcl_registry::AuthoredSourceSubcommandDiagnostic;
 
-        let Some(original) = original else {
+        let Some(original) = original.filter(|call| !self.calls_private_ensemble_worker(call))
+        else {
             return;
         };
         let Some(word) = original.literal(0) else {

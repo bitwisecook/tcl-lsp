@@ -33,6 +33,10 @@ use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
 
+/// The files that hold the host's name, in the order `info hostname` tries
+/// them.
+pub const HOSTNAME_FILES: [&str; 2] = ["/proc/sys/kernel/hostname", "/etc/hostname"];
+
 /// Query an original String script under the supplied complete configuration.
 /// The shared Lexer owns ordered typed C parse issues and Jim Script markers.
 /// This readonly query creates no value, handler or entered-source ownership.
@@ -218,7 +222,7 @@ where
             message.extend_from_slice(b"\" doesn't have an argument \"");
             message.extend_from_slice(&a);
             message.push(b'"');
-            Err(CmdError::new_bytes(message))
+            Err(CmdError::lookup(message, "ARGUMENT", &a))
         }
         tcl_runtime_api::ProcDefaultValue::Declared(Some(value)) => Ok((value, true)),
         tcl_runtime_api::ProcDefaultValue::Declared(None) => Ok((ops.new_bytes(b""), false)),
@@ -231,7 +235,7 @@ fn not_a_proc(name: &[u8]) -> CmdError {
     let mut message = vec![b'"'];
     message.extend_from_slice(name);
     message.extend_from_slice(b"\" isn't a procedure");
-    CmdError::new_bytes(message)
+    CmdError::lookup(message, "PROCEDURE", name)
 }
 
 /// `info commands ?pattern?` (`procs_only == false`) / `info procs ?pattern?`

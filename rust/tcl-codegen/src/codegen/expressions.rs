@@ -707,12 +707,12 @@ impl CodegenCtx<'_> {
                 let end_lbl = self.fresh_label("tern_end");
                 self.emit_expr_at(condition, depth + 1);
                 self.emit(Op::JUMP_FALSE4, vec![Operand::Label(false_lbl.clone())]);
-                self.emit_expr_at(true_branch, depth + 1);
+                let true_numeric = self.emit_expr_at(true_branch, depth + 1);
                 self.emit(Op::JUMP4, vec![Operand::Label(end_lbl.clone())]);
                 self.place_label(&false_lbl);
-                self.emit_expr_at(false_branch, depth + 1);
+                let false_numeric = self.emit_expr_at(false_branch, depth + 1);
                 self.place_label(&end_lbl);
-                false
+                true_numeric && false_numeric
             }
 
             ExprNode::Raw { text } => {

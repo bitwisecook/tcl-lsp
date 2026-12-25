@@ -36,117 +36,6 @@ use tcl_source::segment::SegmentedCommand;
 use tcl_source::words::SourceSite;
 use tcl_syntax::word_rules::WordValueRules;
 
-/// Names some audited release has beyond `present`; none once a version is
-/// selected, because that version's surface is then exact.
-fn unselected_optional<'a>(
-    version: Option<&str>,
-    possible: impl FnOnce() -> Vec<&'a str>,
-    present: &[&'a str],
-) -> Vec<String> {
-    if version.is_some() {
-        return Vec::new();
-    }
-    possible()
-        .into_iter()
-        .filter(|name| !present.contains(name))
-        .map(str::to_owned)
-        .collect()
-}
-
-/// Adapt explicitly selected stock distribution data to the shared source
-/// kernel. `None` retains the audited intersection without guessing a version.
-#[must_use]
-pub fn stock_body_provider_loader(
-    provider: tcl_registry::body_execution::StockBodyProvider,
-    version: Option<&str>,
-) -> Option<command_binding::TrustedPackageLoader> {
-    let (commands, exports) = if let Some(version) = version {
-        let selected = provider
-            .versions
-            .iter()
-            .find(|selected| selected.version == version)?;
-        (
-            selected.commands.split_whitespace().collect::<Vec<_>>(),
-            selected.exports.split_whitespace().collect::<Vec<_>>(),
-        )
-    } else {
-        (provider.common_commands(), provider.common_exports())
-    };
-    if commands.is_empty() {
-        return None;
-    }
-    let namespace = provider.namespace.to_owned();
-    let optional_commands =
-        unselected_optional(version, || provider.possible_commands(), &commands);
-    let optional_exports = unselected_optional(version, || provider.possible_exports(), &exports);
-    let (core_heads, required_heads) = if let Some(version) = version {
-        let heads = provider
-            .versions
-            .iter()
-            .find(|selected| selected.version == version)?
-            .core_lookups
-            .to_vec();
-        (heads.clone(), heads)
-    } else {
-        (
-            provider.possible_core_lookups(),
-            provider.common_core_lookups(),
-        )
-    };
-    let lookup_dependencies = provider
-        .core_lookup_namespaces
-        .iter()
-        .flat_map(|namespace| {
-            core_heads
-                .iter()
-                .map(|head| command_binding::TrustedCommandLookup {
-                    head: (*head).into(),
-                    namespace: (*namespace).into(),
-                    registry_identity: tcl_syntax::naming::rooted_member_key("::", head),
-                    required: required_heads.contains(head),
-                })
-        })
-        .collect();
-    Some(command_binding::TrustedPackageLoader {
-        required_core_family: Some(provider.required_core_family),
-        package: provider.package.into(),
-        version: version.map(str::to_owned),
-        accepts_any_requested_version: false,
-        implementation_id: provider.implementation_id.into(),
-        // The audited stock body provider surface consists of Tcl procedures.
-        compiler_hooks: commands
-            .iter()
-            .map(|command| {
-                (
-                    (*command).to_owned(),
-                    tcl_runtime_api::native_compilation::NativeCompilerHookPresence::Absent,
-                )
-            })
-            .collect(),
-        command_surface: commands.into_iter().map(str::to_owned).collect(),
-        definition_dispatchers: std::collections::BTreeSet::new(),
-        optional_command_surface: optional_commands,
-        optional_namespace_exports: [(namespace.clone(), optional_exports)]
-            .into_iter()
-            .collect(),
-        namespace_exports: [(namespace, exports.into_iter().map(str::to_owned).collect())]
-            .into_iter()
-            .collect(),
-        lookup_dependencies,
-        installed_lookup_dependencies: Vec::new(),
-        state_dependency_namespaces: provider
-            .state_dependency_namespaces
-            .iter()
-            .map(|namespace| (*namespace).to_owned())
-            .collect(),
-        modelled_state_variables: provider
-            .modelled_state_variables
-            .iter()
-            .map(|variable| (*variable).to_owned())
-            .collect(),
-    })
-}
-
 type BodyText = Option<(
     tcl_names::origin::ExecutedScriptSource,
     Option<tcl_names::namespace::SourceNamespaceKey>,
@@ -158,6 +47,7 @@ struct SelectedLifecycle {
     cleanup: BodyText,
     dependencies: Vec<ExecutionRegionDependency>,
     repetition: execution_region::RegionRepetition,
+    constraint: Option<tcl_lexer::Span>,
 }
 
 struct SelectedProvider<'a> {
@@ -195,11 +85,13 @@ fn direct_body_operand(
     } else {
         bindings.executed_script_for_word(word.source().span)
     }?;
-    let namespace = bindings.executed_script_entry_namespace_key_at(
-        tokens.source_binding()?.invocation_site()?,
-        argument,
-        script,
-    );
+    let namespace = bindings
+        .executed_script_entry_namespace_key_at(
+            tokens.source_binding()?.invocation_site()?,
+            argument,
+            script,
+        )
+        .or_else(|| bindings.executed_script_namespace_context(script));
     Some(Some((script.clone(), namespace)))
 }
 
@@ -288,7 +180,8 @@ impl Lowerer<'_> {
                     RegionSelection::MaySkip,
                     selected.dependencies,
                 )
-                .with_repetition(selected.repetition),
+                .with_repetition(selected.repetition)
+                .with_constraint(selected.constraint),
             ),
         )
     }
@@ -585,7 +478,7 @@ impl Lowerer<'_> {
         seg: &SegmentedCommand,
         tokens: &CommandTokens,
         provider: &SelectedProvider<'_>,
-    ) -> Option<(BodyText, BodyText, BodyText)> {
+    ) -> Option<(BodyText, BodyText, BodyText, Option<tcl_lexer::Span>)> {
         let contract = provider.contract;
         let effective = effective_command_words(tokens)?;
         let rules = WordValueRules::from_config(&self.config);
@@ -628,6 +521,10 @@ impl Lowerer<'_> {
                 }
             }
         }
+        let constraint = contract
+            .constraint_argument(arguments)
+            .and_then(|argument| effective.written_argument(argument + provider.argument_offset))
+            .and_then(|written| Some(tokens.words().get(written + 1)?.source().span));
         let bindings = self.source_bindings.as_ref()?;
         let site = lifecycle_site(seg, tokens)?;
         let body = |phase, operand| {
@@ -645,6 +542,7 @@ impl Lowerer<'_> {
             body(command_binding::SourceBodyPhase::Setup, selection.setup)?,
             body(command_binding::SourceBodyPhase::Body, selection.body)?,
             body(command_binding::SourceBodyPhase::Cleanup, selection.cleanup)?,
+            constraint,
         ))
     }
 
@@ -659,7 +557,8 @@ impl Lowerer<'_> {
             return self.prove_scoped_lifecycle(tokens);
         }
         let provider = self.selected_body_provider(seg, tokens)?;
-        let (setup, body, cleanup) = self.selected_lifecycle_operands(seg, tokens, &provider)?;
+        let (setup, body, cleanup, constraint) =
+            self.selected_lifecycle_operands(seg, tokens, &provider)?;
         let bindings = self.source_bindings.as_ref()?;
         let hooks = provider
             .contract
@@ -749,6 +648,7 @@ impl Lowerer<'_> {
             repetition: provider
                 .contract
                 .repetition(provider.loader.version.as_deref()),
+            constraint,
         })
     }
 
@@ -819,6 +719,7 @@ impl Lowerer<'_> {
             repetition: invocation
                 .contract
                 .repetition(advice.loader.version.as_deref()),
+            constraint: invocation.constraint_word(tokens),
         })
     }
 }

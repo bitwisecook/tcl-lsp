@@ -20,7 +20,7 @@
 //! compiler refuses (`tcl_registry::compile_84`).
 
 use tcl_lexer::LexerConfig;
-use tcl_registry::compile_84::{Command, Script, Segmenter, Word};
+use tcl_registry::compile_84::{Command, ParseFailure, Script, Segmenter, Word};
 
 use crate::parse::{self, WordBody, WordPart};
 
@@ -36,7 +36,12 @@ impl Segmenter for Parser {
             if let Some(message) = parse::first_parse_error(&command.words, self.config) {
                 return Script {
                     commands,
-                    fatal: Some((command.start, message.to_owned())),
+                    fatal: Some(ParseFailure {
+                        start: command.start,
+                        term: tcl_lexer::first_parse_cut_bytes(source.as_bytes(), self.config)
+                            .map(|cut| cut.term as usize),
+                        message: message.to_owned(),
+                    }),
                 };
             }
             let ends: Vec<usize> = command

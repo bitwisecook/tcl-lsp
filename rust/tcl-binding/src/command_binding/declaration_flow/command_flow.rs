@@ -505,6 +505,48 @@ impl Builder<'_> {
         }
     }
 
+    fn literal_word(&self, word: &tcl_source::words::WordExpr) -> Option<String> {
+        let word = crate::registry_invocation::effective_invocation_word(
+            word,
+            self.dialect.lexer_grammar.escapes,
+            self.dialect.word_values,
+        );
+        String::from_utf8(word.literal_bytes()?.to_vec()).ok()
+    }
+
+    /// The arms of a case command, each entered after the command stores what
+    /// its options name.
+    fn case_arms(
+        &mut self,
+        site: &CommandAllocationSite,
+        words: &crate::registry_invocation::EffectiveCommandWords,
+        case: &tcl_registry::case_bodies::CaseBodyOperands,
+        exits: Exits,
+    ) -> Vec<usize> {
+        let arms = case
+            .bodies
+            .iter()
+            .map(|operand| self.body(site, words, *operand, exits))
+            .collect::<Vec<_>>();
+        if case.outputs.is_empty() {
+            return arms;
+        }
+        let entered = self.placeholder();
+        self.nodes[entered].store_site = Some(site.offset);
+        self.nodes[entered].successors = arms;
+        for &output in &case.outputs {
+            match words
+                .words
+                .get(output + 1)
+                .and_then(|word| self.literal_word(word))
+            {
+                Some(name) => self.nodes[entered].writes.push(name),
+                None => self.nodes[entered].unknown = true,
+            }
+        }
+        vec![entered]
+    }
+
     pub(super) fn command_flow(
         &mut self,
         site: &CommandAllocationSite,
@@ -526,11 +568,7 @@ impl Builder<'_> {
                 self.sequence(site, &selected.effective, arguments, body_exits)
             }
             ScriptBodyFlow::CaseBodies(case) => {
-                let mut edges = case
-                    .bodies
-                    .iter()
-                    .map(|operand| self.body(site, &selected.effective, *operand, body_exits))
-                    .collect::<Vec<_>>();
+                let mut edges = self.case_arms(site, &selected.effective, case, body_exits);
                 if case.no_match_possible {
                     edges.push(after);
                 }

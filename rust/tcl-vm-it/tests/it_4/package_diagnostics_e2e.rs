@@ -296,3 +296,26 @@ fn exact_requirement_spelling_per_release() {
         );
     }
 }
+
+/// tclsh 9.0.4 and 9.1.0 crash on this exact requirement (#2202), so the
+/// answer comes from the documented comparison: the version part must match.
+#[test]
+fn an_exact_requirement_with_plus_and_dash_compares_its_version() {
+    for version in [TclVersion::V9_0, TclVersion::V9_1] {
+        let setup = "package forget foo; package ifneeded foo 1+-2 {package provide foo 1+-2}";
+        assert_eq!(
+            probe(version, setup, "package require -exact foo 1+-2"),
+            "0 1+-2 SENTINEL",
+            "{version:?}"
+        );
+        assert_eq!(
+            probe(
+                version,
+                "package forget foo; package provide foo 1.3",
+                "package require -exact foo 1.3+-2"
+            ),
+            "0 1.3 SENTINEL",
+            "{version:?}"
+        );
+    }
+}

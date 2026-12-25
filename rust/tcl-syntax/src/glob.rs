@@ -40,6 +40,7 @@ pub fn string_match_bytes(pattern: &[u8], text: &[u8]) -> bool {
     }
 }
 
+use tcl_dialect::TclVersion;
 mod atoms;
 
 pub use atoms::{ClassMember, GlobClass, PatternAtom, pattern_atoms};
@@ -123,9 +124,23 @@ pub fn string_case_match(pattern: &str, text: &str, nocase: bool) -> bool {
             pattern == text
         };
     }
-    let p: Vec<char> = pattern.chars().collect();
-    let s: Vec<char> = text.chars().collect();
+    let p: Vec<u32> = pattern.chars().map(u32::from).collect();
+    let s: Vec<u32> = text.chars().map(u32::from).collect();
     do_match(&p, 0, &s, 0, nocase)
+}
+
+/// [`string_case_match`] over a release's own character units, which need not
+/// be Unicode scalars. With `nocase` both are read in that release's lower
+/// case.
+#[must_use]
+pub fn unit_case_match(pattern: &[u32], text: &[u32], nocase: Option<TclVersion>) -> bool {
+    let Some(release) = nocase else {
+        return do_match(pattern, 0, text, 0, false);
+    };
+    let lower = |units: &[u32]| -> Vec<u32> {
+        units.iter().map(|&unit| release.lower_case(unit)).collect()
+    };
+    do_match(&lower(pattern), 0, &lower(text), 0, false)
 }
 
 /// Single-code-point case fold (mirrors `Tcl_UniCharToLower`'s 1:1 mapping).
@@ -137,6 +152,22 @@ fn fold(c: char, nocase: bool) -> char {
     }
 }
 
+/// [`fold`] of a unit, half of a surrogate pair having no case.
+fn fold_unit(unit: u32, nocase: bool) -> u32 {
+    if nocase {
+        char::from_u32(unit).map_or(unit, |c| u32::from(fold(c, true)))
+    } else {
+        unit
+    }
+}
+
+const STAR: u32 = b'*' as u32;
+const ANY: u32 = b'?' as u32;
+const OPEN: u32 = b'[' as u32;
+const CLOSE: u32 = b']' as u32;
+const RANGE: u32 = b'-' as u32;
+const ESCAPE: u32 = b'\\' as u32;
+
 /// Match one non-`*` pattern atom at `p[pi]` against the single string char
 /// `sc`, returning the pattern index just past the atom if it matched, else
 /// `None`. Handles `?`, a `[...]` set/range, a `\`-escaped literal, and a plain
@@ -147,25 +178,25 @@ fn fold(c: char, nocase: bool) -> char {
 /// "try to extend the current match" path and the "resume after a `*`" path
 /// without duplicating the atom semantics (which must stay byte-identical to
 /// `Tcl_StringCaseMatch`).
-fn match_one(p: &[char], pi: usize, sc: char, nocase: bool) -> Option<usize> {
+fn match_one(p: &[u32], pi: usize, sc: u32, nocase: bool) -> Option<usize> {
     let pc = p[pi];
 
     // `?` — any single char.
-    if pc == '?' {
+    if pc == ANY {
         return Some(pi + 1);
     }
 
     // `[...]` — a set, possibly with `a-z`/reversed `z-a` ranges.
-    if pc == '[' {
+    if pc == OPEN {
         let mut pj = pi + 1;
-        let ch1 = fold(sc, nocase);
+        let ch1 = fold_unit(sc, nocase);
         let mut matched = false;
         // Scan members until the closing `]`. A member match doesn't stop the
         // scan early — we still walk to `]` so the returned index is correct.
-        while pj < p.len() && p[pj] != ']' {
-            let start = fold(p[pj], nocase);
+        while pj < p.len() && p[pj] != CLOSE {
+            let start = fold_unit(p[pj], nocase);
             pj += 1;
-            if pj < p.len() && p[pj] == '-' {
+            if pj < p.len() && p[pj] == RANGE {
                 pj += 1;
                 if pj >= p.len() {
                     // Dangling `-` with the pattern exhausted (an unterminated
@@ -174,7 +205,7 @@ fn match_one(p: &[char], pi: usize, sc: char, nocase: bool) -> Option<usize> {
                     // scan and keep whatever `matched` we already have.
                     break;
                 }
-                let end = fold(p[pj], nocase);
+                let end = fold_unit(p[pj], nocase);
                 pj += 1;
                 if (start <= ch1 && ch1 <= end) || (end <= ch1 && ch1 <= start) {
                     matched = true;
@@ -190,7 +221,7 @@ fn match_one(p: &[char], pi: usize, sc: char, nocase: bool) -> Option<usize> {
         // unterminated class that still matched a member), the C treats the rest
         // of the pattern as consumed — leave `pj` at `p.len()` so the caller's
         // end-of-pattern check decides the overall match on the string's end.
-        while pj < p.len() && p[pj] != ']' {
+        while pj < p.len() && p[pj] != CLOSE {
             pj += 1;
         }
         if pj < p.len() {
@@ -202,7 +233,7 @@ fn match_one(p: &[char], pi: usize, sc: char, nocase: bool) -> Option<usize> {
     // `\` — strip it and match the next char literally (the escaped char folds
     // like any other). A trailing `\` (nothing to escape) cannot match.
     let mut pj = pi;
-    if pc == '\\' {
+    if pc == ESCAPE {
         pj += 1;
         if pj >= p.len() {
             return None;
@@ -210,7 +241,7 @@ fn match_one(p: &[char], pi: usize, sc: char, nocase: bool) -> Option<usize> {
     }
 
     // Ordinary (or escaped) character: fold-compare one char from each side.
-    if fold(p[pj], nocase) == fold(sc, nocase) {
+    if fold_unit(p[pj], nocase) == fold_unit(sc, nocase) {
         Some(pj + 1)
     } else {
         None
@@ -226,7 +257,7 @@ fn match_one(p: &[char], pi: usize, sc: char, nocase: bool) -> Option<usize> {
 /// compiler's glob folding). This is the classic backtracking wildcard match: on
 /// a literal mismatch we rewind only to the most recent `*` and let it swallow
 /// one more string char, never re-exploring earlier `*`s.
-fn do_match(p: &[char], mut pi: usize, s: &[char], mut si: usize, nocase: bool) -> bool {
+fn do_match(p: &[u32], mut pi: usize, s: &[u32], mut si: usize, nocase: bool) -> bool {
     // The single resume point: `star_pat` is the pattern index just after the
     // last `*` we committed to, and `star_str` is the string index it was first
     // tried at; on a mismatch we backtrack there with `star_str` advanced by one.
@@ -234,10 +265,10 @@ fn do_match(p: &[char], mut pi: usize, s: &[char], mut si: usize, nocase: bool) 
     let mut star_str = 0usize;
 
     loop {
-        let advanced = if pi < p.len() && p[pi] == '*' {
+        let advanced = if pi < p.len() && p[pi] == STAR {
             // Collapse a `*` run and record the single resume point. A trailing
             // `*` matches the remaining string outright.
-            while pi < p.len() && p[pi] == '*' {
+            while pi < p.len() && p[pi] == STAR {
                 pi += 1;
             }
             if pi >= p.len() {
@@ -650,8 +681,8 @@ mod tests {
         for pattern in patterns {
             for text in texts {
                 for nocase in [false, true] {
-                    let p: Vec<char> = pattern.chars().collect();
-                    let s: Vec<char> = text.chars().collect();
+                    let p: Vec<u32> = pattern.chars().map(u32::from).collect();
+                    let s: Vec<u32> = text.chars().map(u32::from).collect();
                     let general = do_match(&p, 0, &s, 0, nocase);
                     assert_eq!(
                         string_case_match(pattern, text, nocase),

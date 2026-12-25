@@ -438,7 +438,7 @@ fn script_parse_error(
 /// the one that fails closed, carrying the failure as a
 /// [`WordPart::ParseError`] the evaluator raises when it reaches the word.
 use tcl_lexer::{
-    word_parts::{EXTRA_AFTER_CLOSE_BRACE, MISSING_CLOSE_BRACE, MISSING_QUOTE},
+    word_parts::{missing_close_brace_message, EXTRA_AFTER_CLOSE_BRACE, MISSING_QUOTE},
     EXTRA_AFTER_CLOSE_QUOTE,
 };
 
@@ -547,7 +547,10 @@ fn build_word<'s>(
             return Word {
                 kind,
                 expand,
-                body: WordBody::Parts(vec![WordPart::ParseError(MISSING_CLOSE_BRACE)]),
+                body: WordBody::Parts(vec![WordPart::ParseError(missing_close_brace_message(
+                    sm.source_bytes(),
+                    toks[0].span.start() as usize,
+                ))]),
                 start,
                 raw_source,
                 original_text,
@@ -638,7 +641,10 @@ fn build_word<'s>(
             // single-token fast path above does.
             TokenType::Str => {
                 if brace_token_unterminated(sm, t) {
-                    parts.push(WordPart::ParseError(MISSING_CLOSE_BRACE));
+                    parts.push(WordPart::ParseError(missing_close_brace_message(
+                        sm.source_bytes(),
+                        t.span.start() as usize,
+                    )));
                 } else {
                     parts.push(WordPart::Text(
                         tcl_syntax::backslash::collapse_brace_continuations(bytes),

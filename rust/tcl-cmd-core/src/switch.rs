@@ -159,11 +159,13 @@ pub const fn usage(version: TclVersion, single_list: bool) -> &'static str {
 /// # Errors
 /// A bad/ambiguous option, a repeated mode option in Tcl 8.5+, a missing `-matchvar`/
 /// `-indexvar` argument, `-matchvar`/`-indexvar` without `-regexp`, `-nocase`
-/// with `-integer`, or too few arguments after the options.
+/// with `-integer` unless the release `compiled` the command (9.1's compiler
+/// does not check that pair), or too few arguments after the options.
 pub fn parse_options<O, V>(
     ops: &mut O,
     args: &[V],
     version: TclVersion,
+    compiled: bool,
 ) -> Result<Options<V>, CmdError>
 where
     O: ValueOps<Value = V>,
@@ -237,7 +239,7 @@ where
     if match_var.is_some() && mode != Mode::Regexp {
         return Err(mode_restriction("-matchvar option requires -regexp option"));
     }
-    if nocase && mode == Mode::Integer {
+    if nocase && mode == Mode::Integer && !compiled {
         return Err(mode_restriction(
             "-nocase option cannot be used with -integer option",
         ));
@@ -1286,7 +1288,7 @@ mod tests {
 
     fn parse_at(version: TclVersion, args: &[&str]) -> Result<Options<String>, CmdError> {
         let args: Vec<String> = args.iter().map(|&a| a.to_owned()).collect();
-        parse_options(&mut StrOps, &args, version)
+        parse_options(&mut StrOps, &args, version, false)
     }
 
     fn select_int(value: &str, pats: &[&str]) -> Result<Option<usize>, CmdError> {

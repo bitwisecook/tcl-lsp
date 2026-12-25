@@ -77,6 +77,8 @@ pub fn inline_variable_in_program(
         if analysis.allows_lexical_declaration_advice() {
             logical_inline_binding(source, analysis, &current, &walk, &cmd)?
         } else {
+            // Proving the store and its one read takes a whole compilation.
+            may_store_a_literal(source, &walk, &cmd).then_some(())?;
             original_inline_binding(source, analysis, &cmd)?
         };
 
@@ -483,6 +485,30 @@ struct OriginalInlineContext<'a> {
 
 /// Name, read, value word and whether the cell outlives the frame.
 type OriginalInlineBinding = (String, tcl_lexer::Span, usize, bool);
+
+/// Whether `command` can be a setter given a literal value. A command whose
+/// schema is unknown can.
+fn may_store_a_literal(
+    source: &str,
+    walk: &super::FrameWalk<'_>,
+    command: &SegmentedCommand,
+) -> bool {
+    let Some(words) = walk.source_words(source, command) else {
+        return true;
+    };
+    let is_setter = words.with_source_schema(&walk.source_context(), |schema| {
+        schema.semantics.lowering_hook == Some(tcl_registry::hooks::LoweringHookId::Set)
+    });
+    let is_substitution = words
+        .original_argument_word(1)
+        .is_some_and(|word| !word.group().expand && is_one_substitution(word.tokens()));
+    is_setter != Some(false) && !(is_setter == Some(true) && is_substitution)
+}
+
+fn is_one_substitution(tokens: &[tcl_lexer::Token]) -> bool {
+    use tcl_lexer::TokenType;
+    matches!(tokens, [token] if matches!(token.kind, TokenType::Cmd | TokenType::Var))
+}
 
 /// A literal setter and its single physical value read. Name geometry alone
 /// cannot establish store preservation, observers or reaching contents.

@@ -22,7 +22,6 @@ use super::super::{native_arguments, new_string, Code, Interp};
 use crate::obj::TclObj;
 use crate::parse::{WordBody, WordPart};
 use crate::{obj, parse};
-use std::rc::Rc;
 
 impl Interp {
     /// Jim sugar enters the expression evaluator without command lookup or a
@@ -425,53 +424,22 @@ impl Interp {
         }
     }
 
-    /// Substitute with the input string's TIP 280 location
-    /// (the `subst` command's argument word): a `[...]` inside the substituted
-    /// string then reports the line it appears on (C compiles `subst` with the
-    /// argument's line table). `loc` is `None` for internal callers that do not
-    /// track lines (`dict map` key substitution), where the `[...]` is line-
-    /// tracked relative to the enclosing frame as usual.
-    pub(crate) fn do_subst_located(
+    /// Substitute `src` as `subst` does where it evaluates each `[...]` as a
+    /// script of its own (8.4 and 8.5).
+    pub(crate) fn do_subst(
         &mut self,
         src: &[u8],
         flags: crate::subst::SubstFlags,
-        loc: Option<(Option<Rc<[u8]>>, u32)>,
     ) -> Result<Vec<u8>, Code> {
-        let body = crate::subst::scan(src, flags, self.lexer_config());
-        match &body {
-            WordBody::Literal(b) => Ok(b.to_vec()),
-            WordBody::Parts(parts) => {
-                // Align the enclosing frame to the argument word's file+line, so
-                // each `[...]`'s line (computed by `eval_command_subst` against
-                // `src`) is file-absolute. Saved/restored around the resolution.
-                let saved = loc.and_then(|(file, line)| {
-                    let mut frames = self.cmd_frames.borrow_mut();
-                    frames.last_mut().map(|top| {
-                        let prev = (top.line_base, top.file.clone());
-                        top.line_base = line.saturating_sub(1);
-                        if file.is_some() {
-                            top.file = file;
-                        }
-                        prev
-                    })
-                });
-                let result = self.resolve_subst_parts(src, parts);
-                if let Some((line_base, file)) = saved {
-                    if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
-                        top.line_base = line_base;
-                        top.file = file;
-                    }
-                }
-                result
-            }
+        match &crate::subst::scan(src, flags, self.lexer_config()) {
+            WordBody::Literal(bytes) => Ok(bytes.to_vec()),
+            WordBody::Parts(parts) => self.resolve_subst_parts(parts),
         }
     }
 
-    /// Resolve substitution `parts` (scanned from `src`) to bytes, propagating
-    /// any non-OK code (the `subst`-command path; cf. `substitute_word`, which
-    /// builds an object). `src` lets a `[...]` part advance the `info frame`
-    /// line to its own position via [`eval_command_subst`](Self::eval_command_subst).
-    fn resolve_subst_parts(&mut self, src: &[u8], parts: &[WordPart]) -> Result<Vec<u8>, Code> {
+    /// Resolve substitution `parts` to bytes, propagating any non-OK code (cf.
+    /// `substitute_word`, which builds an object).
+    fn resolve_subst_parts(&mut self, parts: &[WordPart]) -> Result<Vec<u8>, Code> {
         let mut out = Vec::new();
         for part in parts {
             match part {
@@ -515,7 +483,7 @@ impl Interp {
                     // contributes nothing for this bracket, and any other
                     // non-error code (`return`, custom) substitutes its result.
                     // Only a genuine error propagates.
-                    match self.eval_command_subst(src, script) {
+                    match self.eval_command_subst(script, script) {
                         Code::Ok | Code::Return | Code::Other(_) => {
                             out.extend_from_slice(&self.result_bytes())
                         }

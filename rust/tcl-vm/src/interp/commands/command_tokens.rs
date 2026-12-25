@@ -264,6 +264,43 @@ impl Vm {
         }
     }
 
+    /// The command, visible or hidden, that `declaration` still defines. An
+    /// import shares its source's declaration and is not it.
+    pub(crate) fn procedure_key(
+        &self,
+        declaration: &Rc<crate::command::ProcDef>,
+    ) -> Option<CommandSidecarKey> {
+        let holds = |command: &Command| {
+            matches!(command, Command::Proc(procedure)
+                if Rc::ptr_eq(&procedure.declaration(), declaration))
+        };
+        let world = self.name_world.borrow();
+        let retained = world.ns_deferral.retained.values();
+        let mut keys: Vec<_> = self
+            .commands
+            .iter()
+            .chain(retained.flat_map(|record| &record.commands))
+            .filter(|(_, command)| holds(command))
+            .map(|(name, _)| CommandSidecarKey::visible(name.clone()))
+            .collect();
+        drop(world);
+        keys.extend(
+            self.hidden
+                .commands
+                .iter()
+                .filter(|(_, command)| holds(command))
+                .map(|(name, _)| CommandSidecarKey::Hidden(name.clone())),
+        );
+        keys.into_iter().find_map(|key| {
+            let key = self.renamed_command_key(key);
+            let own = self.import_binding_at_sidecar_key(&key).is_none()
+                && self
+                    .command_at_sidecar_key(&key)
+                    .is_some_and(|command| holds(&command));
+            own.then_some(key)
+        })
+    }
+
     pub(in super::super) fn import_binding_at_sidecar_key(
         &self,
         key: &CommandSidecarKey,

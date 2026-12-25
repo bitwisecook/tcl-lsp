@@ -18,7 +18,7 @@
 
 //! `namespace export` and `namespace import` over the namespace's export patterns.
 
-use crate::interp::{Vm, err, ok};
+use crate::interp::{Vm, ok};
 use crate::value::Value;
 use tcl_runtime_api::{Code, Completion};
 
@@ -77,12 +77,9 @@ pub(super) fn ns_export(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
                 }
             };
             if tcl_syntax::naming::is_qualified(selected.as_bytes()) {
-                let mut message = b"invalid export pattern \"".to_vec();
-                message.extend_from_slice(selected.as_bytes());
-                message.extend_from_slice(b"\": pattern can't specify a namespace");
                 return crate::command::completion_from_cmd_error(
                     vm,
-                    tcl_cmd_core::CmdError::new_bytes(message),
+                    tcl_cmd_core::namespace::qualified_export_pattern(selected.as_bytes()),
                 );
             }
             vm.add_exports(std::slice::from_ref(&selected));
@@ -196,7 +193,9 @@ pub(super) fn ns_import(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             let imported =
                 match tcl_cmd_core::namespace::import_pattern_checked(vm, destination, selected) {
                     Ok(Ok(imported)) => imported,
-                    Ok(Err(problem)) => return err(problem.message()),
+                    Ok(Err(problem)) => {
+                        return crate::command::completion_from_cmd_error(vm, problem.into());
+                    }
                     Err(error) => {
                         return crate::command::completion_from_cmd_error(vm, error.into());
                     }

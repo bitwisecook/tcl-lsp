@@ -130,10 +130,7 @@ fn info_command_listing(
         };
         let mut prefix = vec![head];
         prefix.extend(original_member.cloned());
-        let prefix = tcl_cmd_core::ensemble::rewrite_argument_usage(
-            &prefix,
-            &vm.native_invocation.usage_rewrites,
-        );
+        let prefix = vm.rewritten_usage_words(&prefix);
         let mut usage = match vm.native_argument_usage_header(&prefix) {
             Ok(usage) => usage,
             Err(refusal) => return refusal,
@@ -390,6 +387,7 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     "wrong # args: should be \"info complete command\"",
                 ),
             },
+            "frame" => crate::cmd_frames::info_frame(vm, rest),
             // `info level ?number?` — the shared Family-B core over `Introspect`
             // (`tcl_cmd_core::info::level`); the VM is a thin adapter mapping
             // `Result<Value, CmdError>` onto its completion ABI.
@@ -430,6 +428,12 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             // `Frames::var_names`/`in_proc`). This splits `vars` from `locals` (aliasing
             // them would drop `info vars`'s links in a proc) and
             // gives `info globals` the global-namespace-only filter.
+            "vars" | "locals" | "globals" if rest.len() > 1 => {
+                crate::command::native_wrong_arguments_message(
+                    vm,
+                    format!("wrong # args: should be \"info {canon} ?pattern?\""),
+                )
+            }
             "vars" => match tcl_cmd_core::info::vars(vm, rest.first()) {
                 Ok(value) => ok(value),
                 Err(error) => crate::command::completion_from_cmd_error(vm, error),
@@ -598,8 +602,10 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                         Ok(Some(kind)) => ok(Value::string(kind)),
                         Ok(None) => completion_from_cmd_error(
                             vm,
-                            tcl_cmd_core::CmdError::new_bytes(
+                            tcl_cmd_core::CmdError::lookup(
                                 [b"unknown command \"".as_slice(), &bytes, b"\""].concat(),
+                                "COMMAND",
+                                &bytes,
                             ),
                         ),
                         Err(error) => vm.refuse_host_command(error.to_string()),
@@ -645,7 +651,42 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 context.publish_result(&result);
                 ok(result)
             }
-            "script" => ok(Value::string(vm.current_script())),
+            "script" => match rest {
+                [] => ok(Value::string(vm.current_script())),
+                [name] => {
+                    vm.replace_current_script(name.to_str().to_string());
+                    ok(name.clone())
+                }
+                _ => crate::command::native_wrong_arguments_message(
+                    vm,
+                    "wrong # args: should be \"info script ?filename?\"",
+                ),
+            },
+            "hostname" => match rest {
+                [] => {
+                    let host = vm.host_rc();
+                    let name = host.filesystem().and_then(|files| {
+                        tcl_cmd_core::info::HOSTNAME_FILES
+                            .iter()
+                            .find_map(|path| files.read(path).ok())
+                    });
+                    let name = name.unwrap_or_default();
+                    ok(Value::string(String::from_utf8_lossy(&name).trim()))
+                }
+                _ => crate::command::native_wrong_arguments_message(
+                    vm,
+                    "wrong # args: should be \"info hostname\"",
+                ),
+            },
+            "cmdcount" => match rest {
+                [] => ok(Value::int(
+                    i64::try_from(vm.command_count()).unwrap_or(i64::MAX),
+                )),
+                _ => crate::command::native_wrong_arguments_message(
+                    vm,
+                    "wrong # args: should be \"info cmdcount\"",
+                ),
+            },
             // The host's running executable (`Tcl_GetNameOfExecutable`), the
             // same one `::tcl::InitAutoPath` derives `<parent>/lib` from.
             "nameofexecutable" => match rest {

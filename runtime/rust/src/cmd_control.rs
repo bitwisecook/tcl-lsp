@@ -42,7 +42,11 @@ struct EachLoopAssignment {
 
 type PreparedEachLoopGroups = (Vec<EachLoopGroup>, Vec<(usize, usize)>);
 
+use tcl_runtime_api::native_each_loop::NativeEachLoopKind;
+
 use crate::interp::native_arguments::OriginalArguments;
+#[cfg(have_tommath)]
+use crate::interp::SubstitutionFrame;
 use crate::interp::{drop_fresh, new_string, obj_bytes, Code, Interp};
 use crate::obj::TclObj;
 
@@ -52,6 +56,7 @@ pub fn install(interp: &mut Interp) {
     interp.register_stock_builtin(b"continue", continue_cmd);
     interp.register_stock_builtin(b"foreach", foreach);
     interp.register_stock_builtin(b"lmap", lmap);
+    interp.register_stock_builtin(b"lfilter", lfilter);
     // `time` only evaluates a body `count` times — no numeric tower needed (the
     // count parses through the shared radix grammar, not `expr`).
     interp.register_stock_builtin(b"time", time_cmd);
@@ -110,8 +115,16 @@ fn time_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let start = interp.host().clock().now_micros();
     let mut i = count;
     while i > 0 {
-        let code = interp.eval_generic_control_body(argv[1]);
+        if let Err(first) = interp.clear_return_options_checked() {
+            return interp.refuse_native_execution(first);
+        }
+        // `Tcl_TimeObjCmd` evaluates the script without saying where it stands.
+        let code = interp.eval_original_control_body_location(argv[1], None);
         if code != Code::Ok {
+            // The `time` command logs its own frame around the script's.
+            if code == Code::Error {
+                interp.clear_error_logged();
+            }
             return code;
         }
         i -= 1;
@@ -426,6 +439,16 @@ fn tailcall_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     interp.schedule_tailcall(&argv[1..])
 }
 
+/// The `info frame` level a control command's condition runs in.
+#[cfg(have_tommath)]
+fn condition_frame(compiled: bool) -> SubstitutionFrame {
+    if compiled {
+        SubstitutionFrame::Shared
+    } else {
+        SubstitutionFrame::Own
+    }
+}
+
 // if
 
 /// `if expr1 ?then? body1 elseif expr2 ?then? body2 ... ?else? ?bodyN?`.
@@ -438,8 +461,11 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // a matched branch still rejects malformed trailing clauses, and conditions
     // after the first true one are not evaluated (their side effects are skipped).
     let mut then_body: Option<*mut TclObj> = None;
+    let compiled = interp.release_compiles_control(argv);
+    let frame = condition_frame(compiled);
     // The keyword before the expected expression — for the "no expression" error.
-    let mut clause: &[u8] = b"if";
+    let called = obj_bytes(argv[0]);
+    let mut clause: &[u8] = &called;
 
     loop {
         if i >= objc {
@@ -458,7 +484,7 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return no_script_following(interp, &obj_bytes(argv[i - 1]));
         }
         if then_body.is_none() {
-            match crate::builtins::eval_bool_expr(interp, cond_obj) {
+            match crate::builtins::eval_bool_expr(interp, cond_obj, frame) {
                 Ok(true) => then_body = Some(argv[i]),
                 Ok(false) => {}
                 Err(code) => return code,
@@ -490,7 +516,6 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         );
     }
 
-    let compiled = interp.release_compiles_control(argv);
     let code = match then_body {
         Some(body) => interp.eval_compiled_control_body(body, compiled),
         None if i < objc => interp.eval_compiled_control_body(argv[i], compiled),
@@ -526,6 +551,7 @@ fn while_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"while test command");
     }
     let compiled = interp.release_compiles_control(argv);
+    let frame = condition_frame(compiled);
     let cond = argv[1];
     let body = argv[2];
     let import = match interp.original_import_while(argv) {
@@ -541,7 +567,7 @@ fn while_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 return interp.report_cmd_error(error.into());
             }
         }
-        match crate::builtins::eval_bool_expr(interp, cond) {
+        match crate::builtins::eval_bool_expr(interp, cond, frame) {
             Ok(value) => {
                 if let Some(import) = &import {
                     if let Err(error) = import.condition_completed(interp, value) {
@@ -587,6 +613,7 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"for start test next command");
     }
     let compiled = interp.release_compiles_control(argv);
+    let frame = condition_frame(compiled);
     let (init, cond, next, body) = (argv[1], argv[2], argv[3], argv[4]);
     // `TclCompileForCmd` compiles a substituted start with the command
     // beside literal clauses (`INST_EVAL_STK`), the value with it.
@@ -614,7 +641,7 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if let Some(code) = interp.limit_check_tick() {
             return code;
         }
-        match crate::builtins::eval_bool_expr(interp, cond) {
+        match crate::builtins::eval_bool_expr(interp, cond, frame) {
             Ok(true) => {}
             Ok(false) => break,
             Err(code) => return code,
@@ -656,7 +683,7 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `foreach varList list ?varList list ...? body` — iterate one or more
 /// (var-list, value-list) groups in parallel, padding exhausted lists with `""`.
 fn foreach(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    each_loop(interp, argv, false)
+    each_loop(interp, argv, NativeEachLoopKind::Foreach)
 }
 
 /// `lmap varList list ?varList list ...? body` — `foreach` that collects each
@@ -664,7 +691,13 @@ fn foreach(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// loop and returns the list accumulated so far. Mirrors C's `EachloopCmd`
 /// (`tclCmdAH.c`) with `TCL_EACH_COLLECT`.
 fn lmap(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    each_loop(interp, argv, true)
+    each_loop(interp, argv, NativeEachLoopKind::Lmap)
+}
+
+/// `lfilter varList list ?varList list ...? body` keeps the first value of
+/// each iteration whose body result is true.
+fn lfilter(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    each_loop(interp, argv, NativeEachLoopKind::Lfilter)
 }
 
 struct EachLoopGroup {
@@ -954,7 +987,7 @@ fn assign_each_loop_variable(
         info,
     }: EachLoopOriginalInputs<'_>,
     group_index: usize,
-) -> Result<(), Code> {
+) -> Result<Option<crate::obj::Owned>, Code> {
     let recipe = protocol.recipe();
     let kind = protocol.kind();
     let name = match group
@@ -986,6 +1019,8 @@ fn assign_each_loop_variable(
         },
         None => padding.unwrap_or_else(|| new_string(b"")),
     };
+    let first_value = (kind == NativeEachLoopKind::Lfilter && group_index == 0 && variable == 0)
+        .then(|| crate::obj::Owned::retain(assigned));
     let fresh_lifetime = fresh_value.then(|| crate::obj::NativeObjectLifetime::retain(assigned));
     let transient = recipe
         .pins_assignment_value()
@@ -1019,7 +1054,8 @@ fn assign_each_loop_variable(
                 return Err(interp.report_cmd_error(error));
             }
             tcl_cmd_core::native_each_loop::SetterFailure::Context(context) => {
-                interp.append_error_info_context(&context);
+                interp
+                    .append_error_info_context(context.strip_prefix(b"\n    ").unwrap_or(&context));
                 return Err(code);
             }
         }
@@ -1038,18 +1074,18 @@ fn assign_each_loop_variable(
         )
         .map_err(|error| interp.report_cmd_error(error.into()))?;
     }
-    Ok(())
+    Ok(first_value)
 }
 
 /// Execute the authenticated original-object generic loop schedule.
 /// Preparation/refetch/assignment frames unwind before a nested body callback;
 /// the original group headers and padding/result owners remain live here.
-fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], collect: bool) -> Code {
+fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], kind: NativeEachLoopKind) -> Code {
     let arguments = match OriginalArguments::enter(interp, argv) {
         Ok(arguments) => arguments,
         Err(error) => return interp.report_cmd_error(error),
     };
-    let code = each_loop_with_original(interp, argv, collect, &arguments);
+    let code = each_loop_with_original(interp, argv, kind, &arguments);
     arguments.finish(code)
 }
 
@@ -1062,6 +1098,8 @@ type EachLoopJimEmpty = Option<(
 
 struct EachLoopExecution {
     collected: Vec<crate::obj::Owned>,
+    /// The first value the current iteration of an `lfilter` assigned.
+    first_value: Option<crate::obj::Owned>,
     cursor: tcl_cmd_core::native_each_loop::EachLoopState,
     jim_empty: EachLoopJimEmpty,
     info: Option<crate::interp::OriginalNamespaceInfoEachLoop>,
@@ -1071,7 +1109,7 @@ struct EachLoopExecution {
     protocol: tcl_native_model::native_each_loop::NativeEachLoopProtocol,
     recipe: tcl_runtime_api::native_each_loop::NativeEachLoopRecipe,
     strings: tcl_syntax::native_string::NativeStringProtocol,
-    kind: tcl_runtime_api::native_each_loop::NativeEachLoopKind,
+    kind: NativeEachLoopKind,
     padding: Option<*mut TclObj>,
     policy: tcl_runtime_api::completion_options::ControlOptionPolicy,
 }
@@ -1079,14 +1117,14 @@ struct EachLoopExecution {
 fn each_loop_with_original(
     interp: &mut Interp,
     argv: &[*mut TclObj],
-    collect: bool,
+    kind: NativeEachLoopKind,
     arguments: &OriginalArguments,
 ) -> Code {
-    let mut prepared = match prepare_each_loop_execution(interp, argv, collect, arguments) {
+    let mut prepared = match prepare_each_loop_execution(interp, argv, kind, arguments) {
         Ok(prepared) => prepared,
         Err(code) => return code,
     };
-    let code = execute_each_loop(interp, argv, collect, arguments, prepared.as_mut());
+    let code = execute_each_loop(interp, argv, arguments, prepared.as_mut());
     drop(prepared);
     code
 }
@@ -1096,23 +1134,15 @@ fn each_loop_with_original(
 fn prepare_each_loop_execution(
     interp: &mut Interp,
     argv: &[*mut TclObj],
-    collect: bool,
+    kind: NativeEachLoopKind,
     arguments: &OriginalArguments,
 ) -> Result<Box<EachLoopExecution>, Code> {
     use tcl_runtime_api::completion_options::ControlOptionPolicy;
-    use tcl_runtime_api::native_each_loop::NativeEachLoopKind;
-    let kind = if collect {
-        NativeEachLoopKind::Lmap
-    } else {
-        NativeEachLoopKind::Foreach
-    };
+    let collect = kind.collects();
     let compiled = interp.release_compiles_control(argv);
     if argv.len() < 4 || argv.len() % 2 != 0 {
-        return Err(interp.wrong_args(if collect {
-            b"lmap varList list ?varList list ...? command"
-        } else {
-            b"foreach varList list ?varList list ...? command"
-        }));
+        let usage = format!("{} varList list ?varList list ...? command", kind.name());
+        return Err(interp.wrong_args(usage.as_bytes()));
     }
     let dialect = interp.native_invocation_dialect();
     let Some(protocol) = dialect.native_each_loop_protocol(kind) else {
@@ -1163,6 +1193,7 @@ fn prepare_each_loop_execution(
     let collected = Vec::<crate::obj::Owned>::new();
     Ok(Box::new(EachLoopExecution {
         collected,
+        first_value: None,
         cursor,
         jim_empty,
         info,
@@ -1203,7 +1234,6 @@ fn prepare_each_loop_jim_empty(
 fn execute_each_loop(
     interp: &mut Interp,
     argv: &[*mut TclObj],
-    collect: bool,
     arguments: &OriginalArguments,
     prepared: &mut EachLoopExecution,
 ) -> Code {
@@ -1246,7 +1276,7 @@ fn execute_each_loop(
                 variable,
                 value,
             } => {
-                if let Err(code) = assign_each_loop_variable(
+                match assign_each_loop_variable(
                     interp,
                     &groups[group],
                     EachLoopAssignment { variable, value },
@@ -1259,7 +1289,9 @@ fn execute_each_loop(
                     },
                     group,
                 ) {
-                    return code;
+                    Ok(None) => {}
+                    Ok(first) => prepared.first_value = first,
+                    Err(code) => return code,
                 }
             }
             EachLoopAction::Body => {
@@ -1267,7 +1299,7 @@ fn execute_each_loop(
                     return code;
                 }
             }
-            EachLoopAction::Finish => return finish_each_loop(interp, collect, prepared),
+            EachLoopAction::Finish => return finish_each_loop(interp, prepared),
         }
     }
 }
@@ -1285,6 +1317,7 @@ fn execute_each_loop_body(
     let policy = prepared.policy;
     let EachLoopExecution {
         collected,
+        first_value,
         cursor,
         import,
         info,
@@ -1316,6 +1349,16 @@ fn execute_each_loop_body(
     }
     match cursor.body_completion(code) {
         BodyDecision::Collect => collected.push(crate::obj::Owned::retain(interp.get_obj_result())),
+        BodyDecision::Filter => {
+            let first = first_value.take();
+            match crate::typed_value::native_boolean(
+                interp.get_obj_result(),
+                interp.native_invocation_dialect(),
+            ) {
+                Ok(accepts) => collected.extend(first.filter(|_| accepts)),
+                Err(error) => return Some(interp.report_cmd_error(error.into())),
+            }
+        }
         BodyDecision::Continue | BodyDecision::Finish => {}
         BodyDecision::Propagate => {
             // `("<cmd>" body line N)`, the frame of the loop the
@@ -1329,7 +1372,8 @@ fn execute_each_loop_body(
     None
 }
 
-fn finish_each_loop(interp: &mut Interp, collect: bool, prepared: &mut EachLoopExecution) -> Code {
+fn finish_each_loop(interp: &mut Interp, prepared: &mut EachLoopExecution) -> Code {
+    let collect = prepared.kind.collects();
     let recipe = prepared.recipe;
     let policy = prepared.policy;
     let EachLoopExecution {

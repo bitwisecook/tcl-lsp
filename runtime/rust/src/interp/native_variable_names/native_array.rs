@@ -191,7 +191,9 @@ impl Interp {
         if self.host_refusal_pending() {
             return Err(Code::Error);
         }
-        Ok(captured.element.is_none() && captured.receiver.is_array())
+        Ok(captured.element.is_none()
+            && !captured.receiver.is_element()
+            && captured.receiver.is_array())
     }
     pub(in crate::interp) fn array_make_original_opcode(
         &mut self,
@@ -495,12 +497,9 @@ impl Interp {
         if purpose == NativeVariableNameLookupPurpose::ArrayMake
             && protocol.parsed_array_parts(original_bytes).is_some()
         {
-            return Err(self.original_c_variable_failure_for_object(
-                original,
-                purpose,
-                tcl_syntax::naming::NativeVariableDiagnosticReason::NotArray,
-                tcl_syntax::naming::NativeVariableFailureSite::NameLookup,
-            ));
+            return Err(
+                self.report_cmd_error(tcl_cmd_core::array::element_target_error(original_bytes))
+            );
         }
         let captured = self
             .capture_original_c_array_name(original, purpose)?
@@ -510,12 +509,9 @@ impl Interp {
                 )
             })?;
         if captured.element.is_some() {
-            return Err(self.original_c_variable_failure_for_object(
-                original,
-                purpose,
-                tcl_syntax::naming::NativeVariableDiagnosticReason::NotArray,
-                tcl_syntax::naming::NativeVariableFailureSite::NameLookup,
-            ));
+            return Err(
+                self.report_cmd_error(tcl_cmd_core::array::element_target_error(original_bytes))
+            );
         }
         Ok(captured)
     }

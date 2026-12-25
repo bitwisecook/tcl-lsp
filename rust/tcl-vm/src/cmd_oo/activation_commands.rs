@@ -18,20 +18,20 @@
 
 //! Per-object private dispatch and the method activation commands.
 
-use super::introspection::render_call_chain;
+use super::introspection::{object_key, render_call_chain};
 use super::method_invocation::{
     oo_invoke_unknown, oo_invoke_value_with_head, original_call_words, run_step,
 };
 use super::method_resolution::unknown_method;
 use super::{
-    OoFrame, StepRole, display, display_oo_bytes, native_context, native_method_key,
-    native_method_key_for_target, resolve_class_value,
+    OoFrame, Step, StepRole, display, display_oo_bytes, err_code, native_context,
+    native_method_cache, native_method_key, native_method_key_for_target,
 };
 use crate::command::NativeCommand;
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 use tcl_native_model::native_tcloo_method_definition::{
-    NativeTclooMethodReportProtocol, NativeTclooMethodReportRole,
+    NativeTclooMethodReportProtocol, NativeTclooMethodReportRole, nextto_class_error_code,
 };
 use tcl_runtime_api::{Completion, OoId};
 
@@ -144,11 +144,15 @@ fn self_filter_context(vm: &Vm, fr: &OoFrame, sub: &str) -> Completion<Value> {
         return err("not inside a filtering context");
     };
     if sub == "filter" {
-        let kind = if step.is_object { "object" } else { "class" };
+        let kind = if filter.declared_on_object {
+            "object"
+        } else {
+            "class"
+        };
         return ok(Value::list(vec![
-            Value::from_native_string_bytes(display_oo_bytes(vm, step.provider)),
+            Value::from_native_string_bytes(display_oo_bytes(vm, filter.declarer)),
             Value::string(kind),
-            Value::from_native_string_bytes(vm.oo.method_name_bytes(filter).to_vec()),
+            Value::from_native_string_bytes(vm.oo.method_name_bytes(&filter.name).to_vec()),
         ]));
     }
     let declarer = fr
@@ -229,7 +233,7 @@ fn cmd_self_entered(
                 let step = &fr.chain[fr.index];
                 ok(Value::from_native_string_bytes(
                     vm.oo
-                        .method_name_bytes(step.filter().unwrap_or(&fr.method))
+                        .method_name_bytes(step.filter().map_or(&fr.method, |filter| &filter.name))
                         .to_vec(),
                 ))
             } else if let Some(original) = vm
@@ -276,7 +280,6 @@ pub(crate) fn cmd_next_original(vm: &mut Vm, head: &Value, args: &[Value]) -> Co
     let method = fr.method.clone();
     let external = fr.external;
     let invoked = fr.invoked.clone();
-    let usage = fr.usage_prefix.clone();
     if index + 1 >= chain.len() {
         // `unknown`'s chain ends in `oo::object`'s built-in, which reports the
         // miss for the name it was handed.
@@ -290,28 +293,51 @@ pub(crate) fn cmd_next_original(vm: &mut Vm, head: &Value, args: &[Value]) -> Co
             };
         }
         // Past the end there is no further implementation of this kind.
-        let kind = if chain.report_role() == NativeTclooMethodReportRole::Constructor {
-            "constructor"
-        } else if chain.report_role() == NativeTclooMethodReportRole::Destructor {
-            "destructor"
-        } else {
-            "method"
-        };
-        return err(format!("no next {kind} implementation"));
+        return err_code(
+            format!("no next {} implementation", chain_kind(&chain)),
+            &["TCL", "OO", "NOTHING_NEXT"],
+        );
     }
     let call_identity = original_call_words(std::iter::once(head).chain(args));
-    run_step(
-        vm,
-        obj,
-        &chain,
-        index + 1,
-        method,
-        args,
-        external,
-        invoked,
-        usage,
-        call_identity,
-    )
+    in_caller_frame(vm, |vm| {
+        run_step(
+            vm,
+            obj,
+            &chain,
+            index + 1,
+            method,
+            args,
+            external,
+            invoked,
+            std::slice::from_ref(head),
+            call_identity,
+        )
+    })
+}
+
+/// The word an error uses for the implementations on `chain`.
+fn chain_kind(chain: &native_method_cache::ReachedMethodChain) -> &'static str {
+    match chain.report_role() {
+        NativeTclooMethodReportRole::Constructor => "constructor",
+        NativeTclooMethodReportRole::Destructor => "destructor",
+        NativeTclooMethodReportRole::Named => "method",
+    }
+}
+
+/// Run the next step of a chain in the frame that called the running method,
+/// so `uplevel`, `upvar` and new object names resolve as they do for the first
+/// step.
+fn in_caller_frame(
+    vm: &mut Vm,
+    step: impl FnOnce(&mut Vm) -> Completion<Value>,
+) -> Completion<Value> {
+    let selected = match vm.select_execution_frame_checked(vm.current_level().saturating_sub(1)) {
+        Ok(selected) => selected,
+        Err(error) => return crate::command::completion_from_cmd_error(vm, error),
+    };
+    let completion = step(vm);
+    vm.restore_execution_frame(selected);
+    completion
 }
 
 /// `nextto class ?arg…?` — resume the method chain at `class`. Also the
@@ -336,33 +362,54 @@ pub(crate) fn cmd_nextto_original(vm: &mut Vm, head: &Value, args: &[Value]) -> 
     let method = fr.method.clone();
     let external = fr.external;
     let invoked = fr.invoked.clone();
-    let usage = fr.usage_prefix.clone();
-    let target = match resolve_class_value(vm, cls) {
+    let target = match object_key(vm, cls) {
         Ok(target) => target,
         Err(completion) => return completion,
     };
-    // Find the target class ahead of the current step.
-    if let Some(pos) = chain
-        .iter()
-        .enumerate()
-        .position(|(i, s)| i > index && !s.is_object && Some(s.provider) == target)
-    {
-        let call_identity = original_call_words(std::iter::once(head).chain(args));
-        return run_step(
-            vm,
-            obj,
-            &chain,
-            pos,
-            method,
-            rest,
-            external,
-            invoked,
-            usage,
-            call_identity,
+    if !vm.oo.classes.contains_key(&target) {
+        let Some(version) = vm.actual_native_invocation_dialect().tcl_version else {
+            return vm.refuse_host_command("nextto class error version".into());
+        };
+        let name = cls.to_str();
+        let code = nextto_class_error_code(version, name.as_bytes())
+            .into_iter()
+            .map(String::from_utf8_lossy)
+            .collect::<Vec<_>>();
+        return err_code(
+            format!("\"{name}\" is not a class"),
+            &code.iter().map(AsRef::as_ref).collect::<Vec<_>>(),
         );
     }
-    err(format!(
-        "method has no non-filter implementation by \"{}\"",
-        cls.to_str()
-    ))
+    let implements =
+        |step: &Step| step.filter().is_none() && !step.is_object && step.provider == target;
+    if let Some(offset) = chain[index + 1..].iter().position(&implements) {
+        let call_identity = original_call_words(std::iter::once(head).chain(args));
+        return in_caller_frame(vm, |vm| {
+            run_step(
+                vm,
+                obj,
+                &chain,
+                index + 1 + offset,
+                method,
+                rest,
+                external,
+                invoked,
+                &[head.clone(), cls.clone()],
+                call_identity,
+            )
+        });
+    }
+    let kind = chain_kind(&chain);
+    let class = cls.to_str();
+    if chain[..=index].iter().any(implements) {
+        err_code(
+            format!("{kind} implementation by \"{class}\" not reachable from here"),
+            &["TCL", "OO", "CLASS_NOT_REACHABLE"],
+        )
+    } else {
+        err_code(
+            format!("{kind} has no non-filter implementation by \"{class}\""),
+            &["TCL", "OO", "CLASS_NOT_THERE"],
+        )
+    }
 }

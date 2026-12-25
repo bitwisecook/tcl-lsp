@@ -99,7 +99,6 @@ pub mod native_parse_context;
 pub mod native_regex;
 pub use tcl_value_syntax::native_string;
 pub mod native_string_trim;
-pub mod native_tcl_case;
 pub use tcl_value_syntax::native_tcl_utf;
 pub mod native_variable_name;
 pub mod native_variable_words;

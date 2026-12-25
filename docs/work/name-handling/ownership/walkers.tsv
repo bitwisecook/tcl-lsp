@@ -142,6 +142,7 @@ rust/tcl-diagnostics/src/auto_path_eval/path_constants/original.rs	source-reader
 rust/tcl-diagnostics/src/auto_path_eval/source_expression.rs	source-reader	command:segment_commands_with_offset_and_config	-	1
 rust/tcl-lowering/src/cfg_builder/upvar_info.rs	name-resolution	resolve_command_words:resolve_command_words	-	1
 rust/tcl-lowering/src/cfg_builder/upvar_info/body_walk.rs	source-walk	walk_script:walk_script	-	1
+rust/tcl-lowering/src/cfg_builder/upvar_info/body_walk.rs	source-walk	walk_script_after:walk_script_after	-	1
 rust/tcl-lowering/src/cfg_builder/upvar_info/body_walk.rs	source-walk	walk_stmt:walk_stmt	-	1
 rust/tcl-lsp-server/src/rename/advised_methods.rs	source-reader	has_an_unexplained_word:visit_analysis_executable_commands	-	1
 rust/tcl-native-plan/src/common_aot_plan/authored_source.rs	source-reader	build:segment_commands_image_with_offset_and_config	-	1
@@ -456,6 +457,13 @@ rust/tcl-source/src/segment.rs	source-reader	segment_commands_with_recovery_and_
 rust/tcl-source/src/segment.rs	source-reader	segment_commands_with_recovery_and_config:segment_commands_with_offset_and_config	-	1
 rust/tcl-source/src/spectcl.rs	source-reader	pack_word_source_matches:native_script_words_in	-	1
 rust/tcl-source/src/spectcl/spec_notice.rs	source-reader	collect_loader_notice_sites:native_script_words_in	-	1
+rust/tcl-binding/src/dynamic_names/authored_writes.rs	source-reader	substituted_commands_all:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/caught_errors.rs	source-reader	script:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/constraint_guards.rs	source-reader	commands:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/read_before_set.rs	source-reader	declares_static:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/spelled_reads.rs	source-reader	commands:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/helpers/hidden_writes.rs	source-reader	known_commands:segment_commands_with_offset_and_config	-	1
+rust/tcl-lowering/src/cfg_builder/upvar_info/spelled_frame_body.rs	source-reader	commands:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/commands/body_walk.rs	source-reader	segment_body_with_recovery:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/recovered_tail.rs	source-reader	recovered_expression_faults:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/recovery.rs	source-reader	note_detached_braced_body:segment_commands_with_offset_and_config	-	1

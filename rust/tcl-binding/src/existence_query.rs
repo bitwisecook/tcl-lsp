@@ -90,6 +90,24 @@ impl<'a> QueryReading<'a> {
         }
     }
 
+    /// A query spelled in source text no function runs, such as the script a
+    /// constraint is registered with. The caller proves the command's head.
+    #[must_use]
+    pub const fn for_authored_text(
+        registry: tcl_registry::facts::FactView<'a>,
+        config: tcl_lexer::LexerConfig,
+    ) -> Self {
+        Self {
+            registry,
+            config,
+            standalone: true,
+            diagnostic: false,
+            metadata: None,
+            parent: None,
+            expression_base: None,
+        }
+    }
+
     #[must_use]
     pub fn in_expr(self, node: &ExprNode) -> Option<ExistenceQuery> {
         self.in_expr_with_context(node).map(|(query, _)| query)

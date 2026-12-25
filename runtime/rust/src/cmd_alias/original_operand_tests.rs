@@ -463,10 +463,10 @@ fn original_child_lazy_result(interp: &mut Interp, _argv: &[*mut TclObj]) -> Cod
 
 #[cfg(debug_assertions)]
 #[test]
-fn original_hidden_child_result_getter_preserves_namespace_cleanup_and_first_cause() {
+fn original_hidden_child_result_is_handed_over_unread() {
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
-    // Actual child lazy result getter and mandatory cleanup, not a Native provider assertion.
+    // `Tcl_TransferResult` moves the result object without reading its string.
     for mode in [Update::Host, Update::Restore] {
         let mut interp = native("tcl8.6");
         assert_eq!(interp.eval_str(b"interp create child"), Code::Ok);
@@ -489,17 +489,16 @@ fn original_hidden_child_result_getter_preserves_namespace_cleanup_and_first_cau
             b"original_lazy",
         ]);
         let argv: Vec<_> = owned.iter().map(Owned::as_ptr).collect();
-        let prior = seed(&mut interp);
-        assert_eq!(super::interp_cmd(&mut interp, &argv), Code::Error);
-        assert_eq!(interp.get_obj_result(), prior.as_ptr());
-        assert_eq!(FIRST.with(Cell::get), 1);
-        let cause = interp.native_execution_refusal().unwrap();
-        assert_eq!(cause, expected(mode));
+        seed(&mut interp);
+        assert_eq!(super::interp_cmd(&mut interp, &argv), Code::Other(7));
+        assert_eq!(FIRST.with(Cell::get), 0);
+        assert!(!obj::has_string_rep(interp.get_obj_result()));
+        assert!(interp.native_execution_refusal().is_none());
         interp
             .with_child(b"child", |child| {
-                assert_eq!(child.native_execution_refusal(), Some(cause));
+                assert!(child.native_execution_refusal().is_none());
                 assert_eq!(child.current_ns(), crate::namespace::GLOBAL);
-                assert_eq!(obj::bytes_of(child.get_obj_result()), b"reached\0\xff");
+                assert_eq!(obj::bytes_of(child.get_obj_result()), b"");
                 assert_eq!(child.entered_native_operation_count(), 0);
             })
             .unwrap();

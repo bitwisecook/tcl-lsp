@@ -495,7 +495,7 @@ fn original_array_set_old_value_retirement_stops_before_write_observer() {
 }
 
 #[test]
-fn original_array_for_assigns_actual_retained_key_without_synthesizing_a_header() {
+fn original_array_for_assigns_the_retained_key_or_one_made_from_its_bytes() {
     // naming.embedding.original-host-publication-and-fact-transport
     // docs/design/analysis/name-resolution-proofs/embedding-original-host-publication-and-fact-transport.md
     // Software physical identity/capability control;505b public rows do not
@@ -512,7 +512,7 @@ fn original_array_for_assigns_actual_retained_key_without_synthesizing_a_header(
                     .set_original_c_array(name.as_ptr(), values.as_ptr())
                     .unwrap();
             } else {
-                // Explicit byte compatibility producer has no original key receipt.
+                // An element stored by its bytes has no key object yet.
                 interp.var_set_elem(b"arr", b"k", value.as_ptr()).unwrap();
             }
             let head = text(b"array");
@@ -539,9 +539,11 @@ fn original_array_for_assigns_actual_retained_key_without_synthesizing_a_header(
                 assert_eq!(interp.var_get(b"value"), Some(value.as_ptr()));
                 assert_eq!(unsafe { (*key.as_ptr()).ref_count }, before + 1);
             } else {
-                assert_eq!(code, Code::Error);
-                assert!(interp.host_refusal_pending());
-                assert!(interp.var_get(b"key").is_none());
+                assert_eq!(code, Code::Ok);
+                let assigned = interp.var_get(b"key").unwrap();
+                assert_ne!(assigned, key.as_ptr());
+                assert_eq!(obj::bytes_of(assigned), b"k");
+                assert_eq!(interp.var_get(b"value"), Some(value.as_ptr()));
                 assert_eq!(unsafe { (*key.as_ptr()).ref_count }, before);
             }
             drop(current);

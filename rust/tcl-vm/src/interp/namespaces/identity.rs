@@ -156,6 +156,16 @@ impl Vm {
     }
 
     /// Resolve an original namespace operand in the actual current token context.
+    /// The words an argument-count error names for `header`, the words the
+    /// running command took: those of the call that an alias or ensemble
+    /// turned into it.
+    pub(crate) fn rewritten_usage_words(&self, header: &[Value]) -> Vec<Value> {
+        tcl_cmd_core::ensemble::rewrite_argument_usage(
+            header,
+            &self.native_invocation.usage_rewrites,
+        )
+    }
+
     /// Present original argument words using the selected native usage protocol.
     pub(crate) fn native_argument_usage_header(
         &mut self,

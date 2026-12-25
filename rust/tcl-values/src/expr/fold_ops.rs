@@ -718,7 +718,17 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
                 .map(FoldValue::int)
                 .map_err(|_| ());
         }
+        let first_power = op == BinOp::Pow
+            && matches!(
+                (&a, &b),
+                (TclValue::Int(_) | TclValue::Big(_), TclValue::Int(1))
+            );
         let value = apply_binary(op, a, b).map(FoldValue::Number).ok_or(())?;
+        // The first power is the operand as written: `0x10 ** 1` is `0x10`,
+        // which a folded number cannot spell.
+        if first_power && left.to_string_val(None) != value.to_string_val(None) {
+            return Err(());
+        }
         self.within_tower(&[&value])?;
         Ok(value)
     }

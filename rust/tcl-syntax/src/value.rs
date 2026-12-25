@@ -788,6 +788,13 @@ pub trait ValueOps {
         None
     }
 
+    /// The C release whose Unicode tables classify and case characters, where
+    /// the host runs one. [`Self::string_character_model`] doesn't tell 8.4
+    /// from 8.5.
+    fn unicode_release(&self) -> Option<TclVersion> {
+        None
+    }
+
     /// Checked Unicode projection of the actual native bytes. Failure preserves
     /// the value and must propagate as a host refusal, outside guest completion.
     fn try_as_str(&mut self, v: &Self::Value) -> Result<Rc<str>, UnicodeAccessError> {

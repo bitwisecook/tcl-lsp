@@ -24,6 +24,7 @@
 //! fallback retains an earlier getter's actual interpreter diagnostic.
 
 use tcl_syntax::{
+    expr::errors::OperandDesc,
     native_boolean_truth::{
         NativeBooleanTruthFailureProducer, NativeBooleanTruthGetterEffects,
         NativeBooleanTruthPreparation, NativeBooleanTruthProbe, NativeBooleanTruthProtocol,
@@ -264,7 +265,11 @@ fn modern_logical_class<O: NativeBooleanTruthOps>(
             }
             if original.is_empty() {
                 Class::EmptyString
-            } else if failure == NativeScalarGetterFailure::InvalidOctal {
+            } else if failure == NativeScalarGetterFailure::InvalidOctal
+                || OperandDesc::NonNumericString
+                    .of_value(&String::from_utf8_lossy(&original), version)
+                    == OperandDesc::InvalidOctalNumber
+            {
                 Class::InvalidOctal
             } else {
                 Class::NonNumericString

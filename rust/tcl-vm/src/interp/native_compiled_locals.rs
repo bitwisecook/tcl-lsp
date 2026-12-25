@@ -527,6 +527,34 @@ impl Vm {
         Ok((name, resolved))
     }
 
+    /// [`Self::compiled_operand`] after C's element lookup, which reports the
+    /// failures of a compiled local's array before any trace runs.
+    fn compiled_element_operand(
+        &mut self,
+        slot: usize,
+        element: Option<&[u8]>,
+        verb: &str,
+        creates: bool,
+    ) -> Result<(NameBytes, ResolvedVar), Completion<Value>> {
+        let (name, resolved) = self.compiled_operand(slot, element)?;
+        if element.is_none() || self.native_c_variable_name_protocol().is_none() {
+            return Ok((name, resolved));
+        }
+        let reason = self.var_arena.missing_element_reason(resolved.base_id);
+        if reason == "no such element in array" || (creates && reason == "no such variable") {
+            return Ok((name, resolved));
+        }
+        Err(self.variable_access_error_at(
+            verb,
+            tcl_syntax::naming::NativeVariableInputForm::Separate {
+                root: name.as_bytes(),
+                element,
+            },
+            reason,
+            tcl_syntax::naming::NativeVariableFailureSite::IndexedNameLookup,
+        ))
+    }
+
     pub(crate) fn read_compiled_variable_result(
         &mut self,
         slot: usize,
@@ -537,7 +565,7 @@ impl Vm {
         {
             return Ok(value);
         }
-        let (name, resolved) = self.compiled_operand(slot, element)?;
+        let (name, resolved) = self.compiled_element_operand(slot, element, "read", false)?;
         self.read_selected_variable_result_bytes(name.as_bytes(), element, resolved)
     }
 
@@ -626,7 +654,7 @@ impl Vm {
         {
             return Ok(self.direct_write(id, value));
         }
-        let (name, resolved) = self.compiled_operand(slot, element)?;
+        let (name, resolved) = self.compiled_element_operand(slot, element, "set", true)?;
         let captured = self.capture_selected_update(name.as_bytes(), element, &resolved)?;
         self.with_variable_operation(&captured.cell, |vm| {
             vm.store_captured_update(name.as_bytes(), element, &captured, value)
@@ -696,6 +724,9 @@ impl Vm {
             self.current_level(),
             true,
         )?;
+        if complain && !self.dictionary_variable_containers() {
+            self.compiled_element_operand(slot, element, "unset", false)?;
+        }
         let (name, resolved) = self.compiled_operand(slot, element)?;
         let input = element.map_or(
             tcl_syntax::naming::NativeVariableInputForm::Combined(name.as_bytes()),
@@ -717,15 +748,7 @@ impl Vm {
             };
         }
         let reason = if resolved.elem.is_some() {
-            match resolved
-                .base_id
-                .and_then(|id| self.var_arena.get(id))
-                .map(crate::vars::VarCell::state)
-            {
-                Some(Local::Array(_)) => "no such element in array",
-                Some(Local::Scalar(_)) => "variable isn't array",
-                _ => "no such variable",
-            }
+            self.var_arena.missing_element_reason(resolved.base_id)
         } else {
             "no such variable"
         };
@@ -818,7 +841,7 @@ impl Vm {
         slot: usize,
         element: Option<&[u8]>,
     ) -> Result<(NameBytes, CapturedVariableUpdate), Completion<Value>> {
-        let (name, resolved) = self.compiled_operand(slot, element)?;
+        let (name, resolved) = self.compiled_element_operand(slot, element, "set", true)?;
         let captured = self.capture_selected_update(name.as_bytes(), element, &resolved)?;
         Ok((name, captured))
     }
@@ -834,8 +857,13 @@ impl Vm {
         {
             return Ok(result);
         }
-        let (name, resolved) = self.compiled_operand(slot, element)?;
-        self.increment_selected_bytes(name.as_bytes(), element, amount, Some(resolved))
+        let (name, resolved) = self.compiled_element_operand(slot, element, "read", true)?;
+        self.increment_selected_bytes(
+            name.as_bytes(),
+            element,
+            (amount, tcl_runtime_api::CommandEvaluation::Compiled),
+            Some(resolved),
+        )
     }
 
     /// `incr` of a plain wide integer held by a direct scalar, without
@@ -892,7 +920,7 @@ impl Vm {
         element: Option<&[u8]>,
         sources: &[Value],
     ) -> Result<Value, Completion<Value>> {
-        let (name, resolved) = self.compiled_operand(slot, element)?;
+        let (name, resolved) = self.compiled_element_operand(slot, element, "set", true)?;
         self.append_selected_bytes(name.as_bytes(), element, sources, Some(resolved))
     }
 }

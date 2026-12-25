@@ -32,12 +32,13 @@ use crate::{LexerConfig, SourceImage, Span, Token, TokenType, WordKind, WordSpan
 /// compiler admission, object representation, visibility or effect authority.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct NativeWord {
+    // First, so that words at different places compare unequal at once.
+    written: Span,
+    operand: Span,
     arena: ExecutablePartArena,
     config: LexerConfig,
     group: WordSpan,
     tokens: Vec<Token>,
-    written: Span,
-    operand: Span,
 }
 
 /// An unavailable or malformed original grouped word.
@@ -192,7 +193,7 @@ impl NativeWord {
     /// delimiters.
     pub fn content_span(&self) -> Result<Span, NativeWordError> {
         use crate::EXTRA_AFTER_CLOSE_QUOTE;
-        use crate::word_parts::{EXTRA_AFTER_CLOSE_BRACE, MISSING_CLOSE_BRACE};
+        use crate::word_parts::{EXTRA_AFTER_CLOSE_BRACE, missing_close_brace_message};
         if self.group.welded_after_close {
             return Err(NativeWordError::Parse(EXTRA_AFTER_CLOSE_BRACE));
         }
@@ -201,7 +202,12 @@ impl NativeWord {
         match self.group.kind {
             WordKind::Braced if self.image().bytes().get(start) == Some(&b'{') => {
                 let close = crate::word_closer_offset_at(self.image().bytes(), self.group.span)
-                    .ok_or(NativeWordError::Parse(MISSING_CLOSE_BRACE))?;
+                    .ok_or_else(|| {
+                        NativeWordError::Parse(missing_close_brace_message(
+                            self.image().bytes(),
+                            start,
+                        ))
+                    })?;
                 Ok(Span::new(self.operand.start() + 1, close))
             }
             WordKind::Quoted => {

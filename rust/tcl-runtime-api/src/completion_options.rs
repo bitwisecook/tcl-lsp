@@ -224,12 +224,11 @@ pub fn plan_with_origin<V: Clone>(
     };
     let mut rows: Vec<(Vec<u8>, OptionValue<V>)> = carried
         .iter()
-        .filter(|(key, _)| key.as_slice() != b"-code" && key.as_slice() != b"-level")
         .map(|(key, value)| (key.clone(), OptionValue::Value(value.clone())))
         .collect();
 
-    rows.push((b"-code".to_vec(), OptionValue::Integer(code.as_int())));
-    rows.push((b"-level".to_vec(), OptionValue::Integer(level)));
+    set_or_append(&mut rows, b"-code", OptionValue::Integer(code.as_int()));
+    set_or_append(&mut rows, b"-level", OptionValue::Integer(level));
 
     let Some(error) = error else {
         return rows;

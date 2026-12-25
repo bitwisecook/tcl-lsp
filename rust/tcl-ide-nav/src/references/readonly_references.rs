@@ -18,14 +18,20 @@
 
 //! Readonly source references to one declaration, and the report of how completely they were covered.
 
+use std::cell::OnceCell;
+
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::class_hierarchy::original_metadata::{
+    OriginalSourceSelfMethodReference, OriginalSourceSelfPropertyReference,
+    original_source_self_method_references, original_source_self_property_references,
+};
 use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
 use tcl_ide_names::declarations::{
     OriginalDeclarationDocument, invocation_targets_declaration,
     math_function_targets_declaration_in,
 };
-use tcl_ide_names::member_census::complete_member_source_census;
+use tcl_ide_names::member_census::MemberCommandCensus;
 use tcl_lexer::Span;
 use tcl_model::class_members::MemberSide;
 
@@ -103,7 +109,23 @@ pub fn reference_spans(
     analysis: &AnalysisResult,
     follow_links: bool,
 ) -> Vec<Span> {
-    if !identity.is_current(identity.uri(), source, analysis) {
+    reference_spans_among(
+        identity,
+        &SelfMemberReferences::new(identity.uri(), source, analysis),
+        follow_links,
+    )
+}
+
+/// [`reference_spans`] for one of several declarations of a document.
+fn reference_spans_among(
+    identity: &OriginalDeclarationIdentity,
+    selves: &SelfMemberReferences<'_>,
+    follow_links: bool,
+) -> Vec<Span> {
+    let SelfMemberReferences {
+        source, analysis, ..
+    } = *selves;
+    if !identity.is_current(selves.uri, source, analysis) {
         return Vec::new();
     }
     match identity.role() {
@@ -130,28 +152,14 @@ pub fn reference_spans(
                         .collect()
                 })
         }
-        OriginalDeclarationRole::Method(_) => tcl_ide_names::method_symbol::source_queries(analysis)
-            .into_iter()
-            .filter_map(|query| {
-                let std::ops::ControlFlow::Break(Some(candidate)) =
-                    tcl_ide_names::method_symbol::candidate_for_analysis(analysis, &query)
-                else {
-                    return None;
-                };
-                (tcl_ide_names::declarations::member_candidate_identity(
-                    identity.uri(),
-                    source,
-                    analysis,
-                    &candidate,
-                )
-                .as_ref()
-                    == Some(identity))
-                .then_some(query.span())
-            })
+        OriginalDeclarationRole::Method(_) => selves
+            .method_uses()
+            .iter()
+            .filter(|(declaration, _)| declaration == identity)
+            .map(|&(_, span)| span)
             .collect(),
         OriginalDeclarationRole::Property(_) => {
-            tcl_diagnostics::analyser::class_hierarchy::original_metadata::
-                original_source_self_property_references(source, analysis)
+            original_source_self_property_references(source, analysis)
                 .into_iter()
                 .flatten()
                 .filter_map(|reference| {
@@ -275,13 +283,13 @@ impl ReadonlyReferenceReport {
 /// Applicability remains separate.
 fn complete_property_source_occurrences(
     identity: &OriginalDeclarationIdentity,
-    source: &str,
-    analysis: &AnalysisResult,
-    properties: &[tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference],
+    selves: &SelfMemberReferences<'_>,
+    properties: &[OriginalSourceSelfPropertyReference],
 ) -> Option<Vec<Span>> {
-    let methods = tcl_diagnostics::analyser::class_hierarchy::original_metadata::
-        original_source_self_method_references(source, analysis)?;
-    complete_member_source_census(identity, source, analysis, &methods, properties).then_some(())?;
+    let SelfMemberReferences {
+        source, analysis, ..
+    } = *selves;
+    selves.covers(identity).then_some(())?;
     Some(
         properties
             .iter()
@@ -307,6 +315,81 @@ fn complete_property_source_occurrences(
 pub type MemberOccurrenceCensus =
     fn(OriginalDeclarationDocument<'_>, &OriginalDeclarationIdentity) -> Option<Vec<Span>>;
 
+/// One analysis's uses of its members, read when a report first needs them.
+pub(crate) struct SelfMemberReferences<'a> {
+    uri: &'a str,
+    source: &'a str,
+    analysis: &'a AnalysisResult,
+    methods: OnceCell<Option<Vec<OriginalSourceSelfMethodReference>>>,
+    properties: OnceCell<Option<Vec<OriginalSourceSelfPropertyReference>>>,
+    method_uses: OnceCell<Vec<(OriginalDeclarationIdentity, Span)>>,
+    census: OnceCell<Option<MemberCommandCensus<'a>>>,
+}
+
+impl<'a> SelfMemberReferences<'a> {
+    pub(crate) fn new(uri: &'a str, source: &'a str, analysis: &'a AnalysisResult) -> Self {
+        Self {
+            uri,
+            source,
+            analysis,
+            methods: OnceCell::new(),
+            properties: OnceCell::new(),
+            method_uses: OnceCell::new(),
+            census: OnceCell::new(),
+        }
+    }
+
+    fn methods(&self) -> Option<&[OriginalSourceSelfMethodReference]> {
+        self.methods
+            .get_or_init(|| original_source_self_method_references(self.source, self.analysis))
+            .as_deref()
+    }
+
+    fn properties(&self) -> Option<&[OriginalSourceSelfPropertyReference]> {
+        self.properties
+            .get_or_init(|| original_source_self_property_references(self.source, self.analysis))
+            .as_deref()
+    }
+
+    /// Every method selector that reaches one declaration, with that declaration.
+    fn method_uses(&self) -> &[(OriginalDeclarationIdentity, Span)] {
+        self.method_uses.get_or_init(|| {
+            tcl_ide_names::method_symbol::source_queries(self.analysis)
+                .into_iter()
+                .filter_map(|query| {
+                    let std::ops::ControlFlow::Break(Some(candidate)) =
+                        tcl_ide_names::method_symbol::candidate_for_analysis(self.analysis, &query)
+                    else {
+                        return None;
+                    };
+                    let declaration = tcl_ide_names::declarations::member_candidate_identity(
+                        self.uri,
+                        self.source,
+                        self.analysis,
+                        &candidate,
+                    )?;
+                    Some((declaration, query.span()))
+                })
+                .collect()
+        })
+    }
+
+    /// Whether the document's commands show every use of `identity`.
+    fn covers(&self, identity: &OriginalDeclarationIdentity) -> bool {
+        self.census
+            .get_or_init(|| {
+                MemberCommandCensus::capture(
+                    self.source,
+                    self.analysis,
+                    self.methods()?,
+                    self.properties()?,
+                )
+            })
+            .as_ref()
+            .is_some_and(|census| census.covers_member(identity))
+    }
+}
+
 /// Add conditional original member-body source correspondences for reporting.
 /// A supplied census can confirm coverage when its spans agree with the report.
 #[must_use]
@@ -317,16 +400,34 @@ pub fn readonly_reference_report(
     follow_links: bool,
     member_occurrence_census: Option<MemberOccurrenceCensus>,
 ) -> Option<ReadonlyReferenceReport> {
+    readonly_reference_report_among(
+        identity,
+        &SelfMemberReferences::new(identity.uri(), source, analysis),
+        follow_links,
+        member_occurrence_census,
+    )
+}
+
+/// [`readonly_reference_report`] for one of several declarations of a document.
+pub(crate) fn readonly_reference_report_among(
+    identity: &OriginalDeclarationIdentity,
+    selves: &SelfMemberReferences<'_>,
+    follow_links: bool,
+    member_occurrence_census: Option<MemberOccurrenceCensus>,
+) -> Option<ReadonlyReferenceReport> {
+    let SelfMemberReferences {
+        source, analysis, ..
+    } = *selves;
     identity
         .is_current(identity.uri(), source, analysis)
         .then_some(())?;
     tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;
     let mut report = ReadonlyReferenceReport {
-        spans: reference_spans(identity, source, analysis, follow_links),
+        spans: reference_spans_among(identity, selves, follow_links),
         coverage: ReadonlyReferenceCoverage::ExistingInventory,
     };
     if matches!(identity.role(), OriginalDeclarationRole::Property(_)) {
-        add_property_reference_occurrences(&mut report, identity, source, analysis);
+        add_property_reference_occurrences(&mut report, identity, selves);
         return Some(report);
     }
     if identity.role() == OriginalDeclarationRole::Class {
@@ -337,27 +438,14 @@ pub fn readonly_reference_report(
     {
         return Some(report);
     }
-    let references = tcl_diagnostics::analyser::class_hierarchy::original_metadata::
-        original_source_self_method_references(source, analysis);
-    match references {
+    match selves.methods() {
         Some(references) => {
-            let complete = tcl_diagnostics::analyser::class_hierarchy::original_metadata::
-                original_source_self_property_references(source, analysis)
-                .is_some_and(|properties| {
-                    complete_member_source_census(
-                        identity,
-                        source,
-                        analysis,
-                        &references,
-                        &properties,
-                    )
-                });
-            report.coverage = if complete {
+            report.coverage = if selves.covers(identity) {
                 ReadonlyReferenceCoverage::CompleteSourceOccurrenceCensus
             } else {
                 ReadonlyReferenceCoverage::Partial
             };
-            report.extend(references.into_iter().filter_map(|reference| {
+            report.extend(references.iter().filter_map(|reference| {
                 (OriginalDeclarationIdentity::for_method(
                     identity.uri(),
                     source,
@@ -398,21 +486,21 @@ pub fn readonly_reference_report(
 fn add_property_reference_occurrences(
     report: &mut ReadonlyReferenceReport,
     identity: &OriginalDeclarationIdentity,
-    source: &str,
-    analysis: &AnalysisResult,
+    selves: &SelfMemberReferences<'_>,
 ) {
-    match tcl_diagnostics::analyser::class_hierarchy::original_metadata::
-        original_source_self_property_references(source, analysis)
-    {
+    let SelfMemberReferences {
+        source, analysis, ..
+    } = *selves;
+    match selves.properties() {
         Some(references) => {
-            if let Some(occurrences) = complete_property_source_occurrences(
-                identity, source, analysis, &references,
-            ) {
+            if let Some(occurrences) =
+                complete_property_source_occurrences(identity, selves, references)
+            {
                 report.coverage = ReadonlyReferenceCoverage::CompleteSourceOccurrenceCensus;
                 report.extend(occurrences);
             } else {
                 report.coverage = ReadonlyReferenceCoverage::Partial;
-                report.extend(references.into_iter().filter_map(|reference| {
+                report.extend(references.iter().filter_map(|reference| {
                     (OriginalDeclarationIdentity::for_property(
                         identity.uri(),
                         source,

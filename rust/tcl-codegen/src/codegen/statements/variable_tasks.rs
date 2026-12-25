@@ -84,7 +84,15 @@ impl CodegenCtx<'_> {
         ) && self.names_scalars_on_stack();
         let (slot, array) =
             self.prepare_native_variable_tasks(target_word, target, increment, operations);
-        if let Some(recipe) = append {
+        if let Some(mut recipe) = append {
+            if (self.is_proc || self.borrowed_local_layout.is_some())
+                && self
+                    .target_version()
+                    .is_some_and(|release| recipe.appends_element_in_procedure_frame(release))
+            {
+                recipe.operands =
+                    tcl_registry::native_instruction_plan::NativeAppendOperands::ListElement;
+            }
             return Self::append_native_append_tasks(command, &recipe, slot, array, operations);
         }
         let start = operations.len();

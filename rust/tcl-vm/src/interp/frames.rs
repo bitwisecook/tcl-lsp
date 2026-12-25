@@ -24,7 +24,6 @@ use super::{
     ParkedFlow, Vm, err, namespace_context, native_operation_currency, oo_cleanup, variable_cleanup,
 };
 use crate::command::{Command, ProcDef};
-use crate::error::TclError;
 use crate::frame::CallFrame;
 use crate::value::Value;
 use crate::vars::VarState as Local;
@@ -170,6 +169,25 @@ impl Vm {
                 self.ns_unknown_set_at(namespace, original.clone(), 1);
             }
         }
+    }
+
+    pub(crate) fn current_frame_id(&self) -> Option<u64> {
+        self.frames.last().map(|frame| frame.activation.serial)
+    }
+
+    pub(crate) fn frame_distance(&self, id: u64) -> Option<usize> {
+        self.frames
+            .iter()
+            .rev()
+            .position(|frame| frame.activation.serial == id)
+    }
+
+    /// The words of the call that made the frame `id`, while it is active.
+    pub(crate) fn frame_arguments(&self, id: u64) -> Option<&[Value]> {
+        self.frames
+            .iter()
+            .find(|frame| frame.activation.serial == id)
+            .map(|frame| frame.call_argv.as_slice())
     }
 
     /// Issued identity of the actual selected variable activation.
@@ -517,22 +535,17 @@ impl Vm {
     }
 
     /// `interp recursionlimit` get / set on this interp. `newlimit` is the
-    /// optional new limit, read as C 9's `TclGetWideIntFromObj` reads it;
+    /// optional new limit, read as the release reads it;
     /// returns the resulting limit or the error the caller should raise.
     pub(crate) fn recursion_limit_apply(
         &mut self,
         newlimit: Option<&Value>,
-    ) -> Result<i64, TclError> {
+    ) -> Result<i64, tcl_cmd_core::CmdError> {
         match newlimit {
             None => Ok(i64::try_from(self.recursion_limit).unwrap_or(i64::MAX)),
             Some(word) => {
-                let n = tcl_syntax::value::ValueOps::as_int(self, word)?;
-                if n <= 0 {
-                    return Err(TclError::with_error_code(
-                        "recursion limit must be > 0",
-                        "TCL OPERATION INTERP BADLIMIT",
-                    ));
-                }
+                let version = self.runtime_version();
+                let n = tcl_cmd_core::interp_limit::read_recursion_limit(self, version, word)?;
                 self.recursion_limit = usize::try_from(n).unwrap_or(usize::MAX);
                 Ok(n)
             }
@@ -548,6 +561,14 @@ impl Vm {
     /// Pop the current `source` path (see [`Self::push_script`]).
     pub(crate) fn pop_script(&mut self) {
         self.script_stack.pop();
+    }
+
+    /// Rename the file being evaluated (`info script name`) until it ends.
+    pub(crate) fn replace_current_script(&mut self, path: String) {
+        match self.script_stack.last_mut() {
+            Some(current) => *current = path,
+            None => self.script_stack.push(path),
+        }
     }
 
     pub(crate) fn script_paths(&self) -> Vec<String> {

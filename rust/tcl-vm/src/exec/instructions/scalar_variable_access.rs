@@ -136,7 +136,12 @@ impl Vm {
                 let direct = self.direct_store(self.direct_named_scalar(&name));
                 let updated = match self.direct_increment(direct, &amount) {
                     Some(updated) => updated,
-                    None => variable_try_op!(self.increment_captured_bytes(&name, None, &amount)),
+                    None => variable_try_op!(self.increment_captured_bytes(
+                        &name,
+                        None,
+                        &amount,
+                        instr.evaluation
+                    )),
                 };
                 f.last_options = updated.options;
                 f.stack.push(updated.value);
@@ -147,7 +152,12 @@ impl Vm {
                 let direct = self.direct_store(self.direct_named_scalar(&name));
                 let updated = match self.direct_increment(direct, &amount) {
                     Some(updated) => updated,
-                    None => variable_try_op!(self.increment_captured_bytes(&name, None, &amount)),
+                    None => variable_try_op!(self.increment_captured_bytes(
+                        &name,
+                        None,
+                        &amount,
+                        instr.evaluation
+                    )),
                 };
                 f.last_options = updated.options;
                 f.stack.push(updated.value);
@@ -246,7 +256,7 @@ impl Vm {
                 let updated = variable_try_logged!(
                     self,
                     instr,
-                    self.increment_captured_bytes(&name, Some(&key), &amount)
+                    self.increment_captured_bytes(&name, Some(&key), &amount, instr.evaluation)
                 );
                 f.last_options = updated.options;
                 f.stack.push(updated.value);
@@ -258,7 +268,7 @@ impl Vm {
                 let updated = variable_try_logged!(
                     self,
                     instr,
-                    self.increment_captured_bytes(&name, Some(&key), &amount)
+                    self.increment_captured_bytes(&name, Some(&key), &amount, instr.evaluation)
                 );
                 f.last_options = updated.options;
                 f.stack.push(updated.value);

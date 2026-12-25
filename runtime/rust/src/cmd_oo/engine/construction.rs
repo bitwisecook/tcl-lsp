@@ -156,6 +156,30 @@ impl Interp {
         Code::Ok
     }
 
+    /// Whether `method` is a factory built-in `class` answers. The metaclass
+    /// `::oo::class` has no `new`; `block_unexported` applies the export state,
+    /// under which `createWithNamespace` is hidden unless exported.
+    pub(in super::super) fn class_factory_applies(
+        &self,
+        class: OoId,
+        method: &[u8],
+        block_unexported: bool,
+    ) -> bool {
+        if !self.oo.borrow().classes.contains_key(&class) {
+            return false;
+        }
+        let record = || self.factory_export_record(class, method);
+        match method {
+            b"new" => {
+                Some(class) != self.oo.borrow().class_root
+                    && (!block_unexported || record() != Some(false))
+            }
+            b"create" => !block_unexported || record() != Some(false),
+            b"createWithNamespace" => !block_unexported || record() == Some(true),
+            _ => false,
+        }
+    }
+
     /// The class instantiation built-ins (`create`/`new`/`createWithNamespace`).
     /// Shared by external `$cls method …` dispatch and internal `my method …`
     /// dispatch, so a metaclass method can `my create …`. `args` are the
@@ -173,28 +197,19 @@ impl Interp {
         block_unexported: bool,
         original_argv: Option<&[*mut TclObj]>,
     ) -> Option<Code> {
-        if !self.oo.borrow().classes.contains_key(&class) {
+        if !self.class_factory_applies(class, method, block_unexported) {
             return None;
         }
-        // The metaclass `::oo::class` is a singleton: instantiating it builds a
-        // *class* (`oo_make_class`), and `new` is unexported on it.
         let is_meta = Some(class) == self.oo.borrow().class_root;
-        let cre_ok =
-            !block_unexported || self.factory_export_record(class, b"create") != Some(false);
-        let new_ok = !block_unexported || self.factory_export_record(class, b"new") != Some(false);
-        // `createWithNamespace` is unexported by default; an external call needs
-        // it exported, an internal call reaches it regardless.
-        let cwn_ok = !block_unexported
-            || self.factory_export_record(class, b"createWithNamespace") == Some(true);
-        let applicable = match method {
-            b"new" => !is_meta && new_ok,
-            b"create" => cre_ok,
-            b"createWithNamespace" => cwn_ok,
-            _ => false,
+        // The words that reached the factory, as a usage message repeats them.
+        let usage = |interp: &mut Interp, operands: &[u8]| match original_argv {
+            Some(words) => interp.wrong_args_for_prefix(
+                words,
+                words.len().saturating_sub(args.len()),
+                operands,
+            ),
+            None => wrong_args(interp, &[cmd, method, operands].join(&b' ')),
         };
-        if !applicable {
-            return None;
-        }
         Some(native_context::with_original_arguments(
             self,
             args,
@@ -214,11 +229,7 @@ impl Interp {
                     }
                     b"createWithNamespace" => {
                         if args.len() < 2 {
-                            let mut usage = cmd.to_vec();
-                            usage.extend_from_slice(
-                                b" createWithNamespace objectName namespaceName ?arg ...?",
-                            );
-                            return wrong_args(interp, &usage);
+                            return usage(interp, b"objectName namespaceName ?arg ...?");
                         }
                         let raw = oo_original_bytes!(interp, originals, 0);
                         oo_checked!(interp, class_owner.check(interp));
@@ -255,9 +266,7 @@ impl Interp {
                     }
                     b"create" => {
                         if args.is_empty() {
-                            let mut usage = cmd.to_vec();
-                            usage.extend_from_slice(b" create objectName ?arg ...?");
-                            return wrong_args(interp, &usage);
+                            return usage(interp, b"objectName ?arg ...?");
                         }
                         let raw = oo_original_bytes!(interp, originals, 0);
                         oo_checked!(interp, class_owner.check(interp));
@@ -412,7 +421,7 @@ impl Interp {
             .map(|c| CallStep {
                 method_owner: None,
                 is_object: false,
-                is_filter: false,
+                filter: None,
                 synthetic_type: (Some(*c) == self.oo.borrow().class_root
                     && !self.class_has_ctor(*c))
                 .then_some(NativeTclooMethodPayloadType::ClassConstructor),

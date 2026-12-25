@@ -218,7 +218,7 @@ fn expression_refusal_bypasses_guest_capture_and_finally() {
         interp
             .var_set(b"a", obj::new_string_bytes(&[0xff]))
             .unwrap();
-        let code = interp.eval_str(b"set b okay; set prior 1; try {catch {expr {$a lt $b}} captured; set recovered 1} finally {set final 1}; set after 1");
+        let code = interp.eval_str(b"set b okay; set prior 1; try {catch {expr {[clock scan $a] lt $b}} captured; set recovered 1} finally {set final 1}; set after 1");
         assert_eq!(code, crate::interp::Code::Error);
         assert!(matches!(
             interp.native_access_refusal(),

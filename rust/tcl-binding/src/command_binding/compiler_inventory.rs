@@ -1158,76 +1158,93 @@ impl SourceCommandBindings {
 
     /// A prospective runtime preview does not replace the visits owned by an
     /// admitted original parent. A changed parent compilation does withdraw them.
-    fn original_child_compiler_visits(
-        &self,
+    fn original_child_compiler_visits<'a>(
+        &'a self,
         site: &CommandAllocationSite,
-    ) -> Option<Vec<&SourceCompilerInvocation>> {
+    ) -> Option<Vec<&'a SourceCompilerInvocation>> {
         let mut visits = Vec::new();
-        for (child_site, children) in &self.compiled_children {
-            if trace_compiler_syntax_flag(
-                "child.site-filter",
-                Some(site.offset),
-                child_site.source != site.source || child_site.offset > site.offset,
-            ) {
-                continue;
+        let cover =
+            self.compiled_child_cover
+                .get(&self.compiled_children, &site.source, |children| {
+                    super::compiled_child_cover::CompiledChildCover::new(children, &site.source)
+                });
+        let mut visit_children =
+            |child_site: &CommandAllocationSite,
+             children: &'a [super::compiled_preflight::SourceCompiledChild]| {
+                for child in children {
+                    if trace_compiler_syntax_flag(
+                        "child.region-or-provider",
+                        Some(site.offset),
+                        trace_compiler_syntax_flag(
+                            "child.relative-region",
+                            Some(site.offset),
+                            site.offset
+                                .checked_sub(child_site.offset)
+                                .is_none_or(|offset| (offset as usize) >= child.script.text.len()),
+                        ) || trace_compiler_syntax_flag(
+                            "child.source-origin",
+                            Some(site.offset),
+                            child.script.origin != child_site.source,
+                        ) || trace_compiler_syntax_flag(
+                            "child.source-base",
+                            Some(site.offset),
+                            child.script.base() != child_site.offset,
+                        ) || trace_compiler_syntax_flag(
+                            "child.provider-required",
+                            Some(site.offset),
+                            self.compilation_provider_required
+                                .contains(&child.enclosing),
+                        ),
+                    ) {
+                        continue;
+                    }
+                    let super::compiled_invocation::SourceNativeCompilerAdmission::Inline(parent) =
+                        child.parent.as_ref()
+                    else {
+                        trace_compiler_syntax_flag("child.parent.inline", Some(site.offset), false);
+                        continue;
+                    };
+                    trace_compiler_syntax_flag("child.parent.inline", Some(site.offset), true);
+                    if trace_compiler_syntax_flag(
+                        "child.parent-current",
+                        Some(site.offset),
+                        !self
+                            .compiler_invocations
+                            .get(&parent.compilation_site)
+                            .is_some_and(|parents| {
+                                !parents.is_empty()
+                                    && parents.iter().all(|visit| {
+                                        visit.admitted.as_deref() == Some(child.parent.as_ref())
+                                            && visit.namespace_key == child.parent_namespace_key
+                                            && visit.table == child.table
+                                    })
+                            }),
+                    ) {
+                        continue;
+                    }
+                    if let Some(original) = trace_compiler_syntax_option(
+                        "child.recorded-visits",
+                        Some(site.offset),
+                        child.compiler_visits.get(site),
+                    ) {
+                        visits.extend(original);
+                    }
+                }
+            };
+        if let Some(cover) = cover {
+            for child_site in cover.at(site.offset) {
+                if let Some(children) = self.compiled_children.get(child_site) {
+                    visit_children(child_site, children);
+                }
             }
-            for child in children {
-                if trace_compiler_syntax_flag(
-                    "child.region-or-provider",
+        } else {
+            for (child_site, children) in &self.compiled_children {
+                if !trace_compiler_syntax_flag(
+                    "child.site-filter",
                     Some(site.offset),
-                    trace_compiler_syntax_flag(
-                        "child.relative-region",
-                        Some(site.offset),
-                        site.offset
-                            .checked_sub(child_site.offset)
-                            .is_none_or(|offset| (offset as usize) >= child.script.text.len()),
-                    ) || trace_compiler_syntax_flag(
-                        "child.source-origin",
-                        Some(site.offset),
-                        child.script.origin != child_site.source,
-                    ) || trace_compiler_syntax_flag(
-                        "child.source-base",
-                        Some(site.offset),
-                        child.script.base() != child_site.offset,
-                    ) || trace_compiler_syntax_flag(
-                        "child.provider-required",
-                        Some(site.offset),
-                        self.compilation_provider_required
-                            .contains(&child.enclosing),
-                    ),
+                    child_site.source != site.source || child_site.offset > site.offset,
                 ) {
-                    continue;
-                }
-                let super::compiled_invocation::SourceNativeCompilerAdmission::Inline(parent) =
-                    child.parent.as_ref()
-                else {
-                    trace_compiler_syntax_flag("child.parent.inline", Some(site.offset), false);
-                    continue;
-                };
-                trace_compiler_syntax_flag("child.parent.inline", Some(site.offset), true);
-                if trace_compiler_syntax_flag(
-                    "child.parent-current",
-                    Some(site.offset),
-                    !self
-                        .compiler_invocations
-                        .get(&parent.compilation_site)
-                        .is_some_and(|parents| {
-                            !parents.is_empty()
-                                && parents.iter().all(|visit| {
-                                    visit.admitted.as_deref() == Some(child.parent.as_ref())
-                                        && visit.namespace_key == child.parent_namespace_key
-                                        && visit.table == child.table
-                                })
-                        }),
-                ) {
-                    continue;
-                }
-                if let Some(original) = trace_compiler_syntax_option(
-                    "child.recorded-visits",
-                    Some(site.offset),
-                    child.compiler_visits.get(site),
-                ) {
-                    visits.extend(original);
+                    visit_children(child_site, children);
                 }
             }
         }

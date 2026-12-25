@@ -1,0 +1,1010 @@
+==== 8.4 file ====
+== escapes 4 97 55357 56832 98
+index: 55357
+compiled: 56832
+end: 56832
+range: 55357 56832
+half: 97 55357
+reverse: error
+replace: 97 88 56832 98
+joined: 55357 56832
+list: 56832
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56832 98
+upper: 65 55357 56832 66
+title: 97 55357 56832 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55357
+width: 32 32 55357 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55357 56832
+wordend: 49
+wordstart: 51
+scan: 53 53 51 53 55 32 52
+scanned: 97 55357
+regexp: 97 55357 32 55357
+regsub: 97 60 55357 62 56832 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+== letter 4 97 55297 56360 98
+index: 55297
+compiled: 56360
+end: 56360
+range: 55297 56360
+half: 97 55297
+reverse: error
+replace: 97 88 56360 98
+joined: 55297 56360
+list: 56360
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56360 98
+upper: 65 55297 56360 66
+title: 97 55297 56360 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55297
+width: 32 32 55297 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55297 56360
+wordend: 49
+wordstart: 51
+scan: 53 53 50 57 55 32 52
+scanned: 97 55297
+regexp: 97 55297 32 55297
+regsub: 97 60 55297 62 56360 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+==== 8.4 stdin ====
+== escapes 4 97 55357 56832 98
+index: 55357
+compiled: 56832
+end: 56832
+range: 55357 56832
+half: 97 55357
+reverse: error
+replace: 97 88 56832 98
+joined: 55357 56832
+list: 56832
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56832 98
+upper: 65 55357 56832 66
+title: 97 55357 56832 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55357
+width: 32 32 55357 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55357 56832
+wordend: 49
+wordstart: 51
+scan: 53 53 51 53 55 32 52
+scanned: 97 55357
+regexp: 97 55357 32 55357
+regsub: 97 60 55357 62 56832 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+== letter 4 97 55297 56360 98
+index: 55297
+compiled: 56360
+end: 56360
+range: 55297 56360
+half: 97 55297
+reverse: error
+replace: 97 88 56360 98
+joined: 55297 56360
+list: 56360
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56360 98
+upper: 65 55297 56360 66
+title: 97 55297 56360 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55297
+width: 32 32 55297 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55297 56360
+wordend: 49
+wordstart: 51
+scan: 53 53 50 57 55 32 52
+scanned: 97 55297
+regexp: 97 55297 32 55297
+regsub: 97 60 55297 62 56360 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+==== 8.5 file ====
+== escapes 4 97 55357 56832 98
+index: 55357
+compiled: 56832
+end: 56832
+range: 55357 56832
+half: 97 55357
+reverse: 98 56832 55357 97
+replace: 97 88 56832 98
+joined: 55357 56832
+list: 56832
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56832 98
+upper: 65 55357 56832 66
+title: 97 55357 56832 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55357
+width: 32 32 55357 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55357 56832
+wordend: 49
+wordstart: 51
+scan: 53 53 51 53 55 32 52
+scanned: 97 55357
+regexp: 97 55357 32 55357
+regsub: 97 60 55357 62 56832 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+== letter 4 97 55297 56360 98
+index: 55297
+compiled: 56360
+end: 56360
+range: 55297 56360
+half: 97 55297
+reverse: 98 56360 55297 97
+replace: 97 88 56360 98
+joined: 55297 56360
+list: 56360
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56360 98
+upper: 65 55297 56360 66
+title: 97 55297 56360 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55297
+width: 32 32 55297 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55297 56360
+wordend: 49
+wordstart: 51
+scan: 53 53 50 57 55 32 52
+scanned: 97 55297
+regexp: 97 55297 32 55297
+regsub: 97 60 55297 62 56360 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+==== 8.5 stdin ====
+== escapes 4 97 55357 56832 98
+index: 55357
+compiled: 56832
+end: 56832
+range: 55357 56832
+half: 97 55357
+reverse: 98 56832 55357 97
+replace: 97 88 56832 98
+joined: 55357 56832
+list: 56832
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56832 98
+upper: 65 55357 56832 66
+title: 97 55357 56832 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55357
+width: 32 32 55357 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55357 56832
+wordend: 49
+wordstart: 51
+scan: 53 53 51 53 55 32 52
+scanned: 97 55357
+regexp: 97 55357 32 55357
+regsub: 97 60 55357 62 56832 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+== letter 4 97 55297 56360 98
+index: 55297
+compiled: 56360
+end: 56360
+range: 55297 56360
+half: 97 55297
+reverse: 98 56360 55297 97
+replace: 97 88 56360 98
+joined: 55297 56360
+list: 56360
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56360 98
+upper: 65 55297 56360 66
+title: 97 55297 56360 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55297
+width: 32 32 55297 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55297 56360
+wordend: 49
+wordstart: 51
+scan: 53 53 50 57 55 32 52
+scanned: 97 55297
+regexp: 97 55297 32 55297
+regsub: 97 60 55297 62 56360 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+==== 8.6 file ====
+== escapes 4 97 128512 98
+index: 55357
+compiled: 56832
+end: 56832
+range: 55357 56832
+half: 97 55357
+reverse: 98 55357 56832 97
+replace: 97 88 56832 98
+joined: 55357 56832
+list: 56832
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56832 98
+upper: 65 55357 56832 66
+title: 97 55357 56832 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55357
+width: 32 32 55357 124
+char: 55357
+split: 50
+pieces: 51
+search: 50
+sort: 51
+array: 53
+trim: 55357 56832
+wordend: 49
+wordstart: 51
+scan: 49 50 56 53 49 50 32 55
+scanned: 97 55357
+regexp: 97 55357 32 55357
+regsub: 97 60 55357 62 56832 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+== letter 4 97 66600 98
+index: 55297
+compiled: 56360
+end: 56360
+range: 55297 56360
+half: 97 55297
+reverse: 98 55297 56360 97
+replace: 97 88 56360 98
+joined: 55297 56360
+list: 56360
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56360 98
+upper: 65 55297 56360 66
+title: 97 55297 56360 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55297
+width: 32 32 55297 124
+char: 55357
+split: 50
+pieces: 51
+search: 50
+sort: 51
+array: 53
+trim: 55297 56360
+wordend: 49
+wordstart: 51
+scan: 54 54 54 48 48 32 55
+scanned: 97 55297
+regexp: 97 55297 32 55297
+regsub: 97 60 55297 62 56360 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+==== 8.6 stdin ====
+== escapes 4 97 128512 98
+index: 55357
+compiled: 56832
+end: 56832
+range: 55357 56832
+half: 97 55357
+reverse: 98 55357 56832 97
+replace: 97 88 56832 98
+joined: 55357 56832
+list: 56832
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56832 98
+upper: 65 55357 56832 66
+title: 97 55357 56832 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55357
+width: 32 32 55357 124
+char: 55357
+split: 50
+pieces: 51
+search: 50
+sort: 51
+array: 53
+trim: 55357 56832
+wordend: 49
+wordstart: 51
+scan: 49 50 56 53 49 50 32 55
+scanned: 97 55357
+regexp: 97 55357 32 55357
+regsub: 97 60 55357 62 56832 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+== letter 4 97 66600 98
+index: 55297
+compiled: 56360
+end: 56360
+range: 55297 56360
+half: 97 55297
+reverse: 98 55297 56360 97
+replace: 97 88 56360 98
+joined: 55297 56360
+list: 56360
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56360 98
+upper: 65 55297 56360 66
+title: 97 55297 56360 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55297
+width: 32 32 55297 124
+char: 55357
+split: 50
+pieces: 51
+search: 50
+sort: 51
+array: 53
+trim: 55297 56360
+wordend: 49
+wordstart: 51
+scan: 54 54 54 48 48 32 55
+scanned: 97 55297
+regexp: 97 55297 32 55297
+regsub: 97 60 55297 62 56360 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+==== 9.0 file ====
+== escapes 4 97 55357 56832 98
+index: 55357
+compiled: 56832
+end: 56832
+range: 55357 56832
+half: 97 55357
+reverse: 98 56832 55357 97
+replace: 97 88 56832 98
+joined: 55357 56832
+list: 56832
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56832 98
+upper: 65 55357 56832 66
+title: 97 55357 56832 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55357
+width: 32 32 55357 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55357 56832
+wordend: 49
+wordstart: 51
+scan: 53 53 51 53 55 32 52
+scanned: 97 55357
+regexp: 97 55357 32 55357
+regsub: 97 60 55357 62 56832 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+== letter 4 97 55297 56360 98
+index: 55297
+compiled: 56360
+end: 56360
+range: 55297 56360
+half: 97 55297
+reverse: 98 56360 55297 97
+replace: 97 88 56360 98
+joined: 55297 56360
+list: 56360
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56360 98
+upper: 65 55297 56360 66
+title: 97 55297 56360 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55297
+width: 32 32 55297 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55297 56360
+wordend: 49
+wordstart: 51
+scan: 53 53 50 57 55 32 52
+scanned: 97 55297
+regexp: 97 55297 32 55297
+regsub: 97 60 55297 62 56360 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+==== 9.0 stdin ====
+== escapes 4 97 55357 56832 98
+index: 55357
+compiled: 56832
+end: 56832
+range: 55357 56832
+half: 97 55357
+reverse: 98 56832 55357 97
+replace: 97 88 56832 98
+joined: 55357 56832
+list: 56832
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56832 98
+upper: 65 55357 56832 66
+title: 97 55357 56832 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55357
+width: 32 32 55357 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55357 56832
+wordend: 49
+wordstart: 51
+scan: 53 53 51 53 55 32 52
+scanned: 97 55357
+regexp: 97 55357 32 55357
+regsub: 97 60 55357 62 56832 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+== letter 4 97 55297 56360 98
+index: 55297
+compiled: 56360
+end: 56360
+range: 55297 56360
+half: 97 55297
+reverse: 98 56360 55297 97
+replace: 97 88 56360 98
+joined: 55297 56360
+list: 56360
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56360 98
+upper: 65 55297 56360 66
+title: 97 55297 56360 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55297
+width: 32 32 55297 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55297 56360
+wordend: 49
+wordstart: 51
+scan: 53 53 50 57 55 32 52
+scanned: 97 55297
+regexp: 97 55297 32 55297
+regsub: 97 60 55297 62 56360 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+==== 9.1 file ====
+== escapes 4 97 55357 56832 98
+index: 55357
+compiled: 56832
+end: 56832
+range: 55357 56832
+half: 97 55357
+reverse: 98 56832 55357 97
+replace: 97 88 56832 98
+joined: 55357 56832
+list: 56832
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56832 98
+upper: 65 55357 56832 66
+title: 97 55357 56832 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55357
+width: 32 32 55357 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55357 56832
+wordend: 49
+wordstart: 51
+scan: 53 53 51 53 55 32 52
+scanned: 97 55357
+regexp: 97 55357 32 55357
+regsub: 97 60 55357 62 56832 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+== letter 4 97 55297 56360 98
+index: 55297
+compiled: 56360
+end: 56360
+range: 55297 56360
+half: 97 55297
+reverse: 98 56360 55297 97
+replace: 97 88 56360 98
+joined: 55297 56360
+list: 56360
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56360 98
+upper: 65 55297 56360 66
+title: 97 55297 56360 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55297
+width: 32 32 55297 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55297 56360
+wordend: 49
+wordstart: 51
+scan: 53 53 50 57 55 32 52
+scanned: 97 55297
+regexp: 97 55297 32 55297
+regsub: 97 60 55297 62 56360 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+==== 9.1 stdin ====
+== escapes 4 97 55357 56832 98
+index: 55357
+compiled: 56832
+end: 56832
+range: 55357 56832
+half: 97 55357
+reverse: 98 56832 55357 97
+replace: 97 88 56832 98
+joined: 55357 56832
+list: 56832
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56832 98
+upper: 65 55357 56832 66
+title: 97 55357 56832 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55357
+width: 32 32 55357 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55357 56832
+wordend: 49
+wordstart: 51
+scan: 53 53 51 53 55 32 52
+scanned: 97 55357
+regexp: 97 55357 32 55357
+regsub: 97 60 55357 62 56832 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49
+== letter 4 97 55297 56360 98
+index: 55297
+compiled: 56360
+end: 56360
+range: 55297 56360
+half: 97 55297
+reverse: 98 56360 55297 97
+replace: 97 88 56360 98
+joined: 55297 56360
+list: 56360
+first: 50
+last: 49
+compare: 45 49
+nocase: 45 49
+equal: 49
+loose: 48
+less: 48
+map: 97 81 56360 98
+upper: 65 55297 56360 66
+title: 97 55297 56360 98
+match: 49
+match3: 48
+set: 49
+precision: 97 55297
+width: 32 32 55297 124
+char: 55357
+split: 50
+pieces: 52
+search: 51
+sort: 52
+array: 53
+trim: 55297 56360
+wordend: 49
+wordstart: 51
+scan: 53 53 50 57 55 32 52
+scanned: 97 55297
+regexp: 97 55297 32 55297
+regsub: 97 60 55297 62 56360 98
+alnum 0 0
+alpha 0 0
+ascii 0 0
+digit 0 0
+graph 0 0
+print 0 0
+space 0 0
+upper 0 0
+wordchar 0 0
+letters: 48 32 48
+same: 49
+failindex: 49

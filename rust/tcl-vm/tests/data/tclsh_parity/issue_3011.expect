@@ -1,0 +1,1280 @@
+==== 8.4 file ====
+set tcl_precision 0 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1 => 0 1
+expr {1.0/3} => 0 0.3
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 1e+08
+set tcl_precision 5 => 0 5
+expr {1.0/3} => 0 0.33333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 1.2346e+08
+set tcl_precision 6 => 0 6
+expr {1.0/3} => 0 0.333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 1.23457e+08
+set tcl_precision 12 => 0 12
+expr {1.0/3} => 0 0.333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 15 => 0 15
+expr {1.0/3} => 0 0.333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 16 => 0 16
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 17 => 0 17
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 18 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision -1 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision abc => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision {} => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 0x10 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1.0 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision { 7 } => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+0.666667 8 x0.666667 0.666667
+0.666667 0.666667 0.666667 8
+0.666667 0.66666700000000001
+17
+0 4 0.3333
+1 {can't set "tcl_precision": can't modify precision from a safe interpreter}
+expr {1.0 / $three} => 0 0.3333
+set tcl_precision => 0 4
+<a><b c><d>foreach x {a {b c} d} {puts -nonewline <$x>} => 0 
+<a,b c,1><d,,2><,,3>foreach {x y} {a {b c} d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x a\ \{b {puts -nonewline <$x>} => 1 unmatched open brace in list
+foreach {x y} a\ \{b z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 unmatched open brace in list
+foreach x {a "b c"d} {puts -nonewline <$x>} => 1 list element in quotes followed by "d" instead of space
+foreach {x y} {a "b c"d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in quotes followed by "d" instead of space
+<a><b>foreach x {a
+b} {puts -nonewline <$x>} => 0 
+<a,b,1><,,2><,,3>foreach {x y} {a
+b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+<a b><c>foreach x {a\ b c} {puts -nonewline <$x>} => 0 
+<a b,c,1><,,2><,,3>foreach {x y} {a\ b c} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x {{a}b} {puts -nonewline <$x>} => 1 list element in braces followed by "b" instead of space
+foreach {x y} {{a}b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in braces followed by "b" instead of space
+foreach x {} {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} {} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x { } {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} { } z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach {} {1 2} {} => 1 foreach varlist is empty
+foreach x => 1 wrong # args: should be "foreach varList list ?varList list ...? command"
+1
+2
+foreach x {1 2} y {} {puts $x$y} => 0 
+foreach "a \{b" {1} {} => 1 unmatched open brace in list
+17
+6
+1.51.51.50
+70073
+1e3 1000.0 1000.0 1e3
+1 1 2.5 2.50 31 0x1F 100.0 1e2
+1 2.50 0x1F 1e2
+1 2.50 0x1F 1e2
+1  2   3
+21  2   3
+1 2 3 4
+expr {int(3.9)} => 0 3
+expr {double(3)} => 0 3.0
+expr {"0x10" + 0} => 0 16
+expr {"1_000" + 0} => 1 can't use non-numeric string as operand of "+"
+expr {-0.0} => 0 -0.0
+expr {1e400} => 1 floating-point value too large to represent
+format %.3f 2 => 0 2.000
+format %d 0x1f => 0 31
+format %d 1.5 => 1 expected integer but got "1.5"
+==== 8.4 stdin ====
+set tcl_precision 0 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1 => 0 1
+expr {1.0/3} => 0 0.3
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 1e+08
+set tcl_precision 5 => 0 5
+expr {1.0/3} => 0 0.33333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 1.2346e+08
+set tcl_precision 6 => 0 6
+expr {1.0/3} => 0 0.333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 1.23457e+08
+set tcl_precision 12 => 0 12
+expr {1.0/3} => 0 0.333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 15 => 0 15
+expr {1.0/3} => 0 0.333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 16 => 0 16
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.3
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 17 => 0 17
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 18 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision -1 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision abc => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision {} => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 0x10 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1.0 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision { 7 } => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.33333333333333331
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+0.666667 8 x0.666667 0.666667
+0.666667 0.666667 0.666667 8
+0.666667 0.66666700000000001
+17
+0 4 0.3333
+1 {can't set "tcl_precision": can't modify precision from a safe interpreter}
+expr {1.0 / $three} => 0 0.3333
+set tcl_precision => 0 4
+<a><b c><d>foreach x {a {b c} d} {puts -nonewline <$x>} => 0 
+<a,b c,1><d,,2><,,3>foreach {x y} {a {b c} d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x a\ \{b {puts -nonewline <$x>} => 1 unmatched open brace in list
+foreach {x y} a\ \{b z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 unmatched open brace in list
+foreach x {a "b c"d} {puts -nonewline <$x>} => 1 list element in quotes followed by "d" instead of space
+foreach {x y} {a "b c"d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in quotes followed by "d" instead of space
+<a><b>foreach x {a
+b} {puts -nonewline <$x>} => 0 
+<a,b,1><,,2><,,3>foreach {x y} {a
+b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+<a b><c>foreach x {a\ b c} {puts -nonewline <$x>} => 0 
+<a b,c,1><,,2><,,3>foreach {x y} {a\ b c} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x {{a}b} {puts -nonewline <$x>} => 1 list element in braces followed by "b" instead of space
+foreach {x y} {{a}b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in braces followed by "b" instead of space
+foreach x {} {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} {} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x { } {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} { } z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach {} {1 2} {} => 1 foreach varlist is empty
+foreach x => 1 wrong # args: should be "foreach varList list ?varList list ...? command"
+1
+2
+foreach x {1 2} y {} {puts $x$y} => 0 
+foreach "a \{b" {1} {} => 1 unmatched open brace in list
+17
+6
+1.51.51.50
+70073
+1e3 1000.0 1000.0 1e3
+1 1 2.5 2.50 31 0x1F 100.0 1e2
+1 2.50 0x1F 1e2
+1 2.50 0x1F 1e2
+1  2   3
+21  2   3
+1 2 3 4
+expr {int(3.9)} => 0 3
+expr {double(3)} => 0 3.0
+expr {"0x10" + 0} => 0 16
+expr {"1_000" + 0} => 1 can't use non-numeric string as operand of "+"
+expr {-0.0} => 0 -0.0
+expr {1e400} => 1 floating-point value too large to represent
+format %.3f 2 => 0 2.000
+format %d 0x1f => 0 31
+format %d 1.5 => 1 expected integer but got "1.5"
+==== 8.5 file ====
+set tcl_precision 0 => 0 0
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1 => 0 1
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 100000000.0
+set tcl_precision 5 => 0 5
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123460000.0
+set tcl_precision 6 => 0 6
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123457000.0
+set tcl_precision 12 => 0 12
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 15 => 0 15
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 16 => 0 16
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 17 => 0 17
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 18 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision -1 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision abc => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision {} => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 0x10 => 0 0x10
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1.0 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision { 7 } => 0  7 
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456800.0
+0.666667 8 x0.666667 0.666667
+0.666667 0.666667 0.666667 8
+0.666667 0.66666700000000001
+17
+0 4 0.3333
+1 {can't set "tcl_precision": can't modify precision from a safe interpreter}
+expr {1.0 / $three} => 0 0.3333
+set tcl_precision => 0 4
+<a><b c><d>foreach x {a {b c} d} {puts -nonewline <$x>} => 0 
+<a,b c,1><d,,2><,,3>foreach {x y} {a {b c} d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x a\ \{b {puts -nonewline <$x>} => 1 unmatched open brace in list
+foreach {x y} a\ \{b z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 unmatched open brace in list
+foreach x {a "b c"d} {puts -nonewline <$x>} => 1 list element in quotes followed by "d" instead of space
+foreach {x y} {a "b c"d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in quotes followed by "d" instead of space
+<a><b>foreach x {a
+b} {puts -nonewline <$x>} => 0 
+<a,b,1><,,2><,,3>foreach {x y} {a
+b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+<a b><c>foreach x {a\ b c} {puts -nonewline <$x>} => 0 
+<a b,c,1><,,2><,,3>foreach {x y} {a\ b c} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x {{a}b} {puts -nonewline <$x>} => 1 list element in braces followed by "b" instead of space
+foreach {x y} {{a}b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in braces followed by "b" instead of space
+foreach x {} {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} {} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x { } {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} { } z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach {} {1 2} {} => 1 foreach varlist is empty
+foreach x => 1 wrong # args: should be "foreach varList list ?varList list ...? command"
+1
+2
+foreach x {1 2} y {} {puts $x$y} => 0 
+foreach "a \{b" {1} {} => 1 unmatched open brace in list
+17
+6
+1.51.51.50
+70073
+1e3 1000.0 1000.0 1e3
+1 1 2.5 2.50 31 0x1F 100.0 1e2
+1 2.50 0x1F 1e2
+1 2.50 0x1F 1e2
+1  2   3
+21  2   3
+1 2 3 4
+expr {int(3.9)} => 0 3
+expr {double(3)} => 0 3.0
+expr {"0x10" + 0} => 0 16
+expr {"1_000" + 0} => 1 can't use non-numeric string as operand of "+"
+expr {-0.0} => 0 -0.0
+expr {1e400} => 0 Inf
+format %.3f 2 => 0 2.000
+format %d 0x1f => 0 31
+format %d 1.5 => 1 expected integer but got "1.5"
+==== 8.5 stdin ====
+set tcl_precision 0 => 0 0
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1 => 0 1
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 100000000.0
+set tcl_precision 5 => 0 5
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123460000.0
+set tcl_precision 6 => 0 6
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123457000.0
+set tcl_precision 12 => 0 12
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 15 => 0 15
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 16 => 0 16
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 17 => 0 17
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 18 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision -1 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision abc => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision {} => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 0x10 => 0 0x10
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1.0 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision { 7 } => 0  7 
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456800.0
+0.666667 8 x0.666667 0.666667
+0.666667 0.666667 0.666667 8
+0.666667 0.66666700000000001
+17
+0 4 0.3333
+1 {can't set "tcl_precision": can't modify precision from a safe interpreter}
+expr {1.0 / $three} => 0 0.3333
+set tcl_precision => 0 4
+<a><b c><d>foreach x {a {b c} d} {puts -nonewline <$x>} => 0 
+<a,b c,1><d,,2><,,3>foreach {x y} {a {b c} d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x a\ \{b {puts -nonewline <$x>} => 1 unmatched open brace in list
+foreach {x y} a\ \{b z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 unmatched open brace in list
+foreach x {a "b c"d} {puts -nonewline <$x>} => 1 list element in quotes followed by "d" instead of space
+foreach {x y} {a "b c"d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in quotes followed by "d" instead of space
+<a><b>foreach x {a
+b} {puts -nonewline <$x>} => 0 
+<a,b,1><,,2><,,3>foreach {x y} {a
+b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+<a b><c>foreach x {a\ b c} {puts -nonewline <$x>} => 0 
+<a b,c,1><,,2><,,3>foreach {x y} {a\ b c} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x {{a}b} {puts -nonewline <$x>} => 1 list element in braces followed by "b" instead of space
+foreach {x y} {{a}b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in braces followed by "b" instead of space
+foreach x {} {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} {} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x { } {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} { } z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach {} {1 2} {} => 1 foreach varlist is empty
+foreach x => 1 wrong # args: should be "foreach varList list ?varList list ...? command"
+1
+2
+foreach x {1 2} y {} {puts $x$y} => 0 
+foreach "a \{b" {1} {} => 1 unmatched open brace in list
+17
+6
+1.51.51.50
+70073
+1e3 1000.0 1000.0 1e3
+1 1 2.5 2.50 31 0x1F 100.0 1e2
+1 2.50 0x1F 1e2
+1 2.50 0x1F 1e2
+1  2   3
+21  2   3
+1 2 3 4
+expr {int(3.9)} => 0 3
+expr {double(3)} => 0 3.0
+expr {"0x10" + 0} => 0 16
+expr {"1_000" + 0} => 1 can't use non-numeric string as operand of "+"
+expr {-0.0} => 0 -0.0
+expr {1e400} => 0 Inf
+format %.3f 2 => 0 2.000
+format %d 0x1f => 0 31
+format %d 1.5 => 1 expected integer but got "1.5"
+==== 8.6 file ====
+set tcl_precision 0 => 0 0
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1 => 0 1
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 100000000.0
+set tcl_precision 5 => 0 5
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123460000.0
+set tcl_precision 6 => 0 6
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123457000.0
+set tcl_precision 12 => 0 12
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 15 => 0 15
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 16 => 0 16
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 17 => 0 17
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 18 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision -1 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision abc => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision {} => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 0x10 => 0 0x10
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1.0 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision { 7 } => 0  7 
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456800.0
+0.666667 8 x0.666667 0.666667
+0.666667 0.666667 0.666667 8
+0.666667 0.66666700000000001
+17
+0 4 0.3333
+1 {can't set "tcl_precision": can't modify precision from a safe interpreter}
+expr {1.0 / $three} => 0 0.3333
+set tcl_precision => 0 4
+<a><b c><d>foreach x {a {b c} d} {puts -nonewline <$x>} => 0 
+<a,b c,1><d,,2><,,3>foreach {x y} {a {b c} d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x a\ \{b {puts -nonewline <$x>} => 1 unmatched open brace in list
+foreach {x y} a\ \{b z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 unmatched open brace in list
+foreach x {a "b c"d} {puts -nonewline <$x>} => 1 list element in quotes followed by "d" instead of space
+foreach {x y} {a "b c"d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in quotes followed by "d" instead of space
+<a><b>foreach x {a
+b} {puts -nonewline <$x>} => 0 
+<a,b,1><,,2><,,3>foreach {x y} {a
+b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+<a b><c>foreach x {a\ b c} {puts -nonewline <$x>} => 0 
+<a b,c,1><,,2><,,3>foreach {x y} {a\ b c} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x {{a}b} {puts -nonewline <$x>} => 1 list element in braces followed by "b" instead of space
+foreach {x y} {{a}b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in braces followed by "b" instead of space
+foreach x {} {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} {} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x { } {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} { } z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach {} {1 2} {} => 1 foreach varlist is empty
+foreach x => 1 wrong # args: should be "foreach varList list ?varList list ...? command"
+1
+2
+foreach x {1 2} y {} {puts $x$y} => 0 
+foreach "a \{b" {1} {} => 1 unmatched open brace in list
+17
+6
+1.51.51.50
+70073
+1e3 1000.0 1000.0 1e3
+1 1 2.5 2.50 31 0x1F 100.0 1e2
+1 2.50 0x1F 1e2
+1 2.50 0x1F 1e2
+1  2   3
+21  2   3
+1 2 3 4
+expr {int(3.9)} => 0 3
+expr {double(3)} => 0 3.0
+expr {"0x10" + 0} => 0 16
+expr {"1_000" + 0} => 1 can't use non-numeric string as operand of "+"
+expr {-0.0} => 0 -0.0
+expr {1e400} => 0 Inf
+format %.3f 2 => 0 2.000
+format %d 0x1f => 0 31
+format %d 1.5 => 1 expected integer but got "1.5"
+==== 8.6 stdin ====
+set tcl_precision 0 => 0 0
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1 => 0 1
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 100000000.0
+set tcl_precision 5 => 0 5
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123460000.0
+set tcl_precision 6 => 0 6
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123457000.0
+set tcl_precision 12 => 0 12
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 15 => 0 15
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 16 => 0 16
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 17 => 0 17
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 18 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision -1 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision abc => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision {} => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 0x10 => 0 0x10
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1.0 => 1 can't set "tcl_precision": improper value for precision
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision { 7 } => 0  7 
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456800.0
+0.666667 8 x0.666667 0.666667
+0.666667 0.666667 0.666667 8
+0.666667 0.66666700000000001
+17
+0 4 0.3333
+1 {can't set "tcl_precision": can't modify precision from a safe interpreter}
+expr {1.0 / $three} => 0 0.3333
+set tcl_precision => 0 4
+<a><b c><d>foreach x {a {b c} d} {puts -nonewline <$x>} => 0 
+<a,b c,1><d,,2><,,3>foreach {x y} {a {b c} d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x a\ \{b {puts -nonewline <$x>} => 1 unmatched open brace in list
+foreach {x y} a\ \{b z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 unmatched open brace in list
+foreach x {a "b c"d} {puts -nonewline <$x>} => 1 list element in quotes followed by "d" instead of space
+foreach {x y} {a "b c"d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in quotes followed by "d" instead of space
+<a><b>foreach x {a
+b} {puts -nonewline <$x>} => 0 
+<a,b,1><,,2><,,3>foreach {x y} {a
+b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+<a b><c>foreach x {a\ b c} {puts -nonewline <$x>} => 0 
+<a b,c,1><,,2><,,3>foreach {x y} {a\ b c} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x {{a}b} {puts -nonewline <$x>} => 1 list element in braces followed by "b" instead of space
+foreach {x y} {{a}b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in braces followed by "b" instead of space
+foreach x {} {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} {} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x { } {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} { } z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach {} {1 2} {} => 1 foreach varlist is empty
+foreach x => 1 wrong # args: should be "foreach varList list ?varList list ...? command"
+1
+2
+foreach x {1 2} y {} {puts $x$y} => 0 
+foreach "a \{b" {1} {} => 1 unmatched open brace in list
+17
+6
+1.51.51.50
+70073
+1e3 1000.0 1000.0 1e3
+1 1 2.5 2.50 31 0x1F 100.0 1e2
+1 2.50 0x1F 1e2
+1 2.50 0x1F 1e2
+1  2   3
+21  2   3
+1 2 3 4
+expr {int(3.9)} => 0 3
+expr {double(3)} => 0 3.0
+expr {"0x10" + 0} => 0 16
+expr {"1_000" + 0} => 1 can't use non-numeric string as operand of "+"
+expr {-0.0} => 0 -0.0
+expr {1e400} => 0 Inf
+format %.3f 2 => 0 2.000
+format %d 0x1f => 0 31
+format %d 1.5 => 1 expected integer but got "1.5"
+==== 9.0 file ====
+set tcl_precision 0 => 0 0
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1 => 0 1
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 5 => 0 5
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 6 => 0 6
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 12 => 0 12
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 15 => 0 15
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 16 => 0 16
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 17 => 0 17
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 18 => 0 18
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision -1 => 0 -1
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision abc => 0 abc
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision {} => 0 
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 0x10 => 0 0x10
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1.0 => 0 1.0
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision { 7 } => 0  7 
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+0.6666666666666666 18 x0.6666666666666666 0.6666666666666666
+0.6666666666666666 0.6666666666666666 0.6666666666666666 18
+0.6666666666666666 0.6666666666666666
+can't read "tcl_precision": no such variable
+0 17 0.3333333333333333
+0 3
+expr {1.0 / $three} => 0 0.3333333333333333
+set tcl_precision => 1 can't read "tcl_precision": no such variable
+<a><b c><d>foreach x {a {b c} d} {puts -nonewline <$x>} => 0 
+<a,b c,1><d,,2><,,3>foreach {x y} {a {b c} d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x a\ \{b {puts -nonewline <$x>} => 1 unmatched open brace in list
+foreach {x y} a\ \{b z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 unmatched open brace in list
+foreach x {a "b c"d} {puts -nonewline <$x>} => 1 list element in quotes followed by "d" instead of space
+foreach {x y} {a "b c"d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in quotes followed by "d" instead of space
+<a><b>foreach x {a
+b} {puts -nonewline <$x>} => 0 
+<a,b,1><,,2><,,3>foreach {x y} {a
+b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+<a b><c>foreach x {a\ b c} {puts -nonewline <$x>} => 0 
+<a b,c,1><,,2><,,3>foreach {x y} {a\ b c} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x {{a}b} {puts -nonewline <$x>} => 1 list element in braces followed by "b" instead of space
+foreach {x y} {{a}b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in braces followed by "b" instead of space
+foreach x {} {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} {} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x { } {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} { } z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach {} {1 2} {} => 1 foreach varlist is empty
+foreach x => 1 wrong # args: should be "foreach varList list ?varList list ...? command"
+1
+2
+foreach x {1 2} y {} {puts $x$y} => 0 
+foreach "a \{b" {1} {} => 1 unmatched open brace in list
+17
+6
+1.51.51.50
+70073
+1e3 1000.0 1000.0 1e3
+1 1 2.5 2.50 31 0x1F 100.0 1e2
+1 2.50 0x1F 1e2
+1 2.50 0x1F 1e2
+1  2   3
+21  2   3
+1 2 3 4
+expr {int(3.9)} => 0 3
+expr {double(3)} => 0 3.0
+expr {"0x10" + 0} => 0 16
+expr {"1_000" + 0} => 0 1000
+expr {-0.0} => 0 -0.0
+expr {1e400} => 0 Inf
+format %.3f 2 => 0 2.000
+format %d 0x1f => 0 31
+format %d 1.5 => 1 expected integer but got "1.5"
+==== 9.0 stdin ====
+set tcl_precision 0 => 0 0
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1 => 0 1
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 5 => 0 5
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 6 => 0 6
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 12 => 0 12
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 15 => 0 15
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 16 => 0 16
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 17 => 0 17
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 18 => 0 18
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision -1 => 0 -1
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision abc => 0 abc
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision {} => 0 
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 0x10 => 0 0x10
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1.0 => 0 1.0
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision { 7 } => 0  7 
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+0.6666666666666666 18 x0.6666666666666666 0.6666666666666666
+0.6666666666666666 0.6666666666666666 0.6666666666666666 18
+0.6666666666666666 0.6666666666666666
+can't read "tcl_precision": no such variable
+0 17 0.3333333333333333
+0 3
+expr {1.0 / $three} => 0 0.3333333333333333
+set tcl_precision => 1 can't read "tcl_precision": no such variable
+<a><b c><d>foreach x {a {b c} d} {puts -nonewline <$x>} => 0 
+<a,b c,1><d,,2><,,3>foreach {x y} {a {b c} d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x a\ \{b {puts -nonewline <$x>} => 1 unmatched open brace in list
+foreach {x y} a\ \{b z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 unmatched open brace in list
+foreach x {a "b c"d} {puts -nonewline <$x>} => 1 list element in quotes followed by "d" instead of space
+foreach {x y} {a "b c"d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in quotes followed by "d" instead of space
+<a><b>foreach x {a
+b} {puts -nonewline <$x>} => 0 
+<a,b,1><,,2><,,3>foreach {x y} {a
+b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+<a b><c>foreach x {a\ b c} {puts -nonewline <$x>} => 0 
+<a b,c,1><,,2><,,3>foreach {x y} {a\ b c} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x {{a}b} {puts -nonewline <$x>} => 1 list element in braces followed by "b" instead of space
+foreach {x y} {{a}b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in braces followed by "b" instead of space
+foreach x {} {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} {} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x { } {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} { } z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach {} {1 2} {} => 1 foreach varlist is empty
+foreach x => 1 wrong # args: should be "foreach varList list ?varList list ...? command"
+1
+2
+foreach x {1 2} y {} {puts $x$y} => 0 
+foreach "a \{b" {1} {} => 1 unmatched open brace in list
+17
+6
+1.51.51.50
+70073
+1e3 1000.0 1000.0 1e3
+1 1 2.5 2.50 31 0x1F 100.0 1e2
+1 2.50 0x1F 1e2
+1 2.50 0x1F 1e2
+1  2   3
+21  2   3
+1 2 3 4
+expr {int(3.9)} => 0 3
+expr {double(3)} => 0 3.0
+expr {"0x10" + 0} => 0 16
+expr {"1_000" + 0} => 0 1000
+expr {-0.0} => 0 -0.0
+expr {1e400} => 0 Inf
+format %.3f 2 => 0 2.000
+format %d 0x1f => 0 31
+format %d 1.5 => 1 expected integer but got "1.5"
+==== 9.1 file ====
+set tcl_precision 0 => 0 0
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1 => 0 1
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 5 => 0 5
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 6 => 0 6
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 12 => 0 12
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 15 => 0 15
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 16 => 0 16
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 17 => 0 17
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 18 => 0 18
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision -1 => 0 -1
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision abc => 0 abc
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision {} => 0 
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 0x10 => 0 0x10
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1.0 => 0 1.0
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision { 7 } => 0  7 
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+0.6666666666666666 18 x0.6666666666666666 0.6666666666666666
+0.6666666666666666 0.6666666666666666 0.6666666666666666 18
+0.6666666666666666 0.6666666666666666
+can't read "tcl_precision": no such variable
+0 17 0.3333333333333333
+0 3
+expr {1.0 / $three} => 0 0.3333333333333333
+set tcl_precision => 1 can't read "tcl_precision": no such variable
+<a><b c><d>foreach x {a {b c} d} {puts -nonewline <$x>} => 0 
+<a,b c,1><d,,2><,,3>foreach {x y} {a {b c} d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x a\ \{b {puts -nonewline <$x>} => 1 unmatched open brace in list
+foreach {x y} a\ \{b z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 unmatched open brace in list
+foreach x {a "b c"d} {puts -nonewline <$x>} => 1 list element in quotes followed by "d" instead of space
+foreach {x y} {a "b c"d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in quotes followed by "d" instead of space
+<a><b>foreach x {a
+b} {puts -nonewline <$x>} => 0 
+<a,b,1><,,2><,,3>foreach {x y} {a
+b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+<a b><c>foreach x {a\ b c} {puts -nonewline <$x>} => 0 
+<a b,c,1><,,2><,,3>foreach {x y} {a\ b c} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x {{a}b} {puts -nonewline <$x>} => 1 list element in braces followed by "b" instead of space
+foreach {x y} {{a}b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in braces followed by "b" instead of space
+foreach x {} {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} {} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x { } {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} { } z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach {} {1 2} {} => 1 foreach varlist is empty
+foreach x => 1 wrong # args: should be "foreach varList list ?varList list ...? command"
+1
+2
+foreach x {1 2} y {} {puts $x$y} => 0 
+foreach "a \{b" {1} {} => 1 unmatched open brace in list
+17
+6
+1.51.51.50
+70073
+1e3 1000.0 1000.0 1e3
+1 1 2.5 2.50 31 0x1F 100.0 1e2
+1 2.50 0x1F 1e2
+1 2.50 0x1F 1e2
+1  2   3
+21  2   3
+1 2 3 4
+expr {int(3.9)} => 0 3
+expr {double(3)} => 0 3.0
+expr {"0x10" + 0} => 0 16
+expr {"1_000" + 0} => 0 1000
+expr {-0.0} => 0 -0.0
+expr {1e400} => 0 Inf
+format %.3f 2 => 0 2.000
+format %d 0x1f => 0 31
+format %d 1.5 => 1 expected integer but got "1.5"
+==== 9.1 stdin ====
+set tcl_precision 0 => 0 0
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1 => 0 1
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 5 => 0 5
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 6 => 0 6
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 12 => 0 12
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 15 => 0 15
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 16 => 0 16
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 17 => 0 17
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 18 => 0 18
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision -1 => 0 -1
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision abc => 0 abc
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision {} => 0 
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 0x10 => 0 0x10
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision 1.0 => 0 1.0
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+set tcl_precision { 7 } => 0  7 
+expr {1.0/3} => 0 0.3333333333333333
+expr {1e20} => 0 1e+20
+expr {0.1+0.2} => 0 0.30000000000000004
+expr {123456789.125} => 0 123456789.125
+0.6666666666666666 18 x0.6666666666666666 0.6666666666666666
+0.6666666666666666 0.6666666666666666 0.6666666666666666 18
+0.6666666666666666 0.6666666666666666
+can't read "tcl_precision": no such variable
+0 17 0.3333333333333333
+0 3
+expr {1.0 / $three} => 0 0.3333333333333333
+set tcl_precision => 1 can't read "tcl_precision": no such variable
+<a><b c><d>foreach x {a {b c} d} {puts -nonewline <$x>} => 0 
+<a,b c,1><d,,2><,,3>foreach {x y} {a {b c} d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x a\ \{b {puts -nonewline <$x>} => 1 unmatched open brace in list
+foreach {x y} a\ \{b z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 unmatched open brace in list
+foreach x {a "b c"d} {puts -nonewline <$x>} => 1 list element in quotes followed by "d" instead of space
+foreach {x y} {a "b c"d} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in quotes followed by "d" instead of space
+<a><b>foreach x {a
+b} {puts -nonewline <$x>} => 0 
+<a,b,1><,,2><,,3>foreach {x y} {a
+b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+<a b><c>foreach x {a\ b c} {puts -nonewline <$x>} => 0 
+<a b,c,1><,,2><,,3>foreach {x y} {a\ b c} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x {{a}b} {puts -nonewline <$x>} => 1 list element in braces followed by "b" instead of space
+foreach {x y} {{a}b} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 1 list element in braces followed by "b" instead of space
+foreach x {} {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} {} z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach x { } {puts -nonewline <$x>} => 0 
+<,,1><,,2><,,3>foreach {x y} { } z {1 2 3} {puts -nonewline <$x,$y,$z>} => 0 
+foreach {} {1 2} {} => 1 foreach varlist is empty
+foreach x => 1 wrong # args: should be "foreach varList list ?varList list ...? command"
+1
+2
+foreach x {1 2} y {} {puts $x$y} => 0 
+foreach "a \{b" {1} {} => 1 unmatched open brace in list
+17
+6
+1.51.51.50
+70073
+1e3 1000.0 1000.0 1e3
+1 1 2.5 2.50 31 0x1F 100.0 1e2
+1 2.50 0x1F 1e2
+1 2.50 0x1F 1e2
+1  2   3
+21  2   3
+1 2 3 4
+expr {int(3.9)} => 0 3
+expr {double(3)} => 0 3.0
+expr {"0x10" + 0} => 0 16
+expr {"1_000" + 0} => 0 1000
+expr {-0.0} => 0 -0.0
+expr {1e400} => 0 Inf
+format %.3f 2 => 0 2.000
+format %d 0x1f => 0 31
+format %d 1.5 => 1 expected integer but got "1.5"

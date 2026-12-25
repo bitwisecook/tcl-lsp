@@ -431,9 +431,12 @@ pub(crate) fn native_object_bytes_with_stage_handlers(
                     continue;
                 }
                 if value == i64::MIN {
-                    return Err(ValueError::CommandProtocolUnavailable(
-                        "C Tcl 8.4 minimum integer string formatter",
-                    ));
+                    // The host's C formatter is absent: 8.4's updater spells it `-8`.
+                    let text = tcl_syntax::number::native_integer_string(value, true);
+                    // SAFETY: as for the formatter's bytes above.
+                    unsafe { obj::set_native_updater_string_rep(current, text.as_bytes(), false) };
+                    stage()?;
+                    continue;
                 }
             }
         }

@@ -1274,7 +1274,10 @@ pub(super) fn scan_fields(
 ) -> Result<Scanned, CmdError> {
     let grammar = match grammar {
         ClockFreeScan::Oldscan85 => &GRAMMAR_85,
-        ClockFreeScan::GetDate84 | ClockFreeScan::Oldscan86 | ClockFreeScan::Tcl9 => &GRAMMAR_86,
+        ClockFreeScan::GetDate84
+        | ClockFreeScan::Oldscan86
+        | ClockFreeScan::Tcl9
+        | ClockFreeScan::Tcl905 => &GRAMMAR_86,
     };
     let release = grammar.release;
     // Tcl's strings carry NUL as the two bytes C0 80.

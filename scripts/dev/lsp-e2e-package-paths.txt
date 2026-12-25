@@ -337,3 +337,4 @@ rust/tcl-value-syntax
 rust/tcl-values
 rust/tcl-version
 rust/tcl-vm
+rust/vendor/unicode-segmentation

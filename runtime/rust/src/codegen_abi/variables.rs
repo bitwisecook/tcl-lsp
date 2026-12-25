@@ -171,8 +171,7 @@ pub unsafe extern "C" fn tcl_codegen_local_get(slot: i32) -> *mut TclObj {
         return ptr::null_mut();
     }
     let Some(value) = value else {
-        let message = operation.interpreter.read_miss_msg(&name, None);
-        operation.interpreter.set_error(&message);
+        operation.interpreter.no_such_variable(&name, None);
         let _ = operation.ensure_current();
         return ptr::null_mut();
     };
@@ -547,8 +546,7 @@ pub unsafe extern "C" fn tcl_codegen_var_get_element(
         return ptr::null_mut();
     }
     let Some(value) = value else {
-        let message = operation.interpreter.read_miss_msg(name, Some(key));
-        operation.interpreter.set_error(&message);
+        operation.interpreter.no_such_variable(name, Some(key));
         let _ = operation.ensure_current();
         return ptr::null_mut();
     };

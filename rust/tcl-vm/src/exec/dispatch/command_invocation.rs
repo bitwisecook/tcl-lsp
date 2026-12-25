@@ -19,8 +19,8 @@
 //! Invoking a command to a completion outside the instruction loop: command values, missing commands, host object vectors, resolved commands and native settlement.
 
 use super::super::{
-    CatchReq, ExecLeaveCtx, Frame, NativeCatchEpilogue, NativeJimVectorFrame, NativeSettlement,
-    OriginalExecutionOwner, ResolvedCommandEntry,
+    CatchBody, CatchReq, ExecLeaveCtx, Frame, NativeCatchEpilogue, NativeJimVectorFrame,
+    NativeSettlement, OriginalExecutionOwner, ResolvedCommandEntry,
 };
 use crate::command::Command;
 use crate::interp::native_operation_currency::NativeOperationScope;
@@ -60,9 +60,12 @@ impl Vm {
             );
             return self.publish_native_lookup_failure(completion);
         }
+        // C resets the result before it names the missing command, so nothing of
+        // an earlier error is left in the trace this one starts.
+        self.reset_native_error_result();
         let mut code = b"TCL LOOKUP COMMAND ".to_vec();
         tcl_syntax::list::append_list_element(&mut code, name, false);
-        let mut error = if self.runtime_version().has_lookup_error_code("COMMAND") {
+        let mut error = if self.runtime_version().tags_unknown_command_calls() {
             tcl_cmd_core::CmdError::with_error_code_bytes(message, code)
         } else {
             tcl_cmd_core::CmdError::new_bytes(message)
@@ -241,6 +244,9 @@ impl Vm {
         ordinary: bool,
     ) -> Result<(Option<String>, u64), Completion<Value>> {
         use tcl_native_model::native_ensemble_rewrite::EnsembleRewriteResetEvent as Event;
+        if let Some(canceled) = self.poll_cancellation() {
+            return Err(canceled);
+        }
         if ordinary
             && let Err(refusal) = self.reset_native_ensemble_rewrite(Event::BeforeOrdinaryLookup)
         {
@@ -790,7 +796,8 @@ impl Vm {
             ) {
                 Ok(()) => {
                     self.install_native_procedure_binding(req.proc.declaration_binding);
-                    let mut frame = Box::new(Frame::new(req.proc.body, true));
+                    let mut frame =
+                        Box::new(Frame::new_procedure(req.proc.body, &req.proc.proc, None));
                     frame.lambda_registration = Some(req.registration);
                     NativeSettlement::Run(frame)
                 }
@@ -821,15 +828,21 @@ impl Vm {
         // completion with the catch epilogue.
         if let Some(req) = self.pending.catch.take() {
             let CatchReq {
-                script,
+                body,
                 resvar,
                 optvar,
                 ignored_codes,
                 fatal_tail,
-                evaluates_word: _,
+                release: _,
             } = req;
+            let frame = match body {
+                CatchBody::Script(script) => Frame::new_script(script, None),
+                CatchBody::Command { state, placeholder } => {
+                    Frame::new_control(*state, placeholder)
+                }
+            };
             return NativeSettlement::Catch(
-                Box::new(Frame::new_script(script, None)),
+                Box::new(frame),
                 Box::new(NativeCatchEpilogue {
                     resvar,
                     optvar,
@@ -1112,7 +1125,7 @@ impl Vm {
                 match self.enter_proc(&p.proc, &p.body, original, argv) {
                     Ok(()) => {
                         self.install_native_procedure_binding(p.declaration_binding);
-                        self.run_activation(Box::new(Frame::new(p.body, true)))
+                        self.run_activation(Box::new(Frame::new_procedure(p.body, &p.proc, None)))
                     }
                     Err(c) => c,
                 }

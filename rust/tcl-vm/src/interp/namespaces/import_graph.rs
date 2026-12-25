@@ -396,12 +396,9 @@ impl Vm {
         let victims: Vec<String> = if parts.source.is_some() {
             let simple = parts.tail.as_bytes();
             let Some(src_ns) = self.namespace_pattern_source(&parts) else {
-                let mut message = b"unknown namespace in namespace forget pattern \"".to_vec();
-                message.extend_from_slice(pattern);
-                message.push(b'"');
                 return Err(crate::command::completion_from_cmd_error(
                     self,
-                    tcl_cmd_core::CmdError::new_bytes(message),
+                    tcl_cmd_core::namespace::unknown_forget_namespace(pattern),
                 ));
             };
             current_imports

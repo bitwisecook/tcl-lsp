@@ -129,6 +129,20 @@ impl Vm {
         let mut map = Vec::new();
         for &(member, handler) in members {
             if admitted_members.contains(&member) {
+                let public = (identity == "chan")
+                    .then(|| {
+                        self.actual_native_invocation_dialect()
+                            .ensemble_member_command(
+                                tcl_native_model::EnsembleImplementationFamily::Chan,
+                                member.as_bytes(),
+                            )
+                    })
+                    .flatten();
+                if let Some(command) = public {
+                    let words = command.iter().map(|&word| word.to_owned()).collect();
+                    map.push((member.to_owned(), words));
+                    continue;
+                }
                 let nested = (identity == "info")
                     .then(|| {
                         self.actual_native_invocation_dialect()

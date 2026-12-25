@@ -28,6 +28,50 @@ use tcl_dialect::model::SpecSurface;
 use tcl_registry::channel_protocols::ChannelCallbackProtocol;
 use tcl_registry::prelude::*;
 
+/// The `::tcl::chan` worker C Tcl registers for a member, with the
+/// `TclCompileBasic*ArgCmd` procedure Tcl 8.6 gave it. `chan configure` has no
+/// worker: it maps to `::fconfigure`.
+macro_rules! chan_worker {
+    ($member:literal) => {
+        tcl_registry::native_compilation::NativeCompilationSpec {
+            grammar: tcl_registry::native_compilation::NativeCompilationGrammar::WithImplementationPath {
+                compiler: &tcl_registry::native_compilation::NativeCompilationSpec {
+                    grammar: tcl_registry::native_compilation::NativeCompilationGrammar::NoHook,
+                    operation: tcl_registry::SemanticOperationId::Invoke,
+                    body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
+                },
+                lookups: &[chan_worker!(@lookup $member)],
+                implementation_from: tcl_dialect::TclVersion::V8_5,
+                monolithic_no_hook_before: false,
+            },
+            operation: tcl_registry::SemanticOperationId::Invoke,
+            body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
+        }
+    };
+    ($member:literal, $arity:expr, $worker_from:ident, $hook_from:ident) => {
+        tcl_registry::native_compilation::NativeCompilationSpec {
+            grammar: tcl_registry::native_compilation::NativeCompilationGrammar::NamedEnsembleInvocation {
+                lookup: &chan_worker!(@lookup $member),
+                implementation_from: tcl_dialect::TclVersion::$worker_from,
+                hook_from: tcl_dialect::TclVersion::$hook_from,
+                arity: $arity,
+                later_arity: None,
+            },
+            operation: tcl_registry::SemanticOperationId::Invoke,
+            body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
+        }
+    };
+    (@lookup $member:literal) => {
+        tcl_registry::native_compilation::NativeCompilerImplementationLookup {
+            ensemble: "::chan",
+            member: $member,
+            slot: concat!("::tcl::chan::", $member),
+            command: "chan",
+            prepended: &[$member],
+        }
+    };
+}
+
 const SIDE_EFFECTS: &[SideEffect] = &[SideEffect {
     target: SideEffectTarget::FileIo,
     reads: true,
@@ -185,6 +229,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("blocked", Arity::exact(1), V8_5, V8_6)),
         arity: Arity::exact(1),
         detail: "Test whether the last input operation would have blocked; only ever true on a channel configured non-blocking.",
         synopsis: "chan blocked channelId",
@@ -205,6 +250,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("close", Arity::new(1, 2), V8_5, V8_6)),
         traits: Traits::FIRE_AND_FORGET_TEARDOWN,
         arity: Arity::new(1, 2),
         arity_windows: const {
@@ -257,6 +303,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "copy",
+        native_compilation: Some(chan_worker!("copy")),
         evaluation_contexts: Some(
             tcl_registry::evaluation_context::EvaluationContextSpec::DEFERRED_GLOBAL,
         ),
@@ -277,6 +324,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "create",
+        native_compilation: Some(chan_worker!("create", Arity::exact(2), V8_5, V8_6)),
         arity: Arity::exact(2),
         detail: "Create a reflected channel implemented by a Tcl command handler (see refchan(n)).",
         synopsis: "chan create mode cmdPrefix",
@@ -300,6 +348,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("eof", Arity::exact(1), V8_5, V8_6)),
         surface: None,
         arity: Arity::exact(1),
         detail: "Test for end of file.",
@@ -318,6 +367,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "event",
+        native_compilation: Some(chan_worker!("event", Arity::new(2, 3), V8_5, V8_6)),
         body_execution: Some(tcl_registry::body_execution::BodyExecutionSpec::Deferred(
             tcl_registry::body_execution::DeferredExecutionSpec::global(
                 tcl_registry::body_execution::DeferredTrigger::Channel,
@@ -350,6 +400,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("flush", Arity::exact(1), V8_5, V8_6)),
         surface: None,
         arity: Arity::exact(1),
         detail: "Flush buffered output.",
@@ -369,6 +420,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("gets", Arity::new(1, 2), V8_5, V8_6)),
         surface: None,
         traits: Traits::TAINT_SOURCE.union(Traits::UNCONDITIONAL_VARIABLE_WRITE),
         arity: Arity::new(1, 2),
@@ -396,6 +448,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("names", Arity::new(0, 1), V8_6, V8_6)),
         arity: Arity::new(0, 1),
         detail: "List open channels, optionally filtered by a glob pattern.",
         synopsis: "chan names ?pattern?",
@@ -417,6 +470,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("pending", Arity::exact(2), V8_5, V8_6)),
         arity: Arity::exact(2),
         detail: "Return the number of bytes currently buffered internally for input or output.",
         synopsis: "chan pending mode channelId",
@@ -439,6 +493,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("pipe", Arity::exact(0), V8_6, V8_6)),
         // Absent from the 8.5 chan.n synopsis and body; present from 8.6
         // on (confirmed identical text in 8.6.18, 9.0.4, and 9.1b0).
         surface: Some(SpecSurface::TCL86_PLUS),
@@ -458,6 +513,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("pop", Arity::exact(1), V8_6, V8_6)),
         // Absent from the 8.5 chan.n synopsis and body; present from 8.6 on.
         surface: Some(SpecSurface::TCL86_PLUS),
         arity: Arity::exact(1),
@@ -475,6 +531,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "push",
+        native_compilation: Some(chan_worker!("push", Arity::exact(2), V8_6, V8_6)),
         // Absent from the 8.5 chan.n synopsis and body; present from 8.6 on.
         surface: Some(SpecSurface::TCL86_PLUS),
         arity: Arity::exact(2),
@@ -500,6 +557,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("puts")),
         arity: Arity::new(1, 3),
         arg_role_layout_resolver: Some(super::puts_::puts_layout_roles),
         arg_role_resolver_roles: &[ArgRole::Channel],
@@ -522,6 +580,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("read")),
         traits: Traits::TAINT_SOURCE,
         arity: Arity::new(1, 2),
         detail: "Read from a channel.",
@@ -542,6 +601,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("seek", Arity::new(2, 3), V8_5, V8_6)),
         surface: None,
         arity: Arity::new(2, 3),
         detail: "Set access position.",
@@ -564,6 +624,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("tell", Arity::exact(1), V8_5, V8_6)),
         surface: None,
         arity: Arity::exact(1),
         detail: "Return current position.",
@@ -585,6 +646,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("truncate", Arity::new(1, 2), V8_5, V8_6)),
         arity: Arity::new(1, 2),
         detail: "Truncate a channel.",
         synopsis: "chan truncate channelId ?length?",
@@ -602,6 +664,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         completion: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
         ),
+        native_compilation: Some(chan_worker!("isbinary", Arity::exact(1), V9_0, V9_0)),
         arity: Arity::exact(1),
         // `chan isbinary` was added in Tcl 9.0 — absent in the 8.5/8.6.x
         // series (confirmed absent from both fetched pages).
@@ -622,6 +685,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "postevent",
+        native_compilation: Some(chan_worker!("postevent", Arity::exact(2), V8_5, V8_6)),
         literal_argument_validator: Some(crate::channel_options::validate_postevent_modes),
         arity: Arity::exact(2),
         detail: "Post an event to a reflected channel created with chan create.",

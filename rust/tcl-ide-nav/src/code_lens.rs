@@ -52,7 +52,8 @@ use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lexer::LineIndex;
 
 use crate::references::{
-    MemberOccurrenceCensus, ReadonlyReferenceCoverage, readonly_reference_report,
+    MemberOccurrenceCensus, ReadonlyReferenceCoverage, SelfMemberReferences,
+    readonly_reference_report_among,
 };
 
 mod logical_source;
@@ -120,14 +121,14 @@ pub fn code_lenses(
             return Vec::new();
         };
         let index = LineIndex::new(source);
+        let selves = SelfMemberReferences::new(current_uri, source, analysis);
         return identities
             .into_iter()
             .filter(|identity| identity.role() != OriginalDeclarationRole::Document)
             .filter_map(|identity| {
-                let report = readonly_reference_report(
+                let report = readonly_reference_report_among(
                     &identity,
-                    source,
-                    analysis,
+                    &selves,
                     true,
                     member_occurrence_census,
                 )?;

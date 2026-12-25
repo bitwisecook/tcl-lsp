@@ -180,6 +180,13 @@ impl CodegenCtx<'_> {
             let command_text = body
                 .get(execution_span.start() as usize..execution_span.end() as usize)
                 .expect("execution spans index their source body");
+            let separators = self.lexer_config().word_separators;
+            let rest = &body[execution_span.start() as usize..];
+            let separated = rest[command_text.len()..]
+                .bytes()
+                .take_while(|&byte| separators.is_separator(byte))
+                .count();
+            let logged = &rest[..command_text.len() + separated];
             let emitted_start = self.instructions.len();
             let tokens = self.inline_body_command_tokens(command_text, command.span.start());
             let source_span = self.inline_body_source_base.and_then(|base| {
@@ -197,6 +204,7 @@ impl CodegenCtx<'_> {
                 ctx.restamp_emitted_inline_command_boundaries(
                     emitted_start,
                     command_text,
+                    logged,
                     ctx.span_line(),
                 );
             });

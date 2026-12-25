@@ -1,0 +1,160 @@
+==== 8.4 file ====
+1e-320 mul   <can't use floating-point value as operand of "*">
+1e-320 sin   <argument to math function didn't have numeric value>
+1e-320 fmt   <floating-point value too large to represent>
+1e-320 lsort <floating-point value too large to represent>
+1e-320 lt <0>
+1e-400 mul   <can't use non-numeric string as operand of "*">
+1e-400 sin   <argument to math function didn't have numeric value>
+1e-400 fmt   <floating-point value too small to represent>
+1e-400 lsort <floating-point value too small to represent>
+1e-400 lt <0>
+1e400 mul   <can't use non-numeric string as operand of "*">
+1e400 sin   <argument to math function didn't have numeric value>
+1e400 fmt   <floating-point value too large to represent>
+1e400 lsort <floating-point value too large to represent>
+1e400 lt <0>
+==== 8.4 stdin ====
+1e-320 mul   <can't use floating-point value as operand of "*">
+1e-320 sin   <argument to math function didn't have numeric value>
+1e-320 fmt   <floating-point value too large to represent>
+1e-320 lsort <floating-point value too large to represent>
+1e-320 lt <0>
+1e-400 mul   <can't use non-numeric string as operand of "*">
+1e-400 sin   <argument to math function didn't have numeric value>
+1e-400 fmt   <floating-point value too small to represent>
+1e-400 lsort <floating-point value too small to represent>
+1e-400 lt <0>
+1e400 mul   <can't use non-numeric string as operand of "*">
+1e400 sin   <argument to math function didn't have numeric value>
+1e400 fmt   <floating-point value too large to represent>
+1e400 lsort <floating-point value too large to represent>
+1e400 lt <0>
+==== 8.5 file ====
+1e-320 mul   <1e-320>
+1e-320 sin   <1e-320>
+1e-320 fmt   <0.000000>
+1e-320 lsort <1e-320 1>
+1e-320 lt <1>
+1e-400 mul   <0.0>
+1e-400 sin   <0.0>
+1e-400 fmt   <0.000000>
+1e-400 lsort <1e-400 1>
+1e-400 lt <1>
+1e400 mul   <Inf>
+1e400 sin   <domain error: argument not in valid range>
+1e400 fmt   <inf>
+1e400 lsort <1 1e400>
+1e400 lt <0>
+==== 8.5 stdin ====
+1e-320 mul   <1e-320>
+1e-320 sin   <1e-320>
+1e-320 fmt   <0.000000>
+1e-320 lsort <1e-320 1>
+1e-320 lt <1>
+1e-400 mul   <0.0>
+1e-400 sin   <0.0>
+1e-400 fmt   <0.000000>
+1e-400 lsort <1e-400 1>
+1e-400 lt <1>
+1e400 mul   <Inf>
+1e400 sin   <domain error: argument not in valid range>
+1e400 fmt   <inf>
+1e400 lsort <1 1e400>
+1e400 lt <0>
+==== 8.6 file ====
+1e-320 mul   <1e-320>
+1e-320 sin   <1e-320>
+1e-320 fmt   <0.000000>
+1e-320 lsort <1e-320 1>
+1e-320 lt <1>
+1e-400 mul   <0.0>
+1e-400 sin   <0.0>
+1e-400 fmt   <0.000000>
+1e-400 lsort <1e-400 1>
+1e-400 lt <1>
+1e400 mul   <Inf>
+1e400 sin   <domain error: argument not in valid range>
+1e400 fmt   <inf>
+1e400 lsort <1 1e400>
+1e400 lt <0>
+==== 8.6 stdin ====
+1e-320 mul   <1e-320>
+1e-320 sin   <1e-320>
+1e-320 fmt   <0.000000>
+1e-320 lsort <1e-320 1>
+1e-320 lt <1>
+1e-400 mul   <0.0>
+1e-400 sin   <0.0>
+1e-400 fmt   <0.000000>
+1e-400 lsort <1e-400 1>
+1e-400 lt <1>
+1e400 mul   <Inf>
+1e400 sin   <domain error: argument not in valid range>
+1e400 fmt   <inf>
+1e400 lsort <1 1e400>
+1e400 lt <0>
+==== 9.0 file ====
+1e-320 mul   <1e-320>
+1e-320 sin   <1e-320>
+1e-320 fmt   <0.000000>
+1e-320 lsort <1e-320 1>
+1e-320 lt <1>
+1e-400 mul   <0.0>
+1e-400 sin   <0.0>
+1e-400 fmt   <0.000000>
+1e-400 lsort <1e-400 1>
+1e-400 lt <1>
+1e400 mul   <Inf>
+1e400 sin   <domain error: argument not in valid range>
+1e400 fmt   <inf>
+1e400 lsort <1 1e400>
+1e400 lt <0>
+==== 9.0 stdin ====
+1e-320 mul   <1e-320>
+1e-320 sin   <1e-320>
+1e-320 fmt   <0.000000>
+1e-320 lsort <1e-320 1>
+1e-320 lt <1>
+1e-400 mul   <0.0>
+1e-400 sin   <0.0>
+1e-400 fmt   <0.000000>
+1e-400 lsort <1e-400 1>
+1e-400 lt <1>
+1e400 mul   <Inf>
+1e400 sin   <domain error: argument not in valid range>
+1e400 fmt   <inf>
+1e400 lsort <1 1e400>
+1e400 lt <0>
+==== 9.1 file ====
+1e-320 mul   <1e-320>
+1e-320 sin   <1e-320>
+1e-320 fmt   <0.000000>
+1e-320 lsort <1e-320 1>
+1e-320 lt <1>
+1e-400 mul   <0.0>
+1e-400 sin   <0.0>
+1e-400 fmt   <0.000000>
+1e-400 lsort <1e-400 1>
+1e-400 lt <1>
+1e400 mul   <Inf>
+1e400 sin   <domain error: argument not in valid range>
+1e400 fmt   <inf>
+1e400 lsort <1 1e400>
+1e400 lt <0>
+==== 9.1 stdin ====
+1e-320 mul   <1e-320>
+1e-320 sin   <1e-320>
+1e-320 fmt   <0.000000>
+1e-320 lsort <1e-320 1>
+1e-320 lt <1>
+1e-400 mul   <0.0>
+1e-400 sin   <0.0>
+1e-400 fmt   <0.000000>
+1e-400 lsort <1e-400 1>
+1e-400 lt <1>
+1e400 mul   <Inf>
+1e400 sin   <domain error: argument not in valid range>
+1e400 fmt   <inf>
+1e400 lsort <1 1e400>
+1e400 lt <0>

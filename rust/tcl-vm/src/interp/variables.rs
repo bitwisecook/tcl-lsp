@@ -121,36 +121,6 @@ impl Vm {
         })
     }
 
-    /// C's three-way read-miss message (`tclVar.c`): a scalar read of an array
-    /// (`variable is array`), a missing element of an existing array (`no such
-    /// element in array`), an existing scalar accessed with an index (`variable
-    /// isn't array`), or a wholly missing variable (`no such variable`).
-    pub(crate) fn read_miss_msg(&self, name: &str) -> String {
-        self.read_miss_msg_from(self.current_level(), name)
-    }
-
-    /// Render the same variable read failure in an explicitly selected activation.
-    pub(crate) fn read_miss_msg_from(&self, level: usize, name: &str) -> String {
-        let (base, has_idx) = elem_ref(name).map_or((name, false), |(b, _)| (b, true));
-        let state = self
-            .resolve_var_from(base, level)
-            .and_then(|resolved| resolved.id)
-            .and_then(|id| self.var_arena.get(id))
-            .map(crate::vars::VarCell::state);
-        let what = if matches!(state, Some(Local::Array(_))) {
-            if has_idx {
-                "no such element in array"
-            } else {
-                "variable is array"
-            }
-        } else if has_idx && matches!(state, Some(Local::Scalar(_))) {
-            "variable isn't array"
-        } else {
-            "no such variable"
-        };
-        format!("can't read \"{name}\": {what}")
-    }
-
     /// Whether `name` exists, resolving an `arr(key)` element reference to the
     /// element — the `info exists` / `existStk` semantic.
     pub(crate) fn exists_var(&self, name: &str) -> bool {
@@ -221,15 +191,7 @@ impl Vm {
             self.resolve_var_from_bytes(name, level)
                 .map_or("no such variable", |resolved| {
                     if resolved.elem.is_some() {
-                        match resolved
-                            .base_id
-                            .and_then(|id| self.var_arena.get(id))
-                            .map(crate::vars::VarCell::state)
-                        {
-                            Some(Local::Array(_)) => "no such element in array",
-                            Some(Local::Scalar(_)) => "variable isn't array",
-                            _ => "no such variable",
-                        }
+                        self.var_arena.missing_element_reason(resolved.base_id)
                     } else if resolved
                         .id
                         .and_then(|id| self.var_arena.get(id))
@@ -240,7 +202,17 @@ impl Vm {
                         "no such variable"
                     }
                 });
-        self.variable_access_error_bytes("read", name, reason)
+        let site = if reason == "no such variable" || reason == "variable isn't array" {
+            tcl_syntax::naming::NativeVariableFailureSite::NameLookup
+        } else {
+            tcl_syntax::naming::NativeVariableFailureSite::ValueRead
+        };
+        self.variable_access_error_at(
+            "read",
+            tcl_syntax::naming::NativeVariableInputForm::Combined(name),
+            reason,
+            site,
+        )
     }
 
     /// Read the scalar at an already-resolved cell —

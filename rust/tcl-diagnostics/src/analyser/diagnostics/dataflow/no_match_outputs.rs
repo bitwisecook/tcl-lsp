@@ -372,6 +372,12 @@ fn record_no_match_outputs(
                 })
                 .flatten()
         });
+        // An option's variable is one the statement writes, not one it spells
+        // as a reference.
+        let symbol = symbol.or_else(|| {
+            let mut written = data.statements.get(site.index)?.defs.keys().copied();
+            written.find(|&symbol| fu.ssa.var_name(symbol) == name)
+        });
         let Some(symbol) = symbol else {
             continue;
         };
@@ -452,7 +458,7 @@ pub(super) fn selected_matcher_no_match_outputs(
     // naming.diagnostics.original-matcher-output-retention
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-matcher-output-retention.md
     let Some(layout) = SourceMatcherLayout::from_original(words, context) else {
-        return Vec::new();
+        return string_class_unwritten_outputs(words, context);
     };
     let pattern = layout.arguments[layout.pattern];
     let input = layout.arguments[layout.input];
@@ -493,6 +499,56 @@ pub(super) fn selected_matcher_no_match_outputs(
             (!name.is_empty()).then(|| name.to_owned())
         })
         .collect()
+}
+
+/// The `-failindex` variable of a `string is` whose literal operand is of the
+/// class: only a failed test writes it.
+fn string_class_unwritten_outputs(
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
+    context: &tcl_registry::model::ContextRegistry,
+) -> Vec<String> {
+    use tcl_registry::{ArgRole, IntrinsicId, SemanticOperationId};
+    let unwritten = || {
+        let facts = words.with_source_schema(
+            context,
+            tcl_binding::registry_invocation::source_schema_queries::facts,
+        )?;
+        if facts.operation != SemanticOperationId::Intrinsic(IntrinsicId::StringIs)
+            || !facts.arg_roles_complete
+            || facts.arity_accepts_frozen_arguments() != Some(true)
+        {
+            return None;
+        }
+        let release = words.dialect()?.tcl_version?;
+        let arguments = words
+            .arguments()
+            .iter()
+            .map(|word| std::str::from_utf8(word.literal_bytes()?).ok())
+            .collect::<Option<Vec<_>>>()?;
+        let [class, options @ .., operand] = arguments.get(facts.argument_offset..)? else {
+            return None;
+        };
+        let class = tcl_cmd_core::string_is::resolve_class(class, release).ok()?;
+        let outputs = facts
+            .arg_roles
+            .iter()
+            .filter(|(_, role)| *role == ArgRole::VarWrite)
+            .map(|&(index, _)| facts.argument_offset + usize::from(index))
+            .collect::<Vec<_>>();
+        // An abbreviated `-strict` changes only what an empty operand is.
+        if operand.is_empty() && !options.is_empty() {
+            return None;
+        }
+        tcl_cmd_core::string_is::class_check_in_release(class, operand, false, release)
+            .0
+            .then(|| {
+                outputs
+                    .iter()
+                    .filter_map(|&index| Some((*arguments.get(index)?).to_owned()))
+                    .collect()
+            })
+    };
+    unwritten().unwrap_or_default()
 }
 
 struct SourceMatcherLayout<'a> {

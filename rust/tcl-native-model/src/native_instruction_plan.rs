@@ -135,6 +135,24 @@ pub struct NativeAppendInstruction {
     pub operands: NativeAppendOperands,
 }
 
+impl NativeAppendInstruction {
+    /// Whether this plan for a script outside a procedure body appends its one
+    /// value as the procedure would, because the script is evaluated in a frame
+    /// with local variables.
+    #[must_use]
+    pub fn appends_element_in_procedure_frame(&self, release: tcl_dialect::TclVersion) -> bool {
+        release.evaluated_lappend_follows_procedure_frame()
+            && self.values.len() == 1
+            && matches!(
+                self.operands,
+                NativeAppendOperands::ListElements {
+                    strip_single_expanded: false,
+                    ..
+                }
+            )
+    }
+}
+
 /// The selected append compiler's stack value recipe.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NativeAppendOperands {

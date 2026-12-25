@@ -3,7 +3,9 @@ rust/tcl-cli-support/src/lib.rs	analysis-memo	PACKS:Mutex	-	1	state
 rust/tcl-cli-support/src/sink.rs	analysis-memo	Captured:thread_local	-	1	state
 rust/tcl-cli-support/src/worker.rs	analysis-memo	POOLS:Box	-	1	state
 rust/tcl-cli-support/src/worker.rs	analysis-memo	POOLS:OnceLock	-	1	state
+rust/tcl-codegen/src/codegen/mod.rs	analysis-memo	SCRIPT_LOCALS_LIMIT:thread_local	-	1	delete
 rust/tcl-compile/src/compile_service.rs	analysis-memo	validate_native_function:Mutex	-	1	input
+rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/constraint_guards.rs	analysis-memo	GuardCache:OnceCell	-	2	query:constraint-guards
 rust/tcl-diagnostics/src/analyser/diagnostics/usage/expression_rewrites.rs	analysis-memo	OPS:OnceLock	-	1	constant
 rust/tcl-diagnostics/src/analyser/diagnostics/validity/expr_operators.rs	analysis-memo	TABLE:OnceLock	-	1	constant
 rust/tcl-diagnostics/src/analyser/types/result_caches.rs	analysis-memo	HierarchyCache:OnceLock	-	1	delete
@@ -219,3 +221,4 @@ rust/tcl-lsp-session/src/db_state.rs	analysis-memo	DbState:Mutex	-	3	state
 rust/tcl-lsp-session/src/token_state.rs	analysis-memo	ConvergenceInFlight:Mutex	-	1	state
 rust/tcl-lsp-session/src/workspace_evidence.rs	analysis-memo	capture_cross_file_evidence_snapshot:Mutex	-	1	state
 rust/tcl-lsp-session/src/workspace_state.rs	analysis-memo	WorkspaceState:Mutex	-	1	state
+rust/tcl-ide-nav/src/references/readonly_references.rs	analysis-memo	SelfMemberReferences:OnceCell	-	4	state

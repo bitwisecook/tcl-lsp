@@ -18,7 +18,6 @@
 
 //! Starting and finishing a module: the entry frame and runtime target namespace, and the final passes.
 
-use super::execution_regions::stock_body_provider_loader;
 use super::script_bodies::unavailable_original_body_script;
 use super::{Lowerer, LoweringMetadataOrigin, SourceEntryOrigin};
 use tcl_binding::command_binding::ir::Module;
@@ -122,23 +121,12 @@ impl Lowerer<'_> {
         // Static authoring uses a fresh standard-distribution entry. Runtime
         // compilation has no authority to assert an installed package loader.
         if self.source_entry_origin == SourceEntryOrigin::Authoring && !self.target.is_bytecode() {
-            let profile = self.dialect.or_else(|| self.registry.profile());
-            if profile.is_some_and(|profile| {
-                !profile.is_irules()
-                    && profile.package_protocol() == Some(tcl_dialect::PackageProtocol::Tcl)
-            }) {
-                let mut providers = std::collections::BTreeMap::new();
-                for name in self.registry.command_names() {
-                    if let Some(tcl_registry::body_execution::BodyExecutionSpec::CapturedLifecycle(
-                        contract,
-                    )) = self.registry.get(name).and_then(|spec| spec.body_execution)
-                        && let Some(loader) = stock_body_provider_loader(contract.provider, None)
-                    {
-                        providers.insert(loader.package.clone(), loader);
-                    }
-                }
-                self.trusted_package_loaders = providers.into_values().collect();
-            }
+            self.trusted_package_loaders =
+                tcl_binding::command_binding::stock_distribution_loaders(
+                    self.registry,
+                    self.module.dialect_profile,
+                )
+                .into();
         }
         self.module.plain_command_dispatch = self.target.is_trace_visible();
         self.module.facts.source_entry = tcl_binding::command_binding::SourceAnalysisEntry {

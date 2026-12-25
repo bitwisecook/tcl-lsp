@@ -43,6 +43,7 @@ pub(crate) use original_increment::{VmLegacyIncrementObjects, VmOriginalIncremen
 use std::rc::Rc;
 
 use tcl_syntax::number::{self, Number, Radix};
+use tcl_syntax::scalar_getter::{NativeScalarGetterKind, NativeScalarGetterValue};
 use tcl_syntax::value::{IntegerMagnitude, ValueError, ValueOps, string_char_len};
 
 use crate::interp::Vm;
@@ -465,6 +466,26 @@ impl Vm {
     }
 }
 
+impl Vm {
+    /// One of the integer getters, in the numeric context the command entered.
+    fn entered_integer_getter(
+        &mut self,
+        value: &Value,
+        kind: NativeScalarGetterKind,
+    ) -> Result<i64, ValueError> {
+        let selected = self.native_invocation_dialect();
+        let ops = crate::interp::native_numeric_ops::OriginalNumericOps::entered_value(self)?;
+        if selected.native_scalar_getter_protocol() != ops.dialect().native_scalar_getter_protocol()
+        {
+            return Err(ValueError::ScalarNumericInputUnavailable);
+        }
+        match ops.getter_value(value, kind)? {
+            NativeScalarGetterValue::Wide(value) => Ok(value),
+            _ => Err(ValueError::ScalarNumericInputUnavailable),
+        }
+    }
+}
+
 impl ValueOps for Vm {
     type Value = Value;
 
@@ -840,6 +861,10 @@ impl ValueOps for Vm {
         self.native_invocation_dialect().characters
     }
 
+    fn unicode_release(&self) -> Option<tcl_dialect::TclVersion> {
+        Some(self.runtime_version())
+    }
+
     fn new_jim_string(&mut self, bytes: &[u8], character_count: usize) -> Value {
         Value::native_jim_string(bytes, character_count)
     }
@@ -864,11 +889,11 @@ impl ValueOps for Vm {
         value: &Value,
     ) -> Result<usize, tcl_syntax::raw_string::UnicodeAccessError> {
         match self.native_invocation_dialect().characters {
-            Some(model) => value.native_character_count(
+            Some(model) => Ok(value.native_character_count(
                 model,
                 self.native_invocation_dialect()
                     .string_length_representation(),
-            ),
+            )),
             None => Ok(string_char_len(
                 &value.try_to_str()?,
                 self.runtime_version(),
@@ -951,16 +976,19 @@ impl ValueOps for Vm {
                 .ok_or(ValueError::ScalarNumericInputUnavailable)?;
             return logical_integer(context, simulation, v);
         }
-        let selected = self.native_invocation_dialect();
-        let ops = crate::interp::native_numeric_ops::OriginalNumericOps::entered_value(self)?;
-        if selected.native_scalar_getter_protocol() != ops.dialect().native_scalar_getter_protocol()
-        {
-            return Err(ValueError::ScalarNumericInputUnavailable);
-        }
-        match ops.getter_value(v, tcl_syntax::scalar_getter::NativeScalarGetterKind::Wide)? {
-            tcl_syntax::scalar_getter::NativeScalarGetterValue::Wide(value) => Ok(value),
-            _ => Err(ValueError::ScalarNumericInputUnavailable),
-        }
+        self.entered_integer_getter(v, NativeScalarGetterKind::Wide)
+    }
+
+    fn as_c_int(&mut self, v: &Value) -> Result<i32, ValueError> {
+        // Jim has no getter of its own for a C int.
+        let jim =
+            self.native_invocation_dialect().family() == Some(tcl_dialect::model::Family::Jim);
+        let wide = if jim || self.authored_numeric_context().is_some() {
+            self.as_int(v)?
+        } else {
+            self.entered_integer_getter(v, NativeScalarGetterKind::Int)?
+        };
+        tcl_syntax::value::narrow_to_c_int(wide)
     }
 
     fn integer_magnitude(

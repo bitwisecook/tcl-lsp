@@ -282,6 +282,13 @@ static SIDE_EFFECTS: [SideEffect; 1] = [SideEffect {
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "timer",
+        native_compilation: Some(tcl_registry::native_compilation::NativeCompilationSpec {
+            grammar: tcl_registry::native_compilation::NativeCompilationGrammar::HookFrom(
+                tcl_dialect::TclVersion::V9_1,
+            ),
+            operation: tcl_registry::SemanticOperationId::Invoke,
+            body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
+        }),
         runtime_backing: RuntimeBacking::shipped("timer"),
         // `DEFERS_BODY`, exactly as `after` carries it (`tcl/after_.rs`) —
         // this command shares `after`'s event queue and id namespace, as the

@@ -60,26 +60,26 @@ pub(crate) fn err_with_code(
 }
 
 impl Vm {
-    /// A command core's error as this VM's completion, its error code the one
-    /// the emulated release sets ([`tcl_dialect::TclVersion::release_error_code`]):
-    /// a `TCL …` code the release does not set yet leaves the neutral `NONE`,
-    /// as C's command left `errorCode` unset.
+    /// A command core's error as this VM's completion
+    /// ([`completion_from_cmd_error`]).
     pub(crate) fn cmd_error(&mut self, error: CmdError) -> Completion<Value> {
-        if error.native_execution_refusal().is_some() || error.native_access_refusal().is_some() {
-            return completion_from_cmd_error(self, error);
-        }
-        let release = self.runtime_version();
-        let mut details = error.into_byte_details();
-        if let tcl_cmd_core::CmdErrorCodeUpdate::Set(code) = &details.error_code
-            && !release.sets_error_code(code)
-        {
-            details.error_code = tcl_cmd_core::CmdErrorCodeUpdate::Default;
-        }
-        completion_from_cmd_error(self, CmdError::from_byte_details(details))
+        completion_from_cmd_error(self, error)
     }
 }
 
-/// Convert a portable command-layer error without losing its Tcl identity.
+/// The name a usage message gives the running command: the word, alias or
+/// rename it was called by.
+pub(crate) fn invoked_usage_name(vm: &Vm, stock: &str) -> String {
+    let called = Value::string(vm.invoked_name().unwrap_or(stock));
+    let words = vm.rewritten_usage_words(&[called]);
+    words
+        .first()
+        .map_or_else(|| stock.to_owned(), |word| word.to_str().to_string())
+}
+
+/// Convert a portable command-layer error without losing its Tcl identity. A
+/// `TCL …` error code the emulated release does not set yet
+/// ([`tcl_dialect::TclVersion::sets_error_code`]) leaves the neutral `NONE`.
 pub(crate) fn completion_from_cmd_error(vm: &mut Vm, error: CmdError) -> Completion<Value> {
     if let Some(error) = error.native_execution_refusal() {
         return vm.refuse_tcl_host_failure(crate::error::TclHostFailure::Execution(error.clone()));
@@ -87,7 +87,12 @@ pub(crate) fn completion_from_cmd_error(vm: &mut Vm, error: CmdError) -> Complet
     if let Some(error) = error.native_access_refusal() {
         return vm.refuse_tcl_host_failure(crate::error::TclHostFailure::ValueAccess(error));
     }
-    let details = error.into_byte_details();
+    let mut details = error.into_byte_details();
+    if let tcl_cmd_core::CmdErrorCodeUpdate::Set(code) = &details.error_code
+        && !vm.runtime_version().sets_error_code(code)
+    {
+        details.error_code = tcl_cmd_core::CmdErrorCodeUpdate::Default;
+    }
     let explicit_code_store =
         matches!(details.error_code, tcl_cmd_core::CmdErrorCodeUpdate::Set(_));
     let wrong_arguments = matches!(
@@ -105,6 +110,13 @@ pub(crate) fn completion_from_cmd_error(vm: &mut Vm, error: CmdError) -> Complet
             return vm.refuse_tcl_host_failure(crate::error::TclHostFailure::ValueAccess(refusal));
         }
     };
+    if wrong_arguments {
+        match respelt_builtin_usage(vm, &details.message) {
+            Ok(Some(message)) => details.message = message,
+            Ok(None) => {}
+            Err(refusal) => return refusal,
+        }
+    }
     let string_protocol = details.string_result.or_else(|| {
         wrong_arguments
             .then(|| {
@@ -161,6 +173,44 @@ pub(crate) fn completion_from_cmd_error(vm: &mut Vm, error: CmdError) -> Complet
         extra.push(("-errorline", Value::int(line)));
     }
     Completion::new_error_metadata(Code::Error, result, options_dict(Code::Error, 0, &extra))
+}
+
+/// The argument-count `message` of the running builtin naming it by the words
+/// of the call, as `Tcl_WrongNumArgs` does, where it names it by its
+/// registered name.
+fn respelt_builtin_usage(
+    vm: &mut Vm,
+    message: &[u8],
+) -> Result<Option<Vec<u8>>, Completion<Value>> {
+    if vm.native_invocation_dialect().tcl_version.is_none() {
+        return Ok(None);
+    }
+    let Some(identity) = vm.invoked_builtin_identity().map(str::to_owned) else {
+        return Ok(None);
+    };
+    let worded = tcl_cmd_core::usage::release_usage(vm.runtime_version(), &identity, message);
+    let message = worded.as_deref().unwrap_or(message);
+    let Some(called) = vm.invoked_name_value() else {
+        return Ok(worded);
+    };
+    let Some(usage) = tcl_cmd_core::ensemble::BuiltinUsage::of(
+        message,
+        &identity,
+        &called.string_bytes(),
+        |word| {
+            vm.command_surface_registry()
+                .0
+                .get(&identity)
+                .is_some_and(|spec| spec.subcommand(word).is_some())
+        },
+    ) else {
+        return Ok(worded);
+    };
+    let mut header = vec![called];
+    header.extend(usage.member.map(Value::new_native_string_bytes));
+    let header = vm.rewritten_usage_words(&header);
+    let header = vm.native_argument_usage_header(&header)?;
+    Ok(Some(usage.respell(&header)))
 }
 
 /// Convert an internal expression/helper failure into its Tcl completion

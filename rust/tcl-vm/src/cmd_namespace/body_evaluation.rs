@@ -144,6 +144,12 @@ fn eval_namespace_body(
     vm: &mut Vm,
     body: NamespaceBody<'_>,
 ) -> Result<Completion<Value>, crate::error::TclError> {
+    let frame = match body {
+        NamespaceBody::Eval([script]) => vm
+            .literal_body_location(script)
+            .or_else(|| vm.forwarded_literal_location(script)),
+        _ => None,
+    };
     let concatenated;
     let (body, purpose, location) = match body {
         NamespaceBody::Eval([original]) => (
@@ -170,7 +176,9 @@ fn eval_namespace_body(
             }
         }
     };
-    vm.eval_original_script_value(body, purpose, location)
+    vm.evaluating_at(frame.into(), |vm| {
+        vm.eval_original_script_value(body, purpose, location)
+    })
 }
 
 /// Carry the genuine invocation values into the selected namespace frame.
@@ -217,8 +225,13 @@ pub(super) fn namespace_frame_arguments(
                     .iter()
                     .map(Value::native_lifetime_lease)
                     .collect(),
+                written_member: rewrite
+                    .written_member
+                    .as_ref()
+                    .map(Value::native_lifetime_lease),
                 removed_words: rewrite.removed_words,
             })
+            .map(tcl_cmd_core::ensemble::ArgumentUsageRewrite::as_written)
             .collect();
         tcl_cmd_core::ensemble::rewrite_argument_usage(&words, &rewrites)
     } else {
@@ -239,13 +252,13 @@ pub(super) fn ns_inscope(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let Some((ns, parts)) = rest.split_first() else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"namespace inscope namespace arg ?arg ...?\"",
+            "wrong # args: should be \"namespace inscope name arg ?arg...?\"",
         );
     };
     let Some((script, extra)) = parts.split_first() else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"namespace inscope namespace arg ?arg ...?\"",
+            "wrong # args: should be \"namespace inscope name arg ?arg...?\"",
         );
     };
     let jim = vm
@@ -307,13 +320,13 @@ pub(super) fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let Some((ns, body_parts)) = rest.split_first() else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"namespace eval name arg ?arg ...?\"",
+            "wrong # args: should be \"namespace eval name arg ?arg...?\"",
         );
     };
     if body_parts.is_empty() {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"namespace eval name arg ?arg ...?\"",
+            "wrong # args: should be \"namespace eval name arg ?arg...?\"",
         );
     }
     eval_in_ns(

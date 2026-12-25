@@ -39,3 +39,47 @@ pub fn c84_compilation_command_extent(
     };
     source.get(command_start..end)
 }
+
+/// The text `errorInfo` names for a command that starts at `command_start`
+/// and does not parse, the parser having stopped at `term`.
+#[must_use]
+pub fn parse_failure_extent(
+    version: tcl_dialect::TclVersion,
+    source: &[u8],
+    command_start: usize,
+    term: usize,
+) -> Option<&[u8]> {
+    if version.parse_errors_name_remaining_source() {
+        c84_compilation_command_extent(source, command_start, term)
+    } else {
+        source.get(command_start..=term)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_failure_extent;
+    use tcl_dialect::TclVersion;
+
+    #[test]
+    fn a_parse_failure_names_the_text_each_release_logs() {
+        for (source, term, before_86, from_86) in [
+            ("puts \"a", 5, "puts \"a", "puts \""),
+            ("puts \"", 5, "puts ", "puts \""),
+            ("list {a}b", 8, "list {a}", "list {a}b"),
+        ] {
+            for version in TclVersion::ALL {
+                let expected = if version < TclVersion::V8_6 {
+                    before_86
+                } else {
+                    from_86
+                };
+                assert_eq!(
+                    parse_failure_extent(version, source.as_bytes(), 0, term),
+                    Some(expected.as_bytes()),
+                    "{source} on {version:?}"
+                );
+            }
+        }
+    }
+}

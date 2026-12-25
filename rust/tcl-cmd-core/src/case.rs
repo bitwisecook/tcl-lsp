@@ -20,10 +20,8 @@
 //!
 //! `case` is `switch`'s obsolete ancestor, present in 8.4 to 8.6 and
 //! removed in 9.0. Like [`crate::switch`], only its **decision** lives
-//! here: which clause's body runs for a subject. The caller reads the
-//! subject, skips the optional `in` word, splits the one-word clause list,
-//! and runs the chosen body itself; today the registry's `case` selection
-//! contract is that caller.
+//! here: which clause's body runs for a subject. The runtimes evaluate the
+//! body and the registry uses the same selection for value analysis.
 //!
 //! Mirrors C's `Tcl_CaseObjCmd` (`tclCmdAH.c`, the same loop in 8.4.20,
 //! 8.5.19 and 8.6.18): every clause compares with `Tcl_StringMatch`'s
@@ -41,6 +39,37 @@ use crate::error::CmdError;
 
 /// The spelling of the fallback pattern.
 const DEFAULT: &str = "default";
+
+/// Read a name-stripped `case` invocation and return the selected pattern
+/// and body. Both retain their object representations for the evaluator.
+///
+/// # Errors
+/// Wrong arity, a malformed clause or pattern list, or an unpaired pattern
+/// encountered while selecting a body.
+pub fn body<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<Option<[O::Value; 2]>, CmdError>
+where
+    O::Value: Clone,
+{
+    let [subject, first, rest @ ..] = args else {
+        return Err(CmdError::wrong_args(
+            "case string ?in? ?pattern body ...? ?default body?",
+        ));
+    };
+    let rest = if &*ops.try_as_str(first)? == "in" {
+        rest
+    } else {
+        &args[1..]
+    };
+    let elements;
+    let clauses = if let [list] = rest {
+        elements = ops.list_elements(list)?;
+        &elements
+    } else {
+        rest
+    };
+    Ok(select(ops, subject, clauses)?
+        .map(|index| [clauses[index * 2].clone(), clauses[index * 2 + 1].clone()]))
+}
 
 /// Whether `case` reads the pattern word `pattern` as a list of patterns:
 /// it holds whitespace or a backslash. The whitespace is the six bytes

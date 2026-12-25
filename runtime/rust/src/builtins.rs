@@ -30,10 +30,15 @@ use tcl_syntax::expr::operators::{ALL_BIN_OPS, ALL_UNARY_OPS};
 use crate::frame::VarError;
 use crate::interp::native_arguments::OriginalArguments;
 use crate::interp::{obj_bytes, Code, Interp};
+#[cfg(have_tommath)]
+use crate::interp::{EnteredSubstitutionFrame, SubstitutionFrame};
 // The transient `1` of a tower `incr` is the only fresh object left to drop
 // by hand; every other path now stores through `store_var_result`.
 use crate::interp::drop_fresh;
 use crate::obj::{self, TclObj};
+
+mod jim_wide_expression;
+pub(crate) use jim_wide_expression::native_jim_wide_expression;
 
 #[cfg(test)]
 mod native_jim_library_tests;
@@ -63,6 +68,7 @@ fn install_for_bootstrap(
     interp.register_stock_builtin(b"exit", exit_cmd);
     interp.register_stock_builtin(b"subst", subst_cmd);
     crate::cmd_scan::install(interp);
+    crate::cmd_unicode::install(interp);
     crate::cmd_format::install(interp);
     if protocol.is_none_or(|protocol| protocol.registers_core_binary()) {
         crate::cmd_binary::install(interp);
@@ -71,6 +77,8 @@ fn install_for_bootstrap(
     // `expr` needs the numeric tower (libtommath); registered only when linked.
     #[cfg(have_tommath)]
     interp.register_stock_builtin(b"expr", expr_cmd);
+    #[cfg(have_tommath)]
+    crate::cmd_list_math::install(interp);
     // `::tcl::mathfunc::*` are real commands `expr`'s function path resolves
     // through (overridable); they need the tower too.
     #[cfg(have_tommath)]
@@ -270,7 +278,10 @@ pub(crate) fn var_error_using(
     let mut msg = b"can't set \"".to_vec();
     msg.extend_from_slice(name);
     msg.extend_from_slice(verb);
-    interp.error_using(&msg, stage)
+    match interp.variable_write_error_code(name, e) {
+        Some(code) => interp.error_with_code_using(&msg, &code, stage),
+        None => interp.error_using(&msg, stage),
+    }
 }
 
 /// `can't incr "name": variable is a constant` when `incr` targets a `const`
@@ -336,13 +347,13 @@ fn make_constant_error(interp: &mut Interp, name: &[u8], reason: &[u8]) -> Code 
     msg.extend_from_slice(name);
     msg.extend_from_slice(b"\": ");
     msg.extend_from_slice(reason);
-    interp.set_error(&msg)
+    interp.error_with_code(&msg, b"TCL LOOKUP CONST")
 }
 
 // set
 
 /// `set varName ?value?` — write (returns the value) or read (returns it).
-fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if interp.observed_name_policy_selected() && matches!(argv.len(), 2 | 3) {
         let name = obj_bytes(argv[1]);
         let level = interp.frames.borrow().current_level();
@@ -393,8 +404,7 @@ fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     // array ("variable is array"), missing element of an existing
                     // array ("no such element in array"), or wholly missing
                     // variable ("no such variable").
-                    let msg = interp.read_miss_msg(&base, elem.as_deref());
-                    interp.set_error(&msg)
+                    interp.no_such_variable(&base, elem.as_deref())
                 }
             }
         }
@@ -478,6 +488,7 @@ fn incr_original(
             },
             None => tcl_cmd_core::native_increment::default_legacy_amount(recipe),
         })
+        .map(|amount| amount.in_place(interp.compiled_words(argv).is_some()))
     } else {
         None
     };
@@ -901,16 +912,46 @@ fn subst_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Err(code) => code,
         };
     }
-    if matches!(
+    let src = obj_bytes(last);
+    let frame = if compiles_templates(interp) {
+        interp.substitution_frame(argv)
+    } else {
+        SubstitutionFrame::Own
+    };
+    let entered = interp.enter_substitution_frame(frame, &src);
+    let shared_line = match (&entered, interp.arg_location(last)) {
+        (EnteredSubstitutionFrame::Shared, Some((_, line))) => interp.push_cond_line_base(line),
+        _ => None,
+    };
+    let code = substitute_template(interp, last, &src, flags);
+    if let Some(line) = shared_line {
+        interp.restore_line_base(line);
+    }
+    interp.leave_substitution_frame(entered);
+    code
+}
+
+/// Whether the release compiles a `subst` template (`TclSubstCompile`).
+fn compiles_templates(interp: &Interp) -> bool {
+    matches!(
         interp.native_invocation_dialect().tcl_version,
         Some(
             tcl_dialect::TclVersion::V8_6
                 | tcl_dialect::TclVersion::V9_0
                 | tcl_dialect::TclVersion::V9_1
         )
-    ) {
+    )
+}
+
+fn substitute_template(
+    interp: &mut Interp,
+    template: *mut TclObj,
+    src: &[u8],
+    flags: crate::subst::SubstFlags,
+) -> Code {
+    if compiles_templates(interp) {
         return interp.substitute_original_c_template(
-            last,
+            template,
             tcl_runtime_api::native_substitution::NativeSubstitutionFlags::new(
                 flags.backslashes,
                 flags.cmds,
@@ -918,11 +959,7 @@ fn subst_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             ),
         );
     }
-    let src = obj_bytes(last);
-    // TIP 280: a `[...]` inside the substituted string reports the line it sits
-    // on, derived from the argument word's recorded source location.
-    let loc = interp.arg_location(last);
-    match interp.do_subst_located(&src, flags, loc) {
+    match interp.do_subst(src, flags) {
         Ok(bytes) => {
             match interp.native_invocation_dialect().native_string_protocol() {
                 Some(protocol) => interp.set_result_bytes(&protocol.host_decoded_bytes(&bytes)),
@@ -1043,8 +1080,11 @@ impl InterpExprCtx<'_> {
         match obj {
             Some(o) => Ok(crate::obj::Owned::retain(o)),
             None => {
-                let m = self.interp.read_miss_msg(base, elem.as_deref());
-                Err(crate::expr_error::ExprError::from_bytes(m))
+                let (message, code) = self.interp.read_miss_error(base, elem.as_deref());
+                Err(crate::expr_error::ExprError::from_parts(
+                    message,
+                    code.unwrap_or_default(),
+                ))
             }
         }
     }
@@ -1131,7 +1171,7 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
         // returns the code, which unwinds the `expr`-bearing command. For an
         // error the interp result already holds the message + `::errorInfo`; for
         // the others it holds the substitution's result value.
-        let code = self.interp.eval_str(script);
+        let code = self.interp.eval_expression_substitution(script);
         if code != Code::Ok {
             return Err(self.propagated_error(code));
         }
@@ -1269,7 +1309,11 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // on that object. A multi-word `expr` concatenates into fresh text that
     // belongs to no object, and re-parses.
     let cached_on = (argv.len() == 2).then(|| argv[1]);
-    eval_expr_prepared_source(interp, cached_on, &src)
+    let frame = interp.substitution_frame(argv);
+    let entered = interp.enter_substitution_frame(frame, &src);
+    let code = eval_expr_prepared_source(interp, cached_on, &src);
+    interp.leave_substitution_frame(entered);
+    code
 }
 
 /// Evaluate an original expression token without command lookup or argv reconstruction.
@@ -1279,7 +1323,10 @@ pub(crate) fn eval_expr_original(interp: &mut Interp, original: *mut TclObj) -> 
         Ok(bytes) => bytes,
         Err(error) => return interp.report_cmd_error(error.into()),
     };
-    eval_expr_prepared_source(interp, Some(original), &bytes)
+    let entered = interp.enter_substitution_frame(interp.computed_expression_frame(), &bytes);
+    let code = eval_expr_prepared_source(interp, Some(original), &bytes);
+    interp.leave_substitution_frame(entered);
+    code
 }
 
 #[cfg(have_tommath)]
@@ -1372,6 +1419,7 @@ fn eval_expr_obj_at_original(
         interp.report_cmd_error(tcl_cmd_core::CmdError::from_execution_refusal(error))
     })?;
     let result = match result {
+        Ok(value) if crate::expr::keeps_unchecked_result(&node, &value) => Ok(value),
         Ok(value) => crate::typed_value::normalize_boolean_result_for_interp(
             interp,
             value.as_ptr(),
@@ -1528,9 +1576,15 @@ fn raise_expr_parse_error(
 /// carries the completion code (with the interp result already set to the error
 /// message). A located-literal condition shifts the shared frame's `line_base` to
 /// the condition word so a `[cmd]` substitution inside reports its file-absolute
-/// line (TIP 280); the base is restored afterward.
+/// line (TIP 280); the base is restored afterward. `frame` is
+/// [`SubstitutionFrame::Shared`](crate::interp::SubstitutionFrame) for a condition
+/// compiled with its command.
 #[cfg(have_tommath)]
-pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<bool, Code> {
+pub(crate) fn eval_bool_expr(
+    interp: &mut Interp,
+    cond: *mut TclObj,
+    frame: crate::interp::SubstitutionFrame,
+) -> Result<bool, Code> {
     let currency = crate::interp::native_operation_currency::NativeOperationCurrency::issue(interp)
         .map_err(|error| {
             interp.report_cmd_error(tcl_cmd_core::CmdError::from_execution_refusal(error))
@@ -1540,18 +1594,16 @@ pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<b
     currency.ensure_current().map_err(|error| {
         interp.report_cmd_error(tcl_cmd_core::CmdError::from_execution_refusal(error))
     })?;
-    let saved = match interp.arg_location(cond) {
-        Some((_, line)) => interp.push_cond_line_base(line),
-        None => None,
-    };
     let node = match parse_runtime_expr_cached(interp, Some(cond), &src) {
         Ok(node) => node,
-        Err(e) => {
-            if let Some(old) = saved {
-                interp.restore_line_base(old);
-            }
-            return Err(raise_expr_parse_error(interp, &src, e));
+        Err(e) => return Err(raise_expr_parse_error(interp, &src, e)),
+    };
+    let entered = interp.enter_substitution_frame(frame, &src);
+    let saved = match (&entered, interp.arg_location(cond)) {
+        (crate::interp::EnteredSubstitutionFrame::Shared, Some((_, line))) => {
+            interp.push_cond_line_base(line)
         }
+        _ => None,
     };
     let mut ctx = InterpExprCtx {
         interp: &mut *interp,
@@ -1569,6 +1621,7 @@ pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<b
     if let Some(old) = saved {
         interp.restore_line_base(old);
     }
+    interp.leave_substitution_frame(entered);
     // Keep the entry world across effectful raw evaluation. A changed-and-
     // restored engine cannot donate a fresh result-producer receipt.
     currency.ensure_current().map_err(|error| {
@@ -1615,7 +1668,9 @@ fn parse_runtime_expr(
     ) {
         tcl_syntax::expr::parser::CheckedExprParse::Parsed(node) => node,
         tcl_syntax::expr::parser::CheckedExprParse::ProvedSyntaxFailure(failure) => {
-            let diagnostic = failure.native_diagnostic_bytes_with_context(source, &context).ok_or_else(||
+            let diagnostic = failure.native_diagnostic_bytes_with_context(source, &context)
+                .or_else(|| runtime_bareword_diagnostic(interp, failure, source, &context))
+                .ok_or_else(||
                 crate::expr_error::ExprError::host_refusal(tcl_syntax::raw_string::NativeValueAccessRefusal::CommandProtocolUnavailable("native expression syntax presentation")))?;
             return Err(crate::expr_error::ExprError::syntax(
                 diagnostic.message,
@@ -1643,6 +1698,32 @@ fn parse_runtime_expr(
     Ok(node)
 }
 
+/// Tcl 8.4 words a bareword by whether it names a math function, which the
+/// interpreter's own table says.
+#[cfg(have_tommath)]
+fn runtime_bareword_diagnostic(
+    interp: &Interp,
+    failure: tcl_syntax::expr::parser::ExprSyntaxFailure,
+    source: &[u8],
+    context: &tcl_syntax::expr::parser::ExprParseContext,
+) -> Option<tcl_syntax::expr::parser::NativeExprSyntaxDiagnostic<Vec<u8>>> {
+    use tcl_runtime_api::native_compilation::NativeMathFunctionResolution as Lookup;
+    use tcl_syntax::expr::parser::NativeFunctionNameResolution as Resolution;
+    let source = std::str::from_utf8(source).ok()?;
+    let name = failure.bareword_name(source, context)?;
+    let resolution = match interp.native_math_function_table()?.lookup(&name) {
+        Lookup::Present(_) => Resolution::Function(&name),
+        Lookup::Absent => Resolution::NonFunction(&name),
+        Lookup::Unknown => Resolution::Unknown,
+    };
+    let diagnostic =
+        failure.native_diagnostic_with_bareword_resolution(source, context, resolution)?;
+    Some(tcl_syntax::expr::parser::NativeExprSyntaxDiagnostic {
+        message: diagnostic.message.into_bytes(),
+        error_code: diagnostic.error_code.map(String::into_bytes),
+    })
+}
+
 #[cfg(have_tommath)]
 fn expression_value_error(error: tcl_syntax::value::ValueError) -> crate::expr_error::ExprError {
     crate::expr_error::ExprError::host_refusal(
@@ -1650,116 +1731,6 @@ fn expression_value_error(error: tcl_syntax::value::ValueError) -> crate::expr_e
             .native_access_refusal()
             .expect("original expression storage refusal"),
     )
-}
-
-/// Actual Jim GetWideExpr on the same original object; safe mode never performs
-/// variable lookup or evaluates a reached command/escaped substitution.
-pub(crate) fn native_jim_wide_expression(
-    interp: &mut Interp,
-    original: *mut TclObj,
-) -> Result<i64, tcl_cmd_core::CmdError> {
-    let arguments = OriginalArguments::enter(interp, &[original])?;
-    let reached = (|| {
-        #[cfg(have_tommath)]
-        use tcl_syntax::scalar_getter::NativeScalarGetterValue;
-        use tcl_syntax::scalar_getter::{NativeScalarCache, NativeScalarGetterKind};
-        let dialect = interp.native_invocation_dialect();
-        let context = interp.native_jim_object_context()?;
-        let bound = crate::native_source::bind_context(original, &context);
-        arguments.check()?;
-        bound?;
-        let kind = obj::obj_type_ptr(original);
-        if kind.is_null() || kind == &crate::native_source::JIM_SOURCE_TYPE {
-            let reached = crate::typed_value::native_scalar_probe(
-                original,
-                dialect,
-                NativeScalarGetterKind::Wide,
-            );
-            arguments.check()?;
-            let _ = reached?;
-        }
-        let cached = obj::native_scalar_cache(original);
-        arguments.check()?;
-        if let Some(NativeScalarCache::Number(tcl_syntax::number::Number::Int(value))) = cached? {
-            return Ok(value);
-        }
-        #[cfg(not(have_tommath))]
-        return Err(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
-            "native Jim integer expression backend",
-        )
-        .into());
-        #[cfg(have_tommath)]
-        {
-            let source = arguments.bytes(0)?;
-            let parsed = parse_runtime_expr_cached(interp, Some(original), &source);
-            arguments.check()?;
-            let evaluated = match parsed {
-                Ok(node) => {
-                    let _lease = crate::expr::retain_expression_primary(original);
-                    let objects = crate::expr::native_jim_expression_objects(original).ok_or(
-                        tcl_syntax::value::ValueError::CommandProtocolUnavailable(
-                            "original Jim integer expression terms",
-                        ),
-                    )?;
-                    let mut ctx = InterpExprCtx {
-                        interp,
-                        propagated: false,
-                        propagated_code: Code::Error,
-                    };
-                    crate::expr::eval_jim_expr(&node, &mut ctx, objects, true)
-                }
-                Err(error) => Err(error),
-            };
-            arguments.check()?;
-            match evaluated {
-                Ok(result) => {
-                    let bound = crate::native_source::bind_context(result.as_ptr(), &context);
-                    arguments.check()?;
-                    bound?;
-                    interp.set_result(result.as_ptr());
-                    arguments.check()?;
-                    let reached = crate::typed_value::native_scalar_probe(
-                        result.as_ptr(),
-                        dialect,
-                        NativeScalarGetterKind::Wide,
-                    );
-                    arguments.check()?;
-                    if let Ok(NativeScalarGetterValue::Wide(value)) = reached? {
-                        return Ok(value);
-                    }
-                }
-                Err(error) if error.native_execution_refusal.is_some() => {
-                    return Err(tcl_cmd_core::CmdError::from_execution_refusal(
-                        error
-                            .native_execution_refusal
-                            .expect("matched original host refusal"),
-                    ));
-                }
-                Err(error) if error.native_access_refusal.is_some() => {
-                    return Err(error
-                        .native_access_refusal
-                        .expect("matched exact native refusal")
-                        .into());
-                }
-                Err(_) => {}
-            }
-            let message = tcl_syntax::expr::native_objects::jim_integer_expression_message(&source);
-            interp.set_result_bytes(&message);
-            Err(tcl_cmd_core::CmdError::from_byte_details(
-                tcl_cmd_core::CmdErrorDetails {
-                    string_result: None,
-                    message,
-                    error_code: tcl_cmd_core::CmdErrorCodeUpdate::Unchanged,
-                    error_info: None,
-                    error_line: None,
-                    primitive_getter: None,
-                },
-            ))
-        }
-    })();
-    // Retire evaluated temporaries under the same original operation before settlement.
-    arguments.check()?;
-    reached
 }
 
 /// Jim prepares all functions before substitution and executes its native term tree.

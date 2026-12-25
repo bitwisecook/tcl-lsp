@@ -127,6 +127,12 @@ use crate::variable_bindings::FunctionSourceTokens;
 use tcl_expr::ast::ExprNode;
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 
+mod authored_writes;
+
+pub use authored_writes::{
+    AuthoredNameWrites, authored_name_writes_in, substitutes_only_shipped_commands,
+};
+
 /// Whether a function accesses variables whose *name* is computed at run
 /// time, split by the direction each blinds.
 ///
@@ -887,15 +893,26 @@ struct Commands<'a> {
     // profile-less standalone mode.
     metadata: Option<crate::registry_invocation::InvocationMetadataSelection<'a>>,
     standalone: bool,
+    /// Nested commands are read from the words' text, for a source whose
+    /// walk lost them.
+    spelled: bool,
 }
 
 impl<'a> Commands<'a> {
+    fn spelled(registry: FactView<'a>, declared: &'a DeclaredFrameEffects) -> Self {
+        Self {
+            spelled: true,
+            ..Self::standalone(registry, declared)
+        }
+    }
+
     fn standalone(registry: FactView<'a>, declared: &'a DeclaredFrameEffects) -> Self {
         Self {
             registry,
             declared,
             metadata: Some(crate::registry_invocation::InvocationMetadataSelection::Standalone),
             standalone: true,
+            spelled: false,
         }
     }
 
@@ -914,6 +931,7 @@ impl<'a> Commands<'a> {
             declared: &cfg.declared_frame_effects,
             metadata,
             standalone: owner.is_standalone(),
+            spelled: false,
         }
     }
 
@@ -967,6 +985,11 @@ fn scan_call_with_tokens(
         scan_original_substitutions(tokens, commands, barrier, config);
         return;
     }
+    if !commands.standalone && crate::execution_region::frame_effects_are_lowered_phases(tokens) {
+        // The words were evaluated at the boundary before the phases, and
+        // each phase's own statements are scanned where they are lowered.
+        return;
+    }
     if !commands.standalone
         && tokens
             .source_binding()
@@ -990,7 +1013,7 @@ fn scan_call_with_tokens(
         scan_possible_variable_names(names, barrier);
     }
     if let Some(invocation) = &invocation {
-        scan_retained_name_effects(invocation, barrier);
+        scan_retained_name_effects(invocation, commands, barrier);
     }
     if commands.standalone {
         scan_standalone_template(command, args, tokens, commands, barrier, config);
@@ -1118,6 +1141,21 @@ fn scan_original_substitutions(
     barrier: &mut DynamicNameBarrier,
     config: LexerConfig,
 ) {
+    if commands.spelled {
+        let braced = (0..tokens.argv_texts.len()).map(|word| {
+            word.checked_sub(1)
+                .is_some_and(|index| tokens.arg_is_braced_literal(index))
+        });
+        for (text, _) in tokens
+            .argv_texts
+            .iter()
+            .zip(braced)
+            .filter(|(_, braced)| !braced)
+        {
+            scan_text(text, commands, barrier, 0, config);
+        }
+        return;
+    }
     let Some(metadata) = commands.metadata else {
         *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
         return;
@@ -1148,7 +1186,7 @@ fn scan_original_substitutions(
             scan_possible_variable_names(names, barrier);
         }
         if let Some(invocation) = &invocation {
-            scan_retained_name_effects(invocation, barrier);
+            scan_retained_name_effects(invocation, commands, barrier);
             // `[dict with d {…}]` binds the dictionary's keys, which only the
             // run time knows (#3343). As a statement it is lowered with its
             // own scope entry.
@@ -1620,9 +1658,10 @@ fn scan_possible_variable_names(
 /// Captured argv bytes are values, not reconstructed source substitutions.
 fn scan_retained_name_effects(
     invocation: &crate::registry_invocation::ResolvedStatementInvocation,
+    commands: Commands<'_>,
     barrier: &mut DynamicNameBarrier,
 ) {
-    scan_partial_arguments(invocation, barrier);
+    scan_partial_arguments(invocation, commands, barrier);
     let facts = &invocation.facts;
     if let Some(frame) = facts.frame_effect {
         match frame.layout {
@@ -1682,6 +1721,7 @@ fn scan_retained_name_effects(
 /// unrelated value slots do not make every variable reachable.
 fn scan_partial_arguments(
     invocation: &crate::registry_invocation::ResolvedStatementInvocation,
+    commands: Commands<'_>,
     barrier: &mut DynamicNameBarrier,
 ) {
     if !invocation.facts.arg_roles_complete {
@@ -1727,7 +1767,7 @@ fn scan_partial_arguments(
             }
         }
     }
-    if evaluates_substituted_text(invocation) {
+    if evaluates_substituted_text(invocation, commands) {
         *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
     }
     // Template name uncertainty belongs to its selected TemplateWordPlan;
@@ -1738,8 +1778,10 @@ fn scan_partial_arguments(
 /// own. The command line substitutes `$c` before `expr $c` evaluates what it
 /// held, so `set c {[incr n] < 3}` makes that `expr` write `n` (#3345). A
 /// braced or literal operand is source, whose substitutions are scanned there.
+/// Read as it is spelled, only a value that may set a variable counts.
 fn evaluates_substituted_text(
     invocation: &crate::registry_invocation::ResolvedStatementInvocation,
+    commands: Commands<'_>,
 ) -> bool {
     let facts = &invocation.facts;
     facts.arg_roles.iter().any(|(index, role)| {
@@ -1756,6 +1798,8 @@ fn evaluates_substituted_text(
                 invocation.argument_word(index),
                 crate::registry_invocation::EffectiveInvocationWord::Literal(value)
                     if value.contains(['$', '['])
+                        && !(commands.spelled
+                            && authored_writes::sets_no_variable(&value, commands.registry))
             )
     })
 }

@@ -328,13 +328,15 @@ pub fn reorder_bottom_tested(cfg: &CfgFunction, order: Vec<String>) -> Vec<Strin
 /// `FOREACH_STEP`/`FOREACH_END` labels before emission. Break always initially
 /// names the end block.
 ///
-/// The continue target is `None` for a `for` loop's *step* block: a
-/// `continue` in the `next` script propagates out of the loop rather than
-/// re-running the step (C's `Tcl_ForObjCmd` gives the step its own exception
-/// range with `continue -1`; a self-jump here would infinite-loop). The step
-/// keeps its break target, since `break` in the step exits the loop cleanly.
+/// A `for` loop's *step* block keeps its break target, but C gives the step
+/// its own exception range with `continue -1`: a `continue` there continues
+/// the loop around this one from 8.5. The target is `None` where there is no
+/// such loop, and in 8.4, where the code leaves the script.
 #[must_use]
-pub fn build_loop_context(cfg: &CfgFunction) -> HashMap<String, (Option<String>, String)> {
+pub fn build_loop_context(
+    cfg: &CfgFunction,
+    release: tcl_dialect::TclVersion,
+) -> HashMap<String, (Option<String>, String)> {
     /// One loop's resolved targets and the set of blocks in its body.
     struct LoopInfo {
         is_for: bool,
@@ -405,12 +407,15 @@ pub fn build_loop_context(cfg: &CfgFunction) -> HashMap<String, (Option<String>,
     // inner `continue` would jump to the outer header, looping forever.
     loops.sort_by_key(|l| l.body.len());
     let mut ctx: HashMap<String, (Option<String>, String)> = HashMap::new();
-    for l in &loops {
+    let is_step = |l: &LoopInfo, block: &str| l.is_for && block == l.cont_target;
+    for (index, l) in loops.iter().enumerate() {
         for bb in &l.body {
-            // The for-step block: a `continue` there propagates out (no jump
-            // target), not a jump to the step itself.
-            let cont = if l.is_for && *bb == l.cont_target {
-                None
+            let cont = if is_step(l, bb) {
+                loops[index + 1..]
+                    .iter()
+                    .find(|outer| outer.body.contains(bb))
+                    .filter(|_| release.for_step_continue_reaches_outer_loop())
+                    .map(|outer| outer.cont_target.clone())
             } else {
                 Some(l.cont_target.clone())
             };

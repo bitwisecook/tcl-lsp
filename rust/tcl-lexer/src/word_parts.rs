@@ -72,6 +72,29 @@ pub const MISSING_CLOSE_BRACKET: &str = "missing close-bracket";
 /// (`Tcl_ParseBraces` → `TCL_PARSE_MISSING_BRACE`, `tclParse.c`).
 pub const MISSING_CLOSE_BRACE: &str = "missing close-brace";
 
+/// [`MISSING_CLOSE_BRACE`] with C's guess that a comment holds the brace.
+const MISSING_CLOSE_BRACE_IN_COMMENT: &str =
+    "missing close-brace: possible unbalanced brace in comment";
+
+/// C's message for the `{` at `open` that never closes in `src`: with a guess
+/// (`Tcl_ParseBraces`) when a later line has a `{` after a `#` that follows
+/// whitespace.
+#[must_use]
+pub fn missing_close_brace_message(src: &[u8], open: usize) -> &'static str {
+    let mut open_brace = false;
+    for at in (open + 1..src.len()).rev() {
+        match src[at] {
+            b'{' => open_brace = true,
+            b'\n' => open_brace = false,
+            b'#' if open_brace && matches!(src[at - 1], b' ' | b'\t'..=b'\r') => {
+                return MISSING_CLOSE_BRACE_IN_COMMENT;
+            }
+            _ => {}
+        }
+    }
+    MISSING_CLOSE_BRACE
+}
+
 /// C Tcl's error for text welded straight onto a `{…}` word's close-brace
 /// (`Tcl_ParseCommand` → `TCL_PARSE_BRACE_EXTRA`, `tclParse.c`: after
 /// `Tcl_ParseBraces` returns, the next byte must be a separator or a command
@@ -663,7 +686,7 @@ pub fn scan_var_ref(
     at: usize,
     config: LexerConfig,
 ) -> Result<Option<RawVarRef<'_>>, &'static str> {
-    scan_var_ref_with_term(src, at, config).map_err(|error| error.kind.message())
+    scan_var_ref_with_term(src, at, config).map_err(|error| error.message(src))
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -682,12 +705,16 @@ impl ComponentParseError {
             ..self
         }
     }
-    /// The error component that terminates a walk from `start` to `end`.
-    fn spanned_part<'s>(self, start: usize, end: usize) -> SpannedPart<'s> {
+    fn message(self, src: &[u8]) -> &'static str {
+        self.kind.message_in(src, self.term)
+    }
+    /// The error component that terminates a walk from `start` to the end of
+    /// `src`.
+    fn spanned_part(self, src: &[u8], start: usize) -> SpannedPart<'_> {
         SpannedPart {
-            part: WordPart::ParseError(self.kind.message()),
+            part: WordPart::ParseError(self.message(src)),
             start,
-            end,
+            end: src.len(),
             error_term: Some(self.term),
             error_kind: Some(self.kind),
         }
@@ -758,18 +785,16 @@ fn scan_var_ref_with_term(
             ArrayIndexEnd::Unterminated => {
                 // An index substitutes commands and variables as the
                 // surrounding source word does.
-                Err(
-                    error_inside_unterminated(&src[name_end + 1..], SubstFlags::default(), config)
-                        .map_or_else(
-                            || {
-                                ComponentParseError::new(
-                                    ParseIssueKind::MissingParenthesis,
-                                    name_end,
-                                )
-                            },
-                            |error| error.rebased(name_end + 1),
-                        ),
+                Err(error_inside_unterminated(
+                    &src[name_end + 1..],
+                    false,
+                    SubstFlags::default(),
+                    config,
                 )
+                .map_or_else(
+                    || ComponentParseError::new(ParseIssueKind::MissingParenthesis, name_end),
+                    |error| error.rebased(name_end + 1),
+                ))
             }
         };
     }
@@ -824,7 +849,7 @@ pub fn command_subst_close(
     flags: SubstFlags,
     config: LexerConfig,
 ) -> Result<usize, &'static str> {
-    command_subst_close_with_term(src, at, flags, config).map_err(|error| error.kind.message())
+    command_subst_close_with_term(src, at, flags, config).map_err(|error| error.message(src))
 }
 
 fn command_subst_close_with_term(
@@ -1026,7 +1051,7 @@ fn scan_parts<'s>(
                 // scanned are kept (they run first — see the module docs) and
                 // the error terminates the walk.
                 Err(error) => {
-                    parts.push(error.spanned_part(i, len));
+                    parts.push(error.spanned_part(src, i));
                     return parts;
                 }
             }
@@ -1052,7 +1077,7 @@ fn scan_parts<'s>(
                 Err(_) if flags.unclosed_bracket_is_data => i += 1,
                 Err(error) => {
                     flush_text(&mut parts, src, lit_start, i, flags, config.escapes);
-                    parts.push(error.spanned_part(i, len));
+                    parts.push(error.spanned_part(src, i));
                     return parts;
                 }
             }
@@ -1085,7 +1110,7 @@ fn error_inside_unterminated_bracket(
     flags: SubstFlags,
     config: LexerConfig,
 ) -> ComponentParseError {
-    error_inside_unterminated(&src[at + 1..], flags, config).map_or_else(
+    error_inside_unterminated(&src[at + 1..], true, flags, config).map_or_else(
         || ComponentParseError::new(ParseIssueKind::MissingBracket, at),
         |error| error.rebased(at + 1),
     )
@@ -1105,12 +1130,17 @@ fn error_inside_unterminated_bracket(
 /// per unmatched bracket, so a template of many `[` bytes would abort the
 /// process instead of returning a catchable error.
 ///
+/// `in_script` says whether `src` starts as a script. An array index does not:
+/// its quotes and braces are ordinary text until a `[` opens one.
+///
 /// It is also deliberately shallow — one word level, no command splitting —
 /// because full script segmentation belongs to the boundary owner. It
-/// covers the constructs whose closers are unambiguous from here and leaves
-/// the outer error for everything else.
+/// covers the constructs whose closers are unambiguous from here, and text
+/// welded to a closed `"…"` or `{…}` word, and leaves the outer error for
+/// everything else.
 fn error_inside_unterminated(
     src: &[u8],
+    mut in_script: bool,
     flags: SubstFlags,
     config: LexerConfig,
 ) -> Option<ComponentParseError> {
@@ -1138,7 +1168,7 @@ fn error_inside_unterminated(
             }
             // A comment runs to the end of the line, and a `"` or `{` inside
             // it opens nothing.
-            b'#' if command_position && !in_word => {
+            b'#' if in_script && command_position && !in_word => {
                 while i < src.len() && src[i] != b'\n' {
                     i += 1;
                 }
@@ -1167,6 +1197,7 @@ fn error_inside_unterminated(
                     i += 1;
                     // The unclosed bracket opens a nested script.
                     command_position = true;
+                    in_script = true;
                     in_word = false;
                 }
             }
@@ -1174,19 +1205,35 @@ fn error_inside_unterminated(
                 pending = Some(ComponentParseError::new(ParseIssueKind::MissingBracket, i));
                 i += 1;
                 command_position = true;
+                in_script = true;
                 in_word = false;
             }
-            b'"' if !in_word => match close_quote_offset_bytes(src, i, config) {
+            b'"' if in_script && !in_word => match close_quote_offset_bytes(src, i, config) {
                 Ok(end) => {
                     i = end + 1;
+                    if config.quote_termination.is_strict() && welded_at(src, i, config) {
+                        return Some(ComponentParseError::new(ParseIssueKind::ExtraAfterQuote, i));
+                    }
                     command_position = false;
                     in_word = true;
                 }
                 Err(msg) => return Some(msg),
             },
-            b'{' if !in_word => match brace_word_close(src, i) {
+            // An expansion marker leaves its word still to begin.
+            b'{' if in_script
+                && !in_word
+                && config.expand_syntax
+                && src[i..].starts_with(b"{*}")
+                && welded_at(src, i + 3, config) =>
+            {
+                i += 3;
+            }
+            b'{' if in_script && !in_word => match brace_word_close(src, i) {
                 Some(end) => {
                     i = end + 1;
+                    if welded_at(src, i, config) {
+                        return Some(ComponentParseError::new(ParseIssueKind::ExtraAfterBrace, i));
+                    }
                     command_position = false;
                     in_word = true;
                 }
@@ -1209,6 +1256,17 @@ fn error_inside_unterminated(
         }
     }
     pending
+}
+
+/// Whether the byte at `at` continues a word that has just closed: neither a
+/// word separator, a command terminator, the enclosing `]` nor a
+/// backslash-newline.
+fn welded_at(src: &[u8], at: usize, config: LexerConfig) -> bool {
+    match src.get(at) {
+        None | Some(b'\n' | b';' | b']') => false,
+        Some(b'\\') if src.get(at + 1) == Some(&b'\n') => false,
+        Some(&byte) => !config.word_separators.is_separator(byte),
+    }
 }
 
 /// Whether the `$` at `at` opens a variable reference under `flags`.

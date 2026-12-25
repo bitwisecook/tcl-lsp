@@ -1,0 +1,942 @@
+==== 8.4 file ====
+chan 1 {invalid command name "chan"}
+NONE
+{chan nosuch x} 1 {invalid command name "chan"}
+NONE
+{chan blocked} 1 {invalid command name "chan"}
+NONE
+{chan close} 1 {invalid command name "chan"}
+NONE
+{chan close a b c} 1 {invalid command name "chan"}
+NONE
+{chan eof} 1 {invalid command name "chan"}
+NONE
+{chan configure} 1 {invalid command name "chan"}
+NONE
+{chan names a b} 1 {invalid command name "chan"}
+NONE
+{chan pending} 1 {invalid command name "chan"}
+NONE
+{chan pending output stdout} 1 {invalid command name "chan"}
+NONE
+{chan pending inp stdout} 1 {invalid command name "chan"}
+NONE
+{chan pending foo stdin} 1 {invalid command name "chan"}
+NONE
+{chan pending output stdin} 1 {invalid command name "chan"}
+NONE
+{chan pending input nosuch} 1 {invalid command name "chan"}
+NONE
+{chan truncate} 1 {invalid command name "chan"}
+NONE
+{chan truncate nosuch} 1 {invalid command name "chan"}
+NONE
+{chan truncate stdin -1} 1 {invalid command name "chan"}
+NONE
+{chan truncate stdin x} 1 {invalid command name "chan"}
+NONE
+{chan truncate stdin 0} 1 {invalid command name "chan"}
+NONE
+{chan puts} 1 {invalid command name "chan"}
+NONE
+{chan gets} 1 {invalid command name "chan"}
+NONE
+{chan read} 1 {invalid command name "chan"}
+NONE
+{chan read stdin 1 2} 1 {invalid command name "chan"}
+NONE
+{chan read -nonewline stdin 2} 1 {invalid command name "chan"}
+NONE
+{chan seek} 1 {invalid command name "chan"}
+NONE
+{chan tell} 1 {invalid command name "chan"}
+NONE
+{chan flush} 1 {invalid command name "chan"}
+NONE
+{chan tell nosuch} 1 {invalid command name "chan"}
+NONE
+{chan blocked nosuch} 1 {invalid command name "chan"}
+NONE
+{chan blocked stdin} 1 {invalid command name "chan"}
+NONE
+{chan eof nosuch} 1 {invalid command name "chan"}
+NONE
+{chan isbinary} 1 {invalid command name "chan"}
+NONE
+{chan isbinary nosuch} 1 {invalid command name "chan"}
+NONE
+{chan names std*} 1 {invalid command name "chan"}
+NONE
+{chan names nosuch*} 1 {invalid command name "chan"}
+NONE
+{file channels std*} 0 {stdin stdout stderr}
+{chan puts -nonewline stdout {}} 1 {invalid command name "chan"}
+NONE
+{chan configure stdin -buffer x y} 1 {invalid command name "chan"}
+NONE
+{close stdin foo} 1 {wrong # args: should be "close channelId"}
+NONE
+{close stdout r} 1 {wrong # args: should be "close channelId"}
+NONE
+{close stdin w} 1 {wrong # args: should be "close channelId"}
+NONE
+{close nosuch read} 1 {wrong # args: should be "close channelId"}
+NONE
+{close nosuch a b} 1 {wrong # args: should be "close channelId"}
+NONE
+{fblocked nosuch} 1 {can not find channel named "nosuch"}
+NONE
+{tell nosuch} 1 {can not find channel named "nosuch"}
+NONE
+{read stdin 1 2} 1 {wrong # args: should be "read channelId ?numChars?" or "read ?-nonewline? channelId"}
+NONE
+{read -nonewline stdin 2} 1 {wrong # args: should be "read channelId ?numChars?" or "read ?-nonewline? channelId"}
+NONE
+{namespace exists ::tcl::chan} 0 0
+==== 8.4 stdin ====
+chan 1 {invalid command name "chan"}
+NONE
+{chan nosuch x} 1 {invalid command name "chan"}
+NONE
+{chan blocked} 1 {invalid command name "chan"}
+NONE
+{chan close} 1 {invalid command name "chan"}
+NONE
+{chan close a b c} 1 {invalid command name "chan"}
+NONE
+{chan eof} 1 {invalid command name "chan"}
+NONE
+{chan configure} 1 {invalid command name "chan"}
+NONE
+{chan names a b} 1 {invalid command name "chan"}
+NONE
+{chan pending} 1 {invalid command name "chan"}
+NONE
+{chan pending output stdout} 1 {invalid command name "chan"}
+NONE
+{chan pending inp stdout} 1 {invalid command name "chan"}
+NONE
+{chan pending foo stdin} 1 {invalid command name "chan"}
+NONE
+{chan pending output stdin} 1 {invalid command name "chan"}
+NONE
+{chan pending input nosuch} 1 {invalid command name "chan"}
+NONE
+{chan truncate} 1 {invalid command name "chan"}
+NONE
+{chan truncate nosuch} 1 {invalid command name "chan"}
+NONE
+{chan truncate stdin -1} 1 {invalid command name "chan"}
+NONE
+{chan truncate stdin x} 1 {invalid command name "chan"}
+NONE
+{chan truncate stdin 0} 1 {invalid command name "chan"}
+NONE
+{chan puts} 1 {invalid command name "chan"}
+NONE
+{chan gets} 1 {invalid command name "chan"}
+NONE
+{chan read} 1 {invalid command name "chan"}
+NONE
+{chan read stdin 1 2} 1 {invalid command name "chan"}
+NONE
+{chan read -nonewline stdin 2} 1 {invalid command name "chan"}
+NONE
+{chan seek} 1 {invalid command name "chan"}
+NONE
+{chan tell} 1 {invalid command name "chan"}
+NONE
+{chan flush} 1 {invalid command name "chan"}
+NONE
+{chan tell nosuch} 1 {invalid command name "chan"}
+NONE
+{chan blocked nosuch} 1 {invalid command name "chan"}
+NONE
+{chan blocked stdin} 1 {invalid command name "chan"}
+NONE
+{chan eof nosuch} 1 {invalid command name "chan"}
+NONE
+{chan isbinary} 1 {invalid command name "chan"}
+NONE
+{chan isbinary nosuch} 1 {invalid command name "chan"}
+NONE
+{chan names std*} 1 {invalid command name "chan"}
+NONE
+{chan names nosuch*} 1 {invalid command name "chan"}
+NONE
+{file channels std*} 0 {stdin stdout stderr}
+{chan puts -nonewline stdout {}} 1 {invalid command name "chan"}
+NONE
+{chan configure stdin -buffer x y} 1 {invalid command name "chan"}
+NONE
+{close stdin foo} 1 {wrong # args: should be "close channelId"}
+NONE
+{close stdout r} 1 {wrong # args: should be "close channelId"}
+NONE
+{close stdin w} 1 {wrong # args: should be "close channelId"}
+NONE
+{close nosuch read} 1 {wrong # args: should be "close channelId"}
+NONE
+{close nosuch a b} 1 {wrong # args: should be "close channelId"}
+NONE
+{fblocked nosuch} 1 {can not find channel named "nosuch"}
+NONE
+{tell nosuch} 1 {can not find channel named "nosuch"}
+NONE
+{read stdin 1 2} 1 {wrong # args: should be "read channelId ?numChars?" or "read ?-nonewline? channelId"}
+NONE
+{read -nonewline stdin 2} 1 {wrong # args: should be "read channelId ?numChars?" or "read ?-nonewline? channelId"}
+NONE
+{namespace exists ::tcl::chan} 0 0
+==== 8.5 file ====
+chan 1 {wrong # args: should be "chan subcommand ?argument ...?"}
+NONE
+{chan nosuch x} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+{chan blocked} 1 {wrong # args: should be "chan blocked channelId"}
+NONE
+{chan close} 1 {wrong # args: should be "chan close channelId"}
+NONE
+{chan close a b c} 1 {wrong # args: should be "chan close channelId"}
+NONE
+{chan eof} 1 {wrong # args: should be "chan eof channelId"}
+NONE
+{chan configure} 1 {wrong # args: should be "chan configure channelId ?optionName? ?value? ?optionName value?..."}
+NONE
+{chan names a b} 1 {wrong # args: should be "chan names ?pattern?"}
+NONE
+{chan pending} 1 {wrong # args: should be "chan pending mode channelId"}
+NONE
+{chan pending output stdout} 0 0
+{chan pending inp stdout} 0 -1
+{chan pending foo stdin} 1 {bad mode "foo": must be input or output}
+{TCL LOOKUP INDEX mode foo}
+{chan pending output stdin} 0 -1
+{chan pending input nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate} 1 {wrong # args: should be "chan truncate channelId ?length?"}
+NONE
+{chan truncate nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate stdin -1} 1 {cannot truncate to negative length of file}
+NONE
+{chan truncate stdin x} 1 {expected integer but got "x"}
+{TCL VALUE NUMBER}
+{chan truncate stdin 0} 1 {error during truncate on "stdin": invalid argument}
+{POSIX EINVAL {invalid argument}}
+{chan puts} 1 {wrong # args: should be "chan puts ?-nonewline? ?channelId? string"}
+NONE
+{chan gets} 1 {wrong # args: should be "chan gets channelId ?varName?"}
+NONE
+{chan read} 1 {wrong # args: should be "chan read channelId ?numChars?" or "chan read ?-nonewline? channelId"}
+NONE
+{chan read stdin 1 2} 1 {wrong # args: should be "chan read channelId ?numChars?" or "chan read ?-nonewline? channelId"}
+NONE
+{chan read -nonewline stdin 2} 1 {wrong # args: should be "chan read channelId ?numChars?" or "chan read ?-nonewline? channelId"}
+NONE
+{chan seek} 1 {wrong # args: should be "chan seek channelId offset ?origin?"}
+NONE
+{chan tell} 1 {wrong # args: should be "chan tell channelId"}
+NONE
+{chan flush} 1 {wrong # args: should be "chan flush channelId"}
+NONE
+{chan tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked stdin} 0 0
+{chan eof nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan isbinary} 1 {unknown or ambiguous subcommand "isbinary": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND isbinary}
+{chan isbinary nosuch} 1 {unknown or ambiguous subcommand "isbinary": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND isbinary}
+{chan names std*} 0 {stdin stdout stderr}
+{chan names nosuch*} 0 {}
+{file channels std*} 0 {stdin stdout stderr}
+{chan puts -nonewline stdout {}} 0 {}
+{chan configure stdin -buffer x y} 1 {wrong # args: should be "chan configure channelId ?optionName? ?value? ?optionName value?..."}
+NONE
+{close stdin foo} 1 {wrong # args: should be "close channelId"}
+NONE
+{close stdout r} 1 {wrong # args: should be "close channelId"}
+NONE
+{close stdin w} 1 {wrong # args: should be "close channelId"}
+NONE
+{close nosuch read} 1 {wrong # args: should be "close channelId"}
+NONE
+{close nosuch a b} 1 {wrong # args: should be "close channelId"}
+NONE
+{fblocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{read stdin 1 2} 1 {wrong # args: should be "read channelId ?numChars?" or "read ?-nonewline? channelId"}
+NONE
+{read -nonewline stdin 2} 1 {wrong # args: should be "read channelId ?numChars?" or "read ?-nonewline? channelId"}
+NONE
+{namespace exists ::tcl::chan} 0 1
+::tcl::chan::gets ::tcl::chan::eof
+::tcl::chan::gets
+{channels gets} 1 {wrong # args: should be "channels gets channelId ?varName?"}
+NONE
+{channels nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+==== 8.5 stdin ====
+chan 1 {wrong # args: should be "chan subcommand ?argument ...?"}
+NONE
+{chan nosuch x} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+{chan blocked} 1 {wrong # args: should be "chan blocked channelId"}
+NONE
+{chan close} 1 {wrong # args: should be "chan close channelId"}
+NONE
+{chan close a b c} 1 {wrong # args: should be "chan close channelId"}
+NONE
+{chan eof} 1 {wrong # args: should be "chan eof channelId"}
+NONE
+{chan configure} 1 {wrong # args: should be "chan configure channelId ?optionName? ?value? ?optionName value?..."}
+NONE
+{chan names a b} 1 {wrong # args: should be "chan names ?pattern?"}
+NONE
+{chan pending} 1 {wrong # args: should be "chan pending mode channelId"}
+NONE
+{chan pending output stdout} 0 0
+{chan pending inp stdout} 0 -1
+{chan pending foo stdin} 1 {bad mode "foo": must be input or output}
+{TCL LOOKUP INDEX mode foo}
+{chan pending output stdin} 0 -1
+{chan pending input nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate} 1 {wrong # args: should be "chan truncate channelId ?length?"}
+NONE
+{chan truncate nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate stdin -1} 1 {cannot truncate to negative length of file}
+NONE
+{chan truncate stdin x} 1 {expected integer but got "x"}
+{TCL VALUE NUMBER}
+{chan truncate stdin 0} 1 {error during truncate on "stdin": invalid argument}
+{POSIX EINVAL {invalid argument}}
+{chan puts} 1 {wrong # args: should be "chan puts ?-nonewline? ?channelId? string"}
+NONE
+{chan gets} 1 {wrong # args: should be "chan gets channelId ?varName?"}
+NONE
+{chan read} 1 {wrong # args: should be "chan read channelId ?numChars?" or "chan read ?-nonewline? channelId"}
+NONE
+{chan read stdin 1 2} 1 {wrong # args: should be "chan read channelId ?numChars?" or "chan read ?-nonewline? channelId"}
+NONE
+{chan read -nonewline stdin 2} 1 {wrong # args: should be "chan read channelId ?numChars?" or "chan read ?-nonewline? channelId"}
+NONE
+{chan seek} 1 {wrong # args: should be "chan seek channelId offset ?origin?"}
+NONE
+{chan tell} 1 {wrong # args: should be "chan tell channelId"}
+NONE
+{chan flush} 1 {wrong # args: should be "chan flush channelId"}
+NONE
+{chan tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked stdin} 0 0
+{chan eof nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan isbinary} 1 {unknown or ambiguous subcommand "isbinary": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND isbinary}
+{chan isbinary nosuch} 1 {unknown or ambiguous subcommand "isbinary": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND isbinary}
+{chan names std*} 0 {stdin stdout stderr}
+{chan names nosuch*} 0 {}
+{file channels std*} 0 {stdin stdout stderr}
+{chan puts -nonewline stdout {}} 0 {}
+{chan configure stdin -buffer x y} 1 {wrong # args: should be "chan configure channelId ?optionName? ?value? ?optionName value?..."}
+NONE
+{close stdin foo} 1 {wrong # args: should be "close channelId"}
+NONE
+{close stdout r} 1 {wrong # args: should be "close channelId"}
+NONE
+{close stdin w} 1 {wrong # args: should be "close channelId"}
+NONE
+{close nosuch read} 1 {wrong # args: should be "close channelId"}
+NONE
+{close nosuch a b} 1 {wrong # args: should be "close channelId"}
+NONE
+{fblocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{read stdin 1 2} 1 {wrong # args: should be "read channelId ?numChars?" or "read ?-nonewline? channelId"}
+NONE
+{read -nonewline stdin 2} 1 {wrong # args: should be "read channelId ?numChars?" or "read ?-nonewline? channelId"}
+NONE
+{namespace exists ::tcl::chan} 0 1
+::tcl::chan::gets ::tcl::chan::eof
+::tcl::chan::gets
+{channels gets} 1 {wrong # args: should be "channels gets channelId ?varName?"}
+NONE
+{channels nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+==== 8.6 file ====
+chan 1 {wrong # args: should be "chan subcommand ?arg ...?"}
+{TCL WRONGARGS}
+{chan nosuch x} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+{chan blocked} 1 {wrong # args: should be "chan blocked channelId"}
+{TCL WRONGARGS}
+{chan close} 1 {wrong # args: should be "chan close channelId ?direction?"}
+{TCL WRONGARGS}
+{chan close a b c} 1 {wrong # args: should be "chan close channelId ?direction?"}
+{TCL WRONGARGS}
+{chan eof} 1 {wrong # args: should be "chan eof channelId"}
+{TCL WRONGARGS}
+{chan configure} 1 {wrong # args: should be "chan configure channelId ?-option value ...?"}
+{TCL WRONGARGS}
+{chan names a b} 1 {wrong # args: should be "chan names ?pattern?"}
+{TCL WRONGARGS}
+{chan pending} 1 {wrong # args: should be "chan pending mode channelId"}
+{TCL WRONGARGS}
+{chan pending output stdout} 0 0
+{chan pending inp stdout} 0 -1
+{chan pending foo stdin} 1 {bad mode "foo": must be input or output}
+{TCL LOOKUP INDEX mode foo}
+{chan pending output stdin} 0 -1
+{chan pending input nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate} 1 {wrong # args: should be "chan truncate channelId ?length?"}
+{TCL WRONGARGS}
+{chan truncate nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate stdin -1} 1 {cannot truncate to negative length of file}
+NONE
+{chan truncate stdin x} 1 {expected integer but got "x"}
+{TCL VALUE NUMBER}
+{chan truncate stdin 0} 1 {error during truncate on "stdin": invalid argument}
+{POSIX EINVAL {invalid argument}}
+{chan puts} 1 {wrong # args: should be "chan puts ?-nonewline? ?channelId? string"}
+{TCL WRONGARGS}
+{chan gets} 1 {wrong # args: should be "chan gets channelId ?varName?"}
+{TCL WRONGARGS}
+{chan read} 1 {wrong # args: should be "chan read channelId ?numChars?" or "chan read ?-nonewline? channelId"}
+{TCL WRONGARGS}
+{chan read stdin 1 2} 1 {wrong # args: should be "chan read channelId ?numChars?" or "chan read ?-nonewline? channelId"}
+{TCL WRONGARGS}
+{chan read -nonewline stdin 2} 1 {wrong # args: should be "chan read channelId ?numChars?" or "chan read ?-nonewline? channelId"}
+{TCL WRONGARGS}
+{chan seek} 1 {wrong # args: should be "chan seek channelId offset ?origin?"}
+{TCL WRONGARGS}
+{chan tell} 1 {wrong # args: should be "chan tell channelId"}
+{TCL WRONGARGS}
+{chan flush} 1 {wrong # args: should be "chan flush channelId"}
+{TCL WRONGARGS}
+{chan tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked stdin} 0 0
+{chan eof nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan isbinary} 1 {unknown or ambiguous subcommand "isbinary": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND isbinary}
+{chan isbinary nosuch} 1 {unknown or ambiguous subcommand "isbinary": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND isbinary}
+{chan names std*} 0 {stdin stdout stderr}
+{chan names nosuch*} 0 {}
+{file channels std*} 0 {stdin stdout stderr}
+{chan puts -nonewline stdout {}} 0 {}
+{chan configure stdin -buffer x y} 1 {wrong # args: should be "chan configure channelId ?-option value ...?"}
+{TCL WRONGARGS}
+{close stdin foo} 1 {bad direction "foo": must be read or write}
+{TCL LOOKUP INDEX direction foo}
+{close stdout r} 1 {Half-close of read-side not possible, side not opened or already closed}
+NONE
+{close stdin w} 1 {Half-close of write-side not possible, side not opened or already closed}
+NONE
+{close nosuch read} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{close nosuch a b} 1 {wrong # args: should be "close channelId ?direction?"}
+{TCL WRONGARGS}
+{fblocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{read stdin 1 2} 1 {wrong # args: should be "read channelId ?numChars?" or "read ?-nonewline? channelId"}
+{TCL WRONGARGS}
+{read -nonewline stdin 2} 1 {wrong # args: should be "read channelId ?numChars?" or "read ?-nonewline? channelId"}
+{TCL WRONGARGS}
+{namespace exists ::tcl::chan} 0 1
+::tcl::chan::gets ::tcl::chan::eof
+::tcl::chan::gets
+{channels gets} 1 {wrong # args: should be "channels gets channelId ?varName?"}
+{TCL WRONGARGS}
+{channels nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+==== 8.6 stdin ====
+chan 1 {wrong # args: should be "chan subcommand ?arg ...?"}
+{TCL WRONGARGS}
+{chan nosuch x} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+{chan blocked} 1 {wrong # args: should be "chan blocked channelId"}
+{TCL WRONGARGS}
+{chan close} 1 {wrong # args: should be "chan close channelId ?direction?"}
+{TCL WRONGARGS}
+{chan close a b c} 1 {wrong # args: should be "chan close channelId ?direction?"}
+{TCL WRONGARGS}
+{chan eof} 1 {wrong # args: should be "chan eof channelId"}
+{TCL WRONGARGS}
+{chan configure} 1 {wrong # args: should be "chan configure channelId ?-option value ...?"}
+{TCL WRONGARGS}
+{chan names a b} 1 {wrong # args: should be "chan names ?pattern?"}
+{TCL WRONGARGS}
+{chan pending} 1 {wrong # args: should be "chan pending mode channelId"}
+{TCL WRONGARGS}
+{chan pending output stdout} 0 0
+{chan pending inp stdout} 0 -1
+{chan pending foo stdin} 1 {bad mode "foo": must be input or output}
+{TCL LOOKUP INDEX mode foo}
+{chan pending output stdin} 0 -1
+{chan pending input nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate} 1 {wrong # args: should be "chan truncate channelId ?length?"}
+{TCL WRONGARGS}
+{chan truncate nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate stdin -1} 1 {cannot truncate to negative length of file}
+NONE
+{chan truncate stdin x} 1 {expected integer but got "x"}
+{TCL VALUE NUMBER}
+{chan truncate stdin 0} 1 {error during truncate on "stdin": invalid argument}
+{POSIX EINVAL {invalid argument}}
+{chan puts} 1 {wrong # args: should be "chan puts ?-nonewline? ?channelId? string"}
+{TCL WRONGARGS}
+{chan gets} 1 {wrong # args: should be "chan gets channelId ?varName?"}
+{TCL WRONGARGS}
+{chan read} 1 {wrong # args: should be "chan read channelId ?numChars?" or "chan read ?-nonewline? channelId"}
+{TCL WRONGARGS}
+{chan read stdin 1 2} 1 {wrong # args: should be "chan read channelId ?numChars?" or "chan read ?-nonewline? channelId"}
+{TCL WRONGARGS}
+{chan read -nonewline stdin 2} 1 {wrong # args: should be "chan read channelId ?numChars?" or "chan read ?-nonewline? channelId"}
+{TCL WRONGARGS}
+{chan seek} 1 {wrong # args: should be "chan seek channelId offset ?origin?"}
+{TCL WRONGARGS}
+{chan tell} 1 {wrong # args: should be "chan tell channelId"}
+{TCL WRONGARGS}
+{chan flush} 1 {wrong # args: should be "chan flush channelId"}
+{TCL WRONGARGS}
+{chan tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked stdin} 0 0
+{chan eof nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan isbinary} 1 {unknown or ambiguous subcommand "isbinary": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND isbinary}
+{chan isbinary nosuch} 1 {unknown or ambiguous subcommand "isbinary": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND isbinary}
+{chan names std*} 0 {stdin stdout stderr}
+{chan names nosuch*} 0 {}
+{file channels std*} 0 {stdin stdout stderr}
+{chan puts -nonewline stdout {}} 0 {}
+{chan configure stdin -buffer x y} 1 {wrong # args: should be "chan configure channelId ?-option value ...?"}
+{TCL WRONGARGS}
+{close stdin foo} 1 {bad direction "foo": must be read or write}
+{TCL LOOKUP INDEX direction foo}
+{close stdout r} 1 {Half-close of read-side not possible, side not opened or already closed}
+NONE
+{close stdin w} 1 {Half-close of write-side not possible, side not opened or already closed}
+NONE
+{close nosuch read} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{close nosuch a b} 1 {wrong # args: should be "close channelId ?direction?"}
+{TCL WRONGARGS}
+{fblocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{read stdin 1 2} 1 {wrong # args: should be "read channelId ?numChars?" or "read ?-nonewline? channelId"}
+{TCL WRONGARGS}
+{read -nonewline stdin 2} 1 {wrong # args: should be "read channelId ?numChars?" or "read ?-nonewline? channelId"}
+{TCL WRONGARGS}
+{namespace exists ::tcl::chan} 0 1
+::tcl::chan::gets ::tcl::chan::eof
+::tcl::chan::gets
+{channels gets} 1 {wrong # args: should be "channels gets channelId ?varName?"}
+{TCL WRONGARGS}
+{channels nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+==== 9.0 file ====
+chan 1 {wrong # args: should be "chan subcommand ?arg ...?"}
+{TCL WRONGARGS}
+{chan nosuch x} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, isbinary, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+{chan blocked} 1 {wrong # args: should be "chan blocked channel"}
+{TCL WRONGARGS}
+{chan close} 1 {wrong # args: should be "chan close channel ?direction?"}
+{TCL WRONGARGS}
+{chan close a b c} 1 {wrong # args: should be "chan close channel ?direction?"}
+{TCL WRONGARGS}
+{chan eof} 1 {wrong # args: should be "chan eof channel"}
+{TCL WRONGARGS}
+{chan configure} 1 {wrong # args: should be "chan configure channel ?-option value ...?"}
+{TCL WRONGARGS}
+{chan names a b} 1 {wrong # args: should be "chan names ?pattern?"}
+{TCL WRONGARGS}
+{chan pending} 1 {wrong # args: should be "chan pending mode channel"}
+{TCL WRONGARGS}
+{chan pending output stdout} 0 0
+{chan pending inp stdout} 0 -1
+{chan pending foo stdin} 1 {bad mode "foo": must be input or output}
+{TCL LOOKUP INDEX mode foo}
+{chan pending output stdin} 0 -1
+{chan pending input nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate} 1 {wrong # args: should be "chan truncate channel ?length?"}
+{TCL WRONGARGS}
+{chan truncate nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate stdin -1} 1 {cannot truncate to negative length of file}
+NONE
+{chan truncate stdin x} 1 {expected integer but got "x"}
+{TCL VALUE NUMBER}
+{chan truncate stdin 0} 1 {error during truncate on "stdin": invalid argument}
+{POSIX EINVAL {invalid argument}}
+{chan puts} 1 {wrong # args: should be "chan puts ?-nonewline? ?channel? string"}
+{TCL WRONGARGS}
+{chan gets} 1 {wrong # args: should be "chan gets channel ?varName?"}
+{TCL WRONGARGS}
+{chan read} 1 {wrong # args: should be "chan read channel ?numChars?" or "chan read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{chan read stdin 1 2} 1 {wrong # args: should be "chan read channel ?numChars?" or "chan read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{chan read -nonewline stdin 2} 1 {wrong # args: should be "chan read channel ?numChars?" or "chan read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{chan seek} 1 {wrong # args: should be "chan seek channel offset ?origin?"}
+{TCL WRONGARGS}
+{chan tell} 1 {wrong # args: should be "chan tell channel"}
+{TCL WRONGARGS}
+{chan flush} 1 {wrong # args: should be "chan flush channel"}
+{TCL WRONGARGS}
+{chan tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked stdin} 0 0
+{chan eof nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan isbinary} 1 {wrong # args: should be "chan isbinary channel"}
+{TCL WRONGARGS}
+{chan isbinary nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan names std*} 0 {stdin stdout stderr}
+{chan names nosuch*} 0 {}
+{file channels std*} 0 {stdin stdout stderr}
+{chan puts -nonewline stdout {}} 0 {}
+{chan configure stdin -buffer x y} 1 {wrong # args: should be "chan configure channel ?-option value ...?"}
+{TCL WRONGARGS}
+{close stdin foo} 1 {bad direction "foo": must be read or write}
+{TCL LOOKUP INDEX direction foo}
+{close stdout r} 1 {Half-close of read-side not possible, side not opened or already closed}
+NONE
+{close stdin w} 1 {Half-close of write-side not possible, side not opened or already closed}
+NONE
+{close nosuch read} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{close nosuch a b} 1 {wrong # args: should be "close channel ?direction?"}
+{TCL WRONGARGS}
+{fblocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{read stdin 1 2} 1 {wrong # args: should be "read channel ?numChars?" or "read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{read -nonewline stdin 2} 1 {wrong # args: should be "read channel ?numChars?" or "read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{namespace exists ::tcl::chan} 0 1
+::tcl::chan::gets ::tcl::chan::eof
+::tcl::chan::gets
+{channels gets} 1 {wrong # args: should be "channels gets channel ?varName?"}
+{TCL WRONGARGS}
+{channels nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, isbinary, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+==== 9.0 stdin ====
+chan 1 {wrong # args: should be "chan subcommand ?arg ...?"}
+{TCL WRONGARGS}
+{chan nosuch x} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, isbinary, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+{chan blocked} 1 {wrong # args: should be "chan blocked channel"}
+{TCL WRONGARGS}
+{chan close} 1 {wrong # args: should be "chan close channel ?direction?"}
+{TCL WRONGARGS}
+{chan close a b c} 1 {wrong # args: should be "chan close channel ?direction?"}
+{TCL WRONGARGS}
+{chan eof} 1 {wrong # args: should be "chan eof channel"}
+{TCL WRONGARGS}
+{chan configure} 1 {wrong # args: should be "chan configure channel ?-option value ...?"}
+{TCL WRONGARGS}
+{chan names a b} 1 {wrong # args: should be "chan names ?pattern?"}
+{TCL WRONGARGS}
+{chan pending} 1 {wrong # args: should be "chan pending mode channel"}
+{TCL WRONGARGS}
+{chan pending output stdout} 0 0
+{chan pending inp stdout} 0 -1
+{chan pending foo stdin} 1 {bad mode "foo": must be input or output}
+{TCL LOOKUP INDEX mode foo}
+{chan pending output stdin} 0 -1
+{chan pending input nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate} 1 {wrong # args: should be "chan truncate channel ?length?"}
+{TCL WRONGARGS}
+{chan truncate nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate stdin -1} 1 {cannot truncate to negative length of file}
+NONE
+{chan truncate stdin x} 1 {expected integer but got "x"}
+{TCL VALUE NUMBER}
+{chan truncate stdin 0} 1 {error during truncate on "stdin": invalid argument}
+{POSIX EINVAL {invalid argument}}
+{chan puts} 1 {wrong # args: should be "chan puts ?-nonewline? ?channel? string"}
+{TCL WRONGARGS}
+{chan gets} 1 {wrong # args: should be "chan gets channel ?varName?"}
+{TCL WRONGARGS}
+{chan read} 1 {wrong # args: should be "chan read channel ?numChars?" or "chan read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{chan read stdin 1 2} 1 {wrong # args: should be "chan read channel ?numChars?" or "chan read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{chan read -nonewline stdin 2} 1 {wrong # args: should be "chan read channel ?numChars?" or "chan read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{chan seek} 1 {wrong # args: should be "chan seek channel offset ?origin?"}
+{TCL WRONGARGS}
+{chan tell} 1 {wrong # args: should be "chan tell channel"}
+{TCL WRONGARGS}
+{chan flush} 1 {wrong # args: should be "chan flush channel"}
+{TCL WRONGARGS}
+{chan tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked stdin} 0 0
+{chan eof nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan isbinary} 1 {wrong # args: should be "chan isbinary channel"}
+{TCL WRONGARGS}
+{chan isbinary nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan names std*} 0 {stdin stdout stderr}
+{chan names nosuch*} 0 {}
+{file channels std*} 0 {stdin stdout stderr}
+{chan puts -nonewline stdout {}} 0 {}
+{chan configure stdin -buffer x y} 1 {wrong # args: should be "chan configure channel ?-option value ...?"}
+{TCL WRONGARGS}
+{close stdin foo} 1 {bad direction "foo": must be read or write}
+{TCL LOOKUP INDEX direction foo}
+{close stdout r} 1 {Half-close of read-side not possible, side not opened or already closed}
+NONE
+{close stdin w} 1 {Half-close of write-side not possible, side not opened or already closed}
+NONE
+{close nosuch read} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{close nosuch a b} 1 {wrong # args: should be "close channel ?direction?"}
+{TCL WRONGARGS}
+{fblocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{read stdin 1 2} 1 {wrong # args: should be "read channel ?numChars?" or "read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{read -nonewline stdin 2} 1 {wrong # args: should be "read channel ?numChars?" or "read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{namespace exists ::tcl::chan} 0 1
+::tcl::chan::gets ::tcl::chan::eof
+::tcl::chan::gets
+{channels gets} 1 {wrong # args: should be "channels gets channel ?varName?"}
+{TCL WRONGARGS}
+{channels nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, isbinary, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+==== 9.1 file ====
+chan 1 {wrong # args: should be "chan subcommand ?arg ...?"}
+{TCL WRONGARGS}
+{chan nosuch x} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, isbinary, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+{chan blocked} 1 {wrong # args: should be "chan blocked channel"}
+{TCL WRONGARGS}
+{chan close} 1 {wrong # args: should be "chan close channel ?direction?"}
+{TCL WRONGARGS}
+{chan close a b c} 1 {wrong # args: should be "chan close channel ?direction?"}
+{TCL WRONGARGS}
+{chan eof} 1 {wrong # args: should be "chan eof channel"}
+{TCL WRONGARGS}
+{chan configure} 1 {wrong # args: should be "chan configure channel ?-option value ...?"}
+{TCL WRONGARGS}
+{chan names a b} 1 {wrong # args: should be "chan names ?pattern?"}
+{TCL WRONGARGS}
+{chan pending} 1 {wrong # args: should be "chan pending mode channel"}
+{TCL WRONGARGS}
+{chan pending output stdout} 0 0
+{chan pending inp stdout} 0 -1
+{chan pending foo stdin} 1 {bad mode "foo": must be input or output}
+{TCL LOOKUP INDEX mode foo}
+{chan pending output stdin} 0 -1
+{chan pending input nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate} 1 {wrong # args: should be "chan truncate channel ?length?"}
+{TCL WRONGARGS}
+{chan truncate nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate stdin -1} 1 {cannot truncate to negative length of file}
+NONE
+{chan truncate stdin x} 1 {expected integer but got "x"}
+{TCL VALUE NUMBER}
+{chan truncate stdin 0} 1 {error during truncate on "stdin": invalid argument}
+{POSIX EINVAL {invalid argument}}
+{chan puts} 1 {wrong # args: should be "chan puts ?-nonewline? ?channel? string"}
+{TCL WRONGARGS}
+{chan gets} 1 {wrong # args: should be "chan gets channel ?varName?"}
+{TCL WRONGARGS}
+{chan read} 1 {wrong # args: should be "chan read channel ?numChars?" or "chan read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{chan read stdin 1 2} 1 {wrong # args: should be "chan read channel ?numChars?" or "chan read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{chan read -nonewline stdin 2} 1 {wrong # args: should be "chan read channel ?numChars?" or "chan read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{chan seek} 1 {wrong # args: should be "chan seek channel offset ?origin?"}
+{TCL WRONGARGS}
+{chan tell} 1 {wrong # args: should be "chan tell channel"}
+{TCL WRONGARGS}
+{chan flush} 1 {wrong # args: should be "chan flush channel"}
+{TCL WRONGARGS}
+{chan tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked stdin} 0 0
+{chan eof nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan isbinary} 1 {wrong # args: should be "chan isbinary channel"}
+{TCL WRONGARGS}
+{chan isbinary nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan names std*} 0 {stdin stdout stderr}
+{chan names nosuch*} 0 {}
+{file channels std*} 0 {stdin stdout stderr}
+{chan puts -nonewline stdout {}} 0 {}
+{chan configure stdin -buffer x y} 1 {wrong # args: should be "chan configure channel ?-option value ...?"}
+{TCL WRONGARGS}
+{close stdin foo} 1 {bad direction "foo": must be read or write}
+{TCL LOOKUP INDEX direction foo}
+{close stdout r} 1 {Half-close of read-side not possible, side not opened or already closed}
+NONE
+{close stdin w} 1 {Half-close of write-side not possible, side not opened or already closed}
+NONE
+{close nosuch read} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{close nosuch a b} 1 {wrong # args: should be "close channel ?direction?"}
+{TCL WRONGARGS}
+{fblocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{read stdin 1 2} 1 {wrong # args: should be "read channel ?numChars?" or "read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{read -nonewline stdin 2} 1 {wrong # args: should be "read channel ?numChars?" or "read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{namespace exists ::tcl::chan} 0 1
+::tcl::chan::gets ::tcl::chan::eof
+::tcl::chan::gets
+{channels gets} 1 {wrong # args: should be "channels gets channel ?varName?"}
+{TCL WRONGARGS}
+{channels nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, isbinary, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+==== 9.1 stdin ====
+chan 1 {wrong # args: should be "chan subcommand ?arg ...?"}
+{TCL WRONGARGS}
+{chan nosuch x} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, isbinary, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}
+{chan blocked} 1 {wrong # args: should be "chan blocked channel"}
+{TCL WRONGARGS}
+{chan close} 1 {wrong # args: should be "chan close channel ?direction?"}
+{TCL WRONGARGS}
+{chan close a b c} 1 {wrong # args: should be "chan close channel ?direction?"}
+{TCL WRONGARGS}
+{chan eof} 1 {wrong # args: should be "chan eof channel"}
+{TCL WRONGARGS}
+{chan configure} 1 {wrong # args: should be "chan configure channel ?-option value ...?"}
+{TCL WRONGARGS}
+{chan names a b} 1 {wrong # args: should be "chan names ?pattern?"}
+{TCL WRONGARGS}
+{chan pending} 1 {wrong # args: should be "chan pending mode channel"}
+{TCL WRONGARGS}
+{chan pending output stdout} 0 0
+{chan pending inp stdout} 0 -1
+{chan pending foo stdin} 1 {bad mode "foo": must be input or output}
+{TCL LOOKUP INDEX mode foo}
+{chan pending output stdin} 0 -1
+{chan pending input nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate} 1 {wrong # args: should be "chan truncate channel ?length?"}
+{TCL WRONGARGS}
+{chan truncate nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan truncate stdin -1} 1 {cannot truncate to negative length of file}
+NONE
+{chan truncate stdin x} 1 {expected integer but got "x"}
+{TCL VALUE NUMBER}
+{chan truncate stdin 0} 1 {error during truncate on "stdin": invalid argument}
+{POSIX EINVAL {invalid argument}}
+{chan puts} 1 {wrong # args: should be "chan puts ?-nonewline? ?channel? string"}
+{TCL WRONGARGS}
+{chan gets} 1 {wrong # args: should be "chan gets channel ?varName?"}
+{TCL WRONGARGS}
+{chan read} 1 {wrong # args: should be "chan read channel ?numChars?" or "chan read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{chan read stdin 1 2} 1 {wrong # args: should be "chan read channel ?numChars?" or "chan read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{chan read -nonewline stdin 2} 1 {wrong # args: should be "chan read channel ?numChars?" or "chan read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{chan seek} 1 {wrong # args: should be "chan seek channel offset ?origin?"}
+{TCL WRONGARGS}
+{chan tell} 1 {wrong # args: should be "chan tell channel"}
+{TCL WRONGARGS}
+{chan flush} 1 {wrong # args: should be "chan flush channel"}
+{TCL WRONGARGS}
+{chan tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan blocked stdin} 0 0
+{chan eof nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan isbinary} 1 {wrong # args: should be "chan isbinary channel"}
+{TCL WRONGARGS}
+{chan isbinary nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{chan names std*} 0 {stdin stdout stderr}
+{chan names nosuch*} 0 {}
+{file channels std*} 0 {stdin stdout stderr}
+{chan puts -nonewline stdout {}} 0 {}
+{chan configure stdin -buffer x y} 1 {wrong # args: should be "chan configure channel ?-option value ...?"}
+{TCL WRONGARGS}
+{close stdin foo} 1 {bad direction "foo": must be read or write}
+{TCL LOOKUP INDEX direction foo}
+{close stdout r} 1 {Half-close of read-side not possible, side not opened or already closed}
+NONE
+{close stdin w} 1 {Half-close of write-side not possible, side not opened or already closed}
+NONE
+{close nosuch read} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{close nosuch a b} 1 {wrong # args: should be "close channel ?direction?"}
+{TCL WRONGARGS}
+{fblocked nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{tell nosuch} 1 {can not find channel named "nosuch"}
+{TCL LOOKUP CHANNEL nosuch}
+{read stdin 1 2} 1 {wrong # args: should be "read channel ?numChars?" or "read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{read -nonewline stdin 2} 1 {wrong # args: should be "read channel ?numChars?" or "read ?-nonewline? channel"}
+{TCL WRONGARGS}
+{namespace exists ::tcl::chan} 0 1
+::tcl::chan::gets ::tcl::chan::eof
+::tcl::chan::gets
+{channels gets} 1 {wrong # args: should be "channels gets channel ?varName?"}
+{TCL WRONGARGS}
+{channels nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be blocked, close, configure, copy, create, eof, event, flush, gets, isbinary, names, pending, pipe, pop, postevent, push, puts, read, seek, tell, or truncate}
+{TCL LOOKUP SUBCOMMAND nosuch}

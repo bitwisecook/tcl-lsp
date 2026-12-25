@@ -50,6 +50,7 @@ mod method_dispatch;
 mod method_resolution;
 mod method_result;
 mod properties;
+mod receiver_facts;
 mod self_arity;
 mod self_dispatch;
 mod visibility;
@@ -261,11 +262,13 @@ impl Analyser {
             tainted_by_scope: &tainted_by_scope,
         };
 
+        let facts = receiver_facts::ReceiverFacts::default();
         let flow = method_result::DeclaredFlow {
             cu,
             functions: &func_ranges,
             hierarchy: hierarchy.as_ref(),
             classes: &classes,
+            facts: &facts,
         };
 
         // Collected rather than pushed in the loop: `w307_ctx` borrows out of
@@ -314,7 +317,7 @@ impl Analyser {
                 .w308_for_object_var(site, &instance, hierarchy)
                 .or_else(|| {
                     let class = instance.class_target().command.as_str();
-                    self.property_option_diagnostic(site, class, hierarchy?)
+                    self.property_option_diagnostic(site, class, hierarchy?, flow.facts)
                 });
         }
         if let Some(classes) = self.logical_receiver_classes(site) {
@@ -325,7 +328,7 @@ impl Analyser {
             let class = object.class()?.to_owned();
             return self
                 .w308_for_logical_object_var(site, std::slice::from_ref(&class), hierarchy)
-                .or_else(|| self.property_option_diagnostic(site, &class, hierarchy?));
+                .or_else(|| self.property_option_diagnostic(site, &class, hierarchy?, flow.facts));
         }
 
         // A named receiver is itself a literal command word.

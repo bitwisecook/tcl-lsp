@@ -89,6 +89,9 @@ impl Vm {
         }
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
+        if let Some(completion) = self.poll_cancellation() {
+            return Ok(completion);
+        }
         // C parses one command immediately before evaluating it, so every
         // command ahead of a malformed one runs before the parse error.
         let (prefix, fatal_tail, prefix_commands) = match self.script_prefix_and_fatal_tail(src) {
@@ -106,10 +109,7 @@ impl Vm {
         if prefix_commands == 0
             && let Some(tail) = fatal_tail
         {
-            if !tail.command_text.is_empty() {
-                self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
-            }
-            return Err(TclError::new(tail.message));
+            return Err(self.raise_first_command_tail(tail));
         }
         let module = self.compile_direct_module(prefix)?;
         let mut comp = self.run_current_module_at(&module, None);
@@ -125,6 +125,19 @@ impl Vm {
             self.clear_error_logged();
         }
         Ok(comp)
+    }
+
+    /// The error of a script whose first command does not parse. Nothing ran,
+    /// but C still names that command, and the command that holds the script
+    /// logs itself in turn.
+    fn raise_first_command_tail(&mut self, tail: FatalTail) -> TclError {
+        let text = self.fatal_tail_text(&tail);
+        if !text.is_empty() {
+            let text = text.to_vec();
+            self.log_command_info_only(&text, &tail.message, tail.line);
+        }
+        self.clear_error_logged();
+        TclError::new(tail.message)
     }
 
     /// Compile a script whose own commands the release evaluates directly. A
@@ -279,11 +292,7 @@ impl Vm {
     /// The error C's `ProcessUnexpectedResult` makes of a completion code a
     /// context cannot take.
     pub(crate) fn unexpected_result(&mut self, code: Code) -> Completion<Value> {
-        let message = match code {
-            Code::Break => "invoked \"break\" outside of a loop".to_owned(),
-            Code::Continue => "invoked \"continue\" outside of a loop".to_owned(),
-            other => format!("command returned bad code: {}", other.as_int()),
-        };
+        let message = tcl_cmd_core::error::unexpected_completion_text(code);
         if self.runtime_version().has_unexpected_result_error_codes() {
             err_with_code(
                 message,
@@ -312,7 +321,7 @@ impl Vm {
     /// next runs, as `tclsh` prints the error and reads on; an `exit` ends the
     /// run, and an incomplete last chunk never runs.
     pub fn eval_source_commands(&mut self, src: &str, mut report: impl FnMut(&mut Self, &str)) {
-        for chunk in stdin_chunks(src) {
+        for chunk in stdin_chunks(src, self.lexer_config()) {
             let completion = self.eval_interactive(chunk);
             if self.exit_pending() {
                 return;
@@ -324,6 +333,47 @@ impl Vm {
                 report(self, &message);
             }
         }
+    }
+
+    /// The text of the UTF-8 script file `path` as the emulated release reads
+    /// it, for [`Self::eval_file`].
+    ///
+    /// # Errors
+    /// Bytes that are not UTF-8, from 9.0.
+    pub fn script_file_text(
+        &self,
+        path: &str,
+        bytes: &[u8],
+    ) -> Result<String, tcl_cmd_core::CmdError> {
+        if self
+            .native_invocation_dialect()
+            .native_jim_enum_protocol()
+            .is_some()
+        {
+            return Ok(String::from_utf8_lossy(bytes).into_owned());
+        }
+        let version = self.runtime_version();
+        let encoding =
+            tcl_cmd_core::channel::main_script_encoding(self.default_system_encoding(), version);
+        tcl_cmd_core::channel::decode_script_file(path.as_bytes(), bytes, encoding, version)
+    }
+
+    /// The text of `bytes` of script input as the emulated release's
+    /// shell reads its standard input.
+    #[must_use]
+    pub fn script_input_text(&self, bytes: &[u8]) -> String {
+        if self
+            .native_invocation_dialect()
+            .native_jim_enum_protocol()
+            .is_some()
+        {
+            return String::from_utf8_lossy(bytes).into_owned();
+        }
+        tcl_cmd_core::channel::decode_script_input(
+            bytes,
+            self.default_system_encoding(),
+            self.runtime_version(),
+        )
     }
 
     /// Run a script file's contents as C's `Tcl_FSEvalFileEx` does: a
@@ -344,7 +394,19 @@ impl Vm {
             tcl_runtime_api::CommandEvaluation::Compiled
         };
         self.push_script(path.to_owned());
-        let mut c = match self.eval_source_as(src, evaluation) {
+        let origin = crate::cmd_frames::FrameOrigin {
+            file: self
+                .normalised_script_filename()
+                .or_else(|| Some(Rc::from(path.as_bytes()))),
+            line_base: 0,
+        };
+        let frame = if evaluation == tcl_runtime_api::CommandEvaluation::Direct {
+            crate::cmd_frames::ScriptFrame::DirectSource(origin)
+        } else {
+            crate::cmd_frames::ScriptFrame::Source(origin)
+        };
+        let reached = self.evaluating_at(frame, |vm| vm.eval_source_as(src, evaluation));
+        let mut c = match reached {
             Ok(completion) => completion,
             Err(error) => crate::command::completion_from_tcl_error(self, error),
         };
@@ -534,6 +596,9 @@ impl Vm {
         }
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
+        if let Some(completion) = self.poll_cancellation() {
+            return Ok(PreparedSourceImage::Completed(completion));
+        }
         let current = self.current_native_compilation_namespace()?;
         let namespace = self.ns_path(current);
         let direct = evaluation == tcl_runtime_api::CommandEvaluation::Direct;
@@ -585,10 +650,7 @@ impl Vm {
         if plan.complete_prefix_commands == 0
             && let Some(tail) = plan.fatal_tail
         {
-            if !tail.command_text.is_empty() {
-                self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
-            }
-            return Err(TclError::new(tail.message));
+            return Err(self.raise_first_command_tail(tail));
         }
         let prefix = tcl_lexer::SourceImage::from_bytes(
             source.bytes()[..plan.complete_prefix_len].to_vec(),
@@ -667,6 +729,9 @@ impl Vm {
         }
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
+        if let Some(completion) = self.poll_cancellation() {
+            return Ok(completion);
+        }
         // C parses one command immediately before evaluating it, so every
         // command ahead of a malformed one runs before the parse error is
         // raised (#1603). Compile and run that prefix, then raise.
@@ -705,11 +770,7 @@ impl Vm {
         if prefix_commands == 0
             && let Some(tail) = fatal_tail
         {
-            // Nothing ran, but C still names the command that failed to parse.
-            if !tail.command_text.is_empty() {
-                self.log_command_info_only(&tail.command_text, &tail.message, tail.line);
-            }
-            return Err(TclError::new(tail.message));
+            return Err(self.raise_first_command_tail(tail));
         }
         let module = self.compile_cached(prefix)?;
         let mut comp = self.run_current_module_at(&module, location);
@@ -875,7 +936,12 @@ impl Vm {
             OriginalScriptRun::Words(words) => {
                 return Ok(self.run_original_object_body(value.clone(), words));
             }
-            OriginalScriptRun::Unit(unit) => self.run_compiled_unit(*unit),
+            OriginalScriptRun::Unit(unit) => {
+                if self.pending.script_frame.is_none() {
+                    self.pending.script_frame = Some(self.control_script_location(value));
+                }
+                self.run_compiled_unit(*unit)
+            }
             OriginalScriptRun::Finished(completion) => completion,
         };
         if completion.code == Code::Error {
@@ -897,6 +963,9 @@ impl Vm {
         }
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
+        if let Some(completion) = self.poll_cancellation() {
+            return Ok(OriginalScriptRun::Finished(completion));
+        }
         let direct = crate::command::original_script_list(self, value, purpose)
             .map_err(TclError::from_completion)?;
         if let Some(words) = direct {
@@ -1070,11 +1139,10 @@ impl Vm {
         self.jim_errors.stack.mark_reset();
         let namespace = self.source_namespace_path();
         let plan = self.native_script_command_plan(&source, &namespace)?;
-        if evaluation.parse_failure_precedes_commands(purpose) && plan.fatal_tail.is_some() {
-            return Ok(PreparedScript {
-                prefix: None,
-                fatal_tail: plan.fatal_tail,
-            });
+        if evaluation.parse_failure_precedes_commands(purpose)
+            && let Some(tail) = plan.fatal_tail
+        {
+            return Ok(PreparedScript::refused(tail));
         }
         let admitted_source = tcl_runtime_api::SourceImage::from_bytes(
             &source.bytes()[..plan.complete_prefix_len],
@@ -1116,11 +1184,25 @@ impl Vm {
     }
 }
 
+impl PreparedScript {
+    /// A script whose compile fails whole, so none of it runs.
+    fn refused(mut tail: FatalTail) -> Self {
+        tail.compile_info = tail
+            .compilation_command_text
+            .as_deref()
+            .and_then(tcl_native_model::native_procedure::parse_failure_compilation_frame);
+        Self {
+            prefix: None,
+            fatal_tail: Some(tail),
+        }
+    }
+}
+
 /// The chunks `tclsh` evaluates its stdin in: each ends where the lines read
 /// so far form complete commands ([`tcl_lexer::stdin_chunk_ends`]).
-fn stdin_chunks(src: &str) -> impl Iterator<Item = &str> {
+fn stdin_chunks(src: &str, config: tcl_lexer::LexerConfig) -> impl Iterator<Item = &str> {
     let mut start = 0;
-    tcl_lexer::stdin_chunk_ends(src.as_bytes())
+    tcl_lexer::stdin_chunk_ends(src.as_bytes(), config)
         .into_iter()
         .map(move |end| {
             let chunk = &src[start..end];

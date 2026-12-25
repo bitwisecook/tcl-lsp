@@ -20,6 +20,8 @@
 
 use std::rc::Rc;
 
+use tcl_cmd_core::dict::PairVariable;
+use tcl_dialect::TclVersion;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::{Code, Completion};
 
@@ -335,10 +337,7 @@ fn member_op(vm: &mut Vm, sub: &str, args: &[Value]) -> Completion<Value> {
     // restores the ensemble's own words in front of the member's usage.
     let invoked = match vm.invoked_name_value() {
         Some(original) => {
-            let prefix = tcl_cmd_core::ensemble::rewrite_argument_usage(
-                std::slice::from_ref(&original),
-                &vm.native_invocation.usage_rewrites,
-            );
+            let prefix = vm.rewritten_usage_words(std::slice::from_ref(&original));
             match vm.native_argument_usage_header(&prefix) {
                 Ok(header) => String::from_utf8_lossy(&header).into_owned(),
                 Err(completion) => return completion,
@@ -673,6 +672,10 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
     // and not merely inert: a `create` arm built with a plain `Value::list` of
     // the arguments would re-introduce the duplicate-key bug these
     // subcommands must avoid, so no such arm exists here.
+    let version = vm.runtime_version();
+    if let Some(error) = tcl_cmd_core::dict::filter_arity_error(vm, version, sub, rest) {
+        return crate::command::completion_from_cmd_error(vm, error);
+    }
     if let Some(result) = tcl_cmd_core::dict::dispatch_canon(vm, invoked.as_bytes(), sub, rest) {
         return match result {
             Ok(v) => ok(v),
@@ -1157,7 +1160,7 @@ fn cmd_dict_for(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let [vars, dictionary, body] = rest else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"dict for {keyVar valueVar} dictionary script\"",
+            "wrong # args: should be \"dict for {keyVarName valueVarName} dictionary script\"",
         );
     };
     let (key_name, value_name) = match native_dictionary_loop_names(vm, vars) {
@@ -1169,10 +1172,8 @@ fn cmd_dict_for(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         Err(error) => return error,
     };
     for (key, value) in pairs {
-        if let Err(error) = vm.store_var_result_bytes(&key_name, key) {
-            return error;
-        }
-        if let Err(error) = vm.store_var_result_bytes(&value_name, value) {
+        let names = [&*key_name, &*value_name];
+        if let Err((_, error)) = store_pair_variables(vm, names, [key, value], compiled) {
             return error;
         }
         let completion = vm.eval_value_at_level(vm.current_level(), body);
@@ -1187,6 +1188,30 @@ fn cmd_dict_for(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         }
     }
     settle_control_options(vm, ok(Value::empty()), ControlOptionPolicy::FRESH_SETTLED)
+}
+
+/// Assign one pair of a `dict for`, `dict map` or `dict filter script` to its
+/// variables. A loop the release compiled reports the variable's own error.
+fn store_pair_variables(
+    vm: &mut Vm,
+    names: [&[u8]; 2],
+    pair: [Value; 2],
+    compiled: bool,
+) -> Result<(), (PairVariable, Completion<Value>)> {
+    let variables = [PairVariable::Key, PairVariable::Value];
+    for ((variable, name), value) in variables.into_iter().zip(names).zip(pair) {
+        if let Err(error) = vm.store_var_result_bytes(name, value) {
+            if vm.refused_completion().is_some() || compiled {
+                return Err((variable, error));
+            }
+            let error = match variable.unset_error(name, vm.runtime_version()) {
+                Some(unset) => crate::command::completion_from_cmd_error(vm, unset),
+                None => error,
+            };
+            return Err((variable, error));
+        }
+    }
+    Ok(())
 }
 
 /// A `dict for` or `dict map` body's error: the command the release runs adds
@@ -1244,10 +1269,8 @@ fn cmd_dict_map(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         };
     let mut last_options = Value::empty();
     for (key, value) in pairs {
-        if let Err(error) = vm.store_var_result_bytes(&key_name, key) {
-            return error;
-        }
-        if let Err(error) = vm.store_var_result_bytes(&value_name, value) {
+        let names = [&*key_name, &*value_name];
+        if let Err((_, error)) = store_pair_variables(vm, names, [key, value], compiled) {
             return error;
         }
         let completion = vm.eval_value_at_level(vm.current_level(), body);
@@ -1427,10 +1450,13 @@ fn cmd_dict_filter(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     };
     let mut kept = Vec::new();
     for (key, value) in pairs {
-        if let Err(error) = vm.store_var_result_bytes(&key_name, key.clone()) {
-            return error;
-        }
-        if let Err(error) = vm.store_var_result_bytes(&value_name, value.clone()) {
+        let names = [&*key_name, &*value_name];
+        let pair = [key.clone(), value.clone()];
+        if let Err((variable, error)) = store_pair_variables(vm, names, pair, false) {
+            if vm.refused_completion().is_none() && vm.runtime_version() >= TclVersion::V8_6 {
+                let frame = format!("\n    ({})", variable.filter_frame());
+                vm.seed_error_info_frame(&*error.result.string_bytes(), frame);
+            }
             return error;
         }
         let completion = vm.eval_value_at_level(vm.current_level(), body);
@@ -1445,6 +1471,10 @@ fn cmd_dict_filter(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             },
             Code::Continue => {}
             Code::Break => break,
+            Code::Error => {
+                vm.append_clause_frame_line(b"\"dict filter\" script");
+                return completion;
+            }
             _ => return completion,
         }
     }

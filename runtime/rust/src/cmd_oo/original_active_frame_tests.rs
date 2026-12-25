@@ -245,7 +245,7 @@ fn method_entry_failure_latches_original_cause_before_incoming_chain_retirement(
         provider,
         method: b"m".to_vec(),
         is_object: false,
-        is_filter: false,
+        filter: None,
         synthetic_type: None,
         declaring_facet: None,
     };

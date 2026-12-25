@@ -174,9 +174,13 @@ pub enum ClockFreeScan {
     /// Tcl 8.6: as 8.5, with ISO 8601 zones (`+0000`) and a bare four-digit
     /// number read as `hhmm`.
     Oldscan86,
-    /// Tcl 9.x: C's `ClockFreeScan` over the 9.0 grammar, validated.
+    /// Tcl 9.1: C's `ClockFreeScan` over the 9.0 grammar, validated. A number
+    /// too large for a field is truncated.
     #[default]
     Tcl9,
+    /// Tcl 9.0.5: as 9.1, with numbers too large for a field out of range and
+    /// half-hour zones (`IST`, `NST`) kept whole.
+    Tcl905,
 }
 
 /// The noun `clock`'s option parsing reports a rejected word under.
@@ -217,16 +221,32 @@ pub enum BinaryFormats {
     /// Tcl 8.5 on: adds `t n m r R q Q` and the `u` suffix (TIP 129, 275).
     #[default]
     Tcl85,
+    /// Tcl 9.0 on: `binary scan` adds `C`, and a single-precision field packs
+    /// a number no single holds as an infinity.
+    Tcl90,
 }
 
 impl BinaryFormats {
-    /// Whether `letter` is a field of this grammar.
+    /// Whether `letter` is a field of `binary scan`.
     #[must_use]
-    pub const fn accepts(self, letter: u8) -> bool {
+    pub const fn scans(self, letter: u8) -> bool {
+        self.packs(letter) || (letter == b'C' && matches!(self, Self::Tcl90))
+    }
+
+    /// Whether a number beyond the largest single packs as an infinity rather
+    /// than as that largest one.
+    #[must_use]
+    pub const fn overflows_to_infinity(self) -> bool {
+        matches!(self, Self::Tcl90)
+    }
+
+    /// Whether `letter` is a field of `binary format`.
+    #[must_use]
+    pub const fn packs(self, letter: u8) -> bool {
         match letter {
             b'a' | b'A' | b'b' | b'B' | b'h' | b'H' | b'c' | b's' | b'S' | b'i' | b'I' | b'w'
             | b'W' | b'f' | b'd' | b'x' | b'X' | b'@' => true,
-            b't' | b'n' | b'm' | b'r' | b'R' | b'q' | b'Q' => matches!(self, Self::Tcl85),
+            b't' | b'n' | b'm' | b'r' | b'R' | b'q' | b'Q' => !matches!(self, Self::Tcl84),
             _ => false,
         }
     }
@@ -234,7 +254,7 @@ impl BinaryFormats {
     /// Whether a `u` after an integer field selects an unsigned reading.
     #[must_use]
     pub const fn has_unsigned_suffix(self) -> bool {
-        matches!(self, Self::Tcl85)
+        !matches!(self, Self::Tcl84)
     }
 }
 
@@ -277,6 +297,7 @@ mod tests {
         );
         assert_eq!(clock(TclVersion::V8_5).free_scan, ClockFreeScan::Oldscan85);
         assert_eq!(clock(TclVersion::V8_6).free_scan, ClockFreeScan::Oldscan86);
+        assert_eq!(clock(TclVersion::V9_0).free_scan, ClockFreeScan::Tcl905);
         assert_eq!(clock(TclVersion::V9_1).free_scan, ClockFreeScan::Tcl9);
         assert!(!clock(TclVersion::V9_0).monotonic);
         assert!(clock(TclVersion::V9_1).monotonic);
@@ -287,9 +308,10 @@ mod tests {
         assert_eq!(clock(TclVersion::V8_6).option_noun, ClockOptionNoun::Option);
         for version in TclVersion::ALL {
             let formats = version.release_policy().binary.formats;
-            assert_eq!(formats.accepts(b'm'), version >= TclVersion::V8_5);
-            assert!(formats.accepts(b'w'));
-            assert!(!formats.accepts(b'u'));
+            assert_eq!(formats.packs(b'm'), version >= TclVersion::V8_5);
+            assert_eq!(formats.scans(b'C'), version >= TclVersion::V9_0);
+            assert!(formats.packs(b'w'));
+            assert!(!formats.packs(b'u'));
         }
     }
 }

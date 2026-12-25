@@ -19,9 +19,11 @@
 //! The compact tier: short names for procedure-local variables, parameters and isolated procedures.
 
 use super::symbol_map::SymbolMap;
-use super::{MinifyEnv, MinifyHost, SourceEdit, apply_edits, lexical_metadata};
-use rustc_hash::FxHashSet;
+use super::{MinifyEnv, Revisions, SourceEdit, apply_edits, lexical_metadata};
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::BTreeMap;
+use tcl_binding::declarations::ProcDef;
+use tcl_binding::signature_scan::types::SignatureCommandInvocation;
 use tcl_diagnostics::analyser::{AnalysisResult, Scope};
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::source_structure::OriginalVariableReferences;
@@ -43,11 +45,11 @@ pub(super) fn source_scope_at_offset<'a>(
     include_global: bool,
 ) -> Option<(&'a Scope, String)> {
     for child in &scope.children {
-        let label = child_scope_label(prefix, &child.name);
         if let Some(body) = child.body_span
             && body.start() <= offset
             && offset <= body.end()
         {
+            let label = child_scope_label(prefix, &child.name);
             if let Some(deeper) = source_scope_at_offset(child, offset, &label, include_global) {
                 return Some(deeper);
             }
@@ -206,34 +208,28 @@ pub(super) fn slice(source: &str, span: Span) -> &str {
     }
 }
 
-/// Written execution heads selected by the shared current procedure reader.
-pub(super) fn current_proc_call_sites(
-    source: &str,
-    procedure: &tcl_binding::declarations::ProcDef,
-    analysis: &AnalysisResult,
-    host: &dyn MinifyHost,
-) -> Vec<Span> {
+/// Execution heads by their written text. A procedure is renamed only where
+/// its own name is written, so each one asks about the calls spelled that way
+/// and never about the whole file's.
+fn execution_heads_by_text<'a>(
+    source: &'a str,
+    analysis: &'a AnalysisResult,
+) -> FxHashMap<&'a str, Vec<&'a SignatureCommandInvocation>> {
+    let mut heads: FxHashMap<&str, Vec<_>> = FxHashMap::default();
     if !analysis.allows_lexical_declaration_advice()
         || CurrentSourceContext::capture(source, analysis).is_none()
-        || !analysis
-            .all_procs
-            .values()
-            .any(|current| std::ptr::eq(current, procedure))
     {
-        return Vec::new();
+        return heads;
     }
-    let mut seen = FxHashSet::default();
-    analysis
-        .command_invocations
-        .iter()
-        .filter(|invocation| {
-            !invocation.indirect
-                && invocation.lookup.is_execution_site()
-                && host.invocation_references_proc(source, analysis, invocation, procedure)
-                && seen.insert((invocation.range.start(), invocation.range.end()))
-        })
-        .map(|invocation| invocation.range)
-        .collect()
+    for invocation in &analysis.command_invocations {
+        if !invocation.indirect && invocation.lookup.is_execution_site() {
+            heads
+                .entry(slice(source, invocation.range))
+                .or_default()
+                .push(invocation);
+        }
+    }
+    heads
 }
 
 /// Compact proc-local (and, when `isolated`, global) variable and
@@ -247,9 +243,9 @@ pub(super) fn compact_names(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
     isolated: bool,
-    host: &dyn MinifyHost,
+    revisions: &Revisions<'_>,
 ) -> (String, SymbolMap) {
-    let analysis = host.analyse(source, input);
+    let analysis = revisions.analyse(source);
     let context = input.context_registry();
     let Some(identities) = analysis.retained_command_realm() else {
         return (source.to_owned(), SymbolMap::default());
@@ -293,11 +289,19 @@ pub(super) fn compact_names(
 
     let references = OriginalVariableReferences::capture(source, &analysis);
     let mut renamed_scopes = Vec::new();
+    let mut procedures = FxHashMap::default();
+    for procedure in analysis.all_procs.values() {
+        let body = procedure.body_span;
+        procedures
+            .entry((body.start(), body.end()))
+            .or_insert(procedure);
+    }
     let scope_ctx = ScopeCtx {
         references: references.as_ref(),
         config: input.lexer_config(),
         source,
         analysis: &analysis,
+        procedures: &procedures,
         isolated,
         barriers: &barriers,
         rmw_targets: &rmw_targets,
@@ -327,7 +331,7 @@ pub(super) fn compact_names(
             &builtin_names,
             &mut symbol_map,
             &mut edits,
-            host,
+            revisions,
         );
     }
 
@@ -355,8 +359,9 @@ fn compact_isolated_procedure_names(
     builtin_names: &FxHashSet<&str>,
     symbol_map: &mut SymbolMap,
     edits: &mut Vec<SourceEdit>,
-    host: &dyn MinifyHost,
+    revisions: &Revisions<'_>,
 ) {
+    let heads = execution_heads_by_text(source, analysis);
     let mut proc_gen = AuthoredCompactNameSequence::new(input.lexer_config());
     let mut used_proc_names: FxHashSet<String> = FxHashSet::default();
     let mut proc_keys: Vec<&String> = analysis.all_procs.keys().collect();
@@ -395,11 +400,15 @@ fn compact_isolated_procedure_names(
                 text: short.clone(),
             });
         }
-        for call in current_proc_call_sites(source, proc_def, analysis, host) {
-            let call_text = slice(source, call);
-            if call.as_range() != def_span && call_text == *name {
+        for invocation in heads.get(name.as_str()).into_iter().flatten() {
+            let call = invocation.range.as_range();
+            if call != def_span
+                && revisions
+                    .host
+                    .invocation_references_proc(source, analysis, invocation, proc_def)
+            {
                 edits.push(SourceEdit {
-                    span: call.as_range(),
+                    span: call,
                     text: short.clone(),
                 });
             }
@@ -503,6 +512,8 @@ struct ScopeCtx<'a> {
     pub(super) config: LexerConfig,
     pub(super) source: &'a str,
     pub(super) analysis: &'a AnalysisResult,
+    /// Procedures by body extent; the first one listed keeps a shared extent.
+    procedures: &'a FxHashMap<(u32, u32), &'a ProcDef>,
     pub(super) isolated: bool,
     barriers: &'a RenameBarriers<'a>,
     rmw_targets: &'a FxHashSet<String>,
@@ -558,6 +569,7 @@ fn process_scope<'a>(
         config,
         source,
         analysis,
+        procedures,
         isolated,
         barriers,
         rmw_targets,
@@ -579,7 +591,7 @@ fn process_scope<'a>(
         let proc_def = if scope.kind == ScopeKind::Proc {
             scope
                 .body_span
-                .and_then(|bs| analysis.all_procs.values().find(|pd| pd.body_span == bs))
+                .and_then(|body| procedures.get(&(body.start(), body.end())).copied())
         } else {
             None
         };
@@ -594,6 +606,7 @@ fn process_scope<'a>(
         let mut var_gen = AuthoredCompactNameSequence::new(config);
         let existing: FxHashSet<String> = scope.variables.keys().cloned().collect();
         let mut var_map: BTreeMap<String, String> = BTreeMap::new();
+        let mut claimed: FxHashSet<String> = FxHashSet::default();
 
         let mut var_names: Vec<&String> = scope.variables.keys().collect();
         var_names.sort();
@@ -645,7 +658,6 @@ fn process_scope<'a>(
             }) else {
                 continue;
             };
-            let claimed: FxHashSet<String> = var_map.values().cloned().collect();
             let Some(short) = var_gen.next_avoiding_observed(
                 |name| existing.contains(name) || claimed.contains(name),
                 Some(1000),
@@ -663,6 +675,7 @@ fn process_scope<'a>(
                     text: short.clone(),
                 });
             }
+            claimed.insert(short.clone());
             var_map.insert(var_name.clone(), short);
         }
 

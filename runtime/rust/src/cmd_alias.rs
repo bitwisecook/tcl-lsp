@@ -50,8 +50,8 @@ mod hidden_commands;
 pub(crate) use alias_subcommands::child_alias_handle_original;
 use alias_subcommands::{interp_alias, interp_aliases};
 use child_interpreters::{
-    interp_create, interp_debug, interp_delete, interp_eval, interp_limit, interp_marktrusted,
-    interp_target,
+    interp_cancel, interp_create, interp_debug, interp_delete, interp_eval, interp_limit,
+    interp_marktrusted, interp_target,
 };
 pub(crate) use child_interpreters::{interp_path, not_found_original_path};
 pub(crate) use hidden_commands::{hidectl_in, invokehidden_in};
@@ -281,9 +281,9 @@ pub(crate) fn resolve_interp_option(
 
 /// The `interp` ensemble. `alias`, `aliases`, `create`, `delete`, `eval`,
 /// `exists`, `hide`, `expose`, `hidden`, `invokehidden`, `issafe`,
-/// `marktrusted`, `recursionlimit`, `bgerror`, `debug`, `limit`, and `target`
-/// dispatch here. The option list is the release's own; `cancel`, `share`
-/// and `transfer` resolve but have no worker in this runtime yet.
+/// `marktrusted`, `recursionlimit`, `bgerror`, `cancel`, `debug`, `limit`, and
+/// `target` dispatch here, as do `share` and `transfer` for the standard
+/// channels. The option list is the release's own.
 fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let arguments = match OriginalArguments::enter(interp, argv) {
         Ok(arguments) => arguments,
@@ -329,6 +329,7 @@ fn interp_cmd_original(
     match sub {
         b"alias" => interp_alias(interp, argv),
         b"aliases" => interp_aliases(interp, argv),
+        b"cancel" => interp_cancel(interp, argv, arguments),
         b"create" => interp_create(interp, argv),
         b"eval" => interp_eval(interp, argv),
         b"delete" => interp_delete(interp, argv),
@@ -353,7 +354,7 @@ fn interp_cmd_original(
         }
         b"children" | b"slaves" => {
             if argv.len() > 3 {
-                return interp.wrong_args(b"interp children ?path?");
+                return interp.wrong_args(&[b"interp ", sub, b" ?path?"].concat());
             }
             // Children of the interp addressed by the (possibly nested) path.
             let path = match argv.get(2) {
@@ -464,6 +465,9 @@ fn interp_cmd_original(
             } else {
                 None
             };
+            if newlimit.is_some() && interp.is_safe() {
+                return interp.report_cmd_error(tcl_cmd_core::interp::safe_recursion_limit_error());
+            }
             match interp.with_child_path(&path, |c| c.recursion_limit_apply(newlimit)) {
                 Some(Ok(n)) => {
                     // C answers a new limit with the word it was given.
@@ -478,11 +482,65 @@ fn interp_cmd_original(
             }
         }
         b"target" => interp_target(interp, argv),
+        b"share" | b"transfer" => interp_channel(interp, sub, argv),
+        b"set" => interp_set(interp, argv),
         _ => interp.report_cmd_error(
             tcl_syntax::value::ValueError::CommandProtocolUnavailable("native interpreter worker")
                 .into(),
         ),
     }
+}
+
+/// `interp set path varName ?value?`: read or write a variable of the
+/// interpreter at `path`, whatever its own `set` command has become.
+fn interp_set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if !matches!(argv.len(), 4 | 5) {
+        return interp.wrong_args(b"interp set path varName ?value?");
+    }
+    let path = match interp_path(interp, argv[2]) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
+    interp
+        .call_at_child_path(&path, |child| crate::builtins::set(child, &argv[2..]))
+        .unwrap_or_else(|| not_found_original_path(interp, argv[2]))
+}
+
+/// `interp share|transfer srcPath channelId destPath`. Every interpreter has
+/// the standard channels already; a file channel belongs to one interpreter
+/// here, so moving one is an error.
+fn interp_channel(interp: &mut Interp, sub: &[u8], argv: &[*mut TclObj]) -> Code {
+    let &[_, _, source, channel, target] = argv else {
+        return interp.wrong_args(&[b"interp ", sub, b" srcPath channel destPath"].concat());
+    };
+    let path = match interp_path(interp, source) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
+    let channel = match tcl_syntax::value::ValueOps::native_string_bytes(interp, &channel) {
+        Ok(channel) => channel,
+        Err(error) => return interp.report_cmd_error(error.into()),
+    };
+    let Some(standard) = interp.with_child_path(&path, |owner| {
+        crate::cmd_chan::standard_channel(owner, &channel)
+    }) else {
+        return not_found_original_path(interp, source);
+    };
+    let Some(standard) = standard else {
+        return interp.report_cmd_error(tcl_cmd_core::channel::missing_channel_error(&channel));
+    };
+    let path = match interp_path(interp, target) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
+    if interp.with_child_path(&path, |_| ()).is_none() {
+        return not_found_original_path(interp, target);
+    }
+    if !standard {
+        return interp.set_error(b"only the standard channels can be shared between interpreters");
+    }
+    interp.set_result_bytes(b"");
+    Code::Ok
 }
 
 // helpers

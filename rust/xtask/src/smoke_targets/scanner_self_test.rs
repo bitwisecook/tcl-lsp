@@ -20,14 +20,14 @@
 
 use super::manifest::{read_manifest, target_identity, validate_manifest};
 use super::source_scan::{
-    check_source_inventory, collect_smoke_test_sources, collect_source_smoke_tests,
+    SourceFiles, check_source_inventory, collect_smoke_test_sources, collect_source_smoke_tests,
     inventory_entries, record_target_owner, record_target_source, scan_target_smoke_sources,
-    source_include_macros, source_smoke_markers,
+    smoke_items, source_include_macros, source_smoke_markers,
 };
 use super::{Fixture, ManifestRow, SmokeInventory, Target};
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 fn smoke_module_scanner_self_test() -> Result<()> {
     let module_fixture = Fixture::new()?;
@@ -36,6 +36,7 @@ fn smoke_module_scanner_self_test() -> Result<()> {
     let mut found = BTreeSet::new();
     collect_source_smoke_tests(
         &module_fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut found,
@@ -54,6 +55,7 @@ fn smoke_module_scanner_self_test() -> Result<()> {
     let mut found = BTreeSet::new();
     collect_source_smoke_tests(
         &conditional_fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut found,
@@ -73,6 +75,7 @@ fn smoke_module_scanner_self_test() -> Result<()> {
     let mut found = BTreeSet::new();
     collect_source_smoke_tests(
         &relative_fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut found,
@@ -87,6 +90,7 @@ fn smoke_module_scanner_self_test() -> Result<()> {
     let mut found = BTreeSet::new();
     collect_source_smoke_tests(
         &logical_fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut found,
@@ -114,6 +118,7 @@ pub(super) fn inline_smoke_module_include_self_test() -> Result<()> {
     let mut found = BTreeSet::new();
     collect_source_smoke_tests(
         &fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut found,
@@ -140,6 +145,7 @@ pub(super) fn macro_rules_smoke_module_include_self_test() -> Result<()> {
     let mut found = BTreeSet::new();
     if collect_source_smoke_tests(
         &fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut found,
@@ -156,6 +162,7 @@ pub(super) fn macro_rules_smoke_module_include_self_test() -> Result<()> {
     found.clear();
     collect_source_smoke_tests(
         &fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut found,
@@ -171,6 +178,7 @@ pub(super) fn macro_rules_smoke_module_include_self_test() -> Result<()> {
     found.clear();
     collect_source_smoke_tests(
         &fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut found,
@@ -185,6 +193,7 @@ pub(super) fn macro_rules_smoke_module_include_self_test() -> Result<()> {
     )?;
     if collect_source_smoke_tests(
         &fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut BTreeSet::new(),
@@ -200,6 +209,7 @@ pub(super) fn macro_rules_smoke_module_include_self_test() -> Result<()> {
     )?;
     if collect_source_smoke_tests(
         &fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut BTreeSet::new(),
@@ -216,6 +226,7 @@ pub(super) fn macro_rules_smoke_module_include_self_test() -> Result<()> {
     found.clear();
     collect_source_smoke_tests(
         &fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut found,
@@ -238,6 +249,7 @@ fn nested_path_module_scanner_self_test() -> Result<()> {
     let mut found = BTreeSet::new();
     collect_source_smoke_tests(
         &fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut found,
@@ -254,6 +266,7 @@ fn nested_path_module_scanner_self_test() -> Result<()> {
     let mut found = BTreeSet::new();
     collect_source_smoke_tests(
         &inline_fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut found,
@@ -306,8 +319,18 @@ fn literal_include_scanner_self_test() -> Result<()> {
     inventory
         .sources
         .insert("src/sub/generated_tests.rs".to_owned());
+    let mut files = SourceFiles::default();
     for target in &targets {
-        scan_target_smoke_sources(&fixture.root, target, &mut inventory)?;
+        scan_target_smoke_sources(&fixture.root, target, &mut files, &mut inventory)?;
+    }
+    // Issue #2976: a source is parsed once however many targets reach it.
+    let parses = files.parses;
+    scan_target_smoke_sources(&fixture.root, &targets[0], &mut files, &mut inventory)?;
+    if parses != 4 || files.parses != parses {
+        bail!(
+            "smoke inventory parse-count self-test failed: {parses}, then {}",
+            files.parses
+        );
     }
     let included = inventory_entries(&fixture.root, &inventory, &targets);
     let expected = BTreeSet::from([
@@ -333,6 +356,7 @@ fn literal_include_scanner_self_test() -> Result<()> {
     let mut found = BTreeSet::new();
     collect_source_smoke_tests(
         &macro_fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
         false,
         &mut HashSet::new(),
         &mut found,
@@ -361,7 +385,8 @@ pub(super) fn smoke_scanner_self_test() -> Result<()> {
         collect_smoke_test_sources(
             fake_source,
             Path::new("/repo/src"),
-            &parsed.items,
+            &smoke_items(&parsed.items),
+            &mut SourceFiles::default(),
             false,
             &mut HashSet::new(),
             &mut found,
@@ -380,7 +405,8 @@ pub(super) fn smoke_scanner_self_test() -> Result<()> {
         collect_smoke_test_sources(
             Path::new("/repo/src/lib.rs"),
             Path::new("/repo/src"),
-            &parsed.items,
+            &smoke_items(&parsed.items),
+            &mut SourceFiles::default(),
             false,
             &mut HashSet::new(),
             &mut found,
@@ -412,94 +438,91 @@ fn include_macro_scanner_self_test() -> Result<()> {
         bail!("include scanner inspected a string or block comment");
     }
     let fixture = Fixture::new()?;
-    let source = fixture.root.join("src/lib.rs");
-    fixture.write(
-        "src/lib.rs",
-        "include!(concat!(env!(\"OUT_DIR\"), \"/tests.rs\"));\n",
-    )?;
-    if collect_source_smoke_tests(&source, false, &mut HashSet::new(), &mut BTreeSet::new()).is_ok()
-    {
-        bail!("non-literal include without a smoke marker was accepted");
-    }
-    fixture.write(
-        "src/lib.rs",
-        "macro_rules! generated { () => { include!(concat!(env!(\"OUT_DIR\"), \"/tests.rs\")); }; }\ngenerated!();\n",
-    )?;
-    if collect_source_smoke_tests(&source, false, &mut HashSet::new(), &mut BTreeSet::new()).is_ok()
-    {
-        bail!("macro-body non-literal include without a marker was accepted");
-    }
-    fixture.write(
-        "src/lib.rs",
-        "const DATA: &str = include!(concat!(env!(\"OUT_DIR\"), \"/data.rs\"));\n",
-    )?;
-    if collect_source_smoke_tests(&source, false, &mut HashSet::new(), &mut BTreeSet::new()).is_ok()
-    {
-        bail!("expression-position non-literal include without a marker was accepted");
-    }
-    fixture.write(
-        "src/lib.rs",
-        "// tcl-lsp-no-smoke-include\ninclude!(concat!(env!(\"OUT_DIR\"), \"/data.rs\"));\n",
-    )?;
-    let mut found = BTreeSet::new();
-    collect_source_smoke_tests(&source, false, &mut HashSet::new(), &mut found)?;
-    if !found.is_empty() {
-        bail!("non-smoke generated include marker selected a smoke source");
-    }
-    fixture.write(
-        "src/lib.rs",
-        "// tcl-lsp-no-smoke-include\ninclude!(concat!(env!(\"OUT_DIR\"), \"/one.rs\"));\ninclude!(concat!(env!(\"OUT_DIR\"), \"/two.rs\"));\n",
-    )?;
-    if collect_source_smoke_tests(&source, false, &mut HashSet::new(), &mut BTreeSet::new()).is_ok()
-    {
-        bail!("one no-smoke marker classified multiple non-literal includes");
-    }
-    fixture.write("src/lib.rs", "// tcl-lsp-no-smoke-include\n")?;
-    if collect_source_smoke_tests(&source, false, &mut HashSet::new(), &mut BTreeSet::new()).is_ok()
-    {
-        bail!("stale no-smoke marker without an include was accepted");
-    }
-    fixture.write(
-        "src/lib.rs",
-        "// tcl-lsp-smoke-target\ninclude!(concat!(env!(\"OUT_DIR\"), \"/tests.rs\"));\ninclude!(concat!(env!(\"OUT_DIR\"), \"/more_tests.rs\"));\n",
-    )?;
-    found.clear();
-    collect_source_smoke_tests(&source, false, &mut HashSet::new(), &mut found)?;
-    if found != BTreeSet::from([source.clone()]) {
-        bail!("marked non-literal include source was not selected");
-    }
-    fixture.write("src/lib.rs", "include!(\"generated_tests.rs\");\n")?;
-    if collect_source_smoke_tests(&source, false, &mut HashSet::new(), &mut BTreeSet::new()).is_ok()
-    {
-        bail!("missing literal include without a smoke marker was accepted");
-    }
-    fixture.write(
-        "src/lib.rs",
-        "// tcl-lsp-no-smoke-include\ninclude!(\"generated_tests.rs\");\n",
-    )?;
-    found.clear();
-    collect_source_smoke_tests(&source, false, &mut HashSet::new(), &mut found)?;
-    if !found.is_empty() {
-        bail!("non-smoke missing literal include selected a smoke source");
-    }
-    fixture.write(
-        "src/lib.rs",
-        "// tcl-lsp-smoke-target\ninclude!(\"generated_tests.rs\");\n",
-    )?;
-    found.clear();
-    collect_source_smoke_tests(&source, false, &mut HashSet::new(), &mut found)?;
-    if found != BTreeSet::from([source.clone()]) {
-        bail!("marked missing literal include source was not selected");
-    }
-    fixture.write(
-        "src/lib.rs",
-        "// tcl-lsp-no-smoke-include\ninclude!(\"one.rs\");\ninclude!(\"two.rs\");\n",
-    )?;
-    if collect_source_smoke_tests(&source, false, &mut HashSet::new(), &mut BTreeSet::new()).is_ok()
-    {
-        bail!("one no-smoke marker classified multiple missing literal includes");
+    unclassified_include_self_test(&fixture)?;
+    marked_include_self_test(&fixture)
+}
+
+fn unclassified_include_self_test(fixture: &Fixture) -> Result<()> {
+    for (source, failure) in [
+        (
+            "include!(concat!(env!(\"OUT_DIR\"), \"/tests.rs\"));\n",
+            "non-literal include without a smoke marker was accepted",
+        ),
+        (
+            "macro_rules! generated { () => { include!(concat!(env!(\"OUT_DIR\"), \"/tests.rs\")); }; }\ngenerated!();\n",
+            "macro-body non-literal include without a marker was accepted",
+        ),
+        (
+            "const DATA: &str = include!(concat!(env!(\"OUT_DIR\"), \"/data.rs\"));\n",
+            "expression-position non-literal include without a marker was accepted",
+        ),
+        (
+            "// tcl-lsp-no-smoke-include\ninclude!(concat!(env!(\"OUT_DIR\"), \"/one.rs\"));\ninclude!(concat!(env!(\"OUT_DIR\"), \"/two.rs\"));\n",
+            "one no-smoke marker classified multiple non-literal includes",
+        ),
+        (
+            "// tcl-lsp-no-smoke-include\n",
+            "stale no-smoke marker without an include was accepted",
+        ),
+        (
+            "include!(\"generated_tests.rs\");\n",
+            "missing literal include without a smoke marker was accepted",
+        ),
+        (
+            "// tcl-lsp-no-smoke-include\ninclude!(\"one.rs\");\ninclude!(\"two.rs\");\n",
+            "one no-smoke marker classified multiple missing literal includes",
+        ),
+    ] {
+        fixture.write("src/lib.rs", source)?;
+        if collected_smoke_sources(fixture).is_ok() {
+            bail!("{failure}");
+        }
     }
     Ok(())
+}
+
+fn marked_include_self_test(fixture: &Fixture) -> Result<()> {
+    for (source, selected, failure) in [
+        (
+            "// tcl-lsp-no-smoke-include\ninclude!(concat!(env!(\"OUT_DIR\"), \"/data.rs\"));\n",
+            false,
+            "non-smoke generated include marker selected a smoke source",
+        ),
+        (
+            "// tcl-lsp-smoke-target\ninclude!(concat!(env!(\"OUT_DIR\"), \"/tests.rs\"));\ninclude!(concat!(env!(\"OUT_DIR\"), \"/more_tests.rs\"));\n",
+            true,
+            "marked non-literal include source was not selected",
+        ),
+        (
+            "// tcl-lsp-no-smoke-include\ninclude!(\"generated_tests.rs\");\n",
+            false,
+            "non-smoke missing literal include selected a smoke source",
+        ),
+        (
+            "// tcl-lsp-smoke-target\ninclude!(\"generated_tests.rs\");\n",
+            true,
+            "marked missing literal include source was not selected",
+        ),
+    ] {
+        fixture.write("src/lib.rs", source)?;
+        let expected = selected.then(|| fixture.root.join("src/lib.rs"));
+        if collected_smoke_sources(fixture)? != BTreeSet::from_iter(expected) {
+            bail!("{failure}");
+        }
+    }
+    Ok(())
+}
+
+fn collected_smoke_sources(fixture: &Fixture) -> Result<BTreeSet<PathBuf>> {
+    let mut found = BTreeSet::new();
+    collect_source_smoke_tests(
+        &fixture.root.join("src/lib.rs"),
+        &mut SourceFiles::default(),
+        false,
+        &mut HashSet::new(),
+        &mut found,
+    )?;
+    Ok(found)
 }
 
 pub(super) fn namespaced_include_scanner_self_test() -> Result<()> {

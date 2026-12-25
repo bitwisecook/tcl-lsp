@@ -168,9 +168,8 @@ pub fn original_source_self_property_references(
         return None;
     }
     let context = input.context_registry();
-    let tape = realm
-        .source_bindings_ref()
-        .original_source_transition_advice_tape(&context)?;
+    let tape = realm.source_transition_advice_tape(&context);
+    let tape = tape.as_ref().as_ref()?;
     let records = analysis.original_class_declarations().collect::<Vec<_>>();
     if records.iter().any(|class| {
         !class
@@ -343,9 +342,8 @@ pub fn original_source_self_method_references(
         return None;
     }
     let context = input.context_registry();
-    let tape = realm
-        .source_bindings_ref()
-        .original_source_transition_advice_tape(&context)?;
+    let tape = realm.source_transition_advice_tape(&context);
+    let tape = tape.as_ref().as_ref()?;
     let records = analysis.original_class_declarations().collect::<Vec<_>>();
     let occupied = analysis
         .original_procedure_declarations()

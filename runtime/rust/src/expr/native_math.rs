@@ -184,12 +184,22 @@ impl MathOperation {
                 })?);
             }
             self.check()?;
-            match tcl_syntax::expr::mathfunc::try_dispatch_with_backend_protocol(
-                &name.to_ascii_lowercase(),
-                &operands,
-                super::int_width_for_dialect(self.dialect()),
-                self.protocol,
-            ) {
+            let function = name.to_ascii_lowercase();
+            // The stock C table carries each release's own result checks.
+            let answer = match (self.protocol, self.dialect().tcl_version) {
+                (NativeMathProtocol::Tcl, Some(release)) => {
+                    tcl_syntax::expr::mathfunc::try_dispatch_for_release(
+                        &function, &operands, release,
+                    )
+                }
+                _ => tcl_syntax::expr::mathfunc::try_dispatch_with_backend_protocol(
+                    &function,
+                    &operands,
+                    super::int_width_for_dialect(self.dialect()),
+                    self.protocol,
+                ),
+            };
+            match answer {
                 Ok(NumValue::Int(integer))
                     if name == "abs"
                         && self.dialect().arithmetic()

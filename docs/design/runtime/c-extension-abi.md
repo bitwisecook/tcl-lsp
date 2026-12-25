@@ -368,6 +368,28 @@ and both are independently blocked from WASM by deep POSIX dependencies (ptys,
 `chroot`). The practical gate for any extension is its **third-party native
 library**, never the Tcl API.
 
+### 7.1 The Tcl 9.1 additions
+
+The header states Tcl 9.0.5 (or 8.6 for a source built that way), and Tcl 9.1's
+new functions are not declared, so an extension that calls one stops at compile
+time. None of them changes a function the header has.
+
+| Tcl 9.1 function | Here |
+|---|---|
+| `Tcl_IsEmpty` | Not declared. Its rule, which can answer without making a string, is `Value`'s own. |
+| `Tcl_ListObjRange`, `Tcl_ListObjRepeat`, `Tcl_ListObjReverse` | Not declared. `lrange`, `lrepeat` and `lreverse` do the same work for scripts. |
+| `Tcl_UtfToNormalized`, `Tcl_UtfToNormalizedDString` | Not declared. Scripts have the `unicode` command. |
+| `Tcl_GetEncodingNameForUser`, `Tcl_UtfToExternalEx`, `Tcl_ExternalToUtfEx` | Not declared, and neither is the rest of the encoding API. |
+| `Tcl_AttemptCreateHashEntry` | Not declared, and neither is the rest of the hash table API. |
+| `Tcl_GetMonotonicTime`, `Tcl_CreateTimerHandlerMicroSeconds`, `Tcl_SleepMicroSeconds` | Not declared, and neither is the rest of the timer API. Scripts have the `timer` command. |
+| `Tcl_RegisterPostInitProc` and its two companions | Not declared. An extension is initialised by its host, one interpreter at a time. |
+
+Tcl 9.1 also requires an application to call `Tcl_FindExecutable` or
+`TclZipfs_AppHook` before it creates an interpreter. That binds programs that
+link `libtcl`. Here the host creates the interpreter, and an extension never
+does. `tclvm` and TclVM's child interpreters look for the script library
+themselves, starting from `TCL_LIBRARY`.
+
 ## 8. Toolchain
 
 - **C compiler:** clang + a WASI sysroot (wasi-sdk) is the project standard —

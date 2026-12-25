@@ -53,13 +53,13 @@ impl Vm {
             self.bootstrap.clone(),
         );
         child.compiler.clone_from(&self.compiler);
+        // The packs the shared compiler specialises against, so its units are
+        // admitted here as they are in the parent.
+        child.pack_facts.clone_from(&self.pack_facts);
         child.host = Rc::clone(&self.host);
         child.runtime_version = self.runtime_version;
         child.actual_engine_profile = self.actual_engine_profile;
         child.native_core_pin.clone_from(&self.native_core_pin);
-        if let Some(core) = &mut child.native_core_pin {
-            core.restate(&child.pack_facts);
-        }
         child.logical_providers.quote = self.logical_providers.quote;
         child.logical_providers.expression_parse = self.logical_providers.expression_parse;
         child.logical_providers.source_words = self.logical_providers.source_words;
@@ -92,7 +92,6 @@ impl Vm {
         // the profile: a child that kept the unpinned context would state an
         // identity no module compiled for its profile agrees with.
         child.pin = self.pin.clone();
-        child.pin.restate(&child.pack_facts);
         Box::new(child)
     }
 
@@ -182,6 +181,11 @@ impl Vm {
                 }
                 if safe {
                     vm.make_safe();
+                } else if vm
+                    .runtime_version()
+                    .new_interpreter_resets_system_encoding()
+                {
+                    vm.set_system_encoding(vm.default_system_encoding());
                 }
                 scope.check_native(vm)
             })();
@@ -255,7 +259,8 @@ impl Vm {
         self.register_command_in_slot(slot, Command::ChildInterp(id));
         // C's `CreateChild` runs `Tcl_Init` in a trusted child, so it has
         // `init.tcl`'s `unknown` and `auto_load` (`package.test` loads
-        // tcltest into one). The child reads the parent's library.
+        // tcltest into one). The child reads the parent's library unless
+        // `env(TCL_LIBRARY)` has since named another.
         // C reads `TCL_PKG_PREFER_LATEST` as each interpreter is created, so
         // a child sees an `env` written since its parent began.
         if self.host_rc().env().get("TCL_PKG_PREFER_LATEST").is_some() {
@@ -264,13 +269,29 @@ impl Vm {
             });
         }
         if !safe && let Some(library) = self.state.initialised_library.clone() {
+            let library = self
+                .library_named_since_initialisation()
+                .map_or(library, Value::string);
             self.in_interp(id, |child| {
                 if child.set_var_bytes(b"::tcl_library", library).is_ok() {
                     let _ = child.init_library();
                 }
             });
         }
+        let limits = self.limits.interp.inherited();
+        self.in_interp(id, |child| child.limits.interp = limits);
         Ok(id)
+    }
+
+    /// The library the host's `TCL_LIBRARY` has named since this interpreter
+    /// sourced its own, where it holds an `init.tcl`.
+    fn library_named_since_initialisation(&self) -> Option<String> {
+        let host = self.host_rc();
+        let named = host.env().get("TCL_LIBRARY")?;
+        (!named.is_empty()
+            && self.state.library_environment.as_ref() != Some(&named)
+            && host.filesystem()?.exists(&format!("{named}/init.tcl")))
+        .then_some(named)
     }
 
     /// The [`InterpId`] of a direct child by name, or `None`.
@@ -609,32 +630,32 @@ impl Vm {
             Err(error) => return crate::command::completion_from_cmd_error(self, error),
         };
         let source = tcl_lexer::SourceImage::native(bytes.as_ref());
+        let frame = match operands {
+            [script] => self.literal_body_location(script),
+            _ => None,
+        };
         let completion = self.in_interp(id, |vm| {
-            let mut completion = match vm.eval_source_image_at_internal(&source, None) {
+            let idle = vm.evaluation_depth == 0;
+            vm.reset_idle_descendant_cancellations();
+            let reached = vm.evaluating_at(frame.into(), |vm| {
+                vm.eval_source_image_at_internal(&source, None)
+            });
+            let mut completion = match reached {
                 Ok(completion) => completion,
                 Err(error) => crate::command::completion_from_tcl_error(vm, error),
             };
-            if completion.code == Code::Error {
-                completion.options = match vm.completion_options_snapshot(&completion) {
-                    Ok(options) => options,
-                    Err(error) => return crate::command::completion_from_tcl_error(vm, error),
-                };
+            // C settles a `return` where the interpreter's own evaluation ends.
+            if idle {
+                vm.update_return_info(&mut completion);
             }
-            // C hands the child's result to the caller (`TclTransferResult`)
-            // before `Tcl_Release` can delete the child, so the result
-            // outlives the child's objects.
-            if vm.interp_retires_on_return(id) {
-                completion.result = completion.result.into_native_reference();
-                completion.options = completion.options.into_native_reference();
-            }
-            completion
+            vm.settle_child_error(completion)
         });
         if let Err(error) = original_name_scope.check(self) {
             drop(completion);
             return crate::command::completion_from_cmd_error(self, error);
         }
         if completion.code == Code::Error {
-            let restored = self.restore_completion_error_state(&completion);
+            let restored = self.adopt_child_error(&completion);
             if let Err(error) = original_name_scope.check(self) {
                 drop(completion);
                 return crate::command::completion_from_cmd_error(self, error);
@@ -642,11 +663,117 @@ impl Vm {
             if let Err(error) = restored {
                 return crate::command::completion_from_tcl_error(self, error);
             }
-            // TclTransferResult imports the child's trace, then the caller
-            // owns a fresh command-log frontier in the parent interpreter.
-            self.forget_error_logged();
+            let line = self.error_line();
+            let frame = tcl_cmd_core::interp::child_error_frame(
+                self.runtime_version(),
+                line,
+                self.native_errors.error_info.as_deref().unwrap_or_default(),
+            );
+            if let Some(frame) = frame {
+                let text = [b"\n    (", frame, format!(" line {line})").as_bytes()].concat();
+                self.seed_error_info_frame(&*completion.result.string_bytes(), text);
+            }
         }
         completion
+    }
+
+    /// Run `call` in interpreter `id` and hand its error to this one with the
+    /// child's `errorInfo` and `errorCode` (C's `Tcl_TransferResult`).
+    pub(crate) fn call_in_child(
+        &mut self,
+        id: InterpId,
+        call: impl FnOnce(&mut Self) -> Completion<Value>,
+    ) -> Completion<Value> {
+        if id == self.cur {
+            return call(self);
+        }
+        let (completion, safe) = self.in_interp(id, |vm| {
+            let completion = call(vm);
+            (vm.settle_child_error(completion), vm.is_safe())
+        });
+        if completion.code == Code::Error
+            && self.is_safe()
+            && !safe
+            && self
+                .runtime_version()
+                .withholds_traceback_from_safe_interpreters()
+        {
+            return self.adopt_child_error_code(completion);
+        }
+        if completion.code == Code::Error
+            && let Err(error) = self.adopt_child_error(&completion)
+        {
+            return crate::command::completion_from_tcl_error(self, error);
+        }
+        completion
+    }
+
+    /// Read or write a variable of interpreter `id` (`ChildSet`), whatever its
+    /// own `set` command has become.
+    pub(crate) fn set_in_interp(&mut self, id: InterpId, words: &[Value]) -> Completion<Value> {
+        self.call_in_child(id, |vm| crate::command::cmd_set(vm, words))
+    }
+
+    /// Give a child's error the options its parent adopts. An error no command
+    /// has logged starts its `errorInfo` with its message.
+    fn settle_child_error(&mut self, mut completion: Completion<Value>) -> Completion<Value> {
+        // C hands the child's result to the caller (`TclTransferResult`)
+        // before it resets the child or `Tcl_Release` can delete it, so the
+        // result outlives the child's objects.
+        completion.result = completion.result.into_native_reference();
+        completion.options = completion.options.into_native_reference();
+        if self.execution_refusal.is_some() {
+            return completion;
+        }
+        if completion.code != Code::Error {
+            self.reset_child_result();
+            return completion;
+        }
+        self.seed_error_info_frame(&*completion.result.string_bytes(), b"");
+        match self.completion_options_snapshot(&completion) {
+            Ok(options) => completion.options = options,
+            Err(error) => return crate::command::completion_from_tcl_error(self, error),
+        }
+        // The error is the parent's from here on.
+        if let Err(error) = self.publish_error_options(&completion, &completion.options) {
+            return error;
+        }
+        self.reset_child_result();
+        completion
+    }
+
+    fn reset_child_result(&mut self) {
+        self.reset_native_error_result();
+        self.native_errors.primitive_error_code = None;
+    }
+
+    /// Adopt a child's error without its traceback, which starts afresh here.
+    fn adopt_child_error_code(&mut self, mut completion: Completion<Value>) -> Completion<Value> {
+        let code = crate::command::opt_get_checked(self, &completion.options, b"-errorcode");
+        self.reset_native_error_result();
+        self.reset_native_global_error_episode();
+        self.forget_error_logged();
+        match code {
+            Ok(code) => {
+                if let Some(code) = code {
+                    self.restore_guest_error_code(code);
+                }
+                completion.options = Value::empty();
+                completion
+            }
+            Err(error) => crate::command::completion_from_tcl_error(self, error),
+        }
+    }
+
+    fn adopt_child_error(&mut self, completion: &Completion<Value>) -> Result<(), crate::TclError> {
+        // The child's options replace those of an error this interpreter
+        // raised while the child ran (C's `Tcl_SetReturnOptions`).
+        self.reset_native_error_result();
+        self.reset_native_global_error_episode();
+        self.restore_completion_error_state(completion)?;
+        // The caller owns a fresh command-log frontier in this interpreter.
+        self.forget_error_logged();
+        Ok(())
     }
 
     /// `interp delete path …` — destroy interpreter `id`: unhook it from its

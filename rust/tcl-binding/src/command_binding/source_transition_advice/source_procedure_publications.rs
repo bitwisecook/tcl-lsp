@@ -29,7 +29,7 @@ use crate::signature_scan::original_name::SourceDeclarationMetadata;
 use crate::signature_scan::scope::SignatureSourceCommand;
 use std::sync::Arc;
 use tcl_core_types::ByteCommandSlot;
-use tcl_lexer::{LexerConfig, NativeWord, SourceImage};
+use tcl_lexer::{LexerConfig, SourceImage};
 use tcl_registry::model::{ContextRegistry, ResolvedContext};
 use tcl_syntax::naming::NamePolicyProtocol;
 
@@ -40,7 +40,7 @@ pub struct OriginalSourceProcedurePublication {
     procedure: Arc<super::source_procedure::OriginalSourceProcedureBody>,
     policy: NamePolicyProtocol,
     obligations: Vec<SourceCommandTransitionObligation>,
-    uncertain_operations: Vec<Arc<[NativeWord]>>,
+    uncertain_operations: super::UncertainOperations,
 }
 impl OriginalSourceProcedurePublication {
     /// Original selected procedure definer and complete source operands.
@@ -80,7 +80,7 @@ impl OriginalSourceProcedurePublication {
     }
     /// Exact original source operations whose mutation effects remain unknown.
     #[must_use]
-    pub fn uncertain_operations(&self) -> &[Arc<[NativeWord]>] {
+    pub fn uncertain_operations(&self) -> &super::UncertainOperations {
         &self.uncertain_operations
     }
     /// Canonical retained declaration joined without a report-name lookup.

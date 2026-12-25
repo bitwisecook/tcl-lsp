@@ -50,6 +50,10 @@ impl Vm {
                     .iter()
                     .map(|word| word.native_lifetime_lease().into_value())
                     .collect(),
+                written_member: rewrite
+                    .written_member
+                    .as_ref()
+                    .map(|word| word.native_lifetime_lease().into_value()),
                 removed_words: rewrite.removed_words,
             })
             .collect()

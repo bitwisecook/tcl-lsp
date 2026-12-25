@@ -275,10 +275,7 @@ fn array_default_usage(
     let mut header = vec![head.clone()];
     header.extend(member.cloned());
     header.extend(option.cloned());
-    let header = tcl_cmd_core::ensemble::rewrite_argument_usage(
-        &header,
-        &vm.native_invocation.usage_rewrites,
-    );
+    let header = vm.rewritten_usage_words(&header);
     let usage = match vm.native_argument_usage_header(&header) {
         Ok(usage) => usage,
         Err(refusal) => return refusal,
@@ -364,7 +361,12 @@ fn array_op_after_trace(
         };
     }
     // The read-side + `unset` live in the shared core.
-    if let Some(result) = tcl_cmd_core::array::dispatch_bytes_at(vm, sub.as_bytes(), rest, target) {
+    if let Some(result) = tcl_cmd_core::array::dispatch_bytes_at::<
+        _,
+        crate::cmd_regexp::CrateEngine,
+        _,
+    >(vm, sub.as_bytes(), rest, target)
+    {
         return match result {
             Ok(result) => settle_array_read_result(vm, result),
             Err(e) => completion_from_cmd_error(vm, e),
@@ -448,10 +450,20 @@ fn array_set_original(
     currency: &NativeOperationCurrency,
 ) -> Completion<Value> {
     let [name, list] = rest else {
-        return crate::command::native_wrong_arguments_message(
-            vm,
-            "wrong # args: should be \"array set arrayName list\"",
-        );
+        let usage = |vm: &mut Vm| {
+            crate::command::native_wrong_arguments_message(
+                vm,
+                "wrong # args: should be \"array set arrayName list\"",
+            )
+        };
+        let Some(name) = rest.first().filter(|_| array_precedes_arity(vm)) else {
+            return usage(vm);
+        };
+        let bytes = match original_bytes(vm, name, currency) {
+            Ok(bytes) => bytes,
+            Err(error) => return error,
+        };
+        return vm.with_array_trace_target_bytes(&bytes, |vm, _| usage(vm));
     };
     let dialect = vm.actual_native_invocation_dialect();
     let (Some(selected), Some(strings)) =
@@ -504,16 +516,16 @@ fn array_set_c_after_trace(
         .element()
         .is_some()
     {
-        return match vm.ensure_array_bytes(name) {
-            Err(error) => error,
-            Ok(()) => completion_from_cmd_error(
-                vm,
-                tcl_syntax::value::ValueError::CommandProtocolUnavailable(
-                    "array element cannot own an array",
-                )
-                .into(),
-            ),
-        };
+        // 8.4 refuses the element form before it looks for the namespace.
+        if vm.runtime_version() > tcl_dialect::TclVersion::V8_4
+            && let Err(error) = vm.require_array_set_root(name)
+        {
+            return error;
+        }
+        return completion_from_cmd_error(vm, tcl_cmd_core::array::element_target_error(name));
+    }
+    if let Err(error) = vm.require_array_set_root(name) {
+        return error;
     }
     let items = match original_list(vm, list, strings, currency) {
         Ok(items) => items,
@@ -673,7 +685,19 @@ fn array_set_jim(
     }
 }
 
+/// Whether every member finds its array, and runs its traces, ahead of
+/// counting its arguments, as before 8.6.
+fn array_precedes_arity(vm: &Vm) -> bool {
+    vm.native_invocation_dialect()
+        .tcl_version
+        .is_some_and(|version| version < tcl_dialect::TclVersion::V8_6)
+}
+
+/// The array whose `array` traces the member runs.
 fn array_trace_target<'a>(vm: &Vm, sub: &str, rest: &'a [Value]) -> Option<&'a Value> {
+    if array_precedes_arity(vm) {
+        return rest.first();
+    }
     let profile = vm.command_surface_profile();
     let registry = crate::environment::store_for_profile(profile);
     let words: Vec<InvocationWord<'_>> = std::iter::once(InvocationWord::Literal(sub))
@@ -852,9 +876,8 @@ fn array_for_loop(
             drop(value);
             lease
         });
-        if value.is_none() {
-            continue;
-        }
+        // A read that fails or whose trace deletes the element still assigns
+        // the key and runs the body.
         if let Err(error) = original_key.value().check_native_header() {
             return completion_from_cmd_error(vm, error.into());
         }

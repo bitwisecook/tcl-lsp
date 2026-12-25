@@ -93,8 +93,8 @@ impl Interp {
         }) && !self.pending_delete.get();
         Some(owner.capture_with_ordinary_entry_observation(
             !self.native_child_interpreter.get(),
-            limits.cmd_value.is_some(),
-            limits.time_value.is_some(),
+            limits.commands().is_some(),
+            limits.has_deadline(),
             procedure,
             tcl_runtime_api::native_compiler_pass::NativeOrdinaryEntryObservers::from(
                 observers_absent,
@@ -366,12 +366,7 @@ mod tests {
                 native[3].parse::<usize>().unwrap(),
                 "{engine}"
             );
-            let option = obj::Owned::fresh(obj::new_string_bytes(b"-value"));
-            let value = obj::Owned::fresh(obj::new_string_bytes(b"1000000"));
-            let result = interp
-                .limit_apply(b"commands", &[option.as_ptr(), value.as_ptr()])
-                .expect("actual native command limit receiver");
-            drop(obj::Owned::fresh(result));
+            interp.limit_commands(b"1000000");
             let reached = interp
                 .capture_body_compiler_pass_environment(procedure.namespace(), Some(&procedure))
                 .unwrap();
@@ -572,17 +567,12 @@ mod ordinary_entry_observer_tests {
     }
     #[test]
     fn actual_limit_mutation_refuses_old_and_new_ordinary_entry_observations() {
-        let interpreter = native();
+        let mut interpreter = native();
         let id = interpreter.native_command_interpreter;
         let original = interpreter
             .capture_body_compiler_pass_environment(GLOBAL, None)
             .unwrap();
-        let option = obj::Owned::fresh(obj::new_string_bytes(b"-value"));
-        let value = obj::Owned::fresh(obj::new_wide_int_obj(10));
-        let result = interpreter
-            .limit_apply(b"commands", &[option.as_ptr(), value.as_ptr()])
-            .unwrap();
-        drop(obj::Owned::fresh(result));
+        interpreter.limit_commands(b"10");
         assert!(!original.ordinary_entry_observers_absent_for(id));
         assert!(!interpreter
             .capture_body_compiler_pass_environment(GLOBAL, None)

@@ -20,8 +20,8 @@
 
 use super::super::{CatchRange, ExpressionReq, Frame, ScriptNamespace, Tick};
 use super::operands::{
-    bin, char_find, checked_index_value, encoded_string_index, get_at, ilen, imm_at, imm_index,
-    imm0, irule, jump_target, label_to_idx, land_lor, native_numeric_type, pop, slice, un,
+    bin, checked_index_value, encoded_string_index, get_at, ilen, imm_at, imm_index, imm0, irule,
+    jump_target, label_to_idx, land_lor, native_numeric_type, pop, slice, un,
 };
 use crate::expr;
 use crate::interp::native_operation_currency::NativeOperationScope;
@@ -87,6 +87,11 @@ impl Vm {
             // stays inert. The 4-byte operand keeps C's meaning (range index)
             // and is not consulted.
             Op::BEGIN_CATCH4 => {
+                // A `catch` the release does not compile evaluates its script
+                // as an object, and compiling that starts at line 1.
+                if instr.evaluation == tcl_runtime_api::CommandEvaluation::Direct {
+                    self.set_error_line(1);
+                }
                 if let Some(idx) = instr
                     .catch_target
                     .as_deref()
@@ -300,8 +305,8 @@ impl Vm {
                         return Tick::Return(crate::command::completion_from_tcl_error(self, e));
                     }
                 };
-                let n = needle.to_str();
-                let found = items.iter().any(|v| *v.to_str() == *n);
+                let n = needle.string_bytes();
+                let found = items.iter().any(|v| v.string_bytes() == n);
                 let r = if instr.op == Op::LIST_IN {
                     found
                 } else {
@@ -649,15 +654,16 @@ impl Vm {
                 try_core!(result.set_native_unshared_integer(index, version));
                 f.stack.push(result);
             }
-            Op::STR_FIND => {
-                let s = pop(f).to_str();
-                let needle = pop(f).to_str();
-                f.stack.push(Value::int(char_find(&s, &needle, false)));
-            }
-            Op::STR_RFIND => {
-                let s = pop(f).to_str();
-                let needle = pop(f).to_str();
-                f.stack.push(Value::int(char_find(&s, &needle, true)));
+            Op::STR_FIND | Op::STR_RFIND => {
+                let subject = pop(f);
+                let needle = pop(f);
+                let numbers = self.runtime_version().number_syntax();
+                let result = if instr.op == Op::STR_FIND {
+                    tcl_cmd_core::string::first(self, &needle, &subject, None, numbers)
+                } else {
+                    tcl_cmd_core::string::last(self, &needle, &subject, None, numbers)
+                };
+                f.stack.push(try_core!(result));
             }
             Op::STR_MATCH if instr.native_switch_version.is_some() => {
                 let subject = pop(f);
@@ -681,13 +687,15 @@ impl Vm {
                 f.stack.push(result);
             }
             Op::STR_MATCH => {
-                let s = pop(f).to_str();
-                let pat = pop(f).to_str();
-                let nocase = imm0(instr) != 0;
-                f.stack
-                    .push(Value::bool(tcl_syntax::glob::string_case_match(
-                        &pat, &s, nocase,
-                    )));
+                let subject = pop(f);
+                let pattern = pop(f);
+                let matched = try_core!(tcl_cmd_core::string::glob_match(
+                    self,
+                    &pattern,
+                    &subject,
+                    imm0(instr) != 0
+                ));
+                f.stack.push(Value::bool(matched));
             }
             // C `INST_STR_UPPER`/`INST_STR_LOWER`/`INST_STR_TITLE`
             // (`tclExecute.c:5284-5334`) call `Tcl_UtfToUpper`/`ToLower`/`ToTitle`,
@@ -746,27 +754,23 @@ impl Vm {
                     f.stack.push(original);
                 }
             }
-            Op::STR_UPPER | Op::STR_LOWER => {
-                let s = pop(f).to_str();
-                let map = if instr.op == Op::STR_UPPER {
-                    tcl_cmd_core::string::simple_upper
-                } else {
-                    tcl_cmd_core::string::simple_lower
+            Op::STR_UPPER | Op::STR_LOWER | Op::STR_TITLE => {
+                use tcl_cmd_core::string::CaseMode;
+                let subject = pop(f);
+                let mode = match instr.op {
+                    Op::STR_UPPER => CaseMode::Upper,
+                    Op::STR_LOWER => CaseMode::Lower,
+                    _ => CaseMode::Title,
                 };
-                f.stack
-                    .push(Value::string(s.chars().map(map).collect::<String>()));
-            }
-            Op::STR_TITLE => {
-                let s = pop(f).to_str();
-                let mut out = String::with_capacity(s.len());
-                for (i, c) in s.chars().enumerate() {
-                    out.push(if i == 0 {
-                        tcl_cmd_core::string::simple_title(c)
-                    } else {
-                        tcl_cmd_core::string::simple_title_rest(c)
-                    });
-                }
-                f.stack.push(Value::string(out));
+                let numbers = self.runtime_version().number_syntax();
+                let result = try_core!(tcl_cmd_core::string::case_convert(
+                    self,
+                    &[subject],
+                    mode,
+                    "",
+                    numbers
+                ));
+                f.stack.push(result);
             }
             Op::STR_REVERSE => {
                 let value = pop(f);
@@ -776,23 +780,18 @@ impl Vm {
             // `strmap` is the one-pair, always-case-sensitive `string map` C
             // compiles a two-element literal charMap to (`INST_STR_MAP`). The
             // stack is `from to string` — the subject on top — and the mapping
-            // itself is the `string map` command's (`cmd_string::map_apply`).
+            // itself is the `string map` command's.
             Op::STR_MAP => {
-                let s = pop(f).to_str();
-                let to = pop(f).to_str().to_string();
-                let from = pop(f).to_str().to_string();
-                let limit = self.value_size_limit_value();
-                let Some(out) = crate::cmd_string::map_apply(&[(from, to)], &s, false, limit)
-                else {
-                    return Tick::Return(self.exceed_limit_inner(crate::LimitKind::ValueSize));
-                };
-                let mapped = self.new_host_text(&out);
+                let text = pop(f);
+                let to = pop(f);
+                let from = pop(f);
+                let mapped = try_core!(tcl_cmd_core::string::compiled_map(self, &from, &to, &text));
                 f.stack.push(mapped);
             }
             Op::STR_REPEAT => {
                 let count = pop(f);
                 let value = pop(f);
-                let count = try_core!(crate::cmd_string::prepare_repeat_count(self, &count));
+                let count = try_core!(tcl_cmd_core::string::prepare_repeat_count(self, &count));
                 let bytes = value.string_bytes();
                 let wanted = u64::try_from(bytes.len())
                     .unwrap_or(u64::MAX)
@@ -822,20 +821,19 @@ impl Vm {
             // `INST_STR_TRIM` and its one-sided forms leave the value itself
             // where nothing is trimmed.
             Op::STR_TRIM | Op::STR_TRIM_LEFT | Op::STR_TRIM_RIGHT => {
-                let chars = pop(f).to_str();
-                let value = pop(f);
-                let s = value.to_str();
-                let set: Vec<char> = chars.chars().collect();
-                let pred = |c: char| set.contains(&c);
-                let out = match instr.op {
-                    Op::STR_TRIM => s.trim_matches(pred),
-                    Op::STR_TRIM_LEFT => s.trim_start_matches(pred),
-                    _ => s.trim_end_matches(pred),
-                };
-                if out.len() == s.len() {
-                    f.stack.push(value);
+                let characters = pop(f);
+                let subject = pop(f);
+                let trimmed = try_core!(tcl_cmd_core::string::trim(
+                    self,
+                    &subject,
+                    Some(&characters),
+                    instr.op != Op::STR_TRIM_RIGHT,
+                    instr.op != Op::STR_TRIM_LEFT
+                ));
+                if trimmed.string_bytes().len() == subject.string_bytes().len() {
+                    f.stack.push(subject);
                 } else {
-                    f.stack.push(Value::string(out));
+                    f.stack.push(trimmed);
                 }
             }
 
@@ -1207,13 +1205,7 @@ impl Vm {
                 let source = pop(f);
                 return match self.prepare_original_expression_value(&source) {
                     Ok(node) => Tick::PushExpression {
-                        req: Box::new(ExpressionReq {
-                            state: tcl_syntax::expr::ExprEvalState::new(node),
-                            awaiting_array: None,
-                            normalize: true,
-                            jim_objects: source.native_jim_expression_objects(),
-                            restore_primary: source.retain_expression_primary(),
-                        }),
+                        req: Box::new(ExpressionReq::new(&source, node, true)),
                         placeholder: Box::new(self.current_placeholder_unit()),
                     },
                     Err(error) => {
@@ -1325,33 +1317,11 @@ impl Vm {
                 let newstr = pop(f);
                 let last = pop(f);
                 let first = pop(f);
-                let string = pop(f).to_str().to_string();
-                let chars: Vec<char> = string.chars().collect();
-                let len = chars.len();
-
-                let from = match checked_index_value(self, &first, len) {
-                    Ok(index) => index,
-                    Err(error) => return Tick::Return(error),
-                };
-                let to = match checked_index_value(self, &last, len) {
-                    Ok(index) => index,
-                    Err(error) => return Tick::Return(error),
-                };
-                let slen = isize::try_from(len).unwrap_or(isize::MAX) - 1;
-                if to < 0 || from > slen || to < from {
-                    f.stack.push(Value::string(string));
-                } else {
-                    let from = usize::try_from(from.max(0)).unwrap_or(0);
-                    let to = usize::try_from(to.min(slen)).unwrap_or(0);
-                    if from == 0 && usize::try_from(slen).unwrap_or(0) == to {
-                        f.stack.push(newstr);
-                    } else {
-                        let mut out: String = chars[..from].iter().collect();
-                        out.push_str(&newstr.to_str());
-                        out.extend(&chars[to + 1..]);
-                        f.stack.push(Value::string(out));
-                    }
-                }
+                let string = pop(f);
+                let numbers = self.runtime_version().number_syntax();
+                let replaced =
+                    tcl_cmd_core::string::replace(self, &[string, first, last, newstr], numbers);
+                f.stack.push(try_core!(replaced));
             }
             // `lset var ?index? value` (single index, or a `{i j …}` index
             // list) — C Tcl `INST_LSET_LIST`. Stack holds the index list, the
@@ -1472,10 +1442,12 @@ impl Vm {
                 let Some(class) = tcl_bytecode::str_class_name(class_id) else {
                     return Tick::Return(err(format!("strclass: bad class id {class_id}")));
                 };
-                let s = pop(f).to_str();
-                let numbers = self.runtime_version().number_syntax();
-                let (member, _fail) =
-                    tcl_cmd_core::string_is::class_check(class, &s, false, numbers);
+                let release = self.runtime_version();
+                let member = tcl_cmd_core::string_is::compiled_class_check(
+                    class,
+                    &pop(f).string_bytes(),
+                    release,
+                );
                 f.stack.push(Value::bool(member));
             }
             // `numericType` — pops a value, pushes its numeric-tower code (C Tcl

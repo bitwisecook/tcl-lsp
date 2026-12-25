@@ -157,6 +157,22 @@ impl OriginalSourceTransitionAdviceCache {
     }
 }
 impl super::CommandBindingRealm {
+    /// The whole source's transition advice, prepared once for this realm.
+    #[must_use]
+    pub fn source_transition_advice_tape(
+        &self,
+        context: &ContextRegistry,
+    ) -> Arc<Option<OriginalSourceTransitionAdviceTape>> {
+        self.source_advice.get_or_prepare_shared_for(
+            context,
+            crate::command_binding::OriginalSourceCataloguePurpose::CompleteProgram,
+            || {
+                self.bindings
+                    .original_source_transition_advice_tape_shared(context)
+            },
+        )
+    }
+
     /// A genuine authored shadow/delete/alias loop bars conditional Registry
     /// source fallback. Missing or unsupported catalogue coordinates do not.
     pub(crate) fn original_source_registry_barrier(

@@ -93,7 +93,7 @@ impl AdviceGraph {
                 ))
             .then(ByteNamespacePath::root),
             dialect,
-            uncertain_operations: Vec::new(),
+            uncertain_operations: super::UncertainOperations::default(),
             possible_occupants: BTreeSet::new(),
             arity_debts: Vec::new(),
             handles: Vec::new(),
@@ -301,11 +301,7 @@ impl AdviceGraph {
         )
     }
     pub(super) fn record_uncertainty(&mut self, original: &[NativeWord]) {
-        if !self
-            .uncertain_operations
-            .iter()
-            .any(|operation| operation.as_ref() == original)
-        {
+        if !self.uncertain_operations.contains(original) {
             self.uncertain_operations.push(Arc::from(original));
         }
     }

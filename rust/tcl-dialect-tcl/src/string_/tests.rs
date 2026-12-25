@@ -673,7 +673,7 @@ fn string_value_folds_match_tcl() {
     assert_eq!(f("trimleft")(&["  hi  "]).as_deref(), Some("hi  "));
     assert_eq!(f("trimright")(&["  hi  "]).as_deref(), Some("  hi"));
     assert_eq!(f("trim")(&["\0hi\0"]), None);
-    assert_eq!(f("trim")(&["\0hi\0", "\0"]).as_deref(), Some("hi"));
+    assert_eq!(f("trim")(&["\0hi\0", "\0"]), None, "NUL bails");
     assert_eq!(f("totitle")(&["hELLO"]).as_deref(), Some("Hello"));
     assert_eq!(f("totitle")(&[""]).as_deref(), Some(""));
     assert_eq!(f("totitle")(&["caf\u{e9}"]), None, "non-ASCII bails");

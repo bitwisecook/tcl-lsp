@@ -18,13 +18,16 @@
 
 //! Activation records: building a `Frame`, the trampoline that drives the activation stack, parked and stale activations, and procedure entry.
 
+use super::ActivationUnit;
 use super::instructions::frame_indexes;
 use super::{
-    ActivationErrorLog, BytecodeEntry, CatchCtx, CatchReq, EachLoopReq, EachLoopState,
+    ActivationErrorLog, BytecodeEntry, CatchBody, CatchCtx, CatchReq, EachLoopReq, EachLoopState,
     EnteredCommand, EvalReq, ExpressionReq, Frame, PolicyAtStamp, SubstReq, next_frame_serial,
 };
+use crate::cmd_frames::{FrameOwner, ScriptFrame};
 use crate::value::Value;
 use std::collections::HashMap;
+use std::rc::Rc;
 use tcl_bytecode::{FunctionAsm, Op};
 
 mod procedure_entry;
@@ -91,6 +94,7 @@ impl Frame {
             literal_pool,
             direct_source_operands,
             source_location,
+            frame,
             source_namespace,
             profile_generation,
             command_epoch,
@@ -125,6 +129,8 @@ impl Frame {
             literal_pool,
             direct_source_operands,
             source_location,
+            location: frame,
+            command_location: None,
             source_namespace,
             profile_generation,
             native_policy: native_cache.map(|stamp| stamp.policy),
@@ -157,7 +163,11 @@ impl Frame {
             native_bytecode_entry: BytecodeEntry::Pending,
             deferred_dispatch: None,
             last_options: Value::empty(),
-            is_proc,
+            unit: if is_proc {
+                ActivationUnit::Procedure
+            } else {
+                ActivationUnit::Script
+            },
             oo_call_exit: None,
             original_target: None,
             procedure_call_exit: None,
@@ -186,6 +196,25 @@ impl Frame {
             // carries the error to raise once that prefix has run.
             fatal_tail,
         }
+    }
+
+    /// A procedure body, `owner` naming the method that runs it.
+    pub(super) fn new_procedure(
+        body: crate::compiled::CompiledUnit,
+        proc: &Rc<crate::command::ProcDef>,
+        owner: Option<FrameOwner>,
+    ) -> Self {
+        let mut frame = Self::new(body, true);
+        frame.location = ScriptFrame::Procedure {
+            origin: proc.body_location.clone(),
+            owner: owner.unwrap_or_else(|| {
+                proc.lambda_term.as_ref().map_or_else(
+                    || FrameOwner::Proc(Rc::clone(proc)),
+                    |term| FrameOwner::Lambda(term.clone()),
+                )
+            }),
+        };
+        frame
     }
 
     /// Report stale bytecode in this activation. The list-only foreach/lmap
@@ -291,13 +320,16 @@ impl Frame {
     /// but its completion is absorbed by the catch epilogue rather than delivered
     /// to the parent (see [`Frame::catch`]).
     pub(crate) fn new_catch(req: CatchReq) -> Self {
-        let mut f = Self::from_compiled_unit(req.script);
+        let mut f = match req.body {
+            CatchBody::Script(script) => Self::from_compiled_unit(script),
+            CatchBody::Command { state, placeholder } => Self::new_control(*state, placeholder),
+        };
         f.catch = Some(Box::new(CatchCtx {
             resvar: req.resvar,
             optvar: req.optvar,
             ignored_codes: req.ignored_codes,
             fatal_tail: req.fatal_tail,
-            evaluates_word: req.evaluates_word,
+            release: req.release,
         }));
         f
     }
@@ -331,6 +363,7 @@ impl Frame {
             return Self::new(unit, false);
         }
         let mut f = Self::new(placeholder, false);
+        f.location = ScriptFrame::Transparent;
         f.subst = Some(Box::new(crate::subst::SubstState::new(
             req.template,
             req.backslashes,
@@ -350,11 +383,13 @@ impl Frame {
         placeholder: crate::compiled::CompiledUnit,
     ) -> Self {
         let mut f = Self::new(placeholder, false);
+        f.location = ScriptFrame::Transparent;
         f.body_invocation = req.invocation.take();
         f.each_loop = Some(Box::new(EachLoopState {
             request: req,
             body_owner: None,
             collected: Vec::new(),
+            first_value: None,
         }));
         f
     }
@@ -364,6 +399,7 @@ impl Frame {
         original: Value,
     ) -> Self {
         let mut frame = Self::new(unit, false);
+        frame.location = ScriptFrame::Transparent;
         frame.original_invocation = Some(original);
         frame.native_bytecode_entry = BytecodeEntry::Entered;
         frame
@@ -374,6 +410,7 @@ impl Frame {
         placeholder: crate::compiled::CompiledUnit,
     ) -> Self {
         let mut frame = Self::new(placeholder, false);
+        frame.location = ScriptFrame::Transparent;
         frame.expression = Some(Box::new(req));
         // Like C's `expr` returning to the command that ran it: that command
         // logs its level unless the expression's error is still logged.
@@ -386,6 +423,7 @@ impl Frame {
         placeholder: crate::compiled::CompiledUnit,
     ) -> Self {
         let mut frame = Self::new(placeholder, false);
+        frame.location = state.frame_location();
         if let Some((label, restore)) = state.take_object_context() {
             frame.is_script = true;
             frame.body_label = Some(label);
@@ -403,6 +441,81 @@ impl Frame {
         f.last_options = initial_options;
         f.try_ctx = Some(Box::new(req.state));
         f
+    }
+
+    /// Whether a handler compiled into this activation's own bytecode unit
+    /// covers it.
+    pub(super) fn has_inline_handler(&self) -> bool {
+        self.catch
+            .as_ref()
+            .is_some_and(|ctx| ctx.release.is_inlined())
+            || self.try_ctx.as_ref().is_some_and(|ctx| ctx.is_inlined())
+            || self.catch_ranges.iter().any(|range| !range.in_handler)
+    }
+
+    /// The line, in this activation's source, of the command it is running.
+    fn running_line(&self) -> u32 {
+        self.running_instruction()
+            .map_or(1, |instruction| instruction.error_info_text().1.max(1))
+    }
+
+    fn running_instruction(&self) -> Option<&tcl_bytecode::Instruction> {
+        self.asm.instructions.get(self.pc.saturating_sub(1))
+    }
+
+    /// Whether the emulated release compiles a script this activation pushes
+    /// into the unit that holds it, rather than evaluating it apart.
+    fn compiles_child_scripts(&self) -> bool {
+        let drives = self.subst.is_some()
+            || self.each_loop.is_some()
+            || self.control.is_some()
+            || self.expression.is_some();
+        !drives || self.unit == ActivationUnit::WithinProcedure
+    }
+
+    pub(super) fn is_procedure(&self) -> bool {
+        self.unit == ActivationUnit::Procedure
+    }
+
+    /// Whether an exceptional completion leaving this activation is still
+    /// inside the bytecode unit of the code that holds it.
+    pub(super) fn shares_exception_unit(&self) -> bool {
+        if let Some(ctx) = &self.catch {
+            ctx.release.is_inlined()
+        } else if let Some(ctx) = &self.try_ctx {
+            ctx.is_inlined()
+        } else {
+            self.unit == ActivationUnit::WithinProcedure
+        }
+    }
+
+    /// The innermost `eval` body inlined around the instruction that last ran:
+    /// its source start and end. C compiles such a body apart.
+    pub(super) fn inlined_eval_region(&self) -> Option<(u32, u32)> {
+        let span = self
+            .asm
+            .instructions
+            .get(self.pc.wrapping_sub(1))?
+            .source_span?;
+        self.asm
+            .error_regions
+            .iter()
+            .filter(|region| {
+                matches!(&region.frame, tcl_bytecode::ErrorRegionFrame::Body(label) if label == "eval")
+                    && region.start <= span.start()
+                    && span.end() <= region.end
+            })
+            .map(|region| (region.start, region.end))
+            .max_by_key(|&(start, _)| start)
+    }
+
+    /// Whether instruction `index` lies outside the source region.
+    pub(super) fn starts_outside(&self, index: usize, (start, end): (u32, u32)) -> bool {
+        self.asm
+            .instructions
+            .get(index)
+            .and_then(|instruction| instruction.source_span)
+            .is_none_or(|span| span.start() < start || span.end() > end)
     }
 
     /// Push `v` onto this frame's operand stack. Used by a coroutine `resume` to

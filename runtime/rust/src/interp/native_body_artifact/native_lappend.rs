@@ -170,7 +170,14 @@ impl Interp {
             original
                 .check(self)
                 .map_err(|first| self.report_cmd_error(first))?;
-            match &recipe.operands {
+            let operands = if artifact.stamp.borrowed_table.is_some()
+                && recipe.appends_element_in_procedure_frame(artifact.stamp.physical)
+            {
+                &NativeAppendOperands::ListElement
+            } else {
+                &recipe.operands
+            };
+            match operands {
                 NativeAppendOperands::StringObjects => {
                     // All values are evaluated before the first selected append.
                     for word in &command.words[recipe.values.clone()] {

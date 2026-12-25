@@ -65,6 +65,16 @@ impl ParseIssueKind {
         }
     }
 
+    /// The message C reports for this issue in `src`, whose construct starts at
+    /// `term`.
+    #[must_use]
+    pub fn message_in(self, src: &[u8], term: usize) -> &'static str {
+        match self {
+            Self::MissingBrace => crate::missing_close_brace_message(src, term),
+            _ => self.message(),
+        }
+    }
+
     /// Whether the reached issue is a missing delimiter rather than terminal syntax.
     /// This is the C parser's incomplete projection, independently of presentation.
     #[must_use]

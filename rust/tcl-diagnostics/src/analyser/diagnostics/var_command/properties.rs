@@ -33,19 +33,25 @@
 //! property "-b" is write only
 //! ```
 
+use std::collections::{BTreeSet, HashSet};
+use std::ops::Bound;
+
 use tcl_core_types::DiagCode;
 use tcl_registry::definer::resolve_tcloo_property_kind;
 
+use super::receiver_facts::ReceiverFacts;
 use crate::analyser::class_hierarchy::ClassHierarchy;
 use crate::analyser::state::{Analyser, VarCommandSite};
 use crate::analyser::types::{Diagnostic, Severity};
 use tcl_model::class_def::MixinSlot;
 
-/// One declared property, as `-name`, and the directions it allows.
-struct Property {
-    option: String,
-    readable: bool,
-    writable: bool,
+/// A class's property options, as `-name`, sorted, by the directions they allow.
+#[derive(Default)]
+pub(super) struct PropertyOptions {
+    readable: BTreeSet<String>,
+    writable: BTreeSet<String>,
+    read_only: BTreeSet<String>,
+    write_only: BTreeSet<String>,
 }
 
 /// How an option word resolves against a list of options.
@@ -55,13 +61,17 @@ enum Resolution {
     Missing,
 }
 
-fn resolve(word: &str, options: &[&str]) -> Resolution {
-    if options.contains(&word) {
+fn resolve(word: &str, options: &BTreeSet<String>) -> Resolution {
+    if options.contains(word) {
         return Resolution::Found;
     }
+    if word.is_empty() {
+        return Resolution::Missing;
+    }
     match options
-        .iter()
-        .filter(|o| !word.is_empty() && o.starts_with(word))
+        .range::<str, _>((Bound::Included(word), Bound::Unbounded))
+        .take_while(|option| option.starts_with(word))
+        .take(2)
         .count()
     {
         0 => Resolution::Missing,
@@ -97,6 +107,7 @@ impl Analyser {
         site: &VarCommandSite,
         class_q: &str,
         hierarchy: &ClassHierarchy,
+        facts: &ReceiverFacts<'_>,
     ) -> Option<Diagnostic> {
         let method = site.method_name.as_deref()?;
         if site.has_expand || self.objdefined_vars.contains(&site.var_name) {
@@ -114,7 +125,7 @@ impl Analyser {
         {
             return None;
         }
-        let props = self.declared_properties(class_q, hierarchy)?;
+        let props = facts.properties(class_q, || self.declared_properties(class_q, hierarchy))?;
         let (command, _) = self
             .head_identities
             .invocation_at_source("", site.cmd_span.start())
@@ -210,8 +221,9 @@ impl Analyser {
         &self,
         class_q: &str,
         hierarchy: &ClassHierarchy,
-    ) -> Option<Vec<Property>> {
-        let mut out: Vec<Property> = Vec::new();
+    ) -> Option<PropertyOptions> {
+        let mut seen = HashSet::new();
+        let mut options = PropertyOptions::default();
         for ancestor in hierarchy.mro_or_self(class_q) {
             let Some(cd) = self.result.all_classes.get(&ancestor) else {
                 continue;
@@ -221,48 +233,50 @@ impl Analyser {
                     return None;
                 }
                 let kind = resolve_tcloo_property_kind(p.kind.as_bytes()).ok()?;
-                let (readable, writable) = (kind.is_readable(), kind.is_writable());
+                if !seen.insert(p.name.as_str()) {
+                    continue;
+                }
                 let option = format!("-{}", p.name);
-                if !out.iter().any(|q| q.option == option) {
-                    out.push(Property {
-                        option,
-                        readable,
-                        writable,
-                    });
+                if kind.is_readable() {
+                    options.readable.insert(option.clone());
+                } else {
+                    options.write_only.insert(option.clone());
+                }
+                if kind.is_writable() {
+                    options.writable.insert(option);
+                } else {
+                    options.read_only.insert(option);
                 }
             }
         }
-        out.sort_by(|a, b| a.option.cmp(&b.option));
-        (!out.is_empty()).then_some(out)
+        (!seen.is_empty()).then_some(options)
     }
 
     fn property_word_diagnostic(
-        props: &[Property],
+        props: &PropertyOptions,
         class_q: &str,
         (word, span): (&str, tcl_lexer::Span),
         write: bool,
     ) -> Option<Diagnostic> {
-        let wanted: Vec<&str> = props
-            .iter()
-            .filter(|p| if write { p.writable } else { p.readable })
-            .map(|p| p.option.as_str())
-            .collect();
-        let other: Vec<&str> = props
-            .iter()
-            .filter(|p| if write { !p.writable } else { !p.readable })
-            .map(|p| p.option.as_str())
-            .collect();
-        let expected = if wanted.is_empty() {
-            format!(
-                "class '{class_q}' has no {} properties",
-                if write { "writable" } else { "readable" }
-            )
+        let (wanted, other) = if write {
+            (&props.writable, &props.read_only)
         } else {
-            format!("must be {}", must_be(&wanted))
+            (&props.readable, &props.write_only)
         };
-        let (code, message) = match resolve(word, &wanted) {
+        let expected = || {
+            if wanted.is_empty() {
+                format!(
+                    "class '{class_q}' has no {} properties",
+                    if write { "writable" } else { "readable" }
+                )
+            } else {
+                let wanted: Vec<&str> = wanted.iter().map(String::as_str).collect();
+                format!("must be {}", must_be(&wanted))
+            }
+        };
+        let (code, message) = match resolve(word, wanted) {
             Resolution::Found => return None,
-            _ if matches!(resolve(word, &other), Resolution::Found) => (
+            _ if matches!(resolve(word, other), Resolution::Found) => (
                 DiagCode::W127,
                 format!(
                     "Property '{word}' of class '{class_q}' is {}",
@@ -271,11 +285,17 @@ impl Analyser {
             ),
             Resolution::Ambiguous => (
                 DiagCode::W145,
-                format!("Ambiguous property '{word}' for class '{class_q}'; {expected}"),
+                format!(
+                    "Ambiguous property '{word}' for class '{class_q}'; {}",
+                    expected()
+                ),
             ),
             Resolution::Missing => (
                 DiagCode::W127,
-                format!("Unknown property '{word}' for class '{class_q}'; {expected}"),
+                format!(
+                    "Unknown property '{word}' for class '{class_q}'; {}",
+                    expected()
+                ),
             ),
         };
         Some(Diagnostic::new(code, span, message, Severity::Warning))

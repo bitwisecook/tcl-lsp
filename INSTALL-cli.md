@@ -92,6 +92,22 @@ matches none of them, so the server silently sees no files.
 [INSTALL-editors.md](INSTALL-editors.md#no-prebuilt-binary-for-your-platform)
 has the Helix and Neovim configurations.
 
+## Nix
+
+The repository is a flake. It builds `tcl`, `tcl-lsp-server` and `tcl-mcp` from
+source, with the spec packs and shell completions:
+
+```sh
+nix run github:bitwisecook/tcl-lsp -- diag script.tcl   # run once
+nix profile install github:bitwisecook/tcl-lsp          # install
+nix develop github:bitwisecook/tcl-lsp                  # a shell with the build tools
+```
+
+In a NixOS or Home Manager configuration, add `overlays.default` and install
+`pkgs.tcl-lsp`. Editors then find `tcl-lsp-server` on `PATH`; the VS Code
+extension needs its path, as [INSTALL-editors.md](INSTALL-editors.md#vs-code)
+shows.
+
 ## Verify downloads
 
 ```sh

@@ -64,6 +64,11 @@ pub(crate) fn regexp_matches(
     };
     let mut re = CrateEngine::compile(pattern.as_bytes(), flags)
         .map_err(|e| String::from_utf8_lossy(&e).into_owned())?;
+    if let Some(matched) =
+        core_re::glob_equivalent_match(pattern.as_bytes(), subject.as_bytes(), flags, version)
+    {
+        return Ok(matched);
+    }
     let cps: Vec<i32> = subject.chars().map(|c| c as i32).collect();
     match CrateEngine::exec(&mut re, &cps, 0, false) {
         core_re::RegexpPrecision::Exact { .. } => Ok(true),

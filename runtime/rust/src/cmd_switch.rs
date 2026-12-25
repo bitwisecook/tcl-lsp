@@ -42,6 +42,30 @@ use crate::obj::TclObj;
 /// Register `switch`.
 pub fn install(interp: &mut Interp) {
     interp.register_stock_builtin(b"switch", switch_cmd);
+    interp.register_stock_builtin(b"case", case_cmd);
+}
+
+fn case_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    let (pattern, body) = match tcl_cmd_core::case::body(interp, &argv[1..]) {
+        Ok(Some([pattern, body])) => (pattern, body),
+        Ok(None) => {
+            interp.set_result_bytes(b"");
+            return Code::Ok;
+        }
+        Err(error) => return interp.report_cmd_error(error),
+    };
+    let pattern = obj_bytes(pattern);
+    if let Err(first) = interp.begin_control_options_checked(ControlOptionPolicy::FRESH_FORWARDED) {
+        return interp.refuse_native_execution(first);
+    }
+    let code = interp.eval_compiled_control_body(body, false);
+    if code == Code::Error {
+        // `case` keeps the arm text of 8.4's `switch` in every release.
+        let frame = tcl_cmd_core::switch::arm_frame_text(&pattern, tcl_dialect::TclVersion::V8_4);
+        interp.append_frame_line(&frame);
+        interp.clear_error_logged();
+    }
+    code
 }
 
 fn switch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -57,7 +81,8 @@ fn switch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .native_invocation_dialect()
         .tcl_version
         .unwrap_or_else(|| interp.runtime_version());
-    let opts = match core_switch::parse_options(interp, &argv[1..], version) {
+    let compiled = interp.release_compiles_control(argv);
+    let opts = match core_switch::parse_options(interp, &argv[1..], version, compiled) {
         Ok(o) => o,
         Err(e) => return interp.report_cmd_error(e),
     };
@@ -67,7 +92,6 @@ fn switch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
     // A single trailing argument is the `{pattern body ...}` list form; anything
     // else is inline pattern/body words.
-    let compiled = interp.release_compiles_control(argv);
     if rest.len() == 1 {
         switch_list_form(interp, &opts, value, rest[0], version, compiled)
     } else {

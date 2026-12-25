@@ -28,13 +28,17 @@
 //! captured output, `stderr` the process stderr, and `stdin` reads the host's
 //! standard input, blocking until a line or the end of input arrives.
 
+mod ensemble;
+
 use std::fs::OpenOptions;
 use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
 
 use tcl_cmd_core::CmdError;
 use tcl_cmd_core::channel::{
-    ChannelConfig, ChannelEncoding, ConfigOption, channel_output_error, config_list, config_value,
-    encode_output, is_standard_channel, resolve_open_access_mode, set_config_value,
+    ChannelConfig, ChannelDirection, ChannelEncoding, ConfigOption, InputState,
+    channel_output_error, config_list, config_value, decode_input, encode_output,
+    half_close_refusal, is_standard_channel, missing_channel_error, read_characters, read_line,
+    resolve_open_access_mode, set_config_value,
 };
 use tcl_runtime_api::Completion;
 
@@ -57,18 +61,19 @@ pub(crate) enum Channel {
         data: Vec<u8>,
         pos: usize,
         eof: bool,
+        input: InputState,
         config: ChannelConfig,
         path: Option<std::rc::Rc<[u8]>>,
         /// How a pipeline's command ended, reported when the channel closes.
         child: Option<ChildExit>,
     },
-    /// A writable channel over the file itself; `readable` for the read-write
+    /// A writable channel over the file itself, also readable in the read-write
     /// modes (`r+`, `w+`, `a+`, `RDWR`), whose reads and writes share the
     /// file offset.
     Write {
         file: std::fs::File,
-        readable: bool,
         eof: bool,
+        input: InputState,
         config: ChannelConfig,
         path: Option<std::rc::Rc<[u8]>>,
     },
@@ -96,7 +101,13 @@ impl Channel {
 
     fn seek(&mut self, offset: i64, origin: usize) -> Result<(), std::io::Error> {
         match self {
-            Self::Read { data, pos, eof, .. } => {
+            Self::Read {
+                data,
+                pos,
+                eof,
+                input,
+                ..
+            } => {
                 let base = match origin {
                     1 => *pos as i128,
                     2 => data.len() as i128,
@@ -107,9 +118,12 @@ impl Channel {
                     .map_err(|_| std::io::Error::from(std::io::ErrorKind::InvalidInput))?;
                 *pos = target;
                 *eof = false;
+                *input = InputState::default();
                 Ok(())
             }
-            Self::Write { file, eof, .. } => {
+            Self::Write {
+                file, eof, input, ..
+            } => {
                 let target = match origin {
                     1 => std::io::SeekFrom::Current(offset),
                     2 => std::io::SeekFrom::End(offset),
@@ -118,7 +132,10 @@ impl Channel {
                             .map_err(|_| std::io::Error::from(std::io::ErrorKind::InvalidInput))?,
                     ),
                 };
-                file.seek(target).map(|_| *eof = false)
+                file.seek(target)?;
+                *eof = false;
+                *input = InputState::default();
+                Ok(())
             }
         }
     }
@@ -140,7 +157,26 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register_stock_builtin("seek", cmd_seek);
     vm.register_stock_builtin("tell", cmd_tell);
     vm.register_stock_builtin("fconfigure", cmd_fconfigure);
-    vm.register_stock_builtin("fblocked", |_vm, _args| ok(Value::int(0)));
+    vm.register_stock_builtin("fblocked", cmd_fblocked);
+    ensemble::register(vm);
+}
+
+pub(crate) use ensemble::refresh_profile;
+
+/// `fblocked channel` — input here never blocks part way through a line.
+fn cmd_fblocked(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let [chan] = args else {
+        return crate::command::native_wrong_arguments_message(
+            vm,
+            "wrong # args: should be \"fblocked channel\"",
+        );
+    };
+    let id = chan.to_str();
+    if has_channel(vm, &id) {
+        ok(Value::int(0))
+    } else {
+        missing_channel(vm, &id)
+    }
 }
 
 /// `open fileName ?access?` — supports the common access strings
@@ -210,6 +246,7 @@ fn cmd_open_in_original(
                     data,
                     pos: 0,
                     eof: false,
+                    input: InputState::default(),
                     config,
                     path: Some(std::rc::Rc::clone(&path)),
                     child: None,
@@ -240,8 +277,8 @@ fn cmd_open_in_original(
                     .map_err(TclError::from_execution_failure)?;
                 let id = vm.add_channel(Channel::Write {
                     file,
-                    readable: access.is_readable(),
                     eof: false,
+                    input: InputState::default(),
                     config,
                     path: Some(path),
                 });
@@ -303,6 +340,7 @@ fn open_pipeline(vm: &mut Vm, pipeline: &str, config: ChannelConfig) -> Completi
         data: output.stdout,
         pos: 0,
         eof: false,
+        input: InputState::default(),
         config,
         path: None,
         child: Some(ChildExit {
@@ -338,13 +376,24 @@ fn child_exit_completion(child: &ChildExit) -> Completion<Value> {
 }
 
 fn cmd_close(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let [chan] = args else {
-        return crate::command::native_wrong_arguments_message(
-            vm,
-            "wrong # args: should be \"close channelId\"",
-        );
+    let (chan, direction) = match args {
+        [chan] => (chan, None),
+        [chan, direction] if vm.runtime_version() >= tcl_dialect::TclVersion::V8_6 => {
+            (chan, Some(direction))
+        }
+        _ => {
+            return crate::command::native_wrong_arguments_message(
+                vm,
+                "wrong # args: should be \"close channel ?direction?\"",
+            );
+        }
     };
     let id = chan.to_str();
+    if let Some(direction) = direction
+        && let Err(refusal) = close_one_side(vm, &id, direction)
+    {
+        return refusal;
+    }
     if is_std(&id) {
         return ok(Value::empty());
     }
@@ -352,9 +401,48 @@ fn cmd_close(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Some(Channel::Read {
             child: Some(child), ..
         }) => child_exit_completion(&child),
+        Some(Channel::Write {
+            mut file, config, ..
+        }) => match config.output_end.map(|end| file.write_all(&[end])) {
+            Some(Err(e)) => {
+                let release = vm.runtime_version();
+                os_error("error closing", &e, release)
+            }
+            _ => ok(Value::empty()),
+        },
         Some(_) => ok(Value::empty()),
-        None => err(format!("can not find channel named \"{id}\"")),
+        None => missing_channel(vm, &id),
     }
+}
+
+/// A new `-eofchar` may let a channel at its end read on.
+fn forget_end(vm: &mut Vm, id: &str) {
+    match vm.channel_mut(id) {
+        Some(Channel::Read { eof, .. } | Channel::Write { eof, .. }) => *eof = false,
+        None => vm.stdin_eof = vm.stdin_eof && id != "stdin",
+    }
+}
+
+/// Check that `close id direction` names the one side channel `id` has. A file
+/// open both ways has no half-close, which C refuses with an empty message.
+fn close_one_side(vm: &mut Vm, id: &str, direction: &Value) -> Result<(), Completion<Value>> {
+    const SIDES: &[&str] = &["read", "write"];
+    let Some(config) = channel_config(vm, id) else {
+        return Err(missing_channel(vm, id));
+    };
+    let table =
+        tcl_native_model::native_index_lookup::NativeStaticIndexTable::supported_backend(SIDES);
+    let side = vm
+        .native_index_operand_checked(direction, &table, false, "direction")
+        .map_err(|error| crate::command::completion_from_cmd_error(vm, error))?;
+    let absent = [ChannelDirection::Output, ChannelDirection::Input][side];
+    if config.direction == absent {
+        return Err(vm.cmd_error(half_close_refusal(SIDES[side])));
+    }
+    if config.direction == ChannelDirection::Bidirectional {
+        return Err(vm.cmd_error(CmdError::new("")));
+    }
+    Ok(())
 }
 
 /// `channel "…" wasn't opened for reading` — C's refusal (no `-errorcode`).
@@ -362,54 +450,65 @@ fn not_readable(id: &str) -> Completion<Value> {
     err(format!("channel \"{id}\" wasn't opened for reading"))
 }
 
-/// Read up to `limit` bytes (all of them for `None`) from a read-write
-/// channel's file, noting when the read met the end.
-fn read_file(
-    file: &mut std::fs::File,
-    eof: &mut bool,
-    limit: Option<usize>,
-) -> std::io::Result<Vec<u8>> {
-    let mut bytes = Vec::new();
-    if let Some(n) = limit {
-        let read = (&mut *file).take(n as u64).read_to_end(&mut bytes)?;
-        *eof = read < n;
-    } else {
-        file.read_to_end(&mut bytes)?;
-        *eof = true;
+impl Channel {
+    /// Read through `translate`, which takes the channel's untranslated bytes
+    /// from the function it is given, and note whether it met the end.
+    fn read_translated<T>(
+        &mut self,
+        translate: impl FnOnce(
+            ChannelConfig,
+            &mut InputState,
+            &mut dyn FnMut(&mut Vec<u8>, usize) -> std::io::Result<usize>,
+        ) -> std::io::Result<(T, bool)>,
+    ) -> std::io::Result<T> {
+        match self {
+            Self::Read {
+                data,
+                pos,
+                eof,
+                input,
+                config,
+                ..
+            } => {
+                let (result, ended) = translate(*config, input, &mut |out, limit| {
+                    let rest = data.get(*pos..).unwrap_or_default();
+                    let chunk = &rest[..limit.min(rest.len())];
+                    out.extend_from_slice(chunk);
+                    *pos += chunk.len();
+                    Ok(chunk.len())
+                })?;
+                *pos -= input.rewind();
+                *eof = ended;
+                Ok(result)
+            }
+            Self::Write {
+                file,
+                eof,
+                input,
+                config,
+                ..
+            } => {
+                let reached = translate(*config, input, &mut |out, limit| {
+                    (&mut *file).take(limit as u64).read_to_end(out)
+                });
+                // Reads and writes share the file's offset, so what was read
+                // ahead goes back.
+                let ahead = i64::try_from(input.rewind()).unwrap_or(i64::MAX);
+                if ahead > 0 {
+                    file.seek(SeekFrom::Current(-ahead))?;
+                }
+                let (result, ended) = reached?;
+                *eof = ended;
+                Ok(result)
+            }
+        }
     }
-    Ok(bytes)
 }
 
-/// Read one line (its newline consumed, not returned) from a read-write
-/// channel's file; `None` when the file was already at its end.
-fn read_file_line(file: &mut std::fs::File, eof: &mut bool) -> std::io::Result<Option<Vec<u8>>> {
-    let mut line = Vec::new();
-    let mut byte = [0u8; 1];
-    loop {
-        if file.read(&mut byte)? == 0 {
-            *eof = true;
-            return Ok((!line.is_empty()).then_some(line));
-        }
-        if byte[0] == b'\n' {
-            return Ok(Some(line));
-        }
-        line.push(byte[0]);
-    }
-}
-
-/// Read one line of the host's standard input (its newline consumed, not
-/// returned); `None` when the input was already at its end. A last line with
-/// no newline sets `eof stdin`, as it does for a file.
-fn read_stdin_line(vm: &mut Vm) -> Result<Option<Vec<u8>>, tcl_platform::HostError> {
-    let mut line = Vec::new();
-    vm.host().stdio().read_stdin_line(&mut line)?;
-    if line.last() == Some(&b'\n') {
-        line.pop();
-        vm.stdin_eof = false;
-        return Ok(Some(line));
-    }
-    vm.stdin_eof = true;
-    Ok((!line.is_empty()).then_some(line))
+/// Append up to `limit` bytes of the host's standard input to `out`.
+fn read_stdin(vm: &Vm, out: &mut Vec<u8>, limit: usize) -> Result<usize, tcl_platform::HostError> {
+    let limit = (limit != usize::MAX).then_some(limit);
+    vm.host().stdio().read_stdin(out, limit)
 }
 
 /// `gets channelId ?varName?` — read one line (without the trailing newline).
@@ -422,7 +521,7 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         _ => {
             return crate::command::native_wrong_arguments_message(
                 vm,
-                "wrong # args: should be \"gets channelId ?varName?\"",
+                "wrong # args: should be \"gets channel ?varName?\"",
             );
         }
     };
@@ -431,46 +530,48 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
     let release = vm.runtime_version();
     let config = channel_config(vm, &id);
-    let line = match vm.channel_mut(&id) {
-        None if id == "stdin" => match read_stdin_line(vm) {
-            Ok(line) => line,
-            Err(e) => return host_error(&format!("error reading \"{id}\""), &e, release),
-        },
-        Some(Channel::Read { data, pos, eof, .. }) => {
-            let rest = &data[(*pos).min(data.len())..];
-            if let Some(newline) = rest.iter().position(|&b| b == b'\n') {
-                *pos += newline + 1;
-                Some(rest[..newline].to_vec())
-            } else {
-                *eof = true;
-                let line = (!rest.is_empty()).then(|| rest.to_vec());
-                *pos = data.len().max(*pos);
+    let line = if id == "stdin" {
+        let config = config
+            .unwrap_or_else(|| ChannelConfig::standard(release, vm.system_encoding(), "stdin"));
+        let mut input = std::mem::take(&mut vm.stdin_input);
+        let reached = read_line(config, &mut input, false, |out, limit| {
+            read_stdin(vm, out, limit)
+        });
+        vm.stdin_input = input;
+        match reached {
+            Ok((line, ended)) => {
+                vm.stdin_eof = ended;
                 line
             }
+            Err(e) => return host_error(&format!("error reading \"{id}\""), &e, release),
         }
-        Some(Channel::Write {
-            file,
-            readable: true,
-            eof,
-            ..
-        }) => match read_file_line(file, eof) {
-            Ok(line) => line,
-            Err(e) => return os_error(&format!("error reading \"{id}\""), &e, release),
-        },
-        Some(Channel::Write { .. }) => return not_readable(&id),
-        None => return err(format!("can not find channel named \"{id}\"")),
+    } else {
+        match vm.channel_mut(&id) {
+            Some(channel) if channel.config().direction == ChannelDirection::Output => {
+                return not_readable(&id);
+            }
+            Some(channel) => {
+                match channel
+                    .read_translated(|config, input, read| read_line(config, input, true, read))
+                {
+                    Ok(line) => line,
+                    Err(e) => return os_error(&format!("error reading \"{id}\""), &e, release),
+                }
+            }
+            None => return missing_channel(vm, &id),
+        }
     };
-    // Strip a trailing CR for CRLF inputs.
-    let line = line.map(|mut bytes| {
-        if bytes.last() == Some(&b'\r') {
-            bytes.pop();
-        }
-        channel_text(&bytes, config.as_ref())
-    });
+    let line = line.map(|bytes| channel_text(&id, &bytes, config, release));
+    let line = match line.transpose() {
+        Ok(line) => line,
+        Err(error) => return crate::command::completion_from_cmd_error(vm, error),
+    };
     match (var, line) {
         (Some(name), Some(s)) => {
-            let n = s.chars().count();
-            if let Err(c) = vm.set_var(&name, Value::string(s)) {
+            let bytes = s.len();
+            let line = Value::string(s);
+            let n = tcl_syntax::value::ValueOps::native_char_len(vm, &line).unwrap_or(bytes);
+            if let Err(c) = vm.set_var(&name, line) {
                 return c;
             }
             ok(Value::int(i64::try_from(n).unwrap_or(i64::MAX)))
@@ -734,7 +835,7 @@ fn cmd_read_in_original(
         _ => {
             return Ok(crate::command::native_wrong_arguments_message(
                 vm,
-                "wrong # args: should be \"read channelId ?numChars?\"",
+                "wrong # args: should be \"read channel ?numChars?\" or \"read ?-nonewline? channel\"",
             ));
         }
     };
@@ -742,13 +843,21 @@ fn cmd_read_in_original(
     // C finds a readable channel before reading the count.
     if !is_std(&id) {
         match vm.channel(&id) {
-            Some(Channel::Read { .. } | Channel::Write { readable: true, .. }) => {}
-            Some(Channel::Write { .. }) => return Ok(not_readable(&id)),
-            None => return Ok(err(format!("can not find channel named \"{id}\""))),
+            Some(channel) if channel.config().direction != ChannelDirection::Output => {}
+            Some(_) => return Ok(not_readable(&id)),
+            None => return Ok(missing_channel(vm, &id)),
         }
     } else if id != "stdin" {
         return Ok(not_readable(&id));
     }
+    let release = vm.runtime_version();
+    let config = channel_config(vm, &id).unwrap_or_else(|| {
+        ChannelConfig::file(
+            release,
+            vm.system_encoding(),
+            tcl_cmd_core::channel::ChannelDirection::Input,
+        )
+    });
     let count = if let Some(value) = count {
         let (count, suffix) = read_count_operand(vm, value, context)?;
         nonewline |= suffix;
@@ -759,60 +868,62 @@ fn cmd_read_in_original(
     context
         .current(vm)
         .map_err(TclError::from_execution_failure)?;
+    let count = count.and_then(|count| usize::try_from(count).ok());
     if is_std(&id) {
-        let limit = count.and_then(|count| usize::try_from(count).ok());
-        let mut bytes = Vec::new();
-        if let Err(e) = vm.host().stdio().read_stdin(&mut bytes, limit) {
-            return Ok(host_error(
-                &format!("error reading \"{id}\""),
-                &e,
-                vm.runtime_version(),
-            ));
-        }
-        vm.stdin_eof = limit.is_none_or(|n| bytes.len() < n);
-        if nonewline && bytes.last() == Some(&b'\n') {
-            bytes.pop();
-        }
-        return Ok(ok(Value::string(
-            String::from_utf8_lossy(&bytes).into_owned(),
-        )));
-    }
-    let release = vm.runtime_version();
-    let config = channel_config(vm, &id);
-    let bytes = match vm.channel_mut(&id) {
-        Some(Channel::Read { data, pos, eof, .. }) => {
-            let start = (*pos).min(data.len());
-            let end = match count {
-                Some(count) if count >= 0 => start
-                    .saturating_add(usize::try_from(count).unwrap_or(usize::MAX))
-                    .min(data.len()),
-                _ => data.len(),
-            };
-            *eof = count.is_none_or(|n| (end - start) < usize::try_from(n).unwrap_or(usize::MAX));
-            *pos = pos.saturating_add(end - start);
-            data[start..end].to_vec()
-        }
-        Some(Channel::Write { file, eof, .. }) => {
-            // A read-write channel reads the file at its shared offset.
-            let limit = count.and_then(|count| usize::try_from(count).ok());
-            match read_file(file, eof, limit) {
-                Ok(bytes) => bytes,
-                Err(e) => return Ok(os_error(&format!("error reading \"{id}\""), &e, release)),
+        let mut input = std::mem::take(&mut vm.stdin_input);
+        let reached = read_characters(count, config, release, &mut input, |out, limit| {
+            read_stdin(vm, out, limit)
+        });
+        vm.stdin_input = input;
+        let (bytes, ended) = match reached {
+            Ok(reached) => reached,
+            Err(e) => {
+                return Ok(host_error(&format!("error reading \"{id}\""), &e, release));
             }
-        }
-        None => return Ok(err(format!("can not find channel named \"{id}\""))),
-    };
-    let mut bytes = &bytes[..];
-    if nonewline && bytes.last() == Some(&b'\n') {
-        bytes = &bytes[..bytes.len() - 1];
+        };
+        vm.stdin_eof = ended;
+        return Ok(read_result(vm, &id, &bytes, nonewline, config));
     }
-    Ok(ok(channel_value(vm, bytes, config.as_ref())))
+    let Some(channel) = vm.channel_mut(&id) else {
+        return Ok(missing_channel(vm, &id));
+    };
+    let bytes = match channel
+        .read_translated(|config, input, read| read_characters(count, config, release, input, read))
+    {
+        Ok(bytes) => bytes,
+        Err(e) => return Ok(os_error(&format!("error reading \"{id}\""), &e, release)),
+    };
+    Ok(read_result(vm, &id, &bytes, nonewline, config))
 }
+
+/// `read`'s result for the `bytes` channel `id` gave.
+fn read_result(
+    vm: &mut Vm,
+    id: &str,
+    mut bytes: &[u8],
+    nonewline: bool,
+    config: ChannelConfig,
+) -> Completion<Value> {
+    if nonewline {
+        bytes = bytes.strip_suffix(b"\n").unwrap_or(bytes);
+    }
+    if matches!(
+        config.encoding,
+        ChannelEncoding::Iso88591 | ChannelEncoding::Tcl8Binary
+    ) {
+        return ok(crate::cmd_binary::bytes_to_value(vm, bytes));
+    }
+    match decode_input(id, bytes, config, vm.runtime_version()) {
+        Ok(text) => ok(Value::string(text)),
+        Err(error) => crate::command::completion_from_cmd_error(vm, error),
+    }
+}
+
 fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [chan] = args else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"eof channelId\"",
+            "wrong # args: should be \"eof channel\"",
         );
     };
     let id = chan.to_str();
@@ -821,7 +932,7 @@ fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
     match vm.channel_mut(&id) {
         Some(Channel::Read { eof, .. } | Channel::Write { eof, .. }) => ok(Value::bool(*eof)),
-        None => err(format!("can not find channel named \"{id}\"")),
+        None => missing_channel(vm, &id),
     }
 }
 
@@ -829,7 +940,7 @@ fn cmd_flush(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [chan] = args else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"flush channelId\"",
+            "wrong # args: should be \"flush channel\"",
         );
     };
     let id = chan.to_str();
@@ -842,7 +953,7 @@ fn cmd_flush(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             ok(Value::empty())
         }
         Some(Channel::Read { .. }) => ok(Value::empty()),
-        None => err(format!("can not find channel named \"{id}\"")),
+        None => missing_channel(vm, &id),
     }
 }
 
@@ -850,7 +961,7 @@ fn cmd_tell(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [chan] = args else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"tell channelId\"",
+            "wrong # args: should be \"tell channel\"",
         );
     };
     let id = chan.to_str();
@@ -860,7 +971,8 @@ fn cmd_tell(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             file.stream_position()
                 .map_or(-1, |pos| i64::try_from(pos).unwrap_or(i64::MAX)),
         )),
-        None => ok(Value::int(-1)),
+        None if is_std(&id) => ok(Value::int(-1)),
+        None => missing_channel(vm, &id),
     }
 }
 
@@ -953,13 +1065,13 @@ fn cmd_seek_in_original(
         _ => {
             return Ok(crate::command::native_wrong_arguments_message(
                 vm,
-                "wrong # args: should be \"seek channelId offset ?origin?\"",
+                "wrong # args: should be \"seek channel offset ?origin?\"",
             ));
         }
     };
     let id = channel_operand(vm, channel, context)?.to_string();
     if vm.channel(&id).is_none() {
-        return Ok(err(format!("can not find channel named \"{id}\"")));
+        return Ok(missing_channel(vm, &id));
     }
     let selected = if context.authored.is_none() {
         Some(
@@ -1028,12 +1140,12 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((chan, rest)) = args.split_first() else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"fconfigure channelId ?-option value ...?\"",
+            "wrong # args: should be \"fconfigure channel ?-option value ...?\"",
         );
     };
     let id = chan.to_str().to_string();
     let Some(mut config) = channel_config(vm, &id) else {
-        return err(format!("can not find channel named \"{id}\""));
+        return missing_channel(vm, &id);
     };
     let version = vm.runtime_version();
     match rest {
@@ -1046,7 +1158,7 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 Ok(option) => option,
                 Err(error) => return vm.cmd_error(error),
             };
-            ok(Value::string(config_value(option, &id, config)))
+            ok(Value::string(config_value(version, option, &id, config)))
         }
         values if values.len() % 2 == 0 => {
             for pair in values.as_chunks::<2>().0 {
@@ -1081,33 +1193,40 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 if let Err(error) = configured {
                     return vm.cmd_error(error);
                 }
+                if option == ConfigOption::EofChar {
+                    forget_end(vm, &id);
+                }
             }
             ok(Value::empty())
         }
         _ => crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"fconfigure channelId ?-option value ...?\"",
+            "wrong # args: should be \"fconfigure channel ?-option value ...?\"",
         ),
     }
 }
 
-fn channel_text(bytes: &[u8], config: Option<&ChannelConfig>) -> String {
-    let encoding = config.map_or(ChannelEncoding::Utf8, |config| config.encoding);
-    tcl_cmd_core::channel::decode_text(
-        bytes,
-        encoding
-            .system_encoding()
-            .unwrap_or(tcl_platform::SystemEncoding::Iso88591),
-    )
+/// The text `bytes` read from channel `id` are; UTF-8 where it has no
+/// configuration of its own.
+fn channel_text(
+    id: &str,
+    bytes: &[u8],
+    config: Option<ChannelConfig>,
+    version: tcl_dialect::TclVersion,
+) -> Result<String, CmdError> {
+    match config {
+        Some(config) => decode_input(id, bytes, config, version),
+        None => Ok(String::from_utf8_lossy(bytes).into_owned()),
+    }
 }
 
-fn channel_value(vm: &Vm, bytes: &[u8], config: Option<&ChannelConfig>) -> Value {
-    match config.map(|config| config.encoding) {
-        Some(ChannelEncoding::Iso88591 | ChannelEncoding::Tcl8Binary) => {
-            crate::cmd_binary::bytes_to_value(vm, bytes)
-        }
-        _ => Value::string(channel_text(bytes, config)),
-    }
+fn missing_channel(vm: &mut Vm, id: &str) -> Completion<Value> {
+    vm.cmd_error(missing_channel_error(id.as_bytes()))
+}
+
+/// Whether interpreter `vm` has a channel named `id`.
+pub(crate) fn has_channel(vm: &Vm, id: &str) -> bool {
+    channel_config(vm, id).is_some()
 }
 
 fn channel_config(vm: &Vm, id: &str) -> Option<ChannelConfig> {
@@ -1138,11 +1257,9 @@ pub(crate) fn chan_puts(vm: &mut Vm, id: &str, text: &str, newline: bool) -> Res
         return Err(CmdError::new("channel \"stdin\" wasn't opened for writing"));
     }
     let Some(config) = channel_config(vm, id) else {
-        return Err(CmdError::new(format!(
-            "can not find channel named \"{id}\""
-        )));
+        return Err(missing_channel_error(id.as_bytes()));
     };
-    let encoded = encode_output(text, newline, config);
+    let encoded = encode_output(text, newline, config, vm.runtime_version());
     let release = vm.runtime_version();
     match id {
         "stdout" => vm
@@ -1153,18 +1270,19 @@ pub(crate) fn chan_puts(vm: &mut Vm, id: &str, text: &str, newline: bool) -> Res
             vm.host().stdio().flush_stderr();
         }
         _ => match vm.channel_mut(id) {
-            Some(Channel::Write { file, .. }) => file
-                .write_all(&encoded.bytes)
-                .map_err(|error| write_error(id, &error, release))?,
-            Some(Channel::Read { .. }) => {
+            Some(Channel::Write { file, config, .. })
+                if config.direction != ChannelDirection::Input =>
+            {
+                file.write_all(&encoded.bytes)
+                    .map_err(|error| write_error(id, &error, release))?;
+            }
+            Some(_) => {
                 return Err(CmdError::new(format!(
                     "channel \"{id}\" wasn't opened for writing"
                 )));
             }
             None => {
-                return Err(CmdError::new(format!(
-                    "can not find channel named \"{id}\""
-                )));
+                return Err(missing_channel_error(id.as_bytes()));
             }
         },
     }
@@ -1199,6 +1317,7 @@ mod original_channel_position_tests {
             data: b"abcdef".to_vec(),
             pos: 3,
             eof: false,
+            input: InputState::default(),
             config,
             path: Some(std::rc::Rc::from(b"original-opened-path".as_slice())),
             child: None,

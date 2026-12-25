@@ -105,7 +105,8 @@ enum NativeEmissionTask {
         tcl_registry::native_expression_program::NativeExpressionProgram,
         tcl_syntax::expr::NativeExprNode,
     ),
-    ExpressionSyntax(Vec<u8>, Option<Vec<u8>>),
+    /// Message, error code, and the expression text of a parse failure.
+    ExpressionSyntax(Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>),
     PrivateExpressionNumber(
         tcl_dialect::TclVersion,
         tcl_bytecode::NativeExpressionNumberLiteral,
@@ -184,6 +185,8 @@ enum NativeEmissionTask {
     StampSubstitution(usize, String),
     RestoreSource(NativeEmissionSource),
     Operation(Op, Vec<Operand>),
+    /// A command no native compiler took, with how the release compiles it.
+    GenericInvoke(Op, Vec<Operand>, tcl_bytecode::ReleaseCompiled),
     NativeListIndex(tcl_syntax::native_compiled_index::NativeCompiledListIndex),
     NativeListRange(tcl_syntax::native_compiled_index::NativeCompiledListRange),
     NativeListInsertion(
@@ -235,6 +238,7 @@ struct NativeEmissionSource {
     lines: Option<tcl_lexer::LineIndex>,
     span: Option<tcl_lexer::Span>,
     command: bool,
+    extent: bool,
     exact_command: Option<tcl_lexer::SourceImage>,
     namespace: tcl_runtime_api::ByteNamespacePath,
     namespace_context: Option<tcl_runtime_api::CompiledNamespaceContext>,

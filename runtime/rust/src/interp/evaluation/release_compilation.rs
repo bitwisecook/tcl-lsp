@@ -18,7 +18,8 @@
 
 //! What the emulated release compiles: index and literal words, control commands, compiled locals and the 8.4 compile failure.
 
-use super::super::{native_operation_currency, new_string, obj_bytes, release_all, Code, Interp};
+use super::super::{new_string, obj_bytes, release_all, ArgLoc, Code, Interp};
+use super::compiling_body_frame;
 use crate::namespace::NsId;
 use crate::obj;
 use crate::obj::TclObj;
@@ -85,6 +86,52 @@ impl Interp {
                 .map(|idx| literals.contains(&(base, idx)))
                 .collect()
         })
+    }
+
+    /// Mark the words of `to`, the command an ensemble or its member's worker
+    /// forwards `from` to, as [`Self::compiled_words`] has them in `from`:
+    /// the first `prefix` words of `to` stand for the first `selecting` of
+    /// `from`, all literal in a command the release compiles. Returns how
+    /// many marks [`Self::drop_forwarded_words`] takes back.
+    pub(crate) fn forward_compiled_words(
+        &self,
+        from: &[*mut TclObj],
+        selecting: usize,
+        to: &[*mut TclObj],
+        prefix: usize,
+    ) -> usize {
+        let Some(literal) = self.compiled_words(from) else {
+            return 0;
+        };
+        if from.len() < selecting || !literal[..selecting].iter().all(|&literal| literal) {
+            return 0;
+        }
+        let base = to.as_ptr() as usize;
+        let forwarded = (selecting..from.len())
+            .filter(|&index| literal[index])
+            .map(|index| index - selecting + prefix);
+        let marks: Vec<_> = (0..prefix)
+            .chain(forwarded)
+            .map(|index| (base, index))
+            .collect();
+        let count = marks.len();
+        self.compiled_literals.borrow_mut().extend(marks);
+        count
+    }
+
+    /// Take back the last `count` marks of [`Self::forward_compiled_words`].
+    pub(crate) fn drop_forwarded_words(&self, count: usize) {
+        let mut literals = self.compiled_literals.borrow_mut();
+        let keep = literals.len() - count;
+        literals.truncate(keep);
+    }
+
+    /// [`Self::compiled_words`] of a `catch` or `try` that runs untraced.
+    pub(crate) fn compiled_exception_words(&self, argv: &[*mut TclObj]) -> Option<Vec<bool>> {
+        if self.traced_argv.get() == Some(argv.as_ptr() as usize) {
+            return None;
+        }
+        self.compiled_words(argv)
     }
 
     /// Whether the release compiles the structured control command `argv`
@@ -170,11 +217,14 @@ impl Interp {
         in_procedure: bool,
         namespace: NsId,
     ) -> Option<tcl_runtime_api::CompileFailure> {
+        use tcl_native_model::native_compilation::NativeMathFunctionResolution as Compiled;
+        use tcl_runtime_api::native_compilation::NativeMathFunctionResolution as Actual;
         if !self.runtime_version().compile_errors_fail_scripts() {
             return None;
         }
         let registry = self.0.profile_registry.get()?;
         let source = std::str::from_utf8(src).ok()?;
+        let functions = self.native_math_function_table();
         let parser = crate::compile_84::Parser {
             config: self.lexer_config(),
         };
@@ -187,6 +237,17 @@ impl Interp {
                 in_procedure,
                 parses_expressions: self.dialect_profile().f5_core_expr_grammar().is_none(),
                 compiles: &|head| self.compiles_with_stock_procedure(namespace, head.as_bytes()),
+                math_function: &|name| {
+                    functions
+                        .as_ref()
+                        .map_or(Compiled::Unknown, |table| match table.lookup(name) {
+                            Actual::Present(entry) => entry
+                                .arity
+                                .map_or(Compiled::Unknown, |arity| Compiled::Known { arity }),
+                            Actual::Absent => Compiled::Absent,
+                            Actual::Unknown => Compiled::Unknown,
+                        })
+                },
             },
         )
     }
@@ -203,41 +264,21 @@ impl Interp {
     }
 
     /// Raise a compile's refusal: its message, with its `while compiling`
-    /// frames and `tail` as the trace so far, and its error code.
+    /// frames as the trace so far, and its error code. `procedure` names the
+    /// procedure whose body it is and the namespace it compiles in.
     pub(in super::super) fn raise_compile_failure(
         &mut self,
         failure: &tcl_runtime_api::CompileFailure,
-        tail: &[u8],
+        procedure: Option<(&[u8], NsId)>,
     ) -> Code {
-        let mut info = failure.message.as_bytes().to_vec();
-        info.extend_from_slice(failure.error_info.as_bytes());
-        info.extend_from_slice(tail);
         self.error_line.set(failure.line);
-        let code = failure.error_code.as_deref().unwrap_or("NONE");
-        if self.uses_c84_global_error_info() && failure.error_code.is_none() {
-            let Ok(scope) = native_operation_currency::NativeOperationScope::enter(self) else {
-                return Code::Error;
-            };
-            self.set_result_bytes(failure.message.as_bytes());
-            if scope.currency().ensure_current_or_refuse().is_err() {
-                return Code::Error;
-            }
-            // LogCompilationInfo reaches AddObjErrorInfo before the outer
-            // catch. Reuse its initial global setters and counted append;
-            // setting legacy_copy alone would skip those reached operations.
-            let suffix = &info[failure.message.len()..];
-            return match self.publish_c84_error_command_info(suffix, code.as_bytes()) {
-                Ok(true) => Code::Error,
-                Ok(false) => {
-                    self.refuse_completion_value_access(
-                        tcl_syntax::value::ValueError::CommandProtocolUnavailable(
-                            "entered C8.4 compilation error publication",
-                        ),
-                    );
-                    Code::Error
-                }
-                Err(first) => self.refuse_native_execution(first),
-            };
+        let Some(code) = failure.error_code.as_deref() else {
+            return self.publish_compile_failure(failure, procedure);
+        };
+        let mut info = failure.message.as_bytes().to_vec();
+        info.extend_from_slice(failure.frames.concat().as_bytes());
+        if let Some((name, _)) = procedure {
+            info.extend_from_slice(&compiling_body_frame(name, failure.line));
         }
         self.raise_with_info(failure.message.as_bytes(), &info, code.as_bytes())
     }
@@ -259,12 +300,30 @@ impl Interp {
         {
             return Some(location);
         }
+        self.recorded_arg_loc(|location| location.object == obj)
+    }
+
+    /// [`Self::arg_loc`] of an argument to a command evaluated directly.
+    pub(in super::super) fn directly_evaluated_arg_loc(
+        &self,
+        obj: *mut TclObj,
+    ) -> Option<(Option<Rc<[u8]>>, u32)> {
+        if self.uses_jim_error_stack() {
+            return self.arg_loc(obj);
+        }
+        self.recorded_arg_loc(|location| location.direct && location.object == obj)
+    }
+
+    fn recorded_arg_loc(
+        &self,
+        selects: impl Fn(&ArgLoc) -> bool,
+    ) -> Option<(Option<Rc<[u8]>>, u32)> {
         self.arg_locs
             .borrow()
             .iter()
             .rev()
-            .find(|(o, _, _)| *o == obj)
-            .map(|(_, f, l)| (f.clone(), *l))
+            .find(|location| selects(location))
+            .map(|location| (location.file.clone(), location.line))
     }
 }
 

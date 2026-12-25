@@ -18,13 +18,25 @@
 
 //! Executing one instruction: source revalidation, the generic invocation and the opcode dispatch.
 
-use super::super::{line_of, obj, Code, Interp};
+use super::super::{obj, ArgLoc, Code, Interp};
 use super::native_list_conversion::{BodyListArguments, BodyListFrame};
 use super::{
     native_list_conversion, unavailable, BodyExecution, CommandInstruction, EvaluatedTarget,
-    NamespaceOperand, NamespaceOperation, NativeBodyArtifact, Operation,
+    NamespaceOperand, NamespaceOperation, NativeBodyArtifact, Operation, WordInstruction,
 };
 use tcl_native_model::native_compiler_words::NativeCompiledListRecipe;
+
+/// Whether an expanded `word` is one literal token whose list elements are all
+/// literal, which the parser expands into literal words.
+fn literal_list_word(word: &WordInstruction, value: &obj::Owned) -> bool {
+    let value = super::super::obj_bytes(value.as_ptr());
+    let written = word.original.content_span().ok();
+    written.and_then(|span| word.original.image().bytes().get(span.as_range()))
+        == Some(value.as_slice())
+        && !matches!(value.first(), Some(b'$' | b'['))
+        && super::super::evaluation::scan_list_offsets(&value)
+            .is_some_and(|elements| elements.iter().all(|&(_, literal)| literal))
+}
 
 impl Interp {
     pub(super) fn execute_body_instruction(
@@ -113,6 +125,8 @@ impl Interp {
         let reached = (|| {
             let mut values = Vec::new();
             let mut original_words = Vec::new();
+            let mut parsed = true;
+            let mut literal = Vec::new();
             let written;
             let operands = if let Operation::NamespaceBindings(NamespaceOperation {
                 generic: Some(operands),
@@ -147,9 +161,14 @@ impl Interp {
                     let members = captured
                         .members(self, artifact.stamp.source_protocol)
                         .map_err(|first| self.report_cmd_error(first))?;
+                    // The parser expands a literal list of literal elements;
+                    // any other list leaves the command to run uncompiled.
+                    parsed &= word.is_some_and(|word| literal_list_word(word, &value));
+                    literal.extend(std::iter::repeat_n(true, members.len()));
                     original_words.extend(std::iter::repeat_n(None, members.len()));
                     values.extend(members.into_iter().map(obj::Owned::retain));
                 } else {
+                    literal.push(word.is_some_and(|word| word.literal.is_some()));
                     original_words.push(word);
                     values.push(value);
                 }
@@ -176,13 +195,13 @@ impl Interp {
                             .borrow()
                             .last()
                             .map_or(0, |frame| frame.line_base)
-                            + line_of(
-                                artifact.image.bytes(),
-                                word.original.span().start() as usize,
-                            );
-                        self.arg_locs
-                            .borrow_mut()
-                            .push((value.as_ptr(), file.clone(), line));
+                            + artifact.line_at(word.original.span().start());
+                        self.arg_locs.borrow_mut().push(ArgLoc {
+                            object: value.as_ptr(),
+                            file: file.clone(),
+                            line,
+                            direct: false,
+                        });
                         added += 1;
                     }
                 }
@@ -190,7 +209,26 @@ impl Interp {
             frame
                 .check(self, &arguments)
                 .map_err(|first| self.report_cmd_error(first))?;
+            let base = argv.as_ptr() as usize;
+            let literals: Vec<_> = (0..literal.len())
+                .filter(|&index| literal[index])
+                .map(|index| (base, index))
+                .collect();
+            // The compiler sees the words of a command it selects by a literal.
+            let compiled = if literals.first() == Some(&(base, 0)) && parsed {
+                literals.len()
+            } else {
+                0
+            };
+            self.compiled_literals
+                .borrow_mut()
+                .extend(literals.into_iter().take(compiled));
             let code = self.dispatch(&argv);
+            if compiled != 0 {
+                let mut literals = self.compiled_literals.borrow_mut();
+                let length = literals.len() - compiled;
+                literals.truncate(length);
+            }
             if added != 0 {
                 let mut locations = self.arg_locs.borrow_mut();
                 let length = locations.len() - added;
@@ -288,38 +326,7 @@ impl Interp {
                     obj::Owned::fresh(value)
                 };
                 let target = crate::cmd_eval::select_compiled_uplevel_frame(self, level.as_ptr())?;
-                let location = if recipe.script_words.len() == 1 {
-                    command.words[recipe.script_words.start]
-                        .literal
-                        .and_then(|_| {
-                            let frames = self.cmd_frames.borrow();
-                            let frame = frames.last()?;
-                            let file = frame.file.clone()?;
-                            Some((
-                                Some(file),
-                                frame.line_base
-                                    + line_of(
-                                        artifact.image.bytes(),
-                                        command.words[recipe.script_words.start]
-                                            .original
-                                            .span()
-                                            .start()
-                                            as usize,
-                                    ),
-                            ))
-                        })
-                } else {
-                    None
-                };
-                if let Some((file, line)) = location.as_ref() {
-                    self.arg_locs
-                        .borrow_mut()
-                        .push((script.as_ptr(), file.clone(), *line));
-                }
                 let code = self.eval_uplevel_obj(target, script.as_ptr());
-                if location.is_some() {
-                    self.arg_locs.borrow_mut().pop();
-                }
                 if code == Code::Error {
                     self.append_body_frame(b"uplevel");
                 }
@@ -331,8 +338,14 @@ impl Interp {
             Operation::Try(operation) => {
                 self.execute_body_try(artifact, command, operation, execution)
             }
-            Operation::Break => Ok(Code::Break),
-            Operation::Continue => Ok(Code::Continue),
+            Operation::Break => {
+                self.set_result_bytes(b"");
+                Ok(Code::Break)
+            }
+            Operation::Continue => {
+                self.set_result_bytes(b"");
+                Ok(Code::Continue)
+            }
             Operation::Control(control) => {
                 self.execute_body_control(artifact, command, control, execution)
             }

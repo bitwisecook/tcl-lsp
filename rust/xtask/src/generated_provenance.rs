@@ -92,6 +92,10 @@ const REGISTERED: &[(&str, &str)] = &[
         RELEASE_FACTS,
     ),
     (
+        "rust/tcl-dialect/src/generated_release_unicode.rs",
+        RELEASE_FACTS,
+    ),
+    (
         "rust/tcl-dialect/src/model/generated_precedence.rs",
         RELEASE_FACTS,
     ),

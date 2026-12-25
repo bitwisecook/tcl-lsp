@@ -35,6 +35,7 @@ mod bootstrap;
 mod commands;
 mod compilation;
 mod configuration;
+pub(crate) use configuration::InterpreterWorld;
 mod errors;
 mod evaluation;
 mod expressions;
@@ -52,7 +53,6 @@ pub(crate) use commands::CommandSidecarKey;
 pub use commands::NativeCommandLookupUnavailable;
 use compilation::CommandSemantics;
 pub(crate) use errors::ErrorLogged;
-pub(crate) use limits::LIMIT_TYPES;
 pub use limits::LimitKind;
 use namespaces::root_hash_order;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
@@ -281,6 +281,9 @@ pub struct Vm {
     state: Box<InterpState>,
     /// Which interp `state` belongs to.
     cur: InterpId,
+    /// The pending timer and idle events (`after`/`vwait`/`update`) of every
+    /// interpreter. See [`crate::cmd_event`].
+    pub(crate) events: crate::cmd_event::EventQueue,
     /// All interpreters ever created; slot 0 is the root. Slots are never
     /// removed — a deleted interp's slot stays, `parked: None`, `dying`.
     interps: Vec<InterpSlot>,
@@ -309,6 +312,7 @@ pub struct Vm {
     pub(crate) standard_channels: RefCell<tcl_cmd_core::channel::StandardChannelConfigs>,
     /// Whether the last read of `stdin` met the end of its input (`eof stdin`).
     pub(crate) stdin_eof: bool,
+    pub(crate) stdin_input: tcl_cmd_core::channel::InputState,
     /// Mutable `encoding system` state shared by the interpreter tree. The
     /// host supplies its initial value; changing it affects only channels
     /// opened afterwards.
@@ -517,6 +521,11 @@ pub(crate) struct PendingControl {
     /// The command being dispatched is a top-level statement's own command
     /// (C's `numLevels == 0`); `coroutine` takes it.
     pub(crate) top_level_invocation: bool,
+    /// The activation deferred by the command being dispatched is part of the
+    /// procedure body that holds the command, not a unit of its own.
+    pub(crate) procedure_body: bool,
+    /// The location of the script the command being dispatched evaluates.
+    pub(crate) script_frame: Option<crate::cmd_frames::ScriptFrame>,
 }
 
 /// Written invocation and selected native implementation are independent.
@@ -585,11 +594,6 @@ struct InterpreterCounters {
     /// counts, because the count costs one increment and answers "how much did
     /// that body cost" without arming anything.
     commands_run: u64,
-    /// Free-running counter that throttles wall-clock polling for the `time`
-    /// limit (see [`Vm::limit_check_tick`]). Vm-scoped, not per-activation, so
-    /// it accumulates across the short-lived activations a command-driven loop
-    /// (`$while {1} {…}`) spins through.
-    limit_tick: u32,
 }
 
 struct FreshSemanticEnvironment {
@@ -912,6 +916,8 @@ pub struct InterpState {
     ns_vars: HashMap<NsId, VarTable>,
     /// Stable cells declared through TIP 677 `const`.
     const_vars: rustc_hash::FxHashSet<VarId>,
+    /// The location of the command being run (TIP 280).
+    pub(crate) command_frame: Option<Rc<crate::cmd_frames::CommandFrame>>,
     /// Command table (builtins + user procs), keyed by canonical name — a
     /// builtin's simple name, or a proc's namespace-qualified name without the
     /// leading `::` (e.g. `foo::bar`; a global proc is just `bar`).
@@ -1145,6 +1151,8 @@ pub struct InterpState {
     /// The script library [`Vm::init_library`] sourced here, which a trusted
     /// child runs too, as C's `CreateChild` `Tcl_Init` does.
     initialised_library: Option<Value>,
+    /// The host's `TCL_LIBRARY` as that library was sourced.
+    library_environment: Option<String>,
     /// The world this interpreter is pinned to ([`Vm::pin_context`]), the
     /// registry generation it holds, and the identity those state together
     /// with the pack facts above — what a compiled unit's manifest is
@@ -1269,9 +1277,12 @@ pub struct InterpState {
     pub(crate) coro: crate::cmd_coro::CoroSystem,
     /// Requests staged by control builtins and drained into stack ticks.
     pub(crate) pending: PendingControl,
-    /// The event loop's pending timer/idle events (`after`/`vwait`/`update`).
-    /// The scheduler half of the coroutine subsystem. See [`crate::cmd_event`].
-    pub(crate) events: crate::cmd_event::EventQueue,
+    /// `interp cancel` requests this interpreter has not yet consumed.
+    pub(crate) cancellation: tcl_cmd_core::interp::Cancellation,
+    /// Evaluations of this interpreter on the stack (C's `numLevels`).
+    pub(crate) evaluation_depth: usize,
+    /// Errors of this interpreter's callbacks that `bgerror` has yet to see.
+    pub(crate) background_errors: crate::cmd_event::BackgroundErrors,
     pub(crate) timer_epoch: Rc<crate::frame::ActivationIdentity>,
     pub(crate) timer_rules: HashMap<Vec<u8>, Rc<crate::frame::ActivationIdentity>>,
     pub(crate) timer_anchor: Option<crate::retained_activation::RetainedActivation>,
@@ -1353,15 +1364,9 @@ pub(crate) struct ParkedFlow {
 
 /// `interp limit` configuration for one interpreter — the `commands` and `time`
 /// limit types. Stored, queried, and enforced.
-#[derive(Clone)]
+#[derive(Default)]
 pub(crate) struct LimitSet {
-    cmd_command: Value,
-    cmd_granularity: i64,
-    cmd_value: Option<i64>,
-    time_command: Value,
-    time_granularity: i64,
-    /// Combined seconds + milliseconds, normalised; `None` when unset.
-    time_value: Option<(i64, i64)>,
+    interp: tcl_cmd_core::interp_limit::InterpLimits<InterpId, Value>,
     /// Ceiling on the byte length of a single value the interp will build,
     /// `None` when unset. Not an `interp limit` type — C Tcl has no such
     /// limit — but the one bound the `commands` and `time` limits cannot

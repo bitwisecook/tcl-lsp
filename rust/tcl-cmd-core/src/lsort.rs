@@ -36,12 +36,14 @@
 
 use crate::index::NativeIndexOps;
 use crate::native_option_index::{OptionCommand, PreparedPath};
+use tcl_dialect::TclVersion;
 use tcl_syntax::list::split_list;
 use tcl_syntax::value::ValueOps;
 
 use crate::index;
 use crate::prefix::OptionTable;
 use crate::sort::{self, SortMode};
+use crate::string::units;
 
 // C's `switches[]` in `Tcl_LsortObjCmd` (`tclCmdIL.c`), resolved with
 // abbreviations allowed (flags 0), so `lsort -uniq …`/`lsort -decr …` work
@@ -187,9 +189,13 @@ pub fn prepare<O: NativeIndexOps>(
         ops,
         |ops| {
             if args.is_empty() {
-                return Err(LsortError::msg(
-                    "wrong # args: should be \"lsort ?-option value ...? list\"",
-                ));
+                return Err(LsortError::from_command(crate::CmdError::wrong_args(
+                    if release == tcl_dialect::TclVersion::V8_4 {
+                        "lsort ?options? list"
+                    } else {
+                        "lsort ?-option value ...? list"
+                    },
+                )));
             }
             let mut mode = SortMode::Ascii;
             let mut command = false;
@@ -704,6 +710,7 @@ pub fn prepare<O: NativeIndexOps>(
                     .map(|position| position * group)
                     .collect::<Vec<_>>()
             } else {
+                let release = units::unicode_release(ops);
                 // Each C85+ key is prepared immediately before inserting that
                 // node into the binary buckets, including reached comparisons.
                 let mut prepared = Vec::with_capacity(logical);
@@ -720,8 +727,13 @@ pub fn prepare<O: NativeIndexOps>(
                         Ok(core::cmp::Ordering::Equal)
                     }
                     MergeStep::Compare(left, right) => {
-                        let order =
-                            prepared_compare(&prepared[left], &prepared[right], mode, nocase);
+                        let order = prepared_compare(
+                            &prepared[left],
+                            &prepared[right],
+                            mode,
+                            nocase,
+                            release,
+                        );
                         Ok(if increasing { order } else { order.reverse() })
                     }
                 })
@@ -788,10 +800,11 @@ fn prepared_compare(
     right: &PreparedKey,
     mode: SortMode,
     nocase: bool,
+    release: TclVersion,
 ) -> core::cmp::Ordering {
     match (left, right) {
         (PreparedKey::Bytes(left), PreparedKey::Bytes(right)) => {
-            sort::key_compare(mode, nocase, left, right)
+            sort::key_compare(mode, nocase, left, right, release)
         }
         (PreparedKey::Number(left), PreparedKey::Number(right)) => {
             crate::native_list_numeric::sort_order(*left, *right, false)
@@ -829,7 +842,13 @@ fn compare_original_keys<O: NativeIndexOps>(
         (PreparedKey::Number(left), PreparedKey::Number(right)) => {
             crate::native_list_numeric::sort_order(left, right, jim)
         }
-        (left, right) => Ok(prepared_compare(&left, &right, mode, nocase)),
+        (left, right) => Ok(prepared_compare(
+            &left,
+            &right,
+            mode,
+            nocase,
+            units::unicode_release(ops),
+        )),
     }
 }
 

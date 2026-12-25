@@ -195,6 +195,24 @@ pub(super) fn self_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
             // `self target` — the actual (filtered) method as a `{class method}`
             // pair: the provider/method of the first non-filter step.
+            Some(b"filter" | b"target") if chain[index].filter.is_none() => {
+                return err(interp, b"not inside a filtering context");
+            }
+            Some(b"filter") => {
+                let step = &chain[index];
+                let declarer = step.filter.expect("filter step checked above");
+                let kind: &[u8] = if declarer.is_object {
+                    b"object"
+                } else {
+                    b"class"
+                };
+                let words = [
+                    obj::new_string_bytes(&interp.oo_name(declarer.entity)),
+                    obj::new_string_bytes(kind),
+                    obj::new_string_bytes(&step.method),
+                ];
+                interp.set_result(interp.new_list_object(&words));
+            }
             Some(b"target") => {
                 let pair = interp
                     .oo
@@ -208,7 +226,7 @@ pub(super) fn self_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     .and_then(|f| {
                         f.chain
                             .iter()
-                            .find(|s| !s.is_filter)
+                            .find(|s| !s.filter.is_some())
                             .map(|s| (s.provider, s.method.clone()))
                     });
                 let pair = pair.or_else(|| {
@@ -335,13 +353,13 @@ pub(super) fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // advances to the following step. A `next` *from a filter step* clears
     // `filter_handling`, so the wrapped method re-enables filters for its own
     // `my` calls (C's FILTER_HANDLING; oo-12.7); save/restore around the call.
-    let from_filter = chain.get(index).is_some_and(|s| s.is_filter);
-    if index + 1 < chain.len() {
-        let saved_fh = interp.oo.borrow().filter_handling;
-        if from_filter {
-            interp.oo.borrow_mut().filter_handling = false;
-        }
-        let code = interp.oo_run(
+    let from_filter = chain.get(index).is_some_and(|s| s.filter.is_some());
+    let saved_fh = interp.oo.borrow().filter_handling;
+    if from_filter {
+        interp.oo.borrow_mut().filter_handling = false;
+    }
+    let code = if index + 1 < chain.len() {
+        interp.oo_run(
             object,
             chain,
             index + 1,
@@ -352,16 +370,17 @@ pub(super) fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 level_words: None,
                 original_argv: Some(argv.to_vec()),
             },
-        );
-        interp.oo.borrow_mut().filter_handling = saved_fh;
-        code
+        )
     } else if chain.report_role() == NativeTclooMethodReportRole::Constructor {
-        // Past the last constructor in the chain — a no-op (C's default).
-        interp.set_result_bytes(b"");
-        Code::Ok
-    } else if let Some(code) =
+        interp.error_with_code(
+            b"no next constructor implementation",
+            b"TCL OO NOTHING_NEXT",
+        )
+    } else if chain.report_role() == NativeTclooMethodReportRole::Destructor {
+        interp.error_with_code(b"no next destructor implementation", b"TCL OO NOTHING_NEXT")
+    } else if let Some(code) = interp.in_caller_frame(|interp| {
         interp.oo_builtin_method(object, &target, &argv[1..], external, Some(argv))
-    {
+    }) {
         // Past the last user method: the `oo::object` built-ins (`eval`/
         // `variable`/`varname`) are the terminal implementations of those names,
         // so a user override that calls `next` reaches them (oo-18.5).
@@ -369,10 +388,17 @@ pub(super) fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     } else if target == b"destroy" {
         // `destroy` likewise has a built-in terminus (a filter/override chain
         // ending in the real teardown).
-        interp.oo_destroy(object)
+        interp.oo_builtin_destroy(object, &argv[1..], Some(argv))
+    } else if let Some(code) = interp.in_caller_frame(|interp| {
+        let name = interp.oo_name(object);
+        interp.oo_class_factory(object, &name, &target, &argv[1..], false, Some(argv))
+    }) {
+        code
     } else {
-        err(interp, b"no next method implementation")
-    }
+        interp.error_with_code(b"no next method implementation", b"TCL OO NOTHING_NEXT")
+    };
+    interp.oo.borrow_mut().filter_handling = saved_fh;
+    code
 }
 
 /// `nextto class ?arg ...?` (C's `TclOONextToObjCmd`): like `next`, but resumes
@@ -506,7 +532,15 @@ fn nextto_cmd_with_original(
         let mut m = b"\"".to_vec();
         m.extend_from_slice(&raw);
         m.extend_from_slice(b"\" is not a class");
-        return err(interp, &m);
+        let Some(version) = interp.native_invocation_dialect().tcl_version else {
+            return err(interp, &m);
+        };
+        let code = crate::interp::error_code_list(
+            &tcl_native_model::native_tcloo_method_definition::nextto_class_error_code(
+                version, &raw,
+            ),
+        );
+        return interp.error_with_code(&m, &code);
     }
     // Re-read the selected context's mutable payload at the actual post-
     // lookup stage. The caller checks the original weak frame/chain first.
@@ -539,7 +573,7 @@ fn nextto_cmd_with_original(
         );
     };
     // The actual producer flag distinguishes filters from target steps.
-    let is_target = |s: &CallStep| !s.is_filter;
+    let is_target = |s: &CallStep| s.filter.is_none() && !s.is_object;
     // Search forward (past the current step) for the class's implementation.
     for i in index + 1..chain.len() {
         if chain[i].provider == class && is_target(&chain[i]) {
@@ -571,6 +605,11 @@ fn nextto_cmd_with_original(
         Err(first) => return interp.report_cmd_error(first),
     };
     let mut m = method_type.to_vec();
+    let code: &[u8] = if reachable_behind {
+        b"TCL OO CLASS_NOT_REACHABLE"
+    } else {
+        b"TCL OO CLASS_NOT_THERE"
+    };
     if reachable_behind {
         m.extend_from_slice(b" implementation by \"");
         m.extend_from_slice(&raw);
@@ -580,7 +619,7 @@ fn nextto_cmd_with_original(
         m.extend_from_slice(&raw);
         m.push(b'"');
     }
-    err(interp, &m)
+    interp.error_with_code(&m, code)
 }
 
 /// `classvariable name ...` — the method-context command that links each `name`

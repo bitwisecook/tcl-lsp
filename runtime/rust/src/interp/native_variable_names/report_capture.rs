@@ -318,9 +318,8 @@ impl Interp {
     ) -> Result<Option<OriginalCVariableCapture>, Code> {
         self.check_original_c_name_stage(stage)
             .map_err(|error| self.report_cmd_error_using(error, stage))?;
-        // The root lookup cannot publish a root-only error before the original
-        // element operand reaches the caller's separate-input presenter.
-        let Some(mut selected) = self.prepare_original_c_name_for_using(root, purpose, stage)?
+        let Some(mut selected) =
+            self.prepare_original_c_name_root_using(root, element, purpose, stage)?
         else {
             return Ok(None);
         };

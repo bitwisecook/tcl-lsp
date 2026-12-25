@@ -55,6 +55,7 @@ pub(super) fn cargo_runtime(root: &Path) -> Result<CargoRuntime> {
         .context("resolving Cargo target runner")?;
     Ok(CargoRuntime {
         target: target.triple().to_owned(),
+        target_is_configured: config.build.target.is_some(),
         target_directory: config
             .build
             .target_dir

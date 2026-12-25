@@ -317,10 +317,8 @@ fn original_byte_error_authors_retire_displaced_options_outside_the_exception_bo
                         state.native.info.is_some(),
                         mode == 0 && (writer == 2 || writer == 4)
                     );
-                    assert_eq!(
-                        state.native.legacy_copy,
-                        mode == 0 && (writer == 2 || writer == 4)
-                    );
+                    // A returned error is copied once its level is spent.
+                    assert_eq!(state.native.legacy_copy, mode == 0 && writer == 2);
                     drop(state);
                     assert_refusal(interpreter, mode);
                     assert_eq!(interpreter.entered_native_operation_count(), 0);

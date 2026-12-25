@@ -270,10 +270,11 @@ impl Vm {
             return Ok(value);
         }
         let reason = if resolved.elem.is_some() {
+            // A trace may have left a scalar where the array was.
             if resolved
                 .base_id
                 .and_then(|id| self.var_arena.get(id))
-                .is_some_and(|cell| matches!(cell.state(), Local::Array(_)))
+                .is_some_and(|cell| !matches!(cell.state(), Local::Undefined))
             {
                 "no such element in array"
             } else {
@@ -323,8 +324,7 @@ impl Vm {
                 && !self.dictionary_variable_containers()
                 && resolved
                     .base_id
-                    .and_then(|id| self.var_arena.get(id))
-                    .is_some_and(|cell| matches!(cell.state(), Local::Scalar(_)))
+                    .is_some_and(|id| self.var_arena.refuses_elements(id))
             {
                 if let Some(original) = original {
                     original_names
@@ -361,11 +361,19 @@ impl Vm {
                 }
                 vm.read_selected_variable_after_traces(&resolved, input, original, &original_names)
             };
-            if let Some(cell) = cell.as_ref() {
+            let reached = if let Some(cell) = cell.as_ref() {
                 self.with_variable_operation(cell, read)
             } else {
                 read(self)
+            };
+            // C's failed read cleans up the element its lookup created.
+            if reached.is_err()
+                && let (Some(array), Some(key), Some(id)) =
+                    (resolved.base_id, resolved.elem.as_ref(), resolved.id)
+            {
+                self.discard_undefined_array_shell(array, key, id);
             }
+            reached
         })();
         original_names
             .finish(self)
@@ -525,15 +533,7 @@ impl Vm {
         self.confine_store_parts_bytes(root, Some(element), self.current_level(), true)?;
         let resolved = self.resolve_var_parts_from_bytes(root, Some(element), self.current_level());
         let reason = resolved.as_ref().map_or("no such variable", |resolved| {
-            match resolved
-                .base_id
-                .and_then(|id| self.var_arena.get(id))
-                .map(crate::vars::VarCell::state)
-            {
-                Some(Local::Array(_)) => "no such element in array",
-                Some(Local::Scalar(_)) => "variable isn't array",
-                _ => "no such variable",
-            }
+            self.var_arena.missing_element_reason(resolved.base_id)
         });
         let existed = resolved
             .as_ref()

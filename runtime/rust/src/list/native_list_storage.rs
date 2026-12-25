@@ -122,10 +122,13 @@ fn native_list_selected_range_using<E>(
     {
         return Ok(obj::Owned::retain(original));
     }
-    if version >= TclVersion::V9_0 && crate::native_arithseries::is_series(original) {
-        return Err(refuse(ValueError::CommandProtocolUnavailable(
-            "native abstract List slice provider",
-        )));
+    if version >= TclVersion::V9_0 {
+        if let Some(length) = crate::native_arithseries::length(original) {
+            let slice =
+                crate::native_arithseries::slice(original, selection.members(length), protocol);
+            stage()?;
+            return slice.map_err(refuse);
+        }
     }
     if check.is_some() {
         prepare_native_list_mutation_using(original, protocol, &stage, refuse)?;

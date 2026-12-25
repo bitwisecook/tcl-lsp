@@ -1,0 +1,184 @@
+==== 8.4 file ====
+package vcompare 1+x 1: 1 expected version number but got "1+x" NONE
+package vcompare 1a2 1.0: 1 expected version number but got "1a2" NONE
+package vcompare 1. 1: 1 expected version number but got "1." NONE
+package vcompare 1-2 1: 1 expected version number but got "1-2" NONE
+package vcompare {} 1: 1 expected version number but got "" NONE
+package vsatisfies 1.5 1+x: 1 expected version number but got "1+x" NONE
+package vsatisfies 1.5 1-: 1 expected version number but got "1-" NONE
+package vsatisfies 1.5 1-1.5: 1 expected version number but got "1-1.5" NONE
+package vsatisfies 1.5 1-1.6 3: 1 wrong # args: should be "package vsatisfies version1 version2" NONE
+package vsatisfies 1 -1: 1 expected version number but got "-1" NONE
+package provide x 1.: 1 expected version number but got "1." NONE
+package provide x 1..2: 1 expected version number but got "1..2" NONE
+package ifneeded x 1x {}: 1 expected version number but got "1x" NONE
+package require x 1-2-3: 1 expected version number but got "1-2-3" NONE
+package provide y 01.2: 0  NONE
+package provide y 1.2: 0  NONE
+package provide y: 0 01.2 NONE
+package provide y 1.3: 1 conflicting versions provided for package "y": 01.2, then 1.3 NONE
+package ifneeded y 1.0 a;package ifneeded y 01.0 b; package versions y: 0 1.0 NONE
+package vcompare 1.2b1 1.2: 1 expected version number but got "1.2b1" NONE
+package vcompare 1.2a1b1 1.2: 1 expected version number but got "1.2a1b1" NONE
+package require -exact y 1.2: 0 01.2 NONE
+package require -exact y 1.3: 1 version conflict for package "y": have 01.2, need 1.3 NONE
+package require y 2: 1 version conflict for package "y": have 01.2, need 2 NONE
+package present y 1: 0 01.2 NONE
+package present y 1.3-: 1 expected version number but got "1.3-" NONE
+==== 8.4 stdin ====
+package vcompare 1+x 1: 1 expected version number but got "1+x" NONE
+package vcompare 1a2 1.0: 1 expected version number but got "1a2" NONE
+package vcompare 1. 1: 1 expected version number but got "1." NONE
+package vcompare 1-2 1: 1 expected version number but got "1-2" NONE
+package vcompare {} 1: 1 expected version number but got "" NONE
+package vsatisfies 1.5 1+x: 1 expected version number but got "1+x" NONE
+package vsatisfies 1.5 1-: 1 expected version number but got "1-" NONE
+package vsatisfies 1.5 1-1.5: 1 expected version number but got "1-1.5" NONE
+package vsatisfies 1.5 1-1.6 3: 1 wrong # args: should be "package vsatisfies version1 version2" NONE
+package vsatisfies 1 -1: 1 expected version number but got "-1" NONE
+package provide x 1.: 1 expected version number but got "1." NONE
+package provide x 1..2: 1 expected version number but got "1..2" NONE
+package ifneeded x 1x {}: 1 expected version number but got "1x" NONE
+package require x 1-2-3: 1 expected version number but got "1-2-3" NONE
+package provide y 01.2: 0  NONE
+package provide y 1.2: 0  NONE
+package provide y: 0 01.2 NONE
+package provide y 1.3: 1 conflicting versions provided for package "y": 01.2, then 1.3 NONE
+package ifneeded y 1.0 a;package ifneeded y 01.0 b; package versions y: 0 1.0 NONE
+package vcompare 1.2b1 1.2: 1 expected version number but got "1.2b1" NONE
+package vcompare 1.2a1b1 1.2: 1 expected version number but got "1.2a1b1" NONE
+package require -exact y 1.2: 0 01.2 NONE
+package require -exact y 1.3: 1 version conflict for package "y": have 01.2, need 1.3 NONE
+package require y 2: 1 version conflict for package "y": have 01.2, need 2 NONE
+package present y 1: 0 01.2 NONE
+package present y 1.3-: 1 expected version number but got "1.3-" NONE
+==== 8.5 file ====
+package vcompare 1+x 1: 1 expected version number but got "1+x" NONE
+package vcompare 1a2 1.0: 0 -1 NONE
+package vcompare 1. 1: 1 expected version number but got "1." NONE
+package vcompare 1-2 1: 1 expected version number but got "1-2" NONE
+package vcompare {} 1: 1 expected version number but got "" NONE
+package vsatisfies 1.5 1+x: 1 expected version number but got "1+x" NONE
+package vsatisfies 1.5 1-: 0 1 NONE
+package vsatisfies 1.5 1-1.5: 0 0 NONE
+package vsatisfies 1.5 1-1.6 3: 0 1 NONE
+package vsatisfies 1 -1: 1 expected version number but got "" NONE
+package provide x 1.: 1 expected version number but got "1." NONE
+package provide x 1..2: 1 expected version number but got "1..2" NONE
+package ifneeded x 1x {}: 1 expected version number but got "1x" NONE
+package require x 1-2-3: 1 expected versionMin-versionMax but got "1-2-3" NONE
+package provide y 01.2: 0  NONE
+package provide y 1.2: 0  NONE
+package provide y: 0 01.2 NONE
+package provide y 1.3: 1 conflicting versions provided for package "y": 01.2, then 1.3 NONE
+package ifneeded y 1.0 a;package ifneeded y 01.0 b; package versions y: 0 1.0 NONE
+package vcompare 1.2b1 1.2: 0 -1 NONE
+package vcompare 1.2a1b1 1.2: 1 expected version number but got "1.2a1b1" NONE
+package require -exact y 1.2: 0 01.2 NONE
+package require -exact y 1.3: 1 version conflict for package "y": have 01.2, need exactly 1.3 NONE
+package require y 2: 1 version conflict for package "y": have 01.2, need 2 NONE
+package present y 1: 0 01.2 NONE
+package present y 1.3-: 1 version conflict for package "y": have 01.2, need 1.3- NONE
+==== 8.5 stdin ====
+package vcompare 1+x 1: 1 expected version number but got "1+x" NONE
+package vcompare 1a2 1.0: 0 -1 NONE
+package vcompare 1. 1: 1 expected version number but got "1." NONE
+package vcompare 1-2 1: 1 expected version number but got "1-2" NONE
+package vcompare {} 1: 1 expected version number but got "" NONE
+package vsatisfies 1.5 1+x: 1 expected version number but got "1+x" NONE
+package vsatisfies 1.5 1-: 0 1 NONE
+package vsatisfies 1.5 1-1.5: 0 0 NONE
+package vsatisfies 1.5 1-1.6 3: 0 1 NONE
+package vsatisfies 1 -1: 1 expected version number but got "" NONE
+package provide x 1.: 1 expected version number but got "1." NONE
+package provide x 1..2: 1 expected version number but got "1..2" NONE
+package ifneeded x 1x {}: 1 expected version number but got "1x" NONE
+package require x 1-2-3: 1 expected versionMin-versionMax but got "1-2-3" NONE
+package provide y 01.2: 0  NONE
+package provide y 1.2: 0  NONE
+package provide y: 0 01.2 NONE
+package provide y 1.3: 1 conflicting versions provided for package "y": 01.2, then 1.3 NONE
+package ifneeded y 1.0 a;package ifneeded y 01.0 b; package versions y: 0 1.0 NONE
+package vcompare 1.2b1 1.2: 0 -1 NONE
+package vcompare 1.2a1b1 1.2: 1 expected version number but got "1.2a1b1" NONE
+package require -exact y 1.2: 0 01.2 NONE
+package require -exact y 1.3: 1 version conflict for package "y": have 01.2, need exactly 1.3 NONE
+package require y 2: 1 version conflict for package "y": have 01.2, need 2 NONE
+package present y 1: 0 01.2 NONE
+package present y 1.3-: 1 version conflict for package "y": have 01.2, need 1.3- NONE
+==== 8.6 file ====
+package vcompare 1+x 1: 1 expected version number but got "1+x" TCL VALUE VERSION
+package vcompare 1a2 1.0: 0 -1 NONE
+package vcompare 1. 1: 1 expected version number but got "1." TCL VALUE VERSION
+package vcompare 1-2 1: 1 expected version number but got "1-2" TCL VALUE VERSION
+package vcompare {} 1: 1 expected version number but got "" TCL VALUE VERSION
+package vsatisfies 1.5 1+x: 1 expected version number but got "1+x" TCL VALUE VERSION
+package vsatisfies 1.5 1-: 0 1 NONE
+package vsatisfies 1.5 1-1.5: 0 0 NONE
+package vsatisfies 1.5 1-1.6 3: 0 1 NONE
+package vsatisfies 1 -1: 1 expected version number but got "" TCL VALUE VERSION
+package provide x 1.: 1 expected version number but got "1." TCL VALUE VERSION
+package provide x 1..2: 1 expected version number but got "1..2" TCL VALUE VERSION
+package ifneeded x 1x {}: 1 expected version number but got "1x" TCL VALUE VERSION
+package require x 1-2-3: 1 expected versionMin-versionMax but got "1-2-3" TCL VALUE VERSIONRANGE
+package provide y 01.2: 0  NONE
+package provide y 1.2: 0  NONE
+package provide y: 0 01.2 NONE
+package provide y 1.3: 1 conflicting versions provided for package "y": 01.2, then 1.3 TCL PACKAGE VERSIONCONFLICT
+package ifneeded y 1.0 a;package ifneeded y 01.0 b; package versions y: 0 1.0 NONE
+package vcompare 1.2b1 1.2: 0 -1 NONE
+package vcompare 1.2a1b1 1.2: 1 expected version number but got "1.2a1b1" TCL VALUE VERSION
+package require -exact y 1.2: 0 01.2 NONE
+package require -exact y 1.3: 1 version conflict for package "y": have 01.2, need exactly 1.3 TCL PACKAGE VERSIONCONFLICT
+package require y 2: 1 version conflict for package "y": have 01.2, need 2 TCL PACKAGE VERSIONCONFLICT
+package present y 1: 0 01.2 NONE
+package present y 1.3-: 1 version conflict for package "y": have 01.2, need 1.3- TCL PACKAGE VERSIONCONFLICT
+==== 8.6 stdin ====
+package vcompare 1+x 1: 1 expected version number but got "1+x" TCL VALUE VERSION
+package vcompare 1a2 1.0: 0 -1 NONE
+package vcompare 1. 1: 1 expected version number but got "1." TCL VALUE VERSION
+package vcompare 1-2 1: 1 expected version number but got "1-2" TCL VALUE VERSION
+package vcompare {} 1: 1 expected version number but got "" TCL VALUE VERSION
+package vsatisfies 1.5 1+x: 1 expected version number but got "1+x" TCL VALUE VERSION
+package vsatisfies 1.5 1-: 0 1 NONE
+package vsatisfies 1.5 1-1.5: 0 0 NONE
+package vsatisfies 1.5 1-1.6 3: 0 1 NONE
+package vsatisfies 1 -1: 1 expected version number but got "" TCL VALUE VERSION
+package provide x 1.: 1 expected version number but got "1." TCL VALUE VERSION
+package provide x 1..2: 1 expected version number but got "1..2" TCL VALUE VERSION
+package ifneeded x 1x {}: 1 expected version number but got "1x" TCL VALUE VERSION
+package require x 1-2-3: 1 expected versionMin-versionMax but got "1-2-3" TCL VALUE VERSIONRANGE
+package provide y 01.2: 0  NONE
+package provide y 1.2: 0  NONE
+package provide y: 0 01.2 NONE
+package provide y 1.3: 1 conflicting versions provided for package "y": 01.2, then 1.3 TCL PACKAGE VERSIONCONFLICT
+package ifneeded y 1.0 a;package ifneeded y 01.0 b; package versions y: 0 1.0 NONE
+package vcompare 1.2b1 1.2: 0 -1 NONE
+package vcompare 1.2a1b1 1.2: 1 expected version number but got "1.2a1b1" TCL VALUE VERSION
+package require -exact y 1.2: 0 01.2 NONE
+package require -exact y 1.3: 1 version conflict for package "y": have 01.2, need exactly 1.3 TCL PACKAGE VERSIONCONFLICT
+package require y 2: 1 version conflict for package "y": have 01.2, need 2 TCL PACKAGE VERSIONCONFLICT
+package present y 1: 0 01.2 NONE
+package present y 1.3-: 1 version conflict for package "y": have 01.2, need 1.3- TCL PACKAGE VERSIONCONFLICT
+==== 9.0 file ====
+can't read "::errorCode": no such variable
+    while executing
+"puts "$s: [catch $s m] $m $::errorCode""
+    ("foreach" body line 1)
+    invoked from within
+"foreach s {{package vcompare 1+x 1} {package vcompare 1a2 1.0} {package vcompare 1. 1} {package vcompare 1-2 1} {package vcompare {} 1} {package vsati..."
+    (file "parity.tcl" line 2)
+==== 9.0 stdin ====
+--- stderr
+can't read "::errorCode": no such variable
+==== 9.1 file ====
+can't read "::errorCode": no such variable
+    while executing
+"puts "$s: [catch $s m] $m $::errorCode""
+    ("foreach" body line 1)
+    invoked from within
+"foreach s {{package vcompare 1+x 1} {package vcompare 1a2 1.0} {package vcompare 1. 1} {package vcompare 1-2 1} {package vcompare {} 1} {package vsati..."
+    (file "parity.tcl" line 2)
+==== 9.1 stdin ====
+--- stderr
+can't read "::errorCode": no such variable

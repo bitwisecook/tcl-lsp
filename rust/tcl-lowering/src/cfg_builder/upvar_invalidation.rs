@@ -184,6 +184,12 @@ impl CfgBuilder<'_> {
         {
             raised = raised.union(tcl_binding::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
         }
+        let mut authored_writes = embedded.opaque
+            && !tcl_binding::dynamic_names::substitutes_only_shipped_commands(
+                stmt,
+                self.registry,
+                self.config,
+            );
         let direct = self.direct_upvar_effects(stmt);
         let embedded = self.upvar_effects_from_commands(
             &embedded.commands,
@@ -198,6 +204,12 @@ impl CfgBuilder<'_> {
                 destroys: false,
                 reads: false,
             });
+        }
+        authored_writes |= direct.authored_writes || embedded.authored_writes;
+        if authored_writes {
+            let block = self.barrier_block.clone().unwrap_or_default();
+            self.authored_frame_writes
+                .insert((block, stmt.span().end()));
         }
         self.caller_frame_barrier = self.caller_frame_barrier.union(raised);
         match &self.barrier_block {

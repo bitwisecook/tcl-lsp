@@ -1071,16 +1071,6 @@ fn expr_paren_scalar_diverges_on_opaque_tokens() {
 // Unified script completeness (`script_is_complete` vs `info complete`).
 
 #[test]
-fn stdin_chunks_end_where_the_lines_read_complete_commands() {
-    assert_eq!(
-        stdin_chunk_ends(b"set a 1\nset b {\n2}\nputs \"\xe9"),
-        [8, 19]
-    );
-    assert_eq!(stdin_chunk_ends(b"a; b\nc"), [5, 6]);
-    assert_eq!(stdin_chunk_ends(b""), Vec::<usize>::new());
-}
-
-#[test]
 fn script_is_complete_matches_reference_pins() {
     // Canonical `info complete` cases spanning every dimension.
     let pin: &[(&str, bool)] = &[

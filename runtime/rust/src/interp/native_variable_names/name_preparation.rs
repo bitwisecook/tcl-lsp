@@ -96,7 +96,7 @@ impl Interp {
     ) -> Result<Option<OriginalCNameSelection>, Code> {
         self.check_original_c_name_stage(stage)
             .map_err(|error| self.report_cmd_error_using(error, stage))?;
-        self.prepare_original_c_name_parts_using(original, purpose, namespace, None, stage)
+        self.prepare_original_c_name_parts_using(original, purpose, namespace, (None, None), stage)
     }
 
     pub(super) fn prepare_original_c_name_parts(
@@ -110,9 +110,21 @@ impl Interp {
             original,
             purpose,
             namespace,
-            explicit_element,
+            (explicit_element, None),
             None,
         )
+    }
+
+    /// Prepare the root of a name whose element is a separate operand, which a
+    /// failure names with the root.
+    pub(super) fn prepare_original_c_name_root_using(
+        &mut self,
+        root: *mut TclObj,
+        element: Option<*mut TclObj>,
+        purpose: NativeVariableNameLookupPurpose,
+        stage: OriginalCNameStage<'_>,
+    ) -> Result<Option<OriginalCNameSelection>, Code> {
+        self.prepare_original_c_name_parts_using(root, purpose, None, (None, element), stage)
     }
 
     fn prepare_original_c_name_parts_using(
@@ -120,7 +132,7 @@ impl Interp {
         original: *mut TclObj,
         purpose: NativeVariableNameLookupPurpose,
         namespace: Option<crate::namespace::NsId>,
-        explicit_element: Option<&[u8]>,
+        (explicit_element, reported_element): (Option<&[u8]>, Option<*mut TclObj>),
         stage: OriginalCNameStage<'_>,
     ) -> Result<Option<OriginalCNameSelection>, Code> {
         self.check_original_c_name_stage(stage)
@@ -377,13 +389,27 @@ impl Interp {
                         );
                     }
                 };
-                return Err(self.original_c_variable_failure_for_object_using(
-                    original,
-                    purpose,
-                    reason,
-                    tcl_syntax::naming::NativeVariableFailureSite::NameLookup,
-                    stage,
-                ));
+                let site = tcl_syntax::naming::NativeVariableFailureSite::NameLookup;
+                let reported = match (explicit_element, reported_element) {
+                    (Some(element), _) => Some(element.to_vec()),
+                    (None, Some(element)) => Some(
+                        self.original_c_name_bytes_using(element, stage)
+                            .map_err(|error| self.report_cmd_error_using(error, stage))?
+                            .to_vec(),
+                    ),
+                    (None, None) => None,
+                };
+                let Some(element) = &reported else {
+                    return Err(self.original_c_variable_failure_for_object_using(
+                        original, purpose, reason, site, stage,
+                    ));
+                };
+                let input = tcl_syntax::naming::NativeVariableInputForm::Separate {
+                    root: &root_bytes,
+                    element: Some(element),
+                };
+                return Err(self
+                    .original_c_variable_failure_input_using(input, purpose, reason, site, stage));
             }
             Err(_) => return Ok(None),
         };

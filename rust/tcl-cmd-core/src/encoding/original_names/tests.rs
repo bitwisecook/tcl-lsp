@@ -28,11 +28,18 @@ fn original_byte_names_keep_c_extent_raw_diagnostics_and_actual_reset_default() 
         let protocol = NativeEncodingNameProtocol::for_c(version);
         for (name, expected) in [
             (b"utf-8\0TAIL".as_slice(), SystemEncoding::Utf8),
-            (b"\0TAIL".as_slice(), SystemEncoding::Identity),
+            (
+                b"\0TAIL".as_slice(),
+                if version < TclVersion::V8_6 {
+                    SystemEncoding::Identity
+                } else {
+                    SystemEncoding::Iso88591
+                },
+            ),
         ] {
             let result = resolve_original_encoding_name(
                 protocol,
-                NativeEncodingNamePurpose::System(SystemEncoding::Identity),
+                NativeEncodingNamePurpose::System,
                 name,
                 |_| {
                     queries.set(queries.get() + 1);
@@ -50,7 +57,7 @@ fn original_byte_names_keep_c_extent_raw_diagnostics_and_actual_reset_default() 
         ] {
             let error = resolve_original_encoding_name(
                 protocol,
-                NativeEncodingNamePurpose::System(SystemEncoding::Utf8),
+                NativeEncodingNamePurpose::System,
                 name,
                 |_| Ok(None),
             )
@@ -97,7 +104,7 @@ fn original_channel_pseudo_encodings_stay_distinct_from_system_reset_and_catalog
     }
     let error = resolve_original_encoding_name(
         NativeEncodingNameProtocol::for_c(TclVersion::V9_0),
-        NativeEncodingNamePurpose::System(SystemEncoding::Ascii),
+        NativeEncodingNamePurpose::System,
         b"external-codec",
         |_| Err(ValueError::CommandProtocolUnavailable("catalogue unavailable").into()),
     )
@@ -440,7 +447,7 @@ fn original_c9_identity_name_uses_actual_catalogue_instead_of_builtin_codec() {
     let queries = Cell::new(0);
     let error = resolve_original_encoding_name(
         NativeEncodingNameProtocol::for_c(TclVersion::V9_0),
-        NativeEncodingNamePurpose::System(SystemEncoding::Utf8),
+        NativeEncodingNamePurpose::System,
         b"identity",
         |_| {
             queries.set(queries.get() + 1);
@@ -455,7 +462,7 @@ fn original_c9_identity_name_uses_actual_catalogue_instead_of_builtin_codec() {
     assert_eq!(queries.get(), 1);
     let supplied = resolve_original_encoding_name(
         NativeEncodingNameProtocol::for_c(TclVersion::V9_0),
-        NativeEncodingNamePurpose::System(SystemEncoding::Utf8),
+        NativeEncodingNamePurpose::System,
         b"identity",
         |_| Ok(Some(SystemEncoding::Identity)),
     )

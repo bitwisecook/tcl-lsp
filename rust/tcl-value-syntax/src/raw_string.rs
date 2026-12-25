@@ -23,7 +23,9 @@
 //! Jim character iteration follows the measured 0.84 `utf8_tounicode` protocol,
 //! and must be selected by a consumer with that actual interpreter contract.
 use std::{cell::OnceCell, rc::Rc};
-use tcl_dialect::StringCharacterModel;
+use tcl_dialect::{StringCharacterModel, TclVersion};
+
+use crate::native_tcl_utf::NativeTclUtf;
 
 #[path = "jim084_case_mapping.rs"]
 mod jim084_case_mapping;
@@ -173,6 +175,17 @@ impl From<std::str::Utf8Error> for UnicodeAccessError {
             error_len: error.error_len(),
         }
     }
+}
+
+/// The C character decoder of `model`; Jim has its own.
+const fn native_codec(model: StringCharacterModel) -> Option<NativeTclUtf> {
+    let version = match model {
+        StringCharacterModel::BmpCharsElseUtf8Bytes => TclVersion::V8_4,
+        StringCharacterModel::Utf16CodeUnits => TclVersion::V8_6,
+        StringCharacterModel::UnicodeScalars => TclVersion::V9_0,
+        StringCharacterModel::Jim084Utf8 => return None,
+    };
+    Some(NativeTclUtf::for_version(version))
 }
 
 /// Host text of native string bytes. C stores a NUL character as the
@@ -779,49 +792,25 @@ impl RawString {
         Ok(stored == &needle[..stored.len()] && (end <= len || needle.last() == Some(&0)))
     }
     /// Compare selected native character units. Jim counts come from the
-    /// original objects, including retained cached counts; C projections are
-    /// checked Unicode and retain each selected release's unit model.
+    /// original objects, including retained cached counts; C strings are read as
+    /// the selected release's character units.
     ///
     /// # Errors
-    /// Refuses an unrepresented Unicode projection or access beyond owned storage.
+    /// Refuses access beyond the storage of a Jim string.
     pub fn compare_character_units(
         &self,
         model: StringCharacterModel,
         other: &Self,
         counts: (usize, usize),
     ) -> Result<std::cmp::Ordering, NativeValueAccessRefusal> {
-        if model == StringCharacterModel::Jim084Utf8 {
+        let Some(codec) = native_codec(model) else {
             return self
                 .jim084_compare(counts.0, other, counts.1, false)
                 .map_err(Into::into);
-        }
-        let left = self.unicode()?;
-        let right = other.unicode()?;
-        Ok(match model {
-            StringCharacterModel::Utf16CodeUnits => left.encode_utf16().cmp(right.encode_utf16()),
-            StringCharacterModel::UnicodeScalars => left.chars().cmp(right.chars()),
-            StringCharacterModel::BmpCharsElseUtf8Bytes => {
-                let units = |character: char| {
-                    let mut units = [0_u32; 4];
-                    let count = if u32::from(character) <= 0xffff {
-                        units[0] = u32::from(character);
-                        1
-                    } else {
-                        let mut bytes = [0_u8; 4];
-                        let bytes = character.encode_utf8(&mut bytes).as_bytes();
-                        for (unit, byte) in units.iter_mut().zip(bytes) {
-                            *unit = u32::from(*byte);
-                        }
-                        bytes.len()
-                    };
-                    units.into_iter().take(count)
-                };
-                left.chars()
-                    .flat_map(units)
-                    .cmp(right.chars().flat_map(units))
-            }
-            StringCharacterModel::Jim084Utf8 => unreachable!("Jim uses original counts above"),
-        })
+        };
+        Ok(codec
+            .decode_units(&self.0.bytes)
+            .cmp(&codec.decode_units(&other.0.bytes)))
     }
 
     /// Compare actual numeric character units using separately retained native
@@ -929,15 +918,12 @@ impl RawString {
     }
 
     /// Count exact native character units under an independently selected model.
-    /// C Unicode projections are checked; Jim retains its numeric byte units.
-    pub fn character_count(
-        &self,
-        model: tcl_dialect::StringCharacterModel,
-    ) -> Result<usize, UnicodeAccessError> {
-        if model == tcl_dialect::StringCharacterModel::Jim084Utf8 {
-            Ok(self.jim084_characters().count())
-        } else {
-            Ok(model.count(&self.unicode()?))
+    #[must_use]
+    pub fn character_count(&self, model: StringCharacterModel) -> usize {
+        match native_codec(model) {
+            Some(_) if self.0.bytes.is_ascii() => self.0.bytes.len(),
+            Some(codec) => codec.decode_units(&self.0.bytes).len(),
+            None => self.jim084_characters().count(),
         }
     }
 
@@ -1190,9 +1176,15 @@ mod tests {
             Ok(Ordering::Equal)
         );
         assert_ne!(raw.bytes(), unicode.bytes());
-        assert!(
-            raw.compare_character_units(StringCharacterModel::UnicodeScalars, &unicode, (1, 1))
-                .is_err()
+        assert_eq!(
+            raw.compare_character_units(StringCharacterModel::UnicodeScalars, &unicode, (1, 1)),
+            Ok(Ordering::Equal)
+        );
+        let half = RawString::from_bytes([0xed, 0xa0, 0xbd]);
+        let pair = RawString::from_unicode("\u{1f600}");
+        assert_eq!(
+            half.compare_character_units(StringCharacterModel::Utf16CodeUnits, &pair, (0, 0)),
+            Ok(Ordering::Less)
         );
         let cached = RawString::from_bytes([0xc3, b'A', 0xc3, 0xa9]);
         assert_eq!(

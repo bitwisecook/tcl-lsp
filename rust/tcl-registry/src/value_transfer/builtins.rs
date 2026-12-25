@@ -553,9 +553,8 @@ impl CommandSemantics for FormatTemplateSemantics {
 /// the target names packs alike is evaluated, each difference measured on
 /// tclsh 8.4 to 9.1:
 ///
-/// - a field letter from its release (`t n m r R q Q` from 8.5); the `u`
-///   suffix, which the packer refuses, and every other packer error decline
-///   as the program's error;
+/// - a field letter from its release (`t n m r R q Q` and the `u` suffix from
+///   8.5); every packer error declines as the program's error;
 /// - an integer only as a plain decimal within 64 bits: `binary format c
 ///   010` is `\x08` up to 8.6 and `\x0a` from 9.0, `0b` and `0o` arrive in
 ///   8.5 and `1_0` in 9.0, and past 64 bits 8.x raises where 9.x wraps;
@@ -652,10 +651,12 @@ impl BinaryFormatSemantics {
         args: &[String],
     ) -> Option<DeclineReason> {
         let mut next = args.iter();
-        for field in tcl_cmd_core::binary::specifiers(format.as_bytes(), false) {
-            if let Some(floor) = tcl_cmd_core::binary::specifier_min_version(field.letter)
-                && release.is_none_or(|release| release < floor)
-            {
+        for field in tcl_cmd_core::binary::specifiers(format.as_bytes(), true) {
+            let floor = field
+                .modifier
+                .map(|_| tcl_dialect::TclVersion::V8_5)
+                .or_else(|| tcl_cmd_core::binary::specifier_min_version(field.letter));
+            if floor.is_some_and(|floor| release.is_none_or(|release| release < floor)) {
                 return Some(DeclineReason::ReleaseAmbiguous(Axis::Availability(
                     tcl_dialect::model::SpecSurface::TCL85_PLUS[0],
                 )));

@@ -79,30 +79,28 @@ fn hidectl_in_original(
     } else {
         cmd.clone()
     };
-    if tcl_syntax::naming::is_qualified(&token) {
-        return interp.report_command_visibility_failure(
-            match op {
+    let moved = interp.call_at_child_path(path, |c| {
+        if tcl_syntax::naming::is_qualified(&token) {
+            let failure = match op {
                 CommandVisibilityOp::Hide => {
                     tcl_syntax::naming::NativeCommandVisibilityFailure::InvalidHiddenToken
                 }
                 CommandVisibilityOp::Expose => {
                     tcl_syntax::naming::NativeCommandVisibilityFailure::ExposeNonGlobal
                 }
-            },
-            &token,
-        );
-    }
-    let moved = interp.with_child_path(path, |c| match op {
-        CommandVisibilityOp::Hide => c.hide_command(&cmd, &token),
-        CommandVisibilityOp::Expose => c.expose_command(&cmd, &token),
+            };
+            return c.report_command_visibility_failure(failure, &token);
+        }
+        let outcome = match op {
+            CommandVisibilityOp::Hide => c.hide_command(&cmd, &token),
+            CommandVisibilityOp::Expose => c.expose_command(&cmd, &token),
+        };
+        c.finish_command_visibility(op, &cmd, &token, outcome)
     });
     if let Err(error) = arguments.check() {
         return interp.report_cmd_error(error);
     }
-    let Some(moved) = moved else {
-        return not_found_path(interp, path);
-    };
-    interp.finish_command_visibility(op, &cmd, &token, moved)
+    moved.unwrap_or_else(|| not_found_path(interp, path))
 }
 
 /// `interp hide|expose path cmdName` — move a command into/out of the hidden
@@ -129,14 +127,12 @@ pub(super) fn interp_hidectl(
     // A safe interpreter may not touch the hidden-command table of itself or
     // any of its children (the check is on the *executing* interp).
     if interp.is_safe() {
-        return interp.set_error(match op {
-            CommandVisibilityOp::Hide => {
-                b"permission denied: safe interpreter cannot hide commands"
-            }
+        return interp.report_cmd_error(tcl_cmd_core::interp::unsafe_operation(match op {
+            CommandVisibilityOp::Hide => "permission denied: safe interpreter cannot hide commands",
             CommandVisibilityOp::Expose => {
-                b"permission denied: safe interpreter cannot expose commands"
+                "permission denied: safe interpreter cannot expose commands"
             }
-        });
+        }));
     }
     let path = match interp_path(interp, argv[2]) {
         Ok(path) => path,
@@ -277,7 +273,9 @@ fn invokehidden_in_original(
         return interp.wrong_args(usage);
     }
     if interp.is_safe() {
-        return interp.set_error(b"not allowed to invoke hidden commands from safe interpreter");
+        return interp.report_cmd_error(tcl_cmd_core::interp::unsafe_operation(
+            "not allowed to invoke hidden commands from safe interpreter",
+        ));
     }
     let cmd = match arguments.bytes(i) {
         Ok(bytes) => bytes,
@@ -290,42 +288,16 @@ fn invokehidden_in_original(
         hidden_argv.push(a);
     }
     // Run in the addressed interp (the current one for an empty path), in the
-    // requested namespace context if any, copying its result back up the path.
-    let outcome = interp.with_child_path(path, |c| {
-        let scope = match crate::interp::native_operation_currency::NativeOperationScope::enter(c) {
-            Ok(scope) => scope,
-            Err(first) => {
-                c.refuse_native_execution(first);
-                return Err(c.clone());
-            }
-        };
+    // requested namespace context if any.
+    let outcome = interp.call_at_child_path(path, |c| {
         let saved_ns = c.current_ns();
         let code = match ns_name.as_ref() {
             Some(name) => c.invoke_hidden_in_namespace(name, &cmd, &hidden_argv),
             None => c.invoke_hidden(&cmd, &hidden_argv),
         };
-        let result = scope.currency().ensure_current_or_refuse().and_then(|()| {
-            let original = obj::Owned::retain(c.get_obj_result());
-            let bytes = c
-                .native_object_string_bytes(original.as_ptr())
-                .map_err(|error| c.refuse_completion_value_access(error));
-            drop(original);
-            scope.currency().ensure_current_or_refuse()?;
-            bytes
-        });
         // Namespace restoration remains mandatory after Guest or Host failure.
         c.set_current_ns(saved_ns);
-        if let Err(first) = scope.currency().ensure_current_or_refuse() {
-            c.refuse_native_execution(first);
-            return Err(c.clone());
-        }
-        match result {
-            Ok(bytes) => Ok((code, bytes)),
-            Err(first) => {
-                c.refuse_native_execution(first);
-                Err(c.clone())
-            }
-        }
+        code
     });
     for a in hidden_argv {
         unsafe { obj::decr_ref_count(a) };
@@ -333,12 +305,5 @@ fn invokehidden_in_original(
     if let Err(error) = arguments.check() {
         return interp.report_cmd_error(error);
     }
-    match outcome {
-        Some(Ok((code, result))) => {
-            interp.set_result_bytes(&result);
-            code
-        }
-        Some(Err(child)) => interp.transport_host_refusal_from(&child),
-        None => not_found_path(interp, path),
-    }
+    outcome.unwrap_or_else(|| not_found_path(interp, path))
 }

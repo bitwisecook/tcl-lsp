@@ -18,7 +18,7 @@
 
 //! The aggressive tier's folding of quoted strings whose value is statically proven.
 
-use super::{MinifyHost, SourceEdit, apply_edits};
+use super::{Revisions, SourceEdit, apply_edits};
 use std::collections::BTreeMap;
 use tcl_lexer::LexerConfig;
 use tcl_registry::facts::FactView;
@@ -45,9 +45,9 @@ fn safe_taint_colours() -> TaintColour {
 pub(super) fn fold_original_static_substrings(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
-    host: &dyn MinifyHost,
+    revisions: &Revisions<'_>,
 ) -> (String, usize, BTreeMap<String, String>) {
-    let analysis = host.analyse(source, input);
+    let analysis = revisions.analyse(source);
     let context = input.context_registry();
     let registry = context.commands();
     let Some(unit) = tcl_ide_model::original_invocation::source_compilation_unit(

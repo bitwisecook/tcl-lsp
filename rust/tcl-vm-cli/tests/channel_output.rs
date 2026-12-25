@@ -277,3 +277,101 @@ fn background_strict_stderr_conversion_reports_tcl_fallback_marker() {
     assert_eq!(output.stdout, [] as [u8; 0]);
     assert_eq!(output.stderr, b"A\r\n\t(encoding error in stderr)\r\n");
 }
+
+/// Pinned on tclsh 8.6.18, 9.0.5 and 9.1.0.
+#[test]
+fn chan_truncates_a_file_and_reports_what_it_holds() {
+    let path = std::env::temp_dir().join(format!("tclvm-chan-{}.txt", std::process::id()));
+    let script = format!(
+        "set path {{{}}}\n{}",
+        path.display(),
+        "set f [open $path w+]
+         puts $f \"one\\ntwo\\nthree\"
+         seek $f 4
+         puts [list [gets $f] [chan truncate $f 9]]
+         seek $f 0
+         puts [list [read $f] [chan truncate $f 7]]
+         puts [list [catch {chan close $f write} m] $m [close $f]]
+         set f [open $path]
+         puts [list [catch {chan truncate $f 2} m] [string map [list $f F] $m]]
+         puts [list [catch {close $f write} m] $m]
+         puts [list [chan pending input $f] [gets $f] [chan pending input $f] \
+             [chan pending output $f] [close $f read]]
+         puts [catch {close $f} m]"
+    );
+    for version in ["8.6", "9.0", "9.1"] {
+        let output = run_version(&script, "C.UTF-8", version);
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "two {}\n\
+             {one\ntwo\nt} {}\n\
+             1 {} {}\n\
+             1 {error during truncate on \"F\": invalid argument}\n\
+             1 {Half-close of write-side not possible, side not opened or already closed}\n\
+             0 one 3 -1 {}\n\
+             1\n",
+            "{version}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    let _ = std::fs::remove_file(&path);
+}
+
+/// #2750: measured on tclsh 8.4.20, 8.6.18, 9.0.5 and 9.1.0.
+#[test]
+fn input_translation_and_end_character_match_tclsh() {
+    for (version, size) in [("8.4", 4), ("8.6", 4), ("9.0", 3), ("9.1", 3)] {
+        let path =
+            std::env::temp_dir().join(format!("tclvm-input-{}-{version}.txt", std::process::id()));
+        let script = format!(
+            "set p {{{}}}\nputs [eval {{\n{}}}]",
+            path.display(),
+            include_str!("../../tcl-vm/tests/data/channel_input.tcl")
+        );
+        let output = run_version(&script, "C.UTF-8", version);
+        let read = include_str!("../../tcl-vm/tests/data/channel_input.expect");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            format!("{read} {size} a 1 -1 {{}}\n"),
+            "{version}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}
+
+/// Standard input is translated too, and what one read looks past stays for
+/// the next. Measured on tclsh 8.4.20, 8.6.18 and 9.0.5.
+#[test]
+fn standard_input_keeps_what_a_read_looked_past() {
+    use std::io::Write as _;
+    let script = "fconfigure stdin -translation crlf
+        puts [list [string map {\\r <R>} [gets stdin]] [gets stdin] [eof stdin]]
+        fconfigure stdin -translation auto
+        puts [list [gets stdin] [read stdin 2] [gets stdin]]
+        fconfigure stdin -eofchar Z
+        puts [list [read stdin] [eof stdin]]
+        fconfigure stdin -eofchar {}
+        puts [list [read stdin] [eof stdin]]";
+    for version in ["8.4", "8.6", "9.0"] {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_tclvm"))
+            .env_remove("TCL_LIBRARY")
+            .env("LC_ALL", "C.UTF-8")
+            .args(["--tcl-version", version, "-c", script])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .expect("start tclvm");
+        child
+            .stdin
+            .take()
+            .expect("piped")
+            .write_all(b"a\rb\r\nc\r\nd\r\nefgh\r\nxx\rZy\r\n")
+            .expect("write input");
+        let output = child.wait_with_output().expect("run tclvm");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "a<R>b c 0\nd ef gh\n{xx\n} 1\n{Zy\n} 1\n",
+            "{version}"
+        );
+    }
+}

@@ -381,17 +381,9 @@ impl BodyWalk<'_, '_> {
                 graph.arity_debts.push(debt);
             }
         }
-        let shared_operations =
-            shared_prefix(&branch.uncertain_operations, &original.uncertain_operations);
-        for operation in branch
+        graph
             .uncertain_operations
-            .into_iter()
-            .skip(shared_operations)
-        {
-            if !graph.uncertain_operations.contains(&operation) {
-                graph.uncertain_operations.push(operation);
-            }
-        }
+            .add_branch(&branch.uncertain_operations, &original.uncertain_operations);
     }
 }
 

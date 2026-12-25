@@ -170,8 +170,8 @@ impl CodegenCtx<'_> {
             self.nested_command_tokens(parent.as_deref().and_then(|tokens| tokens.words().get(2)));
         let expr_start = self.instructions.len();
         self.with_invocation_tokens(nested.as_ref(), |ctx| {
-            if !ctx.emit_retained_native_expression() && !ctx.emit_expr(expr) {
-                ctx.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
+            if !ctx.emit_retained_native_expression() {
+                ctx.emit_expr_substitution(expr, fallback_value);
             }
         });
         self.stamp_substitution_error_info(expr_start, fallback_value.trim(), None);
