@@ -2787,10 +2787,13 @@ STOPPED 2026-12-24T11:25Z: all work pushed
 ### 05 W140 child interpreters
 - Owner: Claude Code cloud / Opus 5.6 / session_017u5g3LbxKUeYJoZ1LtQAka (before: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f)
 - State: active
-- Last check-in: 2026-12-24T22:00Z
-- Synced to rust at: `113a5c631` (this session). Earlier: 3cc1251deedde14edd4d6719ba40f47940fcc28e (merged #2927 and verified from clean)
-- Claimed: #2911 C223 and C225, reopened because the maintainer wants the open issues down to almost none before 2.2.8 (24 December, 11:54Z). C186, C227 and C229 are verified complete. Now also #3165, #3108 and #2143, from 01 through the steward (21:49Z), on this chunk's branch, with no PR until the call. #3542 waits for the steward's word on 12.
+- Last check-in: 2026-12-25T03:15Z
+- Synced to rust at: `bbe237a204` (this session). Earlier: `113a5c631` (this session). Earlier: 3cc1251deedde14edd4d6719ba40f47940fcc28e (merged #2927 and verified from clean)
+- Claimed: #3165, #3108 and #2143 (from 01 through the steward), on `claude/project-thread-xek249`, no PR until the call. #2911 is replayed on merged `rust` and closed; follow-up #3551. #3542 is done and on 11's branch (`544610e68b`).
 - Branches & PRs:
+  - `claude/project-thread-xek249` at `66b1f4fe12`, ready for the call, no PR: #3165, #3108, #2143, merged with `rust` `bbe237a204`.
+    - On this head: `tcl-compiler`, `tcl-lsp-core`, `tcl-cli` and `tcl-lsp-server` tests 18,183 passed, none failed. Clippy (1.101.0) and fmt clean for the changed crates. The PR gates (`make prep-pr`) were not run here.
+    - Full Tcllib source (883 files) against `rust`: the 14 files whose diagnostics differ from `df4f203608` give the same on `bbe237a204`. The call graph gains 10 real edges and drops 2 false ones (`switch` patterns in `mime.tcl`).
   - `claude/project-thread-xek249` at `ff68503c8`, final, no PR: C223 and C225 are both fixed. 06 has merged it into the shared branch (`a14df0b1a8`), as `Refs #2911`.
     - `ff68503c8` answers the independent review of `8196d101b`: seven kinds of false W140, one lost warning and a quadratic cost. The deletion proof is now narrow, so an eval inside `if`, `foreach` or `namespace eval` after the deletion draws no W140. On this commit: compiler library 7,278 and integration 3,602, and 378 editor diagnostics tests passed.
     - The results below are for the earlier head `8196d101b`.
