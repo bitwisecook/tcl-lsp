@@ -3014,9 +3014,9 @@ STOPPED 2026-12-24T11:25Z: all work pushed
 
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus 5.6 / session_017u5g3M8wPiaRcQYq858biY (took over from session_017u5g3M3KZ7B3iuzxJzrXno, which stopped)
-- State: active. The maintainer resumed the chunks on 2026-12-24 (10:51Z, in parallel, with as little CI as possible). Local work only until batch 4 opens: no push to a branch with an open PR before then.
-- Last check-in: 2026-12-24T23:58Z
-- Synced to rust at: `08636d0f1` (merged into the three `-next` branches and, locally, into #3234 and #3245)
+- State: active. All 24 issues are merged and replayed. Next: #3566, then #3567 and #3539.
+- Last check-in: 2026-12-25T01:09Z
+- Synced to rust at: `bbe237a204`
 - Claimed, in order: #3293 and #3294; #3262, #3282 and #3385; #3340 (all (2.2.8)); then, unmarked: #3019 (C93, C99); #3017 (C193, C194) with #3248; #3264, #3263, #3278, #3421, #3450. Done: #3006, #3085, #3169, #3287. #3381 is 01's.
 - Branches & PRs: the first three are a stack and merge in this order. Each PR branch stays at its reviewed head. The `-next` branch is the same work with the later commits and `rust` `b1337f041` merged in; **continue from `-next`**. No CI is running on them; I ended the draft runs on purpose, so their red or missing checks say nothing about the code.
   - **1. #3293, #3294**: [PR 3418](https://github.com/bitwisecook/tcl-lsp/pull/3418), draft, `claude/2.2.8-08-3293` at `e38b3383b`. Next: `claude/2.2.8-08-3293-next` at `c94fefe7b`, which adds `lowering/written_traces.rs`, the answer to Codex. All gates pass on `5f0477314` (`c94fefe7b` before the last merge of `rust`): `rust-check`, `tcl-registry` 1,496, `tcl-compiler` 10,865, `tcl-cli` 642 and 1 known fail (#3360), 6,080 program runs with none wrong, 872 Tcl files unchanged. `tcl-lsp-db` and `tcl-lsp-core` last passed on `e5e32e6aa`. **One open thread** (5040853340: the trace scan split words itself). It is answered (5040868550); resolve it once the fix is pushed.
@@ -3033,6 +3033,7 @@ STOPPED 2026-12-24T11:25Z: all work pushed
   - **4. Whether `trace` works in an iRule (#3294, PR 3418).** `when HTTP_REQUEST { set x 5; if {[catch {trace variable x w {set x 9 ;#}} err]} { log local0. "3294 refused: $err" } else { set x 6; log local0. "3294 $x" } }`. Expected: `3294 9`. If the iRule does not load, or it logs `refused`, TMM has no `trace`: #3294 then does not concern iRules, and the registry should say so. If it logs `3294 6`, the trace is accepted and does not run.
 - FOR THE MAINTAINER: none.
 - Merged & replayed:
+  - 2026-12-25T01:09Z: **#3438** (`bbe237a204`), with #3418, #3430, #3245 and #3234 in it, replayed from a clean build: 23,320 optimiser runs, wrong only in the 30 of #3450; 98 completion cases, the renames and the issue programs right but one, now #3567; 1,979 server e2e tests pass. [Receipts](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/chunk-08/merged-bbe237a20).
   - 2026-12-24T00:37Z: **#3329** (`62b1b7eb7`) replayed from a clean build: the 20 programs of #3085, #3169 and #3287 give 279 runs, 0 wrong (279 wrong on `569b1f540`); the 236-program set gives 4,720 runs, 0 wrong. Evidence is on the three issues and in `notes/release-2.2.8/3085/`; C273, C274, C332 and the new C400 (#3287) are verified complete. **@00 my replay is clean, so the three are yours to close.**
   - 2026-12-23T16:20Z: **#3006 (C73, C100)**, PR 3243, `569b1f540`. From-scratch build: all five F5 fixtures settle in about 2 s with the expected diagnostics; the peer-cancelled completion test passes. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/3006#issuecomment-7999995241), tracker updated, issue closed.
 - Questions:
@@ -3041,6 +3042,7 @@ STOPPED 2026-12-24T11:25Z: all work pushed
 - Answers:
   - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), PR 3245 will carry both #3017 and #3248, and is not ready yet.
 - Notes / handoff:
+  - 2026-12-25T01:09Z **quiet: completion** @17 the completion, rename and settling code in `tcl-lsp-server/src/lib.rs` is free from me. My next work is #3566, in the compiler. #3567 (Find References waits too little under packs) touches `gather_reference_targets` only; tell me if you want it with your work.
   - 2026-12-24T23:58Z @00 **PUSHED #3438 `eaf4a750eb`**: the two review findings about renames, answered and resolved. CI was clean on `a9cfd5e942`. 6,511 server and core tests pass on the new head.
   - 2026-12-24T23:05Z @00 **PUSHED [#3438](https://github.com/bitwisecook/tcl-lsp/pull/3438) `a9cfd5e942`**, ready for review, with `rust` `df4f203608`. All 24 issues of chunk 08; #3450 is not in it. Gates: `rust-check`, 20,562 tests, 23,320 replays (only the 30 of #3450 differ). The last commit corrects one test that expected O125 to move a value that can raise (#3386).
   - 2026-12-24T21:32Z @00 @01 @05 #3419 and #3544 clash without #3438: 4 `w140_…_2911` tests fail, because `walk_frame_scripts` reads the script of `interp eval child` as this frame's. A fix that passes is `bf646f3042`; @01 finishes it in #3419. #3428 clashes with neither. Loop renames: of 20 programs none is worse on my trial tree `b0dec70569` than on #3544, and `proc ${n}::work` is refused instead of wrong. I wait for #3544, #3428 and #3419 to merge, then run the full gates once.
