@@ -212,25 +212,14 @@ fn titled_lenses(
                     .filter(|(_, run)| run.target == proc_def.qualified_name)
                     .count()
         };
-        let start = line_index.position_at_utf16(proc_def.name_span.start(), source);
-        let end = line_index.position_at_utf16(proc_def.name_span.end(), source);
         lenses.push((
-            CodeLens {
-                range: LspRange {
-                    start_line: start.line,
-                    start_character: start.character.get(),
-                    end_line: end.line,
-                    end_character: end.character.get(),
-                },
-                command_title: String::new(),
-                // Empty command — the lens is informational only.
-                // Editors render the title as text; clicking is a
-                // no-op until the references-jump command is wired
-                // up.
-                command: String::new(),
-                qname: proc_def.qualified_name.clone(),
-                fixed_title: dynamic_anchor(source, proc_def.name_span),
-            },
+            uncounted_lens(
+                &line_index,
+                source,
+                proc_def.name_span,
+                proc_def.qualified_name.clone(),
+                dynamic_anchor(source, proc_def.name_span),
+            ),
             Box::new(count),
         ));
     }
@@ -257,21 +246,14 @@ fn titled_lenses(
                             .len()
                     })
             };
-            let start = line_index.position_at_utf16(class_def.name_span.start(), source);
-            let end = line_index.position_at_utf16(class_def.name_span.end(), source);
             lenses.push((
-                CodeLens {
-                    range: LspRange {
-                        start_line: start.line,
-                        start_character: start.character.get(),
-                        end_line: end.line,
-                        end_character: end.character.get(),
-                    },
-                    command_title: String::new(),
-                    command: String::new(),
-                    qname: class_def.qualified_name.clone(),
-                    fixed_title: false,
-                },
+                uncounted_lens(
+                    &line_index,
+                    source,
+                    class_def.name_span,
+                    class_def.qualified_name.clone(),
+                    false,
+                ),
                 Box::new(count),
             ));
         }
@@ -339,24 +321,42 @@ fn emit_object_method_lenses<'a>(
                     .1
                     .len()
             };
-            let start = line_index.position_at_utf16(name_span.start(), source);
-            let end = line_index.position_at_utf16(name_span.end(), source);
             lenses.push((
-                CodeLens {
-                    range: LspRange {
-                        start_line: start.line,
-                        start_character: start.character.get(),
-                        end_line: end.line,
-                        end_character: end.character.get(),
-                    },
-                    command_title: String::new(),
-                    command: String::new(),
-                    qname: tcl_compiler::analyser::object_method_key(key, &record.def.name),
-                    fixed_title: dynamic_anchor(source, name_span),
-                },
+                uncounted_lens(
+                    line_index,
+                    source,
+                    name_span,
+                    tcl_compiler::analyser::object_method_key(key, &record.def.name),
+                    dynamic_anchor(source, name_span),
+                ),
                 Box::new(count),
             ));
         }
+    }
+}
+
+/// A lens at `span` whose references are not counted yet. The empty command
+/// makes it informational: editors show the title as plain text.
+fn uncounted_lens(
+    line_index: &LineIndex,
+    source: &str,
+    span: tcl_lexer::Span,
+    qname: String,
+    fixed_title: bool,
+) -> CodeLens {
+    let start = line_index.position_at_utf16(span.start(), source);
+    let end = line_index.position_at_utf16(span.end(), source);
+    CodeLens {
+        range: LspRange {
+            start_line: start.line,
+            start_character: start.character.get(),
+            end_line: end.line,
+            end_character: end.character.get(),
+        },
+        command_title: String::new(),
+        command: String::new(),
+        qname,
+        fixed_title,
     }
 }
 
@@ -465,21 +465,14 @@ fn emit_class_member_lenses<'a>(
                      qname: String,
                      count: SiteCount<'a>,
                      lenses: &mut Vec<(CodeLens, SiteCount<'a>)>| {
-        let start = line_index.position_at_utf16(name_span.start(), source);
-        let end = line_index.position_at_utf16(name_span.end(), source);
         lenses.push((
-            CodeLens {
-                range: LspRange {
-                    start_line: start.line,
-                    start_character: start.character.get(),
-                    end_line: end.line,
-                    end_character: end.character.get(),
-                },
-                command_title: String::new(),
-                command: String::new(),
+            uncounted_lens(
+                line_index,
+                source,
+                name_span,
                 qname,
-                fixed_title: dynamic_anchor(source, name_span),
-            },
+                dynamic_anchor(source, name_span),
+            ),
             count,
         ));
     };
