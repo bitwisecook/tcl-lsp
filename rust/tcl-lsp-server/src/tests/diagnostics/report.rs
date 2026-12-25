@@ -67,6 +67,7 @@ fn the_report_keeps_one_squiggle_where_w110_and_o120_coincide() {
                 message: code.to_string(),
                 fixes: Vec::new(),
                 producer,
+                reference: None,
             },
             data: None,
         }

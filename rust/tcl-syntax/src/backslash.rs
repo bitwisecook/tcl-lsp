@@ -309,7 +309,7 @@ pub fn native_source_string_extent(
     protocol: crate::native_string::NativeStringProtocol,
     native: std::ops::Range<usize>,
 ) -> Option<std::ops::Range<usize>> {
-    if native.start > native.end || escapes != protocol.escape_syntax() {
+    if native.start > native.end || !protocol.reads_escapes(escapes) {
         return None;
     }
     if !raw.contains(&b'\\') {
@@ -767,7 +767,7 @@ pub fn native_source_escape_channel_in(
     escapes: EscapeSyntax,
     protocol: crate::native_string::NativeStringProtocol,
 ) -> Result<NativeSourceEscape, NativeSourceUnavailable> {
-    if escapes != protocol.escape_syntax() {
+    if !protocol.reads_escapes(escapes) {
         return Err(NativeSourceUnavailable::GrammarProtocolMismatch);
     }
     if channel == tcl_lexer::SourceChannel::Document {
@@ -799,7 +799,7 @@ pub fn native_source_string_bytes_channel_in(
     escapes: EscapeSyntax,
     protocol: crate::native_string::NativeStringProtocol,
 ) -> Result<Cow<'_, [u8]>, NativeSourceUnavailable> {
-    if escapes != protocol.escape_syntax() {
+    if !protocol.reads_escapes(escapes) {
         return Err(NativeSourceUnavailable::GrammarProtocolMismatch);
     }
     if channel == tcl_lexer::SourceChannel::Document {

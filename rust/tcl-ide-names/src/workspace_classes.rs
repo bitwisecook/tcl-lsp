@@ -138,6 +138,13 @@ pub struct WorkspaceClass {
     /// carried only so `workspace/symbol` can offer them from an unopened file
     /// the way the per-document outline does.
     pub constructor_spans: Vec<Span>,
+    /// Methods `oo::objdefine CLS method …` installs on the class object.
+    pub object_methods: Vec<String>,
+    /// The mixins and filters on the class object, which see its dispatch
+    /// first.
+    pub class_object_interceptors: Vec<String>,
+    /// The class's instance-side filters.
+    pub filters: Vec<String>,
 }
 
 impl WorkspaceClass {
@@ -271,6 +278,33 @@ fn sorted_names(names: &std::collections::HashSet<String>) -> Vec<String> {
     out
 }
 
+/// The names of the methods `oo::objdefine` installs on the object of `class`.
+fn class_object_methods(analysis: &AnalysisResult, class: &str) -> Vec<String> {
+    let mut names: Vec<String> = analysis
+        .object_methods
+        .iter()
+        .flat_map(|(object, records)| records.iter().map(move |record| (object, record)))
+        .filter(|(object, record)| {
+            let namespace = crate::call_resolution::namespace_context_at(
+                &analysis.global_scope,
+                record.objdefine_offset,
+                &analysis.namespace_overrides,
+            );
+            tcl_syntax::naming::command_resolution_candidates_from_namespace_keys::<&str>(
+                &namespace,
+                &[],
+                object,
+            )
+            .iter()
+            .find(|name| analysis.all_classes.contains_key(*name))
+            .is_some_and(|name| name == class)
+        })
+        .map(|(_, record)| record.def.name.clone())
+        .collect();
+    names.sort_unstable();
+    names
+}
+
 /// Lift one document's class definitions, each with its members flattened
 /// into one source-ordered [`WorkspaceMethod`] list (instance methods
 /// first, then the class-side ones).
@@ -368,6 +402,14 @@ pub fn workspace_classes<'a>(
             definer_profile: grammar.map(|grammar| grammar.profile),
             bare_word_construction: class_def.class_command_fallback.constructs_named_instance(),
             constructor_spans: class_def.constructors.iter().map(|c| c.name_span).collect(),
+            object_methods: class_object_methods(analysis, &class_def.qualified_name),
+            class_object_interceptors: class_def
+                .class_filters
+                .iter()
+                .chain(&class_def.class_object_relations)
+                .cloned()
+                .collect(),
+            filters: class_def.filters.clone(),
         }
     })
 }

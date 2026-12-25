@@ -76,7 +76,7 @@ impl OriginalSourceTaintReadOperands {
         let Some(reads) = &self.reads else {
             return OriginalSourceReadSites::Unknown;
         };
-        let span = word.source().span;
+        let span = word.written_span();
         OriginalSourceReadSites::Known(
             reads
                 .iter()
@@ -112,7 +112,7 @@ impl OriginalSourceTaintReadOperands {
             .iter()
             .zip(&self.original)
             .skip(1)
-            .any(|(actual, original)| actual == word && original.span() == word.source().span)
+            .any(|(actual, original)| actual == word && original.span() == word.written_span())
     }
 }
 

@@ -685,7 +685,9 @@ fn lexer_grammar_follows_the_runtime_base() {
         // 8.5 share one rule and 8.6 starts another. 9.0 keeps 8.6's
         // widths and raises `TCL_UTF_MAX` to 4, so a decoded scalar past
         // U+FFFF stops degrading to U+FFFD.
+        // BIG-IP's 8.4.6 has the two-digit `\x` and nothing else of 8.6's.
         let expected_escapes = match p.runtime_base {
+            _ if p.grammar.irules_brace_separator => EscapeSyntax::F5Tcl84,
             Some(TclVersion::V8_4 | TclVersion::V8_5) => EscapeSyntax::Tcl84,
             Some(TclVersion::V8_6) => EscapeSyntax::Tcl86,
             _ => EscapeSyntax::Tcl90,
@@ -723,13 +725,12 @@ fn escape_grammar_splits_85_from_86() {
             .grammar
             .numbers
     );
-    // iRules is a genuine embedded 8.4.6, so it takes the 8.4 escapes.
     assert_eq!(
         DialectProfile::find("f5-irules")
             .expect("catalogue profile")
             .grammar
             .escapes,
-        EscapeSyntax::Tcl84
+        EscapeSyntax::F5Tcl84
     );
 }
 

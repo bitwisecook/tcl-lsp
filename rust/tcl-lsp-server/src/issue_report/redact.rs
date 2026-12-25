@@ -50,6 +50,9 @@ const SECRET_KEY_ENDINGS: &[&str] = &[
     "private_key",
 ];
 
+/// The prefix of a file or directory outside the workspace and home.
+const EXTERNAL: &str = "[external]/";
+
 /// The replacement for a credential's value.
 pub(super) const REDACTED: &str = "[redacted]";
 
@@ -144,12 +147,69 @@ pub(super) fn autoload_index_path(index: &Path, root: &Path, home: Option<&Path>
     external_path(index)
 }
 
+/// Replace each directory fingerprint in a canonical bundle by its rank in
+/// reading order: `[external]/1/out.tcl`. A path can be guessed from its hash,
+/// and one path has one hash in every report; a rank says only which files of
+/// this report share a directory, and a replay counts the same way.
+pub(super) fn number_external_directories(value: &mut Value) {
+    number_external(value, &mut Vec::new());
+}
+
+fn number_external(value: &mut Value, seen: &mut Vec<String>) {
+    match value {
+        Value::String(text) => {
+            if let Some(numbered) = numbered(text, seen) {
+                *text = numbered;
+            }
+        }
+        Value::Array(items) => items
+            .iter_mut()
+            .for_each(|item| number_external(item, seen)),
+        Value::Object(map) => map
+            .iter_mut()
+            .filter(|(key, _)| !VERBATIM_KEYS.contains(&key.as_str()))
+            .for_each(|(_, item)| number_external(item, seen)),
+        Value::Null | Value::Bool(_) | Value::Number(_) => {}
+    }
+}
+
+fn numbered(text: &str, seen: &mut Vec<String>) -> Option<String> {
+    const DIGEST: usize = 64;
+    let mut parts = text.split(EXTERNAL);
+    let mut out = parts.next()?.to_owned();
+    let mut changed = false;
+    for part in parts {
+        out.push_str(EXTERNAL);
+        let digest = part
+            .get(..DIGEST)
+            .filter(|digest| digest.bytes().all(|b| b.is_ascii_hexdigit()));
+        let Some(digest) = digest else {
+            out.push_str(part);
+            continue;
+        };
+        let rank = seen
+            .iter()
+            .position(|known| known == digest)
+            .unwrap_or_else(|| {
+                seen.push(digest.to_owned());
+                seen.len() - 1
+            });
+        out.push_str(&(rank + 1).to_string());
+        out.push_str(&part[DIGEST..]);
+        changed = true;
+    }
+    changed.then_some(out)
+}
+
 /// Name a file outside the workspace and home by its directory's fingerprint
 /// and its own name: `[external]/<fingerprint>/<name>`. Files in one
 /// directory share the fingerprint, so an autoload index and the files it
 /// names keep their relationship, and two directories stay distinct.
 fn external_path(path: &Path) -> String {
     let directory = path.parent().unwrap_or(path);
+    // One directory reached through a symlink and directly is one directory.
+    let resolved = std::fs::canonicalize(directory);
+    let directory = resolved.as_deref().unwrap_or(directory);
     // The canonical URI spelling, so an index path and a definition URI
     // reach one key whatever their separators or drive-letter case.
     let key = crate::canonical_file_uri(directory).map_or_else(
@@ -160,13 +220,14 @@ fn external_path(path: &Path) -> String {
     let name = path
         .file_name()
         .map_or_else(Default::default, |name| name.to_string_lossy());
-    format!("[external]/{digest}/{name}")
+    format!("{EXTERNAL}{digest}/{name}")
 }
 
 /// `text` with each `file:` URI in its external form. The workspace and home
 /// rules have already run, so any such URI left names a file outside both.
 fn external_uris(text: &str) -> String {
-    const SCHEME: &str = "file://";
+    // RFC 8089 also allows the short form, `file:/C:/lib/x.tcl`.
+    const SCHEME: &str = "file:/";
     if !text.contains(SCHEME) {
         return text.to_owned();
     }
@@ -195,7 +256,7 @@ fn external_uri(uri: &str) -> String {
     let label = Uri::from_str(location)
         .ok()
         .and_then(|uri| uri.to_file_path().map(|path| external_path(&path)))
-        .unwrap_or_else(|| format!("[external]/{}", crate::sha256_hex(location.as_bytes())));
+        .unwrap_or_else(|| format!("{EXTERNAL}{}", crate::sha256_hex(location.as_bytes())));
     format!("{label}{suffix}")
 }
 
@@ -355,6 +416,36 @@ mod tests {
             named,
             "the name does not depend on the workspace"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn external_directories_are_numbered_in_reading_order_3135() {
+        let r = redactor();
+        let mut value = json!([
+            r.string("file:///private/customer-b/out.tcl"),
+            { "text": r.string("file:///private/customer-a/out.tcl") },
+            r.string("see file:///private/customer-a/a.tcl#L3 and file:///private/customer-b/b.tcl"),
+            r.string("source file:/C:/private/x.tcl"),
+            "[external]/not-a-digest/x.tcl",
+        ]);
+        number_external_directories(&mut value);
+        assert_eq!(value[0], "[external]/1/out.tcl");
+        assert_ne!(value[1]["text"], "[external]/2/out.tcl");
+        assert_eq!(value[2], "see [external]/2/a.tcl#L3 and [external]/1/b.tcl");
+        assert_eq!(value[3], "source [external]/3/x.tcl");
+        assert_eq!(value[4], "[external]/not-a-digest/x.tcl");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_directory_reached_through_a_symlink_keeps_one_name_3135() {
+        let base = std::env::temp_dir().join(format!("tcl-lsp-3135-{}", std::process::id()));
+        std::fs::create_dir_all(base.join("real")).expect("fixture directory");
+        std::os::unix::fs::symlink(base.join("real"), base.join("link")).expect("fixture link");
+        let names = ["real", "link"].map(|dir| external_path(&base.join(dir).join("x.tcl")));
+        std::fs::remove_dir_all(&base).expect("fixture removed");
+        assert_eq!(names[0], names[1]);
     }
 
     #[test]

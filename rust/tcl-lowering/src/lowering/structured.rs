@@ -242,6 +242,33 @@ fn registry_case_list_head(
     Ok((subject, mode.unwrap_or(SwitchMode::Exact), nocase))
 }
 
+/// The head of `switch ?options? $subject {list}` in a release that scans the
+/// subject for an option. One there leaves too few words and raises, so a call
+/// that runs an arm has its subject second to last. Compiled code still has to
+/// raise, so only source analysis reads the call this way.
+fn computed_subject_case_list_head(
+    options: tcl_registry::InvocationOptions<'_, '_>,
+    arguments: tcl_registry::InvocationArguments<'_>,
+) -> Option<(usize, SwitchMode, bool)> {
+    let subject = arguments.exact_argv_len()?.checked_sub(2)?;
+    if !matches!(
+        arguments.get(subject)?,
+        tcl_registry::InvocationWord::Dynamic
+    ) {
+        return None;
+    }
+    if subject == 0 {
+        return Some((subject, SwitchMode::Exact, false));
+    }
+    let options = tcl_registry::InvocationOptions {
+        reserved_trailing_words: options.reserved_trailing_words.max(2),
+        ..options
+    };
+    registry_case_list_head(options, arguments)
+        .ok()
+        .filter(|&(index, ..)| index == subject)
+}
+
 /// Why the IR's arm cannot hold a clause of a case list, when one cannot:
 /// under a descriptor whose pattern words may be lists (`case`), a pattern
 /// the command splits as one ([`CaseListSpec::pattern_is_list`]) or whose
@@ -630,6 +657,39 @@ impl Lowerer<'_> {
 
     // foreach / lmap
 
+    /// The names of the variable list at `argument`. A hosted handler proves
+    /// no command's identity, so its source layout places the list.
+    fn loop_variable_names(
+        &self,
+        tokens: &tcl_binding::command_binding::ir::CommandTokens,
+        argument: usize,
+    ) -> Option<Vec<String>> {
+        use tcl_binding::registry_invocation::SourceStructuredInvocation;
+        tcl_binding::registry_invocation::original_name_role_values(
+            self.registry,
+            tokens,
+            argument,
+            ArgRole::LoopVarList,
+        )
+        .or_else(|| {
+            let selected = self.logical_structured_invocation(tokens)?;
+            let is_list = matches!(selected, SourceStructuredInvocation::Hosted(_))
+                && selected
+                    .written_roles()
+                    .contains(&(argument, ArgRole::LoopVarList));
+            let list = is_list.then(|| selected.argument_literal(argument))??;
+            let names = WordValueRules::from_config(&self.config)
+                .split_list(&list)
+                .ok()?;
+            Some(
+                names
+                    .into_iter()
+                    .map(std::borrow::Cow::into_owned)
+                    .collect(),
+            )
+        })
+    }
+
     /// Lower `foreach varList list ?varList list ...? body`.
     pub(super) fn lower_foreach(
         &mut self,
@@ -666,12 +726,7 @@ impl Lowerer<'_> {
         for i in (0..body_idx).step_by(2) {
             // A varList that is not a well-formed Tcl list binds nothing we can
             // name; the runtime `foreach` raises Tcl's own error.
-            let Some(var_names) = tcl_binding::registry_invocation::original_name_role_values(
-                self.registry,
-                &cmd_tokens,
-                i,
-                ArgRole::LoopVarList,
-            ) else {
+            let Some(var_names) = self.loop_variable_names(&cmd_tokens, i) else {
                 return self.barrier(seg, "foreach with malformed variable list");
             };
             iterators.push(ForeachIterator {
@@ -1096,7 +1151,12 @@ impl Lowerer<'_> {
             let head = if options.base.is_empty() && options.form.is_empty() {
                 optionless_case_list_head(&case)
             } else {
-                registry_case_list_head(options, selected.words.arguments())
+                let arguments = selected.words.arguments();
+                registry_case_list_head(options, arguments).or_else(|reason| {
+                    computed_subject_case_list_head(options, arguments)
+                        .filter(|_| !self.target.is_bytecode())
+                        .ok_or(reason)
+                })
             };
             Some((case, head))
         })
@@ -1303,6 +1363,7 @@ impl Lowerer<'_> {
         }
 
         let subject = args[i].clone();
+        let subject_span = arg_tokens.get(i).map_or(seg.span, |token| token.span);
         // Whether the subject word was *braced*, which decides whether its
         // value is literal. `TokenType::Str` is the braced word plus a
         // single-token check, which is the predicate the rest of lowering uses
@@ -1368,7 +1429,7 @@ impl Lowerer<'_> {
             span: seg.span,
             subject,
             subject_braced,
-            subject_span: arg_tokens.first().map_or(seg.span, |t| t.span),
+            subject_span,
             arms,
             default_body,
             default_span,

@@ -53,7 +53,9 @@ impl SignatureSourceNameKey {
     ) -> Option<Self> {
         if original.group().expand
             || rules != WordValueRules::from_config(&original.config())
-            || original.config().escapes != policy.string_protocol().escape_syntax()
+            || !policy
+                .string_protocol()
+                .reads_escapes(original.config().escapes)
         {
             return None;
         }

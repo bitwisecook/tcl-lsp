@@ -39,21 +39,21 @@ m02-my-created.tcl	tcl8.6	analyser
 m02-my-created.tcl	tcl8.6	folder	
 m02-my-created.tcl	tcl9.0	analyser	
 m02-my-created.tcl	tcl9.0	folder	
-m03-my-called.tcl	tcl8.6	analyser	W123@1
+m03-my-called.tcl	tcl8.6	analyser	
 m03-my-called.tcl	tcl8.6	folder	
-m03-my-called.tcl	tcl9.0	analyser	W123@1
+m03-my-called.tcl	tcl9.0	analyser	
 m03-my-called.tcl	tcl9.0	folder	
-m04-my-ctor.tcl	tcl8.6	analyser	W123@1
+m04-my-ctor.tcl	tcl8.6	analyser	
 m04-my-ctor.tcl	tcl8.6	folder	
-m04-my-ctor.tcl	tcl9.0	analyser	W123@1
+m04-my-ctor.tcl	tcl9.0	analyser	
 m04-my-ctor.tcl	tcl9.0	folder	
-m05-self-called.tcl	tcl8.6	analyser	W123@1
+m05-self-called.tcl	tcl8.6	analyser	
 m05-self-called.tcl	tcl8.6	folder	
-m05-self-called.tcl	tcl9.0	analyser	W123@1
+m05-self-called.tcl	tcl9.0	analyser	
 m05-self-called.tcl	tcl9.0	folder	
-m06-next-called.tcl	tcl8.6	analyser	W123@2
+m06-next-called.tcl	tcl8.6	analyser	
 m06-next-called.tcl	tcl8.6	folder	
-m06-next-called.tcl	tcl9.0	analyser	W123@2
+m06-next-called.tcl	tcl9.0	analyser	
 m06-next-called.tcl	tcl9.0	folder	
 n01-create-named.tcl	tcl8.6	analyser	E002@3
 n01-create-named.tcl	tcl8.6	folder	
@@ -95,9 +95,9 @@ p04-define-after-var.tcl	tcl8.6	analyser
 p04-define-after-var.tcl	tcl8.6	folder	
 p04-define-after-var.tcl	tcl9.0	analyser	
 p04-define-after-var.tcl	tcl9.0	folder	
-p05-filter.tcl	tcl8.6	analyser	W307@2
+p05-filter.tcl	tcl8.6	analyser	
 p05-filter.tcl	tcl8.6	folder	
-p05-filter.tcl	tcl9.0	analyser	W307@2
+p05-filter.tcl	tcl9.0	analyser	
 p05-filter.tcl	tcl9.0	folder	
 q01-nested-superclass.tcl	tcl8.6	analyser	
 q01-nested-superclass.tcl	tcl8.6	folder	

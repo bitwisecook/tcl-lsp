@@ -124,9 +124,32 @@ impl CfgBuilder<'_> {
     /// ([`switch_is_flattened`]); for bytecode, only a form the release
     /// compiles, any other running as the command.
     pub(super) fn flattens_switch(&self, stmt: &Statement) -> bool {
-        switch_is_flattened(stmt, self.registry, &self.config)
-            && (self.faithful_exceptions
-                || release_compiles_switch(stmt, self.registry) != Some(false))
+        self.compares_its_subject(stmt)
+            || switch_is_flattened(stmt, self.registry, &self.config)
+                && (self.faithful_exceptions
+                    || release_compiles_switch(stmt, self.registry) != Some(false))
+    }
+
+    /// Whether an analysis build may read the exact `switch` `stmt` over one arm
+    /// list as a chain. A release that scans the subject
+    /// for an option has too few words left when it finds one, and raises, so
+    /// a run that reaches an arm compared the subject.
+    fn compares_its_subject(&self, stmt: &Statement) -> bool {
+        let Statement::Switch {
+            mode,
+            nocase,
+            arms,
+            patterns_braced,
+            ..
+        } = stmt
+        else {
+            return false;
+        };
+        self.faithful_exceptions
+            && *mode == tcl_binding::command_binding::ir::SwitchMode::Exact
+            && !*nocase
+            && *patterns_braced
+            && !arms.iter().any(|arm| arm.fallthrough)
     }
 
     /// Record the `errorInfo` frame each body of the structured control

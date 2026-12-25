@@ -78,7 +78,7 @@ impl crate::Vm {
         let c84 = tcl_dialect::TclVersion::V8_4;
         if source != NativeStringProtocol::C(c84)
             || self.source_string_protocol() != Some(source)
-            || self.lexer_config().escapes != source.escape_syntax()
+            || !source.reads_escapes(self.lexer_config().escapes)
             || self
                 .lexer_config()
                 .grammar_over(self.native_execution_profile().grammar)

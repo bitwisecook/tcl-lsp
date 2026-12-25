@@ -64,6 +64,32 @@ fn a_workspace_pack_makes_an_unknown_command_resolve_with_hover() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// A pack command with no `hover` entry shows what the pack does state: the
+/// words its arity admits (#2957).
+#[test]
+fn a_pack_command_without_a_hover_entry_shows_its_arity_2957() {
+    let root = workspace("hover-absent");
+    write(
+        &root.join(".tcl-lsp/plain.tclspec"),
+        "speclib plain 1.0 {\n  command plain::run {\n    arity 1..2\n  }\n  command plain::log {\n    arity 1..\n  }\n}\n",
+    );
+    let source = "plain::run a\nplain::log a b c\n";
+    let doc = root.join("app.tcl");
+    write(&doc, source);
+
+    let mut lsp =
+        Lsp::with_config_at_root(json!({ "features": { "linkedEditingRange": true } }), &root);
+    let uri = file_uri(&doc);
+    await_pack_named(&mut lsp, "plain");
+    lsp.open_ready(&uri, source);
+    let run = hover_text(&lsp.hover(&uri, 0, 4));
+    assert!(run.contains("plain::run arg ?arg?\n"), "{run}");
+    let log = hover_text(&lsp.hover(&uri, 1, 4));
+    assert!(log.contains("plain::log arg ?arg ...?\n"), "{log}");
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// Pack argument roles must reach the memoised semantic-token query too, not
 /// only hover and diagnostics. `Body` recurses into the script and `VarWrite`
 /// paints the caller variable as a variable rather than a string.

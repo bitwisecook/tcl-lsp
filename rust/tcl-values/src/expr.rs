@@ -65,6 +65,7 @@ mod arithmetic;
 mod fold_ops;
 mod fold_policy;
 mod numerals;
+mod outcome;
 mod services;
 
 pub use arithmetic::split_tcl_list;
@@ -79,6 +80,10 @@ pub use numerals::{
     format_tcl_value, format_tcl_value_with_policy, parse_literal, parse_literal_in,
 };
 use numerals::{strict_number, strict_number_for_dialect};
+pub use outcome::{
+    ExpressionSuccess, ReachedOperands, constant_condition, literal_arithmetic_raises,
+    walk_reached_operands,
+};
 pub use services::ExprAnswer;
 pub use services::evaluate_expression;
 

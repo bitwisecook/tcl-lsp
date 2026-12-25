@@ -21,14 +21,16 @@
 //! a retained receipt, so only a [`AnalysisResult::for_name_advice`] view asks.
 
 mod object_methods;
+mod workspace_methods;
 
 use tcl_binding::declarations::ClassDef;
-use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_diagnostics::analyser::indirection::in_effect;
-use tcl_lexer::{LexerConfig, SourceImage, Token, TokenType};
+use tcl_diagnostics::analyser::{AnalysisResult, Scope};
+use tcl_lexer::{LexerConfig, SourceImage, Span, Token, TokenType};
 use tcl_model::class_members::MemberSide;
+use tcl_model::scope::VarDef;
 use tcl_registry::facts::FactView;
-use tcl_registry::{ArgRole, ClassObjectReceiver, MethodDispatchKind, Traits};
+use tcl_registry::{AppendedArity, ArgRole, ClassObjectReceiver, MethodDispatchKind, Traits};
 use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
 
 use super::{RetainedReceiverMethod, SourceMethodReceiver};
@@ -36,9 +38,15 @@ use crate::call_resolution::{
     CallResolution, command_indirection, import_chain_target, namespace_context_at,
 };
 use crate::method_receivers::{enclosing_class_at, lattice_singleton_class};
+use crate::variable_queries::source_frame_extent;
 
 pub use object_methods::{
     ObjectMethodRename, ObjectMethodSites, object_method_rename_at, object_method_sites_at,
+};
+pub use workspace_methods::{
+    ConstructedReceiver, MadeInstances, ReplacedManufacturers, WorkspaceCommands,
+    WorkspaceMethodWord, WorkspaceMethodWords, constructed_receiver, constructor_call_at,
+    made_instances, workspace_method_words,
 };
 
 /// The class and member table a written receiver dispatches on.
@@ -158,7 +166,25 @@ impl<'a, 's> NamedScan<'a, 's> {
         match token.kind {
             TokenType::Var => {
                 let name = whole_variable(self.text(token)?, self.config)?;
-                self.instance(self.variable_class(name, token.span.start())?)
+                let offset = token.span.start();
+                if let Some(class) = self.variable_class(name, offset) {
+                    return self.instance(class);
+                }
+                let mut stored =
+                    self.stored_substitutions(name, offset)?
+                        .into_iter()
+                        .map(|value| {
+                            let inner = self.sole_substitution(value)?;
+                            self.constructed_object(&inner, inner.texts.get(1)?)
+                        });
+                let object = stored.next()??;
+                stored
+                    .all(|other| {
+                        other.is_some_and(|other| {
+                            other.class.qualified_name == object.class.qualified_name
+                        })
+                    })
+                    .then_some(object)
             }
             TokenType::Cmd => self.substituted_receiver(token),
             TokenType::Esc => self.command_receiver(self.text(token)?, token.span.start()),
@@ -186,12 +212,66 @@ impl<'a, 's> NamedScan<'a, 's> {
         })
     }
 
+    /// The value word of each `set name [...]` in the frame of `offset`, when
+    /// every write of the variable stores a command substitution. An unproved
+    /// construction leaves the variable without a recorded class.
+    fn stored_substitutions(&self, name: &str, offset: u32) -> Option<Vec<Token>> {
+        let frame = source_frame_extent(self.analysis, offset);
+        let variable = innermost_variable(&self.analysis.global_scope, name, offset)?;
+        if variable.link_target.is_some()
+            || source_frame_extent(self.analysis, variable.definition_span.start()) != frame
+        {
+            return None;
+        }
+        let mut writes: Vec<Span> = variable
+            .references
+            .iter()
+            .chain([&variable.definition_span])
+            .copied()
+            .filter(|span| self.source.get(span.as_range()) == Some(name))
+            .collect();
+        writes.sort_unstable_by_key(|span| span.start());
+        writes.dedup();
+        writes
+            .into_iter()
+            .map(|write| {
+                let line = self
+                    .source
+                    .get(write.start() as usize..)?
+                    .split('\n')
+                    .next()?;
+                let written = segment_commands_with_offset_and_config(
+                    line,
+                    write.start(),
+                    self.config.nested(),
+                )
+                .into_iter()
+                .next()?;
+                let value = sole_token(&written, 1)?;
+                (written.texts.len() == 2 && value.kind == TokenType::Cmd).then_some(value)
+            })
+            .collect()
+    }
+
+    /// Whether the document's release has the catalogue's command `word`.
+    /// `callback` is new in Tcl 9.0.
+    fn has_command(&self, word: &str) -> bool {
+        self.analysis.resolved_input.as_ref().is_none_or(|input| {
+            input
+                .borrowed_context_registry()
+                .context()
+                .resolve_spec(self.registry, word)
+                .is_some()
+        })
+    }
+
     fn command_receiver(&self, word: &str, offset: u32) -> Option<NamedReceiver<'a>> {
         if self.registry.method_dispatch_keyword(word) == Some(MethodDispatchKind::SelfDispatch)
             || self
                 .registry
                 .invocation_traits(word, &[], None)
                 .contains(Traits::BUILDS_SELF_METHOD_PREFIX)
+                && self.has_command(word)
         {
             return self.enclosing_object(offset).map(|object| NamedReceiver {
                 internal: true,
@@ -250,6 +330,7 @@ impl<'a, 's> NamedScan<'a, 's> {
             let holder = if holder.is_empty() { "::" } else { holder };
             if let Some(imported) =
                 import_chain_target(analysis, CallResolution::default(), holder, tail, offset)
+                    .filter(|source| !self.forgotten(holder, source, tail, offset))
                     .map(|source| tcl_syntax::naming::qualify(&source, tail))
                     .filter(|name| self.is_declared(name))
             {
@@ -257,6 +338,35 @@ impl<'a, 's> NamedScan<'a, 's> {
             }
         }
         None
+    }
+
+    /// Whether a `namespace forget` between the last import of `tail` and
+    /// `offset` took the command away again. The import's own log keeps an
+    /// alias that an earlier failing call might have left in place.
+    fn forgotten(&self, holder: &str, source: &str, tail: &str, offset: u32) -> bool {
+        let here = |namespace: &str, at: Span| {
+            namespace == holder && in_effect(self.analysis, at.start(), offset)
+        };
+        let last_import = self
+            .analysis
+            .namespace_imports
+            .iter()
+            .filter(|import| here(&import.ns, import.range))
+            .filter(|import| {
+                let (_, pattern) = tcl_syntax::naming::key_holder_and_tail(&import.pattern);
+                tcl_syntax::glob::string_match(pattern, tail)
+            })
+            .map(|import| import.range.start())
+            .max();
+        self.analysis.namespace_forgets.iter().any(|forget| {
+            here(&forget.ns, forget.range)
+                && tcl_syntax::glob::string_match(&forget.pattern, tail)
+                && forget
+                    .source_ns
+                    .as_deref()
+                    .is_none_or(|from| from == source)
+                && last_import.is_none_or(|import| import < forget.range.start())
+        })
     }
 
     /// `None` when the proof does not say.
@@ -399,11 +509,30 @@ impl<'a, 's> NamedScan<'a, 's> {
             && class.class.class_filters.is_empty()
             && class.class.class_object_relations.is_empty()
             && !self.object_overrides(head, manufacturer)
+            && !self.metaclass_answers(class.class, manufacturer)
             && self.registry.is_manufacturer_method(manufacturer))
         .then_some(NamedReceiver {
             side: MemberSide::Instance,
             ..class
         })
+    }
+
+    /// Whether the class that made `class` has its own method `word`, or a
+    /// mixin or filter that may answer it.
+    fn metaclass_answers(&self, class: &ClassDef, word: &str) -> bool {
+        let Some(metaclass) = self.command_name(&class.metaclass, class.name_span.start()) else {
+            return false;
+        };
+        self.analysis
+            .class_hierarchy()
+            .mro_or_self(&metaclass)
+            .iter()
+            .filter_map(|name| self.analysis.all_classes.get(name))
+            .any(|class| {
+                class.methods.contains_key(word)
+                    || !class.mixins.is_empty()
+                    || !class.filters.is_empty()
+            })
     }
 
     fn sole_substitution(&self, token: Token) -> Option<SegmentedCommand> {
@@ -480,10 +609,23 @@ impl<'a, 's> NamedScan<'a, 's> {
                 .into_iter()
                 .collect();
         }
+        let open_ended: Vec<usize> = self
+            .registry
+            .command_prefixes(head, &words)
+            .into_iter()
+            .filter(|(_, appended)| *appended == AppendedArity::Unknown)
+            .map(|(slot, _)| slot)
+            .collect();
         slots
             .into_iter()
-            .filter_map(|slot| self.built_prefix(sole_token(command, slot + 1)?))
-            .map(|builder| (builder, 1))
+            .filter_map(|slot| {
+                let token = sole_token(command, slot + 1)?;
+                // `tailcall my m`: the following words belong to the prefix.
+                if token.kind != TokenType::Cmd && open_ended.contains(&slot) {
+                    return Some((command.clone(), slot + 1));
+                }
+                self.built_prefix(token).map(|builder| (builder, 1))
+            })
             .collect()
     }
 
@@ -538,4 +680,18 @@ fn whole_variable(written: &str, config: LexerConfig) -> Option<&str> {
     tcl_lexer::word_parts::whole_var_ref(written.as_bytes(), config).ok()??;
     let name = tcl_syntax::naming::var_reference_for_style(written, config.braced_var);
     (!name.is_empty()).then_some(name)
+}
+
+/// The variable `name` of the innermost scope around `offset` that has one.
+fn innermost_variable<'a>(scope: &'a Scope, name: &str, offset: u32) -> Option<&'a VarDef> {
+    scope
+        .children
+        .iter()
+        .filter(|child| {
+            child
+                .body_span
+                .is_some_and(|span| span.start() <= offset && offset <= span.end())
+        })
+        .find_map(|child| innermost_variable(child, name, offset))
+        .or_else(|| scope.variables.get(name))
 }

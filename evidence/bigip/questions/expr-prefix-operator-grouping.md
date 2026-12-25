@@ -1,6 +1,6 @@
 # Does a prefix operator bind tighter than an iRules word comparison?
 
-- **Status:** answered on 21.1
+- **Status:** partly answered
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 item 12
 - **Waiting on it:** `UNARY_BP` in `rust/tcl-syntax/src/expr/parser.rs`; `rust/tcl-irule-test/tcl/expr_ops.tcl`
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
@@ -22,6 +22,7 @@ The cases named in the evidence, run with [`scripts/dev/bigip-probes/bq`](../../
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
 | 2026-11-28 | 21.1.0.1 build 0.0.26 | TMM | `! "abc" contains "z"` → error `can't use non-numeric string as operand of "!"`; `not 1 starts_with ""` → 1; `! ("abc" contains "z")` → 1. | [expr-prefix-before-word-comparison](../../tcl/bigip-bq-expr-prefix-before-word-comparison.md) |
+| 2026-12-24 (reported) | 21.1.0.4 build 0.0.3 | TMM `RULE_INIT` | `~ 1 contains "2"` → 1; `- 1 starts_with "-"` → 1; `+ "abc" contains "a"` and `- "abc" contains "a"` → error `can't use non-numeric string as operand of` the operator. | Results only, in [#3499](https://github.com/bitwisecook/tcl-lsp/issues/3499); the script is not in the repository |
 
 All evidence files for this question:
 
@@ -50,8 +51,8 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 12:
 
 ## What the answers mean
 
-Both prefix operators bind tighter: `(! A) contains B`. The compiler's `UNARY_BP` is right; `tcl-irule-test`'s `expr_ops.tcl` grouping is wrong and `_refuse_unmeasured_prefix_grouping` can take the measured grouping.
+All five prefix operators bind tighter: `(! A) contains B`. The compiler's `UNARY_BP` is right, and `tcl-irule-test`'s `expr_ops.tcl` groups them the same way.
 
 ## Still open
 
-Nothing for 21.x.
+An evidence file for `~`, `-` and `+` with the exact script. `!` and `not` have one.

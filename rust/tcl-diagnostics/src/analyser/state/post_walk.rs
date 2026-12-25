@@ -295,6 +295,7 @@ impl Analyser {
         }
         let diag_registry = self.profile_registry();
         self.flush_disabled_command_diagnostics();
+        self.withdraw_mapped_subcommand_diagnostics();
         self.emit_unresolved_command_diagnostics(diag_registry.facts());
         self.flush_w143_diagnostics();
         self.flush_w304_diagnostics();

@@ -22,6 +22,8 @@ use super::{
     Builder, DeclarationFlowPurpose, DeclarationFlowReport, DeclaredOverwrite, Node, State,
     representation,
 };
+use crate::command_binding::shared_inventory::add_missing;
+use imbl::{OrdSet, ordmap as map, ordset as set};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
 
@@ -30,27 +32,58 @@ impl State {
     /// exist: an authored read of `$c(x)` names the array `c`, and
     /// `set c(x) 1` defines `c(x)`.
     fn defines_array_or_name(&self, name: &str) -> bool {
-        self.defined.contains(name)
-            || self.defined.iter().any(|defined| {
+        if self.defined.contains(name) {
+            return true;
+        }
+        let elements = format!("{name}(");
+        self.defined
+            .range(elements.clone()..)
+            .take_while(|defined| defined.starts_with(&elements))
+            .any(|defined| {
                 tcl_syntax::naming::split_element_ref(defined)
                     .is_some_and(|(array, _)| array == name)
             })
     }
 
+    /// Keep what both paths establish and every uncertainty either one has.
+    /// Returns whether anything changed.
     pub(super) fn join(&mut self, other: &Self) -> bool {
-        let old = self.clone();
-        self.defined.retain(|name| other.defined.contains(name));
-        self.uncertain_writes
-            .extend(other.uncertain_writes.iter().cloned());
-        self.incoming.retain(|name| other.incoming.contains(name));
-        self.aliases.extend(other.aliases.iter().cloned());
-        self.caller_frame_aliases
-            .retain(|name| other.caller_frame_aliases.contains(name));
+        let mut changed = keep_common(&mut self.defined, &other.defined);
+        changed |= add_missing(&mut self.uncertain_writes, &other.uncertain_writes);
+        changed |= keep_common(&mut self.incoming, &other.incoming);
+        changed |= add_missing(&mut self.aliases, &other.aliases);
+        changed |= keep_common(&mut self.caller_frame_aliases, &other.caller_frame_aliases);
+        changed |= other.unknown_writers && !self.unknown_writers;
         self.unknown_writers |= other.unknown_writers;
-        self.literals
-            .retain(|name, value| other.literals.get(name) == Some(value));
-        *self != old
+        let disagreeing: Vec<String> =
+            self.literals
+                .diff(&other.literals)
+                .filter_map(|item| match item {
+                    map::DiffItem::Remove(name, _)
+                    | map::DiffItem::Update { old: (name, _), .. } => Some(name.clone()),
+                    map::DiffItem::Add(..) => None,
+                })
+                .collect();
+        changed |= !disagreeing.is_empty();
+        for name in &disagreeing {
+            self.literals.remove(name);
+        }
+        changed
     }
+}
+
+fn keep_common(names: &mut OrdSet<String>, other: &OrdSet<String>) -> bool {
+    let dropped: Vec<String> = names
+        .diff(other)
+        .filter_map(|item| match item {
+            set::DiffItem::Remove(name) => Some(name.clone()),
+            set::DiffItem::Add(_) => None,
+        })
+        .collect();
+    for name in &dropped {
+        names.remove(name);
+    }
+    !dropped.is_empty()
 }
 
 impl Builder<'_> {
@@ -196,12 +229,10 @@ impl Builder<'_> {
             if let Some(site) = node.handler_site
                 && !state.unknown_writers
             {
-                let literals = state
-                    .literals
-                    .iter()
-                    .filter(|(name, _)| !state.aliases.contains(*name))
-                    .map(|(name, value)| (name.clone(), value.clone()))
-                    .collect();
+                let mut literals = state.literals.clone();
+                for name in &state.aliases {
+                    literals.remove(name);
+                }
                 report.conditional_handler_literals.insert(site, literals);
             }
             for (name, span) in &node.authored_reads {
@@ -230,14 +261,14 @@ impl Builder<'_> {
                     .parameters()
                     .iter()
                     .map(|formal| formal.name.clone())
-                    .collect::<BTreeSet<_>>()
+                    .collect::<OrdSet<_>>()
             },
             |topology| {
                 topology
                     .parameters()
                     .iter()
                     .filter_map(|formal| std::str::from_utf8(&formal.name).ok().map(str::to_owned))
-                    .collect::<BTreeSet<_>>()
+                    .collect::<OrdSet<_>>()
             },
         );
         State {

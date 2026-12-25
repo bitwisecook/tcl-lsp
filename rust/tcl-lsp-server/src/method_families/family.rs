@@ -24,6 +24,7 @@ use super::{FamilyClasses, FamilySpanScan, MethodFamily};
 use std::sync::Arc;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::rename as core_rename;
+use tcl_ide_names::receiver_identity::ConstructedReceiver;
 use tcl_ide_nav::references as core_references;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Position, Uri};
@@ -201,6 +202,17 @@ impl Backend {
         pos: Position,
     ) -> DocumentSourceResult<Option<(String, String, bool, core_workspace_index::MethodAccess)>>
     {
+        match self
+            .constructed_receiver_at((source, dialect), analysis, pos)
+            .await
+        {
+            Some((method, ConstructedReceiver::Instance(class))) => {
+                let access = core_workspace_index::MethodAccess::External;
+                return Ok(Some((class, method, false, access)));
+            }
+            Some((_, ConstructedReceiver::Computed)) => return Ok(None),
+            Some((_, ConstructedReceiver::Unknown)) | None => {}
+        }
         if let Some(target) =
             core_rename::method_target_with_access(source, pos.line, pos.character, analysis)
         {

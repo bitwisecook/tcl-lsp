@@ -888,3 +888,13 @@ fn a_stack_query_in_an_opened_frame_is_not_extracted_issue_3170() {
         "{extracted:?}"
     );
 }
+
+/// A call of the procedure that holds the selection does not stand in the way.
+/// tclsh 8.6.18 and 9.0.5 print `1 done` before and after the rewrite.
+#[test]
+fn tp_extracts_from_a_procedure_that_is_called() {
+    crate::install_surfaces();
+    let source = "proc f {a} {\n    puts $a\n    puts done\n}\nf 1\n";
+    let result = outcome(source, "puts $a").unwrap();
+    assert!(result.contains("extracted_proc $a"), "{result}");
+}

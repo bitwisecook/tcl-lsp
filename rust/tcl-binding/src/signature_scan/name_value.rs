@@ -272,7 +272,9 @@ impl SignatureSourceNameValue {
         policy: NamePolicyProtocol,
     ) -> Option<Self> {
         if rules != WordValueRules::from_config(&word.config())
-            || word.config().escapes != policy.string_protocol().escape_syntax()
+            || !policy
+                .string_protocol()
+                .reads_escapes(word.config().escapes)
         {
             return None;
         }
@@ -329,7 +331,10 @@ impl SignatureSourceNameValue {
         span: tcl_lexer::Span,
         policy: NamePolicyProtocol,
     ) -> Option<Self> {
-        if word.config().escapes != policy.string_protocol().escape_syntax() {
+        if !policy
+            .string_protocol()
+            .reads_escapes(word.config().escapes)
+        {
             return None;
         }
         let bytes = native_text_fragment(word.executable_parts(), span, policy)?;
@@ -354,7 +359,7 @@ impl SignatureSourceNameValue {
     ) -> Option<Self> {
         if arena.image() != image
             || arena.config() != config
-            || config.escapes != policy.string_protocol().escape_syntax()
+            || !policy.string_protocol().reads_escapes(config.escapes)
         {
             return None;
         }
@@ -585,7 +590,7 @@ impl SignatureSourceNameValue {
         config: LexerConfig,
         policy: NamePolicyProtocol,
     ) -> Option<Vec<Self>> {
-        if config.escapes != policy.string_protocol().escape_syntax() {
+        if !policy.string_protocol().reads_escapes(config.escapes) {
             return None;
         }
         let value = tcl_syntax::backslash::native_source_literal_bytes(

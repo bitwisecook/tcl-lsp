@@ -497,7 +497,7 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
   {
     code: "W316",
     section: "warning",
-    description: "Wildcard separator or bracket expression in an address regex.",
+    description: "Wildcard separator or bracket expression in an address or hostname regex.",
     defaultEnabled: true,
   },
   {
@@ -923,6 +923,12 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     code: "IRULE5007",
     section: "irules",
     description: "Executable command used on iRules' declaration-only top level.",
+    defaultEnabled: true,
+  },
+  {
+    code: "IRULE2005",
+    section: "irules_security",
+    description: "iRules command form covered by an F5 security advisory.",
     defaultEnabled: true,
   },
   {

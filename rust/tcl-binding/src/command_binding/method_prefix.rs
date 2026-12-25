@@ -160,6 +160,10 @@ pub(super) fn retain_created_prefix(
     else {
         return;
     };
+    // The event loop calls an object's command, which hides these methods.
+    if self_scope.is_none() && !entry.is_exported() {
+        return;
+    }
     outcomes.normal_method_prefix = Some(Arc::new(SourceCapturedMethodPrefix {
         receiver,
         entry: entry.clone(),

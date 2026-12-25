@@ -83,6 +83,7 @@ pub use tcl_ide_names::workspace_classes::WorkspaceClass;
 pub use tcl_ide_names::workspace_invocations::WorkspaceInvocation;
 
 mod class_dispatch;
+mod class_objects;
 mod command_settlement;
 mod declarations;
 mod document_records;

@@ -157,6 +157,7 @@ const EXPECTED_DIAGNOSTIC_STAGES: &[(&str, &str)] = &[
     ("IRULE2001", "command-walk"),
     ("IRULE2002", "command-walk"),
     ("IRULE2003", "command-walk"),
+    ("IRULE2005", "command-walk"),
     ("IRULE2101", "command-walk"),
     ("IRULE2102", "command-walk"),
     ("IRULE2201", "lexing"),

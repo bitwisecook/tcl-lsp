@@ -209,6 +209,16 @@ pub(super) fn fresh_compiler_document_unit(
         context,
         config,
     );
+    // The analyser's own ingress derives the same policy.
+    let hosted =
+        tcl_dialect::model::bigip_execution_context::BigIpExecutionContext::for_environment(
+            &input.availability_context().environment.id,
+        )
+        .and_then(tcl_syntax::naming::VendorSourceNamePolicy::authored);
+    let input = match hosted {
+        Some(policy) => input.with_vendor_source_policy(policy),
+        None => input,
+    };
     let declared = tcl_binding::stubs::document_declared_surface(text, None, dialect);
     let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry.facts(),

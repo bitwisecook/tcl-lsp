@@ -421,6 +421,12 @@ impl Backend {
                     // carries its own snapshot check.
                     return Ok(ControlFlow::Break(edit.map(Some)));
                 }
+                let proved = match proved {
+                    ControlFlow::Break(Ok(Some(edit))) => ControlFlow::Break(Ok(self
+                        .method_edit_in_workspace(ctx.uri, doc, ctx.analysis, ctx.pos, edit)
+                        .await?)),
+                    other => other,
+                };
                 let by_name = match &proved {
                     ControlFlow::Break(Ok(None)) => true,
                     ControlFlow::Break(Err(refusal)) => {

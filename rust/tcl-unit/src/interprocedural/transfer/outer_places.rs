@@ -327,18 +327,29 @@ fn linked_locals(
 ) -> Option<HashMap<tcl_core_types::NameBytes, LinkedLocal>> {
     use tcl_registry::{CallerFrameSelection, VariableAliasTarget};
     let mut linked = HashMap::new();
-    for tokens in source.body_commands(qname)? {
-        let mut sites = Vec::new();
-        for (&block, body) in &cfg.blocks {
-            for (index, statement) in body.statements.iter().enumerate() {
-                if statement.synthetic_marker().is_none()
-                    && source.statement_tokens(Some(*qname), statement).as_ref() == Some(&tokens)
-                {
-                    sites.push((block, index));
-                }
+    let mut statements: HashMap<u32, Vec<_>> = HashMap::new();
+    for (&block, body) in &cfg.blocks {
+        for (index, statement) in body.statements.iter().enumerate() {
+            if statement.synthetic_marker().is_none()
+                && let Some(tokens) = source.statement_tokens(Some(*qname), statement)
+            {
+                statements
+                    .entry(statement.span().start())
+                    .or_default()
+                    .push((tokens, (block, index)));
             }
         }
-        let at = (sites.len() == 1).then(|| sites[0]);
+    }
+    for tokens in source.body_commands(qname)? {
+        // A statement's tokens keep its own start as their invocation site.
+        let offset = tokens.source_binding()?.invocation_site()?.offset;
+        let mut sites = statements
+            .get(&offset)
+            .into_iter()
+            .flatten()
+            .filter(|(original, _)| *original == tokens)
+            .map(|(_, site)| *site);
+        let at = sites.next().filter(|_| sites.next().is_none());
         let (aliases, dialect) = alias_facts(&tokens, source)?;
         for alias in aliases {
             let local = source.alias_local(&tokens, &alias)?;

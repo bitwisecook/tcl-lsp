@@ -85,6 +85,7 @@ pub use inspect::{
 };
 
 use ast::Node;
+use std::sync::OnceLock;
 
 /// A compile diagnostic in the exact units supplied to the parser.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -230,6 +231,8 @@ pub struct Regex {
     info: i32,
     cflags: i32,
     has_backref: bool,
+    /// The start scan's program, built by the first search that needs it.
+    scan: OnceLock<Option<nfa::Program>>,
 }
 
 impl Regex {
@@ -255,6 +258,7 @@ impl Regex {
             info: c.info,
             cflags: c.cflags,
             has_backref,
+            scan: OnceLock::new(),
         })
     }
 
@@ -388,16 +392,27 @@ impl Regex {
         let outcome = if self.has_backref {
             m.search_backref(&self.root, self.nsub, from)
         } else {
-            m.search(&self.root, self.nsub, from)
+            m.search(&self.root, self.scan_program(), self.nsub, from)
         };
         (outcome, m.work(self.has_backref))
     }
 
+    fn scan_program(&self) -> Option<&nfa::Program> {
+        self.scan
+            .get_or_init(|| nfa::Program::compile(&self.root))
+            .as_ref()
+    }
+
     /// The bytes the compiled pattern holds on the heap, estimated from its
-    /// tree: what a cache bounded by retained bytes charges for keeping it.
+    /// tree and the start scan a search keeps: what a cache bounded by retained bytes charges for keeping it.
     #[must_use]
     pub fn retained_bytes(&self) -> usize {
-        std::mem::size_of::<Regex>() + node_bytes(&self.root)
+        let scan = if self.has_backref {
+            0
+        } else {
+            self.scan_program().map_or(0, nfa::Program::retained_bytes)
+        };
+        std::mem::size_of::<Regex>() + node_bytes(&self.root) + scan
     }
 }
 
@@ -406,10 +421,7 @@ fn node_bytes(node: &Node) -> usize {
     let own = std::mem::size_of::<Node>();
     match node {
         Node::Empty | Node::Anchor(..) | Node::Backref { .. } => 0,
-        Node::Set(set) => {
-            set.ranges.capacity() * std::mem::size_of::<(defs::Chr, defs::Chr)>()
-                + set.classes.capacity() * std::mem::size_of::<ast::ClassKind>()
-        }
+        Node::Set(set) => set.retained_bytes(),
         Node::Look { sub, .. } | Node::Capture { sub, .. } | Node::Repeat { sub, .. } => {
             own + node_bytes(sub)
         }
@@ -427,5 +439,26 @@ fn contains_backref(node: &Node) -> bool {
             contains_backref(sub)
         }
         Node::Concat(items) | Node::Alt(items) => items.iter().any(contains_backref),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Regex, defs::REG_ADVANCED};
+
+    /// #2973: searches share one start scan, and the scan holds each set once
+    /// however often a repeat unrolls it.
+    #[test]
+    fn searches_reuse_the_start_scan() {
+        let Ok(regex) = Regex::compile_str("^[a-z]{1,50}[0-9]$", REG_ADVANCED) else {
+            panic!("the pattern compiles");
+        };
+        let retained = regex.retained_bytes();
+        let scan = std::ptr::from_ref(regex.scan_program().expect("a regular pattern"));
+        let _ = regex.exec(&[u32::from(b'a'), u32::from(b'1')], 0, 0);
+        let after = regex.scan_program().expect("a regular pattern");
+        assert!(std::ptr::eq(scan, after));
+        assert_eq!(after.sets.len(), 2);
+        assert_eq!(regex.retained_bytes(), retained);
     }
 }

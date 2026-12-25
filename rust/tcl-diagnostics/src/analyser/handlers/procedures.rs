@@ -722,7 +722,7 @@ impl Analyser {
     /// `foreach` iteration being walked, spelled with that iteration's
     /// element: `foreach c {a {bar baz}} {proc ::$c {} {}}` declares `::a`
     /// and `::bar baz` (tclsh 8.6.18, 9.0.4).
-    fn literal_foreach_name(&self, text: &str, name: Token) -> Option<String> {
+    pub(super) fn literal_foreach_name(&self, text: &str, name: Token) -> Option<String> {
         let (variable, value, _) =
             self.literal_foreach_bindings
                 .iter()

@@ -111,8 +111,9 @@ enum ProofTask {
 /// Original compile-time visits share completed descendant proofs under the
 /// same immutable table, exact source origin and complete compiler context.
 /// No command executes, source scope advances, or inline receipt is created.
-/// Physical native entries remain uncached because provider currency can
-/// change outside the immutable source point.
+/// The literal pool receipt is the only input that can change outside the
+/// immutable source point. A stale receipt never becomes current again, so
+/// proofs made under a current one are reused only while it stays current.
 pub(super) fn preserves_visits(
     words: &NativeCompilerWords<'_>,
     visits: Vec<NativeControlPreparationStep>,
@@ -129,8 +130,11 @@ pub(super) fn preserves_visits(
     }
     let scope = ProofScope {
         memo: context.compilation_snapshot.and_then(|snapshot| {
-            (state.baseline.native_entry.is_none()
-                && std::ptr::eq(state, &raw const snapshot.table.state))
+            (std::ptr::eq(state, &raw const snapshot.table.state)
+                && (state.baseline.native_entry.is_none()
+                    || state.ordinary_literal_pool.as_ref().is_none_or(
+                        super::literal_object_pool::SourceOrdinaryLiteralPool::effects_current,
+                    )))
             .then_some(&snapshot.table.compiler_name_effects)
         }),
         origin,

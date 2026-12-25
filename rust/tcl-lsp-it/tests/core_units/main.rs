@@ -60,6 +60,7 @@ mod hover;
 mod ilx_navigation;
 mod implementation;
 mod inlay_hints;
+mod irule_targets;
 mod irules_context;
 mod irules_object_refs;
 mod linked_editing_range;

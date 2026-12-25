@@ -434,6 +434,7 @@ diagnostic_codes! {
     Irule2002 => "IRULE2002", diag(Irules, true, "Deprecated iRules command.", tag: Deprecated);
     Irule2003 => "IRULE2003", diag(Irules, true, "Unsafe iRules command.");
     Irule2004 => "IRULE2004", diag(Irules, true, "Command refused by the iRules rule compiler at load — present in TMM's interpreter and reachable via `eval` at runtime.");
+    Irule2005 => "IRULE2005", diag(IrulesSecurity, true, "iRules command form covered by an F5 security advisory.");
     Irule2101 => "IRULE2101", diag(Irules, true, "Regular-expression performance or simplification in a high-frequency event.");
     Irule2102 => "IRULE2102", diag(Irules, false, "Separate iRules switch pattern and body arguments.");
     Irule2201 => "IRULE2201", diag(Irules, true, "iRule source exceeds the BIG-IP size limit.");
@@ -684,7 +685,7 @@ diagnostic_codes! {
     W313 => "W313", diag(Security, true, "Destructive file operation with variable path — path-traversal risk.");
     W314 => "W314", diag(Warning, true, "Definition has no absolute (fully-qualified) name — an all-colon name or namespace segment (e.g. a proc or namespace named `:`) is reachable only by relative lookup.");
     W315 => "W315", diag(Warning, true, "Class or object definition cannot run — a `deletemethod`/`renamemethod` names a member that does not exist on the side it is scoped to (for `oo::objdefine`, on the object's own table), or renames onto a name already taken, which aborts the whole definition.");
-    W316 => "W316", diag(Warning, true, "Wildcard separator or bracket expression in an address regex.");
+    W316 => "W316", diag(Warning, true, "Wildcard separator or bracket expression in an address or hostname regex.");
     W317 => "W317", diag(Warning, true, "Regular-expression replacement refers to a capture group that does not exist or can never participate.");
     W318 => "W318", diag(Warning, true, "A regular-expression assertion cannot hold in its branch.");
     W319 => "W319", diag(Hint, true, "A regular-expression alternation includes an explicitly empty branch.");

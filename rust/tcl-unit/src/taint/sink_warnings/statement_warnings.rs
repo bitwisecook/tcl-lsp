@@ -289,6 +289,7 @@ fn emit_sink_candidates<S: std::hash::BuildHasher, H: std::hash::BuildHasher>(
                     effective: None,
                     source_read: None,
                     argument_offset: 0,
+                    withdrawn_writes: None,
                 },
                 ssa_stmt,
                 &ssa_stmt.uses,
@@ -320,6 +321,7 @@ fn emit_sink_candidates<S: std::hash::BuildHasher, H: std::hash::BuildHasher>(
                 effective: None,
                 source_read: None,
                 argument_offset: 0,
+                withdrawn_writes: None,
             },
             ssa_stmt,
             &ssa_stmt.uses,
@@ -484,33 +486,6 @@ fn withdrawn_world_sink_candidate<H: std::hash::BuildHasher>(
     Some((bare.to_owned(), effective, None))
 }
 
-fn withdrawn_world_writes<S: std::hash::BuildHasher>(
-    ssa: &SsaFunction,
-    taints: &HashMap<ValueKey, TaintLattice, S>,
-    registry: FactView<'_>,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-    source: super::super::TaintSourceContext<'_>,
-) -> HashMap<String, TaintLattice> {
-    super::super::definition_taint::withdrawn_world_writes(
-        ssa,
-        taints,
-        TaintCtx {
-            registry,
-            ssa,
-            interproc: None,
-            known_procs: None,
-            dialect,
-            source,
-            taint_summaries: None,
-            instance_classes: None,
-            source_position: None,
-            source_tokens: None,
-            word_offset: None,
-            source_word: None,
-        },
-    )
-}
-
 fn names_withdrawn_world_head(tokens: &CommandTokens, command: &str) -> bool {
     tokens.source_binding().is_some_and(|binding| {
         binding.unknown
@@ -585,6 +560,7 @@ fn emit_retained_invocation_warnings<S: std::hash::BuildHasher, H: std::hash::Bu
                     point: source,
                 }),
                 argument_offset: 0,
+                withdrawn_writes: context.withdrawn_writes,
             },
             statement,
             &statement.uses,
@@ -721,9 +697,9 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
     // T103 (regexp pattern) → T106 (double-encode) → the sink loop
     // (T100/output/log, then T102, then T104/T105).
 
-    let withdrawn_writes = tokens
-        .is_some_and(|tokens| names_withdrawn_world_head(tokens, command))
-        .then(|| withdrawn_world_writes(ssa, taints, registry, dialect, sink_call.source));
+    let withdrawn_writes = sink_call
+        .withdrawn_writes
+        .filter(|_| tokens.is_some_and(|tokens| names_withdrawn_world_head(tokens, command)));
     let env = TaintScan {
         uses,
         taints,
@@ -731,7 +707,7 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
         quoted_uses: Some(&ssa_stmt.quoted_uses),
         source_read: sink_call.source_read,
         source: sink_call.source,
-        withdrawn_writes: withdrawn_writes.as_ref(),
+        withdrawn_writes,
     };
 
     // T103: tainted data in a regexp/regsub pattern position.

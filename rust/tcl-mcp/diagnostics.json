@@ -19,6 +19,7 @@
       "key": "security",
       "label": "Security",
       "codes": [
+        "IRULE2005",
         "IRULE3001",
         "IRULE3002",
         "IRULE3003",

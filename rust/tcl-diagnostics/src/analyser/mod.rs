@@ -54,6 +54,7 @@ pub mod commands;
 pub mod confusables_table;
 mod diagnostic_registry;
 pub use diagnostic_registry::OriginalDiagnosticInvocation;
+pub use diagnostics::host_pattern_diagnostics;
 mod diagnostic_subject;
 pub mod diagnostics;
 pub mod dispatch;

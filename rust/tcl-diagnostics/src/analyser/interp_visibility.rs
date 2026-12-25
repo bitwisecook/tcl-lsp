@@ -221,7 +221,10 @@ impl SourceInterpreterVisibilitySnapshot {
     fn matches(&self, image: &SourceImage, input: &ResolvedAnalysisInput) -> bool {
         self.image() == image
             && self.input == *input
-            && self.policy.string_protocol().escape_syntax() == input.lexer_config().escapes
+            && self
+                .policy
+                .string_protocol()
+                .reads_escapes(input.lexer_config().escapes)
     }
     fn original_input(&self, word: &NativeWord) -> Option<SignatureSourceNameInput> {
         if word.image() != self.image() || word.config() != self.input.lexer_config() {

@@ -18,10 +18,12 @@
 
 //! The rename and prepare-rename request handlers.
 
+use super::advised_methods::refused_for_member_coverage;
 use crate::{
     Backend, ControlFlow, PrepareRenameResponse, RenameParams, TextDocumentPositionParams,
     WorkspaceEdit, core_rename, jsonrpc, lift_lsp_range, readonly_reference_reports,
 };
+use tower_lsp_server::ls_types::{Range, TextDocumentIdentifier, WorkDoneProgressParams};
 
 impl Backend {
     pub(crate) async fn serve_prepare_rename(
@@ -140,6 +142,70 @@ impl Backend {
         // An index still being filled misses callers, and an edit that leaves
         // them behind breaks the program.
         self.wait_for_workspace_scan().await?;
+        let answer = self.settled_rename(&params).await;
+        let uncovered = match &answer {
+            Ok(edit) => edit.is_none(),
+            Err(refusal) => refused_for_member_coverage(refusal),
+        };
+        if uncovered && let Ok(Some(edit)) = Box::pin(self.rename_from_declaration(&params)).await {
+            return Ok(Some(edit));
+        }
+        answer
+    }
+
+    /// The rename of the declaration the word names, where no plan starts at
+    /// the word itself: a file sourced into two namespaces has one declaration
+    /// for two command names. The edit must reach the word.
+    async fn rename_from_declaration(
+        &self,
+        params: &RenameParams,
+    ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
+        let place = &params.text_document_position;
+        let uri = &place.text_document.uri;
+        let Some(doc) = self.read_document(uri).await? else {
+            return Ok(None);
+        };
+        let analysis = self
+            .analysis_for(uri, doc.text.clone(), doc.dialect.clone())
+            .await?;
+        let mut sites = self
+            .reference_locations(uri, &doc, &analysis, place.position, true)
+            .await?;
+        let uses = self
+            .reference_locations(uri, &doc, &analysis, place.position, false)
+            .await?;
+        sites.retain(|site| !uses.contains(site));
+        let [declaration] = sites.as_slice() else {
+            return Ok(None);
+        };
+        let contains = |range: &Range| range.start <= place.position && place.position <= range.end;
+        if declaration.uri == place.text_document.uri && contains(&declaration.range) {
+            return Ok(None);
+        }
+        let edit = self
+            .settled_rename(&RenameParams {
+                text_document_position: TextDocumentPositionParams {
+                    text_document: TextDocumentIdentifier {
+                        uri: declaration.uri.clone(),
+                    },
+                    position: declaration.range.start,
+                },
+                new_name: params.new_name.clone(),
+                work_done_progress_params: WorkDoneProgressParams::default(),
+            })
+            .await?;
+        Ok(edit.filter(|edit| {
+            edit.changes
+                .as_ref()
+                .and_then(|changes| changes.get(&place.text_document.uri))
+                .is_some_and(|edits| edits.iter().any(|edit| contains(&edit.range)))
+        }))
+    }
+
+    async fn settled_rename(
+        &self,
+        params: &RenameParams,
+    ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
         // A refusal computed against a workspace snapshot that moved during
         // the request says nothing about the current workspace: plan again.
         let mut answer = Ok(None);

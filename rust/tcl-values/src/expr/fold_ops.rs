@@ -402,6 +402,14 @@ impl FoldOps<'_> {
         op == BinOp::Mod && wide(left) == Some(i64::MIN) && wide(right) == Some(-1)
     }
 
+    /// Whether an iRule may have no function `name`, though its expression
+    /// grammar does.
+    fn can_fail_on_big_ip(&self, name: &str) -> bool {
+        self.invocation_dialect
+            .is_some_and(|dialect| dialect.family() == Some(tcl_dialect::model::Family::F5Irules))
+            && tcl_registry::f5::measured_calls::ltm_expression_function_can_fail(name)
+    }
+
     /// Run the math function `name` — spelled as the program calls it —
     /// over `args` through the shared dispatcher, the one the runtime
     /// evaluates with; `Err` when it declines.
@@ -410,6 +418,9 @@ impl FoldOps<'_> {
             IntWidth, NativeMathProtocol, Num, accepts_boolean_operand, dispatch_under,
             try_dispatch_with_backend_protocol,
         };
+        if self.can_fail_on_big_ip(name) {
+            return Err(());
+        }
         // Map `TclValue` → `Num` → result. Every function except `bool`
         // reads its operand as a strict number — `Tcl_GetBoolean` coercion
         // (`true`→1) would let the folder turn an error (`abs(true)`) into
@@ -607,6 +618,9 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
         }
         if matches!(name.as_str(), "rand" | "srand") {
             return Err(()); // non-deterministic
+        }
+        if self.can_fail_on_big_ip(&name) {
+            return Err(());
         }
         // A function newer than the dialect provides has no `::tcl::mathfunc`
         // command to run — folding it would invent a value the real

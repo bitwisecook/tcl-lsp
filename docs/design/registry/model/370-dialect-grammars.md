@@ -163,7 +163,7 @@ constants and from runs recorded in the examples below (marked ✓).
 | script | `comment_end` | `newline`, `newline-or-nul` | newline ✓ | newline-or-nul ✓ | newline |
 | script | `bom_skip` | `off`, `on` | off to 8.6, on from 9.0 ✓ | off ✓ | off |
 | script | `source_line_endings` | `translate-auto`, `preserve` | translate-auto | preserve | translate-auto |
-| script | `escapes` | `tcl84`, `tcl86`, `tcl90`, `jim` | tcl84 · tcl84 · tcl86 · tcl90 · tcl90 ✓ | jim ✓ | tcl84 |
+| script | `escapes` | `tcl84`, `f5tcl84`, `tcl86`, `tcl90`, `jim` | tcl84 · tcl84 · tcl86 · tcl90 · tcl90 ✓ | jim ✓ | f5tcl84 |
 | script | `substitution` | `evaluate`, `literal`, `reject` | evaluate | evaluate | evaluate |
 | number | `syntax` | `tcl84`, `tcl85`, `tcl90`, `jim080` | tcl84 · tcl85 · tcl85 · tcl90 · tcl90 ✓ | jim080 ✓ | tcl84 (§4a, r2286l `num-*`) |
 | expr | `comments` | `none`, `hash` | none to 8.6, hash from 9.0 ✓ | hash ✓ | none |
@@ -262,7 +262,7 @@ dialect f5-tcl {
         brace_separator optional
         line_continuation brace-line
         else_lookahead single-newline
-        escapes tcl84
+        escapes f5tcl84
     }
     grammar number { syntax tcl84 }
     grammar expr { comments none ; operators f5 ; precedence f5 ; parser tcl84 }
@@ -694,6 +694,7 @@ foreach s [list "\x4142" "\U0001F600" "\u{1F600}"] {
 ```rust
 // design sketch (370); EscapeSyntax exists today
 ScriptGrammar { escapes: Tcl84, .. }  // 8.4, 8.5: \x eats every hex digit; no \U
+ScriptGrammar { escapes: F5Tcl84, .. } // BIG-IP: 8.4, but \x takes two digits
 ScriptGrammar { escapes: Tcl86, .. }  // 8.6: \x takes two; \U decodes, BMP only
 ScriptGrammar { escapes: Tcl90, .. }  // 9.x: \U is a full scalar
 ScriptGrammar { escapes: Jim, .. }    // jim: also \u{…}

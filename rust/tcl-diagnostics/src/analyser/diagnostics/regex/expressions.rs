@@ -27,8 +27,9 @@ use crate::analyser::state::Analyser;
 
 impl Analyser {
     /// E208, W303, W316, W318, W319 and rule advice over each literal
-    /// `matches_regex` pattern of one braced expression operand.
-    pub(in crate::analyser) fn emit_matches_regex_findings(&mut self, word: &NativeWord) {
+    /// `matches_regex` pattern of one braced expression operand, and rule
+    /// advice over each math function it calls.
+    pub(in crate::analyser) fn emit_braced_expression_findings(&mut self, word: &NativeWord) {
         if word.group().kind != WordKind::Braced || word.image().bytes() != self.source.as_bytes() {
             return;
         }
@@ -38,7 +39,7 @@ impl Analyser {
         let Some(text) = self
             .source
             .get(body.as_range())
-            .filter(|text| text.contains(BinOp::MatchesRegex.as_str()))
+            .filter(|text| self.rules.is_some() || text.contains(BinOp::MatchesRegex.as_str()))
         else {
             return;
         };
@@ -52,6 +53,13 @@ impl Analyser {
         let rules = |site: &crate::rules::PatternSite<'_>| self.pattern_rule_findings(site);
         let mut found = Vec::new();
         for node in expression.root().evaluation_nodes() {
+            if let ExprNode::Call {
+                function, start, ..
+            } = node
+            {
+                let start = body.start() + start;
+                found.extend(self.math_function_findings(function, start));
+            }
             let ExprNode::Binary { op, right, .. } = node else {
                 continue;
             };
@@ -91,6 +99,33 @@ impl Analyser {
             );
         }
         self.result.diagnostics.extend(found);
+    }
+
+    fn math_function_findings(
+        &self,
+        name: &str,
+        start: u32,
+    ) -> Vec<crate::analyser::types::Diagnostic> {
+        let (Some(rules), Some(environment)) =
+            (self.rules.as_deref(), self.result.resolved_input.as_ref())
+        else {
+            return Vec::new();
+        };
+        let Ok(length) = u32::try_from(name.len()) else {
+            return Vec::new();
+        };
+        let call = crate::rules::MathFunctionCall {
+            name,
+            span: Span::new(start, start + length),
+            event: self.current_event.as_deref(),
+            library_versions: &self.library_versions,
+            irule_module: self.irule_module,
+        };
+        rules
+            .check_math_function(environment, &call)
+            .into_iter()
+            .map(crate::analyser::types::Diagnostic::from_rule)
+            .collect()
     }
 
     /// What the registered site rules advise about one parsed pattern.

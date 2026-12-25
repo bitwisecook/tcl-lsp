@@ -17,8 +17,8 @@ u08-tclpkgsetup-lazy.tcl	tcl8.6	-	review
 u08-tclpkgsetup-lazy.tcl	tcl9.0	-	review
 u09-ensemble-unknown.tcl	tcl8.6	W214@4	review
 u09-ensemble-unknown.tcl	tcl9.0	W214@4	review
-u10-oo-unknown-method.tcl	tcl8.6	W307@10	review
-u10-oo-unknown-method.tcl	tcl9.0	W307@10	review
+u10-oo-unknown-method.tcl	tcl8.6	W308@10	review
+u10-oo-unknown-method.tcl	tcl9.0	W308@10	review
 u11-auto-qualify.tcl	tcl8.6	-	review
 u11-auto-qualify.tcl	tcl9.0	-	review
 u12-auto-import.tcl	tcl8.6	-	review

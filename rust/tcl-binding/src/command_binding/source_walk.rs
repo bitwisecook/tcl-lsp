@@ -71,6 +71,7 @@ pub(super) use expression_walk::{
     parse_source_expression, source_effective_words, source_operand_truth,
 };
 pub use lifecycle_walk::{SourceBodyPhase, SourceBodyPhaseReachability};
+pub use native_definition::is_event_activation;
 pub(super) use native_definition::{
     closed_procedure_definition, native_procedure_parameters, original_procedure_publication_key,
 };

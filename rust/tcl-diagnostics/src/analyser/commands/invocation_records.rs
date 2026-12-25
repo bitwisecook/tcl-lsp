@@ -54,6 +54,15 @@ impl Analyser {
         // find-references / rename / call-hierarchy / code-lens / W123 /
         // callback-arity see the callback exactly like a direct call.
         self.record_command_prefix_invocations(cmd_tok.span.start(), arg_tokens);
+        if !presubstituted_args {
+            self.record_built_callback_invocations(
+                cmd_name,
+                args,
+                arg_tokens,
+                scope_path,
+                cmd_tok.span.start(),
+            );
+        }
 
         report_phase("callback-invocations");
         // Record `ArgRole::CommandName` arguments (`info body PROC`,

@@ -84,6 +84,8 @@ impl ProbeSetId {
     pub const TRAFFIC_LAB: Self = Self("08-traffic-lab");
     /// Byte-controlled scripts entered independently in F5 execution contexts.
     pub const RESOLUTION_CONTEXTS: Self = Self("resolution-2286/r2286_20261006l");
+    /// HTTP-2 raw, decoded and normalised path controls in the BIG-IP 21 follow-up.
+    pub const FOLLOW_UP_HTTP_2: Self = Self("bigip-21-follow-up-http-2");
 
     /// The probe set's identifier.
     #[must_use]
@@ -203,6 +205,14 @@ pub enum RuntimeFact {
     /// inside `catch`) or at runtime (every other context) — §4a's
     /// load-time resolution finding.
     CommandResolution(ResolutionTime),
+    /// What decoding the raw path gave in the HTTP-2 traffic probe: an LTM
+    /// `HTTP_REQUEST` rule with TCP and HTTP profiles over HTTP/1.1.
+    DecodedRawHttpPath {
+        /// Whether the decoded path retained the current-directory segment.
+        retains_dot_segments: bool,
+        /// Whether the decoded path retained adjacent slash characters.
+        retains_repeated_slashes: bool,
+    },
     /// The `when` handler priority policy measured in the traffic lab
     /// (§6/§8).
     EventHandlerPriority {
@@ -276,6 +286,8 @@ pub enum RuntimeFactKind {
     CommandSurface(&'static str),
     /// [`RuntimeFact::CommandResolution`].
     CommandResolution,
+    /// [`RuntimeFact::DecodedRawHttpPath`].
+    DecodedRawHttpPath,
     /// [`RuntimeFact::EventHandlerPriority`].
     EventHandlerPriority,
 }
@@ -295,6 +307,7 @@ impl RuntimeFact {
             }
             Self::CommandSurface { command, .. } => RuntimeFactKind::CommandSurface(command),
             Self::CommandResolution(_) => RuntimeFactKind::CommandResolution,
+            Self::DecodedRawHttpPath { .. } => RuntimeFactKind::DecodedRawHttpPath,
             Self::EventHandlerPriority { .. } => RuntimeFactKind::EventHandlerPriority,
         }
     }
@@ -493,6 +506,11 @@ const fn appliance(probe_set: ProbeSetId, section: &'static str, e4: bool) -> Ev
 const PARITY: EvidenceProvenance = appliance(ProbeSetId::CONTEXT_PARITY, "§4a", true);
 const FEATURES: EvidenceProvenance = appliance(ProbeSetId::RELEASE_FEATURES, "§4", false);
 const LAB: EvidenceProvenance = appliance(ProbeSetId::TRAFFIC_LAB, "§8", false);
+const FOLLOW_UP_HTTP_2: EvidenceProvenance = appliance(
+    ProbeSetId::FOLLOW_UP_HTTP_2,
+    "BIG-IP 21 follow-up results, HTTP-2 rows S1_3 and S1_4 (a73be3d3), raw/HTTP-2.txt",
+    false,
+);
 const HOST: EvidenceProvenance = EvidenceProvenance {
     source: EvidenceSource::HostBinary("/usr/bin/tclsh8.4"),
     probe_set: ProbeSetId::CONTEXT_PARITY,
@@ -614,6 +632,14 @@ static BASE_RUNTIME_EVIDENCE: std::sync::LazyLock<Vec<EmbeddedRuntimeEvidence>> 
                 TmmIRule,
                 RuntimeFact::CommandResolution(ResolutionTime::RuleLoad),
                 PARITY,
+            ),
+            row(
+                TmmIRule,
+                RuntimeFact::DecodedRawHttpPath {
+                    retains_dot_segments: true,
+                    retains_repeated_slashes: true,
+                },
+                FOLLOW_UP_HTTP_2,
             ),
             row(
                 TmmIRule,
@@ -982,6 +1008,34 @@ mod tests {
             evidence_for(TmmIRule)
                 .filter(|row| matches!(row.fact, RuntimeFact::CommandSurface { .. }))
                 .all(|row| !row.provenance.e4_conforming)
+        );
+    }
+
+    #[test]
+    fn http2_decoded_path_observation_requires_the_measured_context_and_build() {
+        let kind = RuntimeFactKind::DecodedRawHttpPath;
+        let row = measured_fact(TmmIRule, BUILD, kind).unwrap();
+        assert_eq!(
+            row.fact,
+            RuntimeFact::DecodedRawHttpPath {
+                retains_dot_segments: true,
+                retains_repeated_slashes: true,
+            }
+        );
+        assert_eq!(row.provenance.probe_set, ProbeSetId::FOLLOW_UP_HTTP_2);
+        assert_eq!(row.provenance.source, EvidenceSource::Appliance);
+        assert!(!row.provenance.e4_conforming);
+        assert!(measured_fact(TmshCliScript, BUILD, kind).is_none());
+        assert!(
+            measured_fact(
+                TmmIRule,
+                BigIpBuild {
+                    build: "0.0.27",
+                    ..BUILD
+                },
+                kind
+            )
+            .is_none()
         );
     }
 

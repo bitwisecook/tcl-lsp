@@ -216,6 +216,9 @@ pub struct RegexFlags {
     /// A minimum-zero quantifier splits into a prefix and a capturing final
     /// iteration, as 8.4/8.5 compile it ([`TclVersion::regex_star_is_iteration`]).
     pub split_star: bool,
+    /// Hex escapes have 8.4/8.5's digit counts
+    /// ([`TclVersion::regex_hex_escapes_are_bounded`]).
+    pub long_hex: bool,
     /// A star over an empty extent still tries one empty iteration, which sets
     /// its captures ([`TclVersion::regex_empty_star_captures`]).
     pub empty_star: bool,
@@ -253,9 +256,20 @@ impl RegexFlags {
             | ((self.nosub as u32) << 5)
             | ((self.split_star as u32) << 6)
             | ((self.empty_star as u32) << 7)
+            | ((self.long_hex as u32) << 8)
     }
 
-    /// No switches, with the escapes `version` accepts.
+    /// The same switches, with the escapes `version` accepts.
+    #[must_use]
+    pub const fn with_release_escapes(self, version: TclVersion) -> Self {
+        Self {
+            z_anchor: version.regex_z_anchor(),
+            long_hex: !version.regex_hex_escapes_are_bounded(),
+            ..self
+        }
+    }
+
+    /// No switches, as `version` compiles a pattern.
     #[must_use]
     pub const fn for_release(version: TclVersion) -> Self {
         Self {
@@ -263,11 +277,13 @@ impl RegexFlags {
             expanded: false,
             linestop: false,
             lineanchor: false,
-            z_anchor: version.regex_z_anchor(),
+            z_anchor: false,
             split_star: !version.regex_star_is_iteration(),
+            long_hex: false,
             empty_star: version.regex_empty_star_captures(),
             nosub: false,
         }
+        .with_release_escapes(version)
     }
 }
 
@@ -484,15 +500,16 @@ impl RegexFlags {
     /// All compile flags, including original no-capture compilation, packed for
     /// the pattern cache key.
     #[must_use]
-    pub const fn packed(self) -> u8 {
-        (self.nocase as u8)
-            | ((self.expanded as u8) << 1)
-            | ((self.linestop as u8) << 2)
-            | ((self.lineanchor as u8) << 3)
-            | ((self.z_anchor as u8) << 4)
-            | ((self.nosub as u8) << 5)
-            | ((self.split_star as u8) << 6)
-            | ((self.empty_star as u8) << 7)
+    pub const fn packed(self) -> u16 {
+        (self.nocase as u16)
+            | ((self.expanded as u16) << 1)
+            | ((self.linestop as u16) << 2)
+            | ((self.lineanchor as u16) << 3)
+            | ((self.z_anchor as u16) << 4)
+            | ((self.nosub as u16) << 5)
+            | ((self.split_star as u16) << 6)
+            | ((self.empty_star as u16) << 7)
+            | ((self.long_hex as u16) << 8)
     }
 }
 
@@ -504,7 +521,7 @@ pub struct PatternCacheKey {
     /// The pattern's exact bytes, never a normalised or trimmed form.
     pub pattern: Rc<[u8]>,
     /// Every [`RegexFlags`] compile flag, packed ([`RegexFlags::packed`]).
-    pub flags: u8,
+    pub flags: u16,
     /// The engine's identity and revision, so a change to the engine cannot
     /// serve a stale compilation.
     pub engine: EngineIdentity,

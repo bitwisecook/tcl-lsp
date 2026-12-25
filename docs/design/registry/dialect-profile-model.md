@@ -267,7 +267,7 @@ pub struct LexerGrammar {
     pub script_skips_leading_bom: bool,    // a whole-file source's BOM prologue
     pub expr_comments: ExprCommentStyle,   // `#` inside [expr] — TIP 582, 9.0
     pub numbers: NumberSyntax,             // Tcl84 / Tcl85 / Tcl90 / Jim / Jim080
-    pub escapes: EscapeSyntax,             // Tcl84 / Tcl86 / Tcl90 / Jim
+    pub escapes: EscapeSyntax,             // Tcl84 / F5Tcl84 / Tcl86 / Tcl90 / Jim
 
     // ---- the five JimTcl lexical axes ----
     pub word_separators: WordSeparators,   // is \v a separator? Tcl vs Jim

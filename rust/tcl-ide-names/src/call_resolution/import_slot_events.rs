@@ -200,7 +200,12 @@ pub(super) fn live_import_at(
             }
         }
     }
-    let (_, source_ns) = latest?;
+    let (installed, source_ns) = latest?;
+    let source = tcl_syntax::naming::qualify(source_ns, word);
+    let slot = tcl_syntax::naming::qualify(importing_ns, word);
+    if alias_answers_instead(analysis, &slot, &source, installed, call_off) {
+        return None;
+    }
     // Only the winning source's own installs order against its removals: an
     // import of the same name from a *different* namespace is a different
     // edge, and letting it out-date this edge's forget would resurrect it.
@@ -408,21 +413,115 @@ fn slot_events<'a>(
         if !query.installs(verdict) {
             continue;
         }
+        let source = tcl_syntax::naming::qualify(source_ns, word);
+        let destroyed = analysis.destroyed_commands.get(&source).copied();
+        // An import made after its source ended finds no such command.
+        if destroyed
+            .into_iter()
+            .chain(replaced_by_alias_at(analysis, &source, None, at))
+            .any(|ended| {
+                indirection::in_effect(analysis, ended, at)
+                    && !made_again(analysis, &source, ended, at)
+            })
+        {
+            continue;
+        }
         events.push(SlotEvent::Import {
             at,
             source_ns,
             forced: imp.forced,
         });
         // The source command's own destruction, ordered against this edge.
-        if let Some(&at) = analysis
-            .destroyed_commands
-            .get(&tcl_syntax::naming::qualify(source_ns, word))
-        {
+        if let Some(at) = destroyed {
             events.push(SlotEvent::Destroy { at, source_ns });
         }
     }
     append_slot_lifecycle_events(analysis, importing_ns, word, &mut events);
     events
+}
+
+/// The `interp alias` that makes `name` when the file loads. One written in a
+/// definition body runs only when that body does.
+fn load_level_alias(analysis: &AnalysisResult, name: &str) -> Option<u32> {
+    let at = *analysis.alias_offsets.get(name)?;
+    (!analysis.offset_is_inside_any_definition_body(at)).then_some(at)
+}
+
+/// Whether an alias made after the import at `installed`, at the imported name
+/// `slot` or at its `source`, answers the call instead.
+fn alias_answers_instead(
+    analysis: &AnalysisResult,
+    slot: &str,
+    source: &str,
+    installed: u32,
+    call_off: u32,
+) -> bool {
+    load_level_alias(analysis, slot)
+        .into_iter()
+        .chain(replaced_by_alias_at(
+            analysis,
+            source,
+            Some(installed),
+            call_off,
+        ))
+        .any(|alias| alias > installed && indirection::in_effect(analysis, alias, call_off))
+}
+
+/// Whether a declaration or an import makes `name` again between two points.
+fn made_again(analysis: &AnalysisResult, name: &str, after: u32, before: u32) -> bool {
+    let (holder, tail) = tcl_syntax::naming::key_holder_and_tail(name);
+    let holder = if holder.is_empty() { "::" } else { holder };
+    let imports = analysis
+        .namespace_imports
+        .iter()
+        .filter(|import| {
+            import.ns == holder
+                && import.source.as_ref().is_some_and(|source| {
+                    tcl_syntax::glob::string_match(&source.tail_pattern, tail)
+                })
+        })
+        .map(|import| import.range.start());
+    analysis
+        .proc_declarations(name)
+        .map(|made| made.name_span.start())
+        .chain(imports)
+        .any(|made| after < made && made < before)
+}
+
+/// Where an `interp alias` takes the place of the document's own command
+/// `qualified`. A rename moves the command, and an import with it, so an alias
+/// made at the old name afterwards takes nothing over (tclsh 8.4.20 to 9.1.0).
+/// The command is the one an import captured at `captured`, or else the last
+/// one made at the name. `None` when it is made again before `before`.
+fn replaced_by_alias_at(
+    analysis: &AnalysisResult,
+    qualified: &str,
+    captured: Option<u32>,
+    before: u32,
+) -> Option<u32> {
+    let mut name = qualified;
+    let mut since = captured;
+    for _ in 0..indirection::MAX_COMMAND_NAME_HOPS {
+        let moved = analysis
+            .renamed_commands
+            .iter()
+            .filter(|(_, old)| *old == name)
+            .filter_map(|(new, _)| Some((*analysis.rename_offsets.get(new)?, new.as_str())))
+            .filter(|(at, _)| since.is_none_or(|since| *at > since))
+            .min();
+        let replaced = load_level_alias(analysis, name)
+            .filter(|at| since.is_none_or(|since| *at > since))
+            .filter(|at| moved.is_none_or(|(moved, _)| *at < moved));
+        if let Some(at) = replaced {
+            return (!made_again(analysis, name, at, before)).then_some(at);
+        }
+        let (at, new) = moved?;
+        if captured.is_none() && made_again(analysis, name, at, before) {
+            return None;
+        }
+        (name, since) = (new, Some(at));
+    }
+    None
 }
 
 #[cfg(debug_assertions)]

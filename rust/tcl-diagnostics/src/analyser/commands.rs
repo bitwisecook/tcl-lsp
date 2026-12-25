@@ -152,6 +152,7 @@ struct WorkspaceWalkTotals {
 mod argument_role_facts;
 mod body_arguments;
 mod body_walk;
+mod built_callbacks;
 mod command_references;
 mod dispatch_sites;
 mod hook_dispatch;

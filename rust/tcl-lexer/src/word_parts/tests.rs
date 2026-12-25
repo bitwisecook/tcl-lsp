@@ -461,12 +461,14 @@ fn the_bracket_search_respects_braces_quotes_and_comments() {
 
 /// A literal run decodes under the emulated release's escape grammar:
 /// TIP 388 capped `\x` at two hex digits from 8.6 and added
-/// `\U`, so `\x4142` is `B` under 8.5 and `A42` from 8.6.
+/// `\U`, so `\x4142` is `B` under 8.5 and `A42` from 8.6. BIG-IP's 8.4.6
+/// has the cap and no `\U`.
 #[test]
 fn literal_runs_decode_under_the_releases_escape_grammar() {
     let with = |escapes| LexerConfig { escapes, ..nine() };
     for (escapes, hex, wide) in [
         (EscapeSyntax::Tcl84, &b"B"[..], &b"U0001F600"[..]),
+        (EscapeSyntax::F5Tcl84, b"A42", b"U0001F600"),
         (EscapeSyntax::Tcl86, b"A42", "\u{FFFD}".as_bytes()),
         (EscapeSyntax::Tcl90, b"A42", "\u{1F600}".as_bytes()),
     ] {

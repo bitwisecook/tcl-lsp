@@ -213,6 +213,7 @@ fn member_rename_hazard(
         dialect,
         analysis,
         crate::rename_safety::MethodRenameTarget {
+            placed_words: &[],
             family: &family,
             method,
             is_classmethod,
@@ -458,7 +459,9 @@ pub fn method_target_with_access_in_workspace(
     let profile = current.profile();
     let line_index = LineIndex::new(source);
     let cursor = byte_offset_at(&line_index, source, line, character);
-    let word = source_structure::original_cursor_word_value(source, analysis, cursor)?;
+    let Some(word) = source_structure::original_cursor_word_value(source, analysis, cursor) else {
+        return named_member_at(analysis, cursor);
+    };
     // Only the retained single-field link form couples command and member edits.
     if let Some(linked) =
         tcl_diagnostics::analyser::types::original_source_linked_member_at(analysis, source, cursor)
@@ -477,8 +480,20 @@ pub fn method_target_with_access_in_workspace(
     if !analysis.allows_lexical_declaration_advice() {
         return None;
     }
-    if receiver_identity::definition_reference_at_cursor(analysis, source, cursor).is_some() {
-        let selected = receiver_identity::method_at_cursor(analysis, source, cursor)?;
+    // The word may be a whole `self { … }` block, which the cursor reader
+    // does not enter.
+    if let Some(target) = named_member_at(analysis, cursor) {
+        return Some(target);
+    }
+    let referenced =
+        receiver_identity::definition_reference_at_cursor(analysis, source, cursor).is_some();
+    let selected = referenced
+        .then(|| receiver_identity::method_at_cursor(analysis, source, cursor))
+        .flatten();
+    if referenced && selected.is_none() && !analysis.is_name_advice() {
+        return None;
+    }
+    if let Some(selected) = selected {
         let current = analysis.all_classes.get(&selected.class().qualified_name)?;
         return (current.name_span == selected.class().name_span
             && selected.editable_selector().is_some())
@@ -544,6 +559,33 @@ pub fn method_target_with_access_in_workspace(
         }
     }
     None
+}
+
+/// The method whose declaration writes its name at `cursor`, in the by-name
+/// view.
+fn named_member_at(
+    analysis: &AnalysisResult,
+    cursor: u32,
+) -> Option<(String, String, bool, workspace_index::MethodAccess)> {
+    if !analysis.is_name_advice() {
+        return None;
+    }
+    analysis.all_classes.values().find_map(|class| {
+        [(&class.methods, false), (&class.class_methods, true)]
+            .into_iter()
+            .flat_map(|(members, side)| members.values().map(move |member| (member, side)))
+            .find(|(member, _)| {
+                member.name_span.start() <= cursor && cursor < member.name_span.end()
+            })
+            .map(|(member, side)| {
+                (
+                    class.qualified_name.clone(),
+                    member.name.clone(),
+                    side,
+                    workspace_index::MethodAccess::Internal,
+                )
+            })
+    })
 }
 
 /// Every span (declaration + intra-class `my method` calls + external

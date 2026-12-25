@@ -53,14 +53,7 @@ fn warnings_for_dialect(
     let cu = CompilationUnit::build_for(&source, r.facts(), false);
     let mut out: Vec<TaintWarning> = Vec::new();
     for fu in cu.analysable_functions() {
-        out.extend(find_uri_split_suggestions(
-            &fu.cfg,
-            &fu.ssa,
-            Some(&fu.sccp.values),
-            &fu.sccp.executable_blocks,
-            r.facts(),
-            dialect,
-        ));
+        out.extend(find_uri_split_suggestions(fu, &cu, r.facts(), dialect));
     }
     out
 }
@@ -127,14 +120,12 @@ fn deeply_nested_walk_expr_survives() {
 }
 
 #[test]
-fn duplicate_hits_in_compound_condition_are_deduped() {
+fn each_operand_of_a_compound_condition_is_reported() {
     crate::install_surfaces();
-    // A boolean expression that mentions [HTTP::uri] twice with the
-    // same operator/operand: only one warning should fire.
-    let ws = warnings_for(
-        r#"if { [HTTP::uri] starts_with "/api" || [HTTP::uri] starts_with "/api" } { log local0. x }"#,
-    );
-    assert_eq!(ws.len(), 1, "expected dedup, got {ws:?}");
+    let source = r#"if { [HTTP::uri] starts_with "/api" || [HTTP::uri] starts_with "/api" } { log local0. x }"#;
+    let ws = warnings_for(source);
+    assert_eq!(ws.len(), 2, "got {ws:?}");
+    assert_ne!(ws[0].span, ws[1].span);
 }
 
 #[test]
@@ -347,13 +338,21 @@ if { $uri starts_with "/api" } { log local0. x }"#,
 }
 
 #[test]
-fn string_first_in_if_condition_fires() {
+fn string_first_query_separator_presence_is_not_decomposition() {
     crate::install_surfaces();
     let ws = warnings_for(
         r#"set uri [HTTP::uri]
-if { [string first "?" $uri] >= 0 } { log local0. x }"#,
+if { [string first "?" $uri] >= 0 } { log local0. x }
+if { -1 == [string first {?} $uri] } { log local0. x }
+if { [string first {?} $uri] != -1 } { log local0. x }"#,
+    );
+    assert_eq!(ws, [], "a separator test needs the raw URI");
+    let ws = warnings_for(
+        r#"set uri [HTTP::uri]
+set afterSeparator [expr { [string first "?" $uri] + 1 }]"#,
     );
     assert_eq!(ws.len(), 1, "got {ws:?}");
+    assert!(ws[0].message.contains("an explicit empty query"));
 }
 
 #[test]

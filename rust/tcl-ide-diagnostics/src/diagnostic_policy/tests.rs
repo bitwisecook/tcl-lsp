@@ -185,6 +185,7 @@ fn finding(code: DiagCode, span: Span) -> Finding {
             message: String::new(),
             fixes: Vec::new(),
             producer: Producer::Analyser,
+            reference: None,
         },
         data: None,
     }

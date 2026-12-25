@@ -101,7 +101,7 @@ evidence):
 | script `line_continuation` | backslash | backslash | brace-line |
 | script `else_lookahead` | none | none | single-newline |
 | script `braced_var` | first-close to 8.6, nesting from 9.0 | first-close | first-close |
-| script `escapes` | tcl84 · tcl84 · tcl86 · tcl90 · tcl90 | jim | tcl84 |
+| script `escapes` | tcl84 · tcl84 · tcl86 · tcl90 · tcl90 | jim | f5tcl84 |
 | script `comment_end` | newline | newline-or-nul | newline |
 | script `bom_skip` | off to 8.6, on from 9.0 | off | off |
 | script `substitution` | evaluate | evaluate | evaluate |
@@ -195,7 +195,7 @@ dialect f5-tcl {
     build tmm ; build scriptd -capabilities {wordSize 4}
     grammar script {
         expand off ; brace_separator optional ; line_continuation brace-line
-        else_lookahead single-newline ; escapes tcl84
+        else_lookahead single-newline ; escapes f5tcl84
     }
     grammar number { syntax tcl84 }
     grammar expr { comments none ; operators f5 ; precedence f5 ; parser tcl84 }

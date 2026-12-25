@@ -11,4 +11,4 @@ dialects []
 registrations 2
 notices 0
 commands 1
-command oo::class line 29 overrides false degraded false spec 9d6c19699867b23d hooks df60b29fcef47fc7 grammar 715ea0deb6f6f5f9
+command oo::class line 29 overrides false degraded false spec 1275f43d805082c1 hooks df60b29fcef47fc7 grammar 715ea0deb6f6f5f9

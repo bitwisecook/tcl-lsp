@@ -7,10 +7,10 @@ k01-import.tcl	tcl9.0	folder
 k01-import.tcl	tcl9.0	editor	get_a | def=["L1c51"] | refs=["L1c51", "L2c59"] | rename=[] | hover=proc ::lib::get_a {} {...}
 k02-import-force.tcl	tcl8.6	analyser	
 k02-import-force.tcl	tcl8.6	folder	
-k02-import-force.tcl	tcl8.6	editor	x | def=["L1c48"] | refs=["L1c48", "L2c87"] | rename=[] | hover=proc ::lib::x {} {...}
+k02-import-force.tcl	tcl8.6	editor	x | def=["L1c48"] | refs=["L1c48", "L2c71", "L2c87"] | rename=[] | hover=proc ::lib::x {} {...}
 k02-import-force.tcl	tcl9.0	analyser	
 k02-import-force.tcl	tcl9.0	folder	
-k02-import-force.tcl	tcl9.0	editor	x | def=["L1c48"] | refs=["L1c48", "L2c87"] | rename=[] | hover=proc ::lib::x {} {...}
+k02-import-force.tcl	tcl9.0	editor	x | def=["L1c48"] | refs=["L1c48", "L2c71", "L2c87"] | rename=[] | hover=proc ::lib::x {} {...}
 k03-path.tcl	tcl8.6	analyser	
 k03-path.tcl	tcl8.6	folder	
 k03-path.tcl	tcl8.6	editor	h | def=["L1c28"] | refs=["L1c28", "L2c57"] | rename=[] | hover=proc ::lib::h {} {...}
@@ -25,16 +25,16 @@ k04-delete-recreate.tcl	tcl9.0	folder
 k04-delete-recreate.tcl	tcl9.0	editor	p | def=["L3c26"] | refs=["L3c26", "L4c6"] | rename=[] | hover=proc ::d::p {} {...}
 k05-rename-across.tcl	tcl8.6	analyser	
 k05-rename-across.tcl	tcl8.6	folder	
-k05-rename-across.tcl	tcl8.6	editor	q | def=[] | refs=["L1c26", "L3c7", "L4c6"] | rename=[] | hover=-
+k05-rename-across.tcl	tcl8.6	editor	q | def=["L1c26"] | refs=["L1c26", "L3c7", "L4c6"] | rename=[] | hover=proc ::b::q {} {...}
 k05-rename-across.tcl	tcl9.0	analyser	
 k05-rename-across.tcl	tcl9.0	folder	
-k05-rename-across.tcl	tcl9.0	editor	q | def=[] | refs=["L1c26", "L3c7", "L4c6"] | rename=[] | hover=-
+k05-rename-across.tcl	tcl9.0	editor	q | def=["L1c26"] | refs=["L1c26", "L3c7", "L4c6"] | rename=[] | hover=proc ::b::q {} {...}
 k06-origin-chain.tcl	tcl8.6	analyser	
 k06-origin-chain.tcl	tcl8.6	folder	
-k06-origin-chain.tcl	tcl8.6	editor	f | def=["L1c46"] | refs=["L1c46", "L3c52"] | rename=[] | hover=proc ::a::f {} {...}
+k06-origin-chain.tcl	tcl8.6	editor	f | def=["L1c46"] | refs=["L1c46", "L2c58", "L3c52"] | rename=[] | hover=proc ::a::f {} {...}
 k06-origin-chain.tcl	tcl9.0	analyser	
 k06-origin-chain.tcl	tcl9.0	folder	
-k06-origin-chain.tcl	tcl9.0	editor	f | def=["L1c46"] | refs=["L1c46", "L3c52"] | rename=[] | hover=proc ::a::f {} {...}
+k06-origin-chain.tcl	tcl9.0	editor	f | def=["L1c46"] | refs=["L1c46", "L2c58", "L3c52"] | rename=[] | hover=proc ::a::f {} {...}
 k07-forget.tcl	tcl8.6	analyser	W123@2
 k07-forget.tcl	tcl8.6	folder	
 k07-forget.tcl	tcl8.6	editor	f | def=[] | refs=[] | rename=[] | hover=**Possible procedure**
@@ -61,10 +61,10 @@ k10-ns-variable-qualified.tcl	tcl9.0	folder
 k10-ns-variable-qualified.tcl	tcl9.0	editor	limit | def=["L1c32"] | refs=["L1c32", "L2c5"] | rename=["L1c32", "L2c5"] | hover=**Variable** `::cfg::limit`
 k11-nested-relative.tcl	tcl8.6	analyser	
 k11-nested-relative.tcl	tcl8.6	folder	
-k11-nested-relative.tcl	tcl8.6	editor	p | def=["L1c45"] | refs=["L1c45", "L1c72"] | rename=[] | hover=-
+k11-nested-relative.tcl	tcl8.6	editor	p | def=["L1c45"] | refs=["L1c45", "L1c72"] | rename=[] | hover=proc ::a::b::p {} {...}
 k11-nested-relative.tcl	tcl9.0	analyser	
 k11-nested-relative.tcl	tcl9.0	folder	
-k11-nested-relative.tcl	tcl9.0	editor	p | def=["L1c45"] | refs=["L1c45", "L1c72"] | rename=[] | hover=-
+k11-nested-relative.tcl	tcl9.0	editor	p | def=["L1c45"] | refs=["L1c45", "L1c72"] | rename=[] | hover=proc ::a::b::p {} {...}
 k12-implicit-parent.tcl	tcl8.6	analyser	
 k12-implicit-parent.tcl	tcl8.6	folder	O103
 k12-implicit-parent.tcl	tcl8.6	folded	same

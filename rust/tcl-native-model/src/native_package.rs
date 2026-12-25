@@ -76,7 +76,7 @@ impl NativePackageNameKey {
     /// This supplies no package availability, loader or runtime table evidence.
     #[must_use]
     pub fn manifest_atom(&self, config: tcl_lexer::LexerConfig) -> Option<String> {
-        if config.escapes != self.policy.string_protocol().escape_syntax() {
+        if !self.policy.string_protocol().reads_escapes(config.escapes) {
             return None;
         }
         let atom = std::str::from_utf8(self.bytes()).ok()?;

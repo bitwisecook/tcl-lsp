@@ -840,6 +840,6 @@ fn a_read_of_nothing_and_a_non_integer_are_errors() {
             FactView::Exact(ExactValue::int(i64::MAX), None),
             None
         ),
-        EvalAnswer::Declined(DeclineReason::WrongRepresentation)
+        EvalAnswer::Declined(DeclineReason::Unsupported)
     );
 }

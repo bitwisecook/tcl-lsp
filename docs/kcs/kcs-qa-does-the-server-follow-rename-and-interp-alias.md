@@ -22,6 +22,7 @@ origfmt %s world
 The alias and moved command can retain `format` argument assistance.
 A call before the rename keeps its earlier binding.
 A replacement procedure does not borrow the builtin's grammar.
+A call to a name that an earlier top-level `rename` took away has no definition.
 
 Imports, fixed alias prefixes, and nested source bodies retain their own context.
 Known prefix arguments shift later argument positions together.

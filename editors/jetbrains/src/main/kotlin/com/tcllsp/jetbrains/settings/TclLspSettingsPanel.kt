@@ -365,6 +365,7 @@ class TclLspSettingsPanel {
     private val diagIRULE5005 = JBCheckBox("IRULE5005: Direct proc invocation without call")
     private val diagIRULE5006 = JBCheckBox("IRULE5006: Top-level-only command used inside a nested body")
     private val diagIRULE5007 = JBCheckBox("IRULE5007: Executable command used on iRules' declaration-only ...")
+    private val diagIRULE2005 = JBCheckBox("IRULE2005: iRules command form covered by an F5 security advisory")
     private val diagIRULE3001 = JBCheckBox("IRULE3001: Tainted data in HTTP response body")
     private val diagIRULE3002 = JBCheckBox("IRULE3002: Tainted data in HTTP header or cookie value")
     private val diagIRULE3003 = JBCheckBox("IRULE3003: Tainted data in log command")
@@ -680,8 +681,9 @@ class TclLspSettingsPanel {
                     diagIRULE1007, diagIRULE1008, diagIRULE1009, diagIRULE1201, diagIRULE1202, diagIRULE2001,
                     diagIRULE2002, diagIRULE2003, diagIRULE2004, diagIRULE2101, diagIRULE2102, diagIRULE2201,
                     diagIRULE5001, diagIRULE5002, diagIRULE5004, diagIRULE5005, diagIRULE5006, diagIRULE5007,
-                    diagIRULE3001, diagIRULE3002, diagIRULE3003, diagIRULE3004, diagIRULE3101, diagIRULE3102,
-                    diagIRULE4001, diagIRULE4002, diagIRULE4003, diagIRULE4004, diagIRULE4005, diagIRULE4006,
+                    diagIRULE2005, diagIRULE3001, diagIRULE3002, diagIRULE3003, diagIRULE3004, diagIRULE3101,
+                    diagIRULE3102, diagIRULE4001, diagIRULE4002, diagIRULE4003, diagIRULE4004, diagIRULE4005,
+                    diagIRULE4006,
                 ),
             ),
         )
@@ -991,6 +993,7 @@ class TclLspSettingsPanel {
             diagIRULE5005.isSelected != s.diagnosticIRULE5005 ||
             diagIRULE5006.isSelected != s.diagnosticIRULE5006 ||
             diagIRULE5007.isSelected != s.diagnosticIRULE5007 ||
+            diagIRULE2005.isSelected != s.diagnosticIRULE2005 ||
             diagIRULE3001.isSelected != s.diagnosticIRULE3001 ||
             diagIRULE3002.isSelected != s.diagnosticIRULE3002 ||
             diagIRULE3003.isSelected != s.diagnosticIRULE3003 ||
@@ -1325,6 +1328,7 @@ class TclLspSettingsPanel {
         s.diagnosticIRULE5005 = diagIRULE5005.isSelected
         s.diagnosticIRULE5006 = diagIRULE5006.isSelected
         s.diagnosticIRULE5007 = diagIRULE5007.isSelected
+        s.diagnosticIRULE2005 = diagIRULE2005.isSelected
         s.diagnosticIRULE3001 = diagIRULE3001.isSelected
         s.diagnosticIRULE3002 = diagIRULE3002.isSelected
         s.diagnosticIRULE3003 = diagIRULE3003.isSelected
@@ -1706,6 +1710,7 @@ class TclLspSettingsPanel {
         diagIRULE5005.isSelected = s.diagnosticIRULE5005
         diagIRULE5006.isSelected = s.diagnosticIRULE5006
         diagIRULE5007.isSelected = s.diagnosticIRULE5007
+        diagIRULE2005.isSelected = s.diagnosticIRULE2005
         diagIRULE3001.isSelected = s.diagnosticIRULE3001
         diagIRULE3002.isSelected = s.diagnosticIRULE3002
         diagIRULE3003.isSelected = s.diagnosticIRULE3003

@@ -98,6 +98,32 @@ pub(super) fn declared_class_hover(
     member_declaration_hover_text(analysis, class, &word, cursor_offset).map(Hover::markdown)
 }
 
+/// The card for the method the written receiver names, where no dispatch is
+/// proved: the same by-name view go-to-definition follows. Display only.
+pub(super) fn named_method_hover(
+    source: &str,
+    analysis: &AnalysisResult,
+    cursor_offset: u32,
+) -> Option<Hover> {
+    if analysis.allows_lexical_declaration_advice() {
+        return None;
+    }
+    let view = analysis.for_name_advice();
+    let selected = receiver_identity::method_at_cursor(&view, source, cursor_offset)?;
+    let label = match selected.receiver() {
+        tcl_binding::command_binding::SourceMethodReceiver::Instance => "method",
+        tcl_binding::command_binding::SourceMethodReceiver::Class => "classmethod",
+    };
+    Some(Hover::markdown(format!(
+        "**{label}** `{}` ({} param(s))\n\nPossible source declaration.",
+        tcl_syntax::naming::rooted_member_key(
+            &selected.class().qualified_name,
+            &selected.method().name
+        ),
+        selected.method().params.len(),
+    )))
+}
+
 // Constructor heads carry their own site-specific class selection.
 pub(super) fn source_constructor_hover(
     source: &str,

@@ -1,23 +1,23 @@
 PROBE b01-property-90.tcl tcl8.6: [W002 L1 "oo::configurab" 'oo::configurable' is disabled in the active dialect profile (availabl]
-PROBE b01-property-90.tcl tcl9.0: 
+PROBE b01-property-90.tcl tcl9.0: [W127 L7 "-colour" Unknown property '-colour' for class '::C'; must be -size]
 PROBE b02-slots.tcl tcl8.6: [W307 L4 "[C new]" Non-literal command name — cannot statically analyse] [W307 L6 "[C new]" Non-literal command name — cannot statically analyse]
 PROBE b02-slots.tcl tcl9.0: [W307 L4 "[C new]" Non-literal command name — cannot statically analyse] [W307 L6 "[C new]" Non-literal command name — cannot statically analyse]
 PROBE b03-copy.tcl tcl8.6: 
 PROBE b03-copy.tcl tcl9.0: 
 PROBE b04-class-change.tcl tcl8.6: 
 PROBE b04-class-change.tcl tcl9.0: 
-PROBE b05-self-introspection.tcl tcl8.6: [W123 L2 "self" Unresolved command 'self' at this source point. The call widens the va]
-PROBE b05-self-introspection.tcl tcl9.0: [W123 L2 "self" Unresolved command 'self' at this source point. The call widens the va]
-PROBE b06-nextto.tcl tcl8.6: [W307 L4 "[C new]" Non-literal command name — cannot statically analyse]
-PROBE b06-nextto.tcl tcl9.0: [W307 L4 "[C new]" Non-literal command name — cannot statically analyse]
-PROBE b07-export.tcl tcl8.6: 
-PROBE b07-export.tcl tcl9.0: 
-PROBE b08-object-builtins.tcl tcl8.6: [W123 L3 "my" Unresolved command 'my' at this source point. The call widens the vari]
-PROBE b08-object-builtins.tcl tcl9.0: [W123 L3 "my" Unresolved command 'my' at this source point. The call widens the vari]
+PROBE b05-self-introspection.tcl tcl8.6: 
+PROBE b05-self-introspection.tcl tcl9.0: 
+PROBE b06-nextto.tcl tcl8.6: 
+PROBE b06-nextto.tcl tcl9.0: 
+PROBE b07-export.tcl tcl8.6: [W308 L9 "shown" Method 'shown' of class '::C' is not exported; call it via 'my' or exp]
+PROBE b07-export.tcl tcl9.0: [W308 L9 "shown" Method 'shown' of class '::C' is not exported; call it via 'my' or exp]
+PROBE b08-object-builtins.tcl tcl8.6: [W308 L7 "eval" Unknown method 'eval' on class '::C']
+PROBE b08-object-builtins.tcl tcl9.0: [W308 L7 "eval" Unknown method 'eval' on class '::C']
 PROBE b09-method-wrong-args.tcl tcl8.6: 
 PROBE b09-method-wrong-args.tcl tcl9.0: 
-PROBE b10-class-wrong-sub.tcl tcl8.6: 
-PROBE b10-class-wrong-sub.tcl tcl9.0: 
+PROBE b10-class-wrong-sub.tcl tcl8.6: [W308 L2 "nosuch" Unknown method 'nosuch' on class object '::C']
+PROBE b10-class-wrong-sub.tcl tcl9.0: [W308 L2 "nosuch" Unknown method 'nosuch' on class object '::C']
 PROBE c01-ensemble-map.tcl tcl8.6: 
 PROBE c01-ensemble-map.tcl tcl9.0: 
 PROBE c02-ensemble-export.tcl tcl8.6: 

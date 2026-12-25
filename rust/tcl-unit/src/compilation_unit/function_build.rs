@@ -289,6 +289,7 @@ fn build_full_derived_artifacts(
             param_taints: None,
             taint_summaries: None,
             instance_classes: &instance_classes,
+            shared_stores: None,
         },
     );
     #[cfg(any(test, debug_assertions))]

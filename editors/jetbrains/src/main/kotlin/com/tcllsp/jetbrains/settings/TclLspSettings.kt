@@ -251,6 +251,7 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var diagnosticIRULE5005: Boolean = true
     var diagnosticIRULE5006: Boolean = true
     var diagnosticIRULE5007: Boolean = true
+    var diagnosticIRULE2005: Boolean = true
     var diagnosticIRULE3001: Boolean = true
     var diagnosticIRULE3002: Boolean = true
     var diagnosticIRULE3003: Boolean = true
@@ -610,6 +611,7 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "IRULE5005" to diagnosticIRULE5005,
                 "IRULE5006" to diagnosticIRULE5006,
                 "IRULE5007" to diagnosticIRULE5007,
+                "IRULE2005" to diagnosticIRULE2005,
                 "IRULE3001" to diagnosticIRULE3001,
                 "IRULE3002" to diagnosticIRULE3002,
                 "IRULE3003" to diagnosticIRULE3003,

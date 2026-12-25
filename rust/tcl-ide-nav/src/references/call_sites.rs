@@ -99,6 +99,27 @@ pub fn proc_reference_spans(
         .collect()
 }
 
+/// The words that name `target` in this document's own exact `namespace
+/// import` calls. Only a listing reads names this way.
+pub(super) fn exact_import_words<'a>(
+    analysis: &'a AnalysisResult,
+    target: &'a str,
+) -> impl Iterator<Item = tcl_lexer::Span> + 'a {
+    analysis
+        .namespace_imports
+        .iter()
+        .filter(move |import| {
+            analysis.allows_lexical_declaration_advice()
+                && !import.conjectured
+                && import.source.as_ref().is_some_and(|source| {
+                    !source.tail_pattern.contains(['*', '?', '[', '\\'])
+                        && tcl_syntax::naming::qualify(&source.namespace, &source.tail_pattern)
+                            == target
+                })
+        })
+        .map(|import| import.range)
+}
+
 /// Represented conditional source references only; no absence, dispatch or
 /// rename permission follows from an empty or incomplete Logical inventory.
 pub(super) fn logical_proc_reference_spans(
@@ -467,7 +488,7 @@ pub(super) fn invocation_references_via_wildcard_import(
     def_name: &str,
     def_qualified: &str,
 ) -> bool {
-    if inv.name != def_name {
+    if tcl_syntax::naming::key_holder_and_tail(&inv.name).1 != def_name {
         return false;
     }
     let (target_ns, _) = tcl_syntax::naming::key_holder_and_tail(def_qualified);
@@ -476,7 +497,7 @@ pub(super) fn invocation_references_via_wildcard_import(
         inv.range.start(),
         &analysis.namespace_overrides,
     );
-    call_resolution::import_chain_target(analysis, ctx, &call_ns, def_name, inv.range.start())
+    call_resolution::import_chain_target(analysis, ctx, &call_ns, &inv.name, inv.range.start())
         .is_some_and(|source_ns| source_ns == target_ns)
 }
 

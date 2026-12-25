@@ -18,11 +18,12 @@
 
 //! Sink warnings for one function: classification, the per-statement and branch-condition emitters and the sink-specific checks.
 
+use super::withdrawn_writes::withdrawn_world_writes;
 use super::{
     BlockId, CfgFunction, CommandHeadContext, HashMap, HashSet, SinkWarningContext, Span,
-    SsaFunction, TaintLattice, TaintReplayAnalysis, TaintReplaySourceSnapshot, TaintSourceContext,
-    TaintWarning, TaintWarningReport, UnavailableTaintReplay, UnavailableTaintReplayReason,
-    ValueKey, cfg_order,
+    SsaFunction, TaintCtx, TaintLattice, TaintReplayAnalysis, TaintReplaySourceSnapshot,
+    TaintSourceContext, TaintWarning, TaintWarningReport, UnavailableTaintReplay,
+    UnavailableTaintReplayReason, ValueKey, cfg_order,
 };
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
@@ -41,6 +42,7 @@ mod sink_wrappers;
 mod source_reads;
 mod statement_warnings;
 mod validators;
+mod withdrawn_replay;
 
 pub(super) use branch_conditions::emit_branch_condition_warnings;
 pub(super) use command_heads::static_word_expr_value;
@@ -178,6 +180,7 @@ pub fn find_taint_warnings<
             shadowed_builtins,
             original_module: None,
             unavailable_replays: None,
+            withdrawn_writes: None,
         },
         None,
     )
@@ -340,6 +343,7 @@ pub(super) fn taint_warning_report_for_function_with_identities<
             shadowed_builtins,
             original_module,
             unavailable_replays: None,
+            withdrawn_writes: None,
         },
         Some(CommandHeadContext {
             fu,
@@ -397,6 +401,25 @@ fn taint_warning_report_impl<
     command_head_ctx: Option<CommandHeadContext<'_>>,
 ) -> TaintWarningReport {
     let unavailable_replays = std::cell::RefCell::new(Vec::new());
+    let withdrawn_writes = withdrawn_world_writes(
+        cfg,
+        ssa,
+        taints,
+        TaintCtx {
+            registry: context.registry,
+            ssa,
+            interproc: None,
+            known_procs: None,
+            dialect: context.dialect,
+            source: context.source,
+            taint_summaries: None,
+            instance_classes: None,
+            source_position: None,
+            source_tokens: None,
+            word_offset: None,
+            source_word: None,
+        },
+    );
     let context = &SinkWarningContext {
         registry: context.registry,
         source: context.source,
@@ -404,6 +427,7 @@ fn taint_warning_report_impl<
         shadowed_builtins: context.shadowed_builtins,
         original_module: context.original_module,
         unavailable_replays: Some(&unavailable_replays),
+        withdrawn_writes: withdrawn_writes.as_ref(),
     };
     let mut warnings: Vec<TaintWarning> = Vec::new();
     let guards =
@@ -447,6 +471,19 @@ fn taint_warning_report_impl<
         };
         emit_branch_condition_warnings(cfg, bn, &branch_ctx, &mut warnings);
     }
+    withdrawn_replay::emit_withdrawn_script_warnings(
+        &withdrawn_replay::ReplayedFunction {
+            cfg,
+            ssa,
+            guards: &guards,
+            rebound: &rebound,
+        },
+        taints,
+        executable_blocks,
+        context,
+        command_head_ctx,
+        &mut warnings,
+    );
 
     let metadata_available =
         context.source.allows_nominal_metadata() || context.source.metadata.is_some();
@@ -472,6 +509,20 @@ fn names_written_as_arguments(ssa: &SsaFunction) -> HashSet<String> {
         .collect()
 }
 
+/// The statement's withdrawn-world head, when the function may have rebound it.
+fn rebound_head<'a>(
+    statement: &'a tcl_binding::command_binding::ir::Statement,
+    rebound: &HashSet<String>,
+) -> Option<&'a str> {
+    statement
+        .tokens()
+        .and_then(|tokens| tokens.source_binding())
+        .filter(|binding| binding.unknown)
+        .and_then(|binding| binding.withdrawn_world_head.as_deref())
+        .map(tcl_syntax::naming::without_leading_colons)
+        .filter(|head| rebound.contains(*head))
+}
+
 /// Drop the warnings a statement's withdrawn-world advice raised when the
 /// function may have rebound that head.
 fn retain_unrebound_advice(
@@ -480,14 +531,7 @@ fn retain_unrebound_advice(
     warnings: &mut Vec<TaintWarning>,
     from: usize,
 ) {
-    let Some(head) = statement
-        .tokens()
-        .and_then(|tokens| tokens.source_binding())
-        .filter(|binding| binding.unknown)
-        .and_then(|binding| binding.withdrawn_world_head.as_deref())
-        .map(tcl_syntax::naming::without_leading_colons)
-        .filter(|head| rebound.contains(*head))
-    else {
+    let Some(head) = rebound_head(statement, rebound) else {
         return;
     };
     let mut index = from;

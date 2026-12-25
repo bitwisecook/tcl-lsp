@@ -25,7 +25,9 @@ use tcl_binding::declarations::ProcDef;
 use tcl_binding::declarations::{
     OriginalSourceClassConfiguration, OriginalSourceObjectConfiguration,
 };
+use tcl_binding::signature_scan::types::SignatureCommandLookup;
 use tcl_lexer::Span;
+use tcl_syntax::naming::unroot_rooted_key;
 
 impl AnalysisResult {
     /// Source declaration cards from genuine original operands and selected
@@ -71,13 +73,16 @@ impl AnalysisResult {
     /// proved answer. The view grants no edit: rename checks for unlisted words
     /// before it uses such a listing.
     ///
-    /// A call whose command is proved missing names nothing, so it is left out.
+    /// A call whose command is proved missing names nothing, so it is left out,
+    /// as is a call after the script renamed its command away.
     #[must_use]
     pub fn for_name_advice(&self) -> Self {
         let missing: std::collections::HashSet<_> = self
             .unresolved_command_sites
             .iter()
-            .map(|(span, _)| (span.start(), span.end()))
+            .map(|(span, _)| *span)
+            .chain(self.calls_of_retired_commands(None))
+            .map(|span| (span.start(), span.end()))
             .collect();
         let mut view = Self {
             reading: super::ReportReading::Name,
@@ -86,6 +91,98 @@ impl AnalysisResult {
         view.command_invocations
             .retain(|call| !missing.contains(&(call.range.start(), call.range.end())));
         view
+    }
+
+    /// The top-level calls that a `rename` earlier in the script leaves without
+    /// a command: `rename h ::n::h`, `h`. A rename that Tcl refuses, or one
+    /// that may not run, takes nothing away.
+    fn calls_of_retired_commands(&self, source: Option<&str>) -> Vec<Span> {
+        let retired = self.retired_commands(source);
+        if retired.is_empty() {
+            return Vec::new();
+        }
+        let gone = |name: &str, at: u32| {
+            retired.iter().any(|(command, offset)| {
+                let mut made = self
+                    .proc_declaration_sites
+                    .iter()
+                    .filter(|(declared, _)| declared == name)
+                    .map(|(_, span)| span.start())
+                    .chain(self.rename_offsets.get(name).copied())
+                    .chain(self.alias_offsets.get(name).copied());
+                *command == name && *offset < at && !made.any(|made| *offset < made && made < at)
+            })
+        };
+        self.command_invocations
+            .iter()
+            .filter(|call| {
+                let at = call.range.start();
+                call.lookup == SignatureCommandLookup::InvocationHead
+                    && self.innermost_definition_body_span(at).is_none()
+                    && call
+                        .resolution_candidates
+                        .iter()
+                        .find(|name| self.makes_command(name))
+                        .or(call.resolution_candidates.last())
+                        .is_some_and(|name| gone(name, at))
+            })
+            .map(|call| call.range)
+            .collect()
+    }
+
+    fn makes_command(&self, name: &str) -> bool {
+        self.all_procs.contains_key(name)
+            || self.all_classes.contains_key(name)
+            || self.command_aliases.contains_key(name)
+            || self.renamed_commands.contains_key(name)
+    }
+
+    /// The commands that a top-level `rename` takes away, with the offset of
+    /// that `rename`. `source` is read where the analysis keeps no text. Another file may have made them.
+    fn retired_commands(&self, source: Option<&str>) -> Vec<(&str, u32)> {
+        let consumed: Vec<_> = self
+            .command_invocations
+            .iter()
+            .filter_map(|word| match word.lookup {
+                SignatureCommandLookup::ConsumedName { invocation_offset } => {
+                    Some((word.resolved_qualified_name.as_deref()?, invocation_offset))
+                }
+                _ => None,
+            })
+            .collect();
+        if consumed.is_empty() {
+            return consumed;
+        }
+        let retained = self
+            .retained_command_realm()
+            .and_then(|realm| realm.original_source_image())
+            .and_then(|image| std::str::from_utf8(image.bytes()).ok());
+        let Some(source) = retained.or(source) else {
+            return Vec::new();
+        };
+        let config = self.body_lexer_config.unwrap_or_default();
+        let top_level: std::collections::HashSet<u32> =
+            tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
+                .iter()
+                .filter_map(|command| Some(command.argv.first()?.span.start()))
+                .collect();
+        let registry = self.resolved_registry();
+        consumed
+            .into_iter()
+            .filter(|(name, offset)| {
+                let taken = self.renamed_commands.iter().any(|(new, old)| {
+                    old == name
+                        && self.rename_offsets.get(new) == Some(offset)
+                        && (self.all_procs.contains_key(new)
+                            || registry.is_some_and(|registry| {
+                                registry
+                                    .get(unroot_rooted_key(new).unwrap_or(new))
+                                    .is_some()
+                            }))
+                });
+                top_level.contains(offset) && !taken
+            })
+            .collect()
     }
 
     /// [`Self::for_name_advice`] with the calls proved missing kept: this file
@@ -104,6 +201,15 @@ impl AnalysisResult {
         self.unresolved_command_sites
             .iter()
             .any(|(span, _)| span.start() <= offset && offset < span.end())
+    }
+
+    /// Whether the call at `offset` comes after the script renamed its command
+    /// away. `source` is the text of this analysis.
+    #[must_use]
+    pub fn command_is_retired_at(&self, source: &str, offset: u32) -> bool {
+        self.calls_of_retired_commands(Some(source))
+            .iter()
+            .any(|span| span.start() <= offset && offset < span.end())
     }
 
     /// Whether this is a [`Self::for_name_advice`] view.

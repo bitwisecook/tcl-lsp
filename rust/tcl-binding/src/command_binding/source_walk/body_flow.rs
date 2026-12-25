@@ -116,6 +116,33 @@ pub(super) fn authored_braced_operand<'a>(
     }
 }
 
+/// The authored text of a braced body that Tcl 8.4 stores differently, which it
+/// does for a character outside the Basic Multilingual Plane. Reading the body
+/// from the rule gives the same commands and keeps their positions, which is
+/// what a check on an F5 rule needs; it says nothing about the stored bytes.
+fn authored_braced_script(
+    parent: &CommandAllocationSite,
+    argument: usize,
+    operands: SourceScriptOperands<'_>,
+    config: tcl_lexer::LexerConfig,
+) -> Option<ExecutedScriptSource> {
+    let Some(crate::registry_invocation::InvocationWordOrigin::Written(written)) =
+        operands.written_origin(argument)
+    else {
+        return None;
+    };
+    let original = parent
+        .source
+        .original_lexical_command(operands.words, parent.offset, config)?;
+    let word = original.native_words().get(written)?;
+    let text = tcl_syntax::naming::vendor_braced_source_text(word)?;
+    ExecutedScriptSource::contiguous(
+        Arc::clone(&parent.source),
+        std::str::from_utf8(text).ok()?,
+        word.content_span().ok()?.start(),
+    )
+}
+
 pub(in super::super) fn retained_script_operand(
     argument: usize,
     operands: SourceScriptOperands<'_>,
@@ -127,6 +154,21 @@ pub(in super::super) fn retained_script_operand(
         source: Arc::clone(state.current_source_origin.as_ref()?),
         offset: invocation,
     };
+    let script = evaluated_script_operand(argument, operands, state, &parent, config)?;
+    let is_rewritten = script.mapping == tcl_names::origin::ExecutedScriptMapping::Materialised;
+    if is_rewritten && state.hosted_rule_loader_world() {
+        return authored_braced_script(&parent, argument, operands, config).or(Some(script));
+    }
+    Some(script)
+}
+
+fn evaluated_script_operand(
+    argument: usize,
+    operands: SourceScriptOperands<'_>,
+    state: &ModuleCommandBindings,
+    parent: &CommandAllocationSite,
+    config: tcl_lexer::LexerConfig,
+) -> Option<ExecutedScriptSource> {
     if let Some(bytes) = operands.arguments.native_bytes_at(argument) {
         if let Some(crate::registry_invocation::InvocationWordOrigin::Written(written)) =
             operands.written_origin(argument)
@@ -135,15 +177,19 @@ pub(in super::super) fn retained_script_operand(
             && let Some(original) =
                 parent
                     .source
-                    .original_lexical_command(operands.words, invocation, config)
+                    .original_lexical_command(operands.words, parent.offset, config)
             && let Some(word) = original.native_words().get(written)
         {
             return Some(ExecutedScriptSource::from_original_word_value(
-                parent, argument, word, bytes, protocol,
+                parent.clone(),
+                argument,
+                word,
+                bytes,
+                protocol,
             ));
         }
         return Some(ExecutedScriptSource::materialised_image(
-            parent,
+            parent.clone(),
             vec![argument],
             tcl_lexer::SourceImage::native(Arc::<[u8]>::from(bytes)),
         ));
@@ -663,7 +709,14 @@ impl SourceCommandBindings {
                 for (route, state) in &evaluated.abrupt {
                     outcomes.add_abrupt(*route, state);
                 }
-                let Some(normal) = evaluated.normal else {
+                // A handler whose condition always raises reports that on its
+                // own; the code after it still gets its advice.
+                let recovered = || {
+                    incoming
+                        .hosted_rule_loader_world()
+                        .then(|| incoming.clone())
+                };
+                let Some(normal) = evaluated.normal.or_else(recovered) else {
                     break;
                 };
                 incoming = normal;

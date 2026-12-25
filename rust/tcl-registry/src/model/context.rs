@@ -207,8 +207,29 @@ impl FloorMap {
 /// A resolved context: the environment a document works against plus the
 /// per-axis floors derived from it (§5.2 step 1; steps 2–3 — workspace and
 /// document facts — join through [`ResolvedContext::require_package`]).
+///
+/// Clones share their parts, so a fact can keep the context it was read under
+/// and compare it with another without visiting them.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ResolvedContext {
+pub struct ResolvedContext(Arc<ResolvedContextParts>);
+
+impl std::ops::Deref for ResolvedContext {
+    type Target = ResolvedContextParts;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for ResolvedContext {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        Arc::make_mut(&mut self.0)
+    }
+}
+
+/// What a [`ResolvedContext`] holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedContextParts {
     /// The environment definition.
     pub environment: Arc<EnvironmentDefinition>,
     /// Per-axis targets and primaries.
@@ -354,7 +375,7 @@ impl ResolvedContext {
                 primary,
             });
         }
-        let mut context = Self {
+        let mut context = Self(Arc::new(ResolvedContextParts {
             environment,
             floors,
             required_packages: Vec::new(),
@@ -362,7 +383,7 @@ impl ResolvedContext {
             declared_targets: Vec::new(),
             authoring_scope: AuthoringScope::default(),
             inherited_surfaces,
-        };
+        }));
         context.authoring_scope = compute_authoring_scope(&context);
         context
     }

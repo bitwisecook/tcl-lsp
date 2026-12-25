@@ -137,7 +137,11 @@ pub fn lift_report(
                 range: lift_span(text, &line_index, finding.span),
                 severity: Some(lsp_severity(shown.severity)),
                 code: Some(NumberOrString::String(finding.code.to_string())),
-                code_description: None,
+                code_description: finding
+                    .reference
+                    .as_ref()
+                    .and_then(|reference| reference.url.parse().ok())
+                    .map(|href| ls_types::CodeDescription { href }),
                 source: Some("tcl-lsp".to_string()),
                 message: finding.message.clone(),
                 related_information: None,

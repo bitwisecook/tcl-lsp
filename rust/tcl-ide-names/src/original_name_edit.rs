@@ -206,7 +206,10 @@ struct ContainerEdits<'a> {
 }
 
 fn literal(word: &NativeWord, policy: NamePolicyProtocol) -> Option<Vec<u8>> {
-    if word.config().escapes != policy.string_protocol().escape_syntax() {
+    if !policy
+        .string_protocol()
+        .reads_escapes(word.config().escapes)
+    {
         return None;
     }
     Some(

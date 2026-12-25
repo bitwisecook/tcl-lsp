@@ -373,21 +373,16 @@ pub(super) fn original_component_read_taint<S: std::hash::BuildHasher>(
             }
             let point = tcl_lowering::ssa::SsaSourceView::at_statement(ctx.ssa, *block, index);
             if let Some(read) = point.read_reference(&site, spelling) {
-                let current = (read.symbol, read.version);
-                if selected.is_some_and(|previous| previous != current) {
+                if selected.is_some_and(|previous| previous != read) {
                     return TaintLattice::tainted();
                 }
-                selected = Some(current);
+                selected = Some(read);
             }
         }
     }
-    let Some((symbol, Some(version))) = selected else {
-        return TaintLattice::tainted();
-    };
-    taints
-        .get(&(symbol, version))
-        .copied()
-        .unwrap_or_else(TaintLattice::tainted)
+    selected.map_or_else(TaintLattice::tainted, |read| {
+        super::propagation::read_reference_taint(ctx.ssa, read, taints)
+    })
 }
 
 /// Re-derive the structural / option-prefix colours of an interpolated

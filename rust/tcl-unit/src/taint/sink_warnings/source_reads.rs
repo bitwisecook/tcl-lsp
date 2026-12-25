@@ -19,8 +19,10 @@
 //! Taint of original operand reads: reference roots, sink arguments and the positioned `SourceWarningRead` projection.
 
 use super::super::{
-    HashMap, SinkCall, SourceWarningRead, TaintLattice, TaintScan, ValueKey, WordExpr, var_taint,
+    HashMap, SinkCall, SourceWarningRead, TaintLattice, TaintScan, ValueKey, WordExpr,
+    propagation::read_reference_taint, var_taint,
 };
+use tcl_lowering::ssa::SsaReadReference;
 
 pub(in super::super) fn original_scalar_reference_name(
     word: &WordExpr,
@@ -60,15 +62,13 @@ pub(in super::super) fn operand_read_taint<S: std::hash::BuildHasher>(
     // An unproved dispatch selects no SSA version, so it may read any version
     // of the variable or any withdrawn-world write of it.
     if let Some(writes) = env.withdrawn_writes.filter(|_| original.is_some()) {
-        let written = writes
-            .get(name)
-            .copied()
-            .unwrap_or_else(TaintLattice::clean);
         return Some(
             env.taints
                 .iter()
                 .filter(|((held, _), _)| env.ssa.var_name(*held) == name)
-                .fold(written, |taint, (_, held)| taint.join(*held)),
+                .map(|(_, held)| *held)
+                .chain(writes.get(name).copied())
+                .fold(TaintLattice::clean(), TaintLattice::join),
         );
     }
     let versioned = env
@@ -176,9 +176,9 @@ impl<'a> SourceWarningRead<'a> {
                 let value = self
                     .point
                     .read_reference(site, reference)
-                    .and_then(|read| read.version.map(|version| (read.symbol, version)))
-                    .and_then(|key| taints.get(&key).copied())
-                    .unwrap_or_else(TaintLattice::tainted);
+                    .map_or_else(TaintLattice::tainted, |read| {
+                        read_reference_taint(self.point.function(), read, taints)
+                    });
                 taint.join(value)
             },
         ))
@@ -263,7 +263,7 @@ impl<'a> SourceWarningRead<'a> {
                     .shape()
                     .original_words()
                     .iter()
-                    .any(|word| word.span() == original.source().span),
+                    .any(|word| word.span() == original.written_span()),
             ),
             SourceWarningMetadata::Native(selected) => (
                 selected.words.original_argument_word(0)?.config(),
@@ -271,7 +271,7 @@ impl<'a> SourceWarningRead<'a> {
                     selected
                         .words
                         .original_argument_word(argument)
-                        .is_some_and(|word| word.span() == original.source().span)
+                        .is_some_and(|word| word.span() == original.written_span())
                 }),
             ),
             // An absent supplemental domain can fall through only to the
@@ -302,21 +302,23 @@ impl<'a> SourceWarningRead<'a> {
                 });
         }
         // Only the exact positioned read receipt can select represented
-        // contents. Missing cells or versions retain an unknown MAY value;
-        // no SSA symbol, presence, effect or Normal receipt is created here.
-        let read = self.point.read_reference(site, reference);
-        let key = match self.metadata.invocation_metadata() {
+        // contents. Missing cells retain an unknown MAY value; no SSA symbol,
+        // presence, effect or Normal receipt is created here.
+        let read = match self.metadata.invocation_metadata() {
             SourceWarningMetadata::Authored(_)
             | SourceWarningMetadata::Hosted(_)
-            | SourceWarningMetadata::Original(_) => {
-                read.and_then(|read| read.version.map(|version| (read.symbol, version)))
-            }
-            SourceWarningMetadata::Native(_) => {
-                self.point.read_occurrence_reference(site, reference)
-            }
+            | SourceWarningMetadata::Original(_) => self.point.read_reference(site, reference),
+            SourceWarningMetadata::Native(_) => self
+                .point
+                .read_occurrence_reference(site, reference)
+                .map(|(symbol, version)| SsaReadReference {
+                    symbol,
+                    version: Some(version),
+                }),
             SourceWarningMetadata::WithOriginalReads { .. } => return None,
         };
-        let value = key.and_then(|key| taints.get(&key).copied());
-        Some(value.unwrap_or_else(TaintLattice::tainted))
+        Some(read.map_or_else(TaintLattice::tainted, |read| {
+            read_reference_taint(self.point.function(), read, taints)
+        }))
     }
 }

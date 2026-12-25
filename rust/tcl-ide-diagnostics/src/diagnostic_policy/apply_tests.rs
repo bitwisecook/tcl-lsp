@@ -29,6 +29,7 @@ fn finding(code: DiagCode, span: Span, producer: Producer) -> Finding {
             message: format!("{code}"),
             fixes: Vec::new(),
             producer,
+            reference: None,
         },
         data: None,
     }

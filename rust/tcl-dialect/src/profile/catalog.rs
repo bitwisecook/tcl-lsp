@@ -171,7 +171,7 @@ pub(super) const GRAMMAR_F5_TCL: LexerGrammar = LexerGrammar {
     script_skips_leading_bom: false,
     expr_comments: ExprCommentStyle::None,
     numbers: NumberSyntax::Tcl84,
-    escapes: EscapeSyntax::Tcl84,
+    escapes: EscapeSyntax::F5Tcl84,
     word_separators: WordSeparators::Tcl,
     brace_backslash_newline: BraceBackslashNewline::Folds,
     quote_termination: QuoteTermination::Strict,

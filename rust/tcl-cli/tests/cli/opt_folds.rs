@@ -77,6 +77,22 @@ fn opt_detects_the_irules_dialect_without_the_flag() {
     );
 }
 
+/// BIG-IP 21.1.0.1 loads a rule that calls `ceil` and fails when it runs, so
+/// a fold would hide the error (#2713).
+#[test]
+fn opt_keeps_a_math_function_an_irule_may_not_have() {
+    crate::install_surfaces();
+    let body = "if {ceil(2.5) > 2} { log local0. a }";
+    let fold = |dialect: &str, source: &str| {
+        String::from_utf8(run_tcl(&["opt", "--dialect", dialect, "--source", source]))
+            .expect("utf-8 output")
+    };
+    let rule = fold("f5-irules", &format!("when HTTP_REQUEST {{ {body} }}"));
+    assert!(rule.contains("ceil(2.5) > 2"), "{rule}");
+    let script = fold("tcl8.4", &body.replace("log local0.", "puts"));
+    assert!(!script.contains("if {ceil(2.5) > 2}"), "{script}");
+}
+
 /// A rewrite made on the `tcl8.6` reading of a document that states no
 /// dialect is announced, since `1_000` folds the other way under Tcl 9
 /// (#2373); a stated dialect needs no note.
@@ -370,4 +386,68 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
     assert!(on_84.contains("expr {4.9e-324}"), "{on_84}");
     let on_85 = run_on_source_without_panic(&["opt", "--profile", "full"], Some("tcl8.5"), program);
     assert!(on_85.contains("puts 5e-324\n"), "{on_85}");
+}
+
+/// A value that a later event reads only in a condition is used across events.
+#[test]
+fn issue_3010_opt_keeps_a_value_that_a_later_event_tests() {
+    crate::install_surfaces();
+    for read in [
+        "if {$mode == 1} { log local0. one }",
+        "log local0. \"mode $mode\"",
+    ] {
+        let source = format!(
+            "when CLIENT_ACCEPTED {{\n    set mode 1\n}}\nwhen SERVER_CONNECTED {{\n    {read}\n    set mode 2\n}}\n"
+        );
+        let report = String::from_utf8(run_tcl_allow_failure(&[
+            "diag",
+            "--dialect",
+            "f5-irules",
+            "--source",
+            &source,
+        ]))
+        .expect("utf-8 output");
+        for code in ["W210", "W211", "W220"] {
+            assert!(!report.contains(code), "{source}: {report}");
+        }
+        let out = optimise_irule(&source);
+        assert!(
+            out.contains("set mode 1") && out.contains("set mode 2"),
+            "{source}: {out}"
+        );
+        assert!(!out.contains("O126") && !out.contains("O109"), "{out}");
+    }
+}
+
+#[test]
+fn issue_3010_opt_keeps_a_procedure_called_in_a_substitution() {
+    crate::install_surfaces();
+    let program = |body: &str| {
+        format!("proc echo {{a}} {{ return $a }}\nwhen HTTP_REQUEST {{\n    {body}\n}}\n")
+    };
+    for body in [
+        "log local0. [call echo [HTTP::uri]]",
+        "set v [call echo [HTTP::uri]]\n    log local0. $v",
+    ] {
+        let out = optimise_irule(&program(body));
+        assert!(!out.contains("O124"), "{body}: {out}");
+        assert!(
+            out.lines()
+                .any(|line| line == "proc echo {a} { return $a }"),
+            "{out}"
+        );
+    }
+}
+
+fn optimise_irule(source: &str) -> String {
+    String::from_utf8(run_tcl(&[
+        "opt",
+        "--profile",
+        "full",
+        "--dialect",
+        "f5-irules",
+        "--source",
+        source,
+    ]))
+    .expect("utf-8 output")
 }

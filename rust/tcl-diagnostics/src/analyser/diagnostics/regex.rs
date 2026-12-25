@@ -30,7 +30,9 @@ use tcl_syntax::native_tcl_utf::NativeCPlainChar;
 
 use crate::analyser::types::{Diagnostic, Severity};
 use crate::rules::{PatternMatcher, PatternSite};
-use network::network_pattern_findings;
+use network::{host_pattern_findings, network_pattern_findings};
+use tcl_lexer::LexerConfig;
+use tcl_unit::uri_split::HostPattern;
 
 mod expressions;
 
@@ -124,10 +126,7 @@ impl Inspection {
         for &version in versions {
             let recipe = NativeRegexpRecipe::for_version(version);
             let units = recipe.pattern_units(pattern.as_bytes(), NativeCPlainChar::Signed);
-            let flags = RegexFlags {
-                z_anchor: version.regex_z_anchor(),
-                ..flags
-            };
+            let flags = flags.with_release_escapes(version);
             let outcome = tcl_regex::cmd_core::AreEngine::inspect(&units, flags);
             if selected
                 .as_ref()
@@ -216,6 +215,52 @@ pub(super) fn pattern_findings(
         }));
     }
     (out, inspection.outcome.ok())
+}
+
+/// W316 for a pattern of `source` that matches a host value.
+#[must_use]
+pub fn host_pattern_diagnostics(
+    source: &str,
+    pattern: &HostPattern,
+    profile: &DialectProfile,
+) -> Vec<tcl_model::diagnostic::Diagnostic> {
+    let config = LexerConfig::for_profile(Some(profile));
+    let Some(written) = source.get(pattern.span.as_range()) else {
+        return Vec::new();
+    };
+    let braced = tcl_syntax::word_rules::whole_braced_word(written);
+    let quoted = || written.strip_prefix('"')?.strip_suffix('"');
+    let content = braced.or_else(quoted);
+    let raw = content.unwrap_or(written);
+    let Some(value) =
+        tcl_lowering::word_values::recorded_word_value(raw, braced.is_some(), &config)
+    else {
+        return Vec::new();
+    };
+    let start = pattern.span.start() + u32::from(content.is_some());
+    let literal = LiteralSource {
+        value: &value,
+        source: PatternSource::at(start).project(raw, &value, braced.is_some(), config),
+        whole: pattern.span,
+    };
+    let Some(inspection) = Inspection::new(&value, profile, pattern.flags) else {
+        return Vec::new();
+    };
+    let Ok(facts) = &inspection.outcome else {
+        return Vec::new();
+    };
+    host_pattern_findings(&value, pattern.subject, facts)
+        .into_iter()
+        .map(|(span, message)| {
+            tcl_model::diagnostic::Diagnostic::new(
+                tcl_model::diagnostic::Producer::Analyser,
+                DiagCode::W316,
+                literal.at(inspection.bytes(&value, span)),
+                message,
+                Severity::Warning,
+            )
+        })
+        .collect()
 }
 
 fn repetition_finding(

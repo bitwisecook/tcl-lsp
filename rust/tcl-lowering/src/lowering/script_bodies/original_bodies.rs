@@ -279,11 +279,16 @@ impl<'r> Lowerer<'r> {
         if let Some(namespace) = namespace {
             return self.lower_executed_script_in_context(source, namespace);
         }
-        let mut script = unavailable_original_body_script(
-            source.base(),
-            source.text.len(),
-            "original body namespace context is unavailable",
-        );
+        // An empty body runs nothing in any namespace.
+        let mut script = if source.text.trim_ascii().is_empty() {
+            Script::new()
+        } else {
+            unavailable_original_body_script(
+                source.base(),
+                source.text.len(),
+                "original body namespace context is unavailable",
+            )
+        };
         script.executed_source = Some(std::sync::Arc::new(source));
         script
     }

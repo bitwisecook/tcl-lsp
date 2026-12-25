@@ -312,13 +312,30 @@ impl Analyser {
         else {
             return (None, None);
         };
-        let Some((word, _)) =
-            realm.original_written_word_at_span_in_source(image, token.span, config)
-        else {
-            return (None, None);
+        let looped = self.literal_foreach_name(&args[0], *token);
+        // The realm keeps no word for a body it leaves open.
+        let operand = match realm.original_written_word_at_span_in_source(image, token.span, config)
+        {
+            Some((word, _)) => {
+                tcl_binding::registry_invocation::original_source_receiver_name_operand(&word)
+            }
+            None if looped.is_some() => tcl_lexer::word_parts::whole_var_ref(
+                self.source
+                    .as_bytes()
+                    .get(token.span.as_range())
+                    .unwrap_or_default(),
+                config,
+            )
+            .ok()
+            .flatten()
+            .map(|_| {
+                tcl_binding::registry_invocation::SourceReceiverNameOperand::ScalarVariable(
+                    tcl_syntax::naming::var_reference_for_style(&args[0], config.braced_var)
+                        .to_owned(),
+                )
+            }),
+            None => None,
         };
-        let operand =
-            tcl_binding::registry_invocation::original_source_receiver_name_operand(&word);
         let written = match operand {
             Some(tcl_binding::registry_invocation::SourceReceiverNameOperand::Literal(value)) => {
                 if self.selected_logical_declaration_advice() && value.as_bytes().contains(&0) {
@@ -341,6 +358,7 @@ impl Analyser {
                 arg_single.first().copied().unwrap_or(false),
                 scope_path,
             )
+            .or(looped)
             .filter(|name| {
                 !name.is_empty() && *name != written && !tcl_syntax::naming::is_dynamic_word(name)
             });

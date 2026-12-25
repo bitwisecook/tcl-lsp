@@ -308,3 +308,41 @@ when HTTP_REQUEST {\n    log local0. [HTTP::query]\n    set uri [HTTP::uri]\n   
         assert_eq!(finding["range"]["endCol"], column + 11);
     }
 }
+
+#[test]
+fn advisories_name_the_covered_forms_and_records() {
+    let rows = diagnose(
+        "f5-irules",
+        "proc PEM::subscriber {} {}
+when MR_INGRESS {
+    PSC::ip_address
+    MR::message {route}
+    MR::message clone
+    MR::message $operation
+    if {[GENERICMESSAGE::route]} { DNS::scrape }
+    call PEM::subscriber
+}
+",
+        &[],
+    );
+    let found: Vec<_> = rows
+        .iter()
+        .filter(|row| row["code"] == "IRULE2005")
+        .map(|row| {
+            let message = row["message"].as_str().unwrap();
+            let record = ["K000163939", "K000163940", "K000163941", "K000163945"]
+                .into_iter()
+                .find(|article| message.contains(article));
+            (row["line"].as_u64().unwrap(), record.unwrap_or(message))
+        })
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (3, "K000163939"),
+            (4, "K000163940"),
+            (7, "K000163941"),
+            (7, "K000163945"),
+        ]
+    );
+}

@@ -378,6 +378,12 @@ impl Lsp {
         self.await_marker_diagnostics("diagnostics master-off", uri, timeout, since)
     }
 
+    /// Block until the server's `[timing] deep diagnostics` marker for `uri`
+    /// is logged, then return the last `publishDiagnostics` before it.
+    pub fn await_deep_diagnostics(&self, uri: &str, timeout: Duration, since: usize) -> Vec<Value> {
+        self.await_marker_diagnostics("deep diagnostics", uri, timeout, since)
+    }
+
     /// Block until the server's `[timing] diagnostics excluded` marker for
     /// `uri` is logged, then return the diagnostics from the
     /// `publishDiagnostics` immediately preceding it — the

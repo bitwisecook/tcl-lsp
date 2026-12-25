@@ -76,7 +76,7 @@ mod variables;
 
 use builtin_commands::{EventRelease, append_command_event_metadata};
 use class_members::{
-    class_member_hover_text, declared_class_hover, method_dispatch_hover,
+    class_member_hover_text, declared_class_hover, method_dispatch_hover, named_method_hover,
     original_linked_member_hover_text, source_constructor_hover,
 };
 pub use class_members::{cross_document_method_hover, declared_member_hover};
@@ -619,6 +619,7 @@ fn native_hover(
     // Registry operands may have their own genuine expansion/list-child
     // geometry. A standalone static-word label is not their prerequisite.
     original_hover(source, (line, character), analysis, ctx)
+        .or_else(|| named_method_hover(source, analysis, cursor_offset))
         .or_else(|| word.and_then(ip_address_hover_text).map(Hover::markdown))
         .or_else(|| lenient_declared_procedure_hover(analysis, source, cursor_offset, word?, ctx))
 }

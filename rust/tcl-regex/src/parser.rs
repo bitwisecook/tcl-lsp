@@ -33,9 +33,9 @@ mod brackets;
 use crate::ast::{Anchor, CharSet, ClassKind, Node, Pref};
 use crate::defs::{
     Chr, DUPINF, DUPMAX, Err, REG_ADVANCED, REG_ADVF, REG_EXPANDED, REG_EXTENDED, REG_ICASE,
-    REG_NEWLINE, REG_NLANCH, REG_NLSTOP, REG_NOSUB, REG_QUOTE, REG_UBACKREF, REG_UBBS, REG_UBOUNDS,
-    REG_UBRACES, REG_UBSALNUM, REG_ULOCALE, REG_ULOOKAHEAD, REG_UNONPOSIX, REG_UPBOTCH,
-    REG_UUNPORT, REG_UUNSPEC, REG_ZANCHOR,
+    REG_LONGHEX, REG_NEWLINE, REG_NLANCH, REG_NLSTOP, REG_NOSUB, REG_QUOTE, REG_UBACKREF, REG_UBBS,
+    REG_UBOUNDS, REG_UBRACES, REG_UBSALNUM, REG_ULOCALE, REG_ULOOKAHEAD, REG_UNONPOSIX,
+    REG_UPBOTCH, REG_UUNPORT, REG_UUNSPEC, REG_ZANCHOR,
 };
 use crate::inspect::{
     AtomKind, BracketLiteralMember, EditorComponent, EditorComponentKind, Inspection, LocatedAtom,
@@ -1094,7 +1094,7 @@ impl Parser<'_> {
             }
             Some(b't') => self.setv(Tok::Plain, i64::from(b'\t')),
             Some(b'u') => {
-                let v = self.lexdigits(16, 1, 4);
+                let v = self.lexhex(4);
                 if self.iserr() {
                     self.fail(Err::Eescape);
                     return;
@@ -1102,7 +1102,7 @@ impl Parser<'_> {
                 self.setv(Tok::Plain, v);
             }
             Some(b'U') => {
-                let v = self.lexdigits(16, 1, 8);
+                let v = self.lexhex(8);
                 if self.iserr() {
                     self.fail(Err::Eescape);
                     return;
@@ -1120,7 +1120,7 @@ impl Parser<'_> {
             }
             Some(b'x') => {
                 self.note(REG_UUNPORT);
-                let v = self.lexdigits(16, 1, 2);
+                let v = self.lexhex(2);
                 if self.iserr() {
                     self.fail(Err::Eescape);
                     return;
@@ -1176,6 +1176,27 @@ impl Parser<'_> {
             v >>= 3;
         }
         self.setv(Tok::Plain, v);
+    }
+
+    /// The value of a hex escape that Tcl 8.6 reads up to `width` digits of.
+    fn lexhex(&mut self, width: usize) -> i64 {
+        if self.cflags & REG_LONGHEX == 0 {
+            return self.lexdigits(16, 1, width);
+        }
+        let (minimum, maximum) = if width == 2 { (1, 255) } else { (width, width) };
+        let digits = self.input[self.now..]
+            .iter()
+            .take(maximum)
+            .map_while(|&c| char::from_u32(c)?.to_digit(16))
+            .collect::<Vec<_>>();
+        self.now += digits.len();
+        if digits.len() < minimum {
+            self.fail(Err::Eescape);
+        }
+        // C's 16-bit `chr` drops the higher bits.
+        digits
+            .into_iter()
+            .fold(0, |value, digit| (value << 4 | i64::from(digit)) & 0xFFFF)
     }
 
     fn lexdigits(&mut self, base: i64, minlen: usize, maxlen: usize) -> i64 {

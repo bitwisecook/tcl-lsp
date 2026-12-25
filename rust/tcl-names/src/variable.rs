@@ -701,6 +701,38 @@ impl<V: Clone> VariableCellTable<V> {
             },
         }
     }
+    /// Give every cell `value`, copying shared storage only where one differs.
+    pub fn fill(&mut self, value: &V)
+    where
+        V: PartialEq,
+    {
+        let differs = |map: &CellMap<V>| {
+            record_work(map.len());
+            map.values().any(|held| held != value)
+        };
+        let differing: Vec<usize> = match &*self.0 {
+            Cells::Flat(map) => (0..usize::from(differs(map))).collect(),
+            Cells::Split(buckets) => (0..BUCKETS)
+                .filter(|&index| differs(&buckets[index]))
+                .collect(),
+        };
+        if differing.is_empty() {
+            return;
+        }
+        let set = |map: &mut CellMap<V>| {
+            for held in map.values_mut() {
+                held.clone_from(value);
+            }
+        };
+        match self.cells_mut() {
+            Cells::Flat(map) => set(map),
+            Cells::Split(buckets) => {
+                for index in differing {
+                    set(private_map(&mut buckets[index]));
+                }
+            }
+        }
+    }
     /// Every value, mutable, on a private copy.
     pub fn values_mut(&mut self) -> impl Iterator<Item = &mut V> {
         self.iter_mut().map(|(_, value)| value)
@@ -888,65 +920,68 @@ impl<V: Clone> IntoIterator for VariableCellTable<V> {
 /// Exact cell inventory with authored-only string queries.
 ///
 /// Shared copy-on-write, like [`VariableCellTable`].
-#[derive(Debug, Clone, Default)]
-pub struct VariableCellSet(Arc<FxHashSet<VariableCellKey>>);
-impl PartialEq for VariableCellSet {
-    fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0, &other.0) || self.0 == other.0
-    }
-}
-impl Eq for VariableCellSet {}
-impl Deref for VariableCellSet {
-    type Target = FxHashSet<VariableCellKey>;
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-impl DerefMut for VariableCellSet {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        Arc::make_mut(&mut self.0)
-    }
-}
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct VariableCellSet(VariableCellTable<()>);
 impl VariableCellSet {
     /// Test membership in only the selected key domain.
     pub fn contains<Q: VariableCellKeyQuery + ?Sized>(&self, key: &Q) -> bool {
-        self.0.contains(key.variable_cell_key().as_ref())
+        self.0.contains_key(key)
     }
     /// Retain one exact cell slot.
     pub fn insert(&mut self, key: impl Into<VariableCellKey>) -> bool {
         let key = key.into();
-        if self.0.contains(&key) {
-            return false;
-        }
-        Arc::make_mut(&mut self.0).insert(key)
+        !self.0.contains_key(&key) && self.0.insert(key, ()).is_none()
     }
     /// Retire one exact cell slot.
     pub fn remove<Q: VariableCellKeyQuery + ?Sized>(&mut self, key: &Q) -> bool {
-        let key = key.variable_cell_key();
-        self.0.contains(key.as_ref()) && Arc::make_mut(&mut self.0).remove(key.as_ref())
+        self.0.remove(key).is_some()
     }
-    /// Keep the slots `keep` accepts, copying a shared set only when one goes.
+    /// Keep the slots `keep` accepts, copying shared storage only where one goes.
     pub fn retain(&mut self, mut keep: impl FnMut(&VariableCellKey) -> bool) {
-        let dropping: Vec<_> = self.0.iter().filter(|key| !keep(key)).cloned().collect();
-        if dropping.is_empty() {
-            return;
-        }
-        let set = Arc::make_mut(&mut self.0);
-        for key in &dropping {
-            set.remove(key);
-        }
+        self.0.retain(|key, ()| keep(key));
+    }
+    /// Keep only the slots `other` holds too.
+    pub fn keep_common(&mut self, other: &Self) {
+        self.0
+            .retain_unshared(&other.0, |key, ()| other.contains(key));
+    }
+    /// The slots only this set holds, skipping storage it shares with `other`.
+    pub fn difference<'a>(&'a self, other: &'a Self) -> impl Iterator<Item = &'a VariableCellKey> {
+        self.0
+            .unshared_entries(&other.0)
+            .map(|(key, ())| key)
+            .filter(|key| !other.contains(*key))
+    }
+    /// Every slot, in no particular order.
+    pub fn iter(&self) -> impl Iterator<Item = &VariableCellKey> {
+        self.0.keys()
+    }
+    /// The number of slots.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+    /// Whether no slot is present.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+    /// Remove every slot.
+    pub fn clear(&mut self) {
+        self.0.clear();
     }
 }
 impl<K: Into<VariableCellKey>> FromIterator<K> for VariableCellSet {
     fn from_iter<T: IntoIterator<Item = K>>(iter: T) -> Self {
-        Self(Arc::new(iter.into_iter().map(Into::into).collect()))
+        let mut set = Self::default();
+        set.extend(iter);
+        set
     }
 }
 impl<K: Into<VariableCellKey>> Extend<K> for VariableCellSet {
     fn extend<T: IntoIterator<Item = K>>(&mut self, iter: T) {
-        let mut iter = iter.into_iter().peekable();
-        if iter.peek().is_some() {
-            Arc::make_mut(&mut self.0).extend(iter.map(Into::into));
+        for key in iter {
+            self.insert(key);
         }
     }
 }
@@ -957,16 +992,27 @@ impl<K: Into<VariableCellKey>, const N: usize> From<[K; N]> for VariableCellSet 
 }
 impl<'a> IntoIterator for &'a VariableCellSet {
     type Item = &'a VariableCellKey;
-    type IntoIter = std::collections::hash_set::Iter<'a, VariableCellKey>;
+    type IntoIter = SetIter<'a>;
     fn into_iter(self) -> Self::IntoIter {
-        self.0.iter()
+        SetIter(self.0.iter())
     }
 }
 impl IntoIterator for VariableCellSet {
     type Item = VariableCellKey;
-    type IntoIter = std::collections::hash_set::IntoIter<VariableCellKey>;
+    type IntoIter = std::vec::IntoIter<VariableCellKey>;
     fn into_iter(self) -> Self::IntoIter {
-        Arc::unwrap_or_clone(self.0).into_iter()
+        let keys: Vec<_> = self.0.into_iter().map(|(key, ())| key).collect();
+        keys.into_iter()
+    }
+}
+
+/// Borrowed slots of a [`VariableCellSet`].
+#[derive(Debug, Clone)]
+pub struct SetIter<'a>(Iter<'a, ()>);
+impl<'a> Iterator for SetIter<'a> {
+    type Item = &'a VariableCellKey;
+    fn next(&mut self) -> Option<Self::Item> {
+        self.0.next().map(|(key, ())| key)
     }
 }
 

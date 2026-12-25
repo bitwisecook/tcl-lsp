@@ -354,6 +354,26 @@ pub(super) async fn log_failed_diagnostics(client: &dyn ClientSink, timing: &Pub
         .await;
 }
 
+/// Emit the `[timing] deep diagnostics` marker, which tells tooling (the VS
+/// Code harness' `waitForDeepDiagnostics` keys on this line and its `uri=`)
+/// that this document's report has been published.
+pub(super) async fn log_deep_diagnostics(
+    delivery: &DeliveryCtx<'_>,
+    elapsed_ms: f64,
+    diag_count: usize,
+) {
+    delivery
+        .client
+        .log_message(
+            MessageType::LOG,
+            format!(
+                "[timing] deep diagnostics {elapsed_ms:.0}ms (uri={uri}, diags={diag_count})",
+                uri = delivery.uri.as_str(),
+            ),
+        )
+        .await;
+}
+
 /// Emit the two compatibility timing markers after diagnostic publication.
 async fn log_publish_timing(
     delivery: &DeliveryCtx<'_>,
@@ -361,23 +381,7 @@ async fn log_publish_timing(
     diag_count: usize,
 ) {
     let elapsed_ms = timing.started.elapsed().as_secs_f64() * 1000.0;
-    // The analyser runs a single, full ("deep") pass per publish — there is
-    // no separate fast/deep split.  Emit the
-    // `[timing] deep diagnostics` marker anyway so tooling that waits for the
-    // deep pass to finish (the VS Code test harness' `waitForDeepDiagnostics`,
-    // which keys on this exact line + `uri=`) has a reliable signal that O1xx /
-    // analysis-level diagnostics for this URI have been published.
-    delivery
-        .client
-        .log_message(
-            MessageType::LOG,
-            format!(
-                "[timing] deep diagnostics {elapsed_ms:.0}ms \
-                 (uri={uri_str}, diags={diag_count})",
-                uri_str = timing.uri_str,
-            ),
-        )
-        .await;
+    log_deep_diagnostics(delivery, elapsed_ms, diag_count).await;
     delivery
         .client
         .log_message(

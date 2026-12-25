@@ -250,6 +250,7 @@ impl CheckFields {
                 message: self.message,
                 fixes,
                 producer: Producer::CompilerCheck(self.category),
+                reference: None,
             },
             evidence: CheckEvidence {
                 source_context: None,
@@ -773,13 +774,16 @@ fn out_of_contract(diagnostics: &[Diagnostic]) -> Option<(DiagCode, &CheckPayloa
         .map(|diagnostic| (diagnostic.code, &diagnostic.evidence.payload))
 }
 
-/// Impose a deterministic total order on diagnostics.
+/// Impose a deterministic total order on diagnostics, and drop repeats.
+///
+/// An F5 procedure is checked once under its own name and once as the body its
+/// declaration holds, so one finding can arrive twice.
 ///
 /// See [`run_all_checks`] — the per-pass producers emit in `HashMap`-iteration
 /// order, so a stable sort on `(span, code, category, severity, message,
 /// fix texts)` is what makes the output byte-identical between the memoised
 /// per-procedure build and the whole-module build.
-pub fn sort_diagnostics(out: &mut [Diagnostic]) {
+pub fn sort_diagnostics(out: &mut Vec<Diagnostic>) {
     fn key(
         d: &Diagnostic,
     ) -> (
@@ -812,6 +816,7 @@ pub fn sort_diagnostics(out: &mut [Diagnostic]) {
                 .cmp(b.fixes.iter().map(|fix| fix.new_text.as_str()))
         })
     });
+    out.dedup_by(|repeat, kept| key(repeat) == key(kept) && repeat.fixes == kept.fixes);
 }
 
 #[cfg(test)]

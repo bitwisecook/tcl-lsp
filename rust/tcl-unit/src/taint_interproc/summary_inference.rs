@@ -23,7 +23,7 @@ use super::{
 };
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::taint::{
-    LocalInstanceClasses, TaintCtx, TaintGraph, TaintLattice, TaintPropagationInputs,
+    LocalInstanceClasses, SharedStores, TaintCtx, TaintGraph, TaintLattice, TaintPropagationInputs,
     TaintSourceContext, instance_classes_for_function, propagate_taints, word_taint,
 };
 use std::collections::{HashMap, HashSet};
@@ -298,6 +298,7 @@ pub(super) fn run_propagation(
     source: TaintSourceContext<'_>,
     param_taints: Option<&HashMap<String, TaintLattice>>,
     summaries: &HashMap<tcl_binding::command_binding::ir::ProcedureId, ProcTaintSummary>,
+    shared_stores: Option<&SharedStores>,
 ) -> HashMap<ValueKey, TaintLattice> {
     propagate_taints(
         graph,
@@ -309,6 +310,7 @@ pub(super) fn run_propagation(
             param_taints,
             taint_summaries: Some(summaries),
             instance_classes,
+            shared_stores,
         },
     )
 }
@@ -476,7 +478,7 @@ pub(super) fn infer_proc_summary_with_source(inputs: ProcSummaryInputs<'_>) -> P
     }
 
     // One index build for the baseline propagation and every scenario below.
-    let graph = TaintGraph::new(&fu.cfg, &fu.ssa, &fu.sccp);
+    let graph = TaintGraph::of(fu);
     let instance_classes =
         instance_classes_for_function(&fu.cfg, registry, interproc, true, source);
     let base_taints = run_propagation(
@@ -488,6 +490,7 @@ pub(super) fn infer_proc_summary_with_source(inputs: ProcSummaryInputs<'_>) -> P
         source,
         None,
         summaries,
+        None,
     );
     let ctx = return_ctx(
         fu,
@@ -526,6 +529,7 @@ pub(super) fn infer_proc_summary_with_source(inputs: ProcSummaryInputs<'_>) -> P
                 source,
                 Some(&seed),
                 summaries,
+                None,
             );
             scenario_values.push(collect_return_taint(fu, &seeded, ctx));
         }

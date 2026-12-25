@@ -524,10 +524,10 @@ const GRAMMAR_TCL9X: LexerGrammar = LexerGrammar {
 
 /// The `f5-tcl` **trunk** grammar: everything unoverridden answers from
 /// the fork point (`tcl@8.4.6` — the `..GRAMMAR_TCL84` update *is* the
-/// [`Family::ancestry`] edge, stated as const derivation), plus the two
+/// [`Family::ancestry`] edge, stated as const derivation), plus the three
 /// measured fork axes (`docs/design/f5/bigip-irule-parser-measurements.md`
-/// §1–§3, §4a): the implicit word break (R-rules) and the brace-line
-/// continuation (N-rules). `expand_syntax` stays false from the 8.4 base,
+/// §1–§3, §4a): the implicit word break (R-rules), the brace-line
+/// continuation (N-rules) and the two-digit `\x`. `expand_syntax` stays false from the 8.4 base,
 /// which together with the separator makes `{*}` **inert** — a literal
 /// `*` word plus the following word, never expansion, never an error
 /// (measurements §1, §3 row 6).
@@ -540,6 +540,7 @@ const GRAMMAR_TCL9X: LexerGrammar = LexerGrammar {
 const GRAMMAR_F5_TCL: LexerGrammar = LexerGrammar {
     irules_brace_separator: true,
     brace_line_continuation: BraceLineContinuation::Continues,
+    escapes: EscapeSyntax::F5Tcl84,
     ..GRAMMAR_TCL84
 };
 
@@ -1204,7 +1205,7 @@ mod tests {
         let offshoot = grammar(Family::F5Irules, Release::F5_IRULES_TMM);
         assert_eq!(trunk, offshoot);
 
-        // The trunk overrides exactly the two measured fork axes; every
+        // The trunk overrides exactly the three measured fork axes; every
         // other axis answers from the fork point tcl@8.4.6.
         let fork_point = grammar(Family::Tcl, Release::TCL_8_4);
         assert!(trunk.irules_brace_separator, "R-rules (measurements §1)");
@@ -1213,9 +1214,15 @@ mod tests {
             "N-rules (measurements §2)"
         );
         assert_eq!(
+            trunk.escapes,
+            EscapeSyntax::F5Tcl84,
+            "escapes (measurements §4a)"
+        );
+        assert_eq!(
             LexerGrammar {
                 irules_brace_separator: false,
                 brace_line_continuation: BraceLineContinuation::Terminates,
+                escapes: fork_point.escapes,
                 ..trunk
             },
             fork_point,

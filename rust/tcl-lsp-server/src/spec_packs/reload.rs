@@ -444,6 +444,13 @@ impl Backend {
         drop(studio_sources);
         drop(analyser_inputs_guard);
 
+        // An open document was routed by the extensions and environments live
+        // when it opened, which may not include this set's (#2181). Only a
+        // document whose dialect moves is analysed again.
+        if changed {
+            self.reresolve_open_document_dialects().await?;
+        }
+
         self.report_pack_reload(
             &packs,
             registration.as_ref(),

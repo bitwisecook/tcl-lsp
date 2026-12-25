@@ -57,6 +57,7 @@ mod rename_hazards {
             dialect,
             &analysis,
             MethodRenameTarget {
+                placed_words: &[],
                 family: &owned,
                 method,
                 is_classmethod,
@@ -866,6 +867,7 @@ mod original_receiver_hazard {
                 analysis.resolved_profile().unwrap(),
                 analysis,
                 MethodRenameTarget {
+                    placed_words: &[],
                     family: &family,
                     method: "method",
                     is_classmethod: false,
@@ -1135,6 +1137,7 @@ mod original_hazard_context {
             let family: Vec<_> = current.all_classes.keys().cloned().collect();
             assert_eq!(family.len(), 1, "{source}");
             let target = MethodRenameTarget {
+                placed_words: &[],
                 family: &family,
                 method: "m",
                 is_classmethod: false,
@@ -1191,6 +1194,7 @@ mod configured_dispatch_receiver {
             tcl_dialect::DialectProfile::plain_tcl(),
             analysis,
             MethodRenameTarget {
+                placed_words: &[],
                 family: &family,
                 method: "m",
                 is_classmethod: false,
@@ -1290,6 +1294,7 @@ mod checked_rename_hazard_census {
                 profile,
                 analysis,
                 MethodRenameTarget {
+                    placed_words: &[],
                     family: &[],
                     method: "speak",
                     is_classmethod: false,

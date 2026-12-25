@@ -60,6 +60,7 @@ fn issue(mut fields: CheckFields) -> Diagnostic {
             message: fields.message,
             fixes: fields.fixes,
             producer: Producer::CompilerCheck(fields.category),
+            reference: None,
         },
         evidence: CheckEvidence {
             source_context: None,
@@ -153,14 +154,7 @@ pub(super) fn check(
         return;
     }
     for fu in cu.analysable_body_function_units() {
-        for warning in tcl_unit::uri_split::find_uri_split_suggestions(
-            &fu.cfg,
-            &fu.ssa,
-            Some(&fu.sccp.values),
-            &fu.sccp.executable_blocks,
-            registry,
-            dialect,
-        ) {
+        for warning in tcl_unit::uri_split::find_uri_split_suggestions(fu, cu, registry, dialect) {
             let mut diagnostic = Diagnostic::from_taint(&warning);
             diagnostic.diagnostic.span = fu.abs_span(diagnostic.diagnostic.span);
             for fix in &mut diagnostic.diagnostic.fixes {

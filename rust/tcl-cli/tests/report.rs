@@ -313,11 +313,11 @@ fn rewritten_strings<'a>(value: &'a Value, key: &str, out: &mut Vec<&'a str>) {
 }
 
 /// A definition and its references in a file outside the workspace and home
-/// keep no absolute path: they are named under the fingerprint of the
+/// keep no absolute path: they are named under the number of the
 /// directory that holds them, the one their autoload index is named under
 /// (#3059).
 #[test]
-fn outside_definitions_and_references_are_named_by_fingerprint() {
+fn outside_definitions_and_references_are_named_by_directory_number() {
     let scratch = Scratch::new("outside-definition");
     let outside = scratch.dir.join("outside");
     scratch.write(
@@ -372,6 +372,43 @@ fn outside_definitions_and_references_are_named_by_fingerprint() {
 
 /// #3136: a `source` of an absolute path outside the workspace names the same file
 /// from any replay root.
+/// A hover can quote a file outside the workspace, so the report leaves it
+/// out unless library text was asked for, and an outside directory's name
+/// gives away nothing about its path (#3135).
+#[test]
+fn a_report_keeps_no_text_or_path_hash_of_an_outside_definition() {
+    let scratch = Scratch::new("outside-hover");
+    let outside = scratch.dir.join("outside");
+    scratch.write(
+        "outside/tclIndex",
+        "# Tcl autoload index file, version 2.0\n\
+         set auto_index(external_probe) [list source [file join $dir external.tcl]]\n",
+    );
+    scratch.write(
+        "outside/external.tcl",
+        "# external_probe: reads data for host build01.corp.example\n\
+         proc external_probe {} {}\n",
+    );
+    scratch.write(
+        "ws/main.tcl",
+        format!(
+            "lappend auto_path {{{}}}\nexternal_probe\n",
+            outside.display()
+        ),
+    );
+    let (text, bundle) = scratch.report(&["main.tcl:2:1", "--root", "."]);
+    assert!(!text.contains("build01.corp.example"), "{text}");
+    assert_eq!(
+        bundle["outputs"]["hover"]["contents"]["value"],
+        "[hover omitted: it is defined outside the workspace]"
+    );
+    assert_eq!(
+        edge(&bundle, "autoLoad", "external_probe")["tclIndex"],
+        "[external]/1/tclIndex"
+    );
+    scratch.assert_replays();
+}
+
 #[test]
 fn replay_keeps_the_identity_of_an_absolute_outside_source() {
     let scratch = Scratch::new("outside-source");
@@ -385,6 +422,7 @@ fn replay_keeps_the_identity_of_an_absolute_outside_source() {
     scratch.assert_replays();
 }
 
+/// The load tree of issue #2593.
 #[test]
 fn every_edge_of_the_load_tree_is_recorded_and_replays() {
     let scratch = Scratch::new("edges");

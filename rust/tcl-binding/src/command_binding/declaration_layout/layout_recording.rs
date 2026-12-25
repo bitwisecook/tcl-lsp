@@ -380,9 +380,12 @@ impl SourceCommandBindings {
             // original script (a command substitution, an `expr` operand's
             // `[…]`) still runs in this root frame and namespace, so it keeps
             // the root entry only for its own genuine original vector.
-            // Conditional/future bodies and materialised text never qualify.
+            // Conditional/future bodies and materialised text never qualify,
+            // except after code the walk did not follow, where every body is
+            // conditional.
             if context.source_purpose() != tcl_lexer::SourceSegmentationPurpose::WholeInput
-                && (context.body_entry() != super::super::SourceBodyEntryPurpose::Selected
+                && ((context.body_entry() != super::super::SourceBodyEntryPurpose::Selected
+                    && !state.has_opaque_domain())
                     || origin
                         .original_lexical_command(words.words(), offset, context.config)
                         .is_none())

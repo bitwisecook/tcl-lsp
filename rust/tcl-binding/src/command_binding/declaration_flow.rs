@@ -28,6 +28,7 @@ use super::SourceInvocationBinding;
 use super::declaration_layout::DeclarationLayouts;
 use crate::command_binding::ir::CommandTokens;
 use crate::command_binding::ir_facts::CommandTokensBinding;
+use imbl::{OrdMap, OrdSet};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -398,8 +399,8 @@ pub struct DeclarationFlowReport {
     quoted_uses: BTreeSet<String>,
     quoted_use_unavailable: bool,
     declared_entries: BTreeSet<u32>,
-    conditional_handler_literals: BTreeMap<u32, BTreeMap<String, String>>,
-    conditional_argument_incoming: BTreeMap<u32, BTreeSet<String>>,
+    conditional_handler_literals: BTreeMap<u32, OrdMap<String, String>>,
+    conditional_argument_incoming: BTreeMap<u32, OrdSet<String>>,
     conditional_caller_alias_prefixes: BTreeSet<u32>,
     aliases: BTreeSet<String>,
     stores: BTreeSet<(u32, String)>,
@@ -711,15 +712,16 @@ impl super::SourceCommandBindings {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Eq)]
+/// Every graph node keeps one of these, so neighbouring states share storage.
+#[derive(Clone, Default)]
 struct State {
-    defined: BTreeSet<String>,
-    uncertain_writes: BTreeSet<String>,
-    aliases: BTreeSet<String>,
-    caller_frame_aliases: BTreeSet<String>,
+    defined: OrdSet<String>,
+    uncertain_writes: OrdSet<String>,
+    aliases: OrdSet<String>,
+    caller_frame_aliases: OrdSet<String>,
     unknown_writers: bool,
-    literals: BTreeMap<String, String>,
-    incoming: BTreeSet<String>,
+    literals: OrdMap<String, String>,
+    incoming: OrdSet<String>,
 }
 
 #[derive(Default)]

@@ -19,11 +19,13 @@
 //! Cards for user commands: procedures with their docstrings, ensemble subcommands and aliases.
 
 use super::Hover;
+use tcl_binding::declarations::ProcDef;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::byte_offset_at;
 use tcl_ide_names::call_resolution::{
     CallResolution, ensemble_called_procedure, invocation_head_at, namespace_context_at,
-    offset_is_command_head, proc_declaration_at, resolve_called_proc, resolved_indirect_head_proc,
+    offset_is_command_head, proc_declaration_at, renamed_procedure_called, resolve_called_proc,
+    resolved_indirect_head_proc,
 };
 use tcl_ide_names::command_invocation::invocation_reference_at;
 use tcl_ide_names::method_receivers::original_instance_method_at_cursor;
@@ -135,6 +137,9 @@ pub(super) fn proc_hover_at(
     if !offset_is_command_head(analysis, cursor_offset) {
         return None;
     }
+    if let Some(text) = renamed_procedure_text(analysis, source, cursor_offset, word, ctx) {
+        return Some(Hover::markdown(text));
+    }
     let namespace = namespace_context_at(
         &analysis.global_scope,
         cursor_offset,
@@ -162,6 +167,31 @@ fn named_procedure_text(
     resolve_called_proc(&view, source, &namespace, word, cursor, ctx).map(proc_hover_text)
 }
 
+/// The procedure that a call reaches under the name a `rename` gave it, shown
+/// under that name (#3070).
+fn renamed_procedure_text(
+    analysis: &AnalysisResult,
+    source: &str,
+    cursor: u32,
+    word: &str,
+    ctx: CallResolution<'_>,
+) -> Option<String> {
+    if !offset_is_command_head(analysis, cursor) || analysis.command_is_retired_at(source, cursor) {
+        return None;
+    }
+    let namespace = namespace_context_at(
+        &analysis.global_scope,
+        cursor,
+        &analysis.namespace_overrides,
+    );
+    let (qualified_name, procedure) =
+        renamed_procedure_called(analysis, &namespace, word, cursor, ctx)?;
+    Some(proc_hover_text(&ProcDef {
+        qualified_name,
+        ..procedure.clone()
+    }))
+}
+
 /// Display answer for a command head nothing resolves: the procedure the
 /// document declares under that simple name, smallest qualified name first so
 /// the answer is stable. Reads the independently retained original
@@ -173,16 +203,22 @@ pub(super) fn lenient_declared_procedure_hover(
     word: &str,
     ctx: CallResolution<'_>,
 ) -> Option<Hover> {
+    if !offset_is_command_head(analysis, cursor_offset)
+        || analysis.command_is_retired_at(source, cursor_offset)
+    {
+        return None;
+    }
+    if let Some(text) = renamed_procedure_text(analysis, source, cursor_offset, word, ctx)
+        .or_else(|| named_procedure_text(analysis, source, cursor_offset, word, ctx))
+    {
+        return Some(Hover::markdown(text));
+    }
     if tcl_syntax::naming::is_qualified(word.as_bytes())
         || ctx
             .registry
             .is_some_and(|registry| registry.get(word).is_some())
-        || !offset_is_command_head(analysis, cursor_offset)
     {
         return None;
-    }
-    if let Some(text) = named_procedure_text(analysis, source, cursor_offset, word, ctx) {
-        return Some(Hover::markdown(text));
     }
     let procedure = analysis
         .original_procedure_declarations()

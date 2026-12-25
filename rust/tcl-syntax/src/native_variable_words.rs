@@ -86,7 +86,7 @@ pub fn native_variable_word(
     if word.group().expand {
         return Err(NativeVariableWordUnavailable::Expanded);
     }
-    if word.config().escapes != protocol.escape_syntax() {
+    if !protocol.reads_escapes(word.config().escapes) {
         return Err(NativeVariableWordUnavailable::Source(
             NativeSourceUnavailable::GrammarProtocolMismatch,
         ));

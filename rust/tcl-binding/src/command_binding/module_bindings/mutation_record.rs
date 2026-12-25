@@ -177,6 +177,13 @@ impl ModuleCommandBindings {
         self.opaque_domain
     }
 
+    /// Whether the document itself ran code the walk did not follow. A document
+    /// entered with an unknown history has its own route for its bodies.
+    #[must_use]
+    pub(crate) fn ran_unfollowed_code(&self) -> bool {
+        self.opaque_domain && !self.baseline.unknown_entry
+    }
+
     /// The commands the analysed document declares as plain calls, which
     /// this state's command table binds beside the registry's names, with the
     /// frame effect each declaration states ([`Module::declared_frame_effects`]).

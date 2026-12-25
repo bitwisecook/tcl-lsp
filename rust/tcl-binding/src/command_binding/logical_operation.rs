@@ -158,6 +158,27 @@ fn source_model_store_facts(
     .then_some(facts)
 }
 
+/// Whether the retained variables are the ones this store starts from. The
+/// source selected for *later* stores is not part of either value: a procedure
+/// body's walk selects its own before its first command, and the store below
+/// selects the same one itself.
+fn same_variables_before_store(
+    retained: &Arc<crate::var_resolve::ResolveContext>,
+    before: &crate::var_resolve::ResolveContext,
+    source: &Arc<tcl_names::origin::SourceOriginId>,
+) -> bool {
+    if retained.as_ref() == before {
+        return true;
+    }
+    if retained.contents_write_source().is_some() || before.contents_write_source() != Some(source)
+    {
+        return false;
+    }
+    let mut retained = retained.as_ref().clone();
+    retained.set_contents_write_source(Some(Arc::clone(source)));
+    &retained == before
+}
+
 impl super::SourceInvocationBinding {
     /// Quiet Logical store from its exact retained original source phase.
     /// A public address-phase report cannot replace this snapshot. All scalar,
@@ -218,7 +239,11 @@ impl super::SourceInvocationBinding {
         };
         if !closed
             || advised_input != Some(point_input)
-            || advice.snapshot.state.source_variables.as_ref() != before
+            || !same_variables_before_store(
+                &advice.snapshot.state.source_variables,
+                before,
+                &advice.site.source,
+            )
         {
             return None;
         }

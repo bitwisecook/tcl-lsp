@@ -161,19 +161,14 @@ impl ConnectionScope {
             .cross_event_import_keys
             .get(handler)
             .into_iter()
-            .flat_map(|keys| keys.iter());
+            .flatten();
         for key in keys {
             if let Some(labels) = summary.source_labels.get(key) {
                 names.extend(labels.iter().cloned());
             }
         }
         if !imports_only {
-            for key in self
-                .cross_event_def_keys
-                .get(handler)
-                .into_iter()
-                .flat_map(|keys| keys.iter())
-            {
+            for key in self.cross_event_def_keys.get(handler).into_iter().flatten() {
                 if let Some(labels) = summary.source_labels.get(key) {
                     names.extend(labels.iter().cloned());
                 }

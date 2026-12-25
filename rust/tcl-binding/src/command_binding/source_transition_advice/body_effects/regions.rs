@@ -364,8 +364,14 @@ impl BodyWalk<'_, '_> {
                 graph.unknown_exports.insert(namespace.clone());
             }
         }
-        graph.unknown_paths.extend(branch.unknown_paths);
-        graph.unknown_exports.extend(branch.unknown_exports);
+        crate::command_binding::shared_inventory::add_missing(
+            &mut graph.unknown_paths,
+            &branch.unknown_paths,
+        );
+        crate::command_binding::shared_inventory::add_missing(
+            &mut graph.unknown_exports,
+            &branch.unknown_exports,
+        );
         // The branch began as a copy of `original`, whose entries `graph`
         // already holds (it only appends while the regions are merged), so
         // the leading entries the branch still shares need no search.

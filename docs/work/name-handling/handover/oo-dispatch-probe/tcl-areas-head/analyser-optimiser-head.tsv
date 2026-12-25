@@ -1003,9 +1003,9 @@ D	unknown-autoload	u09-ensemble-unknown.tcl	tcl8.6	W214@4:Parameter 'ens' of pro
 O	unknown-autoload	u09-ensemble-unknown.tcl	tcl8.6	
 D	unknown-autoload	u09-ensemble-unknown.tcl	tcl9.0	W214@4:Parameter 'ens' of proc '::ens::fallback' is unused
 O	unknown-autoload	u09-ensemble-unknown.tcl	tcl9.0	
-D	unknown-autoload	u10-oo-unknown-method.tcl	tcl8.6	W307@10:Non-literal command name — cannot statically analyse
+D	unknown-autoload	u10-oo-unknown-method.tcl	tcl8.6	W308@10:Unknown method 'missing' on class '::D'
 O	unknown-autoload	u10-oo-unknown-method.tcl	tcl8.6	
-D	unknown-autoload	u10-oo-unknown-method.tcl	tcl9.0	W307@10:Non-literal command name — cannot statically analyse
+D	unknown-autoload	u10-oo-unknown-method.tcl	tcl9.0	W308@10:Unknown method 'missing' on class '::D'
 O	unknown-autoload	u10-oo-unknown-method.tcl	tcl9.0	
 D	unknown-autoload	u11-auto-qualify.tcl	tcl8.6	
 O	unknown-autoload	u11-auto-qualify.tcl	tcl8.6	

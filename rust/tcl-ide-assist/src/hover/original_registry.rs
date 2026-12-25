@@ -168,7 +168,7 @@ fn document_member_row_hover(
     contains(words.first()?.span(), cursor).then_some(())?;
     let member = members.member_keyword(words)?;
     let spec = registry.get(member.keyword)?;
-    let mut text = command_text(spec, context.context(), None)?;
+    let mut text = command_text(spec, context.context(), None);
     text.push_str("\n\n_Closed document member documentation from its original parent; no runtime command availability follows._");
     Some(text)
 }
@@ -283,11 +283,11 @@ fn schema_hover(
         .with_source_schema(&context, |schema| {
             let spec = schema.authored_source_descriptors().command;
             if head {
-                return command_text(
+                return Some(command_text(
                     spec,
                     context.context(),
                     schema.semantics.options.availability.package_version,
-                );
+                ));
             }
             operand_text(schema, spec, context.context(), argument?)
         })
@@ -319,28 +319,52 @@ fn schema_hover(
     Some(text)
 }
 
+/// The invocation a descriptor with no authored hover still states: its first
+/// form, else one word for each argument its arity admits.
+fn declared_synopsis(spec: &CommandSpec) -> String {
+    if let Some(form) = spec.forms.iter().find(|form| !form.synopsis.is_empty()) {
+        return form.synopsis.to_owned();
+    }
+    let mut out = spec.name.to_owned();
+    for _ in 0..spec.arity.min {
+        out.push_str(" arg");
+    }
+    if spec.arity.is_unlimited() {
+        out.push_str(" ?arg ...?");
+    } else {
+        for _ in spec.arity.min..spec.arity.max {
+            out.push_str(" ?arg?");
+        }
+    }
+    out
+}
+
 fn command_text(
     spec: &CommandSpec,
     context: &ResolvedContext,
     package_version: Option<&str>,
-) -> Option<String> {
-    let hover = spec.hover.as_ref()?;
+) -> String {
+    let hover = spec.hover.as_ref();
     // A descriptor with no declared provider package is part of the selected
     // dialect's own command set, so it is labelled a built-in command, as on
     // the original registry hover. A packaged descriptor names its provider
     // below instead. The label is source documentation, not a runtime
     // availability claim (see the italic notes `schema_hover` appends).
-    let label = if spec.required_package.is_none() {
+    let label = if hover.is_some() && spec.required_package.is_none() {
         "built-in command"
     } else {
         "command documentation"
     };
     let mut out = format!("**`{}`** — {label}\n", spec.name);
-    if !hover.summary.is_empty() {
-        let _ = write!(out, "\n{}\n", hover.summary);
-    }
-    if let Some(synopsis) = hover.synopsis.first() {
-        let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
+    if let Some(hover) = hover {
+        if !hover.summary.is_empty() {
+            let _ = write!(out, "\n{}\n", hover.summary);
+        }
+        if let Some(synopsis) = hover.synopsis.first() {
+            let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
+        }
+    } else {
+        let _ = write!(out, "\n```tcl\n{}\n```\n", declared_synopsis(spec));
     }
     let mut names = context
         .available_subcommands(spec)
@@ -361,7 +385,7 @@ fn command_text(
         );
     }
     super::append_command_event_metadata(&mut out, spec, super::EventRelease::of(context));
-    Some(out)
+    out
 }
 
 fn operand_text(

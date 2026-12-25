@@ -289,43 +289,30 @@ fn top_level_foreach_inlined() {
     );
 }
 
-// `for` and `while` with a command as their condition
+// Frozen for/while (command-subst conditions)
 
-/// Whether the body of `::f` in `src` shows no branch: its loop is one opaque
-/// command.
-fn keeps_the_loop_opaque(src: &str) -> bool {
-    let cfg = build_cfg(&ir_for(src), false);
-    !cfg.procedures
-        .get(&fixture_id(&cfg.procedures, "::f"))
-        .expect("authored fixture body")
-        .blocks
+/// Whether a loop in the only procedure of `src` stays opaque.
+fn has_frozen_loop(cfg: &CfgModule) -> bool {
+    cfg.procedures
         .values()
-        .any(|block| matches!(block.terminator, Some(Terminator::Branch { .. })))
+        .flat_map(|procedure| procedure.blocks.values())
+        .flat_map(|block| &block.statements)
+        .any(|statement| {
+            matches!(statement, Statement::Barrier { reason, .. } if reason.starts_with("frozen "))
+        })
 }
 
-/// An unbraced `[cond]` runs once, before the loop, so the loop stays opaque.
-/// A braced one runs on every pass, so analysis sees the loop's blocks.
+/// Tcl runs `{[more $i]}` again on each pass. Analysis follows the loop, as it
+/// does for `{[more $i] > 0}`; code generation leaves it to the command.
 #[test]
-fn a_loop_is_opaque_when_its_command_condition_runs_once() {
+fn a_loop_with_a_command_as_its_condition_is_frozen_for_code_generation() {
     crate::install_surfaces();
-    for (src, opaque) in [
-        (
-            "proc f {} { for {set i 0} [expr {$i < 10}] {incr i} { puts $i } }",
-            true,
-        ),
-        (
-            "proc f {} { set i 0; while [expr {$i < 10}] { incr i } }",
-            true,
-        ),
-        (
-            "proc f {} { for {set i 0} {[expr {$i < 10}]} {incr i} { puts $i } }",
-            false,
-        ),
-        (
-            "proc f {} { set i 0; while {[expr {$i < 10}]} { incr i } }",
-            false,
-        ),
+    for body in [
+        "for {set i 0} {[more $i]} {incr i} { puts $i }",
+        "set i 0; while {[more $i]} { incr i }",
     ] {
-        assert_eq!(keeps_the_loop_opaque(src), opaque, "{src}");
+        let ir = ir_for(&format!("proc loop {{}} {{ {body} }}"));
+        assert!(!has_frozen_loop(&build_cfg(&ir, false)), "{body}");
+        assert!(has_frozen_loop(&build_cfg_codegen(&ir, false)), "{body}");
     }
 }

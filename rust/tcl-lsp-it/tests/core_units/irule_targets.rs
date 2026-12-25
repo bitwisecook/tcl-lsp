@@ -1,0 +1,167 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Checks that depend on the BIG-IP release and on the module that owns the
+//! iRule.
+
+use tcl_cli_support::diagnostics::{IruleTarget, irule_source_report_for};
+use tcl_core_types::{DiagCode, Severity};
+use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy};
+use tcl_registry::f5::IruleModule;
+
+const MEASURED: Option<&str> = Some("21.1.0.1");
+const GTM: Option<IruleModule> = Some(IruleModule::Gtm);
+const LTM: Option<IruleModule> = Some(IruleModule::Ltm);
+
+fn findings(
+    source: &str,
+    bigip_version: Option<&str>,
+    module: Option<IruleModule>,
+    code: DiagCode,
+) -> Vec<Finding> {
+    super::install_surfaces();
+    let target = IruleTarget {
+        bigip_version,
+        module,
+    };
+    irule_source_report_for(source, None, target, &Policy::default(), true, true)
+        .iter()
+        .map(|(finding, _)| finding.clone())
+        .filter(|finding| finding.code == code)
+        .collect()
+}
+
+#[test]
+fn a_rule_init_call_measured_to_fail_is_reported_for_that_release_and_form() {
+    let check = |command: &str, version| {
+        let source = format!("when RULE_INIT {{ {command} }}");
+        findings(&source, version, None, DiagCode::Irule1001)
+    };
+    let fails = "fails in RULE_INIT at runtime";
+    let warned = "with mcpd warning 'command is not valid in RULE_INIT (RULE_INIT)'";
+    let silent = "without an mcpd warning";
+    for (command, load) in [
+        ("HTTP::uri", warned),
+        ("HTTP::status", warned),
+        ("HTTP::respond 200 content {lab}", warned),
+        ("HTTP::collect 4", warned),
+        ("TCP::collect 4", silent),
+        ("TCP::payload", silent),
+    ] {
+        let found = check(command, MEASURED);
+        let [finding] = found.as_slice() else {
+            panic!("{command}: {found:?}");
+        };
+        assert_eq!(finding.severity, Severity::Warning, "{command}");
+        assert!(finding.message.contains(load), "{}", finding.message);
+        assert!(finding.message.contains(fails), "{}", finding.message);
+        for version in [None, Some("14.1.0")] {
+            let found = check(command, version);
+            assert!(
+                found.iter().all(|finding| !finding.message.contains(fails)),
+                "{command} at {version:?}: {found:?}"
+            );
+        }
+    }
+    assert!(check("set x 1; set x", MEASURED).is_empty());
+    let other_form = check("HTTP::respond 200 content other", MEASURED);
+    assert!(
+        other_form
+            .iter()
+            .all(|finding| !finding.message.contains(fails))
+    );
+}
+
+#[test]
+fn a_dns_name_command_measured_to_fail_is_reported_in_a_gtm_rule() {
+    let source = "when LB_SELECTED {\n    log local0. [DNS::question name]\n    log local0. [DNS::rrname]\n}\n";
+    let runtime = |version, module| {
+        findings(source, version, module, DiagCode::Irule1001)
+            .into_iter()
+            .filter(|finding| finding.message.contains("fails at runtime in LB_SELECTED"))
+            .map(|finding| source[finding.span.as_range()].to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(runtime(MEASURED, GTM), ["DNS::question"]);
+    for (version, module) in [(MEASURED, LTM), (MEASURED, None), (None, GTM)] {
+        assert!(
+            runtime(version, module).is_empty(),
+            "{version:?} {module:?}"
+        );
+    }
+}
+
+#[test]
+fn a_gtm_name_matched_by_a_wildcard_pattern_is_followed_through_copies() {
+    let source = r"when DNS_REQUEST {
+    if {[DNS::question name] matches_regex {^api.example.com$}} {}
+    regexp {^api.example.com$} [DNS::rrname]
+    set name [DNS::question name]
+    set copy $name
+    if {$copy matches_regex {^api.example.com$}} {}
+    regexp {^api.example.com$} $copy
+    regexp {^api.example.com$} [wideip name]
+}
+when LB_SELECTED {
+    regexp {^api.example.com$} [DNS::rrname]
+    regexp {^api.example.com$} [DNS::question name]
+}
+when HTTP_REQUEST { regexp {^api.example.com$} [DNS::rrname] }
+";
+    let found = |version, module| findings(source, version, module, DiagCode::W316);
+    let dots = found(MEASURED, GTM);
+    assert_eq!(dots.len(), 10, "{dots:?}");
+    assert!(dots.iter().all(|dot| &source[dot.span.as_range()] == "."));
+    for (version, module) in [
+        (None, GTM),
+        (Some("21.1.0.0"), GTM),
+        (MEASURED, LTM),
+        (MEASURED, None),
+    ] {
+        assert!(found(version, module).is_empty(), "{version:?} {module:?}");
+    }
+}
+
+/// #2713
+#[test]
+fn an_expression_function_measured_to_fail_is_reported_per_module() {
+    let source = "when DNS_REQUEST {\n    set x [expr {sin(1) + ceil(1.5) + abs(-1)}]\n}\n";
+    let names = |version, module| {
+        findings(source, version, module, DiagCode::W123)
+            .into_iter()
+            .map(|finding| source[finding.span.as_range()].to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names(MEASURED, None), ["sin", "ceil"]);
+    assert_eq!(names(MEASURED, LTM), ["sin", "ceil"]);
+    assert_eq!(names(MEASURED, GTM), ["sin"]);
+    assert!(names(Some("17.1.0"), LTM).is_empty());
+    assert!(names(None, None).is_empty());
+}
+
+#[test]
+fn decoded_path_advice_is_for_ltm_rules() {
+    let source =
+        "when HTTP_REQUEST {\n    if {[URI::decode [HTTP::path]] eq {/api/health}} {return}\n}\n";
+    let refined = |module| {
+        let found = findings(source, MEASURED, module, DiagCode::Irule3102);
+        assert_eq!(found.len(), 1, "{found:?}");
+        found[0].message.contains("decoding kept dot segments")
+    };
+    assert!(refined(None) && refined(LTM));
+    assert!(!refined(GTM));
+}

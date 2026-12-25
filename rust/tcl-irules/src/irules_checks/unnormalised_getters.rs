@@ -27,38 +27,27 @@ use tcl_lexer::Span;
 use tcl_registry::facts::FactView;
 use tcl_unit::api::CompilationUnit;
 
-/// Return `true` when `args` suggests a *getter* invocation — no args,
-/// or every arg starts with `-` (all flags, no positional value).
-/// Resolving a getter form properly would need a form-kind model on the
-/// command registry, which it does not have yet, so this is a
-/// conservative approximation. `HTTP::path /foo` (setter) is excluded
-/// because `/foo` is a non-flag first arg.
-pub(super) fn is_getter_form(args: &[String]) -> bool {
-    args.iter().all(|a| a.starts_with('-'))
-}
+/// The option that asks a request getter for the canonical value.
+pub(super) const NORMALISED_OPTION: &str = "-normalized";
 
 /// Format the IRULE3102 message for `cmd`.
 #[must_use]
 pub fn format_message(cmd: &str) -> String {
     format!(
-        "Use '{cmd} -normalized' for canonicalized request data; \
-         non-normalized values may allow URL evasion patterns."
+        "'{cmd}' reads the original request data. Use '{cmd} -normalized' \
+         when routing or access checks expect a canonical representation."
     )
 }
 
-/// A selected option vocabulary declares normalization but its exact original
-/// flag-form operands do not select that option.
+/// Whether a getter whose options include the normalised form reads the raw
+/// value. The raw read takes no argument: any argument selects the normalised
+/// read or a setter, whose value may begin with a dash.
 #[must_use]
 pub fn is_unnormalised_getter(
     options: &tcl_registry::abbrev::KeywordTable<'_>,
     args: &[String],
 ) -> bool {
-    if !options.names().any(|name| name == "-normalized") || !is_getter_form(args) {
-        return false;
-    }
-    !args.iter().any(|argument| {
-        options.resolve(argument) == tcl_registry::abbrev::KeywordMatch::Unique("-normalized")
-    })
+    args.is_empty() && options.names().any(|name| name == NORMALISED_OPTION)
 }
 
 /// Find IRULE3102 warnings across every function in `cu`.
@@ -113,6 +102,12 @@ pub fn find_unnormalised_getter_warnings(
             }
         }
     }
+    let logged = super::logged_getters(cu, registry);
+    out.retain(|warning| {
+        !logged
+            .iter()
+            .any(|getter| getter.start() == warning.span.start())
+    });
     out.sort_by(|a, b| {
         (a.span.start(), a.span.end(), &a.message).cmp(&(b.span.start(), b.span.end(), &b.message))
     });

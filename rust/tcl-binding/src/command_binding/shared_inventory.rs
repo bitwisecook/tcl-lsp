@@ -258,6 +258,24 @@ impl std::fmt::Debug for DerivedIndexes {
     }
 }
 
+/// Add the elements of `other` that `set` lacks, and say whether there were
+/// any. Parts the two sets share are not visited.
+pub(super) fn add_missing<T: Ord + Clone>(
+    set: &mut imbl::OrdSet<T>,
+    other: &imbl::OrdSet<T>,
+) -> bool {
+    let missing: Vec<T> = set
+        .diff(other)
+        .filter_map(|item| match item {
+            imbl::ordset::DiffItem::Add(element) => Some(element.clone()),
+            imbl::ordset::DiffItem::Remove(_) => None,
+        })
+        .collect();
+    let changed = !missing.is_empty();
+    set.extend(missing);
+    changed
+}
+
 #[cfg(test)]
 mod index_cache_tests {
     use super::{InventoryIndexCache, SharedSourceInventory};

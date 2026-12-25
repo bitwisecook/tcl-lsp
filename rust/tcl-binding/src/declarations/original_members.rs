@@ -83,8 +83,11 @@ impl OriginalSourceMemberDeclaration {
             }
             SignatureSourceNameInput::OriginalValue(_) => {
                 // Readonly produced values retain their separate original list owner.
-                (word.config().escapes == input.policy().string_protocol().escape_syntax())
-                    .then_some(())?;
+                (input
+                    .policy()
+                    .string_protocol()
+                    .reads_escapes(word.config().escapes))
+                .then_some(())?;
                 None
             }
             SignatureSourceNameInput::OriginalVariableRoot(_)

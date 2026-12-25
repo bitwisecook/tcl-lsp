@@ -157,3 +157,40 @@ mod event_lifecycle {
         }
     }
 }
+
+mod advisories {
+    use tcl_core_types::Severity;
+
+    /// The severity follows what the record says of the configured build, and
+    /// the finding carries that answer for reports.
+    #[test]
+    fn an_advisory_weighs_the_configured_build() {
+        crate::install_surfaces();
+        let source = "when MR_INGRESS { MR::message route }";
+        for (target, expected) in [
+            (None, Some((Severity::Info, "unverified"))),
+            (
+                Some("21.1.0.1"),
+                Some((Severity::Warning, "affected-release")),
+            ),
+            (Some("21.1.0.4"), Some((Severity::Info, "unverified"))),
+            (Some("21.1.0.4.0.19.3"), None),
+        ] {
+            let result = tcl_irules::analyser()
+                .with_bigip_version(target.map(str::to_owned))
+                .analyse(source, "f5-irules");
+            let found = result
+                .diagnostics
+                .iter()
+                .find(|finding| finding.code.as_str() == "IRULE2005");
+            let summary = found.map(|finding| {
+                let reference = finding.reference.as_ref().expect("the F5 record");
+                let details = &reference.details;
+                assert_eq!(details.get("cve").unwrap(), "CVE-2026-120292");
+                assert_eq!(details.get("targetVersion").map(String::as_str), target);
+                (finding.severity, details["applicability"].as_str())
+            });
+            assert_eq!(summary, expected, "{target:?}");
+        }
+    }
+}

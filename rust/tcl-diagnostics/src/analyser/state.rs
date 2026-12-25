@@ -160,6 +160,8 @@ pub struct Analyser {
     /// Genuine lexical definition parent during its member inventory only.
     pub(super) original_class_definition_body:
         Option<Arc<tcl_binding::registry_invocation::OriginalSourceScriptBody>>,
+    /// The source walk that answers every class operand of the file.
+    pub(super) class_definition_walks: tcl_binding::command_binding::ClassDefinitionWalkMemo,
     /// Source-file path (for the LSP `Diagnostic.uri` field), or
     /// `None` when analysing in-memory text.
     pub file_path: Option<String>,
@@ -271,6 +273,8 @@ pub struct Analyser {
     /// oldest-supported default; feeds
     /// [`tcl_dialect::DialectProfile::library_floor`].
     pub library_versions: tcl_dialect::LibraryVersionOverrides,
+    /// The BIG-IP module that owns the iRule, when the caller knows it.
+    pub irule_module: Option<tcl_registry::f5::IruleModule>,
     /// §5.4 range targeting — configuration-declared version targets
     /// (`tclLsp.targets`) as `(provider, range clauses)` pairs, e.g.
     /// `("tcl", "8.5-9.0")` / `("Tk", "8.5-8.6")`. Merged at each walk
@@ -509,6 +513,8 @@ pub struct Analyser {
     /// Namespaces where ``namespace ensemble create`` was seen —
     /// their tail names become valid commands.
     pub ensemble_namespaces: HashSet<String>,
+    /// Ensembles whose `-map` the script sets to a value it computes.
+    pub(super) remapped_ensembles: HashSet<String>,
 
     /// Source offset of the **latest** `namespace ensemble` list token that
     /// (re)filed each [`super::types::AnalysisResult::ensemble_subcommand_targets`]

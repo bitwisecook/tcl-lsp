@@ -48,12 +48,14 @@ use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
 mod collect_flow;
 mod conditional_flow;
+mod decoded_paths;
 mod drop_flow;
 mod flow_inventory;
 mod flow_walk;
 mod generic_static_names;
 mod hoistable_sets;
 mod http_flow;
+mod logged_getters;
 mod repeated_decode;
 mod source_query;
 mod unnormalised_getters;
@@ -63,12 +65,14 @@ pub use collect_flow::{
 };
 use conditional_flow::conditional_irule_source_flow_advice;
 pub use conditional_flow::find_conditional_irule_source_flow_advice;
+pub use decoded_paths::decoded_path_advice;
 pub use drop_flow::find_unguarded_drop_warnings;
 pub use generic_static_names::{
     DEFAULT_GENERIC_VARIABLE_PATTERNS, find_generic_static_name_warnings,
 };
 pub use hoistable_sets::find_hoistable_set_warnings;
 pub use http_flow::find_http_flow_warnings;
+pub use logged_getters::logged_getters;
 pub use repeated_decode::find_repeated_decode_warnings;
 pub use unnormalised_getters::find_unnormalised_getter_warnings;
 pub use unnormalised_getters::{format_message, is_unnormalised_getter};

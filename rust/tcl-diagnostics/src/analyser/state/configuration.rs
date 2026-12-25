@@ -50,6 +50,8 @@ impl Analyser {
             extra_commands: Arc::new(HashSet::new()),
             last_comment: String::new(),
             original_class_definition_body: None,
+            class_definition_walks: tcl_binding::command_binding::ClassDefinitionWalkMemo::default(
+            ),
             file_path: None,
             const_strings: HashMap::new(),
             finite_foreach_names: super::super::handlers::FiniteForeachReportingState::default(),
@@ -73,6 +75,7 @@ impl Analyser {
             pending_gated_arity: Vec::new(),
             pending_gated_bare_ensemble: Vec::new(),
             library_versions: tcl_dialect::LibraryVersionOverrides::default(),
+            irule_module: None,
             declared_targets: Vec::new(),
             package_provides: Vec::new(),
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
@@ -107,6 +110,7 @@ impl Analyser {
             widget_dispatch_sites: Vec::new(),
             cmd_command_sites: Vec::new(),
             ensemble_namespaces: HashSet::new(),
+            remapped_ensembles: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
             ensemble_record_offsets: HashMap::new(),
             export_ensembles: Vec::new(),
@@ -246,6 +250,14 @@ impl Analyser {
     #[must_use]
     pub fn with_bigip_version(mut self, version: Option<String>) -> Self {
         self.library_versions.bigip_version = version;
+        self
+    }
+
+    /// Name the BIG-IP module that owns the iRule. Source text alone does not
+    /// say whether a rule is `ltm` or `gtm`.
+    #[must_use]
+    pub fn with_irule_module(mut self, module: Option<tcl_registry::f5::IruleModule>) -> Self {
+        self.irule_module = module;
         self
     }
 

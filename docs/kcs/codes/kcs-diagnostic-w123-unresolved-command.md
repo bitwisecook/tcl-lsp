@@ -54,6 +54,21 @@ The analyser reports **`W123`** on `helper` inside `caller`. Defining a
 fresh `helper` (or `rename`-ing a different command to that name) after
 the deletion re-establishes it and clears the warning.
 
+## Expression functions in an iRule
+
+BIG-IP can load a rule that calls an expression function it does not have. The
+rule fails when it evaluates the call:
+
+```tcl
+when HTTP_REQUEST {
+    if {ceil([HTTP::payload length] / 1024.0) > 8} { reject }
+}
+```
+
+With the target release set to 21.1.0.1, the analyser reports **`W123`** on
+`ceil`. In an LTM rule the check covers `sin`, `ceil`, `floor`, `sqrt`, `min`
+and `max`. In a GTM rule it covers `sin`.
+
 ## What does not trigger it
 
 A call the file demonstrably makes *before* the deletion is fine, even when it

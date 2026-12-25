@@ -79,6 +79,11 @@ impl SourceCommandBindings {
         {
             return;
         }
+        let Some(crate::registry_invocation::EffectiveInvocationWord::Literal(head)) =
+            input.effective.first()
+        else {
+            return;
+        };
         let absent = Self::prepare_original_source_binding(
             input.words,
             input.segment.span.start(),
@@ -86,28 +91,32 @@ impl SourceCommandBindings {
             context,
         )
         .is_some_and(|binding| binding.may_be_absent && binding.targets.is_empty());
-        if absent
-            && let Some(loaded) = self.autoload_absent_command(input.effective, state, context)
-        {
+        if !absent {
+            return;
+        }
+        // `auto_load` looks for the caller's namespace first, but only once
+        // the command itself was not found.
+        let own = tcl_syntax::naming::qualify(context.namespace, head);
+        let rooted = tcl_registry::rooted_command_descriptor_label(head);
+        let loaded = self
+            .autoload_command(head, &own, state, context)
+            .or_else(|| self.autoload_command(head, &rooted, state, context));
+        if let Some(loaded) = loaded {
             *state = *loaded;
         }
     }
 
-    /// `auto_load` for an absent command: the stock `unknown` handler sources
-    /// the one file an index maps the name to, then the call is retried. Only
-    /// a load that completes normally and defines the name is taken; anything
-    /// else leaves the absent call as it was.
-    fn autoload_absent_command(
+    /// `auto_load` for a command: the stock `unknown` handler sources the one
+    /// file an index maps the name to, then the call is retried. Only a load
+    /// that completes normally and defines the name is taken; anything else
+    /// leaves the call as it was.
+    fn autoload_command(
         &mut self,
-        effective: &[crate::registry_invocation::EffectiveInvocationWord],
+        head: &str,
+        indexed: &str,
         state: &ModuleCommandBindings,
         context: &SourceExecutionContext<'_>,
     ) -> Option<Box<ModuleCommandBindings>> {
-        let crate::registry_invocation::EffectiveInvocationWord::Literal(head) =
-            effective.first()?
-        else {
-            return None;
-        };
         if state.has_opaque_domain()
             || state.baseline.native_entry.is_some()
             || state.loader_handler_unknown
@@ -118,12 +127,11 @@ impl SourceCommandBindings {
         let namespace = context.namespace_key.cloned().unwrap_or_else(|| {
             tcl_names::namespace::SourceNamespaceKey::authored(context.namespace)
         });
-        let rooted = tcl_registry::rooted_command_descriptor_label(head);
         let mut loaders = state
             .baseline
             .trusted_source_modules
             .iter()
-            .filter(|loader| loader.autoload.iter().any(|name| name == &rooted));
+            .filter(|loader| loader.autoload.iter().any(|name| name == indexed));
         let loader = loaders.next()?.clone();
         if loaders.next().is_some()
             || state

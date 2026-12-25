@@ -162,6 +162,18 @@ impl Analyser {
         })
     }
 
+    fn metaclass_lookup(
+        &self,
+        written: &str,
+        scope_path: &[usize],
+    ) -> Option<signature_scan::scope::SignatureSourceLookup> {
+        signature_scan::scope::SignatureSourceLookup::new(
+            self.declaration_name_policy()?,
+            self.declaration_namespace_scope(scope_path)?,
+            written.to_owned(),
+        )
+    }
+
     pub(in super::super::super) fn handle_oo_class_source(
         &mut self,
         call: super::super::super::original_definer::ClassDefinerCall<'_>,
@@ -201,7 +213,8 @@ impl Analyser {
         if layout.name_arg >= args.len() || layout.name_arg >= arg_tokens.len() {
             return false;
         }
-        let raw_name = &args[layout.name_arg];
+        let looped = self.literal_foreach_name(&args[layout.name_arg], arg_tokens[layout.name_arg]);
+        let raw_name = looped.as_ref().unwrap_or(&args[layout.name_arg]);
         // Home the class to the command-resolution namespace (see the same
         // reasoning in `handle_proc_command`): a class created inside a
         // qualified-name proc's body homes to that proc's defining namespace,
@@ -212,7 +225,13 @@ impl Analyser {
             .and_then(
                 super::super::super::original_definer::OriginalClassDefinerSource::original_name,
             )
-            .or_else(|| self.original_provider_class_name(arg_tokens[layout.name_arg].span));
+            .or_else(|| self.original_provider_class_name(arg_tokens[layout.name_arg].span))
+            // A loop's name word spells none of the classes it creates.
+            .filter(|_| {
+                looped
+                    .as_ref()
+                    .is_none_or(|name| *name == args[layout.name_arg])
+            });
         let source_name = original_name.as_ref().and_then(|original| {
             signature_scan::scope::SignatureSourceCommand::object_from_key(
                 &self.declaration_namespace_scope(scope_path)?,
@@ -233,16 +252,9 @@ impl Analyser {
         let body_tok_opt = arg_tokens.get(layout.body_arg).copied();
         let body_span = body_tok_opt.map_or(name_span, |t| t.span);
         let doc = std::mem::take(&mut self.last_comment);
-        let metaclass_lookup = self.declaration_name_policy().and_then(|policy| {
-            signature_scan::scope::SignatureSourceLookup::new(
-                policy,
-                self.declaration_namespace_scope(scope_path)?,
-                cmd_name.to_owned(),
-            )
-        });
         let mut class = declarations::ClassDef {
             source_name,
-            metaclass_lookup,
+            metaclass_lookup: self.metaclass_lookup(cmd_name, scope_path),
             name: simple,
             qualified_name: qualified.clone(),
             name_span,

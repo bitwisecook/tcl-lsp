@@ -154,6 +154,33 @@ pub fn vendor_source_literal_units(
         .then_some(bytes)
 }
 
+/// The source text of a braced word that may hold characters outside ASCII. It
+/// states what the author wrote, such as a script body with an accented
+/// string in it, and not the bytes the hosted interpreter stores for it.
+///
+/// Tcl folds a backslash-newline before it reads the body. Reading the author's
+/// text folds it in each word instead, except in a `${name}`, which is verbatim.
+#[must_use]
+pub fn vendor_braced_source_text(word: &tcl_lexer::NativeWord) -> Option<&[u8]> {
+    let is_braced = word.group().kind == tcl_lexer::WordKind::Braced
+        && word.written_bytes().first() == Some(&b'{');
+    let content = word.content_span().ok()?;
+    let bytes = word.image().bytes().get(content.as_range())?;
+    (is_braced
+        && !bytes.contains(&0)
+        && !continues_a_braced_name(bytes)
+        && std::str::from_utf8(bytes).is_ok())
+    .then_some(bytes)
+}
+
+fn continues_a_braced_name(script: &[u8]) -> bool {
+    let mut names = script.windows(2).enumerate();
+    names.any(|(start, pair)| {
+        let name = || script[start..].split(|&byte| byte == b'}').next();
+        pair == b"${" && name().is_some_and(|name| name.windows(2).any(|pair| pair == b"\\\n"))
+    })
+}
+
 /// A formal's original source extent within its complete parameter-list word.
 /// This is list geometry for source advice, without a native binding recipe.
 #[derive(Debug, Clone, PartialEq, Eq)]

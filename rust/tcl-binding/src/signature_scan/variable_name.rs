@@ -171,8 +171,10 @@ impl SignatureSourceVariableRoot {
         }
         match formation {
             VariableRootFormation::NativeRecipe => {
-                (arena.config().escapes == policy.string_protocol().escape_syntax())
-                    .then_some(())?;
+                (policy
+                    .string_protocol()
+                    .reads_escapes(arena.config().escapes))
+                .then_some(())?;
             }
             VariableRootFormation::LogicalSource => {
                 (policy.authority() == tcl_syntax::naming::NamePolicyAuthority::AuthoredSimulation

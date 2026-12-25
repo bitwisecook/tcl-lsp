@@ -18,6 +18,7 @@
 
 //! T100: tainted operands an expression or a command argument coerces to a number.
 
+use super::super::propagation::read_reference_taint;
 use super::super::{
     DiagCode, ExprNode, FxHashSet, HashMap, HashSet, MAX_EXPR_NODE_DEPTH, SinkCall, Span, Symbol,
     TaintLattice, TaintScan, TaintWarning, ValueKey, Version, WordExpr, dialect_to_point,
@@ -235,29 +236,10 @@ pub(super) fn expression_read_taint<S: std::hash::BuildHasher>(
         ));
     }
     let contents = source.read_expression_variable_contents(node, base, registry)?;
-    let mut value = if !contents.unknown_residual {
-        TaintLattice::clean()
-    } else if source
-        .function()
-        .cell_key(reference.symbol)
-        .is_some_and(|key| {
-            matches!(
-                key.root(),
-                tcl_names::variable::VariableCellKey::Namespace { .. }
-            )
-        })
-    {
-        // Code outside this function may have written a namespace variable,
-        // which alone makes its value no input. Any store here may reach.
-        taints
-            .iter()
-            .filter(|((symbol, _), _)| *symbol == reference.symbol)
-            .fold(
-                TaintLattice::conservative_global_seed(),
-                |value, (_, at)| value.join(*at),
-            )
+    let mut value = if contents.unknown_residual {
+        read_reference_taint(source.function(), reference, taints)
     } else {
-        TaintLattice::tainted()
+        TaintLattice::clean()
     };
     if contents.includes_incoming {
         value = value.join(CoercionTaint::represented(reference.symbol, 0, taints).value);

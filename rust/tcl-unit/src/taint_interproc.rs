@@ -46,12 +46,13 @@ use tcl_registry::Arity;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::taint::{
-    LocalInstanceClasses, TaintColour, TaintGraph, TaintLattice, TaintSourceContext,
+    LocalInstanceClasses, SharedStores, TaintColour, TaintGraph, TaintLattice, TaintSourceContext,
     instance_classes_for_function,
 };
 use tcl_binding::command_binding::ir::ProcedureId;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_lowering::ssa::ValueKey;
+use tcl_names::variable::VariableCellKey;
 
 mod call_flows;
 mod summary_fixpoint;
@@ -748,14 +749,22 @@ pub fn solve_interprocedural_taints_with(
     solve_interprocedural_taints_with_context(cu, registry, dialect, interproc, infer_fn, None)
 }
 
-fn ordered_taint_procedure_ids(cu: &CompilationUnit) -> Vec<&ir::ProcedureId> {
-    let mut proc_names: Vec<&ir::ProcedureId> = cu
+/// Every body besides the top level: procedures, and the methods, lambdas and
+/// `namespace eval` bodies whose reads and stores share their variables.
+fn ordered_taint_body_ids(cu: &CompilationUnit) -> Vec<ir::ProcedureId> {
+    let mut bodies: Vec<_> = cu
         .ir_module
         .original_source_procedure_bodies()
-        .filter_map(|(id, _)| cu.function_for_body(Some(*id)).map(|_| id))
+        .map(|(id, _)| *id)
+        .chain(
+            cu.analysable_body_function_units()
+                .filter_map(|fu| fu.body_id),
+        )
+        .filter(|id| cu.function_for_body(Some(*id)).is_some())
         .collect();
-    proc_names.sort();
-    proc_names
+    bodies.sort();
+    bodies.dedup();
+    bodies
 }
 
 fn merge_external_taint_seeds(
@@ -772,6 +781,31 @@ fn merge_external_taint_seeds(
     }
 }
 
+/// The stores whose variable no analysis placed, and the bodies that use each
+/// shared variable. A tainted value stored in one reaches every such body,
+/// whichever runs first.
+fn shared_variable_flow(
+    cu: &CompilationUnit,
+    bodies: &[ir::ProcedureId],
+    registry: FactView<'_>,
+) -> (
+    SharedStores,
+    HashMap<VariableCellKey, Vec<Option<ir::ProcedureId>>>,
+) {
+    let mut users: HashMap<_, Vec<_>> = HashMap::new();
+    let bodies = bodies
+        .iter()
+        .filter_map(|id| Some((Some(*id), cu.function_for_body(Some(*id))?)));
+    let mut stores = SharedStores::new(&cu.ir_module, bodies.clone().map(|(_, fu)| fu));
+    for (body, fu) in std::iter::once((None, &cu.top_level)).chain(bodies) {
+        stores.record_unplaced(fu, &cu.ir_module, registry);
+        for (_, variable) in SharedStores::variables(&fu.ssa) {
+            users.entry(variable).or_default().push(body);
+        }
+    }
+    (stores, users)
+}
+
 fn solve_interprocedural_taints_with_context(
     cu: &CompilationUnit,
     registry: FactView<'_>,
@@ -782,86 +816,53 @@ fn solve_interprocedural_taints_with_context(
 ) -> InterprocTaintResult {
     let summaries = converge_summaries_with(cu, registry, interproc, dialect, infer_fn);
 
-    // Procedures in deterministic (sorted) order, and the name set — both consumed
-    // by the entry-taint worklist below.
-    let proc_names = ordered_taint_procedure_ids(cu);
+    // Bodies in deterministic (sorted) order, and the summarised procedures:
+    // both consumed by the entry-taint worklist below.
+    let bodies = ordered_taint_body_ids(cu);
     let known: HashSet<ir::ProcedureId> = summaries.keys().copied().collect();
 
-    // Top-level taints under the converged summaries.
-    let top_instance_classes = instance_classes_for_function(
-        &cu.top_level.cfg,
-        registry,
-        interproc,
-        false,
-        TaintSourceContext::for_unit_function(registry, cu, &cu.top_level),
-    );
-    let top_taints = run_propagation(
-        &TaintGraph::new(&cu.top_level.cfg, &cu.top_level.ssa, &cu.top_level.sccp),
-        &cu.top_level,
-        &top_instance_classes,
-        registry,
-        interproc,
-        TaintSourceContext::for_unit_function(registry, cu, &cu.top_level),
-        external_variable_seeds,
-        &summaries,
-    );
-
     // Entry-taint worklist: flow tainted call arguments into callee params,
-    // re-propagating each callee until a fixpoint. Every proc is seeded into
-    // the queue (so each is propagated at least once, with its accumulated —
-    // initially empty — entry taints).
-    let mut entry_taints: HashMap<ir::ProcedureId, HashMap<String, TaintLattice>> = HashMap::new();
-    let mut proc_taints: HashMap<ir::ProcedureId, HashMap<ValueKey, TaintLattice>> = HashMap::new();
-    for qname in &proc_names {
-        entry_taints.insert(**qname, HashMap::new());
-        proc_taints.insert(**qname, HashMap::new());
-    }
+    // re-propagating each callee until a fixpoint. The top level (`None`) runs
+    // first; every body is queued too, so each is propagated at least once,
+    // with its accumulated (initially empty) entry taints.
+    let mut entry_taints: HashMap<ir::ProcedureId, HashMap<String, TaintLattice>> =
+        bodies.iter().map(|id| (*id, HashMap::new())).collect();
+    let mut top_taints = HashMap::new();
+    let mut proc_taints: HashMap<ir::ProcedureId, HashMap<ValueKey, TaintLattice>> =
+        bodies.iter().map(|id| (*id, HashMap::new())).collect();
+    let mut queue: VecDeque<Option<ir::ProcedureId>> = std::iter::once(None)
+        .chain(bodies.iter().map(|id| Some(*id)))
+        .collect();
+    let mut queued: HashSet<Option<ir::ProcedureId>> = queue.iter().copied().collect();
+    let (mut stores, users) = shared_variable_flow(cu, &bodies, registry);
 
-    let mut queue: VecDeque<ir::ProcedureId> = proc_names.iter().map(|q| **q).collect();
-    let mut queued: HashSet<ir::ProcedureId> = queue.iter().copied().collect();
-
-    // Initial flows from the top level.
-    let initial_flows = resolve_call_flows(
-        &cu.top_level,
-        &top_taints,
-        &top_instance_classes,
-        registry,
-        interproc,
-        TaintSourceContext::for_unit_function(registry, cu, &cu.top_level),
-        &known,
-        &summaries,
-    );
-    for (callee, args) in initial_flows {
-        if update_entry(&summaries, &mut entry_taints, &callee, &args) && queued.insert(callee) {
-            queue.push_back(callee);
-        }
-    }
-
-    // The entry-taint worklist re-propagates a procedure every time one of its
-    // callers' argument taints move, so its CFG-derived indices are built once
-    // per procedure and cached rather than once per dequeue.
-    let mut graphs: HashMap<ir::ProcedureId, TaintGraph<'_>> = HashMap::new();
-    let mut instance_classes_by_proc: HashMap<ir::ProcedureId, LocalInstanceClasses> =
+    // The worklist re-propagates a body every time one of its callers' argument
+    // taints or one of its shared variables moves, so its CFG-derived indices
+    // are built once per body and cached rather than once per dequeue.
+    let mut graphs: HashMap<Option<ir::ProcedureId>, TaintGraph<'_>> = HashMap::new();
+    let mut instance_classes: HashMap<Option<ir::ProcedureId>, LocalInstanceClasses> =
         HashMap::new();
 
-    while let Some(qname) = queue.pop_front() {
-        queued.remove(&qname);
-        let Some(fu) = cu.function_for_body(Some(qname)) else {
+    while let Some(body) = queue.pop_front() {
+        queued.remove(&body);
+        let Some(fu) = cu.function_for_body(body).or_else(|| {
+            // The top level answers even when its body stamp does not.
+            body.is_none().then_some(&cu.top_level)
+        }) else {
             continue;
         };
-        let mut entry = entry_taints.get(&qname).cloned().unwrap_or_default();
+        let source = if body.is_some() {
+            TaintSourceContext::for_unit_may(registry, cu, fu)
+        } else {
+            TaintSourceContext::for_unit_function(registry, cu, fu)
+        };
+        let mut entry = body
+            .and_then(|id| entry_taints.get(&id).cloned())
+            .unwrap_or_default();
         merge_external_taint_seeds(&mut entry, external_variable_seeds);
-        let graph = graphs
-            .entry(qname)
-            .or_insert_with(|| TaintGraph::new(&fu.cfg, &fu.ssa, &fu.sccp));
-        let instance_classes = instance_classes_by_proc.entry(qname).or_insert_with(|| {
-            instance_classes_for_function(
-                &fu.cfg,
-                registry,
-                interproc,
-                true,
-                TaintSourceContext::for_unit_may(registry, cu, fu),
-            )
+        let graph = graphs.entry(body).or_insert_with(|| TaintGraph::of(fu));
+        let instance_classes = instance_classes.entry(body).or_insert_with(|| {
+            instance_classes_for_function(&fu.cfg, registry, interproc, body.is_some(), source)
         });
         let taints = run_propagation(
             graph,
@@ -869,27 +870,39 @@ fn solve_interprocedural_taints_with_context(
             instance_classes,
             registry,
             interproc,
-            TaintSourceContext::for_unit_may(registry, cu, fu),
+            source,
             Some(&entry),
             &summaries,
+            body.is_some().then_some(&stores),
         );
-
         let flows = resolve_call_flows(
             fu,
             &taints,
             instance_classes,
             registry,
             interproc,
-            TaintSourceContext::for_unit_may(registry, cu, fu),
+            source,
             &known,
             &summaries,
         );
-        proc_taints.insert(qname, taints);
-
+        for variable in stores.record(&taints, &fu.ssa) {
+            for &user in users.get(&variable).into_iter().flatten() {
+                if queued.insert(user) {
+                    queue.push_back(user);
+                }
+            }
+        }
+        match body {
+            Some(id) => {
+                proc_taints.insert(id, taints);
+            }
+            None => top_taints = taints,
+        }
         for (callee, args) in flows {
-            if update_entry(&summaries, &mut entry_taints, &callee, &args) && queued.insert(callee)
+            if update_entry(&summaries, &mut entry_taints, &callee, &args)
+                && queued.insert(Some(callee))
             {
-                queue.push_back(callee);
+                queue.push_back(Some(callee));
             }
         }
     }

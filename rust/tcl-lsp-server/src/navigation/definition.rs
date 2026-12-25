@@ -26,6 +26,7 @@ use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationRole;
 use tcl_ide_names::declarations as original_declaration;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_names::receiver_identity::ConstructedReceiver;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
@@ -226,6 +227,33 @@ impl Backend {
             .await
     }
 
+    /// The declaration of a method called on `[CLASS new]`, or no location
+    /// when the call computes the class. `None` leaves the word to the other
+    /// lookups.
+    async fn constructed_method_definition(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &Arc<AnalysisResult>,
+        pos: Position,
+    ) -> jsonrpc::Result<Option<Vec<Location>>> {
+        let profile = tcl_registry::model::ingress::profile_for_dialect(&doc.dialect);
+        match self
+            .constructed_receiver_at((&doc.text, profile), analysis, pos)
+            .await
+        {
+            Some((method, ConstructedReceiver::Instance(class))) => {
+                let access = tcl_ide_workspace::workspace_index::MethodAccess::External;
+                let declared = self
+                    .cross_file_method_definition(uri, &class, &method, access, false)
+                    .await?;
+                Ok((!declared.is_empty()).then_some(declared))
+            }
+            Some((_, ConstructedReceiver::Computed)) => Ok(Some(Vec::new())),
+            Some((_, ConstructedReceiver::Unknown)) | None => Ok(None),
+        }
+    }
+
     /// Shared helper for the goto-definition family — runs the
     /// pure-CPU `tcl_ide_nav::definition::definition` provider
     /// off the LSP event loop and returns the matched ranges.
@@ -249,6 +277,12 @@ impl Backend {
             let analysis = self
                 .analysis_for(uri, doc.text.clone(), doc.dialect.clone())
                 .await?;
+            if let Some(locations) = self
+                .constructed_method_definition(uri, &doc, &analysis, pos)
+                .await?
+            {
+                return Ok(locations);
+            }
             let observation = if analysis.allows_lexical_declaration_advice() {
                 None
             } else if let Some(request) =

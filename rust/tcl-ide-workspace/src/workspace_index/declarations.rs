@@ -23,7 +23,7 @@ use super::{WorkspaceClass, WorkspaceIndex};
 use super::{WorkspaceProc, WorkspaceVariable};
 use std::collections::HashSet;
 use std::sync::Arc;
-use tcl_syntax::naming::{root_unrooted_key, unroot_rooted_key};
+use tcl_syntax::naming::{key_holder_and_tail, root_unrooted_key, unroot_rooted_key};
 
 impl WorkspaceIndex {
     /// Whether the definition named by `qualified_name` remains callable in
@@ -539,18 +539,25 @@ impl WorkspaceIndex {
     /// sites a cross-file method reference must scan.  A call qualifies when any
     /// of its resolution candidates names one of the classes (leading `::`
     /// ignored), which catches `Cls new` / `Cls create obj` however the class
-    /// was spelled at the call site.  Bounds the consumer scan to documents that
+    /// was spelled at the call site.  A document analysed alone may settle a
+    /// relative word on another file's class, so a word that ends like a
+    /// family class qualifies too.  Bounds the consumer scan to documents that
     /// actually mention a family class rather than the whole workspace.
     #[must_use]
     pub fn documents_invoking_classes(
         &self,
         class_qnames: &std::collections::HashSet<&str>,
     ) -> std::collections::HashSet<String> {
+        let tails: std::collections::HashSet<&str> = class_qnames
+            .iter()
+            .map(|class| key_holder_and_tail(class).1)
+            .collect();
         self.invocations()
             .filter(|i| {
-                i.resolution_candidates
-                    .iter()
-                    .any(|c| class_qnames.contains(unroot_rooted_key(c).unwrap_or(c)))
+                tails.contains(key_holder_and_tail(&i.name).1)
+                    || i.resolution_candidates
+                        .iter()
+                        .any(|c| class_qnames.contains(unroot_rooted_key(c).unwrap_or(c)))
             })
             .map(|i| i.uri.clone())
             .collect()

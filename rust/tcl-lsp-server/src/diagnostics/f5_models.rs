@@ -28,6 +28,7 @@ use tcl_ide_f5::diagnostics::{
 use tower_lsp_server::ls_types::Uri;
 
 use super::delivery::DeliveryCtx;
+use super::publication::log_deep_diagnostics;
 use super::report::lifted_report;
 use super::{F5ModelDocument, LiftInputs};
 use crate::DiagnosticUnavailable;
@@ -52,6 +53,7 @@ pub(super) async fn run_diagnostics_f5_dialect(
     {
         return None;
     }
+    let started = crate::rt::Instant::now();
     let diags = f5_model_document_report(
         &F5ReportInputs {
             uri: delivery.uri,
@@ -70,11 +72,18 @@ pub(super) async fn run_diagnostics_f5_dialect(
     // guard the analyser path applies before publishing), keep the
     // pull-diagnostic cache in lock-step, and complete the pass with the
     // delivered report so `textDocument/diagnostic` answers with this set.
+    let diag_count = diags.len();
     match delivery.delivered_non_tcl_report(diags).await {
         Some(result_id) => {
             delivery
                 .complete_f5_model_pass(inputs.text, result_id)
                 .await;
+            log_deep_diagnostics(
+                delivery,
+                started.elapsed().as_secs_f64() * 1000.0,
+                diag_count,
+            )
+            .await;
         }
         None => {
             delivery

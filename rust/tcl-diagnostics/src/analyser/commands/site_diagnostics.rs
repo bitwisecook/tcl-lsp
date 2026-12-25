@@ -800,7 +800,7 @@ impl Analyser {
             self.emit_expr_function_dialect_diagnostics(*token);
             self.emit_w114_original_nested_expr(&original, argument);
             self.emit_w154_precedence_hazards(word);
-            self.emit_matches_regex_findings(word);
+            self.emit_braced_expression_findings(word);
         }
     }
 
@@ -891,6 +891,7 @@ impl Analyser {
             lexer_config: self.lexer_config(),
             file_lexer_config: self.file_lexer_config(),
             library_versions: &self.library_versions,
+            irule_module: self.irule_module,
             profile: environment.analyser_profile(),
             original: original.as_ref(),
             memo: &self.site_rule_memo,

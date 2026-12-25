@@ -29,8 +29,8 @@ use super::source_taint::original_hosted_source_registry_metadata;
 use super::structured_invocation::original_declared_structured_invocation;
 use super::word_resolution::{
     EffectiveInvocationWord, RegistryInvocationResolution, effective_invocation_word,
-    invocation_word_with_source, resolve_effective_tokens_with_metadata_context,
-    resolve_registry_words_in_realm,
+    invocation_word, invocation_word_with_source, resolve_effective_tokens_with_metadata_context,
+    resolve_registry_words_in_realm, resolve_registry_words_in_realm_with_metadata_context,
 };
 use super::{
     EffectiveCommandWords, InvocationWordOrigin, RegistryInvocationShape, source_structure,
@@ -41,6 +41,7 @@ use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{InvocationFacts, InvocationWords};
 use tcl_source::words::WordExpr;
+use tcl_syntax::naming::unroot_rooted_key;
 use tcl_syntax::word_rules::WordValueRules;
 
 impl RegistryInvocationShape {
@@ -1002,10 +1003,10 @@ pub fn invocation_argument_role_assistance<'a>(
 
 /// Roles the catalogue gives a written head whose live command is unknown.
 ///
-/// After a call that cannot be followed any command may have been replaced, so
-/// no candidate is retained. The word is still most likely the catalogue's
-/// command, which is enough for a listing and for nothing else. A head whose
-/// binding is known in any way has no such roles.
+/// After a call that cannot be followed any command may have been replaced.
+/// The word is still most likely the catalogue's command, which is enough for
+/// a listing and for nothing else. A head that may run any other known command
+/// has no such roles.
 #[must_use]
 pub fn invocation_argument_roles_by_name<'a>(
     registry: FactView<'_>,
@@ -1019,22 +1020,38 @@ pub fn invocation_argument_roles_by_name<'a>(
             || tokens.synthetic.is_some()
             || !binding.execution_is_unknown()
             || binding.declared_command.is_some()
-            || binding.execution_targets().next().is_some()
         {
             return None;
         }
-        let name = context
-            .context()
-            .resolve_spec(registry, binding.lookup_word.as_deref()?)?
-            .name;
+        // A binding made after the command table was lost holds no lookup word.
+        let written = match binding.lookup_word.as_deref() {
+            Some(word) => word,
+            None => match invocation_word(tokens.words().first()?) {
+                tcl_registry::InvocationWord::Literal(word) => word,
+                _ => return None,
+            },
+        };
+        let name = context.context().resolve_spec(registry, written)?.name;
+        let same_command = |target: &crate::command_binding::SourceCommandTarget| {
+            target.registry_backed
+                && target.prepended.is_empty()
+                && unroot_rooted_key(&target.command).unwrap_or(&target.command)
+                    == unroot_rooted_key(name).unwrap_or(name)
+        };
+        if !binding.execution_targets().all(same_command) {
+            return None;
+        }
         let effective = compose_effective_words(tokens, name, &[])?;
+        // Nothing proves the private commands behind an ensemble such as `info
+        // class` either, so its syntax is read without them.
+        let words: Vec<_> = effective.words.iter().map(invocation_word).collect();
         let RegistryInvocationResolution::Resolved(facts) =
-            resolve_effective_tokens_with_metadata_context(
+            resolve_registry_words_in_realm_with_metadata_context(
                 registry,
                 Some(context),
-                tokens,
-                &effective,
+                &words,
                 binding.variable_context.invocation_dialect,
+                binding.invocation_realm().unwrap_or_default(),
             )
             .ok()?
         else {

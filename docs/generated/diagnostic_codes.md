@@ -85,7 +85,7 @@
 | W308 | warning | Unknown TclOO method — the method is not defined on the receiver's statically-known class or any of its superclasses. | ✓ |
 | W314 | warning | Definition has no absolute (fully-qualified) name — an all-colon name or namespace segment (e.g. a proc or namespace named `:`) is reachable only by relative lookup. | ✓ |
 | W315 | warning | Class or object definition cannot run — a `deletemethod`/`renamemethod` names a member that does not exist on the side it is scoped to (for `oo::objdefine`, on the object's own table), or renames onto a name already taken, which aborts the whole definition. | ✓ |
-| W316 | warning | Wildcard separator or bracket expression in an address regex. | ✓ |
+| W316 | warning | Wildcard separator or bracket expression in an address or hostname regex. | ✓ |
 | W317 | warning | Regular-expression replacement refers to a capture group that does not exist or can never participate. | ✓ |
 | W318 | warning | A regular-expression assertion cannot hold in its branch. | ✓ |
 | W320 | warning | Every subject matched by this switch regex arm is matched by an earlier arm. | ✓ |
@@ -164,6 +164,7 @@
 | IRULE5006 | irules | Top-level-only command used inside a nested body. | ✓ |
 | IRULE5007 | irules | Executable command used on iRules' declaration-only top level. | ✓ |
 | IRULE6001 | irules | `global`/`::`-qualified variable forces CMP compatibility mode, pinning the virtual server to one TMM — use `static::`. | ✓ |
+| IRULE2005 | irules_security | iRules command form covered by an F5 security advisory. | ✓ |
 | IRULE3001 | irules_security | Tainted data in HTTP response body. | ✓ |
 | IRULE3002 | irules_security | Tainted data in HTTP header or cookie value. | ✓ |
 | IRULE3003 | irules_security | Tainted data in `log` command — log injection risk. | ✓ |

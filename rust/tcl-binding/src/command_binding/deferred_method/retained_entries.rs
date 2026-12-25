@@ -57,24 +57,18 @@ pub(super) fn closed_bounded_method_segments(
     })
 }
 
-pub(super) fn select_bounded_method_definition(
+/// The class definition script a creation writes, by its registry grammar
+/// alone: no claim that the class factory is the original one.
+pub(super) fn authored_method_definition(
     native: SourceNativeInvocation<'_>,
     state: &ModuleCommandBindings,
     context: SourceExecutionContext<'_>,
     facts: &InvocationFacts,
-) -> Option<BoundedMethodDefinition> {
-    #[cfg(test)]
-    if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_COMMAND_TABLE").is_some() {
-        eprintln!(
-            "ORIGINAL_OO_REGISTRATION offset={} selected={} kind={:?} opaque={} policy={:?} roles={:?}",
-            native.segment.span.start(),
-            native.target.command,
-            native.target.kind,
-            state.has_opaque_domain(),
-            state.baseline.execution_name_policy,
-            facts.arg_roles
-        );
-    }
+) -> Option<(
+    &'static tcl_registry::definer::DefinitionBodyGrammar,
+    ExecutedScriptSource,
+    tcl_dialect::ParameterGrammar,
+)> {
     let grammar = context
         .registry
         .get_for_surface(
@@ -86,20 +80,6 @@ pub(super) fn select_bounded_method_definition(
                 .map(|query| query.with_realm(context.realm())),
         )
         .and_then(|spec| spec.definition_body)?;
-    let original_factory =
-        super::super::registered_class_factory::OriginalClassFactoryState::capture(
-            native, state, context,
-        )?;
-    if !state.default_construction_dependencies_hold(grammar) {
-        #[cfg(test)]
-        if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_COMMAND_TABLE").is_some() {
-            eprintln!(
-                "ORIGINAL_OO_REGISTRATION declined=factory-dependencies offset={}",
-                native.segment.span.start()
-            );
-        }
-        return None;
-    }
     let argument = facts.arg_roles.iter().find_map(|(index, role)| {
         (*role == tcl_registry::ArgRole::Body)
             .then_some(facts.argument_offset + usize::from(*index))
@@ -118,6 +98,43 @@ pub(super) fn select_bounded_method_definition(
         .baseline
         .dialect
         .and_then(tcl_native_model::InvocationDialect::parameter_grammar)?;
+    Some((grammar, definition, parameters))
+}
+
+pub(super) fn select_bounded_method_definition(
+    native: SourceNativeInvocation<'_>,
+    state: &ModuleCommandBindings,
+    context: SourceExecutionContext<'_>,
+    facts: &InvocationFacts,
+) -> Option<BoundedMethodDefinition> {
+    #[cfg(test)]
+    if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_COMMAND_TABLE").is_some() {
+        eprintln!(
+            "ORIGINAL_OO_REGISTRATION offset={} selected={} kind={:?} opaque={} policy={:?} roles={:?}",
+            native.segment.span.start(),
+            native.target.command,
+            native.target.kind,
+            state.has_opaque_domain(),
+            state.baseline.execution_name_policy,
+            facts.arg_roles
+        );
+    }
+    let (grammar, definition, parameters) =
+        authored_method_definition(native, state, context, facts)?;
+    let original_factory =
+        super::super::registered_class_factory::OriginalClassFactoryState::capture(
+            native, state, context,
+        )?;
+    if !state.default_construction_dependencies_hold(grammar) {
+        #[cfg(test)]
+        if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_COMMAND_TABLE").is_some() {
+            eprintln!(
+                "ORIGINAL_OO_REGISTRATION declined=factory-dependencies offset={}",
+                native.segment.span.start()
+            );
+        }
+        return None;
+    }
     Some(BoundedMethodDefinition {
         grammar,
         original_factory,
@@ -666,6 +683,7 @@ pub(super) fn deferred_method_body(
     let source = ExecutedScriptSource::from_word(site.clone(), body_at - 1, word, value, config);
     let identity = site.variable_storage_identity();
     let body = DeferredSourceBody {
+        unpublished: false,
         realm: context.realm(),
         identity,
         implementation_generation: 0,

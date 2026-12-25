@@ -272,25 +272,8 @@ impl CfgBuilder<'_> {
         );
     }
 
-    /// Whether a loop stays one opaque command: its condition is a command
-    /// substitution, and either code is being generated or the substitution
-    /// runs once, as an unbraced word, before the loop is entered.
-    fn freezes_loop(
-        &self,
-        condition: &ExprNode,
-        raw_args: &[String],
-        raw_tokens: Option<&CommandTokens>,
-        condition_word: usize,
-    ) -> bool {
-        let runs_each_iteration = raw_tokens
-            .and_then(|tokens| tokens.argv_kinds.get(condition_word))
-            .is_some_and(|kind| *kind == tcl_lexer::TokenType::Str);
-        matches!(condition, ExprNode::Command { .. })
-            && !raw_args.is_empty()
-            && !(self.faithful_exceptions && runs_each_iteration)
-    }
-
-    /// Lower a `for`, or keep it opaque ([`Self::freezes_loop`]).
+    /// Lower a `for`, or freeze it as an opaque barrier when its condition is a
+    /// command substitution (`for {…} [cond] {…} {…}`).
     pub(super) fn lower_for_or_frozen(
         &mut self,
         stmt: &Statement,
@@ -303,7 +286,9 @@ impl CfgBuilder<'_> {
             span,
             ..
         } = stmt
-            && self.freezes_loop(condition, raw_args, raw_tokens.as_deref(), 2)
+            && !self.faithful_exceptions
+            && matches!(condition, ExprNode::Command { .. })
+            && !raw_args.is_empty()
         {
             self.push_frozen_loop_barrier(
                 "for",
@@ -319,7 +304,8 @@ impl CfgBuilder<'_> {
         }
     }
 
-    /// Lower a `while`, or keep it opaque ([`Self::freezes_loop`]).
+    /// Lower a `while`, or freeze it as an opaque barrier when its condition is
+    /// a command substitution (`while [cond] {…}`).
     pub(super) fn lower_while_or_frozen(&mut self, stmt: &Statement, current: &str) -> String {
         if let Statement::While {
             condition,
@@ -328,7 +314,9 @@ impl CfgBuilder<'_> {
             span,
             ..
         } = stmt
-            && self.freezes_loop(condition, raw_args, raw_tokens.as_ref(), 1)
+            && !self.faithful_exceptions
+            && matches!(condition, ExprNode::Command { .. })
+            && !raw_args.is_empty()
         {
             self.push_frozen_loop_barrier(
                 "while",

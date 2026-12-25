@@ -24,8 +24,12 @@
 //! is written anywhere those edits do not explain.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
-use tcl_ide_names::receiver_identity::{method_at_command, object_method_rename_at};
+use tcl_ide_names::receiver_identity::{
+    WorkspaceCommands, method_at_command, object_method_rename_at, workspace_method_words,
+};
+use tower_lsp_server::ls_types::Location;
 
 use super::advised::{refusal_code, whole_words};
 use super::{
@@ -33,6 +37,7 @@ use super::{
     TextEdit, Uri, WorkspaceEdit, core_rename, core_rename_safety, jsonrpc, lift_lsp_range,
     line_col_to_byte_offset, rename_refusal_error,
 };
+use crate::method_families::{ConsumerCoverage, ConsumerTarget};
 
 /// Codes with which the proved member plan says it could not see enough.
 const COVERAGE_REFUSALS: [&str; 4] = [
@@ -44,6 +49,38 @@ const COVERAGE_REFUSALS: [&str; 4] = [
 
 pub(super) fn refused_for_member_coverage(refusal: &jsonrpc::Error) -> bool {
     refusal_code(refusal).is_some_and(|code| COVERAGE_REFUSALS.contains(&code))
+}
+
+/// What tells a word that names the renamed method from one that names another
+/// method spelled the same.
+struct OtherMethods {
+    /// Words of the edited document already matched to another object.
+    spans: Vec<tcl_lexer::Span>,
+    /// The classes whose instances reach the renamed method, and the commands
+    /// of the workspace.
+    classes: Option<(Vec<String>, Arc<WorkspaceCommands>)>,
+}
+
+impl OtherMethods {
+    fn words_in(
+        &self,
+        source: &str,
+        analysis: &AnalysisResult,
+        method: &str,
+    ) -> Vec<tcl_lexer::Span> {
+        self.classes.as_ref().map_or_default(|(family, commands)| {
+            let words = workspace_method_words(analysis, source, method, commands);
+            words
+                .named
+                .iter()
+                .filter(|word| {
+                    !family.contains(&word.class) && commands.classes.contains(&word.class)
+                })
+                .map(tcl_ide_names::receiver_identity::WorkspaceMethodWord::span)
+                .chain(words.unrelated)
+                .collect()
+        })
+    }
 }
 
 /// Whether `source` writes `method` at a place that neither the edits nor a
@@ -153,7 +190,33 @@ impl Backend {
                 .resolve_method_rename_target(uri, doc, &view, pos)
                 .await?;
         }
-        let Some((_, method, _)) = target else {
+        let listed = self
+            .reference_locations(uri, doc, analysis, pos, true)
+            .await?;
+        if target.is_none()
+            && let Some(declaration) = listed.iter().find(|site| {
+                site.uri == *uri
+                    && view.all_classes.values().any(|class| {
+                        class
+                            .methods
+                            .values()
+                            .chain(class.class_methods.values())
+                            .any(|method| {
+                                lift_lsp_range(tcl_ide_model::positions::span_to_range(
+                                    &doc.text,
+                                    &doc.line_index,
+                                    method.name_span,
+                                )) == site.range
+                            })
+                    })
+            })
+        {
+            pos = declaration.range.start;
+            target = self
+                .resolve_method_rename_target(uri, doc, &view, pos)
+                .await?;
+        }
+        let Some((class, method, is_classmethod)) = target else {
             return Ok(None);
         };
         if let Some(refusal) = self
@@ -162,20 +225,164 @@ impl Backend {
         {
             return Ok(Some(Err(rename_refusal_error(&refusal))));
         }
-        let Some(changes) = self
+        let Some(mut changes) = self
             .method_family_rename_tier(uri, doc, &view, pos, new_name)
             .await?
         else {
             return Ok(None);
         };
+        self.add_listed_calls(uri, &method, listed, new_name, &mut changes)
+            .await?;
+        let classes = if is_classmethod {
+            None
+        } else {
+            self.method_family_classes(
+                tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
+                ConsumerTarget {
+                    seed_class: &class,
+                    method: &method,
+                    is_classmethod,
+                    coverage: ConsumerCoverage::ConstructorSites,
+                },
+            )
+            .await
+        };
+        let others = OtherMethods {
+            spans: Vec::new(),
+            classes,
+        };
         Ok(self
-            .edits_explain_every_word(uri, &method, &changes, &[])
+            .edits_explain_every_word(uri, &method, &changes, &others)
             .await?
             .then_some(Ok(WorkspaceEdit {
                 changes: Some(changes),
                 document_changes: None,
                 change_annotations: None,
             })))
+    }
+
+    /// `edit` without the `[CLS new] m` calls whose `CLS` is another file's
+    /// class or command, which a plan over one document's own names includes.
+    /// `None` where a procedure of the workspace may return either, or the plan
+    /// is for another class.
+    pub(super) async fn method_edit_in_workspace(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        pos: Position,
+        mut edit: WorkspaceEdit,
+    ) -> DocumentSourceResult<Option<WorkspaceEdit>> {
+        let view = analysis.for_name_advice();
+        let Some((class, method, false)) = self
+            .resolve_method_rename_target(uri, doc, &view, pos)
+            .await?
+        else {
+            return Ok(Some(edit));
+        };
+        let Some(changes) = edit.changes.as_mut() else {
+            return Ok(Some(edit));
+        };
+        let Some((family, commands)) = self
+            .method_family_classes(
+                tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
+                ConsumerTarget {
+                    seed_class: &class,
+                    method: &method,
+                    is_classmethod: false,
+                    coverage: ConsumerCoverage::ConstructorSites,
+                },
+            )
+            .await
+        else {
+            return Ok(Some(edit));
+        };
+        for (owner, source, analysis) in &self.original_declaration_documents(uri).await? {
+            let Some((_, edits)) = changes
+                .iter_mut()
+                .find(|(edited, _)| edited.as_str() == owner)
+            else {
+                continue;
+            };
+            let words =
+                workspace_method_words(&analysis.for_name_advice(), source, &method, &commands);
+            let covers = |edit: &TextEdit, span: tcl_lexer::Span| {
+                let start = edit.range.start;
+                line_col_to_byte_offset(source, start.line, start.character)
+                    == Some(span.start() as usize)
+            };
+            // The plan took this file's class for the one the cursor means.
+            if analysis
+                .all_classes
+                .iter()
+                .filter(|(name, _)| !family.contains(name))
+                .filter_map(|(_, class)| class.methods.get(&method))
+                .any(|declared| edits.iter().any(|edit| covers(edit, declared.name_span)))
+            {
+                return Ok(None);
+            }
+            let unsettled = words
+                .elsewhere
+                .iter()
+                .filter(|span| !words.unrelated.contains(span));
+            if unsettled
+                .into_iter()
+                .any(|span| edits.iter().any(|edit| covers(edit, *span)))
+            {
+                return Ok(None);
+            }
+            let other: Vec<_> = words
+                .named
+                .iter()
+                .filter(|word| {
+                    !family.contains(&word.class) && commands.classes.contains(&word.class)
+                })
+                .map(tcl_ide_names::receiver_identity::WorkspaceMethodWord::span)
+                .chain(words.unrelated)
+                .collect();
+            edits.retain(|edit| !other.iter().any(|span| covers(edit, *span)));
+        }
+        changes.retain(|_, edits| !edits.is_empty());
+        Ok(Some(edit))
+    }
+
+    /// Adds the calls that Find References lists and the override family's own
+    /// scan does not follow, such as `[self class] make` or `[list $o tick]`.
+    /// A listed `next` does not spell the name and stays.
+    async fn add_listed_calls(
+        &self,
+        uri: &Uri,
+        method: &str,
+        listed: Vec<Location>,
+        new_name: &str,
+        changes: &mut HashMap<Uri, Vec<TextEdit>>,
+    ) -> DocumentSourceResult<()> {
+        let documents = self.original_declaration_documents(uri).await?;
+        for site in listed {
+            let Some((_, source, _)) = documents
+                .iter()
+                .find(|(owner, _, _)| owner == site.uri.as_str())
+            else {
+                continue;
+            };
+            let offset = |position: Position| {
+                line_col_to_byte_offset(source, position.line, position.character)
+            };
+            let word = offset(site.range.start)
+                .zip(offset(site.range.end))
+                .and_then(|(start, end)| source.get(start..end));
+            if word != Some(method) {
+                continue;
+            }
+            let edits = changes.entry(site.uri).or_default();
+            if edits.iter().all(|edit| edit.range != site.range) {
+                edits.push(TextEdit {
+                    range: site.range,
+                    new_text: new_name.to_owned(),
+                });
+            }
+        }
+        Ok(())
     }
 
     /// The rename of a method installed on one object or why it is refused,
@@ -216,8 +423,12 @@ impl Backend {
             new_name,
         );
         let changes = HashMap::from([(uri.clone(), edits)]);
+        let others = OtherMethods {
+            spans: rename.others,
+            classes: None,
+        };
         if !self
-            .edits_explain_every_word(uri, &rename.name, &changes, &rename.others)
+            .edits_explain_every_word(uri, &rename.name, &changes, &others)
             .await?
         {
             return refuse(format!(
@@ -237,7 +448,7 @@ impl Backend {
         uri: &Uri,
         method: &str,
         changes: &HashMap<Uri, Vec<TextEdit>>,
-        others: &[tcl_lexer::Span],
+        others: &OtherMethods,
     ) -> DocumentSourceResult<bool> {
         let documents = self.original_declaration_documents(uri).await?;
         for (owner, source, analysis) in &documents {
@@ -254,9 +465,15 @@ impl Backend {
                 })
                 .filter_map(|offset| u32::try_from(offset).ok())
                 .collect();
-            let others = if owner == uri.as_str() { others } else { &[] };
             let view = analysis.for_name_advice();
-            if has_an_unexplained_word(source, &view, method, &edited, others) {
+            let explained: &[_] = if owner == uri.as_str() {
+                &others.spans
+            } else {
+                &[]
+            };
+            let words = others.words_in(source, &view, method);
+            let elsewhere: Vec<_> = explained.iter().copied().chain(words).collect();
+            if has_an_unexplained_word(source, &view, method, &edited, &elsewhere) {
                 return Ok(false);
             }
         }

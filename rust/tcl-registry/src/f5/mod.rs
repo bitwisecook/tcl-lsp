@@ -66,11 +66,13 @@ impl IruleModule {
     }
 }
 
+pub mod advisories;
 pub mod dns_name;
 pub use dns_name::{DnsNameGetterValidity, dns_name_getter};
 
 pub mod evidence;
 pub mod execution_context;
+pub mod measured_calls;
 pub mod naming;
 pub mod rule_identity;
 pub mod storage;
