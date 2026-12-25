@@ -484,8 +484,10 @@ fn frame_facts(
         registry,
         barrier,
         crate::unseen_effects::UnspelledWrites {
-            anywhere: own.writes || cfg.caller_frame_unspelled_writes,
-            elsewhere: own.writes || cfg.unspelled_writes_elsewhere,
+            anywhere: own.writes
+                || cfg.caller_frame_unspelled_writes
+                || !cfg.opaque_scripts.is_empty(),
+            elsewhere: own.writes || cfg.caller_frame_unspelled_writes,
         },
     );
     (barrier, unseen)

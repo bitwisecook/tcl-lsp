@@ -3098,10 +3098,8 @@ impl<'a> CfgBuilder<'a> {
         func.caller_frame_barrier = self.caller_frame_barrier;
         func.caller_frame_barrier_except_computed_heads =
             self.caller_frame_barrier_except_computed_heads;
-        func.unspelled_writes_elsewhere = self.caller_frame_unspelled_writes;
+        func.caller_frame_unspelled_writes = self.caller_frame_unspelled_writes;
         func.opaque_scripts = std::mem::take(&mut self.opaque_scripts);
-        func.caller_frame_unspelled_writes =
-            func.unspelled_writes_elsewhere || !func.opaque_scripts.is_empty();
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
         func.rebound_builtins = self.command_bindings.rebound_builtins();
         self.alias_observations

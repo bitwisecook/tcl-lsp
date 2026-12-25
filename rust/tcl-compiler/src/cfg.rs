@@ -521,11 +521,9 @@ pub struct Function {
     /// such a call may set another name only through code the module cannot
     /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
     pub caller_frame_unspelled_writes: bool,
-    /// [`Self::caller_frame_unspelled_writes`] less those of
-    /// [`Self::opaque_scripts`].
-    pub(crate) unspelled_writes_elsewhere: bool,
     /// The spans of the statements whose words run a script that is run-time
     /// data (`puts [if 1 $script]`): it may write any name, from there on.
+    /// [`Self::caller_frame_unspelled_writes`] leaves these out.
     pub(crate) opaque_scripts: rustc_hash::FxHashSet<Span>,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),
@@ -584,7 +582,6 @@ impl Function {
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
-            unspelled_writes_elsewhere: false,
             opaque_scripts: rustc_hash::FxHashSet::default(),
             declared_frame_effects: std::sync::Arc::default(),
             rebound_builtins: std::sync::Arc::default(),
