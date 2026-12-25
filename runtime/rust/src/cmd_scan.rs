@@ -18,14 +18,13 @@
 
 //! `scan` — parse a string under a format (the `sscanf` analogue). The matching
 //! engine is shared (`tcl_cmd_core::scan`); this is the runtime's thin adapter:
-//! it reads argv as code points, calls [`scan_match_in`], then either assigns the
+//! it reads argv as the release's characters, calls [`scan_match_in`], then either assigns the
 //! scanned values to `varName`s (returning the conversion count, `-1` on EOF
 //! before any conversion) or, with no vars, collects them into a list (*inline*
 //! mode).
 
-use tcl_cmd_core::scan::{
-    plan_c86_character_scan, scan_match_in, validate_format_in, ScanOutcome, Scanned,
-};
+use tcl_cmd_core::scan::{scan_match_in, validate_format_in, ScanOutcome, ScanText, Scanned};
+use tcl_core_types::c_string_extent;
 use tcl_syntax::{naming::NamePolicyAuthority, native_string::NativeStringProtocol};
 
 use crate::interp::native_arguments::OriginalArguments;
@@ -48,7 +47,7 @@ fn scanned_obj(v: &Scanned) -> *mut TclObj {
                 .as_bytes(),
         ),
         Scanned::Double(d) => new_double_obj(*d),
-        Scanned::Str(s) => new_string_bytes(s.as_bytes()),
+        Scanned::Str(s) => new_string_bytes(s),
     }
 }
 
@@ -68,12 +67,9 @@ fn scan_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let code = scan_native_c86(interp, argv, &arguments);
         return arguments.finish(code);
     }
-    let input: Vec<char> = String::from_utf8_lossy(&obj_bytes(argv[1]))
-        .chars()
-        .collect();
-    let fmt: Vec<char> = String::from_utf8_lossy(&obj_bytes(argv[2]))
-        .chars()
-        .collect();
+    let version = interp.runtime_version();
+    let input = ScanText::native(&obj_bytes(argv[1]), version);
+    let fmt = ScanText::native(&obj_bytes(argv[2]), version);
     let vars = &argv[3..];
 
     // Reject malformed format strings up front, as C's `ValidateFormat` does.
@@ -96,11 +92,8 @@ fn scan_native_c86(
         Ok(format) => format,
         Err(error) => return interp.report_cmd_error(error),
     };
-    let end = format
-        .iter()
-        .position(|&byte| byte == 0)
-        .unwrap_or(format.len());
-    let fmt: Vec<char> = String::from_utf8_lossy(&format[..end]).chars().collect();
+    let version = interp.runtime_version();
+    let fmt = ScanText::native(c_string_extent(&format), version);
     let grammar = interp.runtime_version().release_policy().scan;
     if let Err(error) = validate_format_in(&fmt, argv.len() - 3, grammar) {
         return interp.report_cmd_error(error);
@@ -109,14 +102,8 @@ fn scan_native_c86(
         Ok(input) => input,
         Err(error) => return interp.report_cmd_error(error),
     };
-    let native = match plan_c86_character_scan(&input, &fmt) {
-        Ok(outcome) => outcome,
-        Err(error) => return interp.report_cmd_error(error.into()),
-    };
-    let outcome = native.unwrap_or_else(|| {
-        let characters: Vec<char> = String::from_utf8_lossy(&input).chars().collect();
-        scan_match_in(&characters, &fmt, grammar)
-    });
+    let input = ScanText::native(c_string_extent(&input), version);
+    let outcome = scan_match_in(&input, &fmt, grammar);
     apply_scan_outcome(interp, &argv[3..], &outcome)
 }
 
@@ -148,7 +135,10 @@ fn apply_scan_outcome(interp: &mut Interp, vars: &[*mut TclObj], outcome: &ScanO
         interp.set_result(new_wide_int_obj(-1));
         return Code::Ok;
     }
+    // A store that fails does not stop the later ones.
     let mut assigned = 0;
+    let mut first = None;
+    let mut failed = Vec::new();
     for (v, &var) in outcome.values.iter().zip(vars.iter()) {
         let Some(value) = v else { break };
         let name = obj_bytes(var);
@@ -164,11 +154,19 @@ fn apply_scan_outcome(interp: &mut Interp, vars: &[*mut TclObj], outcome: &ScanO
         };
         if let Err(e) = stored {
             drop_fresh(o);
-            // Surface the real variable error (`: variable is array`, …) the way
-            // the VM and the other writers do (scan-8.12..8.16).
-            return crate::builtins::var_error(interp, &name, e);
+            if interp.host_refusal_pending() {
+                return Code::Error;
+            }
+            first.get_or_insert(e);
+            failed.push(name);
         }
         assigned += 1;
+    }
+    if let Some(error) = first {
+        if interp.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+            return interp.report_cmd_error(tcl_cmd_core::scan::failed_stores_error(&failed));
+        }
+        return crate::builtins::var_error(interp, &failed[0], error);
     }
     interp.set_result(new_wide_int_obj(assigned as i64));
     Code::Ok

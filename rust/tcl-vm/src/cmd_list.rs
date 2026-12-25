@@ -46,6 +46,7 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register_stock_builtin("lappend", cmd_lappend);
     vm.register_stock_builtin("lassign", cmd_lassign);
     vm.register_stock_builtin("lreverse", cmd_lreverse);
+    vm.register_stock_builtin("lremove", cmd_lremove);
     vm.register_stock_builtin("lrepeat", cmd_lrepeat);
     vm.register_stock_builtin("linsert", cmd_linsert);
     vm.register_stock_builtin("lreplace", cmd_lreplace);
@@ -183,6 +184,13 @@ fn cmd_lreverse(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+fn cmd_lremove(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let [list, indices @ ..] = args else {
+        return err_wrong_args(vm, "lremove list ?index ...?");
+    };
+    adapt(vm, |vm| list_core::lremove(vm, list, indices))
+}
+
 fn cmd_lrepeat(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let version = vm
         .actual_native_string_protocol()
@@ -230,7 +238,7 @@ fn cmd_ledit(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let n = name.to_str();
     let Some(cur) = vm.var_get(&n) else {
-        return err(vm.read_miss_msg(&n));
+        return vm.read_miss_completion_bytes_from(vm.current_level(), n.as_bytes());
     };
     let release = vm.runtime_version();
     let result = match list_core::ledit(vm, &cur, from, to, rest, release) {
@@ -257,7 +265,7 @@ fn cmd_lset(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let value = args.last().expect("args.len() >= 2");
     let indices = &args[1..args.len() - 1];
     let Some(cur) = vm.var_get(&n) else {
-        return err(vm.read_miss_msg(&n));
+        return vm.read_miss_completion_bytes_from(vm.current_level(), n.as_bytes());
     };
     let release = vm.runtime_version();
     let new = match list_core::lset(vm, &cur, indices, value.clone(), release) {
@@ -281,13 +289,15 @@ fn cmd_lpop(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let n = name.to_str();
     let Some(cur) = vm.var_get(&n) else {
-        return err(vm.read_miss_msg(&n));
+        return vm.read_miss_completion_bytes_from(vm.current_level(), n.as_bytes());
     };
     let release = vm.runtime_version();
     let (removed, rest) = match list_core::lpop(vm, &cur, indices, release) {
         Ok(r) => r,
         Err(e) => return vm.cmd_error(e),
     };
+    // The old list may be the element's only other owner.
+    let removed = removed.into_native_reference();
     if let Err(e) = vm.var_set(&n, rest) {
         return e;
     }
@@ -583,17 +593,28 @@ fn vm_compare_original(
             // retired the options objects it issued; the interpreter already
             // holds that error's code (C restores nothing here), so only a
             // completion whose error code is still live is restored.
-            let live = crate::command::opt_get_checked(vm, &completion.options, b"-errorcode")
+            let code = crate::command::opt_get_checked(vm, &completion.options, b"-errorcode")
                 .ok()
-                .flatten()
-                .is_none_or(|code| code.native_object_is_live());
-            let restored = if live {
-                vm.restore_completion_error_state(&completion)
-            } else {
+                .flatten();
+            let live = code.as_ref().is_none_or(Value::native_object_is_live);
+            let restored = if !live {
                 Ok(())
+            } else if completion.code == tcl_runtime_api::Code::Error
+                && !carries_info
+                && trace.is_none()
+            {
+                // No command has logged this error, so its trace starts below.
+                if let Some(code) = code {
+                    vm.restore_guest_error_code(code);
+                }
+                Ok(())
+            } else {
+                vm.restore_completion_error_state(&completion)
             };
-            if !carries_info && let Some(trace) = trace {
-                vm.seed_error_info_original(&completion.result, &trace);
+            if (!carries_info || !live)
+                && let Some(trace) = trace
+            {
+                vm.seed_error_info_original(&Value::new_native_string_bytes(&*trace), &trace);
             }
             // C's `Tcl_EvalObjv` logs the comparator command it ran.
             if completion.code == tcl_runtime_api::Code::Error

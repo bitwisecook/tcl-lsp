@@ -23,8 +23,8 @@ use super::regexp_command::{
 };
 use super::{
     MatchLimits, NO_MATCH, RegMatch, RegexEngine, RegexError, RegexFlags, RegexpResult, SearchFrom,
-    compile_error, completed_matches, decode_utf8, regexp_notbol_at, resolve_start_original,
-    search_is_spent,
+    compile_error, completed_matches, decode_utf8, next_regexp_offset, regexp_notbol_at,
+    resolve_start_original, search_is_spent,
 };
 use crate::index::NativeIndexOps;
 use tcl_dialect::TclVersion;
@@ -533,6 +533,33 @@ fn native_whole_match(
     Ok(whole)
 }
 
+/// The subject's length and the character its search starts at.
+fn subject_extent<O: NativeRegexObjects<E>, E: RegexEngine, Err>(
+    ops: &mut O,
+    args: &[O::Value],
+    subject: &O::Value,
+    common: &super::Common,
+) -> Result<(usize, usize), RegexpExecutionError<Err>> {
+    let length = ops
+        .index_character_count(subject)
+        .map_err(regex_execution_error)?;
+    let start =
+        resolve_start_original(ops, args, common, length).map_err(RegexpExecutionError::Regex)?;
+    Ok((length, start))
+}
+
+fn inline_answer<O: NativeRegexObjects<E>, E: RegexEngine, Err>(
+    ops: &mut O,
+    items: &[O::IndexKeyOwner],
+) -> Result<RegexpResult<O::Value>, RegexpExecutionError<Err>> {
+    let values = items
+        .iter()
+        .map(|owner| ops.index_key_argument(owner))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(regex_execution_error)?;
+    Ok(RegexpResult::Inline(ops.new_list(values)))
+}
+
 pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, Err>(
     ops: &mut O,
     args: &[O::Value],
@@ -551,12 +578,7 @@ pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, E
     let (length, mut offset) = if about {
         (0, 0)
     } else {
-        let length = ops
-            .index_character_count(&originals[1])
-            .map_err(regex_execution_error)?;
-        let offset = resolve_start_original(ops, args, &common, length)
-            .map_err(RegexpExecutionError::Regex)?;
-        (length, offset)
+        subject_extent(ops, args, &originals[1], &common)?
     };
     let compiled =
         native_compiled_pattern::<O, E>(ops, &originals[0], recipe, common.flags, version)
@@ -565,6 +587,20 @@ pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, E
     if about {
         let answer = about_answer::<O, E>(ops, &compiled.borrow());
         return Ok(RegexpResult::Inline(answer));
+    }
+    if originals.len() == 2 && !inline && !common.all && offset == 0 {
+        let matched = compiled_match_original::<O, E>(
+            ops,
+            &originals[0],
+            &originals[1],
+            common.flags,
+            version,
+        )
+        .map_err(RegexpExecutionError::Regex)?;
+        return Ok(RegexpResult::Count {
+            assign: None,
+            count: i64::from(matched),
+        });
     }
     let mut count = 0_i64;
     let mut items = Vec::new();
@@ -603,9 +639,7 @@ pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, E
             originals.len() - 2
         };
         for index in 0..total {
-            let span = (index <= nsubs)
-                .then(|| matches.get(index).copied())
-                .flatten();
+            let span = matches.get(index).copied().filter(|_| index <= nsubs);
             let value =
                 native_capture_value::<O, E>(ops, &originals[1], &units, span, recipe, indices)
                     .map_err(regex_execution_error)?;
@@ -622,21 +656,13 @@ pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, E
         if !common.all {
             break;
         }
-        offset = whole.eo;
-        if whole.eo == whole.so {
-            offset += 1;
-        }
+        offset = next_regexp_offset(whole.so, whole.eo, offset, version);
         if search_is_spent(offset, length, version) {
             break;
         }
     }
     if inline {
-        let values = items
-            .iter()
-            .map(|owner| ops.index_key_argument(owner))
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(regex_execution_error)?;
-        Ok(RegexpResult::Inline(ops.new_list(values)))
+        inline_answer(ops, &items)
     } else {
         Ok(RegexpResult::Count {
             assign: None,

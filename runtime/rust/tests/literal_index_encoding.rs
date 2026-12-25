@@ -61,7 +61,8 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
         Entry::Stdin => interp.eval_stdin(script.as_bytes(), |_, _| {}),
     }
     .expect("no host refusal");
-    let result = String::from_utf8(completion.result).expect("utf-8");
+    // A chunk read from stdin completes without its result's string.
+    let result = String::from_utf8(interp.result_bytes()).expect("utf-8");
     assert_eq!(completion.code, CompletionCode::Ok, "{result}");
     result
 }

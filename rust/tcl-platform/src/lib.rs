@@ -270,6 +270,8 @@ pub enum SystemEncoding {
     Ascii,
     /// Native-endian UTF-16 (`unicode` in Tcl's encoding catalogue).
     Unicode,
+    /// The single-byte table of this name in the release's catalogue.
+    Table(&'static str),
 }
 
 impl SystemEncoding {
@@ -282,6 +284,7 @@ impl SystemEncoding {
             Self::Identity => "identity",
             Self::Ascii => "ascii",
             Self::Unicode => "unicode",
+            Self::Table(name) => name,
         }
     }
 }

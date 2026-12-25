@@ -235,7 +235,27 @@ const BODY_EXECUTION: tcl_registry::body_execution::BodyExecutionSpec =
                 "-errorCode",
                 "-match",
             ],
-            pre_phase_effect_options: &["-constraints", "-output", "-errorOutput", "-match"],
+            pre_phase_effect_options: &[
+                (
+                    "-constraints",
+                    tcl_registry::body_execution::PrePhaseEffect::Constraint,
+                ),
+                (
+                    "-output",
+                    tcl_registry::body_execution::PrePhaseEffect::OutputCapture,
+                ),
+                (
+                    "-errorOutput",
+                    tcl_registry::body_execution::PrePhaseEffect::OutputCapture,
+                ),
+                (
+                    "-match",
+                    tcl_registry::body_execution::PrePhaseEffect::Comparison(&[
+                        "exact", "glob", "regexp",
+                    ]),
+                ),
+            ],
+            constraint_option: "-constraints",
             list_valued_options: &["-returnCodes"],
             option_versions: &[
                 (

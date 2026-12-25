@@ -415,37 +415,42 @@ impl Interp {
             new_argv.push(original);
         }
         CROSS_INTERP_DEPTH.with(|d| d.set(d.get() + 1));
-        let code = match parent.begin_control_options_checked(policy) {
-            Ok(()) => parent.dispatch_in_lookup_namespace(GLOBAL, &new_argv),
-            Err(first) => parent.refuse_native_execution(first),
-        };
+        let code = self.call_in_interpreter(&mut parent, |parent| {
+            match parent.begin_control_options_checked(policy) {
+                Ok(()) => parent.with_alias_usage(argv, new_argv.len(), |parent| {
+                    parent.dispatch_in_lookup_namespace(GLOBAL, &new_argv)
+                }),
+                Err(first) => parent.refuse_native_execution(first),
+            }
+        });
         CROSS_INTERP_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
         release_all(&new_argv);
         if let Err(first) = scope.currency().ensure_current_or_refuse() {
             parent.refuse_native_execution(first);
             return self.transport_host_refusal_from(&parent);
         }
-        let result = match parent.native_object_string_bytes(parent.result_obj()) {
-            Ok(result) => result,
-            Err(error) => {
-                parent.refuse_completion_value_access(error);
-                return self.transport_host_refusal_from(&parent);
-            }
-        };
-        let options = match parent.pending_return_option_objects_checked(scope.currency()) {
-            Ok(options) => options,
-            Err(first) => {
-                parent.refuse_native_execution(first);
-                return self.transport_host_refusal_from(&parent);
-            }
-        };
-        if let Err(first) = scope.currency().ensure_current_or_refuse() {
-            parent.refuse_native_execution(first);
-            return self.transport_host_refusal_from(&parent);
+        code
+    }
+
+    /// Run an alias's target in this interpreter, naming the alias's own words
+    /// in an argument-count error where the release does. `argv` called the
+    /// alias and `target_words` is the length of the call it became.
+    fn with_alias_usage(
+        &mut self,
+        argv: &[*mut TclObj],
+        target_words: usize,
+        run: impl FnOnce(&mut Self) -> Code,
+    ) -> Code {
+        if self.native_invocation_dialect().argument_usage_rewriting() != Some(true) {
+            return run(self);
         }
-        self.set_result_bytes(&result);
-        if let Err(error) = self.set_return_option_objects_checked(options) {
-            return self.report_cmd_error(error);
+        let source = argv.iter().map(|&word| obj::Owned::retain(word)).collect();
+        let is_root = self.begin_ensemble_rewrite(source, 1, target_words + 1 - argv.len());
+        let code = run(self);
+        if is_root {
+            if let Err(first) = self.clear_ensemble_rewrite_checked() {
+                return self.refuse_native_execution(first);
+            }
         }
         code
     }
@@ -525,7 +530,11 @@ impl Interp {
             GLOBAL
         };
         let code = match self.resolve_original_command_at(lookup, new_argv[0]) {
-            Ok(Some((command, generation))) => self.invoke_bound(command, generation, &new_argv),
+            Ok(Some((command, generation))) => {
+                self.with_alias_usage(argv, new_argv.len(), |interp| {
+                    interp.invoke_bound(command, generation, &new_argv)
+                })
+            }
             Ok(None) => self.dispatch_missing_command(
                 &new_argv,
                 lookup,

@@ -19,6 +19,7 @@
 //! W210 and W213: the reads of each undefined def-use chain, and the guards, existence queries and barriers that excuse one.
 
 use super::super::helpers::{UndefSuppression, block_dominated_by, collect_existence_guards};
+use super::spelled_reads::{self, SpelledReads};
 use super::{
     DeclaredReadProofs, ReadBeforeSetCtx, StartupReadFacts, StaticReadUseScope, rbs_read_option,
     rbs_trace_count, rbs_trace_enabled, rbs_trace_read, reportable, startup_read_facts,
@@ -27,6 +28,8 @@ use super::{
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
 use std::collections::HashSet;
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_registry::value_transfer::{Existence, FactView};
@@ -84,6 +87,8 @@ struct W210DeclarationReads<'a> {
     advice: Option<&'a tcl_binding::script_binds::AuthoredProcedureReadAdvice>,
     statics: Option<&'a StaticReadUseScope<'a>>,
     pub(super) scope_aliases: &'a HashSet<String>,
+    constrained: &'a super::ConstrainedScripts<'a>,
+    frame: super::constraint_guards::ReadFrame<'a>,
 }
 
 /// Facts used while recording the read sites of one undef def-use chain.
@@ -128,14 +133,7 @@ impl Analyser {
         ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
         ctx: &ReadBeforeSetCtx<'_>,
     ) -> HashSet<String> {
-        if rbs_trace_enabled() {
-            eprintln!(
-                "RBS_READ_OWNER stage=entry procedure={} dynamic_writes={} body_kind={:?}",
-                ir_proc.is_some(),
-                fu.dynamic_names.writes,
-                ir_proc.map(|procedure| procedure.body_kind)
-            );
-        }
+        rbs_trace_entry(fu, ir_proc);
         let exists_guards = collect_existence_guards(
             fu,
             self.analysis_context().commands().facts(),
@@ -151,7 +149,10 @@ impl Analyser {
         // Unknown writers retire physical absence proofs. Declaration advice
         // must establish a particular original read; ownership of the whole
         // body does not close an unknown option grammar or caller frame.
-        if fu.dynamic_names.writes {
+        if !fu
+            .authored_name_writes(self.profile_registry().facts())
+            .is_empty()
+        {
             let potential = ir_proc.and_then(|procedure| {
                 let declaration = rbs_read_option(
                     "read_recipe",
@@ -179,11 +180,11 @@ impl Analyser {
                 )
             });
             suppress_declared_read_warnings(fu, ctx, declared_flow.as_deref(), &mut w210_min);
-            let reported = w210_min.keys().cloned().collect();
+            if let Some(procedure) = ir_proc {
+                self.collect_failed_helper_reads(fu, procedure, ctx, &mut w210_min);
+            }
             rbs_trace_count("map_dynamic", w210_min.len());
-            self.emit_w210_read_spans(w210_min, ctx);
-            self.emit_declaration_potential_reads(potential);
-            return reported;
+            return self.emit_single_pass_reads(fu, ir_proc, ctx, w210_min, potential);
         }
 
         // An authored declaration can delimit a diagnostic read without
@@ -193,6 +194,7 @@ impl Analyser {
 
         // Physical namespace write advice retains exact keys. Authored
         // host-name advice remains separate in extra_known_defined.
+        let physical: HashSet<String> = w210_min.keys().cloned().collect();
         let _chain_read_owners = self.collect_declared_chain_read_spans(
             fu,
             ir_proc,
@@ -201,15 +203,38 @@ impl Analyser {
             declaration_advice.as_ref(),
             &mut w210_min,
         );
+        if fu.dynamic_names.writes || ctx.initial_global {
+            w210_min.retain(|name, read| {
+                physical.contains(name) || self.text_leaves_unset(fu, ir_proc, ctx, name, *read)
+            });
+        }
+
+        if let Some(procedure) = ir_proc {
+            self.collect_failed_helper_reads(fu, procedure, ctx, &mut w210_min);
+            self.collect_unplaced_reads(fu, procedure, ctx, &exists_guards, &mut w210_min);
+        }
+
+        self.collect_opaque_loop_unset_reads(fu, &mut w210_min);
+        self.collect_opaque_lifecycle_reads(
+            fu,
+            ir_proc.map_or(&[], |procedure| &procedure.params),
+            ctx,
+            &exists_guards,
+            &mut w210_min,
+        );
 
         let potential = declaration_advice.as_ref().and_then(|declaration| {
+            let report = rbs_read_option("required_flow", declared_flow.as_deref());
+            if report.is_none() && !fu.dynamic_names.writes {
+                return None;
+            }
             rbs_read_option(
                 "potential_reads",
-                self.declaration_potential_read_spans(
+                self.conditional_read_spans_for_purpose(
                     fu,
                     ir_proc?,
                     declaration,
-                    rbs_read_option("required_flow", declared_flow.as_ref())?,
+                    report,
                     ctx,
                     DeclaredReadProofs {
                         exists_guards: &exists_guards,
@@ -219,11 +244,8 @@ impl Analyser {
             )
         });
         suppress_declared_read_warnings(fu, ctx, declared_flow.as_deref(), &mut w210_min);
-        let reported = w210_min.keys().cloned().collect();
         rbs_trace_count("map_chain", w210_min.len());
-        self.emit_w210_read_spans(w210_min, ctx);
-        self.emit_declaration_potential_reads(potential);
-        reported
+        self.emit_single_pass_reads(fu, ir_proc, ctx, w210_min, potential)
     }
 
     fn collect_declared_chain_read_spans<'a, 'b>(
@@ -252,6 +274,8 @@ impl Analyser {
                 advice: declaration_advice,
                 statics: alternatives.as_ref(),
                 scope_aliases: ctx.scope_aliases,
+                constrained: ctx.constrained,
+                frame: ctx.frame(),
             },
             w210_min,
         );
@@ -323,32 +347,19 @@ impl Analyser {
             // An element read (`$arr(a)`) of an array whose *base* is
             // defined, aliased, or a parameter anywhere in the function
             // stays silent: which elements a dynamic write / whole-array
-            // command created is not statically knowable, so only a read
-            // of a wholly-unwritten, unaliased array reports. Policy sets
-            // are base-keyed, so the base is checked for those too.
+            // command created is not statically knowable. A write of another
+            // literal element makes no more than that one (#3143). Policy
+            // sets are base-keyed, so the base is checked for those too.
             let (base, element) = tcl_syntax::naming::split_array_name_braced(var, true);
             if element.is_some() {
-                let base_defined = fu.def_use.chains.keys().any(|(key, version)| {
-                    *version > 0
-                        && fu
-                            .def_use
-                            .cell_key(&fu.ssa, *key)
-                            .is_some_and(|key| cell_name.is_member_of(key))
-                }) || fu.ssa.blocks.values().any(|block| {
-                    block.statements.iter().any(|statement| {
-                        statement.defs.keys().any(|symbol| {
-                            fu.ssa
-                                .cell_key(*symbol)
-                                .is_none_or(|cell| cell_name.is_member_of(cell))
-                        })
-                    })
-                });
+                let base_defined = array_may_hold(fu, cell_name);
                 if !ctx.supp.killed.contains(&physical_key)
                     && (base_defined
                         || params.contains(base)
                         || ctx.scope_aliases.contains(base)
                         || ctx.extra_known_defined.contains(base)
-                        || ctx.supp.suppresses(base))
+                        || ctx.supp.suppresses(base)
+                        || self.writes_computed_element(fu, base))
                 {
                     continue;
                 }
@@ -360,7 +371,10 @@ impl Analyser {
             // dataflow cannot see those writers, so an otherwise-unresolved
             // qualified read is conservatively exempt. A same-unit `unset`
             // records a killed chain, however, so it must still be reported.
-            if cell_name.namespace_membership_for_advice().is_some()
+            // The initial frame's own simple names are written here, so only
+            // a spelling that names a namespace is exempt there.
+            if (!ctx.initial_global || tcl_syntax::naming::is_qualified(var.as_bytes()))
+                && cell_name.namespace_membership_for_advice().is_some()
                 && !ctx.supp.killed.contains(&physical_key)
             {
                 continue;
@@ -407,6 +421,75 @@ impl Analyser {
         }
     }
 
+    /// Emits what `definite` and `potential` keep of the reads one run of each
+    /// captured script misses, and answers the names of the definite ones.
+    fn emit_single_pass_reads(
+        &mut self,
+        fu: &tcl_unit::api::FunctionUnit,
+        ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
+        ctx: &ReadBeforeSetCtx<'_>,
+        mut definite: std::collections::HashMap<String, tcl_lexer::Span>,
+        mut potential: Option<std::collections::HashMap<String, tcl_lexer::Span>>,
+    ) -> HashSet<String> {
+        definite.retain(|name, read| {
+            !self.set_out_of_sight(fu, ir_proc, ctx.initial_global, name, *read)
+        });
+        Self::retain_single_pass_reads(fu, ctx, &mut definite);
+        let reported: HashSet<String> = definite.keys().cloned().collect();
+        self.emit_w210_read_spans(definite, ctx);
+        if let Some(potential) = &mut potential {
+            potential.retain(|name, read| {
+                !reported.contains(name)
+                    && !self.set_out_of_sight(fu, ir_proc, ctx.initial_global, name, *read)
+            });
+            Self::retain_single_pass_reads(fu, ctx, potential);
+        }
+        self.emit_declaration_potential_reads(potential);
+        reported
+    }
+
+    /// Leaves out the reads that miss their variable only in a second run of
+    /// captured scripts, or after ones a constraint governs.
+    fn retain_single_pass_reads(
+        fu: &tcl_unit::api::FunctionUnit,
+        ctx: &ReadBeforeSetCtx<'_>,
+        reads: &mut std::collections::HashMap<String, tcl_lexer::Span>,
+    ) {
+        if ctx.supp.repeat_only_undef.is_empty() {
+            return;
+        }
+        reads.retain(|_, span| {
+            super::super::helpers::original_read_occurrence_at_span(fu, *span)
+                .is_none_or(|value| !ctx.supp.repeat_only_undef.contains(&value))
+        });
+    }
+
+    /// Whether `name` is where the interpreter records an error, read after a
+    /// command that catches one.
+    fn may_hold_a_caught_error(
+        &self,
+        ctx: &ReadBeforeSetCtx<'_>,
+        name: &str,
+        read: tcl_lexer::Span,
+    ) -> bool {
+        let registry = self.profile_registry();
+        let plain = tcl_syntax::naming::without_leading_colons(name);
+        let Some(profile) = registry.facts().profile() else {
+            return false;
+        };
+        let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
+        (ctx.initial_global || plain != name)
+            && tcl_registry::special_vars::native_error_storage(dialect)
+                .is_some_and(|names| names.iter().any(|it| it.simple_name() == plain))
+            && super::caught_errors::error_recorded_before(
+                &self.source,
+                (plain, ctx.initial_global),
+                read.start(),
+                registry.facts(),
+                self.lexer_config(),
+            )
+    }
+
     pub(super) fn emit_w210_read_spans(
         &mut self,
         spans: std::collections::HashMap<String, tcl_lexer::Span>,
@@ -414,6 +497,7 @@ impl Analyser {
     ) {
         use std::fmt::Write as _;
         let mut entries: Vec<(String, tcl_lexer::Span)> = spans.into_iter().collect();
+        entries.retain(|(name, read)| !self.may_hold_a_caught_error(ctx, name, *read));
         entries.sort_by_key(|(_, s)| s.start());
         for (var, span) in entries {
             rbs_trace_read("emit_read_map", &var, span);
@@ -429,6 +513,430 @@ impl Analyser {
                     message,
                     Severity::Warning,
                 ));
+        }
+    }
+
+    /// Whether a statement of `fu` names an element of `array` whose key it
+    /// computes, as `set a($n) 1` does. SSA defines no element for it.
+    fn writes_computed_element(&self, fu: &tcl_unit::api::FunctionUnit, array: &str) -> bool {
+        fu.cfg.blocks.values().any(|block| {
+            let condition = match block.terminator {
+                Some(Terminator::Branch { span, .. }) => span,
+                _ => None,
+            };
+            block
+                .statements
+                .iter()
+                .map(Statement::span)
+                .chain(condition)
+                .filter_map(|span| {
+                    super::super::helpers::source_slice(&self.source, fu.abs_span(span))
+                })
+                .any(|text| names_computed_element(&text, array))
+        })
+    }
+
+    /// Whether the function's text, too, reads `name` while it is not set.
+    /// Once a command's identity is lost the SSA form defines nothing that
+    /// command writes, so a chain alone does not show the name missing.
+    pub(super) fn text_leaves_unset(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
+        ctx: &ReadBeforeSetCtx<'_>,
+        name: &str,
+        read: tcl_lexer::Span,
+    ) -> bool {
+        let (text, at) = match ir_proc {
+            Some(procedure) => {
+                let Some(body) = &procedure.body_source else {
+                    return true;
+                };
+                if self.declares_static(fu.abs_span(procedure.span), name) {
+                    return false;
+                }
+                (body.as_str(), procedure.body_offset)
+            }
+            None if ctx.initial_global => (&*self.source, 0),
+            None => return true,
+        };
+        let registry = self.profile_registry();
+        let sets_by_name = |head: &str, naming| self.setting_in_caller(head, naming, name);
+        let mut spelled = SpelledReads::new(name, registry.facts(), self.lexer_config(), false)
+            .with_procedures(&sets_by_name)
+            .vouching();
+        spelled
+            .first_unset(text, fu.abs_span(tcl_lexer::Span::new(at, at)).start())
+            .is_some()
+            // Or it is in a script the walk does not follow, and nothing the
+            // walk followed sets the name or ends the function ahead of it.
+            || spelled.knows_nothing_before(read)
+                && super::super::helpers::source_slice(&self.source, read)
+                    .is_some_and(|text| !is_unclosed_reference(&text, self.lexer_config()))
+                && spelled.left_after().is_none_or(|end| read.start() < end)
+    }
+
+    /// Whether `read` is the first the procedure's text makes of `name` while
+    /// it is not set, with no chain to say more.
+    pub(super) fn text_misses(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
+        name: &str,
+        read: tcl_lexer::Span,
+    ) -> bool {
+        let Some(body) = &procedure.body_source else {
+            return false;
+        };
+        let sets_by_name = |head: &str, naming| self.setting_in_caller(head, naming, name);
+        let at = tcl_lexer::Span::new(procedure.body_offset, procedure.body_offset);
+        SpelledReads::new(
+            name,
+            self.profile_registry().facts(),
+            self.lexer_config(),
+            false,
+        )
+        .with_procedures(&sets_by_name)
+        .first_unset(body, fu.abs_span(at).start())
+        .is_some_and(|first| first.start() == read.start())
+            && !self.declares_static(fu.abs_span(procedure.span), name)
+    }
+
+    /// Whether the function's text sets `name` ahead of `read` where the SSA
+    /// form does not look: in a procedure that sets it for its caller, called
+    /// in a script the text catches (#3084), or in a template. How far such a
+    /// call came before it failed is not known, so the read is not reported.
+    pub(super) fn set_out_of_sight(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
+        initial_global: bool,
+        name: &str,
+        read: tcl_lexer::Span,
+    ) -> bool {
+        let (text, at) = match ir_proc {
+            Some(procedure) => match &procedure.body_source {
+                Some(body) => (body.as_str(), procedure.body_offset),
+                None => return false,
+            },
+            None if initial_global => (&*self.source, 0),
+            None => return false,
+        };
+        let registry = self.profile_registry();
+        // A function analysed for each of its calls has no chains of its own.
+        let chains = &fu.def_use.chains;
+        let perhaps_set = chains.is_empty()
+            || chains
+                .keys()
+                .any(|&(symbol, version)| version != 0 && &*fu.ssa.written_name(symbol) == name);
+        let sets_by_name = |head: &str, naming| match self.setting_in_caller(head, naming, name) {
+            spelled_reads::Setting::ByName if perhaps_set && self.links_names_in_a_loop(head) => {
+                spelled_reads::Setting::OutOfSight
+            }
+            setting => setting,
+        };
+        let mut spelled = SpelledReads::new(name, registry.facts(), self.lexer_config(), false)
+            .with_procedures(&sets_by_name);
+        let unset = spelled.first_unset(text, fu.abs_span(tcl_lexer::Span::new(at, at)).start());
+        spelled.was_helped()
+            && unset.is_none_or(|unset| read.start() < unset.start())
+            && !spelled.knows_nothing_before(read)
+    }
+
+    /// Whether a call spelled `head` may set its caller's `name`.
+    pub(super) fn setting_in_caller(
+        &self,
+        head: &str,
+        naming: spelled_reads::Naming,
+        name: &str,
+    ) -> spelled_reads::Setting {
+        use spelled_reads::{Naming, Setting};
+        let tail = |name: &str| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned();
+        let wanted = tail(head);
+        let mut own = self
+            .result
+            .all_procs
+            .iter()
+            .filter(|(name, _)| tail(name) == wanted)
+            .map(|(_, procedure)| procedure)
+            .peekable();
+        let named = match naming {
+            Naming::Word => true,
+            Naming::Listed => own.peek().is_some(),
+            Naming::No => {
+                let rules =
+                    tcl_syntax::word_rules::WordValueRules::from_config(&self.lexer_config());
+                own.flat_map(|procedure| &procedure.params)
+                    .filter_map(|formal| formal.default_value.as_deref())
+                    .any(|names| {
+                        let names = names
+                            .strip_prefix('{')
+                            .and_then(|names| names.strip_suffix('}'))
+                            .unwrap_or(names);
+                        rules
+                            .split_list(names)
+                            .is_ok_and(|names| names.iter().any(|it| it == name))
+                    })
+            }
+        };
+        let by_name = named && self.may_set_in_caller(head, None);
+        if (by_name || self.may_set_in_caller(head, Some(name)))
+            && self.may_leave_its_frame(head, &mut std::collections::HashSet::new())
+        {
+            Setting::OutOfSight
+        } else if by_name {
+            Setting::ByName
+        } else if self.may_set_in_caller(head, Some(name)) {
+            Setting::Spelled
+        } else {
+            Setting::No
+        }
+    }
+
+    /// Whether a call spelled `head` may set a variable of its caller's: no
+    /// procedure here answers to it, or one that does spells a command that
+    /// reaches another frame, itself or through the procedures it names. Where
+    /// the call does not name the variable, that body must spell it `unnamed`.
+    fn may_set_in_caller(&self, head: &str, unnamed: Option<&str>) -> bool {
+        self.may_set_through(head, unnamed, &mut std::collections::HashSet::new())
+    }
+
+    fn may_set_through(
+        &self,
+        head: &str,
+        unnamed: Option<&str>,
+        seen: &mut std::collections::HashSet<String>,
+    ) -> bool {
+        let tail = |name: &str| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned();
+        let registry = self.profile_registry();
+        let runs_in_another_frame = |word: &str| {
+            registry.facts().frame_effect(word).is_some() || self.replaces_its_frame(word)
+        };
+        let head = tail(head);
+        if !seen.insert(head.clone()) {
+            return false;
+        }
+        let mut bodies = self
+            .result
+            .all_procs
+            .iter()
+            .filter(|(name, _)| tail(name) == head)
+            .map(|(_, procedure)| procedure.body_span)
+            .peekable();
+        if bodies.peek().is_none() {
+            return unnamed.is_none();
+        }
+        bodies.any(|body| {
+            super::super::helpers::body_slice(&self.source, body).is_none_or(|text| {
+                let words = || text.split(|c: char| !c.is_alphanumeric() && c != '_');
+                let spelled = unnamed.is_none_or(|name| words().any(|word| word == name));
+                let global = unnamed.is_some_and(|name| {
+                    spelled_reads::writes_global(
+                        &text,
+                        name,
+                        registry.facts(),
+                        self.lexer_config().nested(),
+                        0,
+                    )
+                });
+                let gives_up = || {
+                    super::spelled_reads::leaves_before_writing(
+                        &text,
+                        registry.facts(),
+                        self.lexer_config(),
+                        &|head| self.own_command_ending(head),
+                    )
+                };
+                (global
+                    || words().any(|word| {
+                        spelled && runs_in_another_frame(word)
+                            || self.result.all_procs.keys().any(|name| tail(name) == word)
+                                && self.may_set_through(word, unnamed, seen)
+                    }))
+                    && !gives_up()
+            })
+        })
+    }
+
+    /// Whether a procedure of the document that answers to `head` spells both a
+    /// loop and a command that reaches another frame. The SSA form has such a
+    /// call set its names only perhaps; advice counts on the loop to run.
+    fn links_names_in_a_loop(&self, head: &str) -> bool {
+        let tail = |name: &str| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned();
+        let head = tail(head);
+        let registry = self.profile_registry();
+        self.result
+            .all_procs
+            .iter()
+            .filter(|(name, _)| tail(name) == head)
+            .filter_map(|(_, procedure)| {
+                super::super::helpers::body_slice(&self.source, procedure.body_span)
+            })
+            .any(|text| {
+                let words = || text.split(|c: char| !c.is_alphanumeric() && c != '_');
+                words().any(|word| registry.facts().frame_effect(word).is_some())
+                    && words().any(|word| {
+                        registry.facts().get(word).is_some_and(|spec| {
+                            spec.traits.contains(tcl_registry::Traits::HAS_LOOP_BODY)
+                        })
+                    })
+            })
+    }
+
+    /// Whether a procedure of the document that answers to `head`, or one it
+    /// names, spells a command that takes over its frame.
+    fn may_leave_its_frame(
+        &self,
+        head: &str,
+        seen: &mut std::collections::HashSet<String>,
+    ) -> bool {
+        let tail = |name: &str| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned();
+        let head = tail(head);
+        if !seen.insert(head.clone()) {
+            return false;
+        }
+        self.result
+            .all_procs
+            .iter()
+            .filter(|(name, _)| tail(name) == head)
+            .filter_map(|(_, procedure)| {
+                super::super::helpers::body_slice(&self.source, procedure.body_span)
+            })
+            .any(|text| {
+                text.split(|c: char| !c.is_alphanumeric() && c != '_')
+                    .any(|word| {
+                        self.replaces_its_frame(word)
+                            || self.result.all_procs.keys().any(|name| tail(name) == word)
+                                && self.may_leave_its_frame(word, seen)
+                    })
+            })
+    }
+
+    fn replaces_its_frame(&self, word: &str) -> bool {
+        self.profile_registry()
+            .facts()
+            .get(word)
+            .is_some_and(|spec| spec.traits.contains(tcl_registry::Traits::REPLACES_FRAME))
+    }
+
+    /// How a call of `head` ends where a procedure of the document answers it.
+    pub(super) fn own_command_ending(&self, head: &str) -> Option<spelled_reads::Ending> {
+        self.own_ending(head, &mut std::collections::HashSet::new())
+    }
+
+    fn own_ending(
+        &self,
+        head: &str,
+        seen: &mut std::collections::HashSet<String>,
+    ) -> Option<spelled_reads::Ending> {
+        use spelled_reads::Ending;
+        let tail = |name: &str| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned();
+        let head = tail(head);
+        let bodies: Vec<_> = self
+            .result
+            .all_procs
+            .iter()
+            .filter(|(name, _)| tail(name) == head)
+            .map(|(_, procedure)| procedure.body_span)
+            .collect();
+        if bodies.is_empty() {
+            return None;
+        }
+        if !seen.insert(head) {
+            return Some(Ending::Unknown);
+        }
+        let registry = self.profile_registry();
+        let seen = std::cell::RefCell::new(seen);
+        let fails = bodies.into_iter().all(|body| {
+            super::super::helpers::body_slice(&self.source, body).is_some_and(|text| {
+                spelled_reads::always_raises(
+                    &text,
+                    registry.facts(),
+                    self.lexer_config(),
+                    &|head| self.own_ending(head, &mut seen.borrow_mut()),
+                )
+            })
+        });
+        Some(if fails {
+            Ending::Fails
+        } else {
+            Ending::Unknown
+        })
+    }
+
+    /// Whether the procedure declared at `span` lists `name` among its static
+    /// variables (Jim), which hold a value from one call to the next.
+    pub(super) fn declares_static(&self, span: tcl_lexer::Span, name: &str) -> bool {
+        let Some(text) = super::super::helpers::source_slice(&self.source, span) else {
+            return false;
+        };
+        let registry = self.profile_registry();
+        let rules = self.word_rules();
+        tcl_source::segment::segment_commands_with_offset_and_config(&text, 0, self.lexer_config())
+            .iter()
+            .filter_map(|command| command.texts.split_first())
+            .any(|(head, args)| {
+                let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                registry
+                    .facts()
+                    .arg_indices_for_role(head, &words, tcl_registry::ArgRole::StaticVarList)
+                    .into_iter()
+                    .filter_map(|index| words.get(index))
+                    .flat_map(|list| rules.split_list_tolerant(list))
+                    .any(|entry| {
+                        rules
+                            .split_list_tolerant(&entry)
+                            .first()
+                            .is_some_and(|n| n == name)
+                    })
+            })
+    }
+
+    /// Where the text at `span` first reads the value of `var` while it is not
+    /// set, given whether it is `bound` where the text starts.
+    fn spelled_value_read(
+        &self,
+        span: tcl_lexer::Span,
+        var: &str,
+        bound: bool,
+    ) -> Option<tcl_lexer::Span> {
+        let Some(text) = super::super::helpers::source_slice(&self.source, span) else {
+            return (!bound).then_some(span);
+        };
+        let registry = self.profile_registry();
+        SpelledReads::new(var, registry.facts(), self.lexer_config().nested(), bound)
+            .first_unset(&text, span.start())
+    }
+
+    /// Reads after an `unset` inside a loop the CFG keeps as one statement.
+    fn collect_opaque_loop_unset_reads(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        reads: &mut std::collections::HashMap<String, tcl_lexer::Span>,
+    ) {
+        let registry = self.profile_registry();
+        for (id, block) in &fu.cfg.blocks {
+            if !fu.sccp.executable_blocks.contains(id) {
+                continue;
+            }
+            for statement in &block.statements {
+                if !is_opaque_loop(statement, registry.facts()) {
+                    continue;
+                }
+                let span = fu.abs_span(statement.span());
+                let Some(text) = super::super::helpers::source_slice(&self.source, span) else {
+                    continue;
+                };
+                for name in spelled_reads::unset_names(
+                    &text,
+                    registry.facts(),
+                    self.lexer_config().nested(),
+                ) {
+                    if let Some(read) = self.spelled_value_read(span, &name, true) {
+                        reads.entry(name).or_insert(read);
+                    }
+                }
+            }
         }
     }
 
@@ -452,7 +960,7 @@ impl Analyser {
         let Some(physical_key) = fu.def_use.physical_value_key(&fu.ssa, chain.key) else {
             return;
         };
-        let (cell_name, version) = &chain.key;
+        let (cell_name, _) = &chain.key;
         let Some(symbol) = fu.def_use.symbol(&fu.ssa, *cell_name) else {
             return;
         };
@@ -503,15 +1011,18 @@ impl Analyser {
             }) {
                 continue;
             }
-            // A name nothing in the function assigns, read after code the module
-            // cannot see: the code may have set it, as a sourced file or a
-            // command the module does not define may set a global.
-            if *version == 0
+            // A name the entry binding still holds on some path, read after code
+            // the module cannot see: the code may have set it, as a sourced file
+            // or a command the module does not define may set a global.
+            if ctx.supp.rests_on_entry(&physical_key, &fu.ssa)
                 && fu.cfg.block_id(&use_site.block).is_some_and(|block| {
                     ctx.supp
-                        .unseen_call_before(&fu.ssa, block, use_site.statement_index)
+                        .unseen_call_before(&fu.ssa, block, use_site.statement_index, false)
                 })
             {
+                continue;
+            }
+            if written_under_another_key(fu, symbol, use_site) {
                 continue;
             }
             let Some(block) = fu.cfg.block_by_name(&use_site.block) else {
@@ -631,15 +1142,28 @@ impl Analyser {
             // so the version-0 chain shows a read with no visible def and
             // W210 would false-fire. This is the only place the body-local
             // write is visible.
-            if barrier_body_locally_sets(
-                stmt_opt,
-                var,
-                &self.source,
-                &self.result,
-                &self.analysis_context(),
-                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, use_index)
-                    .source_tokens(),
-            ) {
+            if !stmt_opt.is_some_and(|stmt| is_opaque_loop(stmt, self.profile_registry().facts()))
+                && barrier_body_locally_sets(
+                    stmt_opt,
+                    var,
+                    &self.source,
+                    &self.result,
+                    &self.analysis_context(),
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, use_index)
+                        .source_tokens(),
+                )
+            {
+                continue;
+            }
+            if stmt_opt.is_some_and(|stmt| {
+                writes_ahead_of_its_arms(
+                    stmt,
+                    var,
+                    cell_name,
+                    source_view.source_tokens(),
+                    self.profile_registry().facts(),
+                )
+            }) {
                 continue;
             }
             // A statement the lowering synthesised to carry an effect — the
@@ -691,6 +1215,12 @@ impl Analyser {
                     !targets.iter().any(|(index, _)| *index == ordinal)
                         && selected.argument_literal(ordinal).as_deref() == Some("-nocomplain")
                 }) {
+                    continue;
+                }
+                // Another file or the host may have set a global.
+                if declaration.frame.initial_global && chain.key.1 == 0
+                    || self.set_by_earlier_phase(fu, var, span.start())
+                {
                     continue;
                 }
                 let Some(fact) = reportable(&place_fact(
@@ -875,11 +1405,39 @@ impl Analyser {
             if static_alternative {
                 continue;
             }
+            // A name the statement's own text never reads: an existence query
+            // nested in an expression, or a global its callee asks about. A read
+            // proved inside the statement already has the closer anchor.
+            let read_span = if read_span == span
+                && (use_site.kind == UseKind::VariableName
+                    || stmt_opt
+                        .is_some_and(|stmt| is_opaque_loop(stmt, self.profile_registry().facts())))
+            {
+                if w210_min.get(var).is_some_and(|proved| {
+                    span.start() <= proved.start() && proved.end() <= span.end()
+                }) {
+                    continue;
+                }
+                let Some(read) = self.spelled_value_read(span, var, false) else {
+                    continue;
+                };
+                read
+            } else {
+                read_span
+            };
+            if self.set_by_earlier_phase(fu, var, read_span.start())
+                || declaration
+                    .constrained
+                    .may_bind(self, declaration.frame, var, read_span)
+            {
+                continue;
+            }
             rbs_trace_read("chain_candidate", var, read_span);
             w210_min
                 .entry(var.to_owned())
                 .and_modify(|s| {
-                    if read_span.start() < s.start() {
+                    // One proved inside this read is anchored closer.
+                    if read_span.start() < s.start() && read_span.end() < s.end() {
                         *s = read_span;
                     }
                 })
@@ -907,8 +1465,131 @@ fn suppress_declared_read_warnings(
     });
 }
 
+/// Whether anything in `fu` may make `element`, other than writes of the
+/// array's other elements that name them.
+fn array_may_hold(
+    fu: &tcl_unit::api::FunctionUnit,
+    element: &tcl_names::variable::VariableCellKey,
+) -> bool {
+    let is_array = |symbol: tcl_lowering::ssa::Symbol| {
+        fu.ssa
+            .cell_key(symbol)
+            .is_none_or(|cell| element.is_member_of(cell))
+    };
+    let is_other = |array: tcl_lowering::ssa::Symbol, symbol: tcl_lowering::ssa::Symbol| {
+        fu.ssa.cell_key(symbol).is_some_and(|cell| {
+            cell != element
+                && fu
+                    .ssa
+                    .cell_key(array)
+                    .is_some_and(|array| cell.is_member_of(array))
+        })
+    };
+    fu.ssa.blocks.values().any(|block| {
+        block.statements.iter().any(|statement| {
+            let defines = || statement.defs.keys().copied();
+            let writes_it = defines().any(|symbol| fu.ssa.cell_key(symbol) == Some(element));
+            defines().any(|array| {
+                is_array(array) && (writes_it || !defines().any(|symbol| is_other(array, symbol)))
+            })
+        })
+    })
+}
+
+/// Whether `text` spells `array(…)` with a computed key, other than to read it.
+fn names_computed_element(text: &str, array: &str) -> bool {
+    text.match_indices(array).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let key = text[at + array.len()..]
+            .strip_prefix('(')
+            .and_then(|rest| rest.split_once(')'))
+            .map(|(key, _)| key);
+        !before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '$'))
+            && !text[..at].ends_with("${")
+            && key.is_some_and(|key| key.contains(['$', '[']))
+    })
+}
+
+/// Whether the read at `use_site` follows a write of the same name that the
+/// SSA form keyed to another storage. The walk stops placing names in a frame
+/// after a statement it knows to fail, and the read is keyed by its spelling.
+fn written_under_another_key(
+    fu: &tcl_unit::api::FunctionUnit,
+    symbol: tcl_lowering::ssa::Symbol,
+    use_site: &tcl_lowering::def_use::UseSite,
+) -> bool {
+    if !matches!(
+        fu.ssa.cell_key(symbol),
+        Some(tcl_names::variable::VariableCellKey::Authored(_))
+    ) {
+        return false;
+    }
+    let Some(block) = fu.ssa.block_id(&use_site.block) else {
+        return false;
+    };
+    let before = usize::try_from(use_site.statement_index).unwrap_or(usize::MAX);
+    let name = fu.ssa.var_name(symbol);
+    fu.ssa.blocks.iter().any(|(&id, data)| {
+        let statements = if id == block {
+            &data.statements[..before.min(data.statements.len())]
+        } else if block_dominated_by(&fu.ssa, block, id) {
+            &data.statements[..]
+        } else {
+            return false;
+        };
+        statements.iter().any(|statement| {
+            statement
+                .defs
+                .keys()
+                .any(|&other| other != symbol && fu.ssa.var_name(other) == name)
+        })
+    })
+}
+
+/// Whether `stmt` is a loop whose body the CFG keeps as text.
+fn is_opaque_loop(stmt: &Statement, registry: tcl_registry::facts::FactView<'_>) -> bool {
+    matches!(
+        stmt,
+        Statement::Barrier { command, args, .. }
+            if spelled_reads::is_loop(
+                command,
+                &args.iter().map(String::as_str).collect::<Vec<_>>(),
+                registry,
+            )
+    )
+}
+
+/// Whether `stmt` is a case command that writes `var` ahead of the arm it runs,
+/// as `switch -regexp -matchvar var` does, and reads it in no word of its own.
+fn writes_ahead_of_its_arms(
+    stmt: &Statement,
+    var: &str,
+    storage: &tcl_names::variable::VariableCellKey,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> bool {
+    let Statement::Barrier { command, args, .. } = stmt else {
+        return false;
+    };
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let Some((case, layout)) =
+        registry.case_invocation(command, &words, registry.own_surface_query())
+    else {
+        return false;
+    };
+    words[..layout.subject_index.unwrap_or(0)]
+        .windows(2)
+        .any(|pair| case.value_options_require_regex.contains(&pair[0]) && pair[1] == var)
+        && tokens.is_some_and(|tokens| {
+            !tokens.facts.variable_accesses.iter().any(|access| {
+                super::super::helpers::original_read_cell(access, registry).as_ref()
+                    == Some(storage)
+            })
+        })
+}
+
 /// Synthetic effect statements have no original argv for a diagnostic anchor.
-fn statement_is_synthetic_effect(stmt: &tcl_binding::command_binding::ir::Statement) -> bool {
+fn statement_is_synthetic_effect(stmt: &Statement) -> bool {
     stmt.synthetic_marker().is_some()
 }
 
@@ -916,7 +1597,7 @@ fn statement_is_synthetic_effect(stmt: &tcl_binding::command_binding::ir::Statem
 /// owns the name in its own frame. This proves no executed store or successor
 /// value. Opaque foreign bodies retain their separate lexical suppression.
 pub(super) fn barrier_body_locally_sets(
-    stmt: Option<&tcl_binding::command_binding::ir::Statement>,
+    stmt: Option<&Statement>,
     var: &str,
     source: &str,
     analysis: &crate::analyser::AnalysisResult,
@@ -937,10 +1618,7 @@ pub(super) fn barrier_body_locally_sets(
     {
         return false;
     }
-    if !matches!(
-        stmt,
-        Some(tcl_binding::command_binding::ir::Statement::Barrier { .. })
-    ) {
+    if !matches!(stmt, Some(Statement::Barrier { .. })) {
         return false;
     }
     let Some(words) =
@@ -992,7 +1670,7 @@ pub(super) fn barrier_body_locally_sets(
 /// or a `[...]` command substitution inside an assignment / argument).
 /// Such a reference is not a value read, so it must not raise W210.
 fn existence_query_cells(
-    stmt: &tcl_binding::command_binding::ir::Statement,
+    stmt: &Statement,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
@@ -1032,19 +1710,19 @@ fn existence_query_cells(
 /// Variables an existence query inside a fused expression statement names
 /// (`set flag [expr {![info exists X]}]`): no value read either.
 fn expression_existence_cells(
-    stmt: &tcl_binding::command_binding::ir::Statement,
+    stmt: &Statement,
     parent: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Vec<tcl_names::variable::VariableCellKey> {
     use tcl_expr::ast::ExprNode;
-    let (tcl_binding::command_binding::ir::Statement::AssignExpr {
+    let (Statement::AssignExpr {
         expr,
         expr_base: Some(base),
         ..
     }
-    | tcl_binding::command_binding::ir::Statement::ExprEval {
+    | Statement::ExprEval {
         expr,
         expr_base: Some(base),
         ..
@@ -1089,7 +1767,7 @@ fn expression_existence_cells(
 /// the registry declares `DESTROYS_VARIABLE` names it. Destroying is no read,
 /// so the host statement has no read-before-set of that name.
 fn substitution_unbinds(
-    stmt: &tcl_binding::command_binding::ir::Statement,
+    stmt: &Statement,
     var: &str,
     fu: &tcl_unit::api::FunctionUnit,
     registry: tcl_registry::facts::FactView<'_>,
@@ -1123,7 +1801,7 @@ fn substitution_unbinds(
 /// True when a read of `var` is the word of an existence query in the
 /// statement itself (`info exists var`), which W210 never reports.
 fn is_existence_query_word(
-    stmt_opt: Option<&tcl_binding::command_binding::ir::Statement>,
+    stmt_opt: Option<&Statement>,
     cell: &tcl_names::variable::VariableCellKey,
     exists_guards: &[super::super::helpers::ExistenceGuard],
     fu: &tcl_unit::api::FunctionUnit,
@@ -1169,17 +1847,16 @@ fn is_existence_query_word(
 /// `lappend`/`dict set`/`append`) that defines `var`, or an `incr` of its own
 /// target (which initialises an unset var to 0 in Tcl 8.5+).
 fn use_site_safe_initialises(
-    stmt: Option<&tcl_binding::command_binding::ir::Statement>,
+    stmt: Option<&Statement>,
     fu: &tcl_unit::api::FunctionUnit,
     use_site: &tcl_lowering::def_use::UseSite,
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let safe = match stmt {
-        Some(
-            tcl_binding::command_binding::ir::Statement::Call { safe_on_uninit, .. }
-            | tcl_binding::command_binding::ir::Statement::Incr { safe_on_uninit, .. },
-        ) => *safe_on_uninit,
+        Some(Statement::Call { safe_on_uninit, .. } | Statement::Incr { safe_on_uninit, .. }) => {
+            *safe_on_uninit
+        }
         _ => false,
     };
     if !safe || use_site.kind != tcl_lowering::def_use::UseKind::VariableName {
@@ -1236,4 +1913,25 @@ fn w213_span_and_fix(
         }]
     });
     (diag_span, fixes)
+}
+
+fn rbs_trace_entry(
+    fu: &tcl_unit::api::FunctionUnit,
+    ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
+) {
+    if rbs_trace_enabled() {
+        eprintln!(
+            "RBS_READ_OWNER stage=entry procedure={} dynamic_writes={} body_kind={:?}",
+            ir_proc.is_some(),
+            fu.dynamic_names.writes,
+            ir_proc.map(|procedure| procedure.body_kind)
+        );
+    }
+}
+
+/// Whether `text` stops at a reference with no closer, which Tcl refuses before
+/// it reads anything.
+fn is_unclosed_reference(text: &str, config: tcl_lexer::LexerConfig) -> bool {
+    text.match_indices('$')
+        .any(|(at, _)| tcl_lexer::scan_var_ref(text.as_bytes(), at, config).is_err())
 }

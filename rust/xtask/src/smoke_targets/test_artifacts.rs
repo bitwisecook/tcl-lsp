@@ -318,8 +318,13 @@ pub(super) fn cargo_test_artifacts(
     let target_directory = lexically_normalise(&target_directory);
     let mut artifacts = cargo_test_executables(root, args, None, extra_env)?;
     artifacts.target_directory.clone_from(&target_directory);
+    artifacts.explicit_target_context = runtime.target_is_configured;
     if !artifacts.needs_explicit_target(targets)? {
         return Ok(artifacts);
+    }
+    if runtime.target_is_configured {
+        // Naming the same target again would only repeat the whole build.
+        bail!("build-script environments are ambiguous under the configured Cargo target");
     }
     println!("==> Cargo build-script contexts overlap; rebuilding for the resolved target");
     let mut rebuilt = cargo_test_executables(root, args, Some(&runtime.target), extra_env)?;

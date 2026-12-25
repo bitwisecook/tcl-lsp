@@ -54,6 +54,171 @@ pub(in super::super) struct PhiUndefCtx<'a> {
     /// it read ([`tcl_analysis::sccp::SccpResult::preserved`]).
     pub preserved:
         &'a std::collections::HashMap<tcl_lowering::ssa::ValueKey, tcl_lowering::ssa::Version>,
+    /// Where the scripts of an unconstrained lifecycle end, with the block
+    /// that enters them ([`unconstrained_lifecycles`]).
+    pub lifecycles: &'a FxHashMap<BlockId, BlockId>,
+    /// The way through captured scripts to count, where not every way.
+    pub single_pass: Option<&'a SinglePass>,
+}
+
+/// Captured scripts as advice reads them: they run once, though an
+/// implementation may repeat them, and those a constraint governs are not
+/// counted on to run, so an `unset` in one leaves a later read alone.
+#[derive(Default)]
+pub(in super::super) struct SinglePass {
+    /// Each edge that repeats the scripts.
+    repeats: FxHashSet<(BlockId, BlockId)>,
+    /// From the first to the last command of the scripts each repeats.
+    pub(super) repeated: Vec<tcl_lexer::Span>,
+    /// The end of each constrained lifecycle, with the block that enters it.
+    constrained: FxHashMap<BlockId, BlockId>,
+}
+
+impl SinglePass {
+    pub(in super::super) fn of(cfg: &tcl_binding::command_binding::cfg::Function) -> Self {
+        use tcl_binding::command_binding::cfg::Terminator;
+        use tcl_binding::command_binding::ir::{Statement, SyntheticMarker};
+        use tcl_binding::command_binding::ir_facts::CommandTokensBinding as _;
+        let mut entries = FxHashMap::default();
+        let mut exits = Vec::new();
+        for (&id, block) in &cfg.blocks {
+            for statement in &block.statements {
+                let Some((tokens, region)) = statement
+                    .tokens()
+                    .and_then(|tokens| Some((tokens, tokens.evaluated_body()?)))
+                else {
+                    continue;
+                };
+                match tokens.synthetic {
+                    Some(SyntheticMarker::EvaluatedArguments) => {
+                        entries.insert(statement.span(), id);
+                    }
+                    Some(SyntheticMarker::EvaluatedWrapper) => {
+                        let scripts = region
+                            .phases
+                            .iter()
+                            .flat_map(|phase| &phase.script.statements)
+                            .map(Statement::span)
+                            .reduce(|all, span| {
+                                tcl_lexer::Span::new(
+                                    all.start().min(span.start()),
+                                    all.end().max(span.end()),
+                                )
+                            });
+                        exits.push((statement.span(), id, region.constraint.is_some(), scripts));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut passes = Self::default();
+        for (span, exit, constrained, scripts) in exits {
+            let Some(&entry) = entries.get(&span) else {
+                continue;
+            };
+            if constrained {
+                passes.constrained.insert(exit, entry);
+            }
+            if let Some(Terminator::Goto { target, .. }) = cfg
+                .blocks
+                .get(&entry)
+                .and_then(|block| block.terminator.as_ref())
+                && cfg.analysis_edges.contains(&(exit, *target))
+            {
+                passes.repeats.insert((exit, *target));
+                passes.repeated.extend(scripts);
+            }
+        }
+        passes
+    }
+
+    pub(in super::super) fn is_empty(&self) -> bool {
+        self.repeats.is_empty() && self.constrained.is_empty()
+    }
+
+    fn counts(&self, pred: BlockId, block: BlockId) -> bool {
+        !self.repeats.contains(&(pred, block))
+            && self
+                .constrained
+                .get(&block)
+                .is_none_or(|entry| *entry == pred)
+    }
+}
+
+/// The end of each captured lifecycle no constraint governs, with the block
+/// its words are evaluated in. The host may skip such a wrapper, or a script
+/// may fail, but a later read counts on what its scripts bind, as one after a
+/// loop counts on the body's.
+pub(in super::super) fn unconstrained_lifecycles(
+    cfg: &tcl_binding::command_binding::cfg::Function,
+) -> FxHashMap<BlockId, BlockId> {
+    use tcl_binding::command_binding::ir::SyntheticMarker;
+    use tcl_binding::command_binding::ir_facts::CommandTokensBinding as _;
+    let boundary = |block: BlockId, marker: &SyntheticMarker| {
+        cfg.blocks
+            .get(&block)?
+            .statements
+            .iter()
+            .find_map(|statement| {
+                let tokens = statement.tokens()?;
+                (tokens.synthetic.as_ref() == Some(marker)
+                    && tcl_binding::execution_region::frame_effects_are_lowered_phases(tokens)
+                    && tokens.evaluated_body()?.constraint.is_none())
+                .then(|| statement.span())
+            })
+    };
+    cfg.analysis_edges
+        .iter()
+        .filter(|(entry, exit)| {
+            boundary(*exit, &SyntheticMarker::EvaluatedWrapper).is_some_and(|span| {
+                boundary(*entry, &SyntheticMarker::EvaluatedArguments) == Some(span)
+            })
+        })
+        .map(|&(entry, exit)| (exit, entry))
+        .collect()
+}
+
+/// Whether the scripts between `entry` and the phi `node` bind its variable on
+/// some way through and unset it on none. A way that leaves it as `entry` had
+/// it is one the host skipped or an error cut short.
+fn lifecycle_binds(
+    ctx: &PhiUndefCtx<'_>,
+    key: &(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    ),
+    entry: BlockId,
+    killed: &FxHashMap<VersionKey, bool>,
+) -> bool {
+    let Some(root) = ctx.phi_def.get(key) else {
+        return false;
+    };
+    let Some(&before) = root.incoming.get(&entry) else {
+        return false;
+    };
+    let mut seen = FxHashSet::from_iter([key.1]);
+    let mut work = vec![root];
+    let mut binds = false;
+    while let Some(phi) = work.pop() {
+        for (pred, &version) in &phi.incoming {
+            if version == before || !ctx.considered.contains(pred) || !seen.insert(version) {
+                continue;
+            }
+            let origin = binding_origin(ctx.ssa, ctx.preserved, phi.name, version);
+            if origin == before {
+                continue;
+            }
+            if killed.contains_key(&(phi.name, origin)) {
+                return false;
+            }
+            if let Some(inner) = ctx.phi_def.get(&(key.0.clone(), origin)) {
+                work.push(inner);
+            } else {
+                binds |= origin != 0;
+            }
+        }
+    }
+    binds
 }
 
 /// The version whose binding a read of `version` reads: through the
@@ -275,8 +440,17 @@ impl PhiUndefIndex {
             // The block this phi lives in — the destination of each incoming
             // edge.
             let this_block = ctx.phi_block.get(key).copied();
+            if let Some(&entry) = this_block.and_then(|block| ctx.lifecycles.get(&block))
+                && lifecycle_binds(ctx, key, entry, &killed)
+            {
+                continue;
+            }
             for (&pred, &incoming) in &phi.incoming {
-                if !ctx.considered.contains(&pred) {
+                if !ctx.considered.contains(&pred)
+                    || this_block
+                        .zip(ctx.single_pass)
+                        .is_some_and(|(block, passes)| !passes.counts(pred, block))
+                {
                     continue;
                 }
                 // A phi has one operand per predecessor *edge*; an operand

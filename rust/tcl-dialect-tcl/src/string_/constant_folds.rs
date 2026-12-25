@@ -29,13 +29,16 @@ pub(crate) use tcl_cmd_core::literal_value::{
 };
 
 /// The release-specific case tables agree on ASCII.
-fn fold_case(args: &[&str], convert: fn(char) -> char) -> Option<String> {
+fn fold_case(args: &[&str], convert: fn(char, TclVersion) -> char) -> Option<String> {
     let [value] = args else {
         return None;
     };
-    value
-        .is_ascii()
-        .then(|| value.chars().map(convert).collect())
+    value.is_ascii().then(|| {
+        value
+            .chars()
+            .map(|c| convert(c, TclVersion::V9_1))
+            .collect()
+    })
 }
 
 pub(crate) fn fold_toupper(args: &[&str]) -> Option<String> {

@@ -177,6 +177,8 @@ impl VariableReceiver {
         let Some(Var::Array(values)) = contents.take_value() else {
             unreachable!()
         };
+        contents.namespace_declared = false;
+        contents.undefined_shell = false;
         let entry_order = std::mem::take(&mut contents.member_order);
         contents.member_order.select_recipe(entry_order.recipe());
         let native_keys = std::mem::take(&mut contents.native_member_keys);
@@ -222,7 +224,7 @@ impl VariableReceiver {
     /// Remove only this selected cell/member; callbacks belong to the caller.
     #[cfg(test)]
     pub(crate) fn unset(&self) -> Result<bool, VarError> {
-        let (removed, old) = self.publish_unset()?;
+        let (removed, old) = self.publish_unset(true)?;
         drop(old);
         Ok(removed)
     }
@@ -233,7 +235,7 @@ impl VariableReceiver {
         currency.ensure_current_or_refuse().map_err(|first| {
             super::JimLinkStoreError::Command(tcl_cmd_core::CmdError::from_execution_refusal(first))
         })?;
-        let (removed, old) = self.publish_unset()?;
+        let (removed, old) = self.publish_unset(true)?;
         old.finish(|| currency.ensure_current_or_refuse())
             .map_err(|first| {
                 super::JimLinkStoreError::Command(tcl_cmd_core::CmdError::from_execution_refusal(
@@ -242,20 +244,27 @@ impl VariableReceiver {
             })?;
         Ok(removed)
     }
-    pub(crate) fn publish_unset(&self) -> Result<(bool, super::RetiredVariableParts), VarError> {
+    /// `ends_searches` says whether the array this element belongs to is known
+    /// to the unset, which then ends its searches.
+    pub(crate) fn publish_unset(
+        &self,
+        ends_searches: bool,
+    ) -> Result<(bool, super::RetiredVariableParts), VarError> {
         if let Some(error) = self.contents.borrow().rmw_retirement {
             return Err(error);
         }
         if let (Some(array), Some(key)) = (&self.retained_array, &self.element) {
-            return Ok(array.publish_remove(key));
+            return Ok(array.publish_remove(key, ends_searches));
         }
         let mut old = super::RetiredVariableParts::default();
         let mut contents = self.contents.borrow_mut();
         if contents.constant {
             return Err(VarError::IsConstant);
         }
-        contents.array_search_epoch = contents.array_search_epoch.wrapping_add(1);
-        contents.array_searches.clear();
+        if ends_searches || self.element.is_none() {
+            contents.array_search_epoch = contents.array_search_epoch.wrapping_add(1);
+            contents.array_searches.clear();
+        }
         let value = if let Some(key) = &self.element {
             match contents.var.as_mut() {
                 Some(Var::Array(values)) => {

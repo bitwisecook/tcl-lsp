@@ -20,10 +20,9 @@
 
 use super::{
     CmdTraceEntry, NativeTraceInterpreterState, NativeTraceResultState, ResolvedVar, VarTrace,
-    VarTraceCell, Vm, err, native_operation_currency, variable_trace_outcomes,
+    VarTraceCell, Vm, native_operation_currency, variable_trace_outcomes,
 };
 use crate::value::Value;
-use crate::vars::VarState as Local;
 use tcl_runtime_api::guard::GuardDomain;
 use tcl_runtime_api::{Completion, VarId};
 
@@ -336,23 +335,26 @@ impl Vm {
                     "variable trace registration is unavailable: {error:?}"
                 ))
             })?;
-        if self
-            .ensure_target_var_from_bytes(projection.selected(), self.current_level())
-            .is_some()
+        if let Some(id) =
+            self.ensure_target_var_from_bytes(projection.selected(), self.current_level())
         {
+            // An undefined variable's name lasts as long as its traces.
+            if self.native_c_variable_name_protocol().is_some()
+                && self.var_arena.element_parent(id).is_none()
+                && let Some(binding) =
+                    self.var_binding_from_bytes(projection.selected(), self.current_level())
+            {
+                self.var_arena.record_native_entry(id, binding);
+            }
             return Ok(());
         }
         let scalar_root = self
             .resolve_var_from_bytes(projection.selected(), self.current_level())
             .is_some_and(|resolved| {
                 resolved.elem.is_some()
-                    && matches!(
-                        resolved
-                            .base_id
-                            .and_then(|id| self.var_arena.get(id))
-                            .map(crate::vars::VarCell::state),
-                        Some(Local::Scalar(_))
-                    )
+                    && resolved
+                        .base_id
+                        .is_some_and(|id| self.var_arena.refuses_elements(id))
             });
         let mut message = b"can't trace \"".to_vec();
         message.extend_from_slice(original);
@@ -361,7 +363,20 @@ impl Vm {
         } else {
             b"\": parent namespace doesn't exist"
         });
-        Err(err(message))
+        // C names the root, not the element, in the lookup's error code.
+        let root = projection.selected();
+        let root = self
+            .name_policy_protocol()
+            .and_then(|policy| {
+                let input = policy.recipe().combined_variable_input(root);
+                input.element()?;
+                Some(input.root().original().to_vec())
+            })
+            .unwrap_or_else(|| root.to_vec());
+        Err(crate::command::completion_from_cmd_error(
+            self,
+            tcl_cmd_core::CmdError::lookup(message, "VARNAME", &root),
+        ))
     }
 
     pub(crate) fn remove_var_trace_bytes(&mut self, name: &[u8], ops: &[String], command: &[u8]) {
@@ -396,14 +411,7 @@ impl Vm {
             }
         }
         if emptied {
-            self.var_arena.unpin(key);
-            if let Some((parent, element)) = self
-                .var_arena
-                .element_parent(key)
-                .map(|(parent, element)| (parent, element.to_owned()))
-            {
-                self.discard_undefined_array_shell(parent, &element, key);
-            }
+            self.release_untraced_shell(key);
         }
         if removed {
             self.invalidate_guard_domain(GuardDomain::VariableTrace);

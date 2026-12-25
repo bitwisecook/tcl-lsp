@@ -155,7 +155,7 @@ impl OriginalSourceCommandTransitionAdvice {
     /// Complete prior source vectors that left transition applicability unknown.
     /// Their source syntax is retained without asserting that any handler ran.
     #[must_use]
-    pub fn uncertain_operations(&self) -> &[Arc<[NativeWord]>] {
+    pub fn uncertain_operations(&self) -> &super::UncertainOperations {
         &self.uncertain_operations
     }
     /// Complete original source channel, image and lexer configuration agree.

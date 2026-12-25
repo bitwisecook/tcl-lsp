@@ -19,7 +19,8 @@
 //! Evaluating scripts: return state, sourced files, the command loop, control bodies, compiled forms, substitution, source frames and coroutines.
 
 use super::{
-    native_body_artifact, CoroContext, ErrorSnapshot, Interp, NativeCommandFrameDescription,
+    native_body_artifact, CoroContext, ErrorSnapshot, FrameOwner, Interp,
+    NativeCommandFrameDescription,
 };
 use crate::obj;
 use std::rc::Rc;
@@ -30,6 +31,8 @@ mod release_compilation;
 mod return_state;
 mod script_loop;
 mod substitution;
+#[cfg(have_tommath)]
+pub(crate) use control_bodies::{EnteredSubstitutionFrame, SubstitutionFrame};
 
 /// The 1-based source line of byte `offset` in `src` — `1 + count('\n' in
 /// src[0..offset])`, C's exact `TclLogCommandInfo` loop (encoding-agnostic).
@@ -38,6 +41,34 @@ pub(super) fn line_of(src: &[u8], offset: usize) -> u32 {
         .iter()
         .filter(|&&b| b == b'\n')
         .count() as u32
+}
+
+/// [`line_of`] for the commands of one script in turn: each lookup counts only
+/// the bytes since the one before it, so a script is scanned once.
+pub(super) struct LineCursor<'a> {
+    src: &'a [u8],
+    offset: usize,
+    line: u32,
+}
+
+impl<'a> LineCursor<'a> {
+    pub(super) fn new(src: &'a [u8]) -> Self {
+        Self {
+            src,
+            offset: 0,
+            line: 1,
+        }
+    }
+
+    pub(super) fn line_at(&mut self, offset: usize) -> u32 {
+        let offset = offset.min(self.src.len());
+        if offset < self.offset {
+            *self = Self::new(self.src);
+        }
+        self.line += count_newlines(&self.src[self.offset..offset]);
+        self.offset = offset;
+        self.line
+    }
 }
 
 /// `(compiling body of proc "NAME", line N)`: the frame `TclProcCompileProc`
@@ -65,7 +96,7 @@ fn count_newlines(s: &[u8]) -> u32 {
 /// is-literal)` — the offset-aware complement to `split_list`, used to line-track
 /// `{*}`-expanded literal elements (C's `TclListLines`). Returns `None` for a
 /// non-UTF-8 / malformed list (the caller then falls back to body-relative).
-fn scan_list_offsets(src: &[u8]) -> Option<Vec<(u32, bool)>> {
+pub(super) fn scan_list_offsets(src: &[u8]) -> Option<Vec<(u32, bool)>> {
     let s = core::str::from_utf8(src).ok()?;
     let mut out = Vec::new();
     let mut pos = 0;
@@ -221,6 +252,10 @@ impl Interp {
             &mut *self.active_var_trace_scopes.borrow_mut(),
             &mut ctx.active_var_trace_scopes,
         );
+        std::mem::swap(
+            &mut *self.handler_usage_adapters.borrow_mut(),
+            &mut ctx.handler_usage_adapters,
+        );
         let ed = self.eval_depth.replace(ctx.eval_depth);
         ctx.eval_depth = ed;
         let el = self.error_line.replace(ctx.error_line);
@@ -328,32 +363,32 @@ impl Interp {
                 .as_ref()
                 .map_or_else(|| f.cmd.clone(), |bytes| bytes.to_vec()),
         ));
-        // A TclOO method frame reports `method`/`class`|`object` (the declarer),
-        // and an `apply` lambda reports `lambda <expr>`, in place of `proc`
-        // (C's `TclInfoFrame`).
-        if let Some((method, kind, owner)) = &f.oo {
-            if !method.is_empty() {
-                pairs.push((b"method".to_vec(), method.clone()));
+        match &f.owner {
+            Some(FrameOwner::Procedure(declaration)) => {
+                if let Some(name) = self.procedure_command_name(declaration) {
+                    pairs.push((b"proc".to_vec(), name));
+                }
             }
-            pairs.push((kind.clone(), owner.clone()));
-        } else if let Some(l) = &f.lambda {
-            pairs.push((b"lambda".to_vec(), l.clone()));
-        } else if let Some(p) = &f.proc {
-            pairs.push((b"proc".to_vec(), p.clone()));
+            Some(FrameOwner::Lambda(expression)) => {
+                pairs.push((b"lambda".to_vec(), expression.to_vec()));
+            }
+            Some(FrameOwner::Method {
+                name,
+                kind,
+                declarer,
+            }) => {
+                pairs.push((b"method".to_vec(), name.to_vec()));
+                pairs.push((kind.to_vec(), self.oo_name(*declarer)));
+            }
+            None => {}
         }
-        // `level` is the distance from the current call level — but C only adds
-        // it when the frame's CallFrame is *reachable* from the current var frame
-        // by walking the caller chain (`TclInfoFrame`). A frame bypassed by an
-        // `uplevel` redirection (e.g. the proc that called `uplevel`, when viewed
-        // from the uplevel'd callee) is off the chain and omits `level`, even
-        // though it shares a level with a chain frame. `omit_level` short-circuits
-        // the explicit `uplevel`-body case (C's `framePtr->framePtr == NULL`).
-        if !f.omit_level {
-            let frames = self.frames.borrow();
-            if frames.caller_chain_indices().contains(&f.frame_index) {
-                let level = frames.current_level().saturating_sub(f.level);
-                pairs.push((b"level".to_vec(), level.to_string().into_bytes()));
-            }
+        // `level` is the distance from the current call level. C reports it
+        // only for a frame whose CallFrame the caller chain of the current
+        // variable frame reaches: `uplevel` steps past the frame that called it.
+        let frames = self.frames.borrow();
+        if frames.caller_chain_indices().contains(&f.frame_index) {
+            let level = frames.current_level().saturating_sub(f.level);
+            pairs.push((b"level".to_vec(), level.to_string().into_bytes()));
         }
         Ok(Some(pairs))
     }

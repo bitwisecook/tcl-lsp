@@ -123,6 +123,7 @@ impl CodegenCtx<'_> {
                     line,
                     nested: false,
                     enclosing: enclosing.clone(),
+                    script: false,
                 });
             }
         }
@@ -252,14 +253,33 @@ impl CodegenCtx<'_> {
         value_word: Option<&tcl_source::words::WordExpr>,
     ) {
         let start = self.instructions.len();
-        if !self.emit_expr(expr) {
-            self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
-        }
+        self.emit_expr_substitution(expr, value.unwrap_or_default());
         let config = self.lexer_config();
         if let Some(spelling) = value.filter(|v| is_pure_cmd_subst_with_config(v, config)) {
             let tokens = self.nested_command_tokens(value_word);
             self.stamp_substitution_error_info(start, spelling, tokens.as_ref());
         }
+    }
+
+    /// The first `if` join block laid out after `block_idx`. Blocks are emitted
+    /// in layout order, so the join found for one arm answers for every later
+    /// arm before it, and a long `elseif` chain is walked once.
+    fn following_if_join<'b>(
+        &mut self,
+        block_order: &'b [String],
+        block_idx: usize,
+    ) -> Option<&'b str> {
+        let join = self
+            .following_if_join
+            .filter(|&(from, join)| from <= block_idx && block_idx < join)
+            .map(|(_, join)| join)
+            .or_else(|| {
+                (block_idx + 1..block_order.len())
+                    .find(|&index| block_order[index].starts_with("if_end_"))
+            })
+            .unwrap_or(block_order.len());
+        self.following_if_join = Some((block_idx, join));
+        block_order.get(join).map(String::as_str)
     }
 
     /// Emit a proc-body `return` with `startCommand` wrapping and
@@ -319,12 +339,9 @@ impl CodegenCtx<'_> {
         // Find join block for dead-code jump after done.
         let mut join_block: Option<String> = None;
         if !is_final && bname.starts_with("if_then_") {
-            for future_name in &block_order[block_idx + 1..] {
-                if future_name.starts_with("if_end_") {
-                    join_block = Some(future_name.clone());
-                    break;
-                }
-            }
+            join_block = self
+                .following_if_join(block_order, block_idx)
+                .map(str::to_owned);
         } else if !is_final
             && (bname.starts_with("switch_arm_body_") || bname.starts_with("switch_default_"))
         {
@@ -378,11 +395,13 @@ impl CodegenCtx<'_> {
 
         // tclsh 9.0 appends an unreachable `done` as the function exit
         // point when the tail return has a startCommand wrapper.
-        let has_branches = cfg
-            .blocks
-            .values()
-            .any(|b| matches!(b.terminator, Some(Terminator::Branch { .. })));
-        if is_final && end_label.is_some() && !has_branches {
+        if is_final
+            && end_label.is_some()
+            && !cfg
+                .blocks
+                .values()
+                .any(|b| matches!(b.terminator, Some(Terminator::Branch { .. })))
+        {
             self.emit(Op::DONE, vec![]);
         }
 

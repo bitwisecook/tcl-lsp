@@ -325,6 +325,9 @@ impl Analyser {
         display_name: &str,
     ) {
         use crate::analyser::diagnostic_registry::source_arity;
+        if self.calls_private_ensemble_worker(original) {
+            return;
+        }
         let Some(shape) = original.with_schema(source_arity).flatten() else {
             return;
         };

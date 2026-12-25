@@ -1,0 +1,530 @@
+==== 8.4 file ====
+info exists env(FX): 1
+info exists env(FX): 1
+info exists env(FX): 1
+set env(FX): can't read "env(FX)": no such variable
+set env(FX): 7
+set env(FX): 5
+set x $env(FX): can't read "env(FX)": no such variable
+set x $env(FX): 7
+set x $env(FX): 5
+array get env FX: 
+array get env FX: FX 7
+array get env FX: FX 5
+array names env FX: 
+array names env FX: FX
+array names env FX: FX
+append env(FX): can't read "env(FX)": no such variable
+append env(FX): 7
+append env(FX): 5
+incr env(FX) 0: can't read "env(FX)": no such variable
+incr env(FX) 0: 7
+incr env(FX) 0: 5
+unset env(FX): 
+unset env(FX): 
+unset env(FX): can't unset "env(FX)": no such element in array
+array exists env: 1
+array exists env: 1
+array exists env: 1
+array size env;info exists env(FX): 0
+array size env;info exists env(FX): 1
+array size env;info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+1can't read "env(FX)": no such variable
+a:1
+b:01
+7
+b2:7
+c:07
+1can't read "env(FX)": no such variable
+c2:07
+d:07
+08
+d:08
+e:8
+e:08
+==== 8.4 stdin ====
+info exists env(FX): 1
+info exists env(FX): 1
+info exists env(FX): 1
+set env(FX): can't read "env(FX)": no such variable
+set env(FX): 7
+set env(FX): 5
+set x $env(FX): can't read "env(FX)": no such variable
+set x $env(FX): 7
+set x $env(FX): 5
+array get env FX: 
+array get env FX: FX 7
+array get env FX: FX 5
+array names env FX: 
+array names env FX: FX
+array names env FX: FX
+append env(FX): can't read "env(FX)": no such variable
+append env(FX): 7
+append env(FX): 5
+incr env(FX) 0: can't read "env(FX)": no such variable
+incr env(FX) 0: 7
+incr env(FX) 0: 5
+unset env(FX): 
+unset env(FX): 
+unset env(FX): can't unset "env(FX)": no such element in array
+array exists env: 1
+array exists env: 1
+array exists env: 1
+array size env;info exists env(FX): 0
+array size env;info exists env(FX): 1
+array size env;info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+1can't read "env(FX)": no such variable
+a:1
+b:01
+7
+b2:7
+c:07
+1can't read "env(FX)": no such variable
+c2:07
+d:07
+08
+d:08
+e:8
+e:08
+==== 8.5 file ====
+info exists env(FX): 1
+info exists env(FX): 1
+info exists env(FX): 1
+set env(FX): can't read "env(FX)": no such variable
+set env(FX): 7
+set env(FX): 5
+set x $env(FX): can't read "env(FX)": no such variable
+set x $env(FX): 7
+set x $env(FX): 5
+array get env FX: 
+array get env FX: FX 7
+array get env FX: FX 5
+array names env FX: 
+array names env FX: FX
+array names env FX: FX
+append env(FX): can't read "env(FX)": no such variable
+append env(FX): 7
+append env(FX): 5
+incr env(FX) 0: 0
+incr env(FX) 0: 7
+incr env(FX) 0: 5
+unset env(FX): 
+unset env(FX): 
+unset env(FX): can't unset "env(FX)": no such element in array
+array exists env: 1
+array exists env: 1
+array exists env: 1
+array size env;info exists env(FX): 0
+array size env;info exists env(FX): 1
+array size env;info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+1can't read "env(FX)": no such variable
+a:1
+b:01
+7
+b2:7
+c:07
+1can't read "env(FX)": no such variable
+c2:07
+d:07
+08
+d:08
+e:8
+e:08
+==== 8.5 stdin ====
+info exists env(FX): 1
+info exists env(FX): 1
+info exists env(FX): 1
+set env(FX): can't read "env(FX)": no such variable
+set env(FX): 7
+set env(FX): 5
+set x $env(FX): can't read "env(FX)": no such variable
+set x $env(FX): 7
+set x $env(FX): 5
+array get env FX: 
+array get env FX: FX 7
+array get env FX: FX 5
+array names env FX: 
+array names env FX: FX
+array names env FX: FX
+append env(FX): can't read "env(FX)": no such variable
+append env(FX): 7
+append env(FX): 5
+incr env(FX) 0: 0
+incr env(FX) 0: 7
+incr env(FX) 0: 5
+unset env(FX): 
+unset env(FX): 
+unset env(FX): can't unset "env(FX)": no such element in array
+array exists env: 1
+array exists env: 1
+array exists env: 1
+array size env;info exists env(FX): 0
+array size env;info exists env(FX): 1
+array size env;info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+1can't read "env(FX)": no such variable
+a:1
+b:01
+7
+b2:7
+c:07
+1can't read "env(FX)": no such variable
+c2:07
+d:07
+08
+d:08
+e:8
+e:08
+==== 8.6 file ====
+info exists env(FX): 1
+info exists env(FX): 1
+info exists env(FX): 1
+set env(FX): can't read "env(FX)": no such variable
+set env(FX): 7
+set env(FX): 5
+set x $env(FX): can't read "env(FX)": no such variable
+set x $env(FX): 7
+set x $env(FX): 5
+array get env FX: 
+array get env FX: FX 7
+array get env FX: FX 5
+array names env FX: 
+array names env FX: FX
+array names env FX: FX
+append env(FX): can't read "env(FX)": no such variable
+append env(FX): 7
+append env(FX): 5
+incr env(FX) 0: 0
+incr env(FX) 0: 7
+incr env(FX) 0: 5
+unset env(FX): 
+unset env(FX): 
+unset env(FX): can't unset "env(FX)": no such element in array
+array exists env: 1
+array exists env: 1
+array exists env: 1
+array size env;info exists env(FX): 0
+array size env;info exists env(FX): 1
+array size env;info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+1can't read "env(FX)": no such variable
+a:1
+b:01
+7
+b2:7
+c:07
+1can't read "env(FX)": no such variable
+c2:07
+d:07
+08
+d:08
+e:8
+e:08
+==== 8.6 stdin ====
+info exists env(FX): 1
+info exists env(FX): 1
+info exists env(FX): 1
+set env(FX): can't read "env(FX)": no such variable
+set env(FX): 7
+set env(FX): 5
+set x $env(FX): can't read "env(FX)": no such variable
+set x $env(FX): 7
+set x $env(FX): 5
+array get env FX: 
+array get env FX: FX 7
+array get env FX: FX 5
+array names env FX: 
+array names env FX: FX
+array names env FX: FX
+append env(FX): can't read "env(FX)": no such variable
+append env(FX): 7
+append env(FX): 5
+incr env(FX) 0: 0
+incr env(FX) 0: 7
+incr env(FX) 0: 5
+unset env(FX): 
+unset env(FX): 
+unset env(FX): can't unset "env(FX)": no such element in array
+array exists env: 1
+array exists env: 1
+array exists env: 1
+array size env;info exists env(FX): 0
+array size env;info exists env(FX): 1
+array size env;info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+1can't read "env(FX)": no such variable
+a:1
+b:01
+7
+b2:7
+c:07
+1can't read "env(FX)": no such variable
+c2:07
+d:07
+08
+d:08
+e:8
+e:08
+==== 9.0 file ====
+info exists env(FX): 0
+info exists env(FX): 1
+info exists env(FX): 1
+set env(FX): can't read "env(FX)": no such variable
+set env(FX): 7
+set env(FX): 5
+set x $env(FX): can't read "env(FX)": no such variable
+set x $env(FX): 7
+set x $env(FX): 5
+array get env FX: 
+array get env FX: FX 7
+array get env FX: FX 5
+array names env FX: 
+array names env FX: FX
+array names env FX: FX
+append env(FX): can't read "env(FX)": no such variable
+append env(FX): 7
+append env(FX): 5
+incr env(FX) 0: 0
+incr env(FX) 0: 7
+incr env(FX) 0: 5
+unset env(FX): 
+unset env(FX): 
+unset env(FX): can't unset "env(FX)": no such element in array
+array exists env: 1
+array exists env: 1
+array exists env: 1
+array size env;info exists env(FX): 0
+array size env;info exists env(FX): 1
+array size env;info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 0
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) z; set z: can't read "z": no such variable
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+1can't read "env(FX)": no such variable
+a:1
+b:01
+7
+b2:7
+c:1can't read "z": no such variable
+1can't read "env(FX)": no such variable
+c2:1can't read "z": no such variable
+d:1can't read "z": no such variable
+08
+d:08
+e:8
+e:1can't read "q": no such variable
+==== 9.0 stdin ====
+info exists env(FX): 0
+info exists env(FX): 1
+info exists env(FX): 1
+set env(FX): can't read "env(FX)": no such variable
+set env(FX): 7
+set env(FX): 5
+set x $env(FX): can't read "env(FX)": no such variable
+set x $env(FX): 7
+set x $env(FX): 5
+array get env FX: 
+array get env FX: FX 7
+array get env FX: FX 5
+array names env FX: 
+array names env FX: FX
+array names env FX: FX
+append env(FX): can't read "env(FX)": no such variable
+append env(FX): 7
+append env(FX): 5
+incr env(FX) 0: 0
+incr env(FX) 0: 7
+incr env(FX) 0: 5
+unset env(FX): 
+unset env(FX): 
+unset env(FX): can't unset "env(FX)": no such element in array
+array exists env: 1
+array exists env: 1
+array exists env: 1
+array size env;info exists env(FX): 0
+array size env;info exists env(FX): 1
+array size env;info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 0
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) z; set z: can't read "z": no such variable
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+1can't read "env(FX)": no such variable
+a:1
+b:01
+7
+b2:7
+c:1can't read "z": no such variable
+1can't read "env(FX)": no such variable
+c2:1can't read "z": no such variable
+d:1can't read "z": no such variable
+08
+d:08
+e:8
+e:1can't read "q": no such variable
+==== 9.1 file ====
+info exists env(FX): 1
+info exists env(FX): 1
+info exists env(FX): 1
+set env(FX): can't read "env(FX)": no such variable
+set env(FX): 7
+set env(FX): 5
+set x $env(FX): can't read "env(FX)": no such variable
+set x $env(FX): 7
+set x $env(FX): 5
+array get env FX: 
+array get env FX: FX 7
+array get env FX: FX 5
+array names env FX: 
+array names env FX: FX
+array names env FX: FX
+append env(FX): can't read "env(FX)": no such variable
+append env(FX): 7
+append env(FX): 5
+incr env(FX) 0: 0
+incr env(FX) 0: 7
+incr env(FX) 0: 5
+unset env(FX): 
+unset env(FX): 
+unset env(FX): can't unset "env(FX)": no such element in array
+array exists env: 1
+array exists env: 1
+array exists env: 1
+array size env;info exists env(FX): 0
+array size env;info exists env(FX): 1
+array size env;info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) z; set z: can't read "z": no such variable
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+1can't read "env(FX)": no such variable
+a:1
+b:01
+7
+b2:7
+c:1can't read "z": no such variable
+1can't read "env(FX)": no such variable
+c2:1can't read "z": no such variable
+d:07
+08
+d:08
+e:8
+e:1can't read "q": no such variable
+==== 9.1 stdin ====
+info exists env(FX): 1
+info exists env(FX): 1
+info exists env(FX): 1
+set env(FX): can't read "env(FX)": no such variable
+set env(FX): 7
+set env(FX): 5
+set x $env(FX): can't read "env(FX)": no such variable
+set x $env(FX): 7
+set x $env(FX): 5
+array get env FX: 
+array get env FX: FX 7
+array get env FX: FX 5
+array names env FX: 
+array names env FX: FX
+array names env FX: FX
+append env(FX): can't read "env(FX)": no such variable
+append env(FX): 7
+append env(FX): 5
+incr env(FX) 0: 0
+incr env(FX) 0: 7
+incr env(FX) 0: 5
+unset env(FX): 
+unset env(FX): 
+unset env(FX): can't unset "env(FX)": no such element in array
+array exists env: 1
+array exists env: 1
+array exists env: 1
+array size env;info exists env(FX): 0
+array size env;info exists env(FX): 1
+array size env;info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+catch {set env(FX)}; info exists env(FX): 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) y; info exists y: 1
+upvar 0 env(FX) z; set z: can't read "z": no such variable
+upvar 0 env(FX) z; set z: 1
+upvar 0 env(FX) z; set z: 1
+1can't read "env(FX)": no such variable
+a:1
+b:01
+7
+b2:7
+c:1can't read "z": no such variable
+1can't read "env(FX)": no such variable
+c2:1can't read "z": no such variable
+d:07
+08
+d:08
+e:8
+e:1can't read "q": no such variable

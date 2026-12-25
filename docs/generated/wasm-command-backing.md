@@ -23,10 +23,10 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 
 | backing | wasm | count |
 | --- | --- | --- |
-| none | absent | 12 |
+| none | absent | 10 |
 | none | unsupported | 5 |
-| shipped-builtin | absent (known gap) | 16 |
-| shipped-builtin | builtin | 309 |
+| shipped-builtin | absent (known gap) | 8 |
+| shipped-builtin | builtin | 319 |
 | shipped-builtin | object | 6 |
 | tcl-body init.tcl | stdlib init.tcl | 7 |
 | tcl-body package.tcl | stdlib package.tcl | 3 |
@@ -144,7 +144,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `::tcl::mathop::~` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `::tcl::process` | 9.0 | none | absent | absent |  |
 | `::tcl::unsupported::corotype` | 9.0 | shipped-builtin | builtin | builtin |  |
-| `::tcl::unsupported::grapheme` | 9.1 | none | absent | absent |  |
+| `::tcl::unsupported::grapheme` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `::tcl::unsupported::representation` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `after` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `append` | 9.0 | shipped-builtin | builtin | builtin |  |
@@ -174,7 +174,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `coroprobe` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `coroutine` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `dict` | 9.0 | shipped-builtin | builtin | absent |  |
-| `divmod` | 9.1 | shipped-builtin | absent (known gap) | absent | TIP 745 (Tcl 9.1) combined quotient/remainder list command; unsupported in runtime/rust |
+| `divmod` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `encoding` | 9.0 | shipped-builtin | builtin | absent |  |
 | `eof` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `error` | 9.0 | shipped-builtin | builtin | builtin |  |
@@ -192,8 +192,8 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `foreach` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `foreachLine` | 9.0 | none | absent | absent |  |
 | `format` | 9.0 | shipped-builtin | builtin | builtin |  |
-| `fpclassify` | 9.0 | shipped-builtin | absent (known gap) | builtin | Tcl 9.0 floating-point classifier (TIP 521); unsupported in runtime/rust |
-| `frexp` | 9.1 | shipped-builtin | absent (known gap) | absent | TIP 745 (Tcl 9.1) IEEE-754 mantissa/exponent split; not yet implemented in runtime/rust |
+| `fpclassify` | 9.0 | shipped-builtin | builtin | builtin |  |
+| `frexp` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `gets` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `glob` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `global` | 9.0 | shipped-builtin | builtin | builtin |  |
@@ -205,7 +205,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `lappend` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `lassign` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `ledit` | 9.0 | shipped-builtin | builtin | builtin |  |
-| `lfilter` | 9.1 | shipped-builtin | absent (known gap) | absent | Tcl 9.1 list-filter command; unsupported in runtime/rust |
+| `lfilter` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `lindex` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `link` | 9.0 | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::link (issue #923 idx 113) — installs a per-object-namespace alias to a method via the object's own command table, not a standalone dispatchable command; no runtime handler |
 | `linsert` | 9.0 | shipped-builtin | builtin | builtin |  |
@@ -215,7 +215,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `load` | 9.0 | none | unsupported | absent | registered as an explicit not-supported stub |
 | `lpop` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `lrange` | 9.0 | shipped-builtin | builtin | builtin |  |
-| `lremove` | 9.0 | shipped-builtin | builtin | absent |  |
+| `lremove` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `lrepeat` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `lreplace` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `lreverse` | 9.0 | shipped-builtin | builtin | builtin |  |
@@ -223,7 +223,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `lseq` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `lset` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `lsort` | 9.0 | shipped-builtin | builtin | builtin |  |
-| `modf` | 9.1 | shipped-builtin | absent (known gap) | absent | TIP 745 (Tcl 9.1) integer/fractional split; unsupported in runtime/rust |
+| `modf` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `my` | 9.0 | shipped-builtin | object | absent |  |
 | `mymethod` | 9.0 | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::mymethod (issue #923 idx 51) — `callback` under its Tcllib-compatibility name; same missing runtime handler |
 | `namespace` | 9.0 | shipped-builtin | builtin | absent |  |
@@ -256,7 +256,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `readFile` | 9.0 | none | absent | absent |  |
 | `regexp` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `regsub` | 9.0 | shipped-builtin | builtin | builtin |  |
-| `remquo` | 9.1 | shipped-builtin | absent (known gap) | absent | TIP 745 (Tcl 9.1) IEEE remainder with low quotient bits; unsupported in runtime/rust |
+| `remquo` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `rename` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `return` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `scan` | 9.0 | shipped-builtin | builtin | builtin |  |
@@ -366,7 +366,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `tcl::prefix` | 9.0 | shipped-builtin | builtin | absent |  |
 | `tcl::process` | 9.0 | none | absent | absent |  |
 | `tcl::unsupported::corotype` | 9.0 | shipped-builtin | builtin | builtin |  |
-| `tcl::unsupported::grapheme` | 9.1 | none | absent | absent |  |
+| `tcl::unsupported::grapheme` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `tcl::unsupported::representation` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tclLog` | 9.0 | tcl-body init.tcl | stdlib init.tcl | absent |  |
 | `tclPkgSetup` | 9.0 | tcl-body package.tcl | stdlib package.tcl | absent |  |
@@ -375,11 +375,11 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `tell` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `throw` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `time` | 9.0 | shipped-builtin | builtin | builtin |  |
-| `timer` | 9.1 | shipped-builtin | absent (known gap) | absent | Tcl 9.1 timer command; unsupported in runtime/rust |
+| `timer` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `timerate` | 9.0 | shipped-builtin | builtin | absent |  |
 | `trace` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `try` | 9.0 | shipped-builtin | builtin | builtin |  |
-| `unicode` | 9.1 | shipped-builtin | absent (known gap) | absent | Tcl 9.1 Unicode-introspection ensemble; unsupported in runtime/rust |
+| `unicode` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `unknown` | 9.0 | tcl-body init.tcl | stdlib init.tcl | absent |  |
 | `unload` | 9.0 | none | absent | absent |  |
 | `unset` | 9.0 | shipped-builtin | builtin | builtin |  |

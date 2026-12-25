@@ -50,14 +50,22 @@ impl crate::InvocationDialect {
         let recipe = match self.family()? {
             Family::Tcl => {
                 let version = self.tcl_version?;
-                if kind == NativeEachLoopKind::Lmap
-                    && matches!(version, TclVersion::V8_4 | TclVersion::V8_5)
-                {
+                let available = match kind {
+                    NativeEachLoopKind::Foreach => true,
+                    NativeEachLoopKind::Lmap => {
+                        !matches!(version, TclVersion::V8_4 | TclVersion::V8_5)
+                    }
+                    NativeEachLoopKind::Lfilter => version == TclVersion::V9_1,
+                };
+                if !available {
                     return None;
                 }
                 NativeEachLoopRecipe::C(version)
             }
-            Family::Jim if self.core_point?.release() == Release::JIM_0_84 => {
+            Family::Jim
+                if self.core_point?.release() == Release::JIM_0_84
+                    && kind != NativeEachLoopKind::Lfilter =>
+            {
                 NativeEachLoopRecipe::Jim084
             }
             _ => return None,

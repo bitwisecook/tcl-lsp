@@ -186,6 +186,14 @@ native `tcl-lsp-server` binary for your platform and launches it
 automatically; to run a local build instead, point `tclLsp.rustServerPath`
 at a `tcl-lsp-server` binary or `tclLsp.serverPath` at a checkout.
 
+With [Nix](INSTALL-cli.md#nix), use the extension from the Marketplace and the
+server from the flake. In Home Manager, with the flake's overlay applied:
+
+```nix
+programs.vscode.profiles.default.userSettings."tclLsp.rustServerPath" =
+  lib.getExe' pkgs.tcl-lsp "tcl-lsp-server";
+```
+
 The `-universal` package works on **any** architecture, including ones with no
 prebuilt binary: it also carries the WebAssembly server, and falls back to it
 when no native binary matches. That fallback needs a WebAssembly runtime, so

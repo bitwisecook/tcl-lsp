@@ -240,14 +240,7 @@ fn execution_policy_and_runtime_version_mutations_stale_interpreter_guards() {
         assert_interpreter_guard_stale(i, token);
 
         let token = prepare_interpreter_guard(i);
-        let option = new_string(b"-value");
-        let value = new_string(b"100");
-        let result = i
-            .limit_apply(b"commands", &[option, value])
-            .expect("command limit policy");
-        drop_fresh(option);
-        drop_fresh(value);
-        drop_fresh(result);
+        i.limit_commands(b"100");
         assert_interpreter_guard_stale(i, token);
 
         let token = prepare_interpreter_guard(i);

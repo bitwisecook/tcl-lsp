@@ -239,7 +239,7 @@ impl Interp {
     /// completes restores this.
     fn save_execution_trace_errors(&self) -> ExecutionTraceErrors {
         ExecutionTraceErrors {
-            exception: self.save_native_error_trace_state(),
+            exception: self.save_execution_trace_error_state(),
             stack: self.error_stack.borrow().clone(),
             line: self.error_line.get(),
             return_code: self.return_code.get(),
@@ -632,6 +632,7 @@ impl Interp {
         } else {
             0
         };
+        let outer_traced_argv = self.traced_argv.replace(Some(argv.as_ptr() as usize));
         let mut code = match prebound_command {
             Some(command) => self.invoke_bound_with_source(command, token, argv, None, source),
             None => match missing {
@@ -647,6 +648,7 @@ impl Interp {
                 ),
             },
         };
+        self.traced_argv.set(outer_traced_argv);
         // (D) remove the step traces installed above (they are the last pushed).
         if installed > 0 {
             self.remove_installed_step_traces(installed);

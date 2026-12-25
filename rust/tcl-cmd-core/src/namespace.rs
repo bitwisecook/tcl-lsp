@@ -307,6 +307,48 @@ impl ImportPatternError {
     }
 }
 
+impl From<ImportPatternError> for CmdError {
+    fn from(error: ImportPatternError) -> Self {
+        let message = error.message();
+        match error {
+            ImportPatternError::Empty => {
+                Self::with_error_code_bytes(message, b"TCL IMPORT EMPTY".to_vec())
+            }
+            ImportPatternError::Unqualified(_) => {
+                Self::with_error_code_bytes(message, b"TCL IMPORT ORIGIN".to_vec())
+            }
+            ImportPatternError::Unknown(pattern) => Self::lookup(message, "NAMESPACE", &pattern),
+            ImportPatternError::SelfImport { .. } => {
+                Self::with_error_code_bytes(message, b"TCL IMPORT SELF".to_vec())
+            }
+        }
+    }
+}
+
+/// `namespace export` with a pattern that names a namespace.
+#[must_use]
+pub fn qualified_export_pattern(pattern: &[u8]) -> CmdError {
+    let message = [
+        b"invalid export pattern \"".as_slice(),
+        pattern,
+        b"\": pattern can't specify a namespace",
+    ]
+    .concat();
+    CmdError::with_error_code_bytes(message, b"TCL EXPORT INVALID".to_vec())
+}
+
+/// `namespace forget` with a pattern whose namespace does not exist.
+#[must_use]
+pub fn unknown_forget_namespace(pattern: &[u8]) -> CmdError {
+    let message = [
+        b"unknown namespace in namespace forget pattern \"".as_slice(),
+        pattern,
+        b"\"",
+    ]
+    .concat();
+    CmdError::lookup(message, "NAMESPACE", pattern)
+}
+
 /// Resolve and validate one `namespace import` pattern against the namespace
 /// tree. This is C's `Tcl_Import` source-namespace gate, shared by both runtime
 /// adapters before either enumerates or binds commands.

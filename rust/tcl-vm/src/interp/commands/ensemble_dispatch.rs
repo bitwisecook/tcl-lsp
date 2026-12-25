@@ -120,6 +120,7 @@ impl Vm {
             self.invoked_name_value()
                 .unwrap_or_else(|| Value::string(ens_name)),
         ];
+        words = self.rewritten_usage_words(&words);
         words.extend(
             parameters
                 .iter()
@@ -198,9 +199,12 @@ impl Vm {
                     .iter()
                     .map(|word| word.native_lifetime_lease().into_value()),
             );
-            original_prefix.push(argv[layout.subcommand].native_lifetime_lease().into_value());
+            // The usage names the resolved subcommand, not an abbreviation of it
+            // (`tclEnsembleCmdType`'s full name).
+            original_prefix.push(Value::from_native_string_bytes(resolved.as_bytes()));
             usage.push(crate::command::NativeArgumentUsageRewrite {
                 original_prefix,
+                written_member: Some(argv[layout.subcommand].native_lifetime_lease().into_value()),
                 removed_words: prefix_len + params.len(),
             });
         }

@@ -26,7 +26,9 @@ use crate::arg_role::ArgRole;
 use crate::invocation_words::InvocationWordKind;
 
 use super::CommandSemantics;
-use super::answers::{EvalAnswer, ExactValue, ExactValueOrUnavailable, Existence};
+use super::answers::{
+    CompletionOutcome, EvalAnswer, ExactValue, ExactValueOrUnavailable, Existence,
+};
 use super::context::{AnalysisContext, BindingIdentity, Budget};
 use super::decline::{AnalysisTier, DeclineReason};
 use super::inputs::{
@@ -299,10 +301,14 @@ pub fn evaluate_literal(
     let mut inputs = LiteralInputs::new(command, subcommand, args, profile);
     inputs.context.script_encoding = DECLARED_SCRIPT_ENCODING.get();
     match semantics.evaluate(&inputs, &mut Budget::evaluation()) {
-        EvalAnswer::Evaluated(outcome) if !outcome.has_stores() => match outcome.result {
-            ExactValueOrUnavailable::Exact(value) => String::from_utf8(value.bytes).ok(),
-            ExactValueOrUnavailable::Unavailable(_) => None,
-        },
+        EvalAnswer::Evaluated(outcome)
+            if outcome.completion == CompletionOutcome::Normal && !outcome.has_stores() =>
+        {
+            match outcome.result {
+                ExactValueOrUnavailable::Exact(value) => String::from_utf8(value.bytes).ok(),
+                ExactValueOrUnavailable::Unavailable(_) => None,
+            }
+        }
         EvalAnswer::Pending | EvalAnswer::Declined(_) | EvalAnswer::Evaluated(_) => None,
     }
 }

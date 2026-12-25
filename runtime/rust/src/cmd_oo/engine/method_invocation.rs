@@ -18,10 +18,10 @@
 
 //! Invoking a method on an object: export visibility, filters, the method chain, and the unknown-method error.
 
-use super::super::introspection::{original_core_report_step, retain_original_terminal_report};
+use super::super::introspection::retain_original_terminal_report;
 use super::super::{
-    method_invocation, native_context, native_method_cache, wrong_args, CallStep, MethodDispatch,
-    OriginalOoInvocationView, MAX_MRO_VISITS,
+    method_invocation, native_context, native_method_cache, wrong_args, CallStep, FilterDeclarer,
+    MethodDispatch, OriginalOoInvocationView, MAX_MRO_VISITS,
 };
 use crate::interp::{Code, Interp};
 use crate::obj;
@@ -373,7 +373,7 @@ impl Interp {
                 provider: *p,
                 method: method.to_vec(),
                 is_object: *is_obj,
-                is_filter: false,
+                filter: None,
                 synthetic_type: None,
                 declaring_facet: None,
             })
@@ -395,13 +395,16 @@ impl Interp {
             // through `oo_run`; the filter's `next` reaches the built-in terminus
             // in `next_cmd` (oo-12.2/12.3). Only when the built-in is reachable —
             // otherwise the call still misses and falls to the unknown handler.
-            if external {
+            if !self.oo.borrow().filter_handling {
+                let reachable = !external || exported_anywhere;
                 let destroy_ok = method == b"destroy"
-                    && (exported_anywhere || !self.method_visibility_flags(obj, b"destroy").1);
+                    && (reachable || !self.method_visibility_flags(obj, b"destroy").1);
                 let objbuiltin_ok =
-                    matches!(method, b"eval" | b"variable" | b"varname") && exported_anywhere;
-                if destroy_ok || objbuiltin_ok {
-                    let filters = self.active_filters(obj, &providers);
+                    matches!(method, b"eval" | b"variable" | b"varname") && reachable;
+                let factory_ok =
+                    self.class_factory_applies(obj, method, enforce && !exported_anywhere);
+                if destroy_ok || objbuiltin_ok || factory_ok {
+                    let filters = self.active_filters(&providers);
                     if !filters.is_empty() {
                         let invocation = oo_checked!(
                             self,
@@ -421,15 +424,12 @@ impl Interp {
                             filters,
                             NativeTclooMethodReportRole::Named,
                         );
-                        let root = self
-                            .oo
-                            .borrow()
-                            .object_root
-                            .expect("original object builtin provider");
-                        let terminal = original_core_report_step(self, root, method)
-                            .expect("selected object builtin report");
-                        let filters = native_method_cache::ReachedMethodChain::from(filters)
-                            .with_terminal_report(terminal);
+                        let filters = retain_original_terminal_report(
+                            self,
+                            &providers,
+                            method,
+                            native_method_cache::ReachedMethodChain::from(filters),
+                        );
                         return self.oo_run(obj, filters, 0, method, args, invocation);
                     }
                 }
@@ -444,7 +444,7 @@ impl Interp {
                     || exported_anywhere
                     || !self.method_visibility_flags(obj, b"destroy").1)
             {
-                return self.oo_destroy(obj);
+                return self.oo_builtin_destroy(obj, args, original_argv);
             }
             // The class instantiation built-ins (`create`/`new`/
             // `createWithNamespace`) are reachable here when `obj` is a class
@@ -534,7 +534,7 @@ impl Interp {
         // model where the wrapped method (reached via `next`) re-enables filters
         // for *its* calls only (oo-12.x).
         if !self.oo.borrow().filter_handling {
-            let filters = self.active_filters(obj, &providers);
+            let filters = self.active_filters(&providers);
             if !filters.is_empty() {
                 let mut chain: Vec<CallStep> = native_method_cache::retain_owners(
                     &self.oo.borrow(),
@@ -598,47 +598,39 @@ impl Interp {
         self.oo_run(obj, steps, 0, method, args, invocation)
     }
 
-    /// The active filter steps for `obj` (object filters, then class filters
-    /// along the MRO), each resolved to the chain provider defining it.
-    fn active_filters(&self, obj: OoId, providers: &[(OoId, bool)]) -> Vec<CallStep> {
-        let mut names: Vec<Vec<u8>> = Vec::new();
-        let add = |n: &Vec<u8>, names: &mut Vec<Vec<u8>>| {
-            if !names.contains(n) {
-                names.push(n.clone());
-            }
-        };
-        if let Some(o) = self.oo.borrow().objects.get(&obj) {
-            for f in &o.filters {
-                add(f, &mut names);
-            }
-        }
-        for (p, _) in providers {
-            if let Some(c) = self.oo.borrow().classes.get(p) {
-                for f in &c.filters {
-                    add(f, &mut names);
+    /// The filter steps wrapping a call: each filter name declared along
+    /// `providers` once, from its first declarer, with one step per provider
+    /// implementing it (oo-21.3).
+    pub(in super::super) fn active_filters(&self, providers: &[(OoId, bool)]) -> Vec<CallStep> {
+        let mut filters: Vec<(Vec<u8>, FilterDeclarer)> = Vec::new();
+        for &(entity, is_object) in providers {
+            let oo = self.oo.borrow();
+            let declared = if is_object {
+                oo.objects.get(&entity).map(|object| &object.filters)
+            } else {
+                oo.classes.get(&entity).map(|class| &class.filters)
+            };
+            for name in declared.into_iter().flatten() {
+                if !filters.iter().any(|(known, _)| known == name) {
+                    filters.push((name.clone(), FilterDeclarer { entity, is_object }));
                 }
             }
         }
-        // Each filter name contributes a step for *every* provider in the
-        // precedence that implements it (in precedence order), so a filter
-        // method overridden along the chain wraps once per implementation —
-        // e.g. `Emix.f` then `B.f` (oo-21.3).
-        names
+        filters
             .iter()
-            .flat_map(|fname| {
+            .flat_map(|(name, declarer)| {
                 providers
                     .iter()
-                    .filter(|(p, is_obj)| self.oo_has_method(*p, fname, *is_obj))
-                    .map(|(p, is_obj)| CallStep {
+                    .filter(|(provider, is_object)| self.oo_has_method(*provider, name, *is_object))
+                    .map(|(provider, is_object)| CallStep {
                         method_owner: None,
-                        provider: *p,
-                        method: fname.clone(),
-                        is_object: *is_obj,
-                        is_filter: true,
+                        provider: *provider,
+                        method: name.clone(),
+                        is_object: *is_object,
+                        filter: Some(*declarer),
                         synthetic_type: None,
                         declaring_facet: None,
                     })
-                    .collect::<Vec<_>>()
             })
             .collect()
     }

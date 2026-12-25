@@ -113,6 +113,9 @@ fn mathfunc_original(
         let mut message = b"invalid command name \"".to_vec();
         message.extend_from_slice(&name0);
         message.push(b'\"');
+        if !interp.runtime_version().tags_unknown_command_calls() {
+            return interp.set_error(&message);
+        }
         let mut error_code = b"TCL LOOKUP COMMAND ".to_vec();
         error_code.extend_from_slice(&name0);
         return interp.error_with_code(&message, &error_code);

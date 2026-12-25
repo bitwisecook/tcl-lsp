@@ -369,5 +369,6 @@ rust/tcl-version
 rust/tcl-vm
 rust/tcl-vm-cli
 rust/tcl-vm-it
+rust/vendor/unicode-segmentation
 rust/xtask
 rust/xtask-backing

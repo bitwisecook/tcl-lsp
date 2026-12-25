@@ -1,0 +1,666 @@
+==== 8.4 file ====
+==== 8.4 stdin ====
+==== 8.5 file ====
+interp limit $i commands -value => 0  
+$i limit commands -value => 0  
+$i limit commands -value 1 -gran => 1 wrong # args: should be "interp0 limit commands ?-option? ?value? ?-option value ...?" NONE
+interp limit $i time -seconds 1 -sec => 1 wrong # args: should be "interp limit interp0 time ?-option? ?value? ?-option value ...?" NONE
+interp limit $i commands -value x => 1 expected integer but got "x" TCL VALUE NUMBER
+interp limit $i commands -value 5000000000 => 1 integer value too large to represent as non-long integer ARITH IOVERFLOW {integer value too large to represent as non-long integer}
+interp limit $i commands -value -1 => 1 command limit value must be at least 0 NONE
+interp limit $i commands -granularity 0 => 1 granularity must be at least 1 NONE
+interp limit $i commands -granularity 5000000000 => 1 integer value too large to represent as non-long integer ARITH IOVERFLOW {integer value too large to represent as non-long integer}
+interp limit $i time -seconds -1 => 1 seconds must be at least 0 NONE
+interp limit $i time -milliseconds -1 => 1 milliseconds must be at least 0 NONE
+interp limit $i time -milliseconds 5 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 5 -seconds 0 
+interp limit $i time -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds {} -seconds {} 
+interp limit $i time -seconds {} -milliseconds 4 => 1 may only set -milliseconds if -seconds is not also being reset NONE
+interp limit $i time -milliseconds {} => 1 may only reset -milliseconds if -seconds is also being reset NONE
+interp limit $i time -seconds 9999999999 -milliseconds 2500 => 1 integer value too large to represent as non-long integer ARITH IOVERFLOW {integer value too large to represent as non-long integer}
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds {} -seconds {} 
+interp limit $i time -sec => 0  
+interp limit $i time -m => 0  
+interp limit $i time -granularity 3 -command {foo bar} => 0  
+interp limit $i time => 0 -command {foo bar} -granularity 3 -milliseconds {} -seconds {} 
+interp limit $i time -command => 0 foo bar 
+interp limit $i time -command {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds {} -seconds {} 
+interp limit $i time -milliseconds {} -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds {} -seconds {} 
+interp limit $i commands => 0 -command {} -granularity 1 -value {} 
+interp limit $i commands -value 100000 -command a => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value 100000 
+interp limit $i commands -value {} => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit {} commands => 1 limits on current interpreter inaccessible NONE
+interp limit {} foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit $i foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+$i limit foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit nosuch time => 1 could not find interpreter "nosuch" TCL LOOKUP INTERP nosuch
+interp limit => 1 wrong # args: should be "interp limit path limitType ?options?" NONE
+$i limit => 1 wrong # args: should be "interp0 limit limitType ?options?" NONE
+interp limit $i time -bogus => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time -bogus 1 => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time - => 1 ambiguous option "-": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -
+interp limit $i commands -gran 4 -value x => 1 expected integer but got "x" TCL VALUE NUMBER
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit $i commands -command {} -value {} => 0  
+interp limit $i time -seconds 0x10 => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 5 -seconds 16 
+interp limit $i time -seconds 1.5 => 1 expected integer but got "1.5" TCL VALUE NUMBER
+interp limit $i time -seconds {} -milliseconds {} => 0  
+010
+cb a b
+1command count limit exceeded|NONE|1
+cb a b
+1command count limit exceeded|2
+cb a b
+1command count limit exceeded
+cb a b
+1command count limit exceeded
+0a
+1command count limit exceeded|1
+bg command count limit exceeded command count limit exceeded
+    while executing
+"info cmdcount"
+    invoked from within
+"$i eval info cmdcount"
+    (procedure "more" line 1)
+    invoked from within
+"more"
+1command count limit exceeded
+1command count limit exceeded
+04000
+cb time
+04000
+cb time
+1time limit exceeded|NONE
+cb time
+1time limit exceeded|NONE
+1time limit exceeded|NONE
+1limit exceeded|NONE
+-command {} -granularity 5 -value 0
+0-command {} -granularity 7 -milliseconds 0 -seconds 2000000000
+==== 8.5 stdin ====
+interp limit $i commands -value => 0  
+$i limit commands -value => 0  
+$i limit commands -value 1 -gran => 1 wrong # args: should be "interp0 limit commands ?-option? ?value? ?-option value ...?" NONE
+interp limit $i time -seconds 1 -sec => 1 wrong # args: should be "interp limit interp0 time ?-option? ?value? ?-option value ...?" NONE
+interp limit $i commands -value x => 1 expected integer but got "x" TCL VALUE NUMBER
+interp limit $i commands -value 5000000000 => 1 integer value too large to represent as non-long integer ARITH IOVERFLOW {integer value too large to represent as non-long integer}
+interp limit $i commands -value -1 => 1 command limit value must be at least 0 NONE
+interp limit $i commands -granularity 0 => 1 granularity must be at least 1 NONE
+interp limit $i commands -granularity 5000000000 => 1 integer value too large to represent as non-long integer ARITH IOVERFLOW {integer value too large to represent as non-long integer}
+interp limit $i time -seconds -1 => 1 seconds must be at least 0 NONE
+interp limit $i time -milliseconds -1 => 1 milliseconds must be at least 0 NONE
+interp limit $i time -milliseconds 5 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 5 -seconds 0 
+interp limit $i time -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds {} -seconds {} 
+interp limit $i time -seconds {} -milliseconds 4 => 1 may only set -milliseconds if -seconds is not also being reset NONE
+interp limit $i time -milliseconds {} => 1 may only reset -milliseconds if -seconds is also being reset NONE
+interp limit $i time -seconds 9999999999 -milliseconds 2500 => 1 integer value too large to represent as non-long integer ARITH IOVERFLOW {integer value too large to represent as non-long integer}
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds {} -seconds {} 
+interp limit $i time -sec => 0  
+interp limit $i time -m => 0  
+interp limit $i time -granularity 3 -command {foo bar} => 0  
+interp limit $i time => 0 -command {foo bar} -granularity 3 -milliseconds {} -seconds {} 
+interp limit $i time -command => 0 foo bar 
+interp limit $i time -command {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds {} -seconds {} 
+interp limit $i time -milliseconds {} -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds {} -seconds {} 
+interp limit $i commands => 0 -command {} -granularity 1 -value {} 
+interp limit $i commands -value 100000 -command a => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value 100000 
+interp limit $i commands -value {} => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit {} commands => 1 limits on current interpreter inaccessible NONE
+interp limit {} foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit $i foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+$i limit foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit nosuch time => 1 could not find interpreter "nosuch" TCL LOOKUP INTERP nosuch
+interp limit => 1 wrong # args: should be "interp limit path limitType ?options?" NONE
+$i limit => 1 wrong # args: should be "interp0 limit limitType ?options?" NONE
+interp limit $i time -bogus => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time -bogus 1 => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time - => 1 ambiguous option "-": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -
+interp limit $i commands -gran 4 -value x => 1 expected integer but got "x" TCL VALUE NUMBER
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit $i commands -command {} -value {} => 0  
+interp limit $i time -seconds 0x10 => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 5 -seconds 16 
+interp limit $i time -seconds 1.5 => 1 expected integer but got "1.5" TCL VALUE NUMBER
+interp limit $i time -seconds {} -milliseconds {} => 0  
+010
+cb a b
+1command count limit exceeded|NONE|1
+cb a b
+1command count limit exceeded|2
+cb a b
+1command count limit exceeded
+cb a b
+1command count limit exceeded
+0a
+1command count limit exceeded|1
+bg command count limit exceeded command count limit exceeded
+    while executing
+"info cmdcount"
+    invoked from within
+"$i eval info cmdcount"
+    (procedure "more" line 1)
+    invoked from within
+"more"
+1command count limit exceeded
+1command count limit exceeded
+04000
+cb time
+04000
+cb time
+1time limit exceeded|NONE
+cb time
+1time limit exceeded|NONE
+1time limit exceeded|NONE
+1limit exceeded|NONE
+-command {} -granularity 5 -value 0
+0-command {} -granularity 7 -milliseconds 0 -seconds 2000000000
+==== 8.6 file ====
+interp limit $i commands -value => 0  
+$i limit commands -value => 0  
+$i limit commands -value 1 -gran => 1 wrong # args: should be "interp0 limit commands ?-option value ...?" TCL WRONGARGS
+interp limit $i time -seconds 1 -sec => 1 wrong # args: should be "interp limit interp0 time ?-option value ...?" TCL WRONGARGS
+interp limit $i commands -value x => 1 expected integer but got "x" TCL VALUE INTEGER
+interp limit $i commands -value 5000000000 => 1 integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+interp limit $i commands -value -1 => 1 command limit value must be at least 0 TCL OPERATION INTERP BADVALUE
+interp limit $i commands -granularity 0 => 1 granularity must be at least 1 TCL OPERATION INTERP BADVALUE
+interp limit $i commands -granularity 5000000000 => 1 integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+interp limit $i time -seconds -1 => 1 seconds must be at least 0 TCL OPERATION INTERP BADVALUE
+interp limit $i time -milliseconds -1 => 1 milliseconds must be at least 0 TCL OPERATION INTERP BADVALUE
+interp limit $i time -milliseconds 5 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 5 -seconds 0 
+interp limit $i time -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds {} -seconds {} 
+interp limit $i time -seconds {} -milliseconds 4 => 1 may only set -milliseconds if -seconds is not also being reset TCL OPERATION INTERP BADUSAGE
+interp limit $i time -milliseconds {} => 1 may only reset -milliseconds if -seconds is also being reset TCL OPERATION INTERP BADUSAGE
+interp limit $i time -seconds 9999999999 -milliseconds 2500 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -sec => 0 10000000001 
+interp limit $i time -m => 0 500 
+interp limit $i time -granularity 3 -command {foo bar} => 0  
+interp limit $i time => 0 -command {foo bar} -granularity 3 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -command => 0 foo bar 
+interp limit $i time -command {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -milliseconds {} -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds {} -seconds {} 
+interp limit $i commands => 0 -command {} -granularity 1 -value {} 
+interp limit $i commands -value 100000 -command a => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value 100000 
+interp limit $i commands -value {} => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit {} commands => 1 limits on current interpreter inaccessible TCL OPERATION INTERP SELF
+interp limit {} foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit $i foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+$i limit foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit nosuch time => 1 could not find interpreter "nosuch" TCL LOOKUP INTERP nosuch
+interp limit => 1 wrong # args: should be "interp limit path limitType ?-option value ...?" TCL WRONGARGS
+$i limit => 1 wrong # args: should be "interp0 limit limitType ?-option value ...?" TCL WRONGARGS
+interp limit $i time -bogus => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time -bogus 1 => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time - => 1 ambiguous option "-": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -
+interp limit $i commands -gran 4 -value x => 1 expected integer but got "x" TCL VALUE INTEGER
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit $i commands -command {} -value {} => 0  
+interp limit $i time -seconds 0x10 => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 500 -seconds 16 
+interp limit $i time -seconds 1.5 => 1 expected integer but got "1.5" TCL VALUE NUMBER
+interp limit $i time -seconds {} -milliseconds {} => 0  
+010
+cb a b
+1command count limit exceeded|TCL LIMIT COMMANDS|1
+cb a b
+1command count limit exceeded|2
+cb a b
+1command count limit exceeded
+cb a b
+1command count limit exceeded
+0a
+1command count limit exceeded|1
+bg command count limit exceeded command count limit exceeded
+    while executing
+"info cmdcount"
+    invoked from within
+"$i eval info cmdcount"
+    (procedure "more" line 1)
+    invoked from within
+"more"
+1command count limit exceeded
+1command count limit exceeded
+04000
+cb time
+04000
+cb time
+1time limit exceeded|TCL LIMIT TIME
+cb time
+1time limit exceeded|TCL LIMIT TIME
+1time limit exceeded|TCL LIMIT TIME
+1limit exceeded|NONE
+-command {} -granularity 5 -value 0
+0-command {} -granularity 7 -milliseconds 0 -seconds 2000000000
+==== 8.6 stdin ====
+interp limit $i commands -value => 0  
+$i limit commands -value => 0  
+$i limit commands -value 1 -gran => 1 wrong # args: should be "interp0 limit commands ?-option value ...?" TCL WRONGARGS
+interp limit $i time -seconds 1 -sec => 1 wrong # args: should be "interp limit interp0 time ?-option value ...?" TCL WRONGARGS
+interp limit $i commands -value x => 1 expected integer but got "x" TCL VALUE INTEGER
+interp limit $i commands -value 5000000000 => 1 integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+interp limit $i commands -value -1 => 1 command limit value must be at least 0 TCL OPERATION INTERP BADVALUE
+interp limit $i commands -granularity 0 => 1 granularity must be at least 1 TCL OPERATION INTERP BADVALUE
+interp limit $i commands -granularity 5000000000 => 1 integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+interp limit $i time -seconds -1 => 1 seconds must be at least 0 TCL OPERATION INTERP BADVALUE
+interp limit $i time -milliseconds -1 => 1 milliseconds must be at least 0 TCL OPERATION INTERP BADVALUE
+interp limit $i time -milliseconds 5 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 5 -seconds 0 
+interp limit $i time -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds {} -seconds {} 
+interp limit $i time -seconds {} -milliseconds 4 => 1 may only set -milliseconds if -seconds is not also being reset TCL OPERATION INTERP BADUSAGE
+interp limit $i time -milliseconds {} => 1 may only reset -milliseconds if -seconds is also being reset TCL OPERATION INTERP BADUSAGE
+interp limit $i time -seconds 9999999999 -milliseconds 2500 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -sec => 0 10000000001 
+interp limit $i time -m => 0 500 
+interp limit $i time -granularity 3 -command {foo bar} => 0  
+interp limit $i time => 0 -command {foo bar} -granularity 3 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -command => 0 foo bar 
+interp limit $i time -command {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -milliseconds {} -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds {} -seconds {} 
+interp limit $i commands => 0 -command {} -granularity 1 -value {} 
+interp limit $i commands -value 100000 -command a => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value 100000 
+interp limit $i commands -value {} => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit {} commands => 1 limits on current interpreter inaccessible TCL OPERATION INTERP SELF
+interp limit {} foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit $i foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+$i limit foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit nosuch time => 1 could not find interpreter "nosuch" TCL LOOKUP INTERP nosuch
+interp limit => 1 wrong # args: should be "interp limit path limitType ?-option value ...?" TCL WRONGARGS
+$i limit => 1 wrong # args: should be "interp0 limit limitType ?-option value ...?" TCL WRONGARGS
+interp limit $i time -bogus => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time -bogus 1 => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time - => 1 ambiguous option "-": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -
+interp limit $i commands -gran 4 -value x => 1 expected integer but got "x" TCL VALUE INTEGER
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit $i commands -command {} -value {} => 0  
+interp limit $i time -seconds 0x10 => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 500 -seconds 16 
+interp limit $i time -seconds 1.5 => 1 expected integer but got "1.5" TCL VALUE NUMBER
+interp limit $i time -seconds {} -milliseconds {} => 0  
+010
+cb a b
+1command count limit exceeded|TCL LIMIT COMMANDS|1
+cb a b
+1command count limit exceeded|2
+cb a b
+1command count limit exceeded
+cb a b
+1command count limit exceeded
+0a
+1command count limit exceeded|1
+bg command count limit exceeded command count limit exceeded
+    while executing
+"info cmdcount"
+    invoked from within
+"$i eval info cmdcount"
+    (procedure "more" line 1)
+    invoked from within
+"more"
+1command count limit exceeded
+1command count limit exceeded
+04000
+cb time
+04000
+cb time
+1time limit exceeded|TCL LIMIT TIME
+cb time
+1time limit exceeded|TCL LIMIT TIME
+1time limit exceeded|TCL LIMIT TIME
+1limit exceeded|NONE
+-command {} -granularity 5 -value 0
+0-command {} -granularity 7 -milliseconds 0 -seconds 2000000000
+==== 9.0 file ====
+interp limit $i commands -value => 0  
+$i limit commands -value => 0  
+$i limit commands -value 1 -gran => 1 wrong # args: should be "interp0 limit commands ?-option value ...?" TCL WRONGARGS
+interp limit $i time -seconds 1 -sec => 1 wrong # args: should be "interp limit interp0 time ?-option value ...?" TCL WRONGARGS
+interp limit $i commands -value x => 1 expected integer but got "x" TCL VALUE NUMBER
+interp limit $i commands -value 5000000000 => 0  
+interp limit $i commands -value -1 => 1 command limit value must be at least 0 TCL OPERATION INTERP BADVALUE
+interp limit $i commands -granularity 0 => 1 granularity must be at least 1 TCL OPERATION INTERP BADVALUE
+interp limit $i commands -granularity 5000000000 => 1 integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+interp limit $i time -seconds -1 => 1 seconds must be non-negative TCL OPERATION INTERP BADVALUE
+interp limit $i time -milliseconds -1 => 1 milliseconds must be non-negative TCL OPERATION INTERP BADVALUE
+interp limit $i time -milliseconds 5 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 5 -seconds 0 
+interp limit $i time -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds {} -seconds {} 
+interp limit $i time -seconds {} -milliseconds 4 => 1 may only set -milliseconds if -seconds is not also being reset TCL OPERATION INTERP BADUSAGE
+interp limit $i time -milliseconds {} => 1 may only reset -milliseconds if -seconds is also being reset TCL OPERATION INTERP BADUSAGE
+interp limit $i time -seconds 9999999999 -milliseconds 2500 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -sec => 0 10000000001 
+interp limit $i time -m => 0 500 
+interp limit $i time -granularity 3 -command {foo bar} => 0  
+interp limit $i time => 0 -command {foo bar} -granularity 3 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -command => 0 foo bar 
+interp limit $i time -command {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -milliseconds {} -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds {} -seconds {} 
+interp limit $i commands => 0 -command {} -granularity 1 -value 5000000000 
+interp limit $i commands -value 100000 -command a => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value 100000 
+interp limit $i commands -value {} => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit {} commands => 1 limits on current interpreter inaccessible TCL OPERATION INTERP SELF
+interp limit {} foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit $i foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+$i limit foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit nosuch time => 1 could not find interpreter "nosuch" TCL LOOKUP INTERP nosuch
+interp limit => 1 wrong # args: should be "interp limit path limitType ?-option value ...?" TCL WRONGARGS
+$i limit => 1 wrong # args: should be "interp0 limit limitType ?-option value ...?" TCL WRONGARGS
+interp limit $i time -bogus => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time -bogus 1 => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time - => 1 ambiguous option "-": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -
+interp limit $i commands -gran 4 -value x => 1 expected integer but got "x" TCL VALUE NUMBER
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit $i commands -command {} -value {} => 0  
+interp limit $i time -seconds 0x10 => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 500 -seconds 16 
+interp limit $i time -seconds 1.5 => 1 expected integer but got "1.5" TCL VALUE NUMBER
+interp limit $i time -seconds {} -milliseconds {} => 0  
+010
+cb a b
+1command count limit exceeded|TCL LIMIT COMMANDS|1
+cb a b
+1command count limit exceeded|2
+cb a b
+1command count limit exceeded
+cb a b
+1command count limit exceeded
+0a
+1command count limit exceeded|1
+bg command count limit exceeded command count limit exceeded
+    while executing
+"info cmdcount"
+    invoked from within
+"$i eval info cmdcount"
+    (procedure "more" line 1)
+    invoked from within
+"more"
+1command count limit exceeded
+1command count limit exceeded
+04000
+cb time
+04000
+cb time
+1time limit exceeded|TCL LIMIT TIME
+cb time
+1time limit exceeded|TCL LIMIT TIME
+1time limit exceeded|TCL LIMIT TIME
+1limit exceeded|TCL EVENT LIMIT
+-command {} -granularity 5 -value 0
+0-command {} -granularity 7 -milliseconds 0 -seconds 2000000000
+==== 9.0 stdin ====
+interp limit $i commands -value => 0  
+$i limit commands -value => 0  
+$i limit commands -value 1 -gran => 1 wrong # args: should be "interp0 limit commands ?-option value ...?" TCL WRONGARGS
+interp limit $i time -seconds 1 -sec => 1 wrong # args: should be "interp limit interp0 time ?-option value ...?" TCL WRONGARGS
+interp limit $i commands -value x => 1 expected integer but got "x" TCL VALUE NUMBER
+interp limit $i commands -value 5000000000 => 0  
+interp limit $i commands -value -1 => 1 command limit value must be at least 0 TCL OPERATION INTERP BADVALUE
+interp limit $i commands -granularity 0 => 1 granularity must be at least 1 TCL OPERATION INTERP BADVALUE
+interp limit $i commands -granularity 5000000000 => 1 integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+interp limit $i time -seconds -1 => 1 seconds must be non-negative TCL OPERATION INTERP BADVALUE
+interp limit $i time -milliseconds -1 => 1 milliseconds must be non-negative TCL OPERATION INTERP BADVALUE
+interp limit $i time -milliseconds 5 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 5 -seconds 0 
+interp limit $i time -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds {} -seconds {} 
+interp limit $i time -seconds {} -milliseconds 4 => 1 may only set -milliseconds if -seconds is not also being reset TCL OPERATION INTERP BADUSAGE
+interp limit $i time -milliseconds {} => 1 may only reset -milliseconds if -seconds is also being reset TCL OPERATION INTERP BADUSAGE
+interp limit $i time -seconds 9999999999 -milliseconds 2500 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -sec => 0 10000000001 
+interp limit $i time -m => 0 500 
+interp limit $i time -granularity 3 -command {foo bar} => 0  
+interp limit $i time => 0 -command {foo bar} -granularity 3 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -command => 0 foo bar 
+interp limit $i time -command {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -milliseconds {} -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds {} -seconds {} 
+interp limit $i commands => 0 -command {} -granularity 1 -value 5000000000 
+interp limit $i commands -value 100000 -command a => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value 100000 
+interp limit $i commands -value {} => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit {} commands => 1 limits on current interpreter inaccessible TCL OPERATION INTERP SELF
+interp limit {} foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit $i foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+$i limit foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit nosuch time => 1 could not find interpreter "nosuch" TCL LOOKUP INTERP nosuch
+interp limit => 1 wrong # args: should be "interp limit path limitType ?-option value ...?" TCL WRONGARGS
+$i limit => 1 wrong # args: should be "interp0 limit limitType ?-option value ...?" TCL WRONGARGS
+interp limit $i time -bogus => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time -bogus 1 => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time - => 1 ambiguous option "-": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -
+interp limit $i commands -gran 4 -value x => 1 expected integer but got "x" TCL VALUE NUMBER
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit $i commands -command {} -value {} => 0  
+interp limit $i time -seconds 0x10 => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 500 -seconds 16 
+interp limit $i time -seconds 1.5 => 1 expected integer but got "1.5" TCL VALUE NUMBER
+interp limit $i time -seconds {} -milliseconds {} => 0  
+010
+cb a b
+1command count limit exceeded|TCL LIMIT COMMANDS|1
+cb a b
+1command count limit exceeded|2
+cb a b
+1command count limit exceeded
+cb a b
+1command count limit exceeded
+0a
+1command count limit exceeded|1
+bg command count limit exceeded command count limit exceeded
+    while executing
+"info cmdcount"
+    invoked from within
+"$i eval info cmdcount"
+    (procedure "more" line 1)
+    invoked from within
+"more"
+1command count limit exceeded
+1command count limit exceeded
+04000
+cb time
+04000
+cb time
+1time limit exceeded|TCL LIMIT TIME
+cb time
+1time limit exceeded|TCL LIMIT TIME
+1time limit exceeded|TCL LIMIT TIME
+1limit exceeded|TCL EVENT LIMIT
+-command {} -granularity 5 -value 0
+0-command {} -granularity 7 -milliseconds 0 -seconds 2000000000
+==== 9.1 file ====
+interp limit $i commands -value => 0  
+$i limit commands -value => 0  
+$i limit commands -value 1 -gran => 1 wrong # args: should be "interp0 limit commands ?-option value ...?" TCL WRONGARGS
+interp limit $i time -seconds 1 -sec => 1 wrong # args: should be "interp limit interp0 time ?-option value ...?" TCL WRONGARGS
+interp limit $i commands -value x => 1 expected integer but got "x" TCL VALUE NUMBER
+interp limit $i commands -value 5000000000 => 0  
+interp limit $i commands -value -1 => 1 command limit value must be at least 0 TCL OPERATION INTERP BADVALUE
+interp limit $i commands -granularity 0 => 1 granularity must be at least 1 TCL OPERATION INTERP BADVALUE
+interp limit $i commands -granularity 5000000000 => 1 integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+interp limit $i time -seconds -1 => 1 seconds must be non-negative TCL OPERATION INTERP BADVALUE
+interp limit $i time -milliseconds -1 => 1 milliseconds must be non-negative TCL OPERATION INTERP BADVALUE
+interp limit $i time -milliseconds 5 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 5 -seconds 0 
+interp limit $i time -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds {} -seconds {} 
+interp limit $i time -seconds {} -milliseconds 4 => 1 may only set -milliseconds if -seconds is not also being reset TCL OPERATION INTERP BADUSAGE
+interp limit $i time -milliseconds {} => 1 may only reset -milliseconds if -seconds is also being reset TCL OPERATION INTERP BADUSAGE
+interp limit $i time -seconds 9999999999 -milliseconds 2500 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -sec => 0 10000000001 
+interp limit $i time -m => 0 500 
+interp limit $i time -granularity 3 -command {foo bar} => 0  
+interp limit $i time => 0 -command {foo bar} -granularity 3 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -command => 0 foo bar 
+interp limit $i time -command {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -milliseconds {} -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds {} -seconds {} 
+interp limit $i commands => 0 -command {} -granularity 1 -value 5000000000 
+interp limit $i commands -value 100000 -command a => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value 100000 
+interp limit $i commands -value {} => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit {} commands => 1 limits on current interpreter inaccessible TCL OPERATION INTERP SELF
+interp limit {} foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit $i foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+$i limit foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit nosuch time => 1 could not find interpreter "nosuch" TCL LOOKUP INTERP nosuch
+interp limit => 1 wrong # args: should be "interp limit path limitType ?-option value ...?" TCL WRONGARGS
+$i limit => 1 wrong # args: should be "interp0 limit limitType ?-option value ...?" TCL WRONGARGS
+interp limit $i time -bogus => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time -bogus 1 => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time - => 1 ambiguous option "-": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -
+interp limit $i commands -gran 4 -value x => 1 expected integer but got "x" TCL VALUE NUMBER
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit $i commands -command {} -value {} => 0  
+interp limit $i time -seconds 0x10 => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 500 -seconds 16 
+interp limit $i time -seconds 1.5 => 1 expected integer but got "1.5" TCL VALUE NUMBER
+interp limit $i time -seconds {} -milliseconds {} => 0  
+010
+cb a b
+1command count limit exceeded|TCL LIMIT COMMANDS|1
+cb a b
+1command count limit exceeded|2
+cb a b
+1command count limit exceeded
+cb a b
+1command count limit exceeded
+0a
+1command count limit exceeded|1
+bg command count limit exceeded command count limit exceeded
+    while executing
+"info cmdcount"
+    invoked from within
+"$i eval info cmdcount"
+    (procedure "more" line 1)
+    invoked from within
+"more"
+1command count limit exceeded
+1command count limit exceeded
+04000
+cb time
+04000
+cb time
+1time limit exceeded|TCL LIMIT TIME
+cb time
+1time limit exceeded|TCL LIMIT TIME
+1time limit exceeded|TCL LIMIT TIME
+1limit exceeded|TCL EVENT LIMIT
+-command {} -granularity 5 -value 0
+0-command {} -granularity 7 -milliseconds 0 -seconds 2000000000
+==== 9.1 stdin ====
+interp limit $i commands -value => 0  
+$i limit commands -value => 0  
+$i limit commands -value 1 -gran => 1 wrong # args: should be "interp0 limit commands ?-option value ...?" TCL WRONGARGS
+interp limit $i time -seconds 1 -sec => 1 wrong # args: should be "interp limit interp0 time ?-option value ...?" TCL WRONGARGS
+interp limit $i commands -value x => 1 expected integer but got "x" TCL VALUE NUMBER
+interp limit $i commands -value 5000000000 => 0  
+interp limit $i commands -value -1 => 1 command limit value must be at least 0 TCL OPERATION INTERP BADVALUE
+interp limit $i commands -granularity 0 => 1 granularity must be at least 1 TCL OPERATION INTERP BADVALUE
+interp limit $i commands -granularity 5000000000 => 1 integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+interp limit $i time -seconds -1 => 1 seconds must be non-negative TCL OPERATION INTERP BADVALUE
+interp limit $i time -milliseconds -1 => 1 milliseconds must be non-negative TCL OPERATION INTERP BADVALUE
+interp limit $i time -milliseconds 5 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 5 -seconds 0 
+interp limit $i time -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds {} -seconds {} 
+interp limit $i time -seconds {} -milliseconds 4 => 1 may only set -milliseconds if -seconds is not also being reset TCL OPERATION INTERP BADUSAGE
+interp limit $i time -milliseconds {} => 1 may only reset -milliseconds if -seconds is also being reset TCL OPERATION INTERP BADUSAGE
+interp limit $i time -seconds 9999999999 -milliseconds 2500 => 0  
+interp limit $i time => 0 -command {} -granularity 10 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -sec => 0 10000000001 
+interp limit $i time -m => 0 500 
+interp limit $i time -granularity 3 -command {foo bar} => 0  
+interp limit $i time => 0 -command {foo bar} -granularity 3 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -command => 0 foo bar 
+interp limit $i time -command {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 500 -seconds 10000000001 
+interp limit $i time -milliseconds {} -seconds {} => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds {} -seconds {} 
+interp limit $i commands => 0 -command {} -granularity 1 -value 5000000000 
+interp limit $i commands -value 100000 -command a => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value 100000 
+interp limit $i commands -value {} => 0  
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit {} commands => 1 limits on current interpreter inaccessible TCL OPERATION INTERP SELF
+interp limit {} foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit $i foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+$i limit foo => 1 bad limit type "foo": must be commands or time TCL LOOKUP INDEX {limit type} foo
+interp limit nosuch time => 1 could not find interpreter "nosuch" TCL LOOKUP INTERP nosuch
+interp limit => 1 wrong # args: should be "interp limit path limitType ?-option value ...?" TCL WRONGARGS
+$i limit => 1 wrong # args: should be "interp0 limit limitType ?-option value ...?" TCL WRONGARGS
+interp limit $i time -bogus => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time -bogus 1 => 1 bad option "-bogus": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -bogus
+interp limit $i time - => 1 ambiguous option "-": must be -command, -granularity, -milliseconds, or -seconds TCL LOOKUP INDEX option -
+interp limit $i commands -gran 4 -value x => 1 expected integer but got "x" TCL VALUE NUMBER
+interp limit $i commands => 0 -command a -granularity 1 -value {} 
+interp limit $i commands -command {} -value {} => 0  
+interp limit $i time -seconds 0x10 => 0  
+interp limit $i time => 0 -command {} -granularity 3 -milliseconds 500 -seconds 16 
+interp limit $i time -seconds 1.5 => 1 expected integer but got "1.5" TCL VALUE NUMBER
+interp limit $i time -seconds {} -milliseconds {} => 0  
+010
+cb a b
+1command count limit exceeded|TCL LIMIT COMMANDS|1
+cb a b
+1command count limit exceeded|2
+cb a b
+1command count limit exceeded
+cb a b
+1command count limit exceeded
+0a
+1command count limit exceeded|1
+bg command count limit exceeded command count limit exceeded
+    while executing
+"info cmdcount"
+    invoked from within
+"$i eval info cmdcount"
+    (procedure "more" line 1)
+    invoked from within
+"more"
+1command count limit exceeded
+1command count limit exceeded
+04000
+cb time
+04000
+cb time
+1time limit exceeded|TCL LIMIT TIME
+cb time
+1time limit exceeded|TCL LIMIT TIME
+1time limit exceeded|TCL LIMIT TIME
+1limit exceeded|TCL EVENT LIMIT
+-command {} -granularity 5 -value 0
+0-command {} -granularity 7 -milliseconds 0 -seconds 2000000000

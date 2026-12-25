@@ -196,6 +196,24 @@ impl FunctionUnit {
         })
     }
 
+    /// Where this function writes names it computes, as advice about a read
+    /// asks it.
+    #[must_use]
+    pub fn authored_name_writes(
+        &self,
+        registry: tcl_registry::facts::FactView<'_>,
+    ) -> tcl_binding::dynamic_names::AuthoredNameWrites {
+        if !self.dynamic_names.writes {
+            return tcl_binding::dynamic_names::AuthoredNameWrites::default();
+        }
+        tcl_binding::dynamic_names::authored_name_writes_in(
+            &self.cfg,
+            registry,
+            self.source_lexer_config(),
+            |id| self.sccp.executable_blocks.contains(id),
+        )
+    }
+
     /// Whether this function's [`Self::dynamic_names`] barrier forbids any
     /// pass that *moves, folds, or deletes* a variable's value across other
     /// statements.

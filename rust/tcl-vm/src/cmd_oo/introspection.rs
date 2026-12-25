@@ -19,6 +19,7 @@
 //! `info object` and `info class`, and the object lookups the `TclOO` opcodes share with them.
 
 use super::configurable_properties::{slot_ref_class, slot_ref_obj};
+use super::method_invocation::is_object_builtin;
 use super::{
     Method, Step, StepRole, display_oo_bytes, err_code, method_list_value, native_context,
     object_message, original_name_operands, resolve_class_value, resolve_object_value,
@@ -820,7 +821,7 @@ pub(super) fn render_call_chain(
         .iter()
         .map(|step| {
             let (call_type, name) = match &step.role {
-                StepRole::Filter(f) => ("filter", f.as_str()),
+                StepRole::Filter(filter) => ("filter", filter.name.as_str()),
                 StepRole::Unknown => ("unknown", "unknown"),
                 StepRole::Method => ("method", method),
             };
@@ -836,6 +837,9 @@ pub(super) fn render_call_chain(
                     text.extend_from_slice(vm.oo.method_name_bytes(name));
                     text.push(b'"');
                     Value::from_native_string_bytes(text)
+                }
+                None if step.role == StepRole::Method && is_object_builtin(name) => {
+                    Value::string(format!("core method: \"{name}\""))
                 }
                 _ => Value::string("method"),
             };

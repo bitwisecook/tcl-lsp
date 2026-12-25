@@ -73,7 +73,7 @@ pub(super) extern "C" fn native_string_update(value: *mut TclObj) {
         .tcl_version()
         .expect("native C String backing");
     let bytes = tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(version)
-        .encode_units(unicode)
+        .encode_string(unicode)
         .expect("validated native Unicode unit width");
     // SAFETY: the owned encoded extent remains live through its buffer copy.
     unsafe { set_string_rep(value, &bytes) };
@@ -348,7 +348,7 @@ pub(crate) fn new_native_unicode_obj(
             "native Unicode constructor",
         ))?;
     tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(version)
-        .encode_units(&unicode)
+        .encode_string(&unicode)
         .ok_or(ValueError::CommandProtocolUnavailable(
             "native Unicode unit width",
         ))?;

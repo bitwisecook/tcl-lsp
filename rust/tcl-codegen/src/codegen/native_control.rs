@@ -103,8 +103,7 @@ impl CodegenCtx<'_> {
                     return None;
                 }
             }
-            let converts = matches!(&program.tree,
-                NativeExpressionTree::Parsed(tree) if tree.needs_numeric_result_conversion());
+            let converts = program.converts_command_result();
             let mut tasks = vec![Self::native_expression_task(&program)];
             if converts {
                 tasks.push(Task::Operation(Op::TRY_CVT_TO_NUMERIC, vec![]));
@@ -141,7 +140,11 @@ impl CodegenCtx<'_> {
             NativeExpressionTree::Rejected {
                 message,
                 error_code,
-            } => NativeEmissionTask::ExpressionSyntax(message.clone(), error_code.clone()),
+            } => NativeEmissionTask::ExpressionSyntax(
+                message.clone(),
+                error_code.clone(),
+                Some(program.source.clone()),
+            ),
         }
     }
 
@@ -268,6 +271,7 @@ impl CodegenCtx<'_> {
                 .error_code
                 .as_ref()
                 .map(|code| code.as_bytes().to_vec()),
+            None,
         ));
         Some(tasks)
     }
@@ -796,6 +800,7 @@ impl CodegenCtx<'_> {
                             pending.push(Task::ExpressionSyntax(
                                 message.into_bytes(),
                                 failure.error_code.map(String::into_bytes),
+                                None,
                             ));
                         } else {
                             self.refuse_native_dependency();
@@ -1019,6 +1024,7 @@ impl CodegenCtx<'_> {
             pending.push(Task::ExpressionSyntax(
                 message.into_bytes(),
                 failure.error_code.map(String::into_bytes),
+                None,
             ));
             let count = binding
                 .as_ref()

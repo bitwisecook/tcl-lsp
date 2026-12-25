@@ -337,6 +337,9 @@ fn caller_frame_summaries(
         })
         .collect();
     close_beyond_caller_reach(edges, &mut summaries);
+    for summary in summaries.values_mut() {
+        summary.tail_calls.clear();
+    }
     summaries
 }
 
@@ -347,7 +350,9 @@ fn caller_frame_summaries(
 /// caller, so it becomes the caller's own caller-frame barrier; a
 /// `Caller(n)` further out becomes the caller's `Caller(n - 1)`. Exact
 /// distances only shrink, and [`FrameTarget::Unknown`] — like a call the
-/// edges cannot name — makes the whole caller opaque, so the closure ends.
+/// edges cannot name — makes the whole caller opaque, so the closure ends. A
+/// callee that takes over the frame has the same caller, and its effects land
+/// where they would from there.
 fn close_beyond_caller_reach(edges: &CallEdges, summaries: &mut HashMap<ProcedureId, UpvarInfo>) {
     loop {
         let prior = summaries.clone();
@@ -370,6 +375,16 @@ fn close_beyond_caller_reach(edges: &CallEdges, summaries: &mut HashMap<Procedur
                     }
                 }
             }
+            for summary in prior
+                .get(id)
+                .into_iter()
+                .flat_map(|summary| &summary.tail_calls)
+                .filter_map(|callee| prior.get(callee))
+            {
+                caller_frame |= !summary.is_empty();
+                opaque |= summary.beyond_caller.contains(&FrameTarget::Unknown);
+                further.extend(&summary.beyond_caller);
+            }
             if opaque {
                 summaries.insert(*id, opaque_frame_summary());
                 continue;
@@ -378,7 +393,7 @@ fn close_beyond_caller_reach(edges: &CallEdges, summaries: &mut HashMap<Procedur
                 continue;
             };
             if caller_frame {
-                summary.caller_frame_opaque_writes = true;
+                summary.widen_caller_writes();
                 summary.caller_frame_opaque_reads = true;
             }
             summary.beyond_caller.extend(further);

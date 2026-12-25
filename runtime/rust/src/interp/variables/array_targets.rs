@@ -146,6 +146,15 @@ impl Interp {
         Ok(crate::vars::array_search_keys_at_target(&record))
     }
 
+    pub(crate) fn array_statistics_at_target(
+        &self,
+        target: &tcl_runtime_api::ArrayTarget,
+        unguarded_empty_average: bool,
+    ) -> Option<String> {
+        let record = self.array_operation_target(target)?;
+        crate::vars::array_statistics_at_target(&record, unguarded_empty_average)
+    }
+
     pub(crate) fn array_search_element_exists_at_target(
         &self,
         target: &tcl_runtime_api::ArrayTarget,

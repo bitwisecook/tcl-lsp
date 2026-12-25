@@ -1,0 +1,140 @@
+==== 8.4 file ====
+0
+{{read write unset} foo}
+1can't read "::env(nyet)": no such variable
+{{read write unset} foo}
+foo ::env nyet write
+{{read write unset} foo}
+1
+{{read write unset} foo}
+foo env nyet unset
+
+1can't unset "env(nyet)": no such element in array
+02
+
+==== 8.4 stdin ====
+0
+{{read write unset} foo}
+1can't read "::env(nyet)": no such variable
+{{read write unset} foo}
+foo ::env nyet write
+{{read write unset} foo}
+1
+{{read write unset} foo}
+foo env nyet unset
+
+1can't unset "env(nyet)": no such element in array
+02
+
+==== 8.5 file ====
+0
+{{read write unset} foo}
+1can't read "::env(nyet)": no such variable
+{{read write unset} foo}
+foo ::env nyet write
+{{read write unset} foo}
+1
+{{read write unset} foo}
+foo env nyet unset
+
+1can't unset "env(nyet)": no such element in array
+02
+
+==== 8.5 stdin ====
+0
+{{read write unset} foo}
+1can't read "::env(nyet)": no such variable
+{{read write unset} foo}
+foo ::env nyet write
+{{read write unset} foo}
+1
+{{read write unset} foo}
+foo env nyet unset
+
+1can't unset "env(nyet)": no such element in array
+02
+
+==== 8.6 file ====
+0
+{{read write unset} foo}
+1can't read "::env(nyet)": no such variable
+{{read write unset} foo}
+foo ::env nyet write
+{{read write unset} foo}
+1
+{{read write unset} foo}
+foo env nyet unset
+
+1can't unset "env(nyet)": no such element in array
+02
+
+==== 8.6 stdin ====
+0
+{{read write unset} foo}
+1can't read "::env(nyet)": no such variable
+{{read write unset} foo}
+foo ::env nyet write
+{{read write unset} foo}
+1
+{{read write unset} foo}
+foo env nyet unset
+
+1can't unset "env(nyet)": no such element in array
+02
+
+==== 9.0 file ====
+0
+{{read write unset} foo}
+1can't read "::env(nyet)": no such variable
+{{read write unset} foo}
+foo ::env nyet write
+{{read write unset} foo}
+foo ::env nyet unset
+0
+
+
+1can't unset "env(nyet)": no such element in array
+02
+
+==== 9.0 stdin ====
+0
+{{read write unset} foo}
+1can't read "::env(nyet)": no such variable
+{{read write unset} foo}
+foo ::env nyet write
+{{read write unset} foo}
+foo ::env nyet unset
+0
+
+
+1can't unset "env(nyet)": no such element in array
+02
+
+==== 9.1 file ====
+0
+{{read write unset} foo}
+1can't read "::env(nyet)": no such variable
+{{read write unset} foo}
+foo ::env nyet write
+{{read write unset} foo}
+1
+{{read write unset} foo}
+foo env nyet unset
+
+1can't unset "env(nyet)": no such element in array
+02
+
+==== 9.1 stdin ====
+0
+{{read write unset} foo}
+1can't read "::env(nyet)": no such variable
+{{read write unset} foo}
+foo ::env nyet write
+{{read write unset} foo}
+1
+{{read write unset} foo}
+foo env nyet unset
+
+1can't unset "env(nyet)": no such element in array
+02
+

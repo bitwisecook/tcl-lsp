@@ -18,7 +18,9 @@
 
 //! Runtime channel option selection from installed descriptors.
 
-use tcl_cmd_core::{CmdError, channel::ConfigOption, prefix::OptionTable};
+use tcl_cmd_core::CmdError;
+use tcl_cmd_core::channel::{ConfigOption, bad_channel_option};
+use tcl_cmd_core::prefix::OptionTable;
 use tcl_dialect::{DialectProfile, model::SpecSurface};
 use tcl_native_model::native_channel_options::fconfigure_runtime_option;
 
@@ -48,7 +50,9 @@ pub fn resolve_fconfigure_option(
         })
         .map(|option| option.name)
         .collect();
-    let index = OptionTable::abbreviating("option", &available).index_of_str(word)?;
+    let index = OptionTable::abbreviating("option", &available)
+        .index_of_str(word)
+        .map_err(|_| bad_channel_option(word, &available))?;
     Ok(fconfigure_runtime_option(available[index])
         .expect("runtime option list was filtered by this mapping"))
 }

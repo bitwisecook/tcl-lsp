@@ -41,6 +41,31 @@ use crate::value::Value;
 
 pub(crate) fn register(vm: &mut Vm) {
     vm.register_stock_builtin("switch", cmd_switch);
+    vm.register_stock_builtin("case", cmd_case);
+}
+
+fn cmd_case(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let (pattern, body) = match tcl_cmd_core::case::body(vm, args) {
+        Ok(Some([pattern, body])) => (pattern, body),
+        Ok(None) => return ok(Value::empty()),
+        Err(error) => return crate::command::completion_from_cmd_error(vm, error),
+    };
+    let completion = match vm.eval_original_script_value(
+        &body,
+        tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
+        None,
+    ) {
+        Ok(completion) => completion,
+        Err(error) => crate::command::completion_from_tcl_error(vm, error),
+    };
+    if completion.code == tcl_runtime_api::Code::Error {
+        // `case` keeps the arm text of 8.4's `switch` in every release.
+        vm.append_clause_frame_line(&core_switch::arm_frame_text(
+            &pattern.string_bytes(),
+            tcl_dialect::TclVersion::V8_4,
+        ));
+    }
+    settle_control_options(vm, completion, ControlOptionPolicy::FRESH_FORWARDED)
 }
 
 fn original_switch_pairs(
@@ -112,7 +137,7 @@ fn cmd_switch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         .actual_native_invocation_dialect()
         .tcl_version
         .unwrap_or_else(|| vm.runtime_version());
-    let opts = match core_switch::parse_options(vm, args, version) {
+    let opts = match core_switch::parse_options(vm, args, version, false) {
         Ok(o) => o,
         Err(e) => return vm.cmd_error(e),
     };

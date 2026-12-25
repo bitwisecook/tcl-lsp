@@ -147,9 +147,13 @@ impl ResolveContext {
 
     fn inherit_namespace_world(&self, selected: &mut Self) {
         let instance_keys = crate::allocated_instance::outward_cell_keys(self);
+        // The global frame entered from a procedure returns to it, so what the
+        // procedure's own variables hold is carried across.
+        let returns = selected.global_frame() && !self.global_frame();
         let outward = |key: &VariableCellKey| {
             instance_keys.contains(key)
                 || match key.root() {
+                    VariableCellKey::Activation { .. } => returns,
                     VariableCellKey::Namespace { .. } | VariableCellKey::RetainedSlot(_) => true,
                     VariableCellKey::Authored(name) => tcl_syntax::naming::is_absolute(name),
                     _ => false,

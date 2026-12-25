@@ -38,28 +38,26 @@ fn actual_c84_updater_retains_original_long_and_wide_minimum_cache() {
             NativeScalarCache::Number(Number::Int(i64::MIN)),
         ),
     ] {
-        let original = obj::Owned::fresh(obj::new_wide_int_obj(i64::MIN));
-        obj::adopt_native_scalar_cache(
-            original.as_ptr(),
-            cache.clone(),
-            dialect.native_scalar_getter_protocol().unwrap(),
-        )
-        .unwrap();
-        assert!(native_object_bytes(original.as_ptr(), protocol).is_err());
-        assert!(!obj::has_string_rep(original.as_ptr()));
         let expected = formatter.format(kind, i64::MIN).unwrap();
-        let bytes = native_object_bytes_with_integer_formatter(
-            original.as_ptr(),
-            protocol,
-            Some(&formatter),
-        )
-        .unwrap();
-        assert_eq!(bytes, expected);
-        assert_eq!(
-            obj::native_scalar_cache(original.as_ptr()).unwrap(),
-            Some(cache)
-        );
-        assert!(obj::has_string_rep(original.as_ptr()));
+        // Without the host's formatter the updater spells it the same.
+        for supplied in [None, Some(&formatter as &dyn NativeIntegerFormatter)] {
+            let original = obj::Owned::fresh(obj::new_wide_int_obj(i64::MIN));
+            obj::adopt_native_scalar_cache(
+                original.as_ptr(),
+                cache.clone(),
+                dialect.native_scalar_getter_protocol().unwrap(),
+            )
+            .unwrap();
+            let bytes =
+                native_object_bytes_with_integer_formatter(original.as_ptr(), protocol, supplied)
+                    .unwrap();
+            assert_eq!(bytes, expected);
+            assert_eq!(
+                obj::native_scalar_cache(original.as_ptr()).unwrap(),
+                Some(cache.clone())
+            );
+            assert!(obj::has_string_rep(original.as_ptr()));
+        }
     }
 }
 

@@ -107,6 +107,11 @@ impl NativeEventProtocol {
     pub const fn zero_timer_reports_idle(self) -> bool {
         self.version.is_none()
     }
+    /// Tcl 9.1 counts deadlines in microseconds and refuses one past a wide.
+    #[must_use]
+    pub const fn refuses_distant_deadline(self) -> bool {
+        matches!(self.version, Some(TclVersion::V9_1))
+    }
     /// Parse the actual `CString` event identifier under the independently selected C ABI.
     /// Jim keeps its own decimal `Jim_StringToWide` conversion and signed ID domain.
     /// # Errors
@@ -228,7 +233,7 @@ impl NativeEventProtocol {
     /// Current C error-code construction after a selected after miss.
     #[must_use]
     pub fn after_miss_code(self, original: &[u8]) -> Option<Vec<u8>> {
-        if matches!(self.version, Some(TclVersion::V8_4)) {
+        if matches!(self.version, Some(TclVersion::V8_4 | TclVersion::V8_5)) {
             return Some(b"NONE".to_vec());
         }
         self.version?;

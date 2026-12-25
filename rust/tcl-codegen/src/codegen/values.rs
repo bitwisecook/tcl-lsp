@@ -800,8 +800,13 @@ impl CodegenCtx<'_> {
             return;
         }
         let config = self.lexer_config();
-        let key = (script.to_owned(), config.normalized());
-        let retained = self.script_locals_memo.borrow().get(&key).cloned();
+        let key = super::ScriptLocalsKey {
+            registry_generation: self.registry.generation(),
+            dialect: self.dialect.map(std::ptr::from_ref),
+            config: config.normalized(),
+            script: script.to_owned(),
+        };
+        let retained = super::SCRIPT_LOCALS.with_borrow(|memo| memo.get(&key).cloned());
         let names = if let Some(names) = retained {
             names
         } else {
@@ -819,10 +824,7 @@ impl CodegenCtx<'_> {
                 self.registry,
                 config,
             );
-            // The body's own compile shares this memo: its nested bodies'
-            // locals are the same ones this compile's nested bodies intern.
             let mut nested = super::CodegenCtx::new(true, &[], self.registry);
-            nested.script_locals_memo = std::rc::Rc::clone(&self.script_locals_memo);
             let asm = super::emitter::generate::generate(&mut nested, &cfg.top_level);
             // Native local names need not be Unicode; such a local has no
             // text spelling to intern here.
@@ -834,9 +836,12 @@ impl CodegenCtx<'_> {
                 .filter_map(|name| std::str::from_utf8(name.as_bytes()).ok())
                 .map(str::to_owned)
                 .collect();
-            self.script_locals_memo
-                .borrow_mut()
-                .insert(key, std::rc::Rc::clone(&names));
+            super::SCRIPT_LOCALS.with_borrow_mut(|memo| {
+                if memo.len() >= super::SCRIPT_LOCALS_LIMIT {
+                    memo.clear();
+                }
+                memo.insert(key, std::rc::Rc::clone(&names));
+            });
             names
         };
         for name in names.iter() {

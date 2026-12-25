@@ -98,7 +98,7 @@ impl crate::command_binding::SourceCommandBindings {
                 SourceCommandTransitionObligation::ExplicitLogicalSourceApplicability,
                 SourceCommandTransitionObligation::ConditionalDeclarationApplicability,
             ],
-            uncertain_operations: Vec::new(),
+            uncertain_operations: super::UncertainOperations::default(),
             logical_input: Some(input.clone()),
             declaration: Some(declaration),
             logical_scope: None,

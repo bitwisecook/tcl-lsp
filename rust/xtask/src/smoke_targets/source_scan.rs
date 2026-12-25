@@ -23,13 +23,14 @@ use super::{
     LexedToken, ManifestRow, SmokeInventory, SmokeMarkers, SourceIncludes, Target, TargetIdentity,
     command_output,
 };
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use rustc_lexer::{LiteralKind, TokenKind};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::rc::Rc;
 use syn::ext::IdentExt;
 
 fn tracked_rust_sources(root: &Path) -> Result<Vec<String>> {
@@ -68,6 +69,89 @@ fn has_test_attribute(attributes: &[syn::Attribute]) -> bool {
     attributes
         .iter()
         .any(|attribute| meta_applies_test_attribute(&attribute.meta))
+}
+
+/// What one Rust source contributes to the smoke inventory wherever it is
+/// included from. The syntax tree itself is dropped once this is read.
+struct SourceFile {
+    markers: Result<SmokeMarkers, String>,
+    items: Result<Vec<SmokeItem>, String>,
+}
+
+/// An item that can declare a smoke test or lead to one.
+pub(super) enum SmokeItem {
+    Test { smoke_named: bool },
+    Module(SmokeModule),
+    Include(String),
+}
+
+pub(super) struct SmokeModule {
+    name: String,
+    configured_paths: Vec<String>,
+    has_direct_path: bool,
+    items: Option<Vec<SmokeItem>>,
+}
+
+pub(super) fn smoke_items(items: &[syn::Item]) -> Vec<SmokeItem> {
+    items
+        .iter()
+        .filter_map(|item| match item {
+            syn::Item::Fn(function) => {
+                has_test_attribute(&function.attrs).then(|| SmokeItem::Test {
+                    smoke_named: function.sig.ident.unraw().to_string().starts_with("smoke"),
+                })
+            }
+            syn::Item::Mod(module) => {
+                let mut configured_paths = Vec::new();
+                for attribute in &module.attrs {
+                    collect_module_paths(&attribute.meta, &mut configured_paths);
+                }
+                Some(SmokeItem::Module(SmokeModule {
+                    name: module.ident.unraw().to_string(),
+                    configured_paths,
+                    has_direct_path: module
+                        .attrs
+                        .iter()
+                        .any(|attribute| attribute.path().is_ident("path")),
+                    items: module.content.as_ref().map(|(_, items)| smoke_items(items)),
+                }))
+            }
+            syn::Item::Macro(item_macro) if is_builtin_include_macro(&item_macro.mac.path) => {
+                syn::parse2::<syn::LitStr>(item_macro.mac.tokens.clone())
+                    .ok()
+                    .map(|literal| SmokeItem::Include(literal.value()))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// The sources read for one inventory. A file is read and parsed once, however
+/// many targets, module directories and includes reach it.
+#[derive(Default)]
+pub(super) struct SourceFiles {
+    files: HashMap<PathBuf, Rc<SourceFile>>,
+    pub(super) parses: usize,
+}
+
+impl SourceFiles {
+    fn load(&mut self, source: &Path) -> Result<Rc<SourceFile>> {
+        if let Some(file) = self.files.get(source) {
+            return Ok(Rc::clone(file));
+        }
+        let text = fs::read_to_string(source)
+            .with_context(|| format!("reading Rust source {}", source.display()))?;
+        self.parses += 1;
+        let parsed = syn::parse_file(&text);
+        let items = parsed.as_ref().map(|file| file.items.as_slice());
+        let file = Rc::new(SourceFile {
+            markers: source_smoke_contract(source, &text, items.ok())
+                .map_err(|error| format!("{error:#}")),
+            items: items.map(smoke_items).map_err(ToString::to_string),
+        });
+        self.files.insert(source.to_path_buf(), Rc::clone(&file));
+        Ok(file)
+    }
 }
 
 fn module_directory(source: &Path) -> Result<PathBuf> {
@@ -126,17 +210,10 @@ fn collect_module_paths(meta: &syn::Meta, paths: &mut Vec<String>) {
     }
 }
 
-fn module_sources(module: &syn::ItemMod, directory: &Path) -> Vec<(PathBuf, PathBuf)> {
-    let mut configured = Vec::new();
-    for attribute in &module.attrs {
-        collect_module_paths(&attribute.meta, &mut configured);
-    }
-    let has_direct_path = module
-        .attrs
+fn module_sources(module: &SmokeModule, directory: &Path) -> Vec<(PathBuf, PathBuf)> {
+    let mut sources: Vec<(PathBuf, PathBuf)> = module
+        .configured_paths
         .iter()
-        .any(|attribute| attribute.path().is_ident("path"));
-    let mut sources: Vec<(PathBuf, PathBuf)> = configured
-        .into_iter()
         .map(|path| {
             let source = lexically_normalise(&directory.join(path));
             let child_directory = source
@@ -146,16 +223,16 @@ fn module_sources(module: &syn::ItemMod, directory: &Path) -> Vec<(PathBuf, Path
         })
         .filter(|(path, _)| path.is_file())
         .collect();
-    if !has_direct_path {
-        let name = module.ident.unraw().to_string();
+    if !module.has_direct_path {
+        let name = &module.name;
         sources.extend(
             [
                 directory.join(format!("{name}.rs")),
-                directory.join(&name).join("mod.rs"),
+                directory.join(name).join("mod.rs"),
             ]
             .into_iter()
             .filter(|path| path.is_file())
-            .map(|path| (path, directory.join(&name))),
+            .map(|path| (path, directory.join(name))),
         );
     }
     sources.sort();
@@ -163,21 +240,14 @@ fn module_sources(module: &syn::ItemMod, directory: &Path) -> Vec<(PathBuf, Path
     sources
 }
 
-fn inline_module_directories(module: &syn::ItemMod, directory: &Path) -> Vec<PathBuf> {
-    let mut configured = Vec::new();
-    for attribute in &module.attrs {
-        collect_module_paths(&attribute.meta, &mut configured);
-    }
-    let has_direct_path = module
-        .attrs
+fn inline_module_directories(module: &SmokeModule, directory: &Path) -> Vec<PathBuf> {
+    let mut directories: Vec<PathBuf> = module
+        .configured_paths
         .iter()
-        .any(|attribute| attribute.path().is_ident("path"));
-    let mut directories: Vec<PathBuf> = configured
-        .into_iter()
         .map(|path| lexically_normalise(&directory.join(path)))
         .collect();
-    if !has_direct_path {
-        directories.push(directory.join(module.ident.unraw().to_string()));
+    if !module.has_direct_path {
+        directories.push(directory.join(&module.name));
     }
     directories.sort();
     directories.dedup();
@@ -256,30 +326,28 @@ fn is_builtin_include_invocation(tokens: &[LexedToken], text: &str, index: usize
 pub(super) fn collect_smoke_test_sources(
     source: &Path,
     directory: &Path,
-    items: &[syn::Item],
+    items: &[SmokeItem],
+    files: &mut SourceFiles,
     inside_smoke_module: bool,
     visited: &mut HashSet<(PathBuf, PathBuf, bool)>,
     found: &mut BTreeSet<PathBuf>,
 ) -> Result<()> {
     for item in items {
         match item {
-            syn::Item::Fn(function) => {
-                if has_test_attribute(&function.attrs)
-                    && (inside_smoke_module
-                        || function.sig.ident.unraw().to_string().starts_with("smoke"))
-                {
+            SmokeItem::Test { smoke_named } => {
+                if inside_smoke_module || *smoke_named {
                     found.insert(source.to_path_buf());
                 }
             }
-            syn::Item::Mod(module) => {
-                let module_is_smoke =
-                    inside_smoke_module || module.ident.unraw().to_string().starts_with("smoke");
-                if let Some((_, items)) = &module.content {
+            SmokeItem::Module(module) => {
+                let module_is_smoke = inside_smoke_module || module.name.starts_with("smoke");
+                if let Some(items) = &module.items {
                     for child_directory in inline_module_directories(module, directory) {
                         collect_smoke_test_sources(
                             source,
                             &child_directory,
                             items,
+                            files,
                             module_is_smoke,
                             visited,
                             found,
@@ -290,6 +358,7 @@ pub(super) fn collect_smoke_test_sources(
                         collect_source_smoke_tests_at(
                             &child,
                             &child_directory,
+                            files,
                             module_is_smoke,
                             visited,
                             found,
@@ -297,18 +366,9 @@ pub(super) fn collect_smoke_test_sources(
                     }
                 }
             }
-            syn::Item::Macro(item_macro) if is_builtin_include_macro(&item_macro.mac.path) => {
-                if let Ok(literal) = syn::parse2::<syn::LitStr>(item_macro.mac.tokens.clone()) {
-                    collect_literal_include(
-                        source,
-                        &literal.value(),
-                        inside_smoke_module,
-                        visited,
-                        found,
-                    )?;
-                }
+            SmokeItem::Include(path) => {
+                collect_literal_include(source, path, files, inside_smoke_module, visited, found)?;
             }
-            _ => {}
         }
     }
     Ok(())
@@ -317,6 +377,7 @@ pub(super) fn collect_smoke_test_sources(
 fn collect_literal_include(
     source: &Path,
     path: &str,
+    files: &mut SourceFiles,
     inside_smoke_module: bool,
     visited: &mut HashSet<(PathBuf, PathBuf, bool)>,
     found: &mut BTreeSet<PathBuf>,
@@ -328,9 +389,7 @@ fn collect_literal_include(
     if !included_path.is_file() {
         return Ok(());
     }
-    let included_text = fs::read_to_string(&included_path)
-        .with_context(|| format!("reading Rust include {}", included_path.display()))?;
-    if syn::parse_file(&included_text).is_err() {
+    if files.load(&included_path)?.items.is_err() {
         // An expression- or statement-only include cannot add a top-level
         // libtest item.
         return Ok(());
@@ -341,6 +400,7 @@ fn collect_literal_include(
     collect_source_smoke_tests_at(
         &included_path,
         &child_directory,
+        files,
         inside_smoke_module,
         visited,
         found,
@@ -349,6 +409,7 @@ fn collect_literal_include(
 
 pub(super) fn collect_source_smoke_tests(
     source: &Path,
+    files: &mut SourceFiles,
     inside_smoke_module: bool,
     visited: &mut HashSet<(PathBuf, PathBuf, bool)>,
     found: &mut BTreeSet<PathBuf>,
@@ -356,6 +417,7 @@ pub(super) fn collect_source_smoke_tests(
     collect_source_smoke_tests_at(
         source,
         &module_directory(source)?,
+        files,
         inside_smoke_module,
         visited,
         found,
@@ -365,6 +427,7 @@ pub(super) fn collect_source_smoke_tests(
 fn collect_source_smoke_tests_at(
     source: &Path,
     directory: &Path,
+    files: &mut SourceFiles,
     inside_smoke_module: bool,
     visited: &mut HashSet<(PathBuf, PathBuf, bool)>,
     found: &mut BTreeSet<PathBuf>,
@@ -376,19 +439,23 @@ fn collect_source_smoke_tests_at(
     )) {
         return Ok(());
     }
-    let text = fs::read_to_string(source)
-        .with_context(|| format!("reading Rust module {}", source.display()))?;
-    let parsed = syn::parse_file(&text)
-        .with_context(|| format!("parsing Rust module {}", source.display()))?;
-    let (markers, _source_includes) = source_smoke_contract(source, &text)
-        .with_context(|| format!("checking smoke markers in {}", source.display()))?;
+    let file = files.load(source)?;
+    let items = file
+        .items
+        .as_ref()
+        .map_err(|error| anyhow!("parsing Rust module {}: {error}", source.display()))?;
+    let markers = file
+        .markers
+        .as_ref()
+        .map_err(|error| anyhow!("checking smoke markers in {}: {error}", source.display()))?;
     if markers.target {
         found.insert(source.to_path_buf());
     }
     collect_smoke_test_sources(
         source,
         directory,
-        &parsed.items,
+        items,
+        files,
         inside_smoke_module,
         visited,
         found,
@@ -551,11 +618,15 @@ fn count_opaque_literal_includes(source: &Path, items: &[syn::Item]) -> Result<u
     Ok(count)
 }
 
-fn source_smoke_contract(source: &Path, text: &str) -> Result<(SmokeMarkers, SourceIncludes)> {
+fn source_smoke_contract(
+    source: &Path,
+    text: &str,
+    items: Option<&[syn::Item]>,
+) -> Result<SmokeMarkers> {
     let markers = source_smoke_markers(text)?;
     let mut includes = source_include_macros(text)?;
-    if let Ok(parsed) = syn::parse_file(text) {
-        includes.ambiguous_literal_count = count_opaque_literal_includes(source, &parsed.items)?;
+    if let Some(items) = items {
+        includes.ambiguous_literal_count = count_opaque_literal_includes(source, items)?;
     }
     let parent = source
         .parent()
@@ -577,7 +648,7 @@ fn source_smoke_contract(source: &Path, text: &str) -> Result<(SmokeMarkers, Sou
             "{unresolved_count} unresolved include! invocation(s) require an exact standalone '// tcl-lsp-smoke-target' or '// tcl-lsp-no-smoke-include' comment"
         );
     }
-    Ok((markers, includes))
+    Ok(markers)
 }
 
 fn relative_source(root: &Path, source: &Path) -> Result<String> {
@@ -617,6 +688,7 @@ pub(super) fn record_target_source(
 pub(super) fn scan_target_smoke_sources(
     root: &Path,
     target: &Target,
+    files: &mut SourceFiles,
     inventory: &mut SmokeInventory,
 ) -> Result<()> {
     let smoke_named = is_smoke_named_target(target);
@@ -634,6 +706,7 @@ pub(super) fn scan_target_smoke_sources(
     collect_source_smoke_tests_at(
         &target.source,
         target_directory,
+        files,
         smoke_named,
         &mut visited,
         &mut found,
@@ -651,19 +724,20 @@ pub(super) fn scan_target_smoke_sources(
 
 pub(super) fn scan_smoke_sources(root: &Path, targets: &[Target]) -> Result<SmokeInventory> {
     let mut inventory = SmokeInventory::default();
+    let mut files = SourceFiles::default();
     for relative in tracked_rust_sources(root)? {
         let source = root.join(&relative);
-        let text = fs::read_to_string(&source).with_context(|| format!("reading {relative}"))?;
-        if source_smoke_contract(&source, &text)
-            .with_context(|| format!("checking {relative}"))?
-            .0
-            .target
-        {
+        let file = files.load(&source)?;
+        let markers = file
+            .markers
+            .as_ref()
+            .map_err(|error| anyhow!("checking {relative}: {error}"))?;
+        if markers.target {
             inventory.sources.insert(relative);
         }
     }
     for target in targets.iter().filter(|target| target.testable) {
-        scan_target_smoke_sources(root, target, &mut inventory)?;
+        scan_target_smoke_sources(root, target, &mut files, &mut inventory)?;
     }
     Ok(inventory)
 }

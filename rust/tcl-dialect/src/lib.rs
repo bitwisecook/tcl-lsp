@@ -59,6 +59,8 @@ pub mod model;
 mod profile;
 pub mod release_facts;
 pub mod release_policy;
+mod release_unicode;
+pub use release_unicode::CharacterClass;
 pub mod trace_env;
 mod version;
 

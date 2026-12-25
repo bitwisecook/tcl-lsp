@@ -78,10 +78,24 @@ pub fn effective_words_for_target(
     if let Some(named) = tokens
         .source_binding()
         .and_then(|binding| binding.named_invocation())
+        && !is_written_head(tokens, target)
     {
         discard_named_selection_operands(&mut effective, named.arguments_from);
     }
     Some(effective)
+}
+
+/// Whether `target` is the ensemble the call spells: its descriptor still
+/// selects the member from the words, as a member's own command does not.
+fn is_written_head(
+    tokens: &CommandTokens,
+    target: &crate::command_binding::SourceCommandTarget,
+) -> bool {
+    matches!(
+        tokens.words().first(),
+        Some(WordExpr::Literal { text, .. })
+            if tcl_registry::command_descriptor_labels_match(text, &target.command)
+    )
 }
 
 pub(super) fn source_effective_words_for_target(

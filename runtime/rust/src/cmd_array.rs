@@ -20,8 +20,7 @@
 //! C ref `tclVar.c` (`Tcl_ArrayObjCmd`). Operates on the array variables the
 //! frame/namespace var tables already hold (`a(key)`).
 //!
-//! Implemented: `set`/`get`/`names`/`exists`/`size`/`unset` and native searches. (`statistics`,
-//! `-exact`/`-regexp` name modes follow.)
+//! The members that only read an array are the shared `tcl_cmd_core::array`.
 use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 
 use crate::interp::native_arguments::OriginalArguments;
@@ -43,6 +42,7 @@ pub fn install(interp: &mut Interp) {
         b"names".as_slice(),
         b"set".as_slice(),
         b"size".as_slice(),
+        b"statistics".as_slice(),
         b"unset".as_slice(),
     ];
     let admitted = crate::environment::release_subcommands(
@@ -74,6 +74,7 @@ const SUBCOMMANDS: &[&[u8]] = &[
     b"set",
     b"size",
     b"startsearch",
+    b"statistics",
     b"unset",
 ];
 
@@ -96,6 +97,7 @@ const STOCK_MEMBERS: &[(&[u8], crate::interp::BuiltinFn)] = &[
     (b"names", stock_names),
     (b"set", stock_set),
     (b"size", stock_size),
+    (b"statistics", stock_statistics),
     (b"unset", stock_unset),
 ];
 
@@ -143,6 +145,10 @@ fn stock_size(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     interp.invoke_stock_worker(argv, &[b"array", b"size"], array_cmd)
 }
 
+fn stock_statistics(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    interp.invoke_stock_worker(argv, &[b"array", b"statistics"], array_cmd)
+}
+
 fn stock_unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     interp.invoke_stock_worker(argv, &[b"array", b"unset"], array_cmd)
 }
@@ -158,8 +164,12 @@ fn subcommand_names(interp: &Interp) -> &'static [&'static [u8]] {
 /// Resolve the selected member's sole array operand through the active
 /// dialect's registry facts. The returned index addresses this command's
 /// complete `argv`, preserving the caller's original Tcl object for trace
-/// lookup and callback spelling.
+/// lookup and callback spelling. Before 8.6 every member finds its array, and
+/// runs its traces, ahead of counting its arguments.
 fn array_trace_target_index(interp: &Interp, argv: &[*mut TclObj], sub: &[u8]) -> Option<usize> {
+    if array_precedes_arity(interp) {
+        return (argv.len() > 2).then_some(2);
+    }
     let canonical = core::str::from_utf8(sub).ok()?;
     let words: Vec<InvocationWord<'_>> = std::iter::once(InvocationWord::Literal(canonical))
         .chain(argv[2..].iter().map(|_| InvocationWord::Dynamic))
@@ -178,6 +188,15 @@ fn array_trace_target_index(interp: &Interp, argv: &[*mut TclObj], sub: &[u8]) -
         .facts()
         .sole_argument_index_for_roles(words.len(), &[ArgRole::VarRead, ArgRole::VarWrite])
         .and_then(|index| index.checked_add(1))
+}
+
+/// Whether `array` is one command that takes its array name first, as it is
+/// before Tcl 8.6, and not an ensemble.
+fn array_precedes_arity(interp: &Interp) -> bool {
+    interp
+        .native_invocation_dialect()
+        .tcl_version
+        .is_some_and(|version| version < tcl_dialect::TclVersion::V8_6)
 }
 
 fn array_for_variables(
@@ -217,6 +236,22 @@ fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'s
 
 fn unknown_subcommand(interp: &mut Interp, sub: &[u8]) -> Code {
     let names = subcommand_names(interp);
+    // Before 8.6 `Tcl_ArrayObjCmd` reads its member as an option.
+    if let Some(release) = interp
+        .native_invocation_dialect()
+        .tcl_version
+        .filter(|_| array_precedes_arity(interp))
+    {
+        let options: Vec<&str> = names
+            .iter()
+            .filter_map(|name| core::str::from_utf8(name).ok())
+            .collect();
+        if let Err(error) = tcl_cmd_core::prefix::OptionTable::abbreviating("option", &options)
+            .index_of_in(sub, release)
+        {
+            return interp.report_cmd_error(error);
+        }
+    }
     interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
         names,
         sub,
@@ -239,6 +274,9 @@ fn array_cmd_original(
     argv: &[*mut TclObj],
     arguments: &OriginalArguments,
 ) -> Code {
+    if array_precedes_arity(interp) && argv.len() < 3 {
+        return interp.wrong_args_for_invocation(argv, b"option arrayName ?arg ...?");
+    }
     if argv.len() < 2 {
         return interp.wrong_args_for_invocation(argv, b"subcommand ?arg ...?");
     }
@@ -352,7 +390,12 @@ fn array_cmd_after_trace(
     // The read-side + `unset` are the shared `tcl_cmd_core::array` core (over
     // this runtime's `VarStore`/`Frames`/`ValueOps`); a fresh-or-borrowed result
     // object is retained by `set_result`.
-    if let Some(result) = tcl_cmd_core::array::dispatch_bytes_at(interp, sub, &argv[2..], target) {
+    if let Some(result) = tcl_cmd_core::array::dispatch_bytes_at::<_, crate::cmd_regex::AreEngine, _>(
+        interp,
+        sub,
+        &argv[2..],
+        target,
+    ) {
         if let Err(error) = arguments.check() {
             return interp.report_cmd_error(error);
         }
@@ -548,23 +591,21 @@ fn array_for(
                     )
                 }
             };
+            // The read trace may delete the element that owns the key.
+            let held_key = crate::obj::Owned::retain(original_key);
             let key_arguments = match OriginalArguments::enter(interp, &[original_key]) {
                 Ok(owner) => owner,
                 Err(error) => return interp.report_cmd_error(error),
             };
-            let read = interp.fire_read_trace(&name, Some(key));
+            // A read that fails or whose trace deletes the element still
+            // assigns the key and runs the body.
+            let read = interp.read_for_update(&name, Some(key));
             if let Err(error) = arguments.check() {
                 return interp.report_cmd_error(error);
             }
-            if let Some(code) = read {
-                return code;
-            }
-            let value = interp.var_get_elem(&name, key);
-            if let Err(error) = arguments.check() {
-                return interp.report_cmd_error(error);
-            }
-            let Some(value) = value else {
-                continue;
+            let value = match read {
+                Ok(value) => value,
+                Err(first) => return interp.refuse_native_execution(first),
             };
             let members = ValueOps::list_elements(interp, &variables.as_ptr());
             if let Err(error) = arguments.check() {
@@ -582,7 +623,9 @@ fn array_for(
                     .into(),
                 );
             };
-            let member_arguments = match OriginalArguments::enter(interp, &[*kvar, *vvar, value]) {
+            let mut held = vec![*kvar, *vvar];
+            held.extend(value);
+            let member_arguments = match OriginalArguments::enter(interp, &held) {
                 Ok(owner) => owner,
                 Err(error) => return interp.report_cmd_error(error),
             };
@@ -599,14 +642,17 @@ fn array_for(
             }
             // The read value is still borrowed from the actual array. Its new
             // destination cell takes the selected owning hold; no protective +1.
-            let assigned = interp.assign_original_named_variable(*vvar, value);
-            if let Err(error) = member_arguments.check() {
-                return interp.report_cmd_error(error);
-            }
-            if let Err(code) = assigned {
-                return code;
+            if let Some(value) = value {
+                let assigned = interp.assign_original_named_variable(*vvar, value);
+                if let Err(error) = member_arguments.check() {
+                    return interp.report_cmd_error(error);
+                }
+                if let Err(code) = assigned {
+                    return code;
+                }
             }
             drop(key_arguments);
+            drop(held_key);
             drop(member_arguments);
             if let Err(error) = arguments.check() {
                 return interp.report_cmd_error(error);
@@ -643,12 +689,17 @@ fn not_array(interp: &mut Interp, name: &[u8]) -> Code {
     let mut m = b"\"".to_vec();
     m.extend_from_slice(name);
     m.extend_from_slice(b"\" isn't an array");
-    interp.set_error(&m)
+    let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"ARRAY", name]);
+    interp.error_with_code(&m, &code)
 }
 
 /// `array set arrayName {key value …}` — store each pair as an element.
 fn array_set(interp: &mut Interp, argv: &[*mut TclObj], arguments: &OriginalArguments) -> Code {
     if argv.len() != 4 {
+        if array_precedes_arity(interp) {
+            // The usage names the option the word selected, not its spelling.
+            return interp.wrong_args_for_invocation(argv, b"set arrayName list");
+        }
         return interp.wrong_args_for_prefix(argv, 2, b"arrayName list");
     }
     if interp
@@ -1197,7 +1248,7 @@ mod tests {
     ///   array default e a  -> 0        ;  array default ex a -> 0
     #[test]
     fn array_ensemble_and_default_option_resolve_like_tclsh() {
-        const MUST: &str = "must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, or unset";
+        const MUST: &str = "must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset";
         const DEFAULT_MUST: &str = "must be get, set, exists, or unset";
         leak_free(|i| {
             let err_of = |i: &mut Interp, src: &[u8]| {

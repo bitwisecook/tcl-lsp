@@ -724,7 +724,7 @@ where
     let input = ops.try_as_str(&rest[0])?.to_string();
     let Some(fmt) = args.format else {
         match grammar.free_scan {
-            ClockFreeScan::Tcl9 => {}
+            ClockFreeScan::Tcl9 | ClockFreeScan::Tcl905 => {}
             ClockFreeScan::GetDate84 => {
                 return Err(CmdError::new("free-form clock scan is not yet supported"));
             }
@@ -746,6 +746,7 @@ where
             zone: &zone,
             gmt: args.gmt || args.timezone.as_deref() == Some("GMT"),
             validate: args.validate,
+            exact: grammar.free_scan == ClockFreeScan::Tcl905,
         };
         return Ok(ops.new_int(freescan9::scan(&input, &options, locale)?));
     };

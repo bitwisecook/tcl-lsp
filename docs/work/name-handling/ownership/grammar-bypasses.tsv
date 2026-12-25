@@ -27,7 +27,6 @@ rust/tcl-cli/src/commands/spec.rs	scripts	report_test:trim	-	1
 rust/tcl-cli/src/commands/spec.rs	scripts	version_label:trim	-	1
 rust/tcl-cli/src/commands/spec_test.rs	scripts	probes_of:trim	-	1
 rust/tcl-cmd-core/src/binary.rs	scripts	binary_format_double:trim	-	1
-rust/tcl-cmd-core/src/format.rs	encodings	justify:chars	-	1
 rust/tcl-cmd-core/src/index.rs	scripts	resolve_opt_in:trim_start	-	1
 rust/tcl-cmd-core/src/index.rs	scripts	resolve_with:trim	-	1
 rust/tcl-cmd-core/src/index.rs	scripts	wide_expression:trim_start	-	1
@@ -35,8 +34,11 @@ rust/tcl-cmd-core/src/index/compiler_encoding.rs	scripts	compiler_encodable_in:t
 rust/tcl-cmd-core/src/native_list_index.rs	scripts	convert_spelling:trim_start	-	1
 rust/tcl-cmd-core/src/sort.rs	scripts	parse_real:trim	-	1
 rust/tcl-cmd-core/src/string_is.rs	encodings	char_index_of:chars	-	1
+rust/tcl-cmd-core/src/string_is.rs	encodings	scan_double:chars	-	1
+rust/tcl-cmd-core/src/unicode.rs	encodings	new:chars	-	1
 rust/tcl-codegen/src/codegen/cmd_subst.rs	scripts	parse_cmd_parts:trim	-	1
 rust/tcl-codegen/src/codegen/cmd_subst.rs	scripts	parse_cmd_parts_expand:trim	-	1
+rust/tcl-codegen/src/codegen/cmd_subst.rs	scripts	emit_expr_substitution:trim	-	1
 rust/tcl-codegen/src/codegen/control_flow.rs	elements	is_two_plain_names:contains	-	1
 rust/tcl-codegen/src/codegen/control_flow/dict_commands.rs	elements	emit_dict_update:contains	-	2
 rust/tcl-codegen/src/codegen/control_flow/dict_commands.rs	elements	emit_dict_with:contains	-	1
@@ -130,6 +132,7 @@ rust/tcl-binding/src/stubs/directives.rs	scripts	strip_tcl_lsp_prefix:trim_start
 rust/tcl-diagnostics/src/auto_path_eval.rs	elements	is_plain_scalar_name:contains	-	1
 rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs	elements	collect_assignments:contains	-	1
 rust/tcl-binding/src/command_binding/declaration_flow/evaluation.rs	elements	transfer_declared_state:contains	-	1
+rust/tcl-expr/src/ast.rs	scripts	is_parenthesised_constant:trim_ascii	-	1
 rust/tcl-ide-edit/src/named_variable_rename.rs	scripts	unrelated_mention:trim_start	-	1
 rust/tcl-ide-edit/src/refactor/extract_variable.rs	scripts	written_extraction:trim	-	1
 rust/tcl-lowering/src/const_subst.rs	scripts	head_may_fold:trim_start	-	1
@@ -157,7 +160,7 @@ rust/tcl-analysis/src/interval_bounds.rs	scripts	length_for_list:trim	-	1
 rust/tcl-analysis/src/intervals.rs	scripts	const_int_from_value:trim	-	1
 rust/tcl-analysis/src/intervals.rs	scripts	literal_int:trim	-	1
 rust/tcl-lowering/src/lowering/execution_regions.rs	lists	selected_body_provider:split_whitespace	-	1
-rust/tcl-lowering/src/lowering/execution_regions.rs	lists	stock_body_provider_loader:split_whitespace	-	2
+rust/tcl-binding/src/command_binding/trusted_packages.rs	lists	stock_body_provider_loader:split_whitespace	-	2
 rust/tcl-lowering/src/lowering/mod.rs	scripts	static_bool:trim	-	1
 rust/tcl-lowering/src/lowering/script_bodies/const_map.rs	elements	assigned_local_body_literal:contains	-	1
 rust/tcl-lowering/src/lowering_hooks.rs	scripts	parse_decimal_int:trim	-	1
@@ -446,20 +449,18 @@ rust/tcl-syntax/src/vector_ops.rs	scripts	split_head:trim	-	2
 rust/tcl-syntax/src/vector_ops.rs	scripts	split_head:trim_start	-	1
 rust/tcl-syntax/src/vector_ops.rs	scripts	split_ops:trim	-	4
 rust/tcl-syntax/src/vector_ops.rs	scripts	split_row:trim	-	1
-rust/tcl-vm/src/cmd_chan.rs	encodings	cmd_gets:chars	-	1
 rust/tcl-vm/src/cmd_chan.rs	scripts	cmd_open_in_original:trim	-	1
+rust/tcl-vm/src/cmd_info.rs	scripts	cmd_info:trim	-	1
 rust/tcl-vm/src/cmd_math.rs	scripts	is_integer_value_using:trim	-	1
 rust/tcl-vm/src/cmd_math.rs	scripts	jim_math_operand_using:trim	-	1
 rust/tcl-vm/src/cmd_math.rs	scripts	m_double_using:trim	-	1
 rust/tcl-vm/src/cmd_math.rs	scripts	num_or_nan_using:trim	-	1
-rust/tcl-vm/src/cmd_math.rs	scripts	shared_math_using:trim	-	1
-rust/tcl-vm/src/cmd_string.rs	encodings	map_apply:chars	-	2
+rust/tcl-vm/src/cmd_math.rs	scripts	read_number_using:trim	-	1
+rust/tcl-vm/src/cmd_math.rs	scripts	srand_seed_failure:trim	-	1
 rust/tcl-vm/src/cmd_thread.rs	scripts	cmd_thread_cond:trim	-	1
 rust/tcl-vm/src/cmd_thread.rs	scripts	cmd_tpool_create:trim	-	1
 rust/tcl-vm/src/cmd_thread.rs	scripts	cmd_tpool_get:trim	-	1
 rust/tcl-vm/src/cmd_thread.rs	scripts	parse_id:trim	-	1
-rust/tcl-vm/src/exec/instructions/operands.rs	encodings	char_find:chars	-	1
-rust/tcl-vm/src/exec/instructions/operands.rs	scripts	native_numeric_type:trim	-	1
 rust/tcl-vm/src/expr.rs	scripts	unary:trim	-	1
 rust/tcl-vm/src/expr/arithmetic.rs	scripts	operand_type_err_for_release:trim	-	1
 rust/tcl-vm/src/expr/arithmetic.rs	scripts	value_as_bigint_with_stages:trim	-	1
@@ -467,3 +468,4 @@ rust/tcl-vm/src/expr/comparison.rs	scripts	cmp_num_of:trim	-	1
 rust/tcl-vm/src/interp/closed_native_execution/owned_application.rs	elements	slots_are_plain_scalars:contains	-	1
 rust/tcl-vm/src/interp/native_jim_increment.rs	elements	is_original_jim_dictionary_name:contains	-	1
 rust/tcl-vm/src/value_scalar_tests.rs	lists	field:split_ascii_whitespace	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/helpers/hidden_writes.rs	scripts	may_fail_to_bind:trim	Tells a body with no command in it from an empty one, by its blanks.	1

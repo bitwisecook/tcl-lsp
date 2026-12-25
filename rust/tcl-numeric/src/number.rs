@@ -615,13 +615,24 @@ pub fn format_double(f: f64) -> String {
     lay_out_digits(f < 0.0, &digits, decpt, 1)
 }
 
+/// `TclFormatNaN`: the sign, and the low 51 bits of the payload unless they
+/// are all clear.
+fn format_nan(value: f64) -> String {
+    let sign = if value.is_sign_negative() { "-" } else { "" };
+    match value.to_bits() & 0x0007_ffff_ffff_ffff {
+        0 => format!("{sign}NaN"),
+        payload => format!("{sign}NaN({payload:x})"),
+    }
+}
+
 /// `NaN`, `Inf`/`-Inf` and the signed zeros, which every layout spells alike:
 /// `Tcl_PrintDouble` renders `-0.0` as `-0.0`, and `f == 0.0` is true for
 /// both zeros (so the sign bit is the only tell).
 fn non_finite_or_zero(f: f64) -> Option<String> {
-    let text = if f.is_nan() {
-        "NaN"
-    } else if f.is_infinite() {
+    if f.is_nan() {
+        return Some(format_nan(f));
+    }
+    let text = if f.is_infinite() {
         if f.is_sign_negative() { "-Inf" } else { "Inf" }
     } else if f == 0.0 {
         if f.is_sign_negative() { "-0.0" } else { "0.0" }
@@ -815,10 +826,10 @@ pub fn format_double_native_selected(
         return format!("{sign}{}", if value.is_nan() { "nan" } else { "inf" });
     }
     if value.is_nan() {
-        return if value.is_sign_negative() && policy != DoubleStringPolicy::JimTwelve {
-            "-NaN".into()
-        } else {
+        return if policy == DoubleStringPolicy::JimTwelve {
             "NaN".into()
+        } else {
+            format_nan(value)
         };
     }
     format_double_selected(value, format)

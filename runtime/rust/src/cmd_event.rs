@@ -22,8 +22,11 @@ use crate::interp::{new_string, Code, Interp};
 use crate::obj::{self, TclObj};
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
-use tcl_cmd_core::event::EventKind;
+use std::time::Duration;
+use tcl_cmd_core::ensemble::select_subcommand;
+use tcl_cmd_core::event::{
+    Deadline, EventCallback, EventKind, EventTime, EventTrigger, TimerCall, TIMER_SUBCOMMANDS,
+};
 use tcl_native_model::native_event::{NativeEventProtocol, NativeEventWait};
 use tcl_runtime_api::native_variable_trace::{
     NativeVariableObserver, NativeVariableTraceAccess, NativeVariableTraceOperation,
@@ -31,10 +34,13 @@ use tcl_runtime_api::native_variable_trace::{
 use tcl_syntax::value::{ValueError, ValueOps};
 
 /// Pending events retain actual owning references to their script objects.
-pub(crate) type EventQueue = tcl_cmd_core::event::EventQueue<obj::Owned>;
+pub(crate) type EventQueue = tcl_cmd_core::event::EventQueue<obj::Owned, crate::interp::WeakInterp>;
+pub(crate) type BackgroundErrors =
+    tcl_cmd_core::event::BackgroundErrors<background::BackgroundReport>;
 /// Register the selected after, vwait and update handlers.
 pub fn install(interp: &mut Interp) {
     interp.register_stock_builtin(b"after", after_cmd);
+    interp.register_stock_builtin(b"timer", timer_cmd);
     interp.register_stock_builtin(b"vwait", vwait_cmd);
     interp.register_stock_builtin(b"update", update_cmd);
 }
@@ -62,6 +68,22 @@ fn finish(interp: &mut Interp, value: Result<*mut TclObj, Code>) -> Code {
             Code::Ok
         }
         Err(code) => code,
+    }
+}
+fn now(interp: &Interp) -> EventTime {
+    EventTime::read(interp.host().clock())
+}
+/// The deadline `delay` from now, where the release can represent it.
+fn deadline(
+    interp: &mut Interp,
+    p: NativeEventProtocol,
+    delay: Duration,
+) -> Result<Deadline, Code> {
+    let now = now(interp);
+    if p.refuses_distant_deadline() {
+        Deadline::checked_after(now, delay).map_err(|error| interp.report_cmd_error(error))
+    } else {
+        Ok(Deadline::after(now, delay))
     }
 }
 fn script(
@@ -198,11 +220,22 @@ fn after(interp: &mut Interp, args: &[*mut TclObj]) -> Result<*mut TclObj, Code>
         }
     };
     if let Some(ms) = delay {
+        let deadline = deadline(interp, p, ms)?;
         if args.len() == 1 {
-            std::thread::sleep(ms);
-            return Ok(empty());
+            let now = std::time::Instant::now();
+            let end = now
+                .checked_add(ms)
+                .unwrap_or_else(|| now + Duration::from_secs(u64::from(u32::MAX)));
+            return interp
+                .sleep_within_limit(end)
+                .map_or_else(|| Ok(empty()), Err);
         }
-        return schedule(interp, p, &args[1..], ms, EventKind::Timer);
+        let reported = if ms.is_zero() && p.zero_timer_reports_idle() {
+            EventKind::Idle
+        } else {
+            EventKind::Timer
+        };
+        return schedule(interp, p, &args[1..], EventTrigger::At(deadline), reported);
     }
     let Some(member) = member else {
         return Err(after_miss(interp, p, first));
@@ -214,10 +247,21 @@ fn after(interp: &mut Interp, args: &[*mut TclObj]) -> Result<*mut TclObj, Code>
                     b"wrong # args: should be \"after idle script ?script ...?\"",
                 ));
             }
-            schedule(interp, p, &args[1..], Duration::ZERO, EventKind::Idle)
+            let trigger = if p.idle_is_timer() {
+                EventTrigger::At(Deadline::after(now(interp), Duration::ZERO))
+            } else {
+                EventTrigger::Idle
+            };
+            schedule(interp, p, &args[1..], trigger, EventKind::Idle)
         }
         "cancel" => cancel(interp, p, &args[1..]),
-        "info" => info(interp, p, &args[1..]),
+        "info" => match args[1..] {
+            [] => info(interp, p, None, false),
+            [id] => info(interp, p, Some(id), false),
+            _ => {
+                Err(interp.wrong_arguments_message(b"wrong # args: should be \"after info ?id?\""))
+            }
+        },
         _ => unreachable!("selected after table"),
     }
 }
@@ -225,25 +269,14 @@ fn schedule(
     interp: &mut Interp,
     p: NativeEventProtocol,
     args: &[*mut TclObj],
-    delay: Duration,
-    kind: EventKind,
+    trigger: EventTrigger,
+    reported: EventKind,
 ) -> Result<*mut TclObj, Code> {
-    // A deadline past the clock's range saturates in the queue
-    // (`tcl_cmd_core::event::deadline_after`), as C accepts any wide delay.
     let original = script(interp, p, args)?;
-    let reported = if kind == EventKind::Idle || (delay.is_zero() && p.zero_timer_reports_idle()) {
-        EventKind::Idle
-    } else {
-        EventKind::Timer
-    };
-    let actual = if kind == EventKind::Idle && p.idle_is_timer() {
-        EventKind::Timer
-    } else {
-        kind
-    };
+    let owner = interp.downgrade();
     let id = interp
         .events_mut()
-        .push(p.first_id(), delay, actual, reported, original);
+        .push(owner, p.first_id(), trigger, reported, original);
     Ok(new_string(format!("after#{id}").as_bytes()))
 }
 fn after_id(p: NativeEventProtocol, bytes: &[u8]) -> Result<Option<u64>, ValueError> {
@@ -262,6 +295,7 @@ fn cancel(
             interp.wrong_arguments_message(b"wrong # args: should be \"after cancel id|command\"")
         );
     };
+    let owner = interp.downgrade();
     let mut id = None;
     if p.cancel_id_first() {
         let bytes = interp
@@ -276,11 +310,11 @@ fn cancel(
         let bytes = interp
             .native_string_bytes(&original.as_ptr())
             .map_err(|e| failure(interp, e))?;
-        let ids = interp.events_mut().ids(p.deadline_order());
+        let ids = interp.events_mut().ids(&owner, p.deadline_order());
         for candidate in ids {
             let owned = interp
                 .events_mut()
-                .script(candidate)
+                .script(&owner, candidate)
                 .map(|(s, _)| s.clone());
             let Some(owned) = owned else { continue };
             let other = interp
@@ -296,10 +330,11 @@ fn cancel(
         }
     }
     if let Some(id) = id {
-        let remaining = interp.events_mut().remaining(id);
-        let cancelled = interp.events_mut().cancel(id);
+        let deadline = interp.events_mut().deadline(&owner, id);
+        let cancelled = interp.events_mut().cancel(&owner, id);
         if p.cancel_id_first() && cancelled.is_some() {
-            if let Some(remaining) = remaining {
+            if let Some(deadline) = deadline {
+                let remaining = deadline.remaining(now(interp));
                 return Ok(interp.new_int(
                     i64::try_from(remaining.as_micros()).expect("selected Jim event deadline"),
                 ));
@@ -308,35 +343,98 @@ fn cancel(
     }
     Ok(empty())
 }
+/// Tcl 9.1's `timer`, over the queue `after` uses.
+fn timer_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    let result = timer(interp, argv);
+    finish(interp, result)
+}
+fn timer(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<*mut TclObj, Code> {
+    let p = selected(interp)?;
+    let command = interp.argument_usage_prefix(argv, 1)?;
+    let command = String::from_utf8_lossy(&command);
+    let word = argv
+        .get(1)
+        .map(|&word| String::from_utf8_lossy(&crate::interp::obj_bytes(word)).into_owned());
+    let now = now(interp);
+    let call = select_subcommand(&command, TIMER_SUBCOMMANDS, word.as_deref()).and_then(|sub| {
+        tcl_cmd_core::event::timer(interp, &format!("{command} {sub}"), sub, &argv[2..], now)
+    });
+    match call.map_err(|error| interp.report_cmd_error(error))? {
+        TimerCall::Schedule(trigger, script) => {
+            let reported = match trigger {
+                EventTrigger::At(_) => EventKind::Timer,
+                EventTrigger::Idle => EventKind::Idle,
+            };
+            schedule(interp, p, &[script], trigger, reported)
+        }
+        TimerCall::Cancel(id) => {
+            let (_, id) = event_id(interp, p, id)?;
+            if let Some(id) = id {
+                let owner = interp.downgrade();
+                let cancelled = interp.events_mut().cancel(&owner, id);
+                drop(cancelled);
+            }
+            Ok(empty())
+        }
+        TimerCall::Info(id) => info(interp, p, id, true),
+        TimerCall::Sleep(deadline) => {
+            tcl_cmd_core::event::sleep_until(deadline, interp.host().clock());
+            Ok(empty())
+        }
+    }
+}
+/// The bytes of an event identifier, and the identifier they spell.
+fn event_id(
+    interp: &mut Interp,
+    p: NativeEventProtocol,
+    original: *mut TclObj,
+) -> Result<(Rc<[u8]>, Option<u64>), Code> {
+    let bytes = interp
+        .native_string_bytes(&original)
+        .map_err(|e| failure(interp, e))?;
+    let id = after_id(p, &bytes).map_err(|error| failure(interp, error))?;
+    Ok((bytes, id))
+}
+/// `after info`, or `timer info` where `timer` asks which clock an event is on.
 fn info(
     interp: &mut Interp,
     p: NativeEventProtocol,
-    args: &[*mut TclObj],
+    id: Option<*mut TclObj>,
+    timer: bool,
 ) -> Result<*mut TclObj, Code> {
-    if args.is_empty() {
+    let owner = interp.downgrade();
+    let Some(original) = id else {
         let values = interp
             .events_mut()
-            .ids(p.deadline_order())
+            .ids(&owner, p.deadline_order())
             .into_iter()
             .map(|i| obj::Owned::fresh(new_string(format!("after#{i}").as_bytes())))
             .collect::<Vec<_>>();
         return Ok(interp.new_list(values.iter().map(obj::Owned::as_ptr).collect()));
-    }
-    let [original] = args else {
-        return Err(interp.wrong_arguments_message(b"wrong # args: should be \"after info ?id?\""));
     };
-    let bytes = interp
-        .native_string_bytes(original)
-        .map_err(|e| failure(interp, e))?;
-    if let Some(id) = after_id(p, &bytes).map_err(|error| failure(interp, error))? {
-        let script = interp.events_mut().script(id).map(|(s, k)| (s.clone(), k));
+    let (bytes, id) = event_id(interp, p, original)?;
+    if let Some(id) = id {
+        let script = interp
+            .events_mut()
+            .script(&owner, id)
+            .map(|(s, k)| (s.clone(), k));
         if let Some((script, kind)) = script {
-            let kind = obj::Owned::fresh(new_string(if kind == EventKind::Idle {
-                b"idle"
-            } else {
-                b"timer"
-            }));
-            return Ok(interp.new_list(vec![script.as_ptr(), kind.as_ptr()]));
+            let deadline = interp.events_mut().deadline(&owner, id).filter(|_| timer);
+            let (kind, micros) = match (kind, deadline) {
+                (EventKind::Idle, _) => (&b"idle"[..], None),
+                (EventKind::Timer, None) => (&b"timer"[..], None),
+                (EventKind::Timer, Some(Deadline::Monotonic { micros, .. })) => {
+                    (&b"monotonic"[..], Some(micros))
+                }
+                (EventKind::Timer, Some(Deadline::Wallclock(micros))) => {
+                    (&b"wallclock"[..], Some(micros))
+                }
+            };
+            let mut words = vec![script, obj::Owned::fresh(new_string(kind))];
+            if let Some(micros) = micros {
+                words.push(obj::Owned::fresh(interp.new_int(micros)));
+            }
+            return Ok(interp.new_list(words.iter().map(obj::Owned::as_ptr).collect()));
         }
     }
     let reported = tcl_core_types::c_string_extent(&bytes);
@@ -402,7 +500,7 @@ fn vwait_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     };
     let mut completion = Code::Ok;
     while !flag.get() {
-        if interp.events_mut().is_empty() {
+        if interp.events_mut().is_empty() && interp.time_until_limit().is_none() {
             completion = failure(
                 interp,
                 ValueError::CommandProtocolUnavailable("host event-source inventory"),
@@ -412,6 +510,12 @@ fn vwait_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         process_one(interp);
         if interp.host_refusal_pending() {
             completion = Code::Error;
+            break;
+        }
+        if let Some(exceeded) = interp.check_time_limit() {
+            interp.queue_background_error(exceeded, Some(b"(while waiting for event)"));
+            let error = tcl_cmd_core::interp_limit::wait_error(interp.runtime_version());
+            completion = interp.report_cmd_error(error);
             break;
         }
     }
@@ -500,18 +604,10 @@ fn update_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 .wrong_arguments_message(b"wrong # args: should be \"update ?idletasks?\"");
         }
     };
-    interp.process_bg_errors();
-    if interp.host_refusal_pending() {
-        return Code::Error;
-    }
     while service_ready(interp, idle && !p.idle_update_runs_timers()) {
         if interp.host_refusal_pending() {
             return Code::Error;
         }
-    }
-    interp.process_bg_errors();
-    if interp.host_refusal_pending() {
-        return Code::Error;
     }
     if p.clears_update_result() {
         interp.set_result_bytes(b"");
@@ -519,12 +615,25 @@ fn update_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 fn service_ready(interp: &mut Interp, idle_only: bool) -> bool {
-    let turn = interp.events_mut().begin_turn(Instant::now(), idle_only);
+    let now = now(interp);
+    let turn = interp.events_mut().begin_turn(now, idle_only);
     let Some(turn) = turn else { return false };
     loop {
-        let script = interp.events_mut().pop_turn(turn);
-        let Some(script) = script else { break };
-        run_event(interp, script.as_ptr());
+        let event = interp.events_mut().pop_turn(turn);
+        let Some((owner, callback)) = event else {
+            break;
+        };
+        let Some(mut owner) = owner.upgrade() else {
+            continue;
+        };
+        owner.while_active(|owner| match callback {
+            EventCallback::Script(script) => run_event(owner, script.as_ptr()),
+            EventCallback::BackgroundErrors => owner.handle_background_errors(),
+        });
+        interp.retire_pending_children();
+        if owner.host_refusal_pending() && !interp.host_refusal_pending() {
+            interp.transport_host_refusal_from(&owner);
+        }
         if interp.host_refusal_pending() {
             break;
         }
@@ -535,13 +644,10 @@ fn process_one(interp: &mut Interp) {
     if service_ready(interp, false) {
         return;
     }
-    let deadline = interp.events_mut().earliest_deadline();
-    if let Some(deadline) = deadline {
-        std::thread::sleep(
-            deadline
-                .saturating_duration_since(Instant::now())
-                .min(Duration::from_millis(50)),
-        );
+    let now = now(interp);
+    let due = interp.events_mut().next_due(now);
+    if let Some(remaining) = due.into_iter().chain(interp.time_until_limit()).min() {
+        std::thread::sleep(remaining.min(Duration::from_millis(50)));
         service_ready(interp, false);
     }
 }
@@ -551,19 +657,17 @@ fn run_event(interp: &mut Interp, script: *mut TclObj) {
         Ok(p) => p,
         Err(_) => return,
     };
-    if !interp.host_refusal_pending() && p.reports_callback_code(code.as_int()) {
-        let message = obj::Owned::retain(interp.get_obj_result());
-        let options = match crate::cmd_error::completion_options(interp, code) {
-            Ok(options) => obj::Owned::fresh(options),
-            Err(error) => {
-                interp.refuse_native_execution(error);
-                return;
-            }
-        };
-        interp.report_bg_error_original(message, options);
-        interp.process_bg_errors();
+    if interp.host_refusal_pending() || !p.reports_callback_code(code.as_int()) {
+        return;
+    }
+    if p.after_options_exact() {
+        interp.report_jim_background_error();
+    } else {
+        interp.queue_background_error(code, Some(b"\"after\" script"));
     }
 }
+
+mod background;
 
 #[cfg(test)]
 mod native_original_tests;

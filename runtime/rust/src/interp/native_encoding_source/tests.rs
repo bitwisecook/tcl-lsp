@@ -73,7 +73,8 @@ fn original_source_argument_encoding_is_consumed_and_missing_file_precedes_looku
     assert_eq!(interpreter.result_bytes(), "é".as_bytes());
     assert_eq!(
         stages.events.borrow().as_slice(),
-        ["filesystem", "open", "read", "close"]
+        // C normalises the script's path for `info frame` as it evaluates it.
+        ["filesystem", "open", "read", "close", "filesystem"]
     );
     stages.events.borrow_mut().clear();
     assert_eq!(
@@ -111,7 +112,7 @@ fn original_system_reset_and_catalogue_callback_keep_original_currency() {
         invoke(&mut interpreter, &[b"encoding", b"system", b"\0TAIL"]),
         super::super::Code::Ok
     );
-    assert_eq!(interpreter.system_encoding(), SystemEncoding::Identity);
+    assert_eq!(interpreter.system_encoding(), SystemEncoding::Iso88591);
     assert!(stages.events.borrow().is_empty());
     let scope =
         super::super::native_operation_currency::NativeOperationScope::enter(&interpreter).unwrap();
@@ -137,7 +138,7 @@ fn original_system_reset_and_catalogue_callback_keep_original_currency() {
         scope.currency().ensure_current_or_refuse(),
         Err(first.clone())
     );
-    assert_eq!(interpreter.system_encoding(), SystemEncoding::Identity);
+    assert_eq!(interpreter.system_encoding(), SystemEncoding::Iso88591);
     assert_eq!(stages.events.borrow().as_slice(), ["catalogue", "lookup"]);
 }
 
@@ -271,7 +272,8 @@ fn original_filename_iso88591_selected_system_keeps_plain_source_working() {
     assert_eq!(interpreter.result_bytes(), b"YES");
     assert_eq!(
         stages.events.borrow().as_slice(),
-        ["filesystem", "open", "read", "close"]
+        // C normalises the script's path for `info frame` as it evaluates it.
+        ["filesystem", "open", "read", "close", "filesystem"]
     );
     assert!(interpreter.native_execution_refusal().is_none());
 }

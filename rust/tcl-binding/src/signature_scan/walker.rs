@@ -734,10 +734,7 @@ fn dispatch_definer(
 fn record_command_prefix_invocations(cmd: &SegmentedCommand, ctx: &mut ScanCtx<'_>) {
     // naming.callback.lookup-scope-owner
     // docs/design/analysis/name-resolution-proofs/callback-lookup-scope-owner.md
-    for written in 1..cmd.argv.len() {
-        let Some(original) = ctx.original_callback_prefix(cmd, written) else {
-            continue;
-        };
+    for original in ctx.original_callback_prefixes(cmd).unwrap_or_default() {
         let Some(appended) = original.appended_arity() else {
             continue;
         };

@@ -62,6 +62,9 @@ impl Interp {
             self.error(b"too many nested evaluations (infinite loop?)");
             return false;
         }
+        if self.poll_cancellation().is_some() {
+            return false;
+        }
         self.reset_outermost_native_error();
         if self.uses_jim_error_stack() {
             self.jim_error_stack.borrow_mut().mark_reset();
@@ -85,7 +88,9 @@ impl Interp {
     }
 
     pub(super) fn codegen_activation_leave_unpublished(&self) {
-        self.eval_depth.set(self.eval_depth.get().saturating_sub(1));
+        let depth = self.eval_depth.get().saturating_sub(1);
+        self.eval_depth.set(depth);
+        self.cancellation.borrow_mut().finish_evaluation(depth == 0);
     }
 
     /// Enter a generated procedure body using the ordinary Tcl variable frame.

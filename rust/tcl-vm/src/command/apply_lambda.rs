@@ -192,6 +192,11 @@ pub(crate) fn build_lambda_proc(
             )),
         )
     };
+    let body_location = call_identity
+        .len()
+        .checked_sub(2)
+        .and_then(|from_end| vm.literal_argument_location(from_end, lambda))
+        .and_then(|origin| origin.list_body(&lambda.to_str()));
     let (binding, publication) = vm.define_proc_binding(ProcDef {
         formals: crate::command::FormalParameterCache::default(),
         native_resources: Rc::default(),
@@ -210,6 +215,7 @@ pub(crate) fn build_lambda_proc(
         statics: None,
         body: None,
         body_src: body,
+        body_location,
         usage_name: Some(
             usage_name.unwrap_or_else(|| vec![Value::string("apply"), Value::string("lambdaExpr")]),
         ),

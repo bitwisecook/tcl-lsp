@@ -1,0 +1,670 @@
+==== 8.4 file ====
+format %a 1.5 -> 1 <bad field specifier "a">
+format %A 1.5 -> 1 <bad field specifier "A">
+==== 8.4 stdin ====
+format %a 1.5 -> 1 <bad field specifier "a">
+format %A 1.5 -> 1 <bad field specifier "A">
+==== 8.5 file ====
+format %a 1.5 -> 1 <bad field specifier "a">
+format %A 1.5 -> 1 <bad field specifier "A">
+==== 8.5 stdin ====
+format %a 1.5 -> 1 <bad field specifier "a">
+format %A 1.5 -> 1 <bad field specifier "A">
+==== 8.6 file ====
+format %a 1.5 -> 1 <bad field specifier "a">
+format %A 1.5 -> 1 <bad field specifier "A">
+==== 8.6 stdin ====
+format %a 1.5 -> 1 <bad field specifier "a">
+format %A 1.5 -> 1 <bad field specifier "A">
+==== 9.0 file ====
+format %a 1.5 -> 0 <0x1.8p+0>
+format %a -1.5 -> 0 <-0x1.8p+0>
+format %a 0 -> 0 <0x0p+0>
+format %a -0.0 -> 0 <-0x0p+0>
+format %a 1.0 -> 0 <0x1p+0>
+format %a 3 -> 0 <0x1.8p+1>
+format %a 0.1 -> 0 <0x1.999999999999ap-4>
+format %a 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format %a 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format %a 5e-324 -> 0 <0x0.0000000000001p-1022>
+format %a 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format %a Inf -> 0 <inf>
+format %a -Inf -> 0 <-inf>
+format %.0a 1.5 -> 0 <0x2p+0>
+format %.0a -1.5 -> 0 <-0x2p+0>
+format %.0a 0 -> 0 <0x0p+0>
+format %.0a -0.0 -> 0 <-0x0p+0>
+format %.0a 1.0 -> 0 <0x1p+0>
+format %.0a 3 -> 0 <0x2p+1>
+format %.0a 0.1 -> 0 <0x2p-4>
+format %.0a 1.99999 -> 0 <0x2p+0>
+format %.0a 1e-310 -> 0 <0x0p-1022>
+format %.0a 5e-324 -> 0 <0x0p-1022>
+format %.0a 1.7976931348623157e308 -> 0 <0x2p+1023>
+format %.0a Inf -> 0 <inf>
+format %.0a -Inf -> 0 <-inf>
+format %.2a 1.5 -> 0 <0x1.80p+0>
+format %.2a -1.5 -> 0 <-0x1.80p+0>
+format %.2a 0 -> 0 <0x0.00p+0>
+format %.2a -0.0 -> 0 <-0x0.00p+0>
+format %.2a 1.0 -> 0 <0x1.00p+0>
+format %.2a 3 -> 0 <0x1.80p+1>
+format %.2a 0.1 -> 0 <0x1.9ap-4>
+format %.2a 1.99999 -> 0 <0x2.00p+0>
+format %.2a 1e-310 -> 0 <0x0.01p-1022>
+format %.2a 5e-324 -> 0 <0x0.00p-1022>
+format %.2a 1.7976931348623157e308 -> 0 <0x2.00p+1023>
+format %.2a Inf -> 0 <inf>
+format %.2a -Inf -> 0 <-inf>
+format %#.0a 1.5 -> 0 <0x2.p+0>
+format %#.0a -1.5 -> 0 <-0x2.p+0>
+format %#.0a 0 -> 0 <0x0.p+0>
+format %#.0a -0.0 -> 0 <-0x0.p+0>
+format %#.0a 1.0 -> 0 <0x1.p+0>
+format %#.0a 3 -> 0 <0x2.p+1>
+format %#.0a 0.1 -> 0 <0x2.p-4>
+format %#.0a 1.99999 -> 0 <0x2.p+0>
+format %#.0a 1e-310 -> 0 <0x0.p-1022>
+format %#.0a 5e-324 -> 0 <0x0.p-1022>
+format %#.0a 1.7976931348623157e308 -> 0 <0x2.p+1023>
+format %#.0a Inf -> 0 <inf>
+format %#.0a -Inf -> 0 <-inf>
+format %20a 1.5 -> 0 <            0x1.8p+0>
+format %20a -1.5 -> 0 <           -0x1.8p+0>
+format %20a 0 -> 0 <              0x0p+0>
+format %20a -0.0 -> 0 <             -0x0p+0>
+format %20a 1.0 -> 0 <              0x1p+0>
+format %20a 3 -> 0 <            0x1.8p+1>
+format %20a 0.1 -> 0 <0x1.999999999999ap-4>
+format %20a 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format %20a 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format %20a 5e-324 -> 0 <0x0.0000000000001p-1022>
+format %20a 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format %20a Inf -> 0 <                 inf>
+format %20a -Inf -> 0 <                -inf>
+format %-20aq 1.5 -> 0 <0x1.8p+0            q>
+format %-20aq -1.5 -> 0 <-0x1.8p+0           q>
+format %-20aq 0 -> 0 <0x0p+0              q>
+format %-20aq -0.0 -> 0 <-0x0p+0             q>
+format %-20aq 1.0 -> 0 <0x1p+0              q>
+format %-20aq 3 -> 0 <0x1.8p+1            q>
+format %-20aq 0.1 -> 0 <0x1.999999999999ap-4q>
+format %-20aq 1.99999 -> 0 <0x1.ffff583a53b8ep+0q>
+format %-20aq 1e-310 -> 0 <0x0.012688b70e62bp-1022q>
+format %-20aq 5e-324 -> 0 <0x0.0000000000001p-1022q>
+format %-20aq 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023q>
+format %-20aq Inf -> 0 <inf                 q>
+format %-20aq -Inf -> 0 <-inf                q>
+format %020a 1.5 -> 0 <0x0000000000001.8p+0>
+format %020a -1.5 -> 0 <-0x000000000001.8p+0>
+format %020a 0 -> 0 <0x000000000000000p+0>
+format %020a -0.0 -> 0 <-0x00000000000000p+0>
+format %020a 1.0 -> 0 <0x000000000000001p+0>
+format %020a 3 -> 0 <0x0000000000001.8p+1>
+format %020a 0.1 -> 0 <0x1.999999999999ap-4>
+format %020a 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format %020a 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format %020a 5e-324 -> 0 <0x0.0000000000001p-1022>
+format %020a 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format %020a Inf -> 0 <                 inf>
+format %020a -Inf -> 0 <                -inf>
+format %+a 1.5 -> 0 <+0x1.8p+0>
+format %+a -1.5 -> 0 <-0x1.8p+0>
+format %+a 0 -> 0 <+0x0p+0>
+format %+a -0.0 -> 0 <-0x0p+0>
+format %+a 1.0 -> 0 <+0x1p+0>
+format %+a 3 -> 0 <+0x1.8p+1>
+format %+a 0.1 -> 0 <+0x1.999999999999ap-4>
+format %+a 1.99999 -> 0 <+0x1.ffff583a53b8ep+0>
+format %+a 1e-310 -> 0 <+0x0.012688b70e62bp-1022>
+format %+a 5e-324 -> 0 <+0x0.0000000000001p-1022>
+format %+a 1.7976931348623157e308 -> 0 <+0x1.fffffffffffffp+1023>
+format %+a Inf -> 0 <+inf>
+format %+a -Inf -> 0 <-inf>
+format {% a} 1.5 -> 0 < 0x1.8p+0>
+format {% a} -1.5 -> 0 <-0x1.8p+0>
+format {% a} 0 -> 0 < 0x0p+0>
+format {% a} -0.0 -> 0 <-0x0p+0>
+format {% a} 1.0 -> 0 < 0x1p+0>
+format {% a} 3 -> 0 < 0x1.8p+1>
+format {% a} 0.1 -> 0 < 0x1.999999999999ap-4>
+format {% a} 1.99999 -> 0 < 0x1.ffff583a53b8ep+0>
+format {% a} 1e-310 -> 0 < 0x0.012688b70e62bp-1022>
+format {% a} 5e-324 -> 0 < 0x0.0000000000001p-1022>
+format {% a} 1.7976931348623157e308 -> 0 < 0x1.fffffffffffffp+1023>
+format {% a} Inf -> 0 < inf>
+format {% a} -Inf -> 0 <-inf>
+format %.20a 1.5 -> 0 <0x1.80000000000000000000p+0>
+format %.20a -1.5 -> 0 <-0x1.80000000000000000000p+0>
+format %.20a 0 -> 0 <0x0.00000000000000000000p+0>
+format %.20a -0.0 -> 0 <-0x0.00000000000000000000p+0>
+format %.20a 1.0 -> 0 <0x1.00000000000000000000p+0>
+format %.20a 3 -> 0 <0x1.80000000000000000000p+1>
+format %.20a 0.1 -> 0 <0x1.999999999999a0000000p-4>
+format %.20a 1.99999 -> 0 <0x1.ffff583a53b8e0000000p+0>
+format %.20a 1e-310 -> 0 <0x0.012688b70e62b0000000p-1022>
+format %.20a 5e-324 -> 0 <0x0.00000000000010000000p-1022>
+format %.20a 1.7976931348623157e308 -> 0 <0x1.fffffffffffff0000000p+1023>
+format %.20a Inf -> 0 <inf>
+format %.20a -Inf -> 0 <-inf>
+format %013.3a 1.5 -> 0 <0x0001.800p+0>
+format %013.3a -1.5 -> 0 <-0x001.800p+0>
+format %013.3a 0 -> 0 <0x0000.000p+0>
+format %013.3a -0.0 -> 0 <-0x000.000p+0>
+format %013.3a 1.0 -> 0 <0x0001.000p+0>
+format %013.3a 3 -> 0 <0x0001.800p+1>
+format %013.3a 0.1 -> 0 <0x0001.99ap-4>
+format %013.3a 1.99999 -> 0 <0x0002.000p+0>
+format %013.3a 1e-310 -> 0 <0x0.012p-1022>
+format %013.3a 5e-324 -> 0 <0x0.000p-1022>
+format %013.3a 1.7976931348623157e308 -> 0 <0x2.000p+1023>
+format %013.3a Inf -> 0 <          inf>
+format %013.3a -Inf -> 0 <         -inf>
+format {%1$a} 1.5 -> 0 <0x1.8p+0>
+format {%1$a} -1.5 -> 0 <-0x1.8p+0>
+format {%1$a} 0 -> 0 <0x0p+0>
+format {%1$a} -0.0 -> 0 <-0x0p+0>
+format {%1$a} 1.0 -> 0 <0x1p+0>
+format {%1$a} 3 -> 0 <0x1.8p+1>
+format {%1$a} 0.1 -> 0 <0x1.999999999999ap-4>
+format {%1$a} 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format {%1$a} 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format {%1$a} 5e-324 -> 0 <0x0.0000000000001p-1022>
+format {%1$a} 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format {%1$a} Inf -> 0 <inf>
+format {%1$a} -Inf -> 0 <-inf>
+format %a x -> 1 <expected floating-point number but got "x">
+format %a -> 1 <not enough arguments for all format specifiers>
+format %la 1 -> 0 <0x1p+0>
+format %ha 1 -> 0 <0x1p+0>
+format %lla 1.5 -> 0 <0x1.8p+0>
+p -> 0 <0x1.4p+1>
+==== 9.0 stdin ====
+format %a 1.5 -> 0 <0x1.8p+0>
+format %a -1.5 -> 0 <-0x1.8p+0>
+format %a 0 -> 0 <0x0p+0>
+format %a -0.0 -> 0 <-0x0p+0>
+format %a 1.0 -> 0 <0x1p+0>
+format %a 3 -> 0 <0x1.8p+1>
+format %a 0.1 -> 0 <0x1.999999999999ap-4>
+format %a 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format %a 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format %a 5e-324 -> 0 <0x0.0000000000001p-1022>
+format %a 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format %a Inf -> 0 <inf>
+format %a -Inf -> 0 <-inf>
+format %.0a 1.5 -> 0 <0x2p+0>
+format %.0a -1.5 -> 0 <-0x2p+0>
+format %.0a 0 -> 0 <0x0p+0>
+format %.0a -0.0 -> 0 <-0x0p+0>
+format %.0a 1.0 -> 0 <0x1p+0>
+format %.0a 3 -> 0 <0x2p+1>
+format %.0a 0.1 -> 0 <0x2p-4>
+format %.0a 1.99999 -> 0 <0x2p+0>
+format %.0a 1e-310 -> 0 <0x0p-1022>
+format %.0a 5e-324 -> 0 <0x0p-1022>
+format %.0a 1.7976931348623157e308 -> 0 <0x2p+1023>
+format %.0a Inf -> 0 <inf>
+format %.0a -Inf -> 0 <-inf>
+format %.2a 1.5 -> 0 <0x1.80p+0>
+format %.2a -1.5 -> 0 <-0x1.80p+0>
+format %.2a 0 -> 0 <0x0.00p+0>
+format %.2a -0.0 -> 0 <-0x0.00p+0>
+format %.2a 1.0 -> 0 <0x1.00p+0>
+format %.2a 3 -> 0 <0x1.80p+1>
+format %.2a 0.1 -> 0 <0x1.9ap-4>
+format %.2a 1.99999 -> 0 <0x2.00p+0>
+format %.2a 1e-310 -> 0 <0x0.01p-1022>
+format %.2a 5e-324 -> 0 <0x0.00p-1022>
+format %.2a 1.7976931348623157e308 -> 0 <0x2.00p+1023>
+format %.2a Inf -> 0 <inf>
+format %.2a -Inf -> 0 <-inf>
+format %#.0a 1.5 -> 0 <0x2.p+0>
+format %#.0a -1.5 -> 0 <-0x2.p+0>
+format %#.0a 0 -> 0 <0x0.p+0>
+format %#.0a -0.0 -> 0 <-0x0.p+0>
+format %#.0a 1.0 -> 0 <0x1.p+0>
+format %#.0a 3 -> 0 <0x2.p+1>
+format %#.0a 0.1 -> 0 <0x2.p-4>
+format %#.0a 1.99999 -> 0 <0x2.p+0>
+format %#.0a 1e-310 -> 0 <0x0.p-1022>
+format %#.0a 5e-324 -> 0 <0x0.p-1022>
+format %#.0a 1.7976931348623157e308 -> 0 <0x2.p+1023>
+format %#.0a Inf -> 0 <inf>
+format %#.0a -Inf -> 0 <-inf>
+format %20a 1.5 -> 0 <            0x1.8p+0>
+format %20a -1.5 -> 0 <           -0x1.8p+0>
+format %20a 0 -> 0 <              0x0p+0>
+format %20a -0.0 -> 0 <             -0x0p+0>
+format %20a 1.0 -> 0 <              0x1p+0>
+format %20a 3 -> 0 <            0x1.8p+1>
+format %20a 0.1 -> 0 <0x1.999999999999ap-4>
+format %20a 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format %20a 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format %20a 5e-324 -> 0 <0x0.0000000000001p-1022>
+format %20a 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format %20a Inf -> 0 <                 inf>
+format %20a -Inf -> 0 <                -inf>
+format %-20aq 1.5 -> 0 <0x1.8p+0            q>
+format %-20aq -1.5 -> 0 <-0x1.8p+0           q>
+format %-20aq 0 -> 0 <0x0p+0              q>
+format %-20aq -0.0 -> 0 <-0x0p+0             q>
+format %-20aq 1.0 -> 0 <0x1p+0              q>
+format %-20aq 3 -> 0 <0x1.8p+1            q>
+format %-20aq 0.1 -> 0 <0x1.999999999999ap-4q>
+format %-20aq 1.99999 -> 0 <0x1.ffff583a53b8ep+0q>
+format %-20aq 1e-310 -> 0 <0x0.012688b70e62bp-1022q>
+format %-20aq 5e-324 -> 0 <0x0.0000000000001p-1022q>
+format %-20aq 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023q>
+format %-20aq Inf -> 0 <inf                 q>
+format %-20aq -Inf -> 0 <-inf                q>
+format %020a 1.5 -> 0 <0x0000000000001.8p+0>
+format %020a -1.5 -> 0 <-0x000000000001.8p+0>
+format %020a 0 -> 0 <0x000000000000000p+0>
+format %020a -0.0 -> 0 <-0x00000000000000p+0>
+format %020a 1.0 -> 0 <0x000000000000001p+0>
+format %020a 3 -> 0 <0x0000000000001.8p+1>
+format %020a 0.1 -> 0 <0x1.999999999999ap-4>
+format %020a 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format %020a 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format %020a 5e-324 -> 0 <0x0.0000000000001p-1022>
+format %020a 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format %020a Inf -> 0 <                 inf>
+format %020a -Inf -> 0 <                -inf>
+format %+a 1.5 -> 0 <+0x1.8p+0>
+format %+a -1.5 -> 0 <-0x1.8p+0>
+format %+a 0 -> 0 <+0x0p+0>
+format %+a -0.0 -> 0 <-0x0p+0>
+format %+a 1.0 -> 0 <+0x1p+0>
+format %+a 3 -> 0 <+0x1.8p+1>
+format %+a 0.1 -> 0 <+0x1.999999999999ap-4>
+format %+a 1.99999 -> 0 <+0x1.ffff583a53b8ep+0>
+format %+a 1e-310 -> 0 <+0x0.012688b70e62bp-1022>
+format %+a 5e-324 -> 0 <+0x0.0000000000001p-1022>
+format %+a 1.7976931348623157e308 -> 0 <+0x1.fffffffffffffp+1023>
+format %+a Inf -> 0 <+inf>
+format %+a -Inf -> 0 <-inf>
+format {% a} 1.5 -> 0 < 0x1.8p+0>
+format {% a} -1.5 -> 0 <-0x1.8p+0>
+format {% a} 0 -> 0 < 0x0p+0>
+format {% a} -0.0 -> 0 <-0x0p+0>
+format {% a} 1.0 -> 0 < 0x1p+0>
+format {% a} 3 -> 0 < 0x1.8p+1>
+format {% a} 0.1 -> 0 < 0x1.999999999999ap-4>
+format {% a} 1.99999 -> 0 < 0x1.ffff583a53b8ep+0>
+format {% a} 1e-310 -> 0 < 0x0.012688b70e62bp-1022>
+format {% a} 5e-324 -> 0 < 0x0.0000000000001p-1022>
+format {% a} 1.7976931348623157e308 -> 0 < 0x1.fffffffffffffp+1023>
+format {% a} Inf -> 0 < inf>
+format {% a} -Inf -> 0 <-inf>
+format %.20a 1.5 -> 0 <0x1.80000000000000000000p+0>
+format %.20a -1.5 -> 0 <-0x1.80000000000000000000p+0>
+format %.20a 0 -> 0 <0x0.00000000000000000000p+0>
+format %.20a -0.0 -> 0 <-0x0.00000000000000000000p+0>
+format %.20a 1.0 -> 0 <0x1.00000000000000000000p+0>
+format %.20a 3 -> 0 <0x1.80000000000000000000p+1>
+format %.20a 0.1 -> 0 <0x1.999999999999a0000000p-4>
+format %.20a 1.99999 -> 0 <0x1.ffff583a53b8e0000000p+0>
+format %.20a 1e-310 -> 0 <0x0.012688b70e62b0000000p-1022>
+format %.20a 5e-324 -> 0 <0x0.00000000000010000000p-1022>
+format %.20a 1.7976931348623157e308 -> 0 <0x1.fffffffffffff0000000p+1023>
+format %.20a Inf -> 0 <inf>
+format %.20a -Inf -> 0 <-inf>
+format %013.3a 1.5 -> 0 <0x0001.800p+0>
+format %013.3a -1.5 -> 0 <-0x001.800p+0>
+format %013.3a 0 -> 0 <0x0000.000p+0>
+format %013.3a -0.0 -> 0 <-0x000.000p+0>
+format %013.3a 1.0 -> 0 <0x0001.000p+0>
+format %013.3a 3 -> 0 <0x0001.800p+1>
+format %013.3a 0.1 -> 0 <0x0001.99ap-4>
+format %013.3a 1.99999 -> 0 <0x0002.000p+0>
+format %013.3a 1e-310 -> 0 <0x0.012p-1022>
+format %013.3a 5e-324 -> 0 <0x0.000p-1022>
+format %013.3a 1.7976931348623157e308 -> 0 <0x2.000p+1023>
+format %013.3a Inf -> 0 <          inf>
+format %013.3a -Inf -> 0 <         -inf>
+format {%1$a} 1.5 -> 0 <0x1.8p+0>
+format {%1$a} -1.5 -> 0 <-0x1.8p+0>
+format {%1$a} 0 -> 0 <0x0p+0>
+format {%1$a} -0.0 -> 0 <-0x0p+0>
+format {%1$a} 1.0 -> 0 <0x1p+0>
+format {%1$a} 3 -> 0 <0x1.8p+1>
+format {%1$a} 0.1 -> 0 <0x1.999999999999ap-4>
+format {%1$a} 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format {%1$a} 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format {%1$a} 5e-324 -> 0 <0x0.0000000000001p-1022>
+format {%1$a} 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format {%1$a} Inf -> 0 <inf>
+format {%1$a} -Inf -> 0 <-inf>
+format %a x -> 1 <expected floating-point number but got "x">
+format %a -> 1 <not enough arguments for all format specifiers>
+format %la 1 -> 0 <0x1p+0>
+format %ha 1 -> 0 <0x1p+0>
+format %lla 1.5 -> 0 <0x1.8p+0>
+p -> 0 <0x1.4p+1>
+==== 9.1 file ====
+format %a 1.5 -> 0 <0x1.8p+0>
+format %a -1.5 -> 0 <-0x1.8p+0>
+format %a 0 -> 0 <0x0p+0>
+format %a -0.0 -> 0 <-0x0p+0>
+format %a 1.0 -> 0 <0x1p+0>
+format %a 3 -> 0 <0x1.8p+1>
+format %a 0.1 -> 0 <0x1.999999999999ap-4>
+format %a 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format %a 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format %a 5e-324 -> 0 <0x0.0000000000001p-1022>
+format %a 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format %a Inf -> 0 <inf>
+format %a -Inf -> 0 <-inf>
+format %.0a 1.5 -> 0 <0x2p+0>
+format %.0a -1.5 -> 0 <-0x2p+0>
+format %.0a 0 -> 0 <0x0p+0>
+format %.0a -0.0 -> 0 <-0x0p+0>
+format %.0a 1.0 -> 0 <0x1p+0>
+format %.0a 3 -> 0 <0x2p+1>
+format %.0a 0.1 -> 0 <0x2p-4>
+format %.0a 1.99999 -> 0 <0x2p+0>
+format %.0a 1e-310 -> 0 <0x0p-1022>
+format %.0a 5e-324 -> 0 <0x0p-1022>
+format %.0a 1.7976931348623157e308 -> 0 <0x2p+1023>
+format %.0a Inf -> 0 <inf>
+format %.0a -Inf -> 0 <-inf>
+format %.2a 1.5 -> 0 <0x1.80p+0>
+format %.2a -1.5 -> 0 <-0x1.80p+0>
+format %.2a 0 -> 0 <0x0.00p+0>
+format %.2a -0.0 -> 0 <-0x0.00p+0>
+format %.2a 1.0 -> 0 <0x1.00p+0>
+format %.2a 3 -> 0 <0x1.80p+1>
+format %.2a 0.1 -> 0 <0x1.9ap-4>
+format %.2a 1.99999 -> 0 <0x2.00p+0>
+format %.2a 1e-310 -> 0 <0x0.01p-1022>
+format %.2a 5e-324 -> 0 <0x0.00p-1022>
+format %.2a 1.7976931348623157e308 -> 0 <0x2.00p+1023>
+format %.2a Inf -> 0 <inf>
+format %.2a -Inf -> 0 <-inf>
+format %#.0a 1.5 -> 0 <0x2.p+0>
+format %#.0a -1.5 -> 0 <-0x2.p+0>
+format %#.0a 0 -> 0 <0x0.p+0>
+format %#.0a -0.0 -> 0 <-0x0.p+0>
+format %#.0a 1.0 -> 0 <0x1.p+0>
+format %#.0a 3 -> 0 <0x2.p+1>
+format %#.0a 0.1 -> 0 <0x2.p-4>
+format %#.0a 1.99999 -> 0 <0x2.p+0>
+format %#.0a 1e-310 -> 0 <0x0.p-1022>
+format %#.0a 5e-324 -> 0 <0x0.p-1022>
+format %#.0a 1.7976931348623157e308 -> 0 <0x2.p+1023>
+format %#.0a Inf -> 0 <inf>
+format %#.0a -Inf -> 0 <-inf>
+format %20a 1.5 -> 0 <            0x1.8p+0>
+format %20a -1.5 -> 0 <           -0x1.8p+0>
+format %20a 0 -> 0 <              0x0p+0>
+format %20a -0.0 -> 0 <             -0x0p+0>
+format %20a 1.0 -> 0 <              0x1p+0>
+format %20a 3 -> 0 <            0x1.8p+1>
+format %20a 0.1 -> 0 <0x1.999999999999ap-4>
+format %20a 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format %20a 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format %20a 5e-324 -> 0 <0x0.0000000000001p-1022>
+format %20a 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format %20a Inf -> 0 <                 inf>
+format %20a -Inf -> 0 <                -inf>
+format %-20aq 1.5 -> 0 <0x1.8p+0            q>
+format %-20aq -1.5 -> 0 <-0x1.8p+0           q>
+format %-20aq 0 -> 0 <0x0p+0              q>
+format %-20aq -0.0 -> 0 <-0x0p+0             q>
+format %-20aq 1.0 -> 0 <0x1p+0              q>
+format %-20aq 3 -> 0 <0x1.8p+1            q>
+format %-20aq 0.1 -> 0 <0x1.999999999999ap-4q>
+format %-20aq 1.99999 -> 0 <0x1.ffff583a53b8ep+0q>
+format %-20aq 1e-310 -> 0 <0x0.012688b70e62bp-1022q>
+format %-20aq 5e-324 -> 0 <0x0.0000000000001p-1022q>
+format %-20aq 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023q>
+format %-20aq Inf -> 0 <inf                 q>
+format %-20aq -Inf -> 0 <-inf                q>
+format %020a 1.5 -> 0 <0x0000000000001.8p+0>
+format %020a -1.5 -> 0 <-0x000000000001.8p+0>
+format %020a 0 -> 0 <0x000000000000000p+0>
+format %020a -0.0 -> 0 <-0x00000000000000p+0>
+format %020a 1.0 -> 0 <0x000000000000001p+0>
+format %020a 3 -> 0 <0x0000000000001.8p+1>
+format %020a 0.1 -> 0 <0x1.999999999999ap-4>
+format %020a 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format %020a 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format %020a 5e-324 -> 0 <0x0.0000000000001p-1022>
+format %020a 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format %020a Inf -> 0 <                 inf>
+format %020a -Inf -> 0 <                -inf>
+format %+a 1.5 -> 0 <+0x1.8p+0>
+format %+a -1.5 -> 0 <-0x1.8p+0>
+format %+a 0 -> 0 <+0x0p+0>
+format %+a -0.0 -> 0 <-0x0p+0>
+format %+a 1.0 -> 0 <+0x1p+0>
+format %+a 3 -> 0 <+0x1.8p+1>
+format %+a 0.1 -> 0 <+0x1.999999999999ap-4>
+format %+a 1.99999 -> 0 <+0x1.ffff583a53b8ep+0>
+format %+a 1e-310 -> 0 <+0x0.012688b70e62bp-1022>
+format %+a 5e-324 -> 0 <+0x0.0000000000001p-1022>
+format %+a 1.7976931348623157e308 -> 0 <+0x1.fffffffffffffp+1023>
+format %+a Inf -> 0 <+inf>
+format %+a -Inf -> 0 <-inf>
+format {% a} 1.5 -> 0 < 0x1.8p+0>
+format {% a} -1.5 -> 0 <-0x1.8p+0>
+format {% a} 0 -> 0 < 0x0p+0>
+format {% a} -0.0 -> 0 <-0x0p+0>
+format {% a} 1.0 -> 0 < 0x1p+0>
+format {% a} 3 -> 0 < 0x1.8p+1>
+format {% a} 0.1 -> 0 < 0x1.999999999999ap-4>
+format {% a} 1.99999 -> 0 < 0x1.ffff583a53b8ep+0>
+format {% a} 1e-310 -> 0 < 0x0.012688b70e62bp-1022>
+format {% a} 5e-324 -> 0 < 0x0.0000000000001p-1022>
+format {% a} 1.7976931348623157e308 -> 0 < 0x1.fffffffffffffp+1023>
+format {% a} Inf -> 0 < inf>
+format {% a} -Inf -> 0 <-inf>
+format %.20a 1.5 -> 0 <0x1.80000000000000000000p+0>
+format %.20a -1.5 -> 0 <-0x1.80000000000000000000p+0>
+format %.20a 0 -> 0 <0x0.00000000000000000000p+0>
+format %.20a -0.0 -> 0 <-0x0.00000000000000000000p+0>
+format %.20a 1.0 -> 0 <0x1.00000000000000000000p+0>
+format %.20a 3 -> 0 <0x1.80000000000000000000p+1>
+format %.20a 0.1 -> 0 <0x1.999999999999a0000000p-4>
+format %.20a 1.99999 -> 0 <0x1.ffff583a53b8e0000000p+0>
+format %.20a 1e-310 -> 0 <0x0.012688b70e62b0000000p-1022>
+format %.20a 5e-324 -> 0 <0x0.00000000000010000000p-1022>
+format %.20a 1.7976931348623157e308 -> 0 <0x1.fffffffffffff0000000p+1023>
+format %.20a Inf -> 0 <inf>
+format %.20a -Inf -> 0 <-inf>
+format %013.3a 1.5 -> 0 <0x0001.800p+0>
+format %013.3a -1.5 -> 0 <-0x001.800p+0>
+format %013.3a 0 -> 0 <0x0000.000p+0>
+format %013.3a -0.0 -> 0 <-0x000.000p+0>
+format %013.3a 1.0 -> 0 <0x0001.000p+0>
+format %013.3a 3 -> 0 <0x0001.800p+1>
+format %013.3a 0.1 -> 0 <0x0001.99ap-4>
+format %013.3a 1.99999 -> 0 <0x0002.000p+0>
+format %013.3a 1e-310 -> 0 <0x0.012p-1022>
+format %013.3a 5e-324 -> 0 <0x0.000p-1022>
+format %013.3a 1.7976931348623157e308 -> 0 <0x2.000p+1023>
+format %013.3a Inf -> 0 <          inf>
+format %013.3a -Inf -> 0 <         -inf>
+format {%1$a} 1.5 -> 0 <0x1.8p+0>
+format {%1$a} -1.5 -> 0 <-0x1.8p+0>
+format {%1$a} 0 -> 0 <0x0p+0>
+format {%1$a} -0.0 -> 0 <-0x0p+0>
+format {%1$a} 1.0 -> 0 <0x1p+0>
+format {%1$a} 3 -> 0 <0x1.8p+1>
+format {%1$a} 0.1 -> 0 <0x1.999999999999ap-4>
+format {%1$a} 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format {%1$a} 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format {%1$a} 5e-324 -> 0 <0x0.0000000000001p-1022>
+format {%1$a} 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format {%1$a} Inf -> 0 <inf>
+format {%1$a} -Inf -> 0 <-inf>
+format %a x -> 1 <expected floating-point number but got "x">
+format %a -> 1 <not enough arguments for all format specifiers>
+format %la 1 -> 0 <0x1p+0>
+format %ha 1 -> 0 <0x1p+0>
+format %lla 1.5 -> 0 <0x1.8p+0>
+p -> 0 <0x1.4p+1>
+==== 9.1 stdin ====
+format %a 1.5 -> 0 <0x1.8p+0>
+format %a -1.5 -> 0 <-0x1.8p+0>
+format %a 0 -> 0 <0x0p+0>
+format %a -0.0 -> 0 <-0x0p+0>
+format %a 1.0 -> 0 <0x1p+0>
+format %a 3 -> 0 <0x1.8p+1>
+format %a 0.1 -> 0 <0x1.999999999999ap-4>
+format %a 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format %a 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format %a 5e-324 -> 0 <0x0.0000000000001p-1022>
+format %a 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format %a Inf -> 0 <inf>
+format %a -Inf -> 0 <-inf>
+format %.0a 1.5 -> 0 <0x2p+0>
+format %.0a -1.5 -> 0 <-0x2p+0>
+format %.0a 0 -> 0 <0x0p+0>
+format %.0a -0.0 -> 0 <-0x0p+0>
+format %.0a 1.0 -> 0 <0x1p+0>
+format %.0a 3 -> 0 <0x2p+1>
+format %.0a 0.1 -> 0 <0x2p-4>
+format %.0a 1.99999 -> 0 <0x2p+0>
+format %.0a 1e-310 -> 0 <0x0p-1022>
+format %.0a 5e-324 -> 0 <0x0p-1022>
+format %.0a 1.7976931348623157e308 -> 0 <0x2p+1023>
+format %.0a Inf -> 0 <inf>
+format %.0a -Inf -> 0 <-inf>
+format %.2a 1.5 -> 0 <0x1.80p+0>
+format %.2a -1.5 -> 0 <-0x1.80p+0>
+format %.2a 0 -> 0 <0x0.00p+0>
+format %.2a -0.0 -> 0 <-0x0.00p+0>
+format %.2a 1.0 -> 0 <0x1.00p+0>
+format %.2a 3 -> 0 <0x1.80p+1>
+format %.2a 0.1 -> 0 <0x1.9ap-4>
+format %.2a 1.99999 -> 0 <0x2.00p+0>
+format %.2a 1e-310 -> 0 <0x0.01p-1022>
+format %.2a 5e-324 -> 0 <0x0.00p-1022>
+format %.2a 1.7976931348623157e308 -> 0 <0x2.00p+1023>
+format %.2a Inf -> 0 <inf>
+format %.2a -Inf -> 0 <-inf>
+format %#.0a 1.5 -> 0 <0x2.p+0>
+format %#.0a -1.5 -> 0 <-0x2.p+0>
+format %#.0a 0 -> 0 <0x0.p+0>
+format %#.0a -0.0 -> 0 <-0x0.p+0>
+format %#.0a 1.0 -> 0 <0x1.p+0>
+format %#.0a 3 -> 0 <0x2.p+1>
+format %#.0a 0.1 -> 0 <0x2.p-4>
+format %#.0a 1.99999 -> 0 <0x2.p+0>
+format %#.0a 1e-310 -> 0 <0x0.p-1022>
+format %#.0a 5e-324 -> 0 <0x0.p-1022>
+format %#.0a 1.7976931348623157e308 -> 0 <0x2.p+1023>
+format %#.0a Inf -> 0 <inf>
+format %#.0a -Inf -> 0 <-inf>
+format %20a 1.5 -> 0 <            0x1.8p+0>
+format %20a -1.5 -> 0 <           -0x1.8p+0>
+format %20a 0 -> 0 <              0x0p+0>
+format %20a -0.0 -> 0 <             -0x0p+0>
+format %20a 1.0 -> 0 <              0x1p+0>
+format %20a 3 -> 0 <            0x1.8p+1>
+format %20a 0.1 -> 0 <0x1.999999999999ap-4>
+format %20a 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format %20a 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format %20a 5e-324 -> 0 <0x0.0000000000001p-1022>
+format %20a 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format %20a Inf -> 0 <                 inf>
+format %20a -Inf -> 0 <                -inf>
+format %-20aq 1.5 -> 0 <0x1.8p+0            q>
+format %-20aq -1.5 -> 0 <-0x1.8p+0           q>
+format %-20aq 0 -> 0 <0x0p+0              q>
+format %-20aq -0.0 -> 0 <-0x0p+0             q>
+format %-20aq 1.0 -> 0 <0x1p+0              q>
+format %-20aq 3 -> 0 <0x1.8p+1            q>
+format %-20aq 0.1 -> 0 <0x1.999999999999ap-4q>
+format %-20aq 1.99999 -> 0 <0x1.ffff583a53b8ep+0q>
+format %-20aq 1e-310 -> 0 <0x0.012688b70e62bp-1022q>
+format %-20aq 5e-324 -> 0 <0x0.0000000000001p-1022q>
+format %-20aq 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023q>
+format %-20aq Inf -> 0 <inf                 q>
+format %-20aq -Inf -> 0 <-inf                q>
+format %020a 1.5 -> 0 <0x0000000000001.8p+0>
+format %020a -1.5 -> 0 <-0x000000000001.8p+0>
+format %020a 0 -> 0 <0x000000000000000p+0>
+format %020a -0.0 -> 0 <-0x00000000000000p+0>
+format %020a 1.0 -> 0 <0x000000000000001p+0>
+format %020a 3 -> 0 <0x0000000000001.8p+1>
+format %020a 0.1 -> 0 <0x1.999999999999ap-4>
+format %020a 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format %020a 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format %020a 5e-324 -> 0 <0x0.0000000000001p-1022>
+format %020a 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format %020a Inf -> 0 <                 inf>
+format %020a -Inf -> 0 <                -inf>
+format %+a 1.5 -> 0 <+0x1.8p+0>
+format %+a -1.5 -> 0 <-0x1.8p+0>
+format %+a 0 -> 0 <+0x0p+0>
+format %+a -0.0 -> 0 <-0x0p+0>
+format %+a 1.0 -> 0 <+0x1p+0>
+format %+a 3 -> 0 <+0x1.8p+1>
+format %+a 0.1 -> 0 <+0x1.999999999999ap-4>
+format %+a 1.99999 -> 0 <+0x1.ffff583a53b8ep+0>
+format %+a 1e-310 -> 0 <+0x0.012688b70e62bp-1022>
+format %+a 5e-324 -> 0 <+0x0.0000000000001p-1022>
+format %+a 1.7976931348623157e308 -> 0 <+0x1.fffffffffffffp+1023>
+format %+a Inf -> 0 <+inf>
+format %+a -Inf -> 0 <-inf>
+format {% a} 1.5 -> 0 < 0x1.8p+0>
+format {% a} -1.5 -> 0 <-0x1.8p+0>
+format {% a} 0 -> 0 < 0x0p+0>
+format {% a} -0.0 -> 0 <-0x0p+0>
+format {% a} 1.0 -> 0 < 0x1p+0>
+format {% a} 3 -> 0 < 0x1.8p+1>
+format {% a} 0.1 -> 0 < 0x1.999999999999ap-4>
+format {% a} 1.99999 -> 0 < 0x1.ffff583a53b8ep+0>
+format {% a} 1e-310 -> 0 < 0x0.012688b70e62bp-1022>
+format {% a} 5e-324 -> 0 < 0x0.0000000000001p-1022>
+format {% a} 1.7976931348623157e308 -> 0 < 0x1.fffffffffffffp+1023>
+format {% a} Inf -> 0 < inf>
+format {% a} -Inf -> 0 <-inf>
+format %.20a 1.5 -> 0 <0x1.80000000000000000000p+0>
+format %.20a -1.5 -> 0 <-0x1.80000000000000000000p+0>
+format %.20a 0 -> 0 <0x0.00000000000000000000p+0>
+format %.20a -0.0 -> 0 <-0x0.00000000000000000000p+0>
+format %.20a 1.0 -> 0 <0x1.00000000000000000000p+0>
+format %.20a 3 -> 0 <0x1.80000000000000000000p+1>
+format %.20a 0.1 -> 0 <0x1.999999999999a0000000p-4>
+format %.20a 1.99999 -> 0 <0x1.ffff583a53b8e0000000p+0>
+format %.20a 1e-310 -> 0 <0x0.012688b70e62b0000000p-1022>
+format %.20a 5e-324 -> 0 <0x0.00000000000010000000p-1022>
+format %.20a 1.7976931348623157e308 -> 0 <0x1.fffffffffffff0000000p+1023>
+format %.20a Inf -> 0 <inf>
+format %.20a -Inf -> 0 <-inf>
+format %013.3a 1.5 -> 0 <0x0001.800p+0>
+format %013.3a -1.5 -> 0 <-0x001.800p+0>
+format %013.3a 0 -> 0 <0x0000.000p+0>
+format %013.3a -0.0 -> 0 <-0x000.000p+0>
+format %013.3a 1.0 -> 0 <0x0001.000p+0>
+format %013.3a 3 -> 0 <0x0001.800p+1>
+format %013.3a 0.1 -> 0 <0x0001.99ap-4>
+format %013.3a 1.99999 -> 0 <0x0002.000p+0>
+format %013.3a 1e-310 -> 0 <0x0.012p-1022>
+format %013.3a 5e-324 -> 0 <0x0.000p-1022>
+format %013.3a 1.7976931348623157e308 -> 0 <0x2.000p+1023>
+format %013.3a Inf -> 0 <          inf>
+format %013.3a -Inf -> 0 <         -inf>
+format {%1$a} 1.5 -> 0 <0x1.8p+0>
+format {%1$a} -1.5 -> 0 <-0x1.8p+0>
+format {%1$a} 0 -> 0 <0x0p+0>
+format {%1$a} -0.0 -> 0 <-0x0p+0>
+format {%1$a} 1.0 -> 0 <0x1p+0>
+format {%1$a} 3 -> 0 <0x1.8p+1>
+format {%1$a} 0.1 -> 0 <0x1.999999999999ap-4>
+format {%1$a} 1.99999 -> 0 <0x1.ffff583a53b8ep+0>
+format {%1$a} 1e-310 -> 0 <0x0.012688b70e62bp-1022>
+format {%1$a} 5e-324 -> 0 <0x0.0000000000001p-1022>
+format {%1$a} 1.7976931348623157e308 -> 0 <0x1.fffffffffffffp+1023>
+format {%1$a} Inf -> 0 <inf>
+format {%1$a} -Inf -> 0 <-inf>
+format %a x -> 1 <expected floating-point number but got "x">
+format %a -> 1 <not enough arguments for all format specifiers>
+format %la 1 -> 0 <0x1p+0>
+format %ha 1 -> 0 <0x1p+0>
+format %lla 1.5 -> 0 <0x1.8p+0>
+p -> 0 <0x1.4p+1>

@@ -33,20 +33,24 @@ fn finish_catch_preparation(
     resvar: Option<&Value>,
     optvar: Option<&Value>,
     ignored_codes: u64,
-    evaluates_word: bool,
+    release: crate::exec::ScriptCompilation,
 ) -> Completion<Value> {
     match prepared {
         Ok(prepared) if prepared.prefix.is_some() => {
+            let frame = vm.control_script_location(script);
             vm.pending.catch = Some(crate::exec::CatchReq {
-                script: prepared
-                    .prefix
-                    .expect("checked above")
-                    .with_source_location(script.source_location()),
+                body: crate::exec::CatchBody::Script(
+                    prepared
+                        .prefix
+                        .expect("checked above")
+                        .with_source_location(script.source_location())
+                        .with_frame(frame),
+                ),
                 resvar: resvar.map(|v| (*v).clone()),
                 optvar: optvar.map(|v| (*v).clone()),
                 fatal_tail: prepared.fatal_tail,
                 ignored_codes,
-                evaluates_word,
+                release,
             });
             ok(Value::empty())
         }
@@ -66,46 +70,55 @@ fn finish_catch_preparation(
     }
 }
 
+fn select_jim_catch(
+    vm: &mut Vm,
+    args: &[Value],
+    dialect: tcl_native_model::InvocationDialect,
+    original: &crate::interp::native_name_consumers::OriginalNameConsumerScope,
+) -> Result<tcl_registry::catch_invocation::CatchInvocationSelection, Completion<Value>> {
+    let reached = tcl_registry::catch_invocation::select_native_jim_catch_invocation(
+        args.len(),
+        dialect,
+        |index| {
+            original.read(vm, &args[index]).map(|bytes| {
+                let bytes = bytes.to_vec();
+                let Some(scalar) = dialect.native_scalar_getter_protocol() else {
+                    return bytes;
+                };
+                let word = tcl_core_types::c_string_extent(&bytes);
+                let Some(flag) = word.strip_prefix(b"-") else {
+                    return bytes;
+                };
+                let (prefix, number) = flag
+                    .strip_prefix(b"no")
+                    .map_or((&b"-"[..], flag), |number| (&b"-no"[..], number));
+                // The pinned Jim build wraps numeric bit indices to its 64-bit mask.
+                if let Some(Ok(code)) = scalar.jim_decimal_wide_probe(number)
+                    && code >= 64
+                {
+                    return [prefix, (code % 64).to_string().as_bytes()].concat();
+                }
+                bytes
+            })
+        },
+    );
+    if let Err(error) = original.check(vm) {
+        return Err(crate::command::completion_from_cmd_error(vm, error));
+    }
+    reached.map_err(|error| crate::command::completion_from_cmd_error(vm, error))
+}
+
 fn run_catch_body(
     vm: &mut Vm,
     args: &[Value],
     dialect: tcl_native_model::InvocationDialect,
-    evaluates_word: bool,
+    release: crate::exec::ScriptCompilation,
     original: Option<&crate::interp::native_name_consumers::OriginalNameConsumerScope>,
 ) -> Completion<Value> {
-    let selection = if let Some(original) = &original {
-        let reached = tcl_registry::catch_invocation::select_native_jim_catch_invocation(
-            args.len(),
-            dialect,
-            |index| {
-                original.read(vm, &args[index]).map(|bytes| {
-                    let bytes = bytes.to_vec();
-                    let Some(scalar) = dialect.native_scalar_getter_protocol() else {
-                        return bytes;
-                    };
-                    let word = tcl_core_types::c_string_extent(&bytes);
-                    let Some(flag) = word.strip_prefix(b"-") else {
-                        return bytes;
-                    };
-                    let (prefix, number) = flag
-                        .strip_prefix(b"no")
-                        .map_or((&b"-"[..], flag), |number| (&b"-no"[..], number));
-                    // The pinned Jim build wraps numeric bit indices to its 64-bit mask.
-                    if let Some(Ok(code)) = scalar.jim_decimal_wide_probe(number)
-                        && code >= 64
-                    {
-                        return [prefix, (code % 64).to_string().as_bytes()].concat();
-                    }
-                    bytes
-                })
-            },
-        );
-        if let Err(error) = original.check(vm) {
-            return crate::command::completion_from_cmd_error(vm, error);
-        }
-        match reached {
+    let selection = if let Some(original) = original {
+        match select_jim_catch(vm, args, dialect, original) {
             Ok(selection) => selection,
-            Err(error) => return crate::command::completion_from_cmd_error(vm, error),
+            Err(completion) => return completion,
         }
     } else {
         match tcl_registry::catch_invocation::select_original_catch_invocation(
@@ -151,6 +164,30 @@ fn run_catch_body(
     {
         return crate::command::completion_from_cmd_error(vm, error);
     }
+    if original.is_none() && !release.compiled {
+        let purpose = tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody;
+        match super::original_script_list(vm, script, purpose) {
+            Ok(Some(words)) => {
+                vm.pending.catch = Some(crate::exec::CatchReq {
+                    body: crate::exec::CatchBody::Command {
+                        state: Box::new(crate::cmd_control::ControlState::object_body_eval(
+                            script.clone(),
+                            words,
+                        )),
+                        placeholder: vm.current_placeholder_unit(),
+                    },
+                    resvar: resvar.cloned(),
+                    optvar: optvar.cloned(),
+                    ignored_codes: selected.ignored_codes,
+                    fatal_tail: None,
+                    release,
+                });
+                return ok(Value::empty());
+            }
+            Ok(None) => {}
+            Err(completion) => return completion,
+        }
+    }
     let prepared = vm.prepare_script_commands_value(script);
     if let Some(original) = &original
         && let Err(error) = original.check(vm)
@@ -164,7 +201,7 @@ fn run_catch_body(
         resvar,
         optvar,
         selected.ignored_codes,
-        evaluates_word,
+        release,
     )
 }
 
@@ -173,11 +210,7 @@ pub(super) fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // A compiled `catch` whose script is not a literal evaluates it as a
     // word inside its catch range (C's `INST_EVAL_STK`), and logs itself as
     // an error leaves that script.
-    let evaluates_word = vm
-        .pending
-        .release_compiled
-        .take()
-        .is_some_and(|compiled| compiled.script_word.is_some());
+    let release = crate::exec::ScriptCompilation::of(vm.pending.release_compiled.take());
     if vm.uses_jim_error_stack()
         && let Err(error) = vm.reset_original_jim_global_error_code()
         && vm.refused_completion().is_some()
@@ -198,7 +231,7 @@ pub(super) fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     } else {
         None
     };
-    let reached = run_catch_body(vm, args, dialect, evaluates_word, original.as_ref());
+    let reached = run_catch_body(vm, args, dialect, release, original.as_ref());
     if let Some(original) = original
         && let Err(error) = original.finish(vm)
     {
@@ -279,6 +312,9 @@ impl Vm {
         // status integer (JimCatchTryHelper's Jim_SetResultInt). A deferred
         // Script invocation reads that actual result owner after this returns;
         // the completion carries only a lifetime view of the same object.
+        if let Some(canceled) = self.poll_cancellation() {
+            return canceled;
+        }
         match self.publish_native_interp_completion(ok(Value::int(comp.code.as_int()))) {
             Ok(completion) => completion,
             Err(error) => completion_from_tcl_error(self, error),

@@ -324,6 +324,14 @@ impl TclVersion {
         matches!(self, Self::V8_5)
     }
 
+    /// Whether `format %A` lowers its `X` at the second character of the field
+    /// instead of after the `0`. tclsh 9.1.0 gives `-xX1.8p+0` for -1.5 and
+    /// `IxF` for infinity; 9.0.5 gives `-0x1.8p+0` and `INF`.
+    #[must_use]
+    pub const fn format_misplaces_hex_prefix(self) -> bool {
+        matches!(self, Self::V9_1)
+    }
+
     /// Whether the core implements `namespace path` (introduced in Tcl 8.5).
     #[must_use]
     pub const fn has_namespace_path(self) -> bool {
@@ -419,11 +427,20 @@ impl TclVersion {
         }
     }
 
+    /// Whether running a command that does not exist carries `TCL LOOKUP
+    /// COMMAND <name>` (8.6). 8.5 sets that code only where a command names
+    /// another, as in `namespace origin nosuch`. Measured on tclsh 8.5.19.
+    #[must_use]
+    pub const fn tags_unknown_command_calls(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// Whether a failed lookup of `kind` carries `TCL LOOKUP <kind> …`. 8.5
     /// sets it for an ensemble, index, namespace, alias, package, channel,
-    /// interpreter, encoding, array search or variable lookup, and not for a
-    /// command, dictionary key or variable name, which 8.6 adds everywhere
-    /// (8.5 already sets the first two for `namespace origin` and a nested
+    /// interpreter, encoding, array search or variable lookup, and for a
+    /// command another names ([`Self::tags_unknown_command_calls`] has the
+    /// command a script runs), but not for a dictionary key or variable name,
+    /// which 8.6 adds everywhere (8.5 already sets the first for a nested
     /// dictionary path, which this does not single out). Measured:
     /// `dict get {a 1} b` and `upvar 0 nosuch::x y` leave `NONE` on tclsh
     /// 8.5.19 and set `TCL LOOKUP DICT b` and `TCL LOOKUP VARNAME
@@ -435,6 +452,7 @@ impl TclVersion {
             Self::V8_5 => matches!(
                 kind,
                 "SUBCOMMAND"
+                    | "COMMAND"
                     | "INDEX"
                     | "NAMESPACE"
                     | "ALIAS"
@@ -466,6 +484,24 @@ impl TclVersion {
     #[must_use]
     pub const fn raises_float_range_errors(self) -> bool {
         matches!(self, Self::V8_4)
+    }
+
+    /// Whether a compiled jump on `!x` tests `x` itself, so a value that is
+    /// no boolean is the jump's error (`TclOptimizeBytecode`, 8.6): `if {!$x}`
+    /// with `x` set to `abc` is `expected boolean value but got "abc"` on
+    /// tclsh 8.6.18 and an operand error of `!` on 8.5.19.
+    #[must_use]
+    pub const fn jumps_on_negated_operand(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// Whether a `continue` in the step of a compiled `for` continues the
+    /// loop around it. The step's own exception range has no continue target,
+    /// and 8.4 then leaves the whole script with the code, which a procedure
+    /// reports as `invoked "continue" outside of a loop` (tclsh 8.4.20).
+    #[must_use]
+    pub const fn for_step_continue_reaches_outer_loop(self) -> bool {
+        !matches!(self, Self::V8_4)
     }
 
     /// Whether a failed variable trace keeps its callback's errorInfo and
@@ -515,6 +551,30 @@ impl TclVersion {
     #[must_use]
     pub const fn has_package_requirement_ranges(self) -> bool {
         !matches!(self, Self::V8_4)
+    }
+
+    /// Whether unsetting an array element through an alias ends the array's
+    /// searches. Earlier releases do not know the array the alias came from.
+    #[must_use]
+    pub const fn unset_alias_ends_array_searches(self) -> bool {
+        matches!(self, Self::V9_0 | Self::V9_1)
+    }
+
+    /// Whether an expression that a compiled `expr` computes hides the frame
+    /// running it from `info frame`. Measured with `expr $e` in a procedure,
+    /// `e` holding a command: tclsh 8.5.19 shows the procedure's caller above
+    /// the expression, 8.6.18 shows the procedure's own `expr $e`.
+    #[must_use]
+    pub const fn computed_expression_hides_caller(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// Whether `package require` runs an `ifneeded` script that `package
+    /// unknown` registered even when the handler also provided the package.
+    /// Earlier releases look for the provided version first.
+    #[must_use]
+    pub const fn loads_package_after_unknown_provides(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
     /// The `errorCode` words a `package` diagnostic sets on this release, or
@@ -613,6 +673,14 @@ impl TclVersion {
         matches!(self, Self::V8_4)
     }
 
+    /// Whether `errorInfo` names a command that does not parse through to the
+    /// end of its script, less a last byte the parser stopped at; from 8.6 it
+    /// names the command through the byte the parser stopped at.
+    #[must_use]
+    pub fn parse_errors_name_remaining_source(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// Whether this release parses an expression with its own
     /// recursive-descent parser (`tclParseExpr.c`), whose syntax errors read
     /// `syntax error in expression "…": <reason>` and carry no `(parsing
@@ -620,6 +688,37 @@ impl TclVersion {
     #[must_use]
     pub fn parses_expressions_as_8_4(self) -> bool {
         matches!(self, Self::V8_4)
+    }
+
+    /// Whether an error that a trusted interpreter hands to a safe one leaves
+    /// its `-errorinfo`, `-errorstack` and `-errorline` behind. Only 9.0.5 has
+    /// this fix (bug a63f5a4fed).
+    #[must_use]
+    pub fn withholds_traceback_from_safe_interpreters(self) -> bool {
+        matches!(self, Self::V9_0)
+    }
+
+    /// Whether reading an `env` element the environment no longer holds unsets
+    /// the element. Only 9.0.5 has this fix (bug 3602289).
+    #[must_use]
+    pub fn failed_env_read_unsets_element(self) -> bool {
+        matches!(self, Self::V9_0)
+    }
+
+    /// Whether creating an interpreter that is not safe sets the system
+    /// encoding back to the environment's (`Tcl_Init` in 9.1).
+    #[must_use]
+    pub fn new_interpreter_resets_system_encoding(self) -> bool {
+        matches!(self, Self::V9_1)
+    }
+
+    /// Whether `lappend` of one value in a script evaluated inside a procedure
+    /// compiles as it does in the procedure's body, so that it only writes the
+    /// variable. 9.1 asks whether the frame has local variables (`EnvHasLVT`);
+    /// earlier releases ask whether the script is a procedure body.
+    #[must_use]
+    pub fn evaluated_lappend_follows_procedure_frame(self) -> bool {
+        matches!(self, Self::V9_1)
     }
 
     /// Does this release revalidate bytecode that is already running? From

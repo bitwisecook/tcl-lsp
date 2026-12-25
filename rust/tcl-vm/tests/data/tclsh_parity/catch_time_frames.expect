@@ -1,0 +1,1742 @@
+==== 8.4 file ====
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"$f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    ("eval" body line 1)
+    invoked from within
+"eval $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+A
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+B
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+C
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+D
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+F
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+G
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+H
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+I
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {e} m n"
+    (compiling body of proc "g", line 1)
+    invoked from within
+"g"
+J
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $::f m"
+K
+invalid command name "nosuch"
+    while executing
+"nosuch"
+time $b => missing "
+    while compiling
+"puts "a"
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while compiling
+"puts "a"
+    invoked from within
+"time $d"
+p => missing "
+    while compiling
+"puts "a"
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+==== 8.4 stdin ====
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"$f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    ("eval" body line 1)
+    invoked from within
+"eval $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+A
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+B
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+C
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+D
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+F
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+G
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+H
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+I
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {e} m n"
+    (compiling body of proc "g", line 1)
+    invoked from within
+"g"
+J
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $::f m"
+K
+invalid command name "nosuch"
+    while executing
+"nosuch"
+time $b => missing "
+    while compiling
+"puts "a"
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while compiling
+"puts "a"
+    invoked from within
+"time $d"
+p => missing "
+    while compiling
+"puts "a"
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+==== 8.5 file ====
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"$f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    ("eval" body line 1)
+    invoked from within
+"eval $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+A
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+B
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+C
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+D
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+F
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+G
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+H
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+I
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+J
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $::f m"
+K
+invalid command name "nosuch"
+    while executing
+"nosuch"
+time $b => missing "
+    while executing
+"puts "a"
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts "a"
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts "a"
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+==== 8.5 stdin ====
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"$f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    ("eval" body line 1)
+    invoked from within
+"eval $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+A
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+B
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+C
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+D
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+F
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+G
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+H
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+I
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+J
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $::f m"
+K
+invalid command name "nosuch"
+    while executing
+"nosuch"
+time $b => missing "
+    while executing
+"puts "a"
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts "a"
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts "a"
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+==== 8.6 file ====
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"$f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    ("eval" body line 1)
+    invoked from within
+"eval $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+A
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+B
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+C
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+D
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+F
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+G
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+H
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+I
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+J
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $::f m"
+K
+invalid command name "nosuch"
+    while executing
+"nosuch"
+time $b => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+==== 8.6 stdin ====
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"$f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    ("eval" body line 1)
+    invoked from within
+"eval $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+A
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+B
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+C
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+D
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+F
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+G
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+H
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+I
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+J
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $::f m"
+K
+invalid command name "nosuch"
+    while executing
+"nosuch"
+time $b => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+==== 9.0 file ====
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"$f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    ("eval" body line 1)
+    invoked from within
+"eval $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+A
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+B
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+C
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+D
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+F
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+G
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+H
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+I
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+J
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $::f m"
+K
+invalid command name "nosuch"
+    while executing
+"nosuch"
+time $b => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+==== 9.0 stdin ====
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"$f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    ("eval" body line 1)
+    invoked from within
+"eval $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+A
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+B
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+C
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+D
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+F
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+G
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+H
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+I
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+J
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $::f m"
+K
+invalid command name "nosuch"
+    while executing
+"nosuch"
+time $b => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+==== 9.1 file ====
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"$f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    ("eval" body line 1)
+    invoked from within
+"eval $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+A
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+B
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+C
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+D
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+F
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+G
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+H
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+I
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+J
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $::f m"
+K
+invalid command name "nosuch"
+    while executing
+"nosuch"
+time $b => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+==== 9.1 stdin ====
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"$f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    ("eval" body line 1)
+    invoked from within
+"eval $f"
+    while executing
+"error $::errorInfo "
+    (procedure "a" line 1)
+    invoked from within
+"a"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+A
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+B
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+C
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+D
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $f"
+F
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+G
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+H
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+I
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+J
+boom 
+    while executing
+"error "boom " "
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"catch $::f m"
+K
+invalid command name "nosuch"
+    while executing
+"nosuch"
+time $b => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"

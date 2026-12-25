@@ -64,7 +64,7 @@ pub(crate) use captured_targets::original_indexed_link_target;
 pub(crate) use captured_targets::{
     array_default_state_at_target, array_element_target_at, array_names_at_target,
     array_search_element_exists_at_target, array_search_keys_at_target,
-    array_search_target_current, array_target_at, array_target_is_set,
+    array_search_target_current, array_statistics_at_target, array_target_at, array_target_is_set,
     capture_get_variable_receiver, capture_original_indexed_receiver, capture_variable_receiver,
     get_element_at_target, release_array_element_target, release_array_target,
     retain_array_element_target, retain_array_target, take_array_default_at_target,
@@ -550,6 +550,15 @@ fn follow_selected_link_using(
     {
         return Err(VarError::DeletedNamespace);
     }
+    // An element is never an array, so indexing its alias fails before the
+    // state of the array it came from matters. A Jim link is a name, whose
+    // outer element is kept.
+    if place.elem.is_some()
+        && link.elem.is_some()
+        && ns.variable_link_binding == tcl_dialect::VariableLinkBinding::StableCell
+    {
+        return Err(VarError::IsScalar);
+    }
     if link.array_cell.as_ref().is_some_and(|cell| !cell.is_live()) {
         return Err(VarError::DeletedArray);
     }
@@ -576,12 +585,7 @@ fn follow_selected_link_using(
     if link.home == place.home && link.name == place.name && link.elem.is_none() {
         return Ok(None);
     }
-    // An element-on-element chain (`a(b)(c)`) is invalid; keep the outer
-    // element and stop chaining elements (mirrors the frame model).
-    let elem = match (place.elem.take(), link.elem) {
-        (None, e) => e,
-        (outer @ Some(_), _) => outer,
-    };
+    let elem = place.elem.take().or(link.elem);
     Ok(Some(Place {
         home: link.home,
         name: link.name,

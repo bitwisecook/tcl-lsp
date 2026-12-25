@@ -408,6 +408,8 @@ impl VarTable {
             cell.element_ids.remove(key);
             cell.member_order.remove(key);
             old.key(cell.native_member_keys.take_key(key));
+        } else if value.is_some() {
+            cell.rmw_member_shells.insert(key.to_vec());
         }
         let removed = value.is_some();
         old.value(value.map(Var::Scalar));

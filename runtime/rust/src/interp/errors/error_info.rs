@@ -18,12 +18,13 @@
 
 //! Building `errorInfo`: the `while executing` frames, procedure, body, namespace and lambda frames, and `return -code error` options.
 
-use super::super::dispatch::{MethodFrameWhat, ProcFrame};
+use super::super::dispatch::ProcFrame;
 use super::super::evaluation::line_of;
 use super::super::{
     drop_fresh, native_operation_currency, new_string, Code, ExceptionState, Interp,
 };
 use crate::{obj, parse};
+use tcl_cmd_core::error::{callable_frame_text, method_frame_text};
 use tcl_registry::special_vars::ErrorVariableDialect;
 use tcl_runtime_api::error_stack::validate_error_stack;
 
@@ -161,7 +162,6 @@ impl Interp {
         {
             return;
         }
-        self.exc.borrow_mut().native.legacy_copy = true;
         if let Some(es) = errorstack.filter(|_| self.runtime_version().has_error_stack()) {
             if let Ok(parts) = validate_error_stack(crate::parse::split_list(es)) {
                 if self.adopt_error_stack_bytes_checked(&parts).is_err() {
@@ -189,6 +189,23 @@ impl Interp {
             return;
         }
         self.log_evaluated_command_bytes(line_of(src, cmd.start), &src[cmd.start..cmd.end]);
+    }
+
+    /// [`log_command_info`](Self::log_command_info) for a command that does not
+    /// parse.
+    pub(in super::super) fn log_parse_failure(&mut self, src: &[u8], cmd: &parse::Command) {
+        let text = tcl_lexer::first_parse_cut_bytes(&src[cmd.start..], self.lexer_config())
+            .filter(|cut| cut.command == 0)
+            .and_then(|cut| {
+                tcl_syntax::native_parse_context::parse_failure_extent(
+                    self.runtime_version(),
+                    src,
+                    cmd.start,
+                    cmd.start + cut.term as usize,
+                )
+            })
+            .unwrap_or(&src[cmd.start..cmd.end]);
+        self.log_evaluated_command_bytes(line_of(src, cmd.start), text);
     }
 
     /// [`log_command_info`](Self::log_command_info) over the command's bytes
@@ -362,49 +379,13 @@ impl Interp {
         if self.uses_jim_error_stack() {
             return;
         }
-        // `(procedure "NAME" line N)` / `(lambda term "NAME" line N)` — the name
-        // quoted, truncated to 60 bytes (`...` on overflow).
-        // Append a name quoted and truncated to 60 bytes (`...` on overflow),
-        // C's ELLIPSIFY.
-        fn push_ellipsified(out: &mut Vec<u8>, name: &[u8]) {
-            let overflow = name.len() > 60;
-            out.push(b'"');
-            out.extend_from_slice(if overflow { &name[..60] } else { name });
-            if overflow {
-                out.extend_from_slice(b"...");
-            }
-            out.push(b'"');
-        }
         let inner = match frame {
             ProcFrame::JimLambda => return,
-            ProcFrame::Proc(n) | ProcFrame::Lambda(n) => {
-                let kind: &[u8] = if matches!(frame, ProcFrame::Lambda(_)) {
-                    b"lambda term"
-                } else {
-                    b"procedure"
-                };
-                let mut inner = Vec::with_capacity(kind.len() + n.len() + 8);
-                inner.extend_from_slice(kind);
-                inner.push(b' ');
-                push_ellipsified(&mut inner, n);
-                inner
-            }
-            ProcFrame::Method { kind, owner, what } => {
-                // `KIND "OWNER" method "NAME"` / `KIND "OWNER" constructor`.
-                let mut inner = Vec::new();
-                inner.extend_from_slice(kind);
-                inner.push(b' ');
-                push_ellipsified(&mut inner, owner);
-                match what {
-                    MethodFrameWhat::Named(name) => {
-                        inner.extend_from_slice(b" method ");
-                        push_ellipsified(&mut inner, name);
-                    }
-                    MethodFrameWhat::Constructor => inner.extend_from_slice(b" constructor"),
-                    MethodFrameWhat::Destructor => inner.extend_from_slice(b" destructor"),
-                }
-                inner
-            }
+            ProcFrame::Proc(name) => callable_frame_text("procedure", name),
+            ProcFrame::Lambda(name) => callable_frame_text("lambda term", name),
+            ProcFrame::Method {
+                kind, owner, what, ..
+            } => method_frame_text(kind == b"object", owner, what),
         };
         self.append_frame_line(&inner);
         self.exc.borrow_mut().already_logged = false;
@@ -425,6 +406,13 @@ impl Interp {
         inner.extend_from_slice(label);
         inner.extend_from_slice(b"\" body");
         self.append_frame_line(&inner);
+        self.exc.borrow_mut().already_logged = false;
+    }
+
+    /// Append the `("<label>" script line N)` frame of a body that is not
+    /// called one, as `dict filter`'s is not.
+    pub(crate) fn append_script_frame(&mut self, label: &str) {
+        self.append_frame_line(format!("\"{label}\" script").as_bytes());
         self.exc.borrow_mut().already_logged = false;
     }
 

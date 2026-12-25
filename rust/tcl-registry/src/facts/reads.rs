@@ -88,6 +88,12 @@ impl<'g> FactView<'g> {
         self.registry.arg_indices_for_role(name, args, role)
     }
 
+    /// [`crate::CommandRegistry::call_traits`] under this view.
+    #[must_use]
+    pub fn call_traits(self, name: &str, args: &[&str]) -> crate::Traits {
+        self.registry.call_traits(name, args)
+    }
+
     /// [`crate::CommandRegistry::arg_indices_for_role_words`] under this view.
     #[must_use]
     pub fn arg_indices_for_role_words(

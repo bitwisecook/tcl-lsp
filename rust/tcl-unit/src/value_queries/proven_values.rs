@@ -154,6 +154,16 @@ pub fn proven_word_value_with_facts(
     proven_argument(argument, (&at.uses, point), &written, fu, (config, facts)).or_else(|| {
         let span = *tokens?.argv.get(word)?;
         let host = call.tokens()?;
+        // Reading a command's substitutions covers all its words, so a word
+        // that has none does not ask for them.
+        if original.is_none()
+            && host
+                .words()
+                .get(word)
+                .is_some_and(|word| !word.legacy_text().contains('['))
+        {
+            return None;
+        }
         Some((
             proven_command_word(host, span, (&at.uses, point), &written, fu, facts)?,
             None,

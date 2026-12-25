@@ -178,6 +178,20 @@ impl NativeListRangeSelection {
             Self::Command { first, last } => command_range_action(version, first, last, storage),
         }
     }
+    /// The members this selects from a list of `length`.
+    #[must_use]
+    pub fn members(self, length: usize) -> Range<usize> {
+        let (first, last) = match self {
+            Self::Immediate(coordinates) => {
+                let end = length as i128 - 1;
+                (coordinates.first.decode(end), coordinates.last.decode(end))
+            }
+            Self::Command { first, last } => (i128::from(first), i128::from(last)),
+        };
+        let bound = |index: i128| usize::try_from(index.clamp(0, length as i128)).unwrap_or(length);
+        let first = bound(first);
+        first..bound(last.saturating_add(1)).max(first)
+    }
     /// Whether the immediate opcode's canonical-empty short circuit applies.
     #[must_use]
     pub const fn is_immediate(self) -> bool {

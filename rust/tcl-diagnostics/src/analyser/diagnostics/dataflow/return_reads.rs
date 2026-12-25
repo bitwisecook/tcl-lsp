@@ -43,6 +43,10 @@ struct PhiUndefIndex<'a> {
     phi_block: &'a super::super::helpers::PhiBlockMap,
     pub(super) killed: &'a FxHashSet<tcl_lowering::def_use::StorageValueKey>,
     may_defs: &'a super::super::helpers::MayDefMap,
+    lifecycles: &'a rustc_hash::FxHashMap<
+        tcl_binding::command_binding::cfg::BlockId,
+        tcl_binding::command_binding::cfg::BlockId,
+    >,
 }
 
 fn return_undefined_variable_message(name: &str, defined_vars: &HashSet<String>) -> String {
@@ -58,6 +62,20 @@ fn return_undefined_variable_message(name: &str, defined_vars: &HashSet<String>)
     message
 }
 
+fn return_value_scanner(
+    config: tcl_lexer::LexerConfig,
+) -> tcl_binding::var_refs::VarReferenceScanner {
+    tcl_binding::var_refs::VarReferenceScanner::with_config(
+        tcl_binding::var_refs::VarScanOptions {
+            include_var_read_roles: false,
+            recurse_cmd_substitutions: true,
+            include_reads_before_write: false,
+            element_qualified: false,
+        },
+        config,
+    )
+}
+
 impl Analyser {
     /// W210 on `return $v` reads where `v`'s reaching version can be
     /// undefined on some executable path (phi-from-undef / `unset`-killed).
@@ -69,8 +87,6 @@ impl Analyser {
         fu: &tcl_unit::api::FunctionUnit,
         ctx: &ReturnUndefCtx<'_>,
     ) {
-        use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
-
         // `defined_vars` / `considered` are used directly here; the remaining
         // sets are consulted by `return_read_fires_w210` through `ctx`.
         let defined_vars = ctx.defined_vars;
@@ -86,25 +102,19 @@ impl Analyser {
             killed,
             may_defs,
         } = build_phi_undef_index(fu, considered, registry.facts(), &ctx.supp.call_steps);
+        let lifecycles = super::super::helpers::unconstrained_lifecycles(&fu.cfg);
         let phi_idx = PhiUndefIndex {
             phi_def: &phi_def,
             phi_block: &phi_block,
             killed: &killed,
             may_defs: &may_defs,
+            lifecycles: &lifecycles,
         };
         // Every `return_read_fires_w210` call below traces the same phi graph
         // with the same context, so they share one memo (issue #2021).
         let mut memo = PhiUndefMemo::default();
 
-        let mut scanner = VarReferenceScanner::with_config(
-            VarScanOptions {
-                include_var_read_roles: false,
-                recurse_cmd_substitutions: true,
-                include_reads_before_write: false,
-                element_qualified: false,
-            },
-            self.lexer_config(),
-        );
+        let mut scanner = return_value_scanner(self.lexer_config());
 
         let mut reported: FxHashSet<String> = ctx.already_reported.iter().cloned().collect();
         // Deterministic block order for stable diagnostics (by BlockId =
@@ -131,30 +141,20 @@ impl Analyser {
                 .as_ref()
                 .and_then(tcl_binding::command_binding::cfg::Terminator::span)
                 .map(|s| fu.abs_span(s))
+                .filter(|span| !span.is_empty())
             else {
                 continue;
             };
-            if span.is_empty() {
-                continue;
-            }
             let Some(ssa_block) = fu.ssa.blocks.get(&bn) else {
                 continue;
             };
 
-            // Collect the variable names read by the return value (word
-            // substitutions + nested `[...]`) and any parsed expr. The
-            // return value is a single already-extracted word, not a
-            // script, so it scans in value-body mode.
-            // A **braced** value is literal — `return {$y}` returns the two
-            // characters `$y` and reads nothing — so it contributes no reads
-            // at all (`UseClass::Quoted`).
-            let mut reads: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-            if let Some(v) = value.as_ref().filter(|_| !*braced) {
-                reads.extend(scanner.scan_word(v, registry.facts()));
-            }
-            if let Some(e) = expr {
-                reads.extend(tcl_binding::var_refs::vars_in_expr(e, self.grammar()));
-            }
+            let reads = self.return_value_reads(
+                &mut scanner,
+                registry.facts(),
+                value.as_ref().filter(|_| !*braced),
+                expr.as_ref(),
+            );
 
             for name in reads {
                 if reported.contains(&name) {
@@ -176,7 +176,17 @@ impl Analyser {
                     .map_or(FactView::Pending, |symbol| {
                         fu.existence(symbol, ExistencePoint::Exit(bn))
                     });
-                if reportable(&fact).is_none() {
+                if reportable(&fact).is_none()
+                    || ctx.constrained.may_bind(self, ctx.frame(), &name, span)
+                    || self.set_out_of_sight(
+                        fu,
+                        ctx.procedure,
+                        ctx.initial_global,
+                        &name,
+                        // The value is read once the whole command is.
+                        tcl_lexer::Span::new(span.end(), span.end()),
+                    )
+                {
                     continue;
                 }
                 reported.insert(name.clone());
@@ -191,6 +201,120 @@ impl Analyser {
                     ));
             }
         }
+    }
+
+    /// The variable names a `return` value's word and parsed expression read.
+    /// The value is one extracted word, not a script, so it scans in
+    /// value-body mode. A braced one is literal, so the caller leaves it out.
+    fn return_value_reads(
+        &self,
+        scanner: &mut tcl_binding::var_refs::VarReferenceScanner,
+        registry: tcl_registry::facts::FactView<'_>,
+        value: Option<&String>,
+        expr: Option<&tcl_expr::ast::ExprNode>,
+    ) -> std::collections::BTreeSet<String> {
+        let mut reads: std::collections::BTreeSet<String> = value
+            .into_iter()
+            .flat_map(|word| scanner.scan_word(word, registry))
+            .collect();
+        if let Some(expr) = expr {
+            reads.extend(tcl_binding::var_refs::vars_in_expr(expr, self.grammar()));
+        }
+        reads
+    }
+
+    /// Adds the plain names the SSA form gives no version, whose definition no
+    /// chain holds, so the function's text decides whether one is missing: a
+    /// name a `return` reads after a call whose writes are unknown, and every
+    /// read of a declaration whose variables the SSA form does not place.
+    pub(super) fn collect_unplaced_reads(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
+        ctx: &super::ReadBeforeSetCtx<'_>,
+        exists_guards: &[super::super::helpers::ExistenceGuard],
+        missing: &mut std::collections::HashMap<String, tcl_lexer::Span>,
+    ) {
+        use tcl_binding::command_binding::cfg::Terminator;
+        use tcl_binding::command_binding::ir::ProcedureBodyKind;
+        if !exists_guards.is_empty() {
+            return;
+        }
+        let nothing_placed = procedure.body_kind == ProcedureBodyKind::OriginalDeclaration
+            && fu.def_use.chains.is_empty();
+        for &block in fu.diagnostic_value_facts().executable_blocks() {
+            let Some(data) = fu.cfg.blocks.get(&block) else {
+                continue;
+            };
+            let returns = matches!(data.terminator, Some(Terminator::Return { .. }));
+            let statements = if nothing_placed {
+                0..data.statements.len()
+            } else {
+                0..0
+            };
+            for index in statements.chain((nothing_placed || returns).then_some(usize::MAX)) {
+                let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                let Some(tokens) = view.source_tokens() else {
+                    continue;
+                };
+                for access in self.own_accesses(fu, block, index, tokens) {
+                    let unplaced = view
+                        .read_reference(&access.source, &access.original_spelling)
+                        .map_or(nothing_placed, |read| {
+                            read.version.is_none()
+                                && !fu
+                                    .def_use
+                                    .chains
+                                    .keys()
+                                    .any(|(symbol, _)| *symbol == read.symbol)
+                        });
+                    if unplaced {
+                        self.collect_unplaced_read(
+                            fu,
+                            procedure,
+                            ctx,
+                            (access, nothing_placed),
+                            missing,
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    fn collect_unplaced_read(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
+        ctx: &super::ReadBeforeSetCtx<'_>,
+        (access, nothing_placed): (&tcl_binding::command_binding::SourceVariableAccess, bool),
+        missing: &mut std::collections::HashMap<String, tcl_lexer::Span>,
+    ) {
+        let grammar = self.lexer_config().braced_var;
+        let name = tcl_syntax::naming::var_reference_for_style(&access.original_spelling, grammar);
+        if tcl_syntax::naming::is_qualified(name.as_bytes())
+            || tcl_syntax::naming::split_element_ref(name).is_some()
+            || procedure.params.iter().any(|param| param == name)
+            || ctx.scope_aliases.contains(name)
+            || ctx.extra_known_defined.contains(name)
+            || ctx.supp.suppresses_unplaced(name)
+        {
+            return;
+        }
+        let span = fu.abs_span(access.source.span);
+        if ctx.constrained.may_bind(self, ctx.frame(), name, span)
+            || !if nothing_placed {
+                self.text_misses(fu, procedure, name, span)
+            } else {
+                self.text_leaves_unset(fu, Some(procedure), ctx, name, span)
+            }
+        {
+            return;
+        }
+        missing
+            .entry(name.to_owned())
+            .and_modify(|old| *old = super::declared_reads::earlier_span(*old, span))
+            .or_insert(span);
     }
 
     /// Decide whether a single `return`-value read of `(name, ver)` in block
@@ -235,6 +359,8 @@ impl Analyser {
             dialect: ctx.dialect,
             ssa: &fu.ssa,
             preserved: &fu.sccp.preserved,
+            lifecycles: phi_idx.lifecycles,
+            single_pass: None,
         };
         let Some(cell_name) = fu.ssa.cell_key(symbol) else {
             return false;

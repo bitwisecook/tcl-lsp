@@ -1,0 +1,380 @@
+==== 8.4 file ====
+wrong # args: should be "pp a b"
+wrong # args: should be "pp a b"
+wrong # args: should be "pp a b"
+wrong # args: should be "pp a b"
+wrong # args: should be "pp a b"
+wrong # args: should be "pp a b"
+wrong # args: should be "pp a b"
+wrong # args: should be "llength list"
+wrong # args: should be "XX option ?arg ...?"
+wrong # args: should be "XX option ?arg ...?"
+wrong # args: should be "XX size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "file option ?arg ...?"
+wrong # args: should be "file size name"
+wrong # args: should be "file size name"
+wrong # args: should be "::file size name"
+wrong # args: should be "info option ?arg arg ...?"
+wrong # args: should be "info exists varName"
+wrong # args: should be "::info exists varName"
+wrong # args: should be "string option arg ?arg ...?"
+wrong # args: should be "string length string"
+wrong # args: should be "string range string first last"
+wrong # args: should be "info exists varName"
+wrong # args: should be "string range string first last"
+wrong # args: no expression after "if" argument
+wrong # args: no script following "1" argument
+wrong # args: no script following "then" argument
+wrong # args: no script following "else" argument
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no script following "1" argument
+wrong # args: no script following "1" argument
+wrong # args: no expression after "XX" argument
+==== 8.4 stdin ====
+wrong # args: should be "pp a b"
+wrong # args: should be "pp a b"
+wrong # args: should be "pp a b"
+wrong # args: should be "pp a b"
+wrong # args: should be "pp a b"
+wrong # args: should be "pp a b"
+wrong # args: should be "pp a b"
+wrong # args: should be "llength list"
+wrong # args: should be "XX option ?arg ...?"
+wrong # args: should be "XX option ?arg ...?"
+wrong # args: should be "XX size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "file option ?arg ...?"
+wrong # args: should be "file size name"
+wrong # args: should be "file size name"
+wrong # args: should be "::file size name"
+wrong # args: should be "info option ?arg arg ...?"
+wrong # args: should be "info exists varName"
+wrong # args: should be "::info exists varName"
+wrong # args: should be "string option arg ?arg ...?"
+wrong # args: should be "string length string"
+wrong # args: should be "string range string first last"
+wrong # args: should be "info exists varName"
+wrong # args: should be "string range string first last"
+wrong # args: no expression after "if" argument
+wrong # args: no script following "1" argument
+wrong # args: no script following "then" argument
+wrong # args: no script following "else" argument
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no script following "1" argument
+wrong # args: no script following "1" argument
+wrong # args: no expression after "XX" argument
+==== 8.5 file ====
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "al2 b"
+wrong # args: should be "al4 list"
+wrong # args: should be "YY option ?arg ...?"
+wrong # args: should be "XX option ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "YY option ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "file size name"
+wrong # args: should be "::file size name"
+wrong # args: should be "YY subcommand ?argument ...?"
+wrong # args: should be "YY exists varName"
+wrong # args: should be "::info exists varName"
+wrong # args: should be "QQ subcommand ?argument ...?"
+wrong # args: should be "QQ length string"
+wrong # args: should be "::tcl::string::range string first last"
+wrong # args: should be "sr varName"
+wrong # args: should be "sr string first last"
+wrong # args: no expression after "if" argument
+wrong # args: no script following "1" argument
+wrong # args: no script following "then" argument
+wrong # args: no script following "else" argument
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no script following "1" argument
+wrong # args: no script following "1" argument
+wrong # args: no expression after "XX" argument
+==== 8.5 stdin ====
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "al2 b"
+wrong # args: should be "al4 list"
+wrong # args: should be "YY option ?arg ...?"
+wrong # args: should be "XX option ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "YY option ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "file size name"
+wrong # args: should be "::file size name"
+wrong # args: should be "YY subcommand ?argument ...?"
+wrong # args: should be "YY exists varName"
+wrong # args: should be "::info exists varName"
+wrong # args: should be "QQ subcommand ?argument ...?"
+wrong # args: should be "QQ length string"
+wrong # args: should be "::tcl::string::range string first last"
+wrong # args: should be "sr varName"
+wrong # args: should be "sr string first last"
+wrong # args: no expression after "if" argument
+wrong # args: no script following "1" argument
+wrong # args: no script following "then" argument
+wrong # args: no script following "else" argument
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no script following "1" argument
+wrong # args: no script following "1" argument
+wrong # args: no expression after "XX" argument
+==== 8.6 file ====
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "al2 b"
+wrong # args: should be "al4 list"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "XX subcommand ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "file size name"
+wrong # args: should be "::file size name"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "YY exists varName"
+wrong # args: should be "::info exists varName"
+wrong # args: should be "QQ subcommand ?arg ...?"
+wrong # args: should be "QQ length string"
+wrong # args: should be "::tcl::string::range string first last"
+wrong # args: should be "sr varName"
+wrong # args: should be "sr string first last"
+wrong # args: no expression after "if" argument
+wrong # args: no script following "1" argument
+wrong # args: no script following "then" argument
+wrong # args: no script following "else" argument
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no script following "1" argument
+wrong # args: no script following "1" argument
+wrong # args: no expression after "XX" argument
+==== 8.6 stdin ====
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "al2 b"
+wrong # args: should be "al4 list"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "XX subcommand ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "file size name"
+wrong # args: should be "::file size name"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "YY exists varName"
+wrong # args: should be "::info exists varName"
+wrong # args: should be "QQ subcommand ?arg ...?"
+wrong # args: should be "QQ length string"
+wrong # args: should be "::tcl::string::range string first last"
+wrong # args: should be "sr varName"
+wrong # args: should be "sr string first last"
+wrong # args: no expression after "if" argument
+wrong # args: no script following "1" argument
+wrong # args: no script following "then" argument
+wrong # args: no script following "else" argument
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no script following "1" argument
+wrong # args: no script following "1" argument
+wrong # args: no expression after "XX" argument
+==== 9.0 file ====
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "al2 b"
+wrong # args: should be "al4 list"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "XX subcommand ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "file size name"
+wrong # args: should be "::file size name"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "YY exists varName"
+wrong # args: should be "::info exists varName"
+wrong # args: should be "QQ subcommand ?arg ...?"
+wrong # args: should be "QQ length string"
+wrong # args: should be "::tcl::string::range string first last"
+wrong # args: should be "sr varName"
+wrong # args: should be "sr string first last"
+wrong # args: no expression after "if" argument
+wrong # args: no script following "1" argument
+wrong # args: no script following "then" argument
+wrong # args: no script following "else" argument
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no script following "1" argument
+wrong # args: no script following "1" argument
+wrong # args: no expression after "XX" argument
+==== 9.0 stdin ====
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "al2 b"
+wrong # args: should be "al4 list"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "XX subcommand ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "file size name"
+wrong # args: should be "::file size name"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "YY exists varName"
+wrong # args: should be "::info exists varName"
+wrong # args: should be "QQ subcommand ?arg ...?"
+wrong # args: should be "QQ length string"
+wrong # args: should be "::tcl::string::range string first last"
+wrong # args: should be "sr varName"
+wrong # args: should be "sr string first last"
+wrong # args: no expression after "if" argument
+wrong # args: no script following "1" argument
+wrong # args: no script following "then" argument
+wrong # args: no script following "else" argument
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no script following "1" argument
+wrong # args: no script following "1" argument
+wrong # args: no expression after "XX" argument
+==== 9.1 file ====
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "al2 b"
+wrong # args: should be "al4 list"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "XX subcommand ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "file size name"
+wrong # args: should be "::file size name"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "YY exists varName"
+wrong # args: should be "::info exists varName"
+wrong # args: should be "QQ subcommand ?arg ...?"
+wrong # args: should be "QQ length string"
+wrong # args: should be "::tcl::string::range string first last"
+wrong # args: should be "sr varName"
+wrong # args: should be "sr string first last"
+wrong # args: no expression after "if" argument
+wrong # args: no script following "1" argument
+wrong # args: no script following "then" argument
+wrong # args: no script following "else" argument
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no script following "1" argument
+wrong # args: no script following "1" argument
+wrong # args: no expression after "XX" argument
+==== 9.1 stdin ====
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "pa b"
+wrong # args: should be "al2 b"
+wrong # args: should be "al4 list"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "XX subcommand ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "XX size name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "ZZ name"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "YY size name"
+wrong # args: should be "file size name"
+wrong # args: should be "::file size name"
+wrong # args: should be "YY subcommand ?arg ...?"
+wrong # args: should be "YY exists varName"
+wrong # args: should be "::info exists varName"
+wrong # args: should be "QQ subcommand ?arg ...?"
+wrong # args: should be "QQ length string"
+wrong # args: should be "::tcl::string::range string first last"
+wrong # args: should be "sr varName"
+wrong # args: should be "sr string first last"
+wrong # args: no expression after "if" argument
+wrong # args: no script following "1" argument
+wrong # args: no script following "then" argument
+wrong # args: no script following "else" argument
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no expression after "elseif" argument
+wrong # args: extra words after "else" clause in "if" command
+wrong # args: no script following "1" argument
+wrong # args: no script following "1" argument
+wrong # args: no expression after "XX" argument

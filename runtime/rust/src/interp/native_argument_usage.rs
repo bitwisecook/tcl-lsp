@@ -227,6 +227,7 @@ impl OriginalArgumentUsage {
             }
             rewrites.push(tcl_cmd_core::ensemble::ArgumentUsageRewrite {
                 original_prefix,
+                written_member: None,
                 removed_words: rewrite.inserted,
             });
         }
@@ -241,6 +242,7 @@ impl OriginalArgumentUsage {
                 }
                 rewrites.push(tcl_cmd_core::ensemble::ArgumentUsageRewrite {
                     original_prefix,
+                    written_member: None,
                     removed_words: handler.removed,
                 });
             }

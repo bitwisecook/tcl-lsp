@@ -37,6 +37,23 @@ mod release_spellings;
 #[path = "value_transfers_cli/transfer_routes.rs"]
 mod transfer_routes;
 
+#[path = "value_transfers_cli/element_and_loop_reads.rs"]
+mod element_and_loop_reads;
+#[path = "value_transfers_cli/event_reads.rs"]
+mod event_reads;
+#[path = "value_transfers_cli/namespace_reads.rs"]
+mod namespace_reads;
+#[path = "value_transfers_cli/read_before_set.rs"]
+mod read_before_set;
+#[path = "value_transfers_cli/read_shapes.rs"]
+mod read_shapes;
+#[path = "value_transfers_cli/settled_reads.rs"]
+mod settled_reads;
+#[path = "value_transfers_cli/tcltest_constraints.rs"]
+mod tcltest_constraints;
+#[path = "value_transfers_cli/tcltest_reads.rs"]
+mod tcltest_reads;
+
 /// `Command::output` through a reused `tcl` process (`tcl_cli_support::worker`):
 /// a fresh process spends seconds loading packs before it reads its argv, and
 /// this file asserts on many invocations.
@@ -183,4 +200,56 @@ fn statements_of(optimised: &str) -> String {
 fn install_surfaces() {
     tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
         .expect("the surface set installs");
+}
+
+fn w210_positions(source: &str, profile: &str) -> Vec<(u64, u64)> {
+    diagnostics_at(source, profile, &["W210"])
+        .into_iter()
+        .filter_map(|(line, column, code)| (code == "W210").then_some((line, column)))
+        .collect()
+}
+
+/// Assert the W210 positions of each `(source, expected)` pair on every
+/// release, one `tcl diag` over all of them at a time.
+fn check_w210<S: AsRef<str>>(cases: &[(S, Vec<(u64, u64)>)]) {
+    check_w210_on(&RELEASES, cases);
+}
+
+fn check_w210_on<S: AsRef<str>>(releases: &[&str], cases: &[(S, Vec<(u64, u64)>)]) {
+    let mut wrong = Vec::new();
+    for release in releases {
+        let dialect = format!("tcl{release}");
+        let mut args = vec!["diag", "--json", "--dialect", &dialect, "--enable", "W210"];
+        for (source, _) in cases {
+            args.extend(["--source", source.as_ref()]);
+        }
+        let output = tcl()
+            .args(&args)
+            .reused_output()
+            .expect("failed to spawn tcl");
+        let reports: Vec<serde_json::Value> =
+            serde_json::from_slice(&output.stdout).expect("diag JSON");
+        assert_eq!(reports.len(), cases.len(), "{dialect}");
+        for ((source, expected), report) in cases.iter().zip(&reports) {
+            let found: Vec<_> = report["diagnostics"]
+                .as_array()
+                .expect("diagnostics")
+                .iter()
+                .filter(|diagnostic| diagnostic["code"] == "W210")
+                .map(|diagnostic| {
+                    (
+                        diagnostic["line"].as_u64().expect("a line"),
+                        diagnostic["column"].as_u64().expect("a column"),
+                    )
+                })
+                .collect();
+            if found != *expected {
+                wrong.push(format!(
+                    "{dialect}: found {found:?}, expected {expected:?}: {}",
+                    source.as_ref()
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

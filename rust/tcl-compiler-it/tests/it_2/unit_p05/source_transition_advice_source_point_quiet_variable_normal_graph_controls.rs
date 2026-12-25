@@ -39,7 +39,7 @@ fn opaque_literal_channel_keeps_its_original_call_debt() {
                 .is_some_and(|head| head.span().start() == offset)
         })
         .unwrap();
-    assert_ne!(call.uncertain_operations(), []);
+    assert!(!call.uncertain_operations().is_empty());
 }
 #[test]
 fn quiet_root_call_advice_keeps_its_genuine_query_and_body_horizon() {

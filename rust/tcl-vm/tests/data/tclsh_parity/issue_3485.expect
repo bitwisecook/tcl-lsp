@@ -1,0 +1,360 @@
+==== 8.4 file ====
+"NaN" || 2 => 0 1
+$x && 0 => 0 0
+$x + 1 => 1 domain error: argument not in valid range
+-$x => 0 -nan
++$x => 0 nan
+abs($x) => 1 domain error: argument not in valid range
+$x ? 1 : 2 => 0 1
+!$x => 0 0
+$x == $x => 0 0
+$x < 1 => 0 0
+int($x) => 1 domain error: argument not in valid range
+double($x) => 1 domain error: argument not in valid range
+$x * 0 => 1 domain error: argument not in valid range
+1 - $x => 1 domain error: argument not in valid range
+sqrt($x) => 1 domain error: argument not in valid range
+$x => 1 domain error: argument not in valid range
+round($x) => 0 -8
+$x % 2 => 1 can't use non-numeric floating-point value as operand of "%"
+~$x => 1 can't use non-numeric floating-point value as operand of "~"
+pow($x,1) => 1 domain error: argument not in valid range
+"NaN" => 1 domain error: argument not in valid range
+NaN => 1 domain error: argument not in valid range
+-"NaN" => 0 -nan
+$x / 2 => 1 domain error: argument not in valid range
+$x - 1 => 1 domain error: argument not in valid range
+1.0*$x => 1 domain error: argument not in valid range
+hypot($x,1) => 1 domain error: argument not in valid range
+$x eq "NaN" => 0 1
+domain error: argument not in valid range
+domain error: argument not in valid range
+expected integer but got "NaN"
+1 {domain error: argument not in valid range} 0 -nan 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range} {ARITH DOMAIN {domain error: argument not in valid range}}
+1 {domain error: argument not in valid range} 0 -nan 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range} {ARITH DOMAIN {domain error: argument not in valid range}}
+1 {floating-point value too large to represent} 0 -inf 1 {floating-point value too large to represent} 1 {floating-point value too large to represent} {ARITH OVERFLOW {floating-point value too large to represent}}
+1 {domain error: argument not in valid range} 0 nan 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range} {ARITH DOMAIN {domain error: argument not in valid range}}
+==== 8.4 stdin ====
+"NaN" || 2 => 0 1
+$x && 0 => 0 0
+$x + 1 => 1 domain error: argument not in valid range
+-$x => 0 -nan
++$x => 0 nan
+abs($x) => 1 domain error: argument not in valid range
+$x ? 1 : 2 => 0 1
+!$x => 0 0
+$x == $x => 0 0
+$x < 1 => 0 0
+int($x) => 1 domain error: argument not in valid range
+double($x) => 1 domain error: argument not in valid range
+$x * 0 => 1 domain error: argument not in valid range
+1 - $x => 1 domain error: argument not in valid range
+sqrt($x) => 1 domain error: argument not in valid range
+$x => 1 domain error: argument not in valid range
+round($x) => 0 -8
+$x % 2 => 1 can't use non-numeric floating-point value as operand of "%"
+~$x => 1 can't use non-numeric floating-point value as operand of "~"
+pow($x,1) => 1 domain error: argument not in valid range
+"NaN" => 1 domain error: argument not in valid range
+NaN => 1 domain error: argument not in valid range
+-"NaN" => 0 -nan
+$x / 2 => 1 domain error: argument not in valid range
+$x - 1 => 1 domain error: argument not in valid range
+1.0*$x => 1 domain error: argument not in valid range
+hypot($x,1) => 1 domain error: argument not in valid range
+$x eq "NaN" => 0 1
+domain error: argument not in valid range
+domain error: argument not in valid range
+expected integer but got "NaN"
+1 {domain error: argument not in valid range} 0 -nan 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range} {ARITH DOMAIN {domain error: argument not in valid range}}
+1 {domain error: argument not in valid range} 0 -nan 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range} {ARITH DOMAIN {domain error: argument not in valid range}}
+1 {floating-point value too large to represent} 0 -inf 1 {floating-point value too large to represent} 1 {floating-point value too large to represent} {ARITH OVERFLOW {floating-point value too large to represent}}
+1 {domain error: argument not in valid range} 0 nan 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range} {ARITH DOMAIN {domain error: argument not in valid range}}
+==== 8.5 file ====
+"NaN" || 2 => 1 floating point value is Not a Number
+$x && 0 => 1 floating point value is Not a Number
+$x + 1 => 1 can't use non-numeric floating-point value as operand of "+"
+-$x => 1 can't use non-numeric floating-point value as operand of "-"
++$x => 1 can't use non-numeric floating-point value as operand of "+"
+abs($x) => 1 floating point value is Not a Number
+$x ? 1 : 2 => 1 floating point value is Not a Number
+!$x => 1 can't use non-numeric floating-point value as operand of "!"
+$x == $x => 0 0
+$x < 1 => 0 0
+int($x) => 1 floating point value is Not a Number
+double($x) => 1 floating point value is Not a Number
+$x * 0 => 1 can't use non-numeric floating-point value as operand of "*"
+1 - $x => 1 can't use non-numeric floating-point value as operand of "-"
+sqrt($x) => 1 floating point value is Not a Number
+$x => 1 domain error: argument not in valid range
+round($x) => 1 floating point value is Not a Number
+$x % 2 => 1 can't use non-numeric floating-point value as operand of "%"
+~$x => 1 can't use non-numeric floating-point value as operand of "~"
+pow($x,1) => 1 floating point value is Not a Number
+"NaN" => 1 domain error: argument not in valid range
+NaN => 1 domain error: argument not in valid range
+-"NaN" => 1 can't use non-numeric floating-point value as operand of "-"
+$x / 2 => 1 can't use non-numeric floating-point value as operand of "/"
+$x - 1 => 1 can't use non-numeric floating-point value as operand of "-"
+1.0*$x => 1 can't use non-numeric floating-point value as operand of "*"
+hypot($x,1) => 1 floating point value is Not a Number
+$x eq "NaN" => 0 1
+domain error: argument not in valid range
+domain error: argument not in valid range
+expected integer but got "NaN"
+1 {can't use non-numeric floating-point value as operand of "+"} 1 {can't use non-numeric floating-point value as operand of "-"} 1 {floating point value is Not a Number} 1 {can't use non-numeric floating-point value as operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+1 {can't use non-numeric floating-point value as operand of "+"} 1 {can't use non-numeric floating-point value as operand of "-"} 1 {floating point value is Not a Number} 1 {can't use non-numeric floating-point value as operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+0 Inf 0 -Inf 0 Inf 0 Inf {ARITH DOMAIN {non-numeric floating-point value}}
+1 {can't use non-numeric floating-point value as operand of "+"} 1 {can't use non-numeric floating-point value as operand of "-"} 1 {floating point value is Not a Number} 1 {can't use non-numeric floating-point value as operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+==== 8.5 stdin ====
+"NaN" || 2 => 1 floating point value is Not a Number
+$x && 0 => 1 floating point value is Not a Number
+$x + 1 => 1 can't use non-numeric floating-point value as operand of "+"
+-$x => 1 can't use non-numeric floating-point value as operand of "-"
++$x => 1 can't use non-numeric floating-point value as operand of "+"
+abs($x) => 1 floating point value is Not a Number
+$x ? 1 : 2 => 1 floating point value is Not a Number
+!$x => 1 can't use non-numeric floating-point value as operand of "!"
+$x == $x => 0 0
+$x < 1 => 0 0
+int($x) => 1 floating point value is Not a Number
+double($x) => 1 floating point value is Not a Number
+$x * 0 => 1 can't use non-numeric floating-point value as operand of "*"
+1 - $x => 1 can't use non-numeric floating-point value as operand of "-"
+sqrt($x) => 1 floating point value is Not a Number
+$x => 1 domain error: argument not in valid range
+round($x) => 1 floating point value is Not a Number
+$x % 2 => 1 can't use non-numeric floating-point value as operand of "%"
+~$x => 1 can't use non-numeric floating-point value as operand of "~"
+pow($x,1) => 1 floating point value is Not a Number
+"NaN" => 1 domain error: argument not in valid range
+NaN => 1 domain error: argument not in valid range
+-"NaN" => 1 can't use non-numeric floating-point value as operand of "-"
+$x / 2 => 1 can't use non-numeric floating-point value as operand of "/"
+$x - 1 => 1 can't use non-numeric floating-point value as operand of "-"
+1.0*$x => 1 can't use non-numeric floating-point value as operand of "*"
+hypot($x,1) => 1 floating point value is Not a Number
+$x eq "NaN" => 0 1
+domain error: argument not in valid range
+domain error: argument not in valid range
+expected integer but got "NaN"
+1 {can't use non-numeric floating-point value as operand of "+"} 1 {can't use non-numeric floating-point value as operand of "-"} 1 {floating point value is Not a Number} 1 {can't use non-numeric floating-point value as operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+1 {can't use non-numeric floating-point value as operand of "+"} 1 {can't use non-numeric floating-point value as operand of "-"} 1 {floating point value is Not a Number} 1 {can't use non-numeric floating-point value as operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+0 Inf 0 -Inf 0 Inf 0 Inf {ARITH DOMAIN {non-numeric floating-point value}}
+1 {can't use non-numeric floating-point value as operand of "+"} 1 {can't use non-numeric floating-point value as operand of "-"} 1 {floating point value is Not a Number} 1 {can't use non-numeric floating-point value as operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+==== 8.6 file ====
+"NaN" || 2 => 1 floating point value is Not a Number
+$x && 0 => 1 floating point value is Not a Number
+$x + 1 => 1 can't use non-numeric floating-point value as operand of "+"
+-$x => 1 can't use non-numeric floating-point value as operand of "-"
++$x => 1 can't use non-numeric floating-point value as operand of "+"
+abs($x) => 1 floating point value is Not a Number
+$x ? 1 : 2 => 1 floating point value is Not a Number
+!$x => 1 can't use non-numeric floating-point value as operand of "!"
+$x == $x => 0 0
+$x < 1 => 0 0
+int($x) => 1 floating point value is Not a Number
+double($x) => 1 floating point value is Not a Number
+$x * 0 => 1 can't use non-numeric floating-point value as operand of "*"
+1 - $x => 1 can't use non-numeric floating-point value as operand of "-"
+sqrt($x) => 1 floating point value is Not a Number
+$x => 1 domain error: argument not in valid range
+round($x) => 1 floating point value is Not a Number
+$x % 2 => 1 can't use non-numeric floating-point value as operand of "%"
+~$x => 1 can't use non-numeric floating-point value as operand of "~"
+pow($x,1) => 1 floating point value is Not a Number
+"NaN" => 1 domain error: argument not in valid range
+NaN => 1 domain error: argument not in valid range
+-"NaN" => 1 can't use non-numeric floating-point value as operand of "-"
+$x / 2 => 1 can't use non-numeric floating-point value as operand of "/"
+$x - 1 => 1 can't use non-numeric floating-point value as operand of "-"
+1.0*$x => 1 can't use non-numeric floating-point value as operand of "*"
+hypot($x,1) => 1 floating point value is Not a Number
+$x eq "NaN" => 0 1
+floating point value is Not a Number
+floating point value is Not a Number
+integer value too large to represent
+1 {can't use non-numeric floating-point value as operand of "+"} 1 {can't use non-numeric floating-point value as operand of "-"} 1 {floating point value is Not a Number} 1 {can't use non-numeric floating-point value as operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+1 {can't use non-numeric floating-point value as operand of "+"} 1 {can't use non-numeric floating-point value as operand of "-"} 1 {floating point value is Not a Number} 1 {can't use non-numeric floating-point value as operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+0 Inf 0 -Inf 0 Inf 0 Inf {ARITH DOMAIN {non-numeric floating-point value}}
+1 {can't use non-numeric floating-point value as operand of "+"} 1 {can't use non-numeric floating-point value as operand of "-"} 1 {floating point value is Not a Number} 1 {can't use non-numeric floating-point value as operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+==== 8.6 stdin ====
+"NaN" || 2 => 1 floating point value is Not a Number
+$x && 0 => 1 floating point value is Not a Number
+$x + 1 => 1 can't use non-numeric floating-point value as operand of "+"
+-$x => 1 can't use non-numeric floating-point value as operand of "-"
++$x => 1 can't use non-numeric floating-point value as operand of "+"
+abs($x) => 1 floating point value is Not a Number
+$x ? 1 : 2 => 1 floating point value is Not a Number
+!$x => 1 can't use non-numeric floating-point value as operand of "!"
+$x == $x => 0 0
+$x < 1 => 0 0
+int($x) => 1 floating point value is Not a Number
+double($x) => 1 floating point value is Not a Number
+$x * 0 => 1 can't use non-numeric floating-point value as operand of "*"
+1 - $x => 1 can't use non-numeric floating-point value as operand of "-"
+sqrt($x) => 1 floating point value is Not a Number
+$x => 1 domain error: argument not in valid range
+round($x) => 1 floating point value is Not a Number
+$x % 2 => 1 can't use non-numeric floating-point value as operand of "%"
+~$x => 1 can't use non-numeric floating-point value as operand of "~"
+pow($x,1) => 1 floating point value is Not a Number
+"NaN" => 1 domain error: argument not in valid range
+NaN => 1 domain error: argument not in valid range
+-"NaN" => 1 can't use non-numeric floating-point value as operand of "-"
+$x / 2 => 1 can't use non-numeric floating-point value as operand of "/"
+$x - 1 => 1 can't use non-numeric floating-point value as operand of "-"
+1.0*$x => 1 can't use non-numeric floating-point value as operand of "*"
+hypot($x,1) => 1 floating point value is Not a Number
+$x eq "NaN" => 0 1
+floating point value is Not a Number
+floating point value is Not a Number
+integer value too large to represent
+1 {can't use non-numeric floating-point value as operand of "+"} 1 {can't use non-numeric floating-point value as operand of "-"} 1 {floating point value is Not a Number} 1 {can't use non-numeric floating-point value as operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+1 {can't use non-numeric floating-point value as operand of "+"} 1 {can't use non-numeric floating-point value as operand of "-"} 1 {floating point value is Not a Number} 1 {can't use non-numeric floating-point value as operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+0 Inf 0 -Inf 0 Inf 0 Inf {ARITH DOMAIN {non-numeric floating-point value}}
+1 {can't use non-numeric floating-point value as operand of "+"} 1 {can't use non-numeric floating-point value as operand of "-"} 1 {floating point value is Not a Number} 1 {can't use non-numeric floating-point value as operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+==== 9.0 file ====
+"NaN" || 2 => 1 floating point value is Not a Number
+$x && 0 => 1 floating point value is Not a Number
+$x + 1 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "+"
+-$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "-"
++$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "+"
+abs($x) => 1 floating point value is Not a Number
+$x ? 1 : 2 => 1 floating point value is Not a Number
+!$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "!"
+$x == $x => 0 0
+$x < 1 => 0 0
+int($x) => 1 floating point value is Not a Number
+double($x) => 1 floating point value is Not a Number
+$x * 0 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "*"
+1 - $x => 1 cannot use non-numeric floating-point value "NaN" as right operand of "-"
+sqrt($x) => 1 floating point value is Not a Number
+$x => 1 domain error: argument not in valid range
+round($x) => 1 floating point value is Not a Number
+$x % 2 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "%"
+~$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "~"
+pow($x,1) => 1 floating point value is Not a Number
+"NaN" => 1 domain error: argument not in valid range
+NaN => 1 domain error: argument not in valid range
+-"NaN" => 1 cannot use non-numeric floating-point value "NaN" as operand of "-"
+$x / 2 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "/"
+$x - 1 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "-"
+1.0*$x => 1 cannot use non-numeric floating-point value "NaN" as right operand of "*"
+hypot($x,1) => 1 floating point value is Not a Number
+$x eq "NaN" => 0 1
+floating point value is Not a Number
+floating point value is Not a Number
+expected integer but got "NaN"
+1 {cannot use non-numeric floating-point value "NaN" as left operand of "+"} 1 {cannot use non-numeric floating-point value "NaN" as operand of "-"} 1 {floating point value is Not a Number} 1 {cannot use non-numeric floating-point value "NaN" as left operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+1 {cannot use non-numeric floating-point value "nan" as left operand of "+"} 1 {cannot use non-numeric floating-point value "nan" as operand of "-"} 1 {floating point value is Not a Number} 1 {cannot use non-numeric floating-point value "nan" as left operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+0 Inf 0 -Inf 0 Inf 0 Inf {ARITH DOMAIN {non-numeric floating-point value}}
+1 {cannot use non-numeric floating-point value "-NaN" as left operand of "+"} 1 {cannot use non-numeric floating-point value "-NaN" as operand of "-"} 1 {floating point value is Not a Number} 1 {cannot use non-numeric floating-point value "-NaN" as left operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+==== 9.0 stdin ====
+"NaN" || 2 => 1 floating point value is Not a Number
+$x && 0 => 1 floating point value is Not a Number
+$x + 1 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "+"
+-$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "-"
++$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "+"
+abs($x) => 1 floating point value is Not a Number
+$x ? 1 : 2 => 1 floating point value is Not a Number
+!$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "!"
+$x == $x => 0 0
+$x < 1 => 0 0
+int($x) => 1 floating point value is Not a Number
+double($x) => 1 floating point value is Not a Number
+$x * 0 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "*"
+1 - $x => 1 cannot use non-numeric floating-point value "NaN" as right operand of "-"
+sqrt($x) => 1 floating point value is Not a Number
+$x => 1 domain error: argument not in valid range
+round($x) => 1 floating point value is Not a Number
+$x % 2 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "%"
+~$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "~"
+pow($x,1) => 1 floating point value is Not a Number
+"NaN" => 1 domain error: argument not in valid range
+NaN => 1 domain error: argument not in valid range
+-"NaN" => 1 cannot use non-numeric floating-point value "NaN" as operand of "-"
+$x / 2 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "/"
+$x - 1 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "-"
+1.0*$x => 1 cannot use non-numeric floating-point value "NaN" as right operand of "*"
+hypot($x,1) => 1 floating point value is Not a Number
+$x eq "NaN" => 0 1
+floating point value is Not a Number
+floating point value is Not a Number
+expected integer but got "NaN"
+1 {cannot use non-numeric floating-point value "NaN" as left operand of "+"} 1 {cannot use non-numeric floating-point value "NaN" as operand of "-"} 1 {floating point value is Not a Number} 1 {cannot use non-numeric floating-point value "NaN" as left operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+1 {cannot use non-numeric floating-point value "nan" as left operand of "+"} 1 {cannot use non-numeric floating-point value "nan" as operand of "-"} 1 {floating point value is Not a Number} 1 {cannot use non-numeric floating-point value "nan" as left operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+0 Inf 0 -Inf 0 Inf 0 Inf {ARITH DOMAIN {non-numeric floating-point value}}
+1 {cannot use non-numeric floating-point value "-NaN" as left operand of "+"} 1 {cannot use non-numeric floating-point value "-NaN" as operand of "-"} 1 {floating point value is Not a Number} 1 {cannot use non-numeric floating-point value "-NaN" as left operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+==== 9.1 file ====
+"NaN" || 2 => 1 floating point value is Not a Number
+$x && 0 => 1 floating point value is Not a Number
+$x + 1 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "+"
+-$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "-"
++$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "+"
+abs($x) => 1 floating point value is Not a Number
+$x ? 1 : 2 => 1 floating point value is Not a Number
+!$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "!"
+$x == $x => 0 0
+$x < 1 => 0 0
+int($x) => 1 floating point value is Not a Number
+double($x) => 1 floating point value is Not a Number
+$x * 0 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "*"
+1 - $x => 1 cannot use non-numeric floating-point value "NaN" as right operand of "-"
+sqrt($x) => 1 floating point value is Not a Number
+$x => 1 domain error: argument not in valid range
+round($x) => 1 floating point value is Not a Number
+$x % 2 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "%"
+~$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "~"
+pow($x,1) => 1 floating point value is Not a Number
+"NaN" => 1 domain error: argument not in valid range
+NaN => 1 domain error: argument not in valid range
+-"NaN" => 1 cannot use non-numeric floating-point value "NaN" as operand of "-"
+$x / 2 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "/"
+$x - 1 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "-"
+1.0*$x => 1 cannot use non-numeric floating-point value "NaN" as right operand of "*"
+hypot($x,1) => 1 floating point value is Not a Number
+$x eq "NaN" => 0 1
+floating point value is Not a Number
+floating point value is Not a Number
+expected integer but got "NaN"
+1 {cannot use non-numeric floating-point value "NaN" as left operand of "+"} 1 {cannot use non-numeric floating-point value "NaN" as operand of "-"} 1 {floating point value is Not a Number} 1 {cannot use non-numeric floating-point value "NaN" as left operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+1 {cannot use non-numeric floating-point value "nan" as left operand of "+"} 1 {cannot use non-numeric floating-point value "nan" as operand of "-"} 1 {floating point value is Not a Number} 1 {cannot use non-numeric floating-point value "nan" as left operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+0 Inf 0 -Inf 0 Inf 0 Inf {ARITH DOMAIN {non-numeric floating-point value}}
+1 {cannot use non-numeric floating-point value "-NaN" as left operand of "+"} 1 {cannot use non-numeric floating-point value "-NaN" as operand of "-"} 1 {floating point value is Not a Number} 1 {cannot use non-numeric floating-point value "-NaN" as left operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+==== 9.1 stdin ====
+"NaN" || 2 => 1 floating point value is Not a Number
+$x && 0 => 1 floating point value is Not a Number
+$x + 1 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "+"
+-$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "-"
++$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "+"
+abs($x) => 1 floating point value is Not a Number
+$x ? 1 : 2 => 1 floating point value is Not a Number
+!$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "!"
+$x == $x => 0 0
+$x < 1 => 0 0
+int($x) => 1 floating point value is Not a Number
+double($x) => 1 floating point value is Not a Number
+$x * 0 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "*"
+1 - $x => 1 cannot use non-numeric floating-point value "NaN" as right operand of "-"
+sqrt($x) => 1 floating point value is Not a Number
+$x => 1 domain error: argument not in valid range
+round($x) => 1 floating point value is Not a Number
+$x % 2 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "%"
+~$x => 1 cannot use non-numeric floating-point value "NaN" as operand of "~"
+pow($x,1) => 1 floating point value is Not a Number
+"NaN" => 1 domain error: argument not in valid range
+NaN => 1 domain error: argument not in valid range
+-"NaN" => 1 cannot use non-numeric floating-point value "NaN" as operand of "-"
+$x / 2 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "/"
+$x - 1 => 1 cannot use non-numeric floating-point value "NaN" as left operand of "-"
+1.0*$x => 1 cannot use non-numeric floating-point value "NaN" as right operand of "*"
+hypot($x,1) => 1 floating point value is Not a Number
+$x eq "NaN" => 0 1
+floating point value is Not a Number
+floating point value is Not a Number
+expected integer but got "NaN"
+1 {cannot use non-numeric floating-point value "NaN" as left operand of "+"} 1 {cannot use non-numeric floating-point value "NaN" as operand of "-"} 1 {floating point value is Not a Number} 1 {cannot use non-numeric floating-point value "NaN" as left operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+1 {cannot use non-numeric floating-point value "nan" as left operand of "+"} 1 {cannot use non-numeric floating-point value "nan" as operand of "-"} 1 {floating point value is Not a Number} 1 {cannot use non-numeric floating-point value "nan" as left operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}
+0 Inf 0 -Inf 0 Inf 0 Inf {ARITH DOMAIN {non-numeric floating-point value}}
+1 {cannot use non-numeric floating-point value "-NaN" as left operand of "+"} 1 {cannot use non-numeric floating-point value "-NaN" as operand of "-"} 1 {floating point value is Not a Number} 1 {cannot use non-numeric floating-point value "-NaN" as left operand of "*"} {ARITH DOMAIN {non-numeric floating-point value}}

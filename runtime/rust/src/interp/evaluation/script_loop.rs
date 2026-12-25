@@ -22,10 +22,10 @@ use super::super::limits::NATIVE_EVAL_DEPTH_LIMIT;
 #[cfg(debug_assertions)]
 use super::super::trace_native_depth_refusal;
 use super::super::{
-    native_compilation, native_operation_currency, new_string, obj_bytes, release_all, CmdFrame,
-    Code, FrameKind, Interp, OriginalJimEvaluationFrame,
+    native_compilation, native_operation_currency, new_string, obj_bytes, release_all, ArgLoc,
+    CmdFrame, Code, FrameKind, Interp, OriginalJimEvaluationFrame,
 };
-use super::{count_newlines, line_of, scan_list_offsets};
+use super::{count_newlines, scan_list_offsets, LineCursor};
 use crate::obj::TclObj;
 use crate::parse::{WordBody, WordPart};
 use crate::{obj, parse};
@@ -126,8 +126,23 @@ impl Interp {
         if self.eval_depth.get() == 0 {
             self.reset_native_compilation_admission();
         }
-        if let Err(failure) = self.enter_native_script(src) {
+        let pushed = owned.is_some();
+        let evaluation = self.next_evaluation.take().unwrap_or(if pushed {
+            CommandEvaluation::Compiled
+        } else {
+            self.evaluation.get()
+        });
+        if let Err(failure) = self.enter_native_script(src, evaluation) {
             return self.admit_native_compilation_error(&failure, None);
+        }
+        // A release that compiles a script whole refuses it before any of it
+        // runs; a procedure body is compiled as its procedure is called, and
+        // stdin a chunk at a time.
+        if pushed && evaluation == CommandEvaluation::Compiled && !next_proc_body {
+            if let Some(failure) = self.compile_failure_84(src, false, self.current_ns.get()) {
+                self.leave_native_script();
+                return self.raise_compile_failure(&failure, None);
+            }
         }
         if let Err(code) = self.reset_native_ensemble_rewrite(
             tcl_native_model::native_ensemble_rewrite::EnsembleRewriteResetEvent::BytecodeEntry,
@@ -138,20 +153,9 @@ impl Interp {
         if self.uses_jim_error_stack() {
             self.jim_error_stack.borrow_mut().mark_reset();
         }
-        let pushed = owned.is_some();
-        let evaluation = self.next_evaluation.take().unwrap_or(if pushed {
-            CommandEvaluation::Compiled
-        } else {
-            self.evaluation.get()
-        });
-        // A release that compiles a script whole refuses it before any of it
-        // runs; a procedure body is compiled as its procedure is called, and
-        // stdin a chunk at a time.
-        if pushed && evaluation == CommandEvaluation::Compiled && !next_proc_body {
-            if let Some(failure) = self.compile_failure_84(src, false, self.current_ns.get()) {
-                self.leave_native_script();
-                return self.raise_compile_failure(&failure, b"");
-            }
+        if let Some(code) = self.poll_cancellation() {
+            self.leave_native_script();
+            return code;
         }
         self.eval_depth.set(self.eval_depth.get() + 1);
         let outer_evaluation = self.evaluation.replace(evaluation);
@@ -197,11 +201,12 @@ impl Interp {
             // {}`, or an `lmap`/`foreach` body that produces nothing).
             self.set_result_bytes(b"");
         }
+        let mut lines = LineCursor::new(src);
         for cmd in &commands {
             if last != Code::Ok {
                 break;
             }
-            last = self.eval_command(src, cmd, owns_frame);
+            last = self.eval_command(src, cmd, owns_frame, &mut lines);
             if self.host_refusal_pending() {
                 last = Code::Error;
             }
@@ -217,7 +222,9 @@ impl Interp {
         }
         self.evaluation.set(outer_evaluation);
         self.proc_body.set(outer_proc_body);
-        self.eval_depth.set(self.eval_depth.get() - 1);
+        let depth = self.eval_depth.get() - 1;
+        self.eval_depth.set(depth);
+        self.cancellation.borrow_mut().finish_evaluation(depth == 0);
         self.leave_native_script();
         last
     }
@@ -225,7 +232,7 @@ impl Interp {
     /// Apply the one outermost-evaluation tail after any result/options
     /// projection has observed the live completion state.
     pub(in super::super) fn finish_outermost_eval(&mut self, code: Code) {
-        let Ok(scope) = native_operation_currency::NativeOperationScope::enter(self) else {
+        let Ok(_scope) = native_operation_currency::NativeOperationScope::enter(self) else {
             return;
         };
         if self.host_refusal_pending() || self.eval_depth.get() != 0 {
@@ -237,23 +244,12 @@ impl Interp {
                 .native_error_variable_protocol()
                 .is_some()
             {
-                if self.propagate_error_stage().is_err() {
-                    return;
-                }
+                let _ = self.propagate_error_stage();
             } else {
                 // C8.4 keeps ERR_IN_PROGRESS and ERROR_CODE_SET until the next
                 // Tcl_ResetResult; the next outermost evaluation resets them.
                 self.publish_error_episode(!self.uses_c84_global_error_info());
             }
-        }
-        if scope.currency().ensure_current_or_refuse().is_err() {
-            return;
-        }
-        // Between top-level commands, drain any queued background errors with the
-        // current handler — the event loop's behaviour, so errors from one
-        // command don't leak into a later command's intercepted handler.
-        if !self.bg_queue.borrow().is_empty() {
-            self.process_bg_errors();
         }
     }
 
@@ -271,11 +267,8 @@ impl Interp {
         CmdFrame {
             kind: top.map_or(FrameKind::Eval, |f| f.kind),
             file: top.and_then(|f| f.file.clone()),
-            proc: top.and_then(|f| f.proc.clone()),
+            owner: top.and_then(|f| f.owner.clone()),
             level: top.map_or(0, |f| f.level),
-            // Inherit the enclosing frame's level-reachability (an inline body
-            // of an `uplevel`-redirected script also omits `level`).
-            omit_level: top.is_some_and(|f| f.omit_level),
             // An `eval`/body frame runs in the enclosing call frame — inherit its
             // identity so the `info frame` `level` reachability test sees it as
             // the same CallFrame.
@@ -285,8 +278,6 @@ impl Interp {
             cmd: Vec::new(),
             original_command: None,
             line: 1,
-            oo: top.and_then(|f| f.oo.clone()),
-            lambda: top.and_then(|f| f.lambda.clone()),
         }
     }
 
@@ -298,6 +289,7 @@ impl Interp {
         src: &[u8],
         cmd: &parse::Command,
         owns_frame: bool,
+        lines: &mut LineCursor<'_>,
     ) -> Code {
         // Update the current `info frame` level to this command — the innermost
         // command executing at this level. A `[cmd]` substitution (and an inline
@@ -309,7 +301,7 @@ impl Interp {
             if owns_frame {
                 // `line_base` shifts a source-defined proc's body lines to be
                 // file-absolute; it is 0 elsewhere (body-relative).
-                top.line = top.line_base + line_of(src, cmd.start);
+                top.line = top.line_base + lines.line_at(cmd.start);
             }
             top.cmd = src[cmd.start..cmd.end].to_vec();
             top.original_command = None;
@@ -321,7 +313,7 @@ impl Interp {
                 .last()
                 .map(|frame| JimScriptLocation {
                     file: frame.file.as_deref().unwrap_or(b"").to_vec(),
-                    line: frame.line_base + line_of(src, cmd.start),
+                    line: frame.line_base + lines.line_at(cmd.start),
                 });
             self.jim_evaluation_frames
                 .borrow_mut()
@@ -333,10 +325,13 @@ impl Interp {
                     invocation: Vec::new(),
                 });
         }
+        let parses = parse::first_parse_error(&cmd.words, self.lexer_config()).is_none();
         let selected = self.native_command_selection(src, cmd);
         let code = self.eval_words(src, &cmd.words, selected);
-        if code == Code::Error {
+        if code == Code::Error && parses {
             self.log_command_info(src, cmd);
+        } else if code == Code::Error {
+            self.log_parse_failure(src, cmd);
         }
         if self.uses_jim_error_stack() {
             self.jim_evaluation_frames.borrow_mut().pop();
@@ -482,9 +477,15 @@ impl Interp {
         // Popped after dispatch (dynamic scope; the objs live until then).
         let pushed = labc.len();
         if pushed > 0 {
+            let direct = self.evaluation.get() == CommandEvaluation::Direct;
             let mut locs = self.arg_locs.borrow_mut();
             for &idx in &labc {
-                locs.push((argv[idx], file.clone(), arg_lines[idx]));
+                locs.push(ArgLoc {
+                    object: argv[idx],
+                    file: file.clone(),
+                    line: arg_lines[idx],
+                    direct,
+                });
                 if self.uses_jim_error_stack() {
                     obj::retain_script_location(argv[idx], file.clone(), arg_lines[idx]);
                 }

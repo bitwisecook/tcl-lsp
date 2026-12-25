@@ -73,10 +73,10 @@ struct OriginalVariableLookup {
 }
 
 impl Vm {
-    /// Delegate the captured actual array target to its original-key owner.
-    /// This creates neither a key header nor a native reference.
+    /// The key object of an element of the captured array, made now for an
+    /// element that was stored by its bytes.
     pub(crate) fn original_array_key_at(
-        &self,
+        &mut self,
         target: &tcl_runtime_api::ArrayTarget,
         key: &[u8],
     ) -> Result<NativeObjectLifetimeLease, tcl_syntax::value::ValueError> {
@@ -86,8 +86,12 @@ impl Vm {
                 .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
                     "array for actual receiver",
                 ))?;
-        self.var_arena
-            .original_array_key(array, &tcl_core_types::NameBytes::from(key))
+        let key = tcl_core_types::NameBytes::from(key);
+        if self.var_arena.original_array_key(array, &key).is_err() {
+            let made = Value::new_native_string_bytes(key.as_bytes());
+            self.var_arena.retain_original_array_key(array, &key, made);
+        }
+        self.var_arena.original_array_key(array, &key)
     }
 
     pub(crate) fn native_c_variable_name_protocol(
@@ -316,6 +320,7 @@ impl Vm {
                 self.var_arena.get(base).map(crate::vars::VarCell::state),
                 Some(super::Local::Undefined)
             )
+            && !self.var_arena.refuses_elements(base)
         {
             self.var_arena
                 .replace_state(base, super::Local::Array(super::VarTable::new()));
@@ -701,7 +706,23 @@ impl Vm {
         }
     }
 
+    /// Drop the cell an undefined variable kept for its last trace.
+    pub(super) fn release_untraced_shell(&mut self, id: tcl_runtime_api::VarId) {
+        self.var_arena.unpin(id);
+        self.var_arena.note_native_alias_release(id);
+        self.retire_released_native_alias_entries();
+    }
+
     pub(super) fn retire_released_native_alias_entries(&mut self) {
+        for id in self.var_arena.take_released_element_shells() {
+            if let Some((parent, key)) = self
+                .var_arena
+                .element_parent(id)
+                .map(|(parent, key)| (parent, key.clone()))
+            {
+                self.discard_undefined_array_shell(parent, key, id);
+            }
+        }
         for (binding, id) in self.var_arena.take_released_native_alias_entries() {
             let discard = self.var_arena.get(id).is_some_and(|cell| {
                 matches!(cell.state(), crate::vars::VarState::Undefined)

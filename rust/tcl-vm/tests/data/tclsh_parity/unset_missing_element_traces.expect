@@ -1,0 +1,120 @@
+==== 8.4 file ====
+foo a u unset
+foo a u unset
+1can't unset "a(u)": no such element in array
+1can't unset "a(u)": no such element in array
+foo a w unset
+1can't unset "a(w)": no such element in array
+1can't unset "a(w)": no such element in array
+1can't unset "l(nope)": no such element in array
+foo l x unset
+can't unset "l(y)": no such element in array
+foo l {} unset
+==== 8.4 stdin ====
+foo a u unset
+foo a u unset
+1can't unset "a(u)": no such element in array
+1can't unset "a(u)": no such element in array
+foo a w unset
+1can't unset "a(w)": no such element in array
+1can't unset "a(w)": no such element in array
+1can't unset "l(nope)": no such element in array
+foo l x unset
+can't unset "l(y)": no such element in array
+foo l {} unset
+==== 8.5 file ====
+foo a u unset
+foo a u unset
+1can't unset "a(u)": no such element in array
+1can't unset "a(u)": no such element in array
+foo a w unset
+1can't unset "a(w)": no such element in array
+1can't unset "a(w)": no such element in array
+1can't unset "l(nope)": no such element in array
+foo l x unset
+can't unset "l(y)": no such element in array
+foo l {} unset
+==== 8.5 stdin ====
+foo a u unset
+foo a u unset
+1can't unset "a(u)": no such element in array
+1can't unset "a(u)": no such element in array
+foo a w unset
+1can't unset "a(w)": no such element in array
+1can't unset "a(w)": no such element in array
+1can't unset "l(nope)": no such element in array
+foo l x unset
+can't unset "l(y)": no such element in array
+foo l {} unset
+==== 8.6 file ====
+foo a u unset
+foo a u unset
+1can't unset "a(u)": no such element in array
+1can't unset "a(u)": no such element in array
+foo a w unset
+1can't unset "a(w)": no such element in array
+1can't unset "a(w)": no such element in array
+1can't unset "l(nope)": no such element in array
+foo l x unset
+can't unset "l(y)": no such element in array
+foo l {} unset
+==== 8.6 stdin ====
+foo a u unset
+foo a u unset
+1can't unset "a(u)": no such element in array
+1can't unset "a(u)": no such element in array
+foo a w unset
+1can't unset "a(w)": no such element in array
+1can't unset "a(w)": no such element in array
+1can't unset "l(nope)": no such element in array
+foo l x unset
+can't unset "l(y)": no such element in array
+foo l {} unset
+==== 9.0 file ====
+foo a u unset
+foo a u unset
+1can't unset "a(u)": no such element in array
+1can't unset "a(u)": no such element in array
+foo a w unset
+1can't unset "a(w)": no such element in array
+1can't unset "a(w)": no such element in array
+1can't unset "l(nope)": no such element in array
+foo l x unset
+can't unset "l(y)": no such element in array
+foo l {} unset
+==== 9.0 stdin ====
+foo a u unset
+foo a u unset
+1can't unset "a(u)": no such element in array
+1can't unset "a(u)": no such element in array
+foo a w unset
+1can't unset "a(w)": no such element in array
+1can't unset "a(w)": no such element in array
+1can't unset "l(nope)": no such element in array
+foo l x unset
+can't unset "l(y)": no such element in array
+foo l {} unset
+==== 9.1 file ====
+foo a u unset
+foo a u unset
+1can't unset "a(u)": no such element in array
+1can't unset "a(u)": no such element in array
+foo a w unset
+1can't unset "a(w)": no such element in array
+1can't unset "a(w)": no such element in array
+1can't unset "l(nope)": no such element in array
+foo l x unset
+can't unset "l(y)": no such element in array
+foo l {} unset
+==== 9.1 stdin ====
+foo a u unset
+foo a u unset
+1can't unset "a(u)": no such element in array
+1can't unset "a(u)": no such element in array
+foo a w unset
+1can't unset "a(w)": no such element in array
+1can't unset "a(w)": no such element in array
+1can't unset "l(nope)": no such element in array
+foo l x unset
+can't unset "l(y)": no such element in array
+foo l {} unset

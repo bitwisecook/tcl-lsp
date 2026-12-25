@@ -34,14 +34,26 @@ fn proc_usage(vm: &mut Vm, proc: &ProcDef, invoked: &Value) -> Result<Vec<u8>, C
     if let Some(words) = proc.usage_name.as_deref() {
         return procedure_usage_message(vm, &parameters, proc.parameter_grammar, words);
     }
-    // Reached through an ensemble, C's `Tcl_WrongNumArgs` names the
-    // ensemble's words instead.
+    // Reached through an ensemble or alias, C's `Tcl_WrongNumArgs` names the
+    // words of the call and leaves out the parameters they supplied.
     if !vm.native_invocation.usage_rewrites.is_empty() {
-        let words = tcl_cmd_core::ensemble::rewrite_argument_usage(
-            std::slice::from_ref(invoked),
-            &vm.native_invocation.usage_rewrites,
-        );
-        return procedure_usage_message(vm, &parameters, proc.parameter_grammar, &words);
+        let mut header = vec![Some(invoked.clone())];
+        header.resize(parameters.len() + 1, None);
+        let rewrites = vm
+            .native_invocation
+            .usage_rewrites
+            .iter()
+            .map(|rewrite| tcl_cmd_core::ensemble::ArgumentUsageRewrite {
+                original_prefix: rewrite.original_prefix.iter().cloned().map(Some).collect(),
+                written_member: None,
+                removed_words: rewrite.removed_words,
+            })
+            .collect::<Vec<_>>();
+        let header = tcl_cmd_core::ensemble::rewrite_argument_usage(&header, &rewrites);
+        let remaining = header.iter().filter(|word| word.is_none()).count();
+        let words = header.into_iter().flatten().collect::<Vec<_>>();
+        let parameters = &parameters[parameters.len() - remaining..];
+        return procedure_usage_message(vm, parameters, proc.parameter_grammar, &words);
     }
     let called = vm
         .native_name_operand_bytes_checked(invoked)
@@ -477,6 +489,7 @@ impl Vm {
         self.install_native_procedure_binding(activation.declaration_binding);
         let mut frame = frame;
         frame.activation = Some(self.native_oo_variable_activation());
+        let owner = frame.command_frame_owner();
         if let Err(error) = active.push_method(self, frame) {
             crate::interp::oo_cleanup::retain_error(self, &error);
             active.retire_call(self, false);
@@ -484,7 +497,11 @@ impl Vm {
             let result = crate::command::completion_from_cmd_error(self, error);
             return Err(result);
         }
-        let mut body = Box::new(Frame::new(activation.body, true));
+        let mut body = Box::new(Frame::new_procedure(
+            activation.body,
+            &activation.proc,
+            Some(owner),
+        ));
         body.oo_call_exit = active.saved_call_exit();
         Ok(body)
     }

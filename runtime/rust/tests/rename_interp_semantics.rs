@@ -51,6 +51,72 @@ fn rename_onto_occupied_destination_refuses_and_leaves_both_intact() {
     assert_eq!(interp.result_bytes(), b"B".as_slice());
 }
 
+/// #3027: `interp cancel` from 8.6, refused before it.
+#[test]
+fn interp_cancel_is_release_gated_and_consumed_once() {
+    use tcl_dialect::TclVersion;
+
+    for version in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let mut interp = Interp::new();
+        interp.set_runtime_version(version);
+        assert_eq!(
+            interp.eval_str(
+                b"interp create child;\
+                  set canceled [catch {interp cancel child} result];\
+                  list $canceled [string match {bad option \"cancel\":*} $result] \
+                      [catch {interp eval child {list ready}} result] $result \
+                      [child eval {list again}]"
+            ),
+            Code::Ok
+        );
+        let expected = if version < TclVersion::V8_6 {
+            b"1 1 0 ready again".as_slice()
+        } else {
+            b"0 0 1 {eval canceled} again".as_slice()
+        };
+        assert_eq!(interp.result_bytes(), expected, "{version:?}");
+    }
+}
+
+/// #3027, #3073: an idle `-unwind` stays in force, and one raised while a
+/// script runs unwinds only that interpreter.
+#[test]
+fn interp_cancel_unwinds_the_target_and_leaves_the_caller_running() {
+    let mut interp = Interp::new();
+    assert_eq!(
+        interp.eval_str(
+            b"interp create -- -child;\
+              interp create -- {-child nested};\
+              interp can -u -- {-child nested} {stop now};\
+              set code [catch {interp eval {-child nested} {list unreachable}} result options];\
+              set nested [list $code $result [dict get $options -errorcode]];\
+              set code [catch {-child eval {catch {interp cancel -unwind}; list unreachable}} result options];\
+              list $nested [list $code $result [dict get $options -errorcode]] [-child eval {list recovered}]"
+        ),
+        Code::Ok
+    );
+    assert_eq!(
+        interp.result_bytes(),
+        b"{1 {stop now} {TCL CANCEL IUNWIND {stop now}}} \
+          {1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}} recovered"
+    );
+}
+
+/// `rename` onto an occupied destination refuses and leaves both
+/// commands intact (`can't rename to "X": command already exists`), rather
+/// than silently destroying the destination.
+///
+/// tclsh9.0.4:
+///   proc a {} {return A}; proc b {} {return B}
+///   catch {rename a b} e   ;# => can't rename to "b": command already exists
+///   info commands a        ;# => a   (untouched)
+///   b                       ;# => B   (untouched)
 /// The self-rename corner: C's `TclRenameCommand` checks the
 /// destination's hash table *before* removing the source, so a same-slot
 /// self-rename finds the source itself occupying the slot and refuses too.

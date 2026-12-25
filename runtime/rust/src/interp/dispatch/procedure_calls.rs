@@ -18,14 +18,13 @@
 
 //! Calling a procedure: preparing the call, binding the formals, running the selected body and the `wrong # args` usage.
 
-use super::super::evaluation::compiling_body_frame;
 use super::super::native_procedure_resources::NativeProcedureCommand;
 use super::super::{
     native_argument_usage, native_arguments, native_body_artifact, native_compilation,
     native_i64_body, native_jim_import, native_jim_namespace_info, native_procedure_resources,
     CmdFrame, Code, Interp, NativeProcEntry, Param, ProcDef,
 };
-use super::{CallMeta, ProcFrame};
+use super::{CallMeta, MethodFrameWhat, ProcFrame};
 use crate::namespace::NsId;
 use crate::obj;
 use crate::obj::TclObj;
@@ -171,7 +170,6 @@ impl Interp {
                 CallMeta {
                     original_argv: Some(argv),
                     err: ProcFrame::Proc(&name),
-                    fqn: Some(&location.qualified_name),
                     source: def.source.clone(),
                     body_line_base: def.body_line_base,
                     link_vars: &[],
@@ -254,6 +252,16 @@ impl Interp {
                 .into(),
             ));
         }
+        // A release that compiles a body whole as its procedure is called
+        // refuses it before binding a word or running a command
+        // (`TclProcCompileProc`).
+        if let ProcFrame::Proc(name) = meta.err {
+            if let Some(failure) = self.compile_failure_84(body, true, ns) {
+                let code = self.raise_compile_failure(&failure, Some((name, ns)));
+                self.clear_error_logged();
+                return Err(code);
+            }
+        }
         let issuer_dispatch = self.native_dispatch_depth.get();
         let original_artifact = if let Some(procedure) =
             meta.c_procedure.filter(|_| !original_import)
@@ -295,17 +303,6 @@ impl Interp {
             Ok(execution) => execution,
             Err(error) => return Err(self.report_cmd_error(error.into())),
         };
-        // A release that compiles a body whole as its procedure is called
-        // refuses it before binding a word or running a command
-        // (`TclProcCompileProc`).
-        if let ProcFrame::Proc(name) = meta.err {
-            if let Some(failure) = self.compile_failure_84(body, true, ns) {
-                let frame = compiling_body_frame(name, failure.line);
-                let code = self.raise_compile_failure(&failure, &frame);
-                self.clear_error_logged();
-                return Err(code);
-            }
-        }
         let usage = meta.usage_prefix.as_deref().unwrap_or(usage_called);
         let supplied = call_args.len();
         let Some(grammar) = self.native_invocation_dialect().parameter_grammar() else {
@@ -313,6 +310,20 @@ impl Interp {
         };
         let Ok(bindings) = native_compilation::native_parameter_plan(params, supplied, grammar)
         else {
+            // A method reports the caller's own words ahead of its arguments.
+            let method_usage = match (&meta.err, meta.original_argv) {
+                (
+                    ProcFrame::Method {
+                        what: MethodFrameWhat::Named(_) | MethodFrameWhat::Constructor,
+                        ..
+                    },
+                    Some(words),
+                ) if meta.usage_prefix.is_none() && words.len() >= supplied => {
+                    Some(self.argument_usage_prefix(words, words.len() - supplied)?)
+                }
+                _ => None,
+            };
+            let usage = method_usage.as_deref().unwrap_or(usage);
             return Err(
                 match self.proc_wrong_args(usage, params, supplied, meta.quote_name) {
                     Ok(message) => self.wrong_arguments_message(&message),
@@ -570,6 +581,16 @@ impl Interp {
             return Code::Ok;
         }
         let from_return = code == Code::Return;
+        // Before 8.6 the body's own return options do not outlive a loop code
+        // that becomes an error.
+        if matches!(code, Code::Break | Code::Continue)
+            && !prepared.meta.keep_loop_codes
+            && !self.runtime_version().has_unexpected_result_error_codes()
+        {
+            if let Err(first) = self.clear_return_options_checked() {
+                return self.refuse_native_execution(first);
+            }
+        }
         let settled = match self.settle_return(code) {
             Code::Break if !prepared.meta.keep_loop_codes && !from_return => {
                 self.error(b"invoked \"break\" outside of a loop")

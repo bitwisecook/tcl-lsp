@@ -29,10 +29,7 @@ impl Vm {
     /// ensemble restricted to interpreter `id`. `name` is the command word
     /// (the child's own command name) used in error messages.
     fn child_wrong_arguments(&mut self, original: &Value, synopsis: &[u8]) -> Completion<Value> {
-        let prefix = tcl_cmd_core::ensemble::rewrite_argument_usage(
-            std::slice::from_ref(original),
-            &self.native_invocation.usage_rewrites,
-        );
+        let prefix = self.rewritten_usage_words(std::slice::from_ref(original));
         let mut usage = match self.native_argument_usage_header(&prefix) {
             Ok(usage) => usage,
             Err(completion) => return completion,
@@ -195,9 +192,12 @@ impl Vm {
         };
         if self.is_safe() {
             let verb = if hide { "hide" } else { "expose" };
-            return err(format!(
-                "permission denied: safe interpreter cannot {verb} commands"
-            ));
+            return crate::command::completion_from_cmd_error(
+                self,
+                tcl_cmd_core::interp::unsafe_operation(&format!(
+                    "permission denied: safe interpreter cannot {verb} commands"
+                )),
+            );
         }
         let cmd = match self.native_name_operand_bytes_checked(cmd) {
             Ok(bytes) => bytes,
@@ -207,10 +207,10 @@ impl Vm {
             Ok(bytes) => bytes,
             Err(error) => return crate::command::completion_from_cmd_error(self, error),
         };
-        match self.child_hide_by_id(id, &cmd, &token, hide) {
-            Ok(()) => ok(Value::empty()),
-            Err(problem) => problem.into_completion(),
+        if !self.interp_alive(id) {
+            return CommandVisibilityError::InterpreterGone.into_completion();
         }
+        self.move_command_in_child(id, &cmd, &token, hide)
     }
 
     fn child_hidden_names(&self, id: InterpId) -> Completion<Value> {
@@ -271,7 +271,7 @@ impl Vm {
                         } else {
                             self.child_wrong_arguments(
                                 name,
-                                b"alias aliasName ?targetName? ?arg ...?",
+                                tcl_cmd_core::interp::child_alias_usage(self.runtime_version()),
                             )
                         }
                     } else {
@@ -280,7 +280,10 @@ impl Vm {
                         self.interp_alias_at(id, alias, self.cur, words)
                     }
                 }
-                _ => self.child_wrong_arguments(name, b"alias aliasName ?targetName? ?arg ...?"),
+                _ => self.child_wrong_arguments(
+                    name,
+                    tcl_cmd_core::interp::child_alias_usage(self.runtime_version()),
+                ),
             },
             "aliases" if rest.is_empty() => {
                 match self.in_interp(id, Vm::original_alias_registration_names) {
@@ -290,6 +293,7 @@ impl Vm {
             }
             "aliases" => self.child_wrong_arguments(name, b"aliases"),
 
+            "eval" if rest.is_empty() => self.child_wrong_arguments(name, b"eval arg ?arg ...?"),
             "eval" => self.eval_values_in_interp(id, rest),
             "issafe" => ok(Value::bool(self.st_of(id).is_some_and(|st| st.is_safe))),
             "delete" => {
@@ -300,7 +304,12 @@ impl Vm {
             "hide" | "expose" => self.dispatch_child_visibility(name, id, rest, sub == "hide"),
             "marktrusted" => {
                 if self.is_safe() {
-                    return err("permission denied: safe interpreter cannot mark trusted");
+                    return crate::command::completion_from_cmd_error(
+                        self,
+                        tcl_cmd_core::interp::unsafe_operation(
+                            "permission denied: safe interpreter cannot mark trusted",
+                        ),
+                    );
                 }
                 self.mark_interp_trusted(id);
                 ok(Value::empty())
@@ -326,6 +335,13 @@ impl Vm {
                 }
             }
             "limit" => self.dispatch_child_limit(name, id, rest),
+            "bgerror" if rest.len() <= 1 => match self.in_interp(id, |vm| vm.bgerror_apply(rest)) {
+                Ok(prefix) => ok(prefix),
+                Err(completion) => completion,
+            },
+            "bgerror" => self.child_wrong_arguments(name, b"bgerror ?cmdPrefix?"),
+            "set" if matches!(rest.len(), 1 | 2) => self.set_in_interp(id, rest),
+            "set" => self.child_wrong_arguments(name, b"set varName ?value?"),
             _ => self.refuse_host_command("native child interpreter worker unavailable".to_owned()),
         }
     }
@@ -338,7 +354,12 @@ impl Vm {
         rest: &[Value],
     ) -> Completion<Value> {
         if self.is_safe() {
-            return err("not allowed to invoke hidden commands from safe interpreter");
+            return crate::command::completion_from_cmd_error(
+                self,
+                tcl_cmd_core::interp::unsafe_operation(
+                    "not allowed to invoke hidden commands from safe interpreter",
+                ),
+            );
         }
         let selected = match crate::command::hidden_invocation_options(self, rest) {
             Ok(selected) => selected,
@@ -356,7 +377,11 @@ impl Vm {
                 .unwrap_or_else(|| self.child_interpreter_not_found(name)),
             None => self.child_wrong_arguments(
                 name,
-                b"invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?",
+                if self.runtime_version() > tcl_dialect::TclVersion::V8_4 {
+                    b"invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?"
+                } else {
+                    b"invokehidden ?-global? ?--? cmd ?arg ..?"
+                },
             ),
         }
     }
@@ -372,10 +397,25 @@ impl Vm {
         if !self.interp_alive(id) {
             return self.child_interpreter_not_found(name);
         }
-        // C answers a new limit with the word it was given.
-        match self.in_interp(id, |vm| vm.recursion_limit_apply(nl)) {
-            Ok(n) => ok(nl.cloned().unwrap_or_else(|| Value::int(n))),
-            Err(e) => crate::command::completion_from_tcl_error(self, e),
+        self.set_recursion_limit_of(id, nl)
+    }
+
+    /// Query or set the recursion limit of interpreter `id`. C answers a new
+    /// limit with the word it was given.
+    pub(crate) fn set_recursion_limit_of(
+        &mut self,
+        id: InterpId,
+        limit: Option<&Value>,
+    ) -> Completion<Value> {
+        if limit.is_some() && self.is_safe() {
+            return crate::command::completion_from_cmd_error(
+                self,
+                tcl_cmd_core::interp::safe_recursion_limit_error(),
+            );
+        }
+        match self.in_interp(id, |vm| vm.recursion_limit_apply(limit)) {
+            Ok(n) => ok(limit.cloned().unwrap_or_else(|| Value::int(n))),
+            Err(error) => crate::command::completion_from_cmd_error(self, error),
         }
     }
 
@@ -386,39 +426,47 @@ impl Vm {
         id: InterpId,
         rest: &[Value],
     ) -> Completion<Value> {
-        let (ltype, opts) = match rest {
-            [ltype, opts @ ..] => (ltype.to_str().to_string(), opts.to_vec()),
-            _ => {
-                return self.child_wrong_arguments(name, b"limit limitType ?-option value ...?");
-            }
+        use tcl_cmd_core::interp_limit;
+        let version = self.runtime_version();
+        let [kind, opts @ ..] = rest else {
+            let usage = [b"limit ".as_slice(), interp_limit::type_usage(version)].concat();
+            return self.child_wrong_arguments(name, &usage);
+        };
+        let limit = match interp_limit::LimitType::from_word(&kind.string_bytes()) {
+            Ok(limit) => limit,
+            Err(error) => return crate::command::completion_from_cmd_error(self, error),
         };
         if !self.interp_alive(id) {
             return self.child_interpreter_not_found(name);
         }
-        match self.in_interp(id, |vm| vm.limit_apply(&ltype, &opts)) {
-            Ok(v) => ok(v),
+        match self.limit_apply(id, limit, opts) {
+            Ok(Some(value)) => ok(value),
+            Ok(None) => {
+                let kind = kind.string_bytes();
+                let usage = [b"limit ", &*kind, b" ", interp_limit::option_usage(version)].concat();
+                self.child_wrong_arguments(name, &usage)
+            }
             Err(error) => crate::command::completion_from_cmd_error(self, error),
         }
     }
 
-    /// Hide/expose on the actual reached child command's interpreter identity.
-    fn child_hide_by_id(
+    /// Hide or expose a command of interpreter `id`.
+    pub(crate) fn move_command_in_child(
         &mut self,
         id: InterpId,
         cmd: &[u8],
         token: &[u8],
         hide: bool,
-    ) -> Result<(), CommandVisibilityError> {
-        if !self.interp_alive(id) {
-            return Err(CommandVisibilityError::InterpreterGone);
-        }
-        // This is the `$child hide` spelling of the same public operation.
-        self.in_interp(id, |vm| {
-            if hide {
+    ) -> Completion<Value> {
+        self.call_in_child(id, |vm| {
+            let moved = if hide {
                 vm.hide_command_bytes(cmd, token)
             } else {
                 vm.expose_own_command_bytes(cmd, token)
-            }
+            };
+            moved.map_or_else(CommandVisibilityError::into_completion, |()| {
+                ok(Value::empty())
+            })
         })
     }
 }

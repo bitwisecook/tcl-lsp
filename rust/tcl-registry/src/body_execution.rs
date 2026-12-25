@@ -669,8 +669,10 @@ pub struct CapturedLifecycleSpec {
     pub cleanup_option: &'static str,
     /// Complete option vocabulary; unknown options fail before entering scripts.
     pub valid_options: &'static [&'static str],
-    /// Options whose pre-phase callbacks/effects need a separate proof.
-    pub pre_phase_effect_options: &'static [&'static str],
+    /// Options that act before the phases, and the values known to be inert.
+    pub pre_phase_effect_options: &'static [(&'static str, PrePhaseEffect)],
+    /// Option whose value decides whether the phases run at all.
+    pub constraint_option: &'static str,
     /// Options whose values must pass the shared list parser before phases.
     pub list_valued_options: &'static [&'static str],
     /// Exact authored version option vocabularies; absence uses intersection.
@@ -685,6 +687,30 @@ pub struct CapturedLifecycleSpec {
     pub hook_versions: &'static [(&'static str, BodyHookPolicy)],
     /// Exact version iteration contracts; unaudited/unspecified means may-repeat.
     pub repetition_versions: &'static [(&'static str, BodyRepetition)],
+}
+
+/// What an option of an authored lifecycle does before its phases run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PrePhaseEffect {
+    /// Selects the phases by looking names up. A value with a command
+    /// substitution is an expression the package evaluates instead.
+    Constraint,
+    /// Captures what the phases print, and runs nothing.
+    OutputCapture,
+    /// Names a comparison; any other than these is a callback.
+    Comparison(&'static [&'static str]),
+}
+
+impl PrePhaseEffect {
+    /// Whether an option with this effect runs no script of the document's
+    /// when given `value`.
+    fn is_inert(self, value: Option<&str>) -> bool {
+        match self {
+            Self::Constraint => value.is_some_and(|value| !value.contains('[')),
+            Self::OutputCapture => true,
+            Self::Comparison(stock) => value.is_some_and(|value| stock.contains(&value)),
+        }
+    }
 }
 
 /// Version-specific wrapper extension behaviour.
@@ -762,7 +788,8 @@ impl CapturedLifecycleSpec {
             return true;
         };
         if !first.starts_with('-') && self.legacy_positional {
-            return remaining != 2;
+            return remaining != 2
+                && !(remaining == 3 && PrePhaseEffect::Constraint.is_inert(Some(first)));
         }
         if !remaining.is_multiple_of(2) {
             return true;
@@ -770,9 +797,35 @@ impl CapturedLifecycleSpec {
         (self.leading_arguments..count).step_by(2).any(|index| {
             arguments.literal_at(index).is_none_or(|option| {
                 !self.valid_options.contains(&option)
-                    || self.pre_phase_effect_options.contains(&option)
+                    || self.pre_phase_effect_options.iter().any(|(name, effect)| {
+                        *name == option && !effect.is_inert(arguments.literal_at(index + 1))
+                    })
             })
         })
+    }
+
+    /// The argument that constrains the phases, if there is one and it is not
+    /// a literal empty list: the last option, or the legacy form's extra word.
+    #[must_use]
+    pub fn constraint_argument(self, arguments: InvocationArguments<'_>) -> Option<usize> {
+        let count = arguments.exact_argv_len()?;
+        let first = arguments.literal_at(self.leading_arguments)?;
+        let argument = if !first.starts_with('-') && self.legacy_positional {
+            (count == self.leading_arguments + 3).then_some(self.leading_arguments)?
+        } else {
+            (self.leading_arguments..count)
+                .step_by(2)
+                .rfind(|&index| arguments.literal_at(index) == Some(self.constraint_option))?
+                + 1
+        };
+        arguments
+            .literal_at(argument)
+            .is_none_or(|value| {
+                !tcl_syntax::word_rules::WordValueRules::TCL
+                    .split_list_tolerant(value)
+                    .is_empty()
+            })
+            .then_some(argument)
     }
 
     /// Retain possible repeats when a package version/configuration is unknown.

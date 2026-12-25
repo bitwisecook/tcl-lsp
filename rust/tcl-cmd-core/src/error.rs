@@ -434,6 +434,15 @@ impl CmdError {
         )
     }
 
+    /// A failed lookup of `name` among the things of `kind`, with the error
+    /// code `TCL LOOKUP kind name`.
+    #[must_use]
+    pub fn lookup(message: impl Into<Vec<u8>>, kind: &str, name: &[u8]) -> Self {
+        let mut code = format!("TCL LOOKUP {kind} ").into_bytes();
+        tcl_syntax::list::append_list_element(&mut code, name, true);
+        Self::with_error_code_bytes(message, code)
+    }
+
     /// A table-lookup diagnostic retaining its native word and result bytes.
     #[must_use]
     pub fn lookup_index_bytes(message: impl Into<Vec<u8>>, what: &[u8], word: &[u8]) -> Self {
@@ -650,6 +659,18 @@ pub fn return_option_error(name: &[u8], release: tcl_dialect::TclVersion) -> Opt
     })
 }
 
+/// The message C's `ProcessUnexpectedResult` gives a completion code a context
+/// cannot take.
+#[must_use]
+pub fn unexpected_completion_text(code: tcl_core_types::Code) -> String {
+    use tcl_core_types::Code;
+    match code {
+        Code::Break => "invoked \"break\" outside of a loop".to_owned(),
+        Code::Continue => "invoked \"continue\" outside of a loop".to_owned(),
+        other => format!("command returned bad code: {}", other.as_int()),
+    }
+}
+
 /// The text of the `(file "PATH" line N)` frame an error leaving a sourced
 /// file adds, before ` line N`: the path cut at 150 bytes, with `...` after a
 /// cut from 8.5 (`Tcl_FSEvalFileEx`; 8.4's `%.150s` adds none).
@@ -667,6 +688,56 @@ pub fn file_frame_text(path: &[u8], release: tcl_dialect::TclVersion) -> Vec<u8>
     }
     text.push(b'"');
     text
+}
+
+/// Which body of a class or object a `TclOO` error frame names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MethodMember<'a> {
+    Named(&'a [u8]),
+    Constructor,
+    Destructor,
+}
+
+/// The text of the `(procedure "NAME" line N)` or `(lambda term "…" line N)`
+/// frame before ` line N` (C's `MakeProcError` and `MakeLambdaError`).
+#[must_use]
+pub fn callable_frame_text(kind: &str, name: &[u8]) -> Vec<u8> {
+    let mut text = kind.as_bytes().to_vec();
+    push_frame_name(&mut text, name);
+    text
+}
+
+/// The text of a `TclOO` method body's frame before ` line N` (C's
+/// `CommonMethErrorHandler`). `owner` is the object or class declaring it.
+#[must_use]
+pub fn method_frame_text(on_object: bool, owner: &[u8], member: MethodMember<'_>) -> Vec<u8> {
+    let mut text = callable_frame_text(if on_object { "object" } else { "class" }, owner);
+    match member {
+        MethodMember::Named(name) => {
+            text.extend_from_slice(b" method");
+            push_frame_name(&mut text, name);
+        }
+        MethodMember::Constructor => text.extend_from_slice(b" constructor"),
+        MethodMember::Destructor => text.extend_from_slice(b" destructor"),
+    }
+    text
+}
+
+/// A frame quotes at most 60 bytes of a name, never part of a character.
+fn push_frame_name(text: &mut Vec<u8>, name: &[u8]) {
+    const LIMIT: usize = 60;
+    text.extend_from_slice(b" \"");
+    if name.len() > LIMIT {
+        let mut end = LIMIT;
+        while end > 0 && name[end] & 0xC0 == 0x80 {
+            end -= 1;
+        }
+        text.extend_from_slice(&name[..end]);
+        text.extend_from_slice(b"...");
+    } else {
+        text.extend_from_slice(name);
+    }
+    text.push(b'"');
 }
 
 #[cfg(test)]

@@ -277,10 +277,12 @@ pub(crate) fn arith_in<'a>(
     let y = native_operand(dialect, b, errors::OperandSide::Right, op)?;
     // A NaN operand is TCL_NUMBER_NAN, which every arithmetic operator
     // reports through IllegalExprOperandType.
-    if matches!(
-        op,
-        BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Pow
-    ) {
+    if refuses_nan_operands(dialect)
+        && matches!(
+            op,
+            BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Pow
+        )
+    {
         for (number, value, side) in [
             (&x, a, errors::OperandSide::Left),
             (&y, b, errors::OperandSide::Right),
@@ -332,6 +334,12 @@ pub(crate) fn arith_in<'a>(
         return Ok(Value::int(integer));
     }
     dbl_arith(op, num_f(&x), num_f(&y), context_release(dialect))
+}
+
+/// Whether an operator refuses a NaN operand; 8.4 computes with one and
+/// checks the result.
+fn refuses_nan_operands(context: NumericContext<'_>) -> bool {
+    !context_release(context).is_some_and(tcl_dialect::TclVersion::raises_float_range_errors)
 }
 
 /// The release whose numeric semantics `context` selects, if any.
@@ -660,7 +668,8 @@ pub(crate) fn unary_in<'a>(
             )
         })
     })?;
-    if matches!(op, UnaryOp::Pos | UnaryOp::Neg)
+    if refuses_nan_operands(dialect)
+        && matches!(op, UnaryOp::Pos | UnaryOp::Neg)
         && matches!(number, Num::Dbl(double) if double.is_nan())
     {
         return Err(selected_operand_error_code(
@@ -695,6 +704,10 @@ pub(crate) fn unary_in<'a>(
     }
 }
 
+/// The value of a literal token.
+///
+/// A C release keeps the literal as written, which a string operator or a
+/// math function command reads: `0x10 eq 16` is 0.
 pub(super) fn native_literal(dialect: NumericContext<'_>, text: &str) -> Result<Value, TclError> {
     let policy = dialect
         .arithmetic()
@@ -702,15 +715,22 @@ pub(super) fn native_literal(dialect: NumericContext<'_>, text: &str) -> Result<
     if policy == tcl_dialect::NativeArithmetic::TclBignum {
         return Ok(
             match number::parse_whole_with(text, number::ParseFlags::for_syntax(dialect.numbers)) {
-                Some(Number::Int(value)) => Value::int(value),
-                Some(Number::Double(value)) => Value::double(value),
+                Some(Number::Int(value)) if value.to_string() == text => Value::int(value),
                 _ => Value::string(text),
             },
         );
     }
     match native_num(dialect, &Value::string(text)) {
-        Ok(Num::Int(value)) => Ok(Value::int(value)),
-        Ok(Num::Dbl(value)) if !value.is_nan() => Ok(Value::double(value)),
+        Ok(Num::Int(value))
+            if policy == tcl_dialect::NativeArithmetic::JimWide || value.to_string() == text =>
+        {
+            Ok(Value::int(value))
+        }
+        Ok(Num::Dbl(value))
+            if policy == tcl_dialect::NativeArithmetic::JimWide && !value.is_nan() =>
+        {
+            Ok(Value::double(value))
+        }
         Err(error) if error.is_host() => Err(error),
         Err(error) => match error.message_bytes() {
             Ok(message) if message.as_ref() == b"integer value too large to represent" => {

@@ -713,3 +713,41 @@ fn glob_option_words_resolve_like_tcl_get_index_from_obj() {
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// #3518: the same script and answers the bytecode VM is held to.
+#[cfg(unix)]
+#[test]
+fn deleting_and_making_directories_match_tclsh() {
+    for (version, expected) in [
+        (
+            TclVersion::V8_5,
+            include_str!("../../../../rust/tcl-vm/tests/data/file_change.8.5.expect"),
+        ),
+        (
+            TclVersion::V8_6,
+            include_str!("../../../../rust/tcl-vm/tests/data/file_change.8.6.expect"),
+        ),
+        (
+            TclVersion::V9_0,
+            include_str!("../../../../rust/tcl-vm/tests/data/file_change.9.0.expect"),
+        ),
+    ] {
+        let directory = std::env::temp_dir().join(format!(
+            "rust_file_change_{}_{version:?}",
+            std::process::id()
+        ));
+        std::fs::create_dir(&directory).unwrap();
+        std::os::unix::fs::symlink("full", directory.join("link")).unwrap();
+        std::os::unix::fs::symlink("nowhere", directory.join("dangling")).unwrap();
+        let mut i = Interp::new();
+        i.set_runtime_version(version);
+        let script = format!(
+            "set d {{{}}}\n{}",
+            directory.display(),
+            include_str!("../../../../rust/tcl-vm/tests/data/file_change.tcl")
+        );
+        let log = String::from_utf8(ok(&mut i, script.as_bytes())).unwrap();
+        assert_eq!(format!("{log}\n"), expected, "{version:?}");
+        std::fs::remove_dir_all(&directory).unwrap();
+    }
+}

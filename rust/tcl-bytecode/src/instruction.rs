@@ -68,6 +68,10 @@ pub struct ErrorInfoCommand {
     /// error leaves each enclosing substitution: innermost first, ending with
     /// the statement. Empty for compiled code, which logs only the innermost.
     pub enclosing: Vec<(String, u32)>,
+    /// The instruction evaluates a substitution of several commands as a
+    /// script. C compiles or parses those commands where they stand, so
+    /// leaving the script logs only the `enclosing` commands.
+    pub script: bool,
 }
 
 /// Where an error an instruction raises comes from.

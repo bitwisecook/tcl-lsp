@@ -257,8 +257,7 @@ pub fn equal_c_strings(version: TclVersion, left: &[u8], right: &[u8], nocase: b
         let left_unit = decode_c_unit(version, &left[left_at..], left_previous, false, false);
         let right_unit = decode_c_unit(version, &right[right_at..], right_previous, false, false);
         if left_unit.value != right_unit.value
-            && crate::native_tcl_case::lower(version, left_unit.value)
-                != crate::native_tcl_case::lower(version, right_unit.value)
+            && version.lower_case(left_unit.value) != version.lower_case(right_unit.value)
         {
             return false;
         }
@@ -602,7 +601,7 @@ impl GlobInput<'_> {
         let version = match self {
             Self::Units(_, version) | Self::CString(_, version) => version,
         };
-        crate::native_tcl_case::lower(version, unit)
+        version.lower_case(unit)
     }
 }
 

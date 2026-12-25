@@ -29,9 +29,7 @@ mod call_chain_reports;
 mod class_info;
 mod object_info;
 
-pub(super) use call_chain_reports::{
-    original_core_report_step, render_call_chain, retain_original_terminal_report,
-};
+pub(super) use call_chain_reports::{render_call_chain, retain_original_terminal_report};
 pub(crate) use class_info::info_class;
 pub(crate) use object_info::info_object;
 use object_info::original_info_target;
@@ -188,7 +186,8 @@ pub(super) fn not_object(interp: &mut Interp, name: &[u8]) -> Code {
     // C (`Tcl_GetObjectFromObj`) reports without surrounding quotes.
     let mut m = name.to_vec();
     m.extend_from_slice(b" does not refer to an object");
-    interp.set_error(&m)
+    let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"OBJECT", name]);
+    interp.error_with_code(&m, &code)
 }
 
 /// `{params} body` as a 2-element list (for `info class constructor`).

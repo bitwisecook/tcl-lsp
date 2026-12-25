@@ -186,6 +186,7 @@ impl Value {
         };
         if current.is_some()
             && let IntRep::ByteArray(rep) = &*self.0.intrep.borrow()
+            && rep.conversion.is_none()
             && rep.string_protocol.get() != Some(protocol)
         {
             return Err(ValueError::CommandProtocolUnavailable(
@@ -195,6 +196,7 @@ impl Value {
         }
         if let IntRep::ByteArray(rep) = &*self.0.intrep.borrow()
             && (rep.conversion.is_none() || rep.conversion == Some(conversion))
+            && (current.is_none() || rep.string_protocol.get() == Some(protocol))
             && (rep.proper || conversion != NativeBinaryByteConversion::CheckedLatin1)
         {
             return Ok(Ok(Rc::clone(&rep.bytes)));

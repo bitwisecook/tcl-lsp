@@ -166,16 +166,16 @@ pub(super) fn compare_string_units_using(
         let left = context.string_for_value(a)?;
         let right = context.string_for_value(b)?;
         context.current_for_value(a)?;
-        let left_count = a.native_character_count(model, None)?;
+        let left_count = a.native_character_count(model, None);
         context.current_for_value(a)?;
         context.current_for_value(b)?;
-        let right_count = b.native_character_count(model, None)?;
+        let right_count = b.native_character_count(model, None);
         context.current_for_value(b)?;
         (left, right, (left_count, right_count))
     } else {
         let counts = (
-            a.native_character_count(model, None)?,
-            b.native_character_count(model, None)?,
+            a.native_character_count(model, None),
+            b.native_character_count(model, None),
         );
         (a.string_bytes(), b.string_bytes(), counts)
     };
@@ -185,13 +185,27 @@ pub(super) fn compare_string_units_using(
         .map_err(Into::into)
 }
 
+/// Whether two strings are equal. Where a character may be a surrogate pair it
+/// has two spellings: four bytes, or the six of its halves.
+fn same_string(model: tcl_dialect::StringCharacterModel, a: &[u8], b: &[u8]) -> bool {
+    let codec =
+        tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(tcl_dialect::TclVersion::V8_6);
+    a == b
+        || (model == tcl_dialect::StringCharacterModel::Utf16CodeUnits
+            && a.len() != b.len()
+            && !a.is_ascii()
+            && !b.is_ascii()
+            && codec.decode_units(a) == codec.decode_units(b))
+}
+
 fn equal_string_bytes(
     model: Option<tcl_dialect::StringCharacterModel>,
     a: &Value,
     b: &Value,
 ) -> Result<bool, TclError> {
-    model.ok_or(tcl_syntax::raw_string::NativeValueAccessRefusal::CharacterModelUnavailable)?;
-    Ok(a.string_bytes() == b.string_bytes())
+    let model =
+        model.ok_or(tcl_syntax::raw_string::NativeValueAccessRefusal::CharacterModelUnavailable)?;
+    Ok(same_string(model, &a.string_bytes(), &b.string_bytes()))
 }
 
 fn compare_with_numeric(
@@ -216,10 +230,14 @@ pub(super) fn compare_with_numeric_using(
     use NumericCompare::{Ordered, Unordered};
     if matches!(op, StrEq | StrNe) {
         let equal = if let Some(context) = context {
-            model.ok_or(
+            let model = model.ok_or(
                 tcl_syntax::raw_string::NativeValueAccessRefusal::CharacterModelUnavailable,
             )?;
-            context.string_for_value(a)? == context.string_for_value(b)?
+            same_string(
+                model,
+                &context.string_for_value(a)?,
+                &context.string_for_value(b)?,
+            )
         } else {
             equal_string_bytes(model, a, b)?
         };

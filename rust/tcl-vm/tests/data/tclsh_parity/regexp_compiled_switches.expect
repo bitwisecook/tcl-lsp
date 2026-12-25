@@ -1,0 +1,138 @@
+==== 8.4 file ====
+no lmap
+1:bad switch "-no": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-n 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-no 1:bad switch "-no": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocas 1:bad switch "-nocas": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocase 0:1
+regexp -n -A a: 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n A a whole: 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -exp A a: 1:bad switch "-exp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n -line A a: 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regsub -n A a b: 1:bad switch "-n": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --
+==== 8.4 stdin ====
+no lmap
+1:bad switch "-no": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-n 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-no 1:bad switch "-no": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocas 1:bad switch "-nocas": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocase 0:1
+regexp -n -A a: 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n A a whole: 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -exp A a: 1:bad switch "-exp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n -line A a: 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regsub -n A a b: 1:bad switch "-n": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --
+==== 8.5 file ====
+no lmap
+0:1 1 1 1 1
+-n 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-no 1:bad switch "-no": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocas 1:bad switch "-nocas": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocase 0:1
+regexp -n -A a: 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n A a whole: 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -exp A a: 1:bad switch "-exp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n -line A a: 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regsub -n A a b: 1:bad switch "-n": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --
+==== 8.5 stdin ====
+no lmap
+0:1 1 1 1 1
+-n 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-no 1:bad switch "-no": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocas 1:bad switch "-nocas": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocase 0:1
+regexp -n -A a: 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n A a whole: 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -exp A a: 1:bad switch "-exp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n -line A a: 1:bad switch "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regsub -n A a b: 1:bad switch "-n": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --
+==== 8.6 file ====
+1 1
+0 1
+A B
+1:no 1
+0:1 1 1 1 1
+-n 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-no 1:bad option "-no": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocas 1:bad option "-nocas": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocase 0:1
+regexp -n -A a: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n A a whole: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -exp A a: 1:bad option "-exp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n -line A a: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regsub -n A a b: 1:bad option "-n": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --
+==== 8.6 stdin ====
+1 1
+0 1
+A B
+1:no 1
+0:1 1 1 1 1
+-n 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-no 1:bad option "-no": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocas 1:bad option "-nocas": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocase 0:1
+regexp -n -A a: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n A a whole: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -exp A a: 1:bad option "-exp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n -line A a: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regsub -n A a b: 1:bad option "-n": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --
+==== 9.0 file ====
+1 1
+0 1
+A B
+1:no 1
+0:1 1 1 1 1
+-n 0:1
+-no 0:1
+-nocas 0:1
+-nocase 0:1
+regexp -n -A a: 1:bad option "-A": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n A a whole: 0:1
+regexp -exp A a: 0:0
+regexp -n -line A a: 0:1
+regsub -n A a b: 1:bad option "-n": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+==== 9.0 stdin ====
+1 1
+0 1
+A B
+1:no 1
+0:1 1 1 1 1
+-n 0:1
+-no 0:1
+-nocas 0:1
+-nocase 0:1
+regexp -n -A a: 1:bad option "-A": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n A a whole: 0:1
+regexp -exp A a: 0:0
+regexp -n -line A a: 0:1
+regsub -n A a b: 1:bad option "-n": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+==== 9.1 file ====
+1 1
+0 1
+A B
+1:no 1
+0:1 1 1 1 1
+-n 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-no 1:bad option "-no": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocas 1:bad option "-nocas": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocase 0:1
+regexp -n -A a: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n A a whole: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -exp A a: 1:bad option "-exp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n -line A a: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regsub -n A a b: 1:bad option "-n": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+==== 9.1 stdin ====
+1 1
+0 1
+A B
+1:no 1
+0:1 1 1 1 1
+-n 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-no 1:bad option "-no": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocas 1:bad option "-nocas": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-nocase 0:1
+regexp -n -A a: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n A a whole: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -exp A a: 1:bad option "-exp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n -line A a: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regsub -n A a b: 1:bad option "-n": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --

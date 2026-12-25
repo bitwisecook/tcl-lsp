@@ -20,7 +20,7 @@
 //! `tmp/tcl9.0.4/generic/tclScan.c` (`Tcl_ScanObjCmd`).
 //!
 //! This is the **pure matching engine**: [`scan_match`] takes the input and
-//! format as code-point slices and returns the scanned values *typed*
+//! format as [`ScanText`] and returns the scanned values *typed*
 //! (int/double/string), the conversion count, and whether EOF preceded any
 //! conversion. It names no value model and no interp, so each runtime keeps a
 //! thin `scan` adapter that reads argv, calls [`scan_match`], then either
@@ -34,12 +34,13 @@
 //! and tclsh9.0.4 both answer `scan 42 %X v` with `1` and `v` `66`, and
 //! `scan 42 %E v` / `scan 42 %G v` with `42.0` (#2077). Uppercase is not a
 //! blanket rule in either command, though: neither `scan` nor `format`
-//! accepts `%F` (`format %F 1.5` → `bad field specifier "F"`). Operates on Unicode code points (so `%c` and widths count
-//! characters). The specifier *grammar* is shared
+//! accepts `%F` (`format %F 1.5` → `bad field specifier "F"`). Operates on
+//! the release's characters, which `%c` and widths count. The specifier *grammar* is shared
 //! ([`tcl_syntax::scan::parse_conversion`]); this module is the matcher and the
 //! cross-specifier validator that build on it.
 
-use tcl_dialect::{ScanConversions, ScanGrammar, ScanIntWidth};
+use tcl_dialect::{ScanConversions, ScanGrammar, ScanIntWidth, TclVersion};
+use tcl_syntax::native_tcl_utf::NativeTclUtf;
 use tcl_syntax::scan::{CharSet, ScanConversion, ScanSpecError, SizeModifier, parse_conversion};
 
 /// One scanned value, typed so each runtime builds its natural object
@@ -62,8 +63,8 @@ pub enum Scanned {
     },
     /// A floating-point conversion (`%e`/`%f`/`%g`).
     Double(f64),
-    /// A string conversion (`%s`/`%[...]`).
-    Str(String),
+    /// The bytes of a string conversion (`%s`/`%[...]`).
+    Str(Vec<u8>),
 }
 
 impl Scanned {
@@ -110,6 +111,89 @@ impl Scanned {
     }
 }
 
+/// A `scan` operand as the characters its conversions read.
+///
+/// Under a Tcl release these are the native units: Tcl 8.6 reads a
+/// supplementary character as two surrogates, which `%c` joins again.
+#[derive(Debug, Clone)]
+pub struct ScanText {
+    /// The units as the grammar reads them; a surrogate matches nothing there.
+    chars: Vec<char>,
+    units: Vec<u32>,
+    /// Where each unit starts in `bytes`, then the end.
+    offsets: Vec<usize>,
+    bytes: Vec<u8>,
+    native: Option<TclVersion>,
+}
+
+impl From<&str> for ScanText {
+    fn from(text: &str) -> Self {
+        let mut offsets: Vec<usize> = text.char_indices().map(|(at, _)| at).collect();
+        offsets.push(text.len());
+        Self {
+            chars: text.chars().collect(),
+            units: text.chars().map(u32::from).collect(),
+            offsets,
+            bytes: text.as_bytes().to_vec(),
+            native: None,
+        }
+    }
+}
+
+impl ScanText {
+    /// The characters `version` reads in a value's bytes.
+    #[must_use]
+    pub fn native(bytes: &[u8], version: TclVersion) -> Self {
+        let utf = NativeTclUtf::for_version(version);
+        let (mut units, mut offsets, mut at) = (Vec::new(), Vec::new(), 0);
+        while let Some(unit) = utf.decode_unit(&bytes[at..], units.last().copied()) {
+            units.push(unit.value);
+            offsets.push(at);
+            at += unit.width;
+        }
+        offsets.push(at);
+        Self {
+            chars: units
+                .iter()
+                .map(|&unit| char::from_u32(unit).unwrap_or(char::REPLACEMENT_CHARACTER))
+                .collect(),
+            units,
+            offsets,
+            bytes: bytes.to_vec(),
+            native: Some(version),
+        }
+    }
+
+    /// The characters of `range` as a value of their own.
+    fn text(&self, range: std::ops::Range<usize>) -> Scanned {
+        let starts_character = |at: usize| {
+            self.bytes
+                .get(self.offsets[at])
+                .is_none_or(|byte| byte & 0xC0 != 0x80)
+        };
+        if let Some(version) = self.native
+            && !(starts_character(range.start) && starts_character(range.end))
+            && let Some(bytes) =
+                NativeTclUtf::for_version(version).encode_units(&self.units[range.clone()])
+        {
+            return Scanned::Str(bytes);
+        }
+        Scanned::Str(self.bytes[self.offsets[range.start]..self.offsets[range.end]].to_vec())
+    }
+
+    /// The code point `%c` reads at `at`, and the units it takes.
+    fn character(&self, at: usize) -> Option<(u32, usize)> {
+        let unit = *self.units.get(at)?;
+        if self.native == Some(TclVersion::V8_6)
+            && (0xD800..0xDC00).contains(&unit)
+            && let Some(low @ 0xDC00..=0xDFFF) = self.units.get(at + 1)
+        {
+            return Some((0x10000 + ((unit - 0xD800) << 10) + low - 0xDC00, 2));
+        }
+        Some((unit, 1))
+    }
+}
+
 /// The result of matching a format against an input.
 pub struct ScanOutcome {
     /// Per non-suppressed conversion, in order: the value, or `None` if the
@@ -138,7 +222,7 @@ pub struct ScanOutcome {
 /// `%n$`, an out-of-range / duplicated `%n$` index, a width on `%c`, an
 /// unterminated `%[`, a bad conversion character, and a variable/specifier count
 /// mismatch. The conversions are Tcl 9's; [`validate_format_in`] takes a release's.
-pub fn validate_format(fmt: &[char], num_vars: usize) -> Result<usize, String> {
+pub fn validate_format(fmt: &ScanText, num_vars: usize) -> Result<usize, String> {
     validate(fmt, num_vars, ScanConversions::default()).map_err(|(message, _)| message)
 }
 
@@ -148,7 +232,7 @@ pub fn validate_format(fmt: &[char], num_vars: usize) -> Result<usize, String> {
 /// # Errors
 /// The refusal as the release raises it.
 pub fn validate_format_in(
-    fmt: &[char],
+    fmt: &ScanText,
     num_vars: usize,
     grammar: ScanGrammar,
 ) -> Result<usize, crate::CmdError> {
@@ -200,7 +284,11 @@ fn refused_conversion(fmt: &[char], at: usize, conversions: ScanConversions) -> 
 
 type Refusal = (String, &'static str);
 
-fn validate(fmt: &[char], num_vars: usize, conversions: ScanConversions) -> Result<usize, Refusal> {
+fn validate(
+    fmt: &ScanText,
+    num_vars: usize,
+    conversions: ScanConversions,
+) -> Result<usize, Refusal> {
     let mut nassign: Vec<u32> = vec![0; num_vars];
     let mut got_xpg = false;
     let mut got_sequential = false;
@@ -229,8 +317,8 @@ fn validate(fmt: &[char], num_vars: usize, conversions: ScanConversions) -> Resu
     };
 
     let mut fi = 0;
-    while fi < fmt.len() {
-        if fmt[fi] != '%' {
+    while fi < fmt.chars.len() {
+        if fmt.chars[fi] != '%' {
             fi += 1;
             continue;
         }
@@ -303,12 +391,12 @@ fn validate(fmt: &[char], num_vars: usize, conversions: ScanConversions) -> Resu
 
 /// Read the specifier just past a `%` at `fi` under `conversions`.
 fn read_specifier(
-    fmt: &[char],
+    fmt: &ScanText,
     fi: &mut usize,
     conversions: ScanConversions,
 ) -> Result<ScanConversion, Refusal> {
     let start = *fi;
-    if let Some(verb) = refused_conversion(fmt, start, conversions) {
+    if let Some(verb) = refused_conversion(&fmt.chars, start, conversions) {
         return Err(spec_refusal(
             &ScanSpecError::BadConversion(verb),
             conversions,
@@ -316,10 +404,11 @@ fn read_specifier(
     }
     // Per-specifier grammar + validation (width on `%c`, bad verb, an
     // unterminated `%[`, …) is the shared parser's job.
-    let conv = parse_conversion(fmt, fi).map_err(|error| spec_refusal(&error, conversions))?;
+    let conv =
+        parse_conversion(&fmt.units, fi).map_err(|error| spec_refusal(&error, conversions))?;
     if conv.verb == 'u'
         && conv.size == Some(SizeModifier::Big)
-        && fmt.get(size_start(fmt, start)) == Some(&'l')
+        && fmt.chars.get(size_start(&fmt.chars, start)) == Some(&'l')
         && !conversions.accepts_unsigned_bignum()
     {
         return Err((
@@ -344,69 +433,18 @@ fn spec_refusal(error: &ScanSpecError, conversions: ScanConversions) -> Refusal 
     }
 }
 
-/// Match a validated sole `%c` directive using C86's original counted bytes.
-/// Other formats and positional slots beyond the first retain the general matcher.
-/// The caller supplies actual native C86 authority and original String getters.
-///
-/// # Errors
-/// Refuses a decoder result outside the owned C-string prefix.
-pub fn plan_c86_character_scan(
-    source: &[u8],
-    fmt: &[char],
-) -> Result<Option<ScanOutcome>, tcl_syntax::value::ValueError> {
-    use tcl_syntax::{native_tcl_utf::NativeTclUtf, value::ValueError};
-
-    if fmt.first() != Some(&'%') {
-        return Ok(None);
-    }
-    let mut end = 1;
-    let Ok(conversion) = parse_conversion(fmt, &mut end) else {
-        return Ok(None);
-    };
-    if end != fmt.len()
-        || conversion.verb != 'c'
-        || conversion.xpg_index.is_some_and(|index| index != 1)
-    {
-        return Ok(None);
-    }
-    // Tcl_ScanObjCmd stops at literal NUL; modified UTF-8 NUL is a character.
-    let source = &source[..source
-        .iter()
-        .position(|&byte| byte == 0)
-        .unwrap_or(source.len())];
-    let value = if source.is_empty() {
-        None
-    } else {
-        let unavailable = || ValueError::CommandProtocolUnavailable("original C86 scan extent");
-        let unit = NativeTclUtf::for_version(tcl_dialect::TclVersion::V8_6)
-            .decode_c86_ucs4(source)
-            .filter(|unit| unit.width != 0 && unit.width <= source.len())
-            .ok_or_else(unavailable)?;
-        Some(Scanned::Int(i64::from(unit.value)))
-    };
-    Ok(Some(ScanOutcome {
-        nconv: usize::from(value.is_some()),
-        eof_before_conv: value.is_none(),
-        error: None,
-        values: if conversion.suppress {
-            Vec::new()
-        } else {
-            vec![value]
-        },
-    }))
-}
-
-/// Match `fmt` against `input` (both code-point slices) under the default
+/// Match `fmt` against `input` under the default
 /// grammar, Tcl 8.5 and 8.6's full-width integers. Pure: no value model, no
 /// interp.
 #[must_use]
-pub fn scan_match(input: &[char], fmt: &[char]) -> ScanOutcome {
+pub fn scan_match(input: &ScanText, fmt: &ScanText) -> ScanOutcome {
     scan_match_in(input, fmt, ScanGrammar::default())
 }
 
 /// Match `fmt` against `input` under the release's `scan` grammar.
 #[must_use]
-pub fn scan_match_in(input: &[char], fmt: &[char], grammar: ScanGrammar) -> ScanOutcome {
+pub fn scan_match_in(text: &ScanText, format: &ScanText, grammar: ScanGrammar) -> ScanOutcome {
+    let (input, fmt) = (&text.chars[..], &format.chars[..]);
     let mut ii = 0; // input cursor (chars)
     let mut fi = 0; // format cursor (chars)
     let mut values: Vec<Option<Scanned>> = Vec::new();
@@ -424,7 +462,7 @@ pub fn scan_match_in(input: &[char], fmt: &[char], grammar: ScanGrammar) -> Scan
             continue;
         }
         if fc != '%' {
-            if ii < input.len() && input[ii] == fc {
+            if text.units.get(ii) == Some(&format.units[fi]) {
                 ii += 1;
                 fi += 1;
                 continue;
@@ -441,7 +479,7 @@ pub fn scan_match_in(input: &[char], fmt: &[char], grammar: ScanGrammar) -> Scan
         // here just stops the scan).
         fi += 1;
         let mut ci = fi;
-        let Ok(mut conv) = parse_conversion(fmt, &mut ci) else {
+        let Ok(mut conv) = parse_conversion(&format.units, &mut ci) else {
             break;
         };
         if conv.size == Some(SizeModifier::Big)
@@ -460,13 +498,15 @@ pub fn scan_match_in(input: &[char], fmt: &[char], grammar: ScanGrammar) -> Scan
             }
             break;
         }
-        // `%n` reports the characters consumed so far. It consumes no input,
+        // `%n` reports the bytes consumed so far. It consumes no input,
         // and counts as a conversion whether or not it is suppressed, as C's
         // `nconversions++` does: `scan {} %n%d n a` is 1 and `scan {} %*n%d
         // a` is 0, never the underflow's -1 (tclsh 8.4 to 9.1).
         if conv.verb == 'n' {
             if !conv.suppress {
-                values.push(Some(Scanned::Int(i64::try_from(ii).unwrap_or(i64::MAX))));
+                values.push(Some(Scanned::Int(
+                    i64::try_from(text.offsets[ii]).unwrap_or(i64::MAX),
+                )));
             }
             nconv += 1;
             continue;
@@ -482,7 +522,7 @@ pub fn scan_match_in(input: &[char], fmt: &[char], grammar: ScanGrammar) -> Scan
             eof_before_conv = true;
         }
 
-        let scanned = match scan_one(input, &mut ii, &conv, grammar.int_width) {
+        let scanned = match scan_one(text, &mut ii, &conv, grammar.int_width) {
             Ok(scanned) => scanned,
             Err(refusal) => {
                 error = Some(refusal);
@@ -521,22 +561,22 @@ pub fn scan_match_in(input: &[char], fmt: &[char], grammar: ScanGrammar) -> Scan
 /// Scan one field for the parsed `conv`, advancing `ii`. Returns the typed
 /// value, or `None` if nothing valid was read.
 fn scan_one(
-    input: &[char],
+    text: &ScanText,
     ii: &mut usize,
     conv: &ScanConversion,
     width_axis: ScanIntWidth,
 ) -> Result<Option<Scanned>, crate::CmdError> {
+    let input = &text.chars[..];
     // A width of 0 means "no limit" (`%0s` reads the whole word, scan-4.21/4.25).
     let width = conv.width.filter(|&w| w != 0).unwrap_or(usize::MAX);
     match conv.verb {
         'c' => {
             // One character → its code point. (No width, no whitespace skip.)
-            if *ii >= input.len() {
+            let Some((code, units)) = text.character(*ii) else {
                 return Ok(None);
-            }
-            let cp = i64::from(input[*ii] as u32);
-            *ii += 1;
-            Ok(Some(Scanned::Int(cp)))
+            };
+            *ii += units;
+            Ok(Some(Scanned::Int(i64::from(code))))
         }
         'd' | 'u' | 'i' | 'o' | 'x' | 'X' | 'b' => {
             let text = match conv.verb {
@@ -558,13 +598,13 @@ fn scan_one(
             if *ii == start {
                 return Ok(None);
             }
-            Ok(Some(Scanned::Str(input[start..*ii].iter().collect())))
+            Ok(Some(text.text(start..*ii)))
         }
         'e' | 'E' | 'f' | 'g' | 'G' => Ok(scan_float(input, ii, width)),
         '[' => Ok(conv
             .charset
             .as_ref()
-            .and_then(|set| scan_set(input, ii, width, set))),
+            .and_then(|set| scan_set(text, ii, width, set))),
         _ => Ok(None), // unknown conversion
     }
 }
@@ -863,20 +903,17 @@ fn scan_float(input: &[char], ii: &mut usize, width: usize) -> Option<Scanned> {
 
 /// `%[...]`: a run of characters matching the already-parsed `set` (its `^`
 /// negation handled by [`CharSet::matches`]).
-fn scan_set(input: &[char], ii: &mut usize, width: usize, set: &CharSet) -> Option<Scanned> {
+fn scan_set(text: &ScanText, ii: &mut usize, width: usize, set: &CharSet) -> Option<Scanned> {
     let start = *ii;
     let mut n = 0;
-    while *ii < input.len() && n < width {
-        if !set.matches(input[*ii]) {
-            break;
-        }
+    while n < width && text.units.get(*ii).is_some_and(|&unit| set.matches(unit)) {
         *ii += 1;
         n += 1;
     }
     if *ii == start {
         return None;
     }
-    Some(Scanned::Str(input[start..*ii].iter().collect()))
+    Some(text.text(start..*ii))
 }
 
 /// The result list of a literal `scan` of `input` by `format` on the portable
@@ -888,17 +925,17 @@ pub fn scan_literal(input: &str, format: &str) -> Option<String> {
     if !input.is_ascii() || !format.is_ascii() {
         return None;
     }
-    let format = format.chars().collect::<Vec<_>>();
+    let format = ScanText::from(format);
     let has_hex_prefix = input.contains("0x") || input.contains("0X");
     let mut fields = 0;
     let mut at = 0;
-    while at < format.len() {
-        if format[at] != '%' {
+    while at < format.chars.len() {
+        if format.chars[at] != '%' {
             at += 1;
             continue;
         }
         at += 1;
-        let conversion = parse_conversion(&format, &mut at).ok()?;
+        let conversion = parse_conversion(&format.chars, &mut at).ok()?;
         if conversion.suppress
             || conversion.xpg_index.is_some()
             || conversion.width.is_some()
@@ -916,8 +953,7 @@ pub fn scan_literal(input: &str, format: &str) -> Option<String> {
     if fields == 0 {
         return None;
     }
-    let chars = input.chars().collect::<Vec<_>>();
-    let outcome = scan_match(&chars, &format);
+    let outcome = scan_match(&ScanText::from(input), &format);
     if outcome.nconv != fields {
         return None;
     }
@@ -926,19 +962,34 @@ pub fn scan_literal(input: &str, format: &str) -> Option<String> {
         .into_iter()
         .map(|value| match value? {
             Scanned::Int(value) => Some(i32::try_from(value).ok()?.to_string()),
-            Scanned::Str(value) if tcl_syntax::list::list_element(&value) == value => Some(value),
+            Scanned::Str(value) => String::from_utf8(value)
+                .ok()
+                .filter(|value| tcl_syntax::list::list_element(value) == *value),
             _ => None,
         })
         .collect::<Option<Vec<_>>>()?;
     String::from_utf8(tcl_syntax::list_result::portable_list_result(&elements)?).ok()
 }
 
+/// What `scan` reports, before 8.6, after assigning the variables it could:
+/// one message for each failed store, run together.
+#[must_use]
+pub fn failed_stores_error(names: &[Vec<u8>]) -> crate::error::CmdError {
+    let mut message = Vec::new();
+    for name in names {
+        message.extend_from_slice(b"couldn't set variable \"");
+        message.extend_from_slice(tcl_core_types::c_string_extent(name));
+        message.push(b'"');
+    }
+    crate::error::CmdError::new_bytes(message)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn chars(s: &str) -> Vec<char> {
-        s.chars().collect()
+    fn chars(s: &str) -> ScanText {
+        ScanText::from(s)
     }
 
     #[test]
@@ -1174,7 +1225,7 @@ mod tests {
         }
         match outcome.values[0].as_ref().unwrap() {
             Scanned::Double(value) => value.to_string(),
-            Scanned::Str(value) => value.clone(),
+            Scanned::Str(value) => String::from_utf8(value.clone()).unwrap(),
             integer => integer.integer_decimal().unwrap(),
         }
     }

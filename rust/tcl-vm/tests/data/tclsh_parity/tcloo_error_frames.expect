@@ -1,0 +1,404 @@
+==== 8.4 file ====
+done
+==== 8.4 stdin ====
+done
+==== 8.5 file ====
+done
+==== 8.5 stdin ====
+done
+==== 8.6 file ====
+1:df
+0:
+0:
+0:
+7:x
+0:
+1:cc
+bg df / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg df / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg command returned bad code: 7 / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg nd / nd
+    while executing
+"error nd"
+    (class "::N" destructor line 1)
+bg dd / dd
+    while executing
+"error dd"
+    (class "::O" destructor line 1)
+cf
+    while executing
+"error cf"
+    (class "::W2" constructor line 1)
+    invoked from within
+"W2 new"
+mm
+    while executing
+"error mm"
+    (class "::X" method "m" line 1)
+    invoked from within
+"x m"
+ss
+    while executing
+"error ss"
+    (object "::X" method "s" line 1)
+    invoked from within
+"X s"
+qq
+    while executing
+"error qq"
+    (object "::x" method "q" line 1)
+    invoked from within
+"x q"
+df
+    while executing
+"error df"
+    (class "::X" destructor line 1)
+    invoked from within
+"x destroy"
+no next constructor implementation
+invalid command name "y"
+    while executing
+"y m"
+invalid command name "y"
+    while executing
+"y destroy"
+done
+==== 8.6 stdin ====
+1:df
+0:
+0:
+0:
+7:x
+0:
+1:cc
+bg df / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg df / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg command returned bad code: 7 / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg nd / nd
+    while executing
+"error nd"
+    (class "::N" destructor line 1)
+bg dd / dd
+    while executing
+"error dd"
+    (class "::O" destructor line 1)
+cf
+    while executing
+"error cf"
+    (class "::W2" constructor line 1)
+    invoked from within
+"W2 new"
+mm
+    while executing
+"error mm"
+    (class "::X" method "m" line 1)
+    invoked from within
+"x m"
+ss
+    while executing
+"error ss"
+    (object "::X" method "s" line 1)
+    invoked from within
+"X s"
+qq
+    while executing
+"error qq"
+    (object "::x" method "q" line 1)
+    invoked from within
+"x q"
+df
+    while executing
+"error df"
+    (class "::X" destructor line 1)
+    invoked from within
+"x destroy"
+no next constructor implementation
+invalid command name "y"
+    while executing
+"y m"
+invalid command name "y"
+    while executing
+"y destroy"
+done
+==== 9.0 file ====
+1:df
+0:
+0:
+0:
+7:x
+0:
+1:cc
+bg df / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg df / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg command returned bad code: 7 / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg nd / nd
+    while executing
+"error nd"
+    (class "::N" destructor line 1)
+bg dd / dd
+    while executing
+"error dd"
+    (class "::O" destructor line 1)
+cf
+    while executing
+"error cf"
+    (class "::W2" constructor line 1)
+    invoked from within
+"W2 new"
+mm
+    while executing
+"error mm"
+    (class "::X" method "m" line 1)
+    invoked from within
+"x m"
+ss
+    while executing
+"error ss"
+    (object "::X" method "s" line 1)
+    invoked from within
+"X s"
+qq
+    while executing
+"error qq"
+    (object "::x" method "q" line 1)
+    invoked from within
+"x q"
+df
+    while executing
+"error df"
+    (class "::X" destructor line 1)
+    invoked from within
+"x destroy"
+no next constructor implementation
+invalid command name "y"
+    while executing
+"y m"
+invalid command name "y"
+    while executing
+"y destroy"
+done
+==== 9.0 stdin ====
+1:df
+0:
+0:
+0:
+7:x
+0:
+1:cc
+bg df / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg df / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg command returned bad code: 7 / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg nd / nd
+    while executing
+"error nd"
+    (class "::N" destructor line 1)
+bg dd / dd
+    while executing
+"error dd"
+    (class "::O" destructor line 1)
+cf
+    while executing
+"error cf"
+    (class "::W2" constructor line 1)
+    invoked from within
+"W2 new"
+mm
+    while executing
+"error mm"
+    (class "::X" method "m" line 1)
+    invoked from within
+"x m"
+ss
+    while executing
+"error ss"
+    (object "::X" method "s" line 1)
+    invoked from within
+"X s"
+qq
+    while executing
+"error qq"
+    (object "::x" method "q" line 1)
+    invoked from within
+"x q"
+df
+    while executing
+"error df"
+    (class "::X" destructor line 1)
+    invoked from within
+"x destroy"
+no next constructor implementation
+invalid command name "y"
+    while executing
+"y m"
+invalid command name "y"
+    while executing
+"y destroy"
+done
+==== 9.1 file ====
+1:df
+0:
+0:
+0:
+7:x
+0:
+1:cc
+bg df / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg df / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg command returned bad code: 7 / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg nd / nd
+    while executing
+"error nd"
+    (class "::N" destructor line 1)
+bg dd / dd
+    while executing
+"error dd"
+    (class "::O" destructor line 1)
+cf
+    while executing
+"error cf"
+    (class "::W2" constructor line 1)
+    invoked from within
+"W2 new"
+mm
+    while executing
+"error mm"
+    (class "::X" method "m" line 1)
+    invoked from within
+"x m"
+ss
+    while executing
+"error ss"
+    (object "::X" method "s" line 1)
+    invoked from within
+"X s"
+qq
+    while executing
+"error qq"
+    (object "::x" method "q" line 1)
+    invoked from within
+"x q"
+df
+    while executing
+"error df"
+    (class "::X" destructor line 1)
+    invoked from within
+"x destroy"
+no next constructor implementation
+invalid command name "y"
+    while executing
+"y m"
+invalid command name "y"
+    while executing
+"y destroy"
+done
+==== 9.1 stdin ====
+1:df
+0:
+0:
+0:
+7:x
+0:
+1:cc
+bg df / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg df / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg command returned bad code: 7 / df
+    while executing
+"error df"
+    (class "::W" destructor line 1)
+bg nd / nd
+    while executing
+"error nd"
+    (class "::N" destructor line 1)
+bg dd / dd
+    while executing
+"error dd"
+    (class "::O" destructor line 1)
+cf
+    while executing
+"error cf"
+    (class "::W2" constructor line 1)
+    invoked from within
+"W2 new"
+mm
+    while executing
+"error mm"
+    (class "::X" method "m" line 1)
+    invoked from within
+"x m"
+ss
+    while executing
+"error ss"
+    (object "::X" method "s" line 1)
+    invoked from within
+"X s"
+qq
+    while executing
+"error qq"
+    (object "::x" method "q" line 1)
+    invoked from within
+"x q"
+df
+    while executing
+"error df"
+    (class "::X" destructor line 1)
+    invoked from within
+"x destroy"
+no next constructor implementation
+invalid command name "y"
+    while executing
+"y m"
+invalid command name "y"
+    while executing
+"y destroy"
+done

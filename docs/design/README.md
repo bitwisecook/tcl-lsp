@@ -508,6 +508,9 @@ exports, and the ladder toward C tcltest parity.
   the trust model for shimmed native code, `Tcl_Obj` to structured-value
   marshalling, the `_Init` registration story, and the C API subset it
   covers.
+- [channel-io.md](runtime/channel-io.md) — how the two engines read channels
+  through one shared owner, what they lack, and which Tcl 9.0.5 channel fixes
+  reach them.
 - [child-interp.md](runtime/child-interp.md) — child-interpreter primitives,
   the `Interp` handle and per-interp hidden table, `with_child` as the
   re-entrancy guard for nested eval, and the compiler's conservative

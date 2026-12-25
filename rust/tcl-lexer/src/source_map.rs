@@ -115,7 +115,12 @@ struct SourceImageGeometry {
     /// from text: its Unicode view is never validated again. Held here so
     /// the image itself stays three words.
     text: Option<std::sync::Arc<str>>,
+    /// The Unicode view of a long image built from bytes, checked once.
+    checked: std::sync::OnceLock<Option<std::sync::Arc<str>>>,
 }
+
+/// From this many bytes, keeping the checked text beats checking it again.
+const KEEP_CHECKED_TEXT_FROM: usize = 1024;
 
 /// Document images one thread keeps for [`SourceImage::document`]: a
 /// document and the few nested scripts a consumer alternates with it.
@@ -417,7 +422,13 @@ impl SourceImage {
     pub fn try_text(&self) -> Result<&str, std::str::Utf8Error> {
         match &self.geometry.text {
             Some(text) => Ok(text),
-            None => std::str::from_utf8(&self.bytes),
+            None if self.bytes.len() < KEEP_CHECKED_TEXT_FROM => std::str::from_utf8(&self.bytes),
+            None => self
+                .geometry
+                .checked
+                .get_or_init(|| std::str::from_utf8(&self.bytes).ok().map(Into::into))
+                .as_deref()
+                .map_or_else(|| std::str::from_utf8(&self.bytes), Ok),
         }
     }
 
@@ -1095,14 +1106,31 @@ mod source_image_hash_tests {
     }
 
     #[test]
+    fn a_long_byte_image_checks_its_text_once() {
+        let text = "é".repeat(super::KEEP_CHECKED_TEXT_FROM);
+        let image = SourceImage::from_bytes(text.as_bytes(), SourceChannel::Document);
+        let first = image.try_text().expect("valid text");
+        assert_eq!(first, text);
+        assert!(std::ptr::eq(
+            first,
+            image.clone().try_text().expect("valid text")
+        ));
+
+        let mut opaque = text.into_bytes();
+        opaque.push(0xff);
+        let length = opaque.len() - 1;
+        let image = SourceImage::from_bytes(opaque, SourceChannel::Document);
+        assert_eq!(image.try_text().expect_err("opaque").valid_up_to(), length);
+    }
+
+    #[test]
     fn source_image_digest_collision_does_not_merge_map_or_order_identity() {
         // Implementation contract: naming.source.cached-image-hash (docs/design/analysis/name-resolution-proofs/cached-image-hash.md).
         let first = SourceImage::native(b"first\xff".as_slice());
         let mut second = SourceImage::native(b"second\0".as_slice());
         second.geometry = std::sync::Arc::new(super::SourceImageGeometry {
             byte_hash: std::sync::OnceLock::from(first.byte_hash()),
-            line_index: std::sync::OnceLock::new(),
-            text: None,
+            ..super::SourceImageGeometry::default()
         });
         assert_eq!(hash(&first), hash(&second));
         assert_ne!(first, second);

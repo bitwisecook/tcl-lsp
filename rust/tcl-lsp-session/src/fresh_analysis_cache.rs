@@ -36,6 +36,7 @@ use std::sync::Arc;
 
 use ls_types::Uri;
 use tcl_diagnostics::analyser::NonAsciiMode;
+use tcl_unit::unit_scope::CallSiteEvidence;
 
 use crate::Session;
 use crate::analyser_inputs::ResourceAnalyserInputs;
@@ -48,6 +49,10 @@ const MAX_ENTRIES: usize = 512;
 /// Cap on the retained source bytes, so a few very large files cannot pin an
 /// unbounded amount of memory through their analyses.
 const MAX_SOURCE_BYTES: usize = 64 * 1024 * 1024;
+
+/// Cap on the source bytes behind retained read-only analyses, which each hold
+/// a second analysis of a document.
+const MAX_READONLY_SOURCE_BYTES: usize = 16 * 1024 * 1024;
 
 /// Structure-only analyses serve the coarse semantic-token tier of open
 /// documents, so a handful of slots is enough.
@@ -94,13 +99,78 @@ struct Entry<A, S> {
     seed: S,
 }
 
-/// Bounded least-recently-used map from a document URI to its latest fresh
-/// analysis and the input revision it was computed from.
-pub struct FreshAnalysisCache<A, S> {
+/// Bounded least-recently-used map from a document URI to one analysis and the
+/// input revision it was computed from.
+struct Recent<A, S> {
     entries: HashMap<Uri, Entry<A, S>>,
     /// Least recently used first.
     order: VecDeque<Uri>,
     source_bytes: usize,
+}
+
+impl<A, S> Default for Recent<A, S> {
+    fn default() -> Self {
+        Self {
+            entries: HashMap::new(),
+            order: VecDeque::new(),
+            source_bytes: 0,
+        }
+    }
+}
+
+impl<A, S> Recent<A, S> {
+    fn get(&mut self, uri: &Uri, current: impl FnOnce(&Entry<A, S>) -> bool) -> Option<&S> {
+        if !current(self.entries.get(uri)?) {
+            return None;
+        }
+        if let Some(position) = self.order.iter().position(|queued| queued == uri)
+            && let Some(queued) = self.order.remove(position)
+        {
+            self.order.push_back(queued);
+        }
+        self.entries.get(uri).map(|entry| &entry.seed)
+    }
+
+    fn insert(&mut self, uri: &Uri, entry: Entry<A, S>, max_source_bytes: usize) {
+        self.remove(uri);
+        let bytes = entry.key.text.len();
+        if bytes > max_source_bytes {
+            return;
+        }
+        self.source_bytes += bytes;
+        self.entries.insert(uri.clone(), entry);
+        self.order.push_back(uri.clone());
+        while self.entries.len() > MAX_ENTRIES || self.source_bytes > max_source_bytes {
+            let Some(oldest) = self.order.pop_front() else {
+                break;
+            };
+            if let Some(entry) = self.entries.remove(&oldest) {
+                self.source_bytes -= entry.key.text.len();
+            }
+        }
+    }
+
+    fn remove(&mut self, uri: &Uri) {
+        if let Some(entry) = self.entries.remove(uri) {
+            self.source_bytes -= entry.key.text.len();
+            self.order.retain(|queued| queued != uri);
+        }
+    }
+}
+
+/// A read-only report's analysis and the call-site evidence joined into it.
+struct ReadonlySeed<S> {
+    evidence: Option<Arc<CallSiteEvidence>>,
+    seed: S,
+}
+
+/// Latest fresh analysis of each document, with the input revision it was
+/// computed from.
+pub struct FreshAnalysisCache<A, S> {
+    analyses: Recent<A, S>,
+    /// Analyses built with a project's call-site evidence. A code action, code
+    /// lens or reference request reads one per document it visits.
+    readonly: Recent<A, ReadonlySeed<S>>,
     revision: Arc<SidecarRevision>,
     /// Structure-only analyses for the coarse token tier, which otherwise
     /// re-analysed the same text for every capture attempt of every request.
@@ -110,9 +180,8 @@ pub struct FreshAnalysisCache<A, S> {
 impl<A, S> Default for FreshAnalysisCache<A, S> {
     fn default() -> Self {
         Self {
-            entries: HashMap::new(),
-            order: VecDeque::new(),
-            source_bytes: 0,
+            analyses: Recent::default(),
+            readonly: Recent::default(),
             revision: Arc::default(),
             structure: HashMap::new(),
         }
@@ -122,35 +191,41 @@ impl<A, S> Default for FreshAnalysisCache<A, S> {
 impl<A: PartialEq, S: Clone> FreshAnalysisCache<A, S> {
     /// The cached analysis of `uri` when it was computed from exactly `key`.
     pub fn get(&mut self, uri: &Uri, key: &FreshAnalysisKey<A>) -> Option<S> {
-        let entry = self.entries.get(uri)?;
-        if entry.key != *key {
-            return None;
-        }
-        let seed = entry.seed.clone();
-        self.touch(uri);
-        Some(seed)
+        self.analyses.get(uri, |entry| entry.key == *key).cloned()
     }
 
     /// Record `seed` as `uri`'s analysis for `key`, replacing any older
     /// revision of the same document.
     pub fn insert(&mut self, uri: &Uri, key: FreshAnalysisKey<A>, seed: S) {
-        let bytes = key.text.len();
-        if bytes > MAX_SOURCE_BYTES {
-            self.remove(uri);
-            return;
-        }
-        self.remove(uri);
-        self.source_bytes += bytes;
-        self.entries.insert(uri.clone(), Entry { key, seed });
-        self.order.push_back(uri.clone());
-        while self.entries.len() > MAX_ENTRIES || self.source_bytes > MAX_SOURCE_BYTES {
-            let Some(oldest) = self.order.pop_front() else {
-                break;
-            };
-            if let Some(entry) = self.entries.remove(&oldest) {
-                self.source_bytes -= entry.key.text.len();
-            }
-        }
+        self.analyses
+            .insert(uri, Entry { key, seed }, MAX_SOURCE_BYTES);
+    }
+
+    /// The cached read-only analysis of `uri` for exactly `key` and `evidence`.
+    pub fn get_readonly(
+        &mut self,
+        uri: &Uri,
+        key: &FreshAnalysisKey<A>,
+        evidence: Option<&Arc<CallSiteEvidence>>,
+    ) -> Option<S> {
+        self.readonly
+            .get(uri, |entry| {
+                entry.key == *key && entry.seed.evidence.as_ref() == evidence
+            })
+            .map(|retained| retained.seed.clone())
+    }
+
+    /// Record `seed` as `uri`'s read-only analysis for `key` and `evidence`.
+    pub fn insert_readonly(
+        &mut self,
+        uri: &Uri,
+        key: FreshAnalysisKey<A>,
+        evidence: Option<Arc<CallSiteEvidence>>,
+        seed: S,
+    ) {
+        let seed = ReadonlySeed { evidence, seed };
+        self.readonly
+            .insert(uri, Entry { key, seed }, MAX_READONLY_SOURCE_BYTES);
     }
 
     /// The cached structure-only analysis of `uri` for exactly `key`.
@@ -172,12 +247,10 @@ impl<A: PartialEq, S: Clone> FreshAnalysisCache<A, S> {
         self.structure.insert(uri.clone(), Entry { key, seed });
     }
 
-    /// Drop `uri`'s entry, if any.
+    /// Drop `uri`'s analyses, if any.
     pub fn remove(&mut self, uri: &Uri) {
-        if let Some(entry) = self.entries.remove(uri) {
-            self.source_bytes -= entry.key.text.len();
-            self.order.retain(|queued| queued != uri);
-        }
+        self.analyses.remove(uri);
+        self.readonly.remove(uri);
     }
 
     /// Retain custody of the sidecar state before starting a worker.
@@ -214,18 +287,9 @@ impl<A: PartialEq, S: Clone> FreshAnalysisCache<A, S> {
     pub fn clear(&mut self) {
         self.revision.retire();
         self.revision = Arc::new(SidecarRevision::unpublished());
-        self.entries.clear();
-        self.order.clear();
-        self.source_bytes = 0;
+        self.analyses = Recent::default();
+        self.readonly = Recent::default();
         self.structure.clear();
-    }
-
-    fn touch(&mut self, uri: &Uri) {
-        if let Some(position) = self.order.iter().position(|queued| queued == uri)
-            && let Some(queued) = self.order.remove(position)
-        {
-            self.order.push_back(queued);
-        }
     }
 }
 

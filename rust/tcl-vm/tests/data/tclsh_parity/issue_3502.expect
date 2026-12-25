@@ -1,0 +1,170 @@
+==== 8.4 file ====
+regexp a** x: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regsub a** x y: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+lsearch -regexp x a**: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+switch -regexp x a** {}: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regexp -about a**: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regexp {[[.x} x: 1 couldn't compile regular expression pattern: brackets [] not balanced | REGEXP REG_EBRACK {brackets [] not balanced}
+regexp {a(} x: 1 couldn't compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a)} x: 1 couldn't compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a{2,1}} x: 1 couldn't compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {a{256}} x: 1 couldn't compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {[b-a]} x: 1 couldn't compile regular expression pattern: invalid character range | REGEXP REG_ERANGE {invalid character range}
+regexp {[[:zz:]]} x: 1 couldn't compile regular expression pattern: invalid character class | REGEXP REG_ECTYPE {invalid character class}
+regexp a\\ x: 1 couldn't compile regular expression pattern: invalid escape \ sequence | REGEXP REG_EESCAPE {invalid escape \ sequence}
+regexp {(a)\2} x: 1 couldn't compile regular expression pattern: invalid backreference number | REGEXP REG_ESUBREG {invalid backreference number}
+regexp ***x x: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+==== 8.4 stdin ====
+regexp a** x: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regsub a** x y: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+lsearch -regexp x a**: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+switch -regexp x a** {}: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regexp -about a**: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regexp {[[.x} x: 1 couldn't compile regular expression pattern: brackets [] not balanced | REGEXP REG_EBRACK {brackets [] not balanced}
+regexp {a(} x: 1 couldn't compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a)} x: 1 couldn't compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a{2,1}} x: 1 couldn't compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {a{256}} x: 1 couldn't compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {[b-a]} x: 1 couldn't compile regular expression pattern: invalid character range | REGEXP REG_ERANGE {invalid character range}
+regexp {[[:zz:]]} x: 1 couldn't compile regular expression pattern: invalid character class | REGEXP REG_ECTYPE {invalid character class}
+regexp a\\ x: 1 couldn't compile regular expression pattern: invalid escape \ sequence | REGEXP REG_EESCAPE {invalid escape \ sequence}
+regexp {(a)\2} x: 1 couldn't compile regular expression pattern: invalid backreference number | REGEXP REG_ESUBREG {invalid backreference number}
+regexp ***x x: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+==== 8.5 file ====
+regexp a** x: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regsub a** x y: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+lsearch -regexp x a**: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+switch -regexp x a** {}: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regexp -about a**: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regexp {[[.x} x: 1 couldn't compile regular expression pattern: brackets [] not balanced | REGEXP REG_EBRACK {brackets [] not balanced}
+regexp {a(} x: 1 couldn't compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a)} x: 1 couldn't compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a{2,1}} x: 1 couldn't compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {a{256}} x: 1 couldn't compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {[b-a]} x: 1 couldn't compile regular expression pattern: invalid character range | REGEXP REG_ERANGE {invalid character range}
+regexp {[[:zz:]]} x: 1 couldn't compile regular expression pattern: invalid character class | REGEXP REG_ECTYPE {invalid character class}
+regexp a\\ x: 1 couldn't compile regular expression pattern: invalid escape \ sequence | REGEXP REG_EESCAPE {invalid escape \ sequence}
+regexp {(a)\2} x: 1 couldn't compile regular expression pattern: invalid backreference number | REGEXP REG_ESUBREG {invalid backreference number}
+regexp ***x x: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+==== 8.5 stdin ====
+regexp a** x: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regsub a** x y: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+lsearch -regexp x a**: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+switch -regexp x a** {}: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regexp -about a**: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regexp {[[.x} x: 1 couldn't compile regular expression pattern: brackets [] not balanced | REGEXP REG_EBRACK {brackets [] not balanced}
+regexp {a(} x: 1 couldn't compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a)} x: 1 couldn't compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a{2,1}} x: 1 couldn't compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {a{256}} x: 1 couldn't compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {[b-a]} x: 1 couldn't compile regular expression pattern: invalid character range | REGEXP REG_ERANGE {invalid character range}
+regexp {[[:zz:]]} x: 1 couldn't compile regular expression pattern: invalid character class | REGEXP REG_ECTYPE {invalid character class}
+regexp a\\ x: 1 couldn't compile regular expression pattern: invalid escape \ sequence | REGEXP REG_EESCAPE {invalid escape \ sequence}
+regexp {(a)\2} x: 1 couldn't compile regular expression pattern: invalid backreference number | REGEXP REG_ESUBREG {invalid backreference number}
+regexp ***x x: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+==== 8.6 file ====
+regexp a** x: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regsub a** x y: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+lsearch -regexp x a**: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+switch -regexp x a** {}: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regexp -about a**: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regexp {[[.x} x: 1 couldn't compile regular expression pattern: brackets [] not balanced | REGEXP REG_EBRACK {brackets [] not balanced}
+regexp {a(} x: 1 couldn't compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a)} x: 1 couldn't compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a{2,1}} x: 1 couldn't compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {a{256}} x: 1 couldn't compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {[b-a]} x: 1 couldn't compile regular expression pattern: invalid character range | REGEXP REG_ERANGE {invalid character range}
+regexp {[[:zz:]]} x: 1 couldn't compile regular expression pattern: invalid character class | REGEXP REG_ECTYPE {invalid character class}
+regexp a\\ x: 1 couldn't compile regular expression pattern: invalid escape \ sequence | REGEXP REG_EESCAPE {invalid escape \ sequence}
+regexp {(a)\2} x: 1 couldn't compile regular expression pattern: invalid backreference number | REGEXP REG_ESUBREG {invalid backreference number}
+regexp ***x x: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+==== 8.6 stdin ====
+regexp a** x: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regsub a** x y: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+lsearch -regexp x a**: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+switch -regexp x a** {}: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regexp -about a**: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+regexp {[[.x} x: 1 couldn't compile regular expression pattern: brackets [] not balanced | REGEXP REG_EBRACK {brackets [] not balanced}
+regexp {a(} x: 1 couldn't compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a)} x: 1 couldn't compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a{2,1}} x: 1 couldn't compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {a{256}} x: 1 couldn't compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {[b-a]} x: 1 couldn't compile regular expression pattern: invalid character range | REGEXP REG_ERANGE {invalid character range}
+regexp {[[:zz:]]} x: 1 couldn't compile regular expression pattern: invalid character class | REGEXP REG_ECTYPE {invalid character class}
+regexp a\\ x: 1 couldn't compile regular expression pattern: invalid escape \ sequence | REGEXP REG_EESCAPE {invalid escape \ sequence}
+regexp {(a)\2} x: 1 couldn't compile regular expression pattern: invalid backreference number | REGEXP REG_ESUBREG {invalid backreference number}
+regexp ***x x: 1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+1 couldn't compile regular expression pattern: quantifier operand invalid | REGEXP REG_BADRPT {quantifier operand invalid}
+==== 9.0 file ====
+regexp a** x: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+regsub a** x y: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+lsearch -regexp x a**: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+switch -regexp x a** {}: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+regexp -about a**: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+regexp {[[.x} x: 1 cannot compile regular expression pattern: brackets [] not balanced | REGEXP REG_EBRACK {brackets [] not balanced}
+regexp {a(} x: 1 cannot compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a)} x: 1 cannot compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a{2,1}} x: 1 cannot compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {a{256}} x: 1 cannot compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {[b-a]} x: 1 cannot compile regular expression pattern: invalid character range | REGEXP REG_ERANGE {invalid character range}
+regexp {[[:zz:]]} x: 1 cannot compile regular expression pattern: invalid character class | REGEXP REG_ECTYPE {invalid character class}
+regexp a\\ x: 1 cannot compile regular expression pattern: invalid escape \ sequence | REGEXP REG_EESCAPE {invalid escape \ sequence}
+regexp {(a)\2} x: 1 cannot compile regular expression pattern: invalid backreference number | REGEXP REG_ESUBREG {invalid backreference number}
+regexp ***x x: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+==== 9.0 stdin ====
+regexp a** x: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+regsub a** x y: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+lsearch -regexp x a**: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+switch -regexp x a** {}: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+regexp -about a**: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+regexp {[[.x} x: 1 cannot compile regular expression pattern: brackets [] not balanced | REGEXP REG_EBRACK {brackets [] not balanced}
+regexp {a(} x: 1 cannot compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a)} x: 1 cannot compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a{2,1}} x: 1 cannot compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {a{256}} x: 1 cannot compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {[b-a]} x: 1 cannot compile regular expression pattern: invalid character range | REGEXP REG_ERANGE {invalid character range}
+regexp {[[:zz:]]} x: 1 cannot compile regular expression pattern: invalid character class | REGEXP REG_ECTYPE {invalid character class}
+regexp a\\ x: 1 cannot compile regular expression pattern: invalid escape \ sequence | REGEXP REG_EESCAPE {invalid escape \ sequence}
+regexp {(a)\2} x: 1 cannot compile regular expression pattern: invalid backreference number | REGEXP REG_ESUBREG {invalid backreference number}
+regexp ***x x: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+==== 9.1 file ====
+regexp a** x: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+regsub a** x y: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+lsearch -regexp x a**: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+switch -regexp x a** {}: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+regexp -about a**: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+regexp {[[.x} x: 1 cannot compile regular expression pattern: brackets [] not balanced | REGEXP REG_EBRACK {brackets [] not balanced}
+regexp {a(} x: 1 cannot compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a)} x: 1 cannot compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a{2,1}} x: 1 cannot compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {a{256}} x: 1 cannot compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {[b-a]} x: 1 cannot compile regular expression pattern: invalid character range | REGEXP REG_ERANGE {invalid character range}
+regexp {[[:zz:]]} x: 1 cannot compile regular expression pattern: invalid character class | REGEXP REG_ECTYPE {invalid character class}
+regexp a\\ x: 1 cannot compile regular expression pattern: invalid escape \ sequence | REGEXP REG_EESCAPE {invalid escape \ sequence}
+regexp {(a)\2} x: 1 cannot compile regular expression pattern: invalid backreference number | REGEXP REG_ESUBREG {invalid backreference number}
+regexp ***x x: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+==== 9.1 stdin ====
+regexp a** x: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+regsub a** x y: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+lsearch -regexp x a**: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+switch -regexp x a** {}: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+regexp -about a**: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+regexp {[[.x} x: 1 cannot compile regular expression pattern: brackets [] not balanced | REGEXP REG_EBRACK {brackets [] not balanced}
+regexp {a(} x: 1 cannot compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a)} x: 1 cannot compile regular expression pattern: parentheses () not balanced | REGEXP REG_EPAREN {parentheses () not balanced}
+regexp {a{2,1}} x: 1 cannot compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {a{256}} x: 1 cannot compile regular expression pattern: invalid repetition count(s) | REGEXP REG_BADBR {invalid repetition count(s)}
+regexp {[b-a]} x: 1 cannot compile regular expression pattern: invalid character range | REGEXP REG_ERANGE {invalid character range}
+regexp {[[:zz:]]} x: 1 cannot compile regular expression pattern: invalid character class | REGEXP REG_ECTYPE {invalid character class}
+regexp a\\ x: 1 cannot compile regular expression pattern: invalid escape \ sequence | REGEXP REG_EESCAPE {invalid escape \ sequence}
+regexp {(a)\2} x: 1 cannot compile regular expression pattern: invalid backreference number | REGEXP REG_ESUBREG {invalid backreference number}
+regexp ***x x: 1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}
+1 cannot compile regular expression pattern: invalid quantifier operand | REGEXP REG_BADRPT {invalid quantifier operand}

@@ -406,6 +406,14 @@ impl Object {
     }
 }
 
+/// The object or class whose `filter` declaration applies a filter step, which
+/// may differ from the provider of the filter method.
+#[derive(Clone, Copy)]
+struct FilterDeclarer {
+    entity: OoId,
+    is_object: bool,
+}
+
 /// One step of a method-call chain: the provider (object or class identity) and the
 /// method name to run there. Filters appear as steps whose `method` is the
 /// filter's name, ahead of the steps for the actually-invoked method.
@@ -420,7 +428,8 @@ struct CallStep {
     /// instance (`self mixin <self>`) contributes both facets as distinct steps,
     /// so the facet can't be re-derived from the name alone (oo-13.7/23.1/41.2).
     is_object: bool,
-    is_filter: bool,
+    /// Set on a filter step: where the `filter` declaration applying it stands.
+    filter: Option<FilterDeclarer>,
     synthetic_type: Option<NativeTclooMethodPayloadType>,
     declaring_facet: Option<std::rc::Weak<()>>,
 }

@@ -23,6 +23,7 @@ use super::{
     cache, install, native_list_conversion, next_layout_token, unavailable, BodyContext,
     BodyExecution, Builder, CacheStamp, NativeBodyArtifact, RetainedBodyLocalTable, BYTECODE_TYPE,
 };
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::rc::Weak;
 use tcl_bytecode_tables::{LiteralTable, LocalVarTable};
@@ -33,6 +34,7 @@ use tcl_native_model::native_compilation::{
 use tcl_runtime_api::native_compilation::{
     NativeCompiledLocalLayout, NativeCompiledLocalLayoutKind,
 };
+use tcl_runtime_api::CommandEvaluation;
 use tcl_syntax::naming::NativeCompiledVariableEnvironment as Environment;
 
 impl Interp {
@@ -259,9 +261,14 @@ impl Interp {
                         )
                     })?;
                 if let Some(fatal) = plan.fatal_tail {
-                    // C8.4 parses the complete compiled body before entering its
-                    // first command. A later malformed command therefore prevents
-                    // an earlier return from executing and leaves no Bytecode.
+                    // C8.4 compiles the complete body before entering its first
+                    // command. A later malformed command therefore prevents an
+                    // earlier return from executing and leaves no Bytecode.
+                    if let Some(failure) =
+                        self.compile_failure_84(image.bytes(), procedure.is_some(), namespace)
+                    {
+                        return Err(self.raise_compile_failure(&failure, None));
+                    }
                     return Err(self.error(fatal.cut.message.as_bytes()));
                 }
             }
@@ -343,6 +350,7 @@ impl Interp {
                     BodyContext::Procedure(Rc::downgrade(procedure))
                 }),
                 image,
+                lines: OnceCell::new(),
                 region,
                 scripts: builder.scripts,
                 literals,
@@ -376,6 +384,11 @@ impl Interp {
         artifact: &Rc<NativeBodyArtifact>,
         frame: CmdFrame,
     ) -> Code {
+        let proc_body = self.next_proc_body.replace(false);
+        let evaluation = self
+            .next_evaluation
+            .take()
+            .unwrap_or(CommandEvaluation::Compiled);
         if !self.codegen_activation_enter() {
             return Code::Error;
         }
@@ -385,6 +398,8 @@ impl Interp {
             self.codegen_activation_leave(code);
             return code;
         }
+        let outer_proc_body = self.proc_body.replace(proc_body);
+        let outer_evaluation = self.evaluation.replace(evaluation);
         self.cmd_frames.borrow_mut().push(frame);
         let mut execution = BodyExecution::default();
         #[cfg(have_tommath)]
@@ -417,6 +432,8 @@ impl Interp {
             code
         };
         self.cmd_frames.borrow_mut().pop();
+        self.evaluation.set(outer_evaluation);
+        self.proc_body.set(outer_proc_body);
         self.codegen_activation_leave(code);
         code
     }

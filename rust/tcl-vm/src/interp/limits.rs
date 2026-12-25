@@ -18,55 +18,11 @@
 
 //! Resource limits and confinement: the `time`, `commands` and value-size limits, `interp limit`, and confining stores to the running procedure.
 
-use super::{LimitSet, VarBinding, VarTableOwner, Vm, err};
+use super::{InterpId, VarBinding, VarTableOwner, Vm, err};
 use crate::value::Value;
 use crate::vars::VarState;
+use tcl_cmd_core::interp_limit::{self, LimitRequest, LimitType};
 use tcl_runtime_api::Completion;
-
-/// The child-as-command (`$child sub …`) subcommand words, in C table order
-/// (`options[]` in `NRChildCmd`, `tclInterp.c`), resolved with
-/// `Tcl_GetIndexFromObj(…, "option", 0)` — so `ev` abbreviates `eval` and the
-/// empty word is `ambiguous option ""`.
-///
-/// C's table is `alias, aliases, bgerror, debug, eval, expose, hide, hidden,
-/// issafe, invokehidden, limit, marktrusted, recursionlimit`; like the
-/// `interp` ensemble's own table this engine names only what it dispatches,
-/// dropping `alias`, `aliases`, and `bgerror`.
-/// `interp limit`'s type word (`limitTypes[]`, `tclInterp.c`): the noun is
-/// `limit type` and the flags are `0`, so `c`/`t` abbreviate and the empty
-/// word — a prefix of both entries — is `ambiguous limit type ""`.
-pub(crate) const LIMIT_TYPES: tcl_cmd_core::prefix::OptionTable<'static> =
-    tcl_cmd_core::prefix::OptionTable::abbreviating("limit type", &["commands", "time"]);
-
-/// Resolve an `interp limit` option by unambiguous prefix against `opts`,
-/// matching C's `Tcl_GetIndexFromObj` — through the one shared owner.
-///
-/// A naive `starts_with` prefix filter can only ever say `bad option`: the
-/// empty word is a prefix of *every* option, so it would report
-/// `bad option ""` where C reports `ambiguous option ""`.
-/// `OptionTable::abbreviating` owns both verdicts and the `", or"`
-/// enumeration.
-fn resolve_limit_opt<'a>(arg: &str, opts: &'a [&'a str]) -> Result<&'a str, String> {
-    let table = tcl_cmd_core::prefix::OptionTable::abbreviating("option", opts);
-    match table.index_of(arg.as_bytes()) {
-        Ok(i) => Ok(opts[i]),
-        Err(m) => Err(String::from_utf8_lossy(&m).into_owned()),
-    }
-}
-
-/// Parse an `interp limit` integer option value with C's `Tcl_GetIntFromObj`
-/// `expected integer but got "X"` wording.
-/// A limit word through the selected wide integer getter, with its typed
-/// failure code.
-fn limit_integer(vm: &mut Vm, value: &Value) -> Result<i64, tcl_cmd_core::CmdError> {
-    tcl_syntax::value::ValueOps::as_int(vm, value).map_err(Into::into)
-}
-
-/// An `interp limit` value outside its option's range (`TCL OPERATION INTERP
-/// BADVALUE`).
-fn bad_limit_value(message: &str) -> tcl_cmd_core::CmdError {
-    tcl_cmd_core::CmdError::with_error_code(message, "TCL OPERATION INTERP BADVALUE")
-}
 
 /// Which limit an evaluation outran.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,58 +47,76 @@ impl LimitKind {
     }
 }
 
-impl Default for LimitSet {
-    fn default() -> Self {
-        Self {
-            cmd_command: Value::string(""),
-            cmd_granularity: 1,
-            cmd_value: None,
-            time_command: Value::string(""),
-            time_granularity: 10,
-            time_value: None,
-            value_bytes: None,
-            confined_stores: false,
-            exceeded: None,
-        }
-    }
-}
-
 impl Vm {
-    /// Whether this interp's `time` limit has elapsed. The stored time value is
-    /// an absolute wall-clock deadline (`-seconds`/`-milliseconds`); the
-    /// execution trampoline polls this so an unbounded bytecode loop still
-    /// honours `interp limit $i time`. Returns `false` when no time limit is set.
-    pub(crate) fn time_limit_exceeded(&self) -> bool {
-        match self.limits.time_value {
-            Some((secs, millis)) => {
-                let deadline = i128::from(secs) * 1000 + i128::from(millis);
-                self.host_rc().clock().now_millis() >= deadline
-            }
-            None => false,
+    /// Whether this interp's `time` limit had elapsed at `now`.
+    fn time_limit_passed(&self, now: i128) -> bool {
+        self.limits
+            .interp
+            .deadline_millis()
+            .is_some_and(|deadline| now >= deadline)
+    }
+
+    /// Count one step of the bytecode trampoline or of a loop command, and
+    /// compare the clock with the `time` limit when that is due, so that loops
+    /// which dispatch nothing are bounded too.
+    pub(crate) fn limit_check_tick(&mut self) -> Option<Completion<Value>> {
+        if self.limits.interp.time_check_due() {
+            self.check_time_limit()
+        } else {
+            None
         }
     }
 
-    /// Whether a `time` limit is configured at all — the cheap guard the
-    /// trampoline checks before paying for a wall-clock read.
-    pub(crate) fn has_time_limit(&self) -> bool {
-        self.limits.time_value.is_some()
-    }
-
-    /// Advance the limit-poll counter and, when a `time` limit is armed and the
-    /// throttle window elapses, return the `time limit exceeded` error. Called
-    /// from the bytecode trampoline (per tick) and the loop commands (per
-    /// iteration) so both pure-bytecode and command-driven infinite loops are
-    /// trapped. A no-op (beyond the guard) when no time limit is set.
-    pub(crate) fn limit_check_tick(&mut self) -> Option<Completion<Value>> {
-        if !self.has_time_limit() {
+    /// Compare the clock with the `time` limit now.
+    pub(crate) fn check_time_limit(&mut self) -> Option<Completion<Value>> {
+        self.limits.interp.deadline_millis()?;
+        let now = self.host_rc().clock().now_millis();
+        if !self.time_limit_passed(now) {
             return None;
         }
-        self.counters.limit_tick = self.counters.limit_tick.wrapping_add(1);
-        // Poll roughly every 4096 ticks (the low 12 bits clear).
-        if self.counters.limit_tick.trailing_zeros() >= 12 && self.time_limit_exceeded() {
-            return Some(self.exceed_limit_inner(LimitKind::WallClock));
+        self.run_limit_handlers(LimitType::Time);
+        self.time_limit_passed(now)
+            .then(|| self.exceed_script_limit(LimitType::Time))
+    }
+
+    /// The breach of a limit this interpreter has already outrun.
+    pub(crate) fn check_script_limits(&mut self) -> Option<Completion<Value>> {
+        if self
+            .limits
+            .interp
+            .commands_exceeded(self.counters.commands_run)
+        {
+            return Some(self.exceed_script_limit(LimitType::Commands));
         }
-        None
+        self.check_time_limit()
+    }
+
+    /// Sleep until `deadline`, or fail once the `time` limit passes.
+    pub(crate) fn sleep_within_limit(
+        &mut self,
+        deadline: std::time::Instant,
+    ) -> Option<Completion<Value>> {
+        loop {
+            if let Some(exceeded) = self.check_time_limit() {
+                return Some(exceeded);
+            }
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            if left.is_zero() {
+                return None;
+            }
+            std::thread::sleep(
+                self.time_until_limit()
+                    .map_or(left, |limit| limit.min(left)),
+            );
+        }
+    }
+
+    /// The time left before the `time` limit, if one is set.
+    pub(crate) fn time_until_limit(&self) -> Option<std::time::Duration> {
+        let left = self.limits.interp.deadline_millis()? - self.host_rc().clock().now_millis();
+        Some(std::time::Duration::from_millis(
+            u64::try_from(left.max(0)).unwrap_or(u64::MAX),
+        ))
     }
 
     /// Set (or clear) the absolute wall-clock deadline the `time` limit polls
@@ -152,11 +126,7 @@ impl Vm {
         self.native_compiler_pass_owner
             .invalidate_ordinary_entry_observation();
         self.forget_exceeded(LimitKind::WallClock);
-        self.limits.time_value = deadline_millis.map(|deadline| {
-            let seconds = i64::try_from(deadline / 1000).unwrap_or(i64::MAX);
-            let millis = i64::try_from(deadline % 1000).unwrap_or(0);
-            (seconds, millis)
-        });
+        self.limits.interp.set_deadline_millis(deadline_millis);
     }
 
     /// Charge one command against this interp's `commands` limit, returning
@@ -172,12 +142,59 @@ impl Vm {
     /// from a hook body.
     pub(crate) fn charge_command(&mut self) -> Option<Completion<Value>> {
         self.counters.commands_run = self.counters.commands_run.saturating_add(1);
-        if let Some(kind) = self.limits.exceeded {
+        if let Some(kind @ (LimitKind::WallClock | LimitKind::ValueSize)) = self.limits.exceeded {
             return Some(err(kind.message()));
         }
-        let limit = self.limits.cmd_value?;
-        let limit = u64::try_from(limit).unwrap_or(0);
-        (self.counters.commands_run > limit).then(|| self.exceed_limit_inner(LimitKind::Commands))
+        if !self
+            .limits
+            .interp
+            .commands_exceeded(self.counters.commands_run)
+        {
+            return None;
+        }
+        self.run_limit_handlers(LimitType::Commands);
+        self.limits
+            .interp
+            .commands_exceeded(self.counters.commands_run)
+            .then(|| self.exceed_script_limit(LimitType::Commands))
+    }
+
+    /// Run the callbacks other interpreters set on `limit`, each in its own
+    /// interpreter, where a failure becomes a background error.
+    #[cold]
+    fn run_limit_handlers(&mut self, limit: LimitType) {
+        let mut after = None;
+        while let Some((id, owner, script)) = self.limits.interp.start_handler(limit, after) {
+            after = Some(id);
+            if self.interp_alive(owner) {
+                self.in_interp(owner, |vm| {
+                    let completion = vm.eval_original_event(&script);
+                    if !completion.code.is_ok() && vm.refused_completion().is_none() {
+                        crate::cmd_event::queue_background_error(vm, completion, None);
+                    }
+                });
+            }
+            self.limits.interp.finish_handler(id);
+        }
+    }
+
+    /// Fail the running evaluation past a `commands` or `time` limit. Nothing
+    /// it runs can catch the error.
+    #[cold]
+    fn exceed_script_limit(&mut self, limit: LimitType) -> Completion<Value> {
+        let kind = match limit {
+            LimitType::Commands => LimitKind::Commands,
+            LimitType::Time => LimitKind::WallClock,
+        };
+        // Only an embedder's breach outlives the evaluation it ended; a
+        // script's limit is compared again.
+        if self.limits.interp.is_embedded(limit) {
+            self.limits.exceeded = Some(kind);
+        }
+        let code = limit.error_code(self.runtime_version());
+        self.cancellation
+            .exceed_limit(kind.message().as_bytes().to_vec(), code.clone());
+        crate::command::err_with_code(kind.message(), &code)
     }
 
     /// Record that the running evaluation outran `kind`, and answer its error.
@@ -194,6 +211,7 @@ impl Vm {
     /// Forget a recorded breach of `kind`: the limit was set again, so the
     /// evaluation stands against the new value (`Tcl_LimitSetCommands`).
     fn forget_exceeded(&mut self, kind: LimitKind) {
+        self.cancellation.lift_limit();
         if self.limits.exceeded == Some(kind) {
             self.limits.exceeded = None;
         }
@@ -406,7 +424,7 @@ impl Vm {
 
     /// The `commands` limit value, if one is armed.
     pub(crate) fn command_limit_value(&self) -> Option<i64> {
-        self.limits.cmd_value
+        self.limits.interp.commands()
     }
 
     /// Arm (or disarm) the `commands` limit.
@@ -414,12 +432,12 @@ impl Vm {
         self.native_compiler_pass_owner
             .invalidate_ordinary_entry_observation();
         self.forget_exceeded(LimitKind::Commands);
-        self.limits.cmd_value = limit;
+        self.limits.interp.set_commands(limit);
     }
 
     /// Whether a `commands` limit is armed.
     pub(crate) fn command_limit_armed(&self) -> bool {
-        self.limits.cmd_value.is_some()
+        self.limits.interp.commands().is_some()
     }
 
     /// Commands dispatched since the counter was last reset.
@@ -431,166 +449,40 @@ impl Vm {
     /// per-invocation fuel refill.
     pub(crate) fn reset_command_count_inner(&mut self) {
         self.counters.commands_run = 0;
+        self.cancellation.lift_limit();
         self.limits.exceeded = None;
     }
 
-    /// `interp limit limitType ?-option value …?` on this interp (query / set;
-    /// enforced for `time`).
+    /// Query or change `limit` of interpreter `id`. `None` means that an
+    /// option has no value.
     pub(crate) fn limit_apply(
         &mut self,
-        ltype: &str,
-        args: &[Value],
-    ) -> Result<Value, tcl_cmd_core::CmdError> {
-        match LIMIT_TYPES.index_of_str(ltype)? {
-            0 => self.limit_commands(args),
-            _ => self.limit_time(args),
+        id: InterpId,
+        limit: LimitType,
+        words: &[Value],
+    ) -> Result<Option<Value>, tcl_cmd_core::CmdError> {
+        let caller = self.cur_interp();
+        if id == caller {
+            return Err(interp_limit::own_limits_error());
         }
-    }
-
-    fn limit_commands(&mut self, args: &[Value]) -> Result<Value, tcl_cmd_core::CmdError> {
-        const OPTS: &[&str] = &["-command", "-granularity", "-value"];
-        let l = &self.limits;
-        let query = |opt: &str| match opt {
-            "-command" => l.cmd_command.clone(),
-            "-granularity" => Value::int(l.cmd_granularity),
-            _ => l.cmd_value.map_or_else(|| Value::string(""), Value::int),
-        };
-        match args {
-            [] => Ok(Value::list(vec![
-                Value::string("-command"),
-                l.cmd_command.clone(),
-                Value::string("-granularity"),
-                Value::int(l.cmd_granularity),
-                Value::string("-value"),
-                l.cmd_value.map_or_else(|| Value::string(""), Value::int),
-            ])),
-            [opt] => Ok(query(
-                resolve_limit_opt(&opt.to_str(), OPTS).map_err(tcl_cmd_core::CmdError::new)?,
-            )),
-            _ => {
-                for pair in args.chunks(2) {
-                    // A trailing option with no value is a catchable error, not a
-                    // panic (`interp limit c commands -value 1 -granularity`).
-                    let [opt, val] = pair else {
-                        return Err(tcl_cmd_core::CmdError::wrong_arguments_message_bytes(
-                            "wrong # args: should be \"interp limit path commands \
-                                    ?-option value ...?\""
-                                .as_bytes(),
-                        ));
-                    };
-                    let opt = resolve_limit_opt(&opt.to_str(), OPTS)
-                        .map_err(tcl_cmd_core::CmdError::new)?;
-                    match opt {
-                        "-command" => self.limits.cmd_command = val.clone(),
-                        "-granularity" => {
-                            let n = i64::from(tcl_syntax::value::narrow_to_c_int(limit_integer(
-                                self, val,
-                            )?)?);
-                            if n < 1 {
-                                return Err(bad_limit_value("granularity must be at least 1"));
-                            }
-                            self.limits.cmd_granularity = n;
-                        }
-                        _ => {
-                            let n = limit_integer(self, val)?;
-                            if n < 0 {
-                                return Err(bad_limit_value(
-                                    "command limit value must be at least 0",
-                                ));
-                            }
-                            self.forget_exceeded(LimitKind::Commands);
-                            self.native_compiler_pass_owner
-                                .invalidate_ordinary_entry_observation();
-                            self.limits.cmd_value = Some(n);
-                        }
-                    }
-                }
-                Ok(Value::string(""))
-            }
-        }
-    }
-
-    fn limit_time(&mut self, args: &[Value]) -> Result<Value, tcl_cmd_core::CmdError> {
-        const OPTS: &[&str] = &["-command", "-granularity", "-milliseconds", "-seconds"];
-        let l = &self.limits;
-        let query = |opt: &str| match opt {
-            "-command" => l.time_command.clone(),
-            "-granularity" => Value::int(l.time_granularity),
-            "-seconds" => l
-                .time_value
-                .map_or_else(|| Value::string(""), |(s, _)| Value::int(s)),
-            _ => l
-                .time_value
-                .map_or_else(|| Value::string(""), |(_, m)| Value::int(m)),
-        };
-        match args {
-            [] => Ok(Value::list(vec![
-                Value::string("-command"),
-                l.time_command.clone(),
-                Value::string("-granularity"),
-                Value::int(l.time_granularity),
-                Value::string("-milliseconds"),
-                l.time_value
-                    .map_or_else(|| Value::string(""), |(_, m)| Value::int(m)),
-                Value::string("-seconds"),
-                l.time_value
-                    .map_or_else(|| Value::string(""), |(s, _)| Value::int(s)),
-            ])),
-            [opt] => Ok(query(
-                resolve_limit_opt(&opt.to_str(), OPTS).map_err(tcl_cmd_core::CmdError::new)?,
-            )),
-            _ => {
-                let (mut sec, mut ms) = self.limits.time_value.unwrap_or((0, 0));
-                let mut touched = self.limits.time_value.is_some();
-                for pair in args.chunks(2) {
-                    let [opt, val] = pair else {
-                        return Err(tcl_cmd_core::CmdError::wrong_arguments_message_bytes(
-                            "wrong # args: should be \"interp limit path time \
-                                    ?-option value ...?\""
-                                .as_bytes(),
-                        ));
-                    };
-                    let opt = resolve_limit_opt(&opt.to_str(), OPTS)
-                        .map_err(tcl_cmd_core::CmdError::new)?;
-                    match opt {
-                        "-command" => self.limits.time_command = val.clone(),
-                        "-granularity" => {
-                            let n = i64::from(tcl_syntax::value::narrow_to_c_int(limit_integer(
-                                self, val,
-                            )?)?);
-                            if n < 1 {
-                                return Err(bad_limit_value("granularity must be at least 1"));
-                            }
-                            self.limits.time_granularity = n;
-                        }
-                        "-seconds" => {
-                            let n = limit_integer(self, val)?;
-                            if n < 0 {
-                                return Err(bad_limit_value("seconds must be non-negative"));
-                            }
-                            sec = n;
-                            touched = true;
-                        }
-                        _ => {
-                            let n = limit_integer(self, val)?;
-                            if n < 0 {
-                                return Err(bad_limit_value("milliseconds must be non-negative"));
-                            }
-                            ms = n;
-                            touched = true;
-                        }
-                    }
-                }
-                if touched {
-                    // Normalise excess milliseconds into seconds.
-                    sec = sec.saturating_add(ms.div_euclid(1000));
-                    ms = ms.rem_euclid(1000);
-                    self.forget_exceeded(LimitKind::WallClock);
-                    self.native_compiler_pass_owner
+        let view = self.in_interp(id, |vm| vm.limits.interp.view(&caller, limit, Value::clone));
+        let version = self.runtime_version();
+        match interp_limit::read_request(self, version, limit, &view, words)? {
+            LimitRequest::Answer(value) => Ok(Some(value)),
+            LimitRequest::MissingValue => Ok(None),
+            LimitRequest::Change(change) => {
+                self.in_interp(id, |vm| {
+                    vm.native_compiler_pass_owner
                         .invalidate_ordinary_entry_observation();
-                    self.limits.time_value = Some((sec, ms));
-                }
-                Ok(Value::string(""))
+                    vm.forget_exceeded(match limit {
+                        LimitType::Commands => LimitKind::Commands,
+                        LimitType::Time => LimitKind::WallClock,
+                    });
+                    vm.limits
+                        .interp
+                        .apply(&caller, limit, change, |script| script);
+                });
+                Ok(Some(Value::empty()))
             }
         }
     }

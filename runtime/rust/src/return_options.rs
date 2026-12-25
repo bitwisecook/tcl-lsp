@@ -370,6 +370,14 @@ pub(crate) fn publish(
                         return interp.refuse_native_execution(first);
                     }
                 }
+                b"-errorline" => match ops.integer_probe(&pair.value, false) {
+                    Ok(line) => {
+                        if let Some(line) = line.and_then(|line| u32::try_from(line).ok()) {
+                            interp.set_error_line(line);
+                        }
+                    }
+                    Err(error) => return interp.report_cmd_error(error),
+                },
                 b"-errorstack" if interp.runtime_version().has_error_stack() => {
                     if let Err(error) = interp.seed_original_error_stack(pair.value.as_ptr()) {
                         return interp.report_cmd_error(error);
@@ -390,6 +398,7 @@ pub(crate) fn publish(
         interp.set_return_state(level, code);
     }
     if level == 0 {
+        interp.settle_return_error(code);
         code
     } else {
         interp.set_return_state(level, code);

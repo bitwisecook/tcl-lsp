@@ -1,0 +1,220 @@
+==== 8.4 file ====
+cmp:b|cmp:b
+    while executing
+"error "cmp:$a" "
+    (procedure "cmp" line 1)
+    invoked from within
+"cmp b a"
+    (-compare command)
+    invoked from within
+"lsort -command cmp {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+invalid command name "nosuch"|invalid command name "nosuch"
+    while executing
+"nosuch b a"
+    (-compare command)
+    invoked from within
+"lsort -command nosuch {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+==== 8.4 stdin ====
+cmp:b|cmp:b
+    while executing
+"error "cmp:$a" "
+    (procedure "cmp" line 1)
+    invoked from within
+"cmp b a"
+    (-compare command)
+    invoked from within
+"lsort -command cmp {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+invalid command name "nosuch"|invalid command name "nosuch"
+    while executing
+"nosuch b a"
+    (-compare command)
+    invoked from within
+"lsort -command nosuch {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+==== 8.5 file ====
+cmp:b|cmp:b
+    while executing
+"error "cmp:$a" "
+    (procedure "cmp" line 1)
+    invoked from within
+"cmp b a"
+    (-compare command)
+    invoked from within
+"lsort -command cmp {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+invalid command name "nosuch"|invalid command name "nosuch"
+    while executing
+"nosuch b a"
+    (-compare command)
+    invoked from within
+"lsort -command nosuch {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+==== 8.5 stdin ====
+cmp:b|cmp:b
+    while executing
+"error "cmp:$a" "
+    (procedure "cmp" line 1)
+    invoked from within
+"cmp b a"
+    (-compare command)
+    invoked from within
+"lsort -command cmp {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+invalid command name "nosuch"|invalid command name "nosuch"
+    while executing
+"nosuch b a"
+    (-compare command)
+    invoked from within
+"lsort -command nosuch {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+==== 8.6 file ====
+cmp:b|cmp:b
+    while executing
+"error "cmp:$a" "
+    (procedure "cmp" line 1)
+    invoked from within
+"cmp b a"
+    (-compare command)
+    invoked from within
+"lsort -command cmp {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+invalid command name "nosuch"|invalid command name "nosuch"
+    while executing
+"nosuch b a"
+    (-compare command)
+    invoked from within
+"lsort -command nosuch {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|TCL LOOKUP COMMAND nosuch
+==== 8.6 stdin ====
+cmp:b|cmp:b
+    while executing
+"error "cmp:$a" "
+    (procedure "cmp" line 1)
+    invoked from within
+"cmp b a"
+    (-compare command)
+    invoked from within
+"lsort -command cmp {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+invalid command name "nosuch"|invalid command name "nosuch"
+    while executing
+"nosuch b a"
+    (-compare command)
+    invoked from within
+"lsort -command nosuch {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|TCL LOOKUP COMMAND nosuch
+==== 9.0 file ====
+cmp:b|cmp:b
+    while executing
+"error "cmp:$a" "
+    (procedure "cmp" line 1)
+    invoked from within
+"cmp b a"
+    (-compare command)
+    invoked from within
+"lsort -command cmp {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+invalid command name "nosuch"|invalid command name "nosuch"
+    while executing
+"nosuch b a"
+    (-compare command)
+    invoked from within
+"lsort -command nosuch {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|TCL LOOKUP COMMAND nosuch
+==== 9.0 stdin ====
+cmp:b|cmp:b
+    while executing
+"error "cmp:$a" "
+    (procedure "cmp" line 1)
+    invoked from within
+"cmp b a"
+    (-compare command)
+    invoked from within
+"lsort -command cmp {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+invalid command name "nosuch"|invalid command name "nosuch"
+    while executing
+"nosuch b a"
+    (-compare command)
+    invoked from within
+"lsort -command nosuch {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|TCL LOOKUP COMMAND nosuch
+==== 9.1 file ====
+cmp:b|cmp:b
+    while executing
+"error "cmp:$a" "
+    (procedure "cmp" line 1)
+    invoked from within
+"cmp b a"
+    (-compare command)
+    invoked from within
+"lsort -command cmp {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+invalid command name "nosuch"|invalid command name "nosuch"
+    while executing
+"nosuch b a"
+    (-compare command)
+    invoked from within
+"lsort -command nosuch {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|TCL LOOKUP COMMAND nosuch
+==== 9.1 stdin ====
+cmp:b|cmp:b
+    while executing
+"error "cmp:$a" "
+    (procedure "cmp" line 1)
+    invoked from within
+"cmp b a"
+    (-compare command)
+    invoked from within
+"lsort -command cmp {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|NONE
+invalid command name "nosuch"|invalid command name "nosuch"
+    while executing
+"nosuch b a"
+    (-compare command)
+    invoked from within
+"lsort -command nosuch {b a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"|TCL LOOKUP COMMAND nosuch

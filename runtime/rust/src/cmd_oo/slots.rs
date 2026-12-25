@@ -745,21 +745,6 @@ fn slot_call(
     }
 }
 
-/// Build an authored reporting List and reach its checked String once.
-pub(super) fn build_list(
-    interp: &Interp,
-    elems: &[Vec<u8>],
-) -> Result<Vec<u8>, tcl_cmd_core::CmdError> {
-    let originals = crate::interp::native_arguments::OriginalArguments::enter(interp, &[])?;
-    let objs: Vec<*mut TclObj> = elems.iter().map(|e| obj::new_string_bytes(e)).collect();
-    let list = obj::Owned::fresh(interp.new_list_object(&objs));
-    let result = interp.native_object_string_bytes(list.as_ptr());
-    originals.check()?;
-    drop(list);
-    originals.check()?;
-    result.map(|bytes| bytes.to_vec()).map_err(Into::into)
-}
-
 /// Run a slot operation: `Resolve` each arg, `Get` the current list (except for
 /// `-set`/`-clear`), apply the op, then `Set` the result.
 fn slot_run_op(

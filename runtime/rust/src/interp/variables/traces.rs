@@ -598,7 +598,7 @@ impl Interp {
                             .native_variable_trace_protocol()
                         {
                             Some(protocol) => {
-                                self.eval_str(protocol.variable_callback_source(&line))
+                                self.eval_callback(protocol.variable_callback_source(&line))
                             }
                             None => self.report_cmd_error(
                                 tcl_syntax::value::ValueError::CommandProtocolUnavailable(
@@ -689,7 +689,14 @@ impl Interp {
             // callback may have unset the array.
             if whole_array_group
                 && self.env_trace_reaches(home)
-                && self.run_env_trace(elem, op)
+                && self.run_env_trace(
+                    elem,
+                    op,
+                    access
+                        .spelling_elem
+                        .as_ref()
+                        .map(|_| access.reported.as_slice()),
+                )
                 && propagate
             {
                 self.error(b"no such variable");
@@ -789,6 +796,9 @@ impl Interp {
             b"array" => (b"trace array", None),
             _ => (b"set", Some(b"WRITE")),
         };
+        // 8.5 keeps the callback's code; the access sets one of its own from
+        // 8.6.
+        let word = word.filter(|_| self.runtime_version() >= tcl_dialect::TclVersion::V8_6);
         let mut msg = b"can't ".to_vec();
         msg.extend_from_slice(verb);
         msg.extend_from_slice(b" \"");

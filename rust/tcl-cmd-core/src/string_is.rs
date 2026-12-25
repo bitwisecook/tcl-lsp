@@ -28,7 +28,8 @@
 
 use crate::error::CmdError;
 use crate::prefix::OptionTable;
-use tcl_dialect::TclVersion;
+use crate::string::units;
+use tcl_dialect::{CharacterClass, TclVersion};
 use tcl_syntax::number::{self, Number, NumberSyntax, ParseFlags};
 use tcl_syntax::scalar_getter::{NativeScalarGetterKind, NativeScalarGetterProtocol};
 
@@ -188,7 +189,8 @@ pub fn is_character_class(class: &str) -> bool {
 ///
 /// `numbers` is the numeral grammar of the release being emulated: the numeric
 /// classes inherit every version difference in it, so `string is integer 08` is
-/// false up to 8.6 (invalid octal) and true from 9.0 (plain decimal).
+/// false up to 8.6 (invalid octal) and true from 9.0 (plain decimal). The
+/// character classes are the newest release's.
 #[must_use]
 pub fn class_check(class: &str, s: &str, strict: bool, numbers: NumberSyntax) -> (bool, i64) {
     let chars: Vec<char> = s.chars().collect();
@@ -207,10 +209,63 @@ pub fn class_check_in_release(
     release: TclVersion,
 ) -> (bool, i64) {
     let numbers = release.number_syntax();
+    if is_character_class(class) && !s.is_empty() {
+        let chars: Vec<char> = s.chars().collect();
+        return char_class(class, &chars, release);
+    }
     if class != "integer" || numbers.is_tcl9_or_later() || s.is_empty() {
         return class_check(class, s, strict, numbers);
     }
     scan_c_int(s, numbers, release <= TclVersion::V8_5)
+}
+
+/// [`class_check_in_release`] of a string in Tcl's internal form. Half of a
+/// surrogate pair belongs to no character class.
+#[must_use]
+pub fn class_check_bytes(
+    class: &str,
+    bytes: &[u8],
+    strict: bool,
+    release: TclVersion,
+) -> (bool, i64) {
+    let units = units::decode(bytes, release);
+    // 8.6 looks a character past the BMP up by its low sixteen bits.
+    let classes_low_half = release == TclVersion::V8_6 && is_character_class(class);
+    let mut lone = None;
+    let text: String = units::join_pairs(&units, release)
+        .enumerate()
+        .map(|(at, point)| {
+            let point = if classes_low_half {
+                point & 0xffff
+            } else {
+                point
+            };
+            char::from_u32(point).unwrap_or_else(|| {
+                lone.get_or_insert(at);
+                char::REPLACEMENT_CHARACTER
+            })
+        })
+        .collect();
+    let Some(at) = lone.filter(|_| is_character_class(class)) else {
+        return class_check_in_release(class, &text, strict, release);
+    };
+    let before: String = text.chars().take(at).collect();
+    match class_check_in_release(class, &before, false, release) {
+        (true, _) => (false, i64::try_from(at).unwrap_or(i64::MAX)),
+        failed => failed,
+    }
+}
+
+/// Whether every character of `bytes` is in the character class `class`, as
+/// `INST_STR_CLASS` tests them. It reads 8.6's units one by one, so it finds
+/// a surrogate pair in no class where the command finds the character.
+#[must_use]
+pub fn compiled_class_check(class: &str, bytes: &[u8], release: TclVersion) -> bool {
+    let pairs = release == TclVersion::V8_6
+        && units::decode(bytes, release)
+            .iter()
+            .any(|unit| (0xd800..=0xdfff).contains(unit));
+    !pairs && class_check_bytes(class, bytes, false, release).0
 }
 
 fn scan_c_int(s: &str, numbers: NumberSyntax, unsigned_long_read: bool) -> (bool, i64) {
@@ -285,31 +340,33 @@ fn class_check_chars(
         "boolean" | "true" | "false" => (check_boolean(chars, class), 0),
         "list" => scan_list(chars).0,
         "dict" => scan_dict(chars),
-        _ => char_class(class, chars),
+        _ => char_class(class, chars, TclVersion::V9_1),
     }
 }
 
 /// Per-character classes: returns the index of the first failing character.
-fn char_class(class: &str, chars: &[char]) -> (bool, i64) {
-    let pred: fn(char) -> bool = match class {
-        "alnum" => |c| c.is_alphanumeric(),
-        "alpha" => char::is_alphabetic,
-        "ascii" => |c| (c as u32) < 0x80,
-        "control" => char::is_control,
-        "digit" => |c| c.is_ascii_digit(),
-        "graph" => |c| !c.is_control() && !c.is_whitespace() && c != '\u{0}',
-        "lower" => char::is_lowercase,
-        "print" => |c| !c.is_control(),
-        "punct" => {
-            |c| !c.is_alphanumeric() && !c.is_whitespace() && !c.is_control() && !c.is_ascii_digit()
-        }
-        "space" => char::is_whitespace,
-        "upper" => char::is_uppercase,
-        "wordchar" => |c| c.is_alphanumeric() || c == '_',
-        "xdigit" => |c| c.is_ascii_hexdigit(),
+fn char_class(class: &str, chars: &[char], release: TclVersion) -> (bool, i64) {
+    let class = match class {
+        "alnum" => CharacterClass::Alnum,
+        "alpha" => CharacterClass::Alpha,
+        "control" => CharacterClass::Control,
+        "digit" => CharacterClass::Digit,
+        "graph" => CharacterClass::Graph,
+        "lower" => CharacterClass::Lower,
+        "print" => CharacterClass::Print,
+        "punct" => CharacterClass::Punct,
+        "space" => CharacterClass::Space,
+        "upper" => CharacterClass::Upper,
+        "wordchar" => CharacterClass::Word,
+        "ascii" => return first_outside(chars, char::is_ascii),
+        "xdigit" => return first_outside(chars, char::is_ascii_hexdigit),
         _ => return (false, 0),
     };
-    match chars.iter().position(|&c| !pred(c)) {
+    first_outside(chars, |&c| release.character_in(class, u32::from(c)))
+}
+
+fn first_outside(chars: &[char], member: impl Fn(&char) -> bool) -> (bool, i64) {
+    match chars.iter().position(|c| !member(c)) {
         Some(idx) => (false, ci(idx)),
         None => (true, -1),
     }
@@ -434,6 +491,21 @@ fn scan_double(chars: &[char], numbers: NumberSyntax) -> (bool, i64) {
     };
     if parsed.is_range_error(numbers) {
         return (false, -1);
+    }
+    if numbers == NumberSyntax::Tcl84 {
+        // 8.4 reads a whole integer with `strtoull`, whose overflow it reports.
+        if let Number::Big { digits, radix, .. } = &parsed.number
+            && parsed.end == s.len()
+            && u64::from_str_radix(digits, *radix as u32).is_err()
+        {
+            return (false, -1);
+        }
+        // 8.4 checks the text after the number with `string is space`.
+        let from = s[..parsed.end].chars().count();
+        return match char_class("space", &chars[from..], TclVersion::V8_4) {
+            (true, _) => (true, -1),
+            (false, at) => (false, at + ci(from)),
+        };
     }
     let end = skip_trailing_ws(&s, parsed.end);
     if end == s.len() {

@@ -150,7 +150,7 @@ extern "C" fn retire(original: *mut TclObj) {
         6 => {
             // Remove and recreate the reached member while keeping its parent.
             // This is genuine storage mutation, with no protective native hold.
-            let (_, retired) = array.publish_remove(b"new");
+            let (_, retired) = array.publish_remove(b"new", true);
             retired.finish(|| Ok::<_, ()>(())).unwrap();
             assign(&mut interpreter, b"a(new)", b"CALLBACK");
         }
@@ -335,7 +335,7 @@ fn original_c_member_receipt_refuses_late_member_rebirth_before_receiver_capture
             );
             let old = original.contents.borrow().element_ids[b"new".as_slice()];
             if replace {
-                let (_, retired) = original.publish_remove(b"new");
+                let (_, retired) = original.publish_remove(b"new", true);
                 retired.finish(|| Ok::<_, ()>(())).unwrap();
                 assign(&mut interpreter, b"a(new)", b"REBORN");
                 assert_ne!(

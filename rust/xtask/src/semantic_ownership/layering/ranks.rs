@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
 
@@ -27,6 +28,8 @@ use crate::util::tsv;
 pub(super) const LEDGER: &str = "docs/work/name-handling/ownership/crate-layers.tsv";
 /// The directory of the pinned BIG-IP checkouts, whose crates have no row.
 const COMPANIONS: &str = ".deps";
+/// The directory of vendored third-party crates, which have no row either.
+const VENDORED: &str = "rust/vendor";
 pub(super) const EXCEPTIONS: &str = "docs/work/name-handling/ownership/crate-layer-exceptions.tsv";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -90,6 +93,13 @@ pub(super) fn parse(text: &str) -> Result<BTreeMap<&str, Position<'_>>> {
     Ok(ledger)
 }
 
+fn is_external(path: &Path) -> bool {
+    path.components().any(|part| part.as_os_str() == COMPANIONS)
+        || path
+            .parent()
+            .is_some_and(|parent| parent.ends_with(VENDORED))
+}
+
 pub(super) fn coverage(
     packages: &BTreeMap<&str, &Package>,
     ledger: &BTreeMap<&str, Position<'_>>,
@@ -110,7 +120,7 @@ pub(super) fn coverage(
             dependency
                 .path
                 .as_ref()
-                .is_some_and(|path| !path.components().any(|part| part.as_os_str() == COMPANIONS))
+                .is_some_and(|path| !is_external(path))
         }) {
             if !packages.contains_key(dependency.name.as_str()) {
                 problems.push(format!(

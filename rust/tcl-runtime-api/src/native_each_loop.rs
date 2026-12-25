@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Generic native foreach/lmap schedules, independent of compiler selection.
+//! Generic native foreach/lmap/lfilter schedules, independent of compiler selection.
 
 use tcl_dialect::TclVersion;
 
@@ -25,6 +25,8 @@ use tcl_dialect::TclVersion;
 pub enum NativeEachLoopKind {
     Foreach,
     Lmap,
+    /// Tcl 9.1's `lfilter`.
+    Lfilter,
 }
 impl NativeEachLoopKind {
     #[must_use]
@@ -32,7 +34,14 @@ impl NativeEachLoopKind {
         match self {
             Self::Foreach => "foreach",
             Self::Lmap => "lmap",
+            Self::Lfilter => "lfilter",
         }
+    }
+
+    /// Whether the loop's result is a list built from its iterations.
+    #[must_use]
+    pub const fn collects(self) -> bool {
+        matches!(self, Self::Lmap | Self::Lfilter)
     }
 }
 

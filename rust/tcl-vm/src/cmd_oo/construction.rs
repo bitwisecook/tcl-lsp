@@ -37,13 +37,12 @@ use tcl_runtime_api::{Code, Completion, OoId};
 // Object / class creation.
 
 /// The `create objectName ?arg…?` / `new ?arg…?` factory built-ins of a class.
-/// `class_invoked` is the class as the caller named it (for the constructor's
-/// `wrong # args` usage).
+/// `call_words` are the words the caller used to reach the factory, such as
+/// `C create` or `next`, for `wrong # args` usage.
 pub(super) fn factory(
     vm: &mut Vm,
     class_key: OoId,
-    class_invoked: &Value,
-    original_factory: &Value,
+    call_words: &[Value],
     anon: bool,
     args: &[Value],
 ) -> Completion<Value> {
@@ -61,13 +60,11 @@ pub(super) fn factory(
                 (fresh_obj_command(vm).into_bytes(), args.first())
             } else {
                 let Some((n, rest)) = args.split_first() else {
-                    let mut usage = match vm
-                        .native_argument_usage_header(std::slice::from_ref(class_invoked))
-                    {
+                    let mut usage = match vm.native_argument_usage_header(call_words) {
                         Ok(header) => header,
                         Err(completion) => return completion,
                     };
-                    usage.extend_from_slice(b" create className ?definitionScript?");
+                    usage.extend_from_slice(b" className ?definitionScript?");
                     return crate::command::native_wrong_args_bytes(vm, &usage);
                 };
                 let n = match original_names.read(vm, n) {
@@ -85,23 +82,21 @@ pub(super) fn factory(
         let (obj_key, obj_ns, ctor_args, ctor_usage, ctor_identity) = if anon {
             // An anonymous object's command *is* its instance namespace (`oo::ObjN`).
             let n = fresh_obj_name(vm);
-            let identity =
-                original_call_words([class_invoked, original_factory].into_iter().chain(args));
+            let identity = original_call_words(call_words.iter().chain(args));
             (
                 tcl_syntax::naming::root_unrooted_key(&n).into_bytes(),
                 n,
                 args,
-                vec![class_invoked.clone(), original_factory.clone()],
+                call_words.to_vec(),
                 identity,
             )
         } else {
             let Some((name, rest)) = args.split_first() else {
-                let mut usage =
-                    match vm.native_argument_usage_header(std::slice::from_ref(class_invoked)) {
-                        Ok(header) => header,
-                        Err(completion) => return completion,
-                    };
-                usage.extend_from_slice(b" create objectName ?arg ...?");
+                let mut usage = match vm.native_argument_usage_header(call_words) {
+                    Ok(header) => header,
+                    Err(completion) => return completion,
+                };
+                usage.extend_from_slice(b" objectName ?arg ...?");
                 return crate::command::native_wrong_args_bytes(vm, &usage);
             };
             let name_bytes = match original_names.read(vm, name) {
@@ -113,20 +108,12 @@ pub(super) fn factory(
             }
             // A named object's instance namespace is still a fresh `oo::ObjN`,
             // decoupled from its command name (C's `oo::Obj` counter).
-            let identity = original_call_words(
-                [class_invoked, original_factory, name]
-                    .into_iter()
-                    .chain(rest),
-            );
+            let identity = original_call_words(call_words.iter().chain(args));
             (
                 name_bytes.to_vec(),
                 fresh_obj_name(vm),
                 rest,
-                vec![
-                    class_invoked.clone(),
-                    original_factory.clone(),
-                    name.clone(),
-                ],
+                call_words.iter().chain([name]).cloned().collect(),
                 identity,
             )
         };
@@ -256,7 +243,7 @@ fn oo_new(
             ctor_args,
             false,
             Value::from_native_string_bytes(display_oo_bytes(vm, object_id)),
-            ctor_usage.to_vec(),
+            ctor_usage,
             ctor_identity,
         );
         if let Err(error) = construction.check(vm) {
@@ -390,7 +377,16 @@ pub(super) fn evaluate_class_definition(
                     return crate::command::completion_from_cmd_error(vm, error);
                 }
             };
-            let reached = vm.eval_source_image_at_internal(&source, body.source_location());
+            // C hands the body to `oo::define`, which reads the line of word 2
+            // of the command that was written: usually the class name.
+            let frame = vm
+                .command_frame
+                .as_ref()
+                .and_then(|frame| frame.literal_argument_at_index(vm.lexer_config(), 2, 4))
+                .into();
+            let reached = vm.evaluating_at(frame, |vm| {
+                vm.eval_source_image_at_internal(&source, body.source_location())
+            });
             definition_script_completion(vm, &definition, reached)
         });
         definition.finish(vm, res)

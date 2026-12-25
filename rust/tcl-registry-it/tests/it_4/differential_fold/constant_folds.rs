@@ -546,6 +546,8 @@ const BINARY_FORMAT_WITNESSES: &[&[&str]] = &[
     &["Z", "1"],
     &["c"],
     &["b4", "102"],
+    &["su2", "1 2"],
+    &["cu*", "3 4"],
 ];
 
 /// What the `binary format` route answers for `witness` under `profile`,

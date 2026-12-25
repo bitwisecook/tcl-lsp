@@ -549,6 +549,22 @@ impl Series {
     pub fn length(&self) -> usize {
         self.length
     }
+    /// The series of the elements in `range`, or `None` when it has none.
+    #[must_use]
+    pub fn slice(&self, range: std::ops::Range<usize>) -> Option<Self> {
+        let range = range.start..range.end.min(self.length);
+        if range.is_empty() {
+            return None;
+        }
+        let mut slice = *self;
+        slice.length = range.len();
+        match (&mut slice.values, self.number_at(range.start)?) {
+            (SeriesValues::Integer { start, .. }, Number::Int(first)) => *start = first,
+            (SeriesValues::Double { start, .. }, Number::Double(first)) => *start = first,
+            _ => return None,
+        }
+        Some(slice)
+    }
     /// A fresh numeric payload for Index, never a cached element handle.
     #[must_use]
     pub fn number_at(&self, index: usize) -> Option<Number> {

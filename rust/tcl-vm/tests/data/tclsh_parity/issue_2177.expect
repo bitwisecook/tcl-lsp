@@ -1,0 +1,350 @@
+==== 8.4 file ====
+length 4 6
+index 0 97
+index 1 240
+index 2 157
+index 3 132
+index 4 158
+index 5 98
+index end 98
+index end-1 158
+first 5 1 5
+last 5 0 1
+range {240 157} 5
+replace {97 90 157 132 158 98} {97 157 132 158 98}
+map {97 240 157 132 158 90}
+regexp {{5 5}} {{0 0}}
+regexp {{0 0} {5 5} {6 6} {11 11}}
+start 1 {{5 5}}
+regsub 1 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 2 {{5 5}}
+regsub 2 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 3 {{5 5}}
+regsub 3 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 4 {{5 5}}
+regsub 4 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 5 {{5 5}}
+regsub 5 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 6 {}
+regsub 6 1 {97 240 157 132 158 98 97 240 157 132 158 88}
+words 3 0
+is 0 3
+case {65 208 157 132 158 98} {65 240 157 132 158 98}
+compare 0 0
+trim 4
+split 6 5
+==== 8.4 stdin ====
+length 4 6
+index 0 97
+index 1 240
+index 2 157
+index 3 132
+index 4 158
+index 5 98
+index end 98
+index end-1 158
+first 5 1 5
+last 5 0 1
+range {240 157} 5
+replace {97 90 157 132 158 98} {97 157 132 158 98}
+map {97 240 157 132 158 90}
+regexp {{5 5}} {{0 0}}
+regexp {{0 0} {5 5} {6 6} {11 11}}
+start 1 {{5 5}}
+regsub 1 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 2 {{5 5}}
+regsub 2 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 3 {{5 5}}
+regsub 3 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 4 {{5 5}}
+regsub 4 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 5 {{5 5}}
+regsub 5 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 6 {}
+regsub 6 1 {97 240 157 132 158 98 97 240 157 132 158 88}
+words 3 0
+is 0 3
+case {65 208 157 132 158 98} {65 240 157 132 158 98}
+compare 0 0
+trim 4
+split 6 5
+==== 8.5 file ====
+length 4 6
+index 0 97
+index 1 240
+index 2 157
+index 3 132
+index 4 158
+index 5 98
+index end 98
+index end-1 158
+first 5 1 5
+last 5 0 1
+range {240 157} 5
+replace {97 90 157 132 158 98} {97 157 132 158 98}
+map {97 240 157 132 158 90}
+regexp {{5 5}} {{0 0}}
+regexp {{0 0} {5 5} {6 6} {11 11}}
+start 1 {{5 5}}
+regsub 1 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 2 {{5 5}}
+regsub 2 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 3 {{5 5}}
+regsub 3 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 4 {{5 5}}
+regsub 4 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 5 {{5 5}}
+regsub 5 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 6 {}
+regsub 6 1 {97 240 157 132 158 98 97 240 157 132 158 88}
+words 3 0
+is 0 3
+case {65 208 157 132 158 98} {65 240 157 132 158 98}
+compare 0 0
+trim 4
+split 6 5
+==== 8.5 stdin ====
+length 4 6
+index 0 97
+index 1 240
+index 2 157
+index 3 132
+index 4 158
+index 5 98
+index end 98
+index end-1 158
+first 5 1 5
+last 5 0 1
+range {240 157} 5
+replace {97 90 157 132 158 98} {97 157 132 158 98}
+map {97 240 157 132 158 90}
+regexp {{5 5}} {{0 0}}
+regexp {{0 0} {5 5} {6 6} {11 11}}
+start 1 {{5 5}}
+regsub 1 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 2 {{5 5}}
+regsub 2 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 3 {{5 5}}
+regsub 3 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 4 {{5 5}}
+regsub 4 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 5 {{5 5}}
+regsub 5 2 {97 240 157 132 158 88 97 240 157 132 158 88}
+start 6 {}
+regsub 6 1 {97 240 157 132 158 98 97 240 157 132 158 88}
+words 3 0
+is 0 3
+case {65 208 157 132 158 98} {65 240 157 132 158 98}
+compare 0 0
+trim 4
+split 6 5
+==== 8.6 file ====
+length 2 4
+index 0 97
+index 1 55348
+index 2 56606
+index 3 98
+index 4 {}
+index 5 {}
+index end 98
+index end-1 56606
+first 3 1 3
+last 3 0 1
+range 119070 3
+replace {97 90 56606 98} {97 56606 98}
+map {97 119070 90}
+regexp {{3 3}} {{0 0}}
+regexp {{0 0} {3 3} {4 4} {7 7}}
+start 1 {{3 3}}
+regsub 1 2 {97 119070 88 97 119070 88}
+start 2 {{3 3}}
+regsub 2 2 {97 119070 88 97 119070 88}
+start 3 {{3 3}}
+regsub 3 2 {97 119070 88 97 119070 88}
+start 4 {}
+regsub 4 1 {97 119070 98 97 119070 88}
+start 5 {}
+regsub 5 1 {97 119070 98 97 119070 88}
+start 6 {}
+regsub 6 1 {97 119070 98 97 119070 88}
+words 3 0
+is 0 3
+case {65 119070 98} {65 119070 98}
+compare 0 0
+trim 2
+split 3 3
+==== 8.6 stdin ====
+length 2 4
+index 0 97
+index 1 55348
+index 2 56606
+index 3 98
+index 4 {}
+index 5 {}
+index end 98
+index end-1 56606
+first 3 1 3
+last 3 0 1
+range 119070 3
+replace {97 90 56606 98} {97 56606 98}
+map {97 119070 90}
+regexp {{3 3}} {{0 0}}
+regexp {{0 0} {3 3} {4 4} {7 7}}
+start 1 {{3 3}}
+regsub 1 2 {97 119070 88 97 119070 88}
+start 2 {{3 3}}
+regsub 2 2 {97 119070 88 97 119070 88}
+start 3 {{3 3}}
+regsub 3 2 {97 119070 88 97 119070 88}
+start 4 {}
+regsub 4 1 {97 119070 98 97 119070 88}
+start 5 {}
+regsub 5 1 {97 119070 98 97 119070 88}
+start 6 {}
+regsub 6 1 {97 119070 98 97 119070 88}
+words 3 0
+is 0 3
+case {65 119070 98} {65 119070 98}
+compare 0 0
+trim 2
+split 3 3
+==== 9.0 file ====
+length 1 3
+index 0 97
+index 1 119070
+index 2 98
+index 3 {}
+index 4 {}
+index 5 {}
+index end 98
+index end-1 119070
+first 2 1 2
+last 2 0 1
+range {119070 98} 2
+replace {97 90 98} {97 98}
+map {97 119070 90}
+regexp {{2 2}} {{0 0}}
+regexp {{0 0} {2 2} {3 3} {5 5}}
+start 1 {{2 2}}
+regsub 1 2 {97 119070 88 97 119070 88}
+start 2 {{2 2}}
+regsub 2 2 {97 119070 88 97 119070 88}
+start 3 {}
+regsub 3 1 {97 119070 98 97 119070 88}
+start 4 {}
+regsub 4 1 {97 119070 98 97 119070 88}
+start 5 {}
+regsub 5 1 {97 119070 98 97 119070 88}
+start 6 {}
+regsub 6 0 {97 119070 98 97 119070 98}
+words 3 0
+is 0 2
+case {65 119070 98} {65 119070 98}
+compare 0 0
+trim 1
+split 3 2
+==== 9.0 stdin ====
+length 1 3
+index 0 97
+index 1 119070
+index 2 98
+index 3 {}
+index 4 {}
+index 5 {}
+index end 98
+index end-1 119070
+first 2 1 2
+last 2 0 1
+range {119070 98} 2
+replace {97 90 98} {97 98}
+map {97 119070 90}
+regexp {{2 2}} {{0 0}}
+regexp {{0 0} {2 2} {3 3} {5 5}}
+start 1 {{2 2}}
+regsub 1 2 {97 119070 88 97 119070 88}
+start 2 {{2 2}}
+regsub 2 2 {97 119070 88 97 119070 88}
+start 3 {}
+regsub 3 1 {97 119070 98 97 119070 88}
+start 4 {}
+regsub 4 1 {97 119070 98 97 119070 88}
+start 5 {}
+regsub 5 1 {97 119070 98 97 119070 88}
+start 6 {}
+regsub 6 0 {97 119070 98 97 119070 98}
+words 3 0
+is 0 2
+case {65 119070 98} {65 119070 98}
+compare 0 0
+trim 1
+split 3 2
+==== 9.1 file ====
+length 1 3
+index 0 97
+index 1 119070
+index 2 98
+index 3 {}
+index 4 {}
+index 5 {}
+index end 98
+index end-1 119070
+first 2 1 2
+last 2 0 1
+range {119070 98} 2
+replace {97 90 98} {97 98}
+map {97 119070 90}
+regexp {{2 2}} {{0 0}}
+regexp {{0 0} {2 2} {3 3} {5 5}}
+start 1 {{2 2}}
+regsub 1 2 {97 119070 88 97 119070 88}
+start 2 {{2 2}}
+regsub 2 2 {97 119070 88 97 119070 88}
+start 3 {}
+regsub 3 1 {97 119070 98 97 119070 88}
+start 4 {}
+regsub 4 1 {97 119070 98 97 119070 88}
+start 5 {}
+regsub 5 1 {97 119070 98 97 119070 88}
+start 6 {}
+regsub 6 0 {97 119070 98 97 119070 98}
+words 3 0
+is 0 2
+case {65 119070 98} {65 119070 98}
+compare 0 0
+trim 1
+split 3 2
+==== 9.1 stdin ====
+length 1 3
+index 0 97
+index 1 119070
+index 2 98
+index 3 {}
+index 4 {}
+index 5 {}
+index end 98
+index end-1 119070
+first 2 1 2
+last 2 0 1
+range {119070 98} 2
+replace {97 90 98} {97 98}
+map {97 119070 90}
+regexp {{2 2}} {{0 0}}
+regexp {{0 0} {2 2} {3 3} {5 5}}
+start 1 {{2 2}}
+regsub 1 2 {97 119070 88 97 119070 88}
+start 2 {{2 2}}
+regsub 2 2 {97 119070 88 97 119070 88}
+start 3 {}
+regsub 3 1 {97 119070 98 97 119070 88}
+start 4 {}
+regsub 4 1 {97 119070 98 97 119070 88}
+start 5 {}
+regsub 5 1 {97 119070 98 97 119070 88}
+start 6 {}
+regsub 6 0 {97 119070 98 97 119070 98}
+words 3 0
+is 0 2
+case {65 119070 98} {65 119070 98}
+compare 0 0
+trim 1
+split 3 2
