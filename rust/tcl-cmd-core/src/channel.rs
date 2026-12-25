@@ -883,6 +883,30 @@ pub fn channel_not_found(name: &str) -> CmdError {
     )
 }
 
+/// `pid ?channel?`, given the words after `pid`: the interpreter's process id
+/// on `host`, or nothing for a channel, as no channel here is a pipeline.
+/// `known` tells whether the interpreter has a channel of a name.
+///
+/// # Errors
+/// Wrong arity or an unknown channel.
+pub fn process_id<W: AsRef<str>>(
+    host: &dyn tcl_platform::Host,
+    words: &[W],
+    release: TclVersion,
+    known: impl FnOnce(&str) -> bool,
+) -> Result<String, CmdError> {
+    match words {
+        [] => Ok(host
+            .env()
+            .process_id()
+            .map_or_else(String::new, |id| id.to_string())),
+        [name] if known(name.as_ref()) => Ok(String::new()),
+        [name] => Err(channel_not_found(name.as_ref())),
+        _ if release >= TclVersion::V9_0 => Err(CmdError::wrong_args("pid ?channel?")),
+        _ => Err(CmdError::wrong_args("pid ?channelId?")),
+    }
+}
+
 /// Query one resolved `fconfigure` option.
 #[must_use]
 pub fn config_value(option: ConfigOption, name: &str, config: ChannelConfig) -> String {

@@ -51,6 +51,7 @@ pub mod event;
 pub mod files;
 pub mod format;
 pub mod frame;
+pub mod glob;
 pub mod index;
 pub mod info;
 pub mod interp;

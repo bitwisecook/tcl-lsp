@@ -54,19 +54,20 @@ pub fn install(interp: &mut Interp) {
     }
 }
 
-/// `pid ?channelId?` — the current process id, or the empty list for a channel
-/// argument (the WASM tier runs no external pipelines).
+/// `pid ?channel?`.
 fn pid_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    match argv.len() {
-        1 => {
-            interp.set_result_bytes(std::process::id().to_string().as_bytes());
+    let words: Vec<String> = argv[1..]
+        .iter()
+        .map(|&word| String::from_utf8_lossy(&obj_bytes(word)).into_owned())
+        .collect();
+    let known = |name: &str| interp.channels.borrow().config(name.as_bytes()).is_some();
+    let host = interp.host();
+    match tcl_cmd_core::channel::process_id(&*host, &words, interp.runtime_version(), known) {
+        Ok(id) => {
+            interp.set_result_bytes(id.as_bytes());
             Code::Ok
         }
-        2 => {
-            interp.set_result_bytes(b"");
-            Code::Ok
-        }
-        _ => interp.wrong_args(b"pid ?channelId?"),
+        Err(error) => interp.report_cmd_error(error),
     }
 }
 

@@ -305,7 +305,12 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             }
             _ => err_wrong_args("info script ?filename?"),
         },
-        "nameofexecutable" => ok(Value::empty()),
+        "nameofexecutable" => ok(Value::string(
+            vm.host().env().current_exe().unwrap_or_default(),
+        )),
+        "hostname" => ok(Value::string(
+            vm.host().env().host_name().unwrap_or_default(),
+        )),
         // TclOO introspection — dispatched into the object system.
         "object" => crate::cmd_oo::info_object(vm, rest),
         "class" => crate::cmd_oo::info_class(vm, rest),

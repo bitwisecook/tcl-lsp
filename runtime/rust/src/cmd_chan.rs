@@ -167,7 +167,7 @@ impl ChannelTable {
             || self.map.remove(id).is_some()
     }
 
-    fn config(&self, id: &[u8]) -> Option<ChannelConfig> {
+    pub(crate) fn config(&self, id: &[u8]) -> Option<ChannelConfig> {
         if self.names_standard(id) {
             let name = core::str::from_utf8(id).ok()?;
             return self.standard.borrow().get(name);

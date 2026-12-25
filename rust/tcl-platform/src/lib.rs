@@ -454,6 +454,19 @@ pub trait Env {
     fn current_exe(&self) -> Option<String> {
         None
     }
+    /// The interpreter's process id (`pid`), where the host has processes.
+    fn process_id(&self) -> Option<u32> {
+        None
+    }
+    /// The name of the machine (`info hostname`), where it has one.
+    fn host_name(&self) -> Option<String> {
+        None
+    }
+    /// The name of the user running the interpreter (`tcl_platform(user)`),
+    /// where the host has a user database.
+    fn user_name(&self) -> Option<String> {
+        None
+    }
     /// The home directory of the user named `user` (`getpwnam`'s `pw_dir`):
     /// `None` where the host knows no such user, or names no users at all
     /// (the browser, WASI).
@@ -722,7 +735,8 @@ pub mod bootstrap {
         let bpf_level = detected(key::EBPF, backend::compiled_ebpf_spec());
         let user = host
             .env()
-            .get("USER")
+            .user_name()
+            .or_else(|| host.env().get("USER"))
             .or_else(|| host.env().get("USERNAME"))
             .unwrap_or_default();
         let values = Values {

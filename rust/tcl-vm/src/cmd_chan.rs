@@ -111,6 +111,7 @@ impl Channel {
 
 pub(crate) fn register(vm: &mut Vm) {
     vm.register("open", cmd_open);
+    vm.register("pid", cmd_pid);
     vm.register("close", cmd_close);
     vm.register("gets", cmd_gets);
     vm.register("read", cmd_read);
@@ -367,6 +368,15 @@ fn cmd_read(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         value.drop_newline();
     }
     ok(input_value(value))
+}
+
+fn cmd_pid(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let words: Vec<_> = args.iter().map(Value::to_str).collect();
+    let known = |name: &str| vm.std_channels.contains(name) || vm.channel(name).is_some();
+    match tcl_cmd_core::channel::process_id(vm.host(), &words, vm.runtime_version(), known) {
+        Ok(id) => ok(Value::string(id)),
+        Err(error) => vm.cmd_error(error),
+    }
 }
 
 fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {

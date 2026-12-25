@@ -44,7 +44,7 @@ tcl-platform = { path = "../tcl-platform" }
 # the host's `SIG…` name for a signal that killed an `exec` child; and the
 # calls `std::fs` has no safe form of (`access`, `mkfifo`, `mknod`, `utimensat`).
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.32", default-features = false, features = ["fs", "signal", "user"] }
+nix = { version = "0.32", default-features = false, features = ["fs", "hostname", "signal", "user"] }
 
 [lints]
 workspace = true

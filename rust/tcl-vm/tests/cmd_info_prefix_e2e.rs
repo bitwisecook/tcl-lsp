@@ -539,16 +539,21 @@ fn info_script_empty_for_string_eval() {
     assert_eq!(run("list <[info script]>").1, "<>");
 }
 
-/// `info nameofexecutable` — environment-specific; tclsh returns the interpreter
-/// path. The VM has no executable, so it returns the empty string. Asserting the
-/// VM's documented stub value (it does NOT error), and noting the divergence.
-/// UNIMPLEMENTED / env-specific: tclsh -> "/usr/local/bin/tclsh9.0"; VM -> "".
+/// `info nameofexecutable`, `info hostname`, `pid` and `tcl_platform(user)`
+/// come from the host (#3562).
 #[test]
-fn info_nameofexecutable_stub_empty() {
-    let (ok, res, _) = run("info nameofexecutable");
-    assert!(ok, "must not error: {res}");
-    // VM stub: empty (tclsh returns a path — environment-specific, not asserted).
-    assert_eq!(res, "");
+fn the_host_names_itself() {
+    let exe = std::env::current_exe().expect("a test executable");
+    assert_eq!(run("info nameofexecutable").1, exe.to_string_lossy());
+    assert_eq!(run("pid").1, std::process::id().to_string());
+    if cfg!(unix) {
+        assert_ne!(run("info hostname").1, "");
+        assert_eq!(
+            run("expr {$tcl_platform(user) ne {}}").1,
+            "1",
+            "the user running the tests has a name"
+        );
+    }
 }
 
 /// `info` dispatch: missing subcommand, and prefix abbreviation of a subcommand
@@ -569,9 +574,8 @@ fn info_dispatch_and_abbreviation() {
 }
 
 /// Subcommands the VM does not implement (no entry in its dispatch) error with
-/// "unknown or ambiguous subcommand". In real tclsh these all WORK:
+/// "unknown or ambiguous subcommand". In real tclsh this one WORKS:
 ///   info cmdcount   -> an integer
-///   info hostname   -> the host name
 /// UNIMPLEMENTED in the VM (coverage limit, not a correctness bug on supported
 /// input): asserting the VM's actual error so the gap is pinned and visible.
 /// The list is exactly the `info` subcommands the VM's dispatch table lacks;
@@ -584,15 +588,12 @@ fn info_dispatch_and_abbreviation() {
 /// no implementation.
 #[test]
 fn info_unimplemented_subcommands_error() {
-    for sub in ["cmdcount", "hostname"] {
-        let (ok, msg, _) = run(&format!("info {sub}"));
-        assert!(!ok, "VM unexpectedly implemented `info {sub}`: {msg}");
-        assert_eq!(
-            msg,
-            format!("unknown or ambiguous subcommand \"{sub}\": {INFO_MUST}"),
-            "`info {sub}` should report the VM's unknown-subcommand error",
-        );
-    }
+    let (ok, msg, _) = run("info cmdcount");
+    assert!(!ok, "VM unexpectedly implemented `info cmdcount`: {msg}");
+    assert_eq!(
+        msg,
+        format!("unknown or ambiguous subcommand \"cmdcount\": {INFO_MUST}"),
+    );
 }
 
 // namespace  (cmd_namespace.rs)

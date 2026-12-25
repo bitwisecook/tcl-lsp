@@ -276,7 +276,10 @@ proc unknown {cmd args} {
     # precisely when an older profile rejects a newer command.
     return -code error @LOOKUP_ERRORCODE@ "invalid command name \"$cmd\""
 }
-if {![info exists ::auto_path]} { set ::auto_path {}; catch {lappend ::auto_path [info library]} }
+if {![info exists ::auto_path] || $::auto_path eq {}} {
+    set ::auto_path {}
+    if {[info exists ::tcl_library]} { lappend ::auto_path $::tcl_library }
+}
 "#;
 
 /// Build an `OK` completion (empty options dict).

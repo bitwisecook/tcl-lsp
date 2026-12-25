@@ -326,6 +326,22 @@ impl Env for NativeEnv {
             .map(|p| p.to_string_lossy().into_owned())
     }
 
+    fn process_id(&self) -> Option<u32> {
+        Some(std::process::id())
+    }
+
+    #[cfg(unix)]
+    fn host_name(&self) -> Option<String> {
+        let name = nix::unistd::gethostname().ok()?;
+        Some(name.to_string_lossy().into_owned())
+    }
+
+    /// The real user's name (`getpwuid(getuid())`).
+    #[cfg(unix)]
+    fn user_name(&self) -> Option<String> {
+        self.principal_name(Principal::User, u64::from(nix::unistd::getuid().as_raw()))
+    }
+
     /// The system user database's `pw_dir` for `user` (`getpwnam_r`).
     fn user_home(&self, user: &str) -> Option<String> {
         user_home(user)

@@ -36,7 +36,7 @@ use tcl_cmd_core::error::CmdError;
 use tcl_cmd_core::files::{Attributes, FileTime, Files};
 use tcl_cmd_core::path::{self, PathReading};
 use tcl_dialect::model::{surface_admits, SurfaceQuery};
-use tcl_platform::{Access, Filesystem, HostError};
+use tcl_platform::{Access, HostError};
 
 use crate::interp::{new_string, obj_bytes, Code, Interp};
 use crate::list;
@@ -619,240 +619,21 @@ fn cd_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 // glob
 
-/// `glob`'s option words, in C table order (`globOptions[]`, `tclFileName.c`),
-/// resolved with `Tcl_GetIndexFromObj(…, "option", 0)`: `-n`/`-d`/`-j`
-/// abbreviate, `-t` prefixes both `-tails` and `-types` and so is
-/// `ambiguous option "-t"`, and the lone `-` prefixes every entry. Only a word
-/// starting with `-` reaches the table, so the empty word is a pattern
-/// (tclsh: `glob {}` → `.`), never a miss.
-///
-/// This scan already rejected an unknown option exactly as C does, so routing
-/// it through the owner changes no accept/reject decision — it only makes the
-/// words abbreviate, and turns the lone `-` from `bad` into `ambiguous`. The
-/// bytecode VM's `glob` is a separate, deliberately non-erroring
-/// simplification and is *not* converted (see the contract's "Known
-/// deliberate exceptions").
-const GLOB_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
-    tcl_cmd_core::prefix::OptionTable::abbreviating(
-        "option",
-        &[
-            b"-directory",
-            b"-join",
-            b"-nocomplain",
-            b"-path",
-            b"-tails",
-            b"-types",
-            b"--",
-        ],
-    );
-
-/// `glob ?-nocomplain? ?-directory dir? ?-tails? ?-join? ?--? pattern ...` —
-/// filesystem name matching.
+/// `glob ?option ...? ?pattern ...?`.
 fn glob_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let mut nocomplain = false;
-    let mut tails = false;
-    let mut join_mode = false;
-    let mut directory: Option<Vec<u8>> = None;
-    let mut types: Vec<u8> = Vec::new();
-    let mut i = 1;
-    while i < argv.len() {
-        let word = obj_bytes(argv[i]);
-        // Only a `-`-leading word reaches the table, as in C — a bare word
-        // (the empty one included) is the first pattern.
-        if !word.starts_with(b"-") {
-            break;
-        }
-        match GLOB_OPTIONS.index_of(&word) {
-            // `-directory dir` and `-path prefix` are distinct in C; this
-            // runtime models both as the search root.
-            Ok(0 | 3) => {
-                i += 1;
-                directory = argv.get(i).map(|&a| obj_bytes(a));
-            }
-            Ok(1) => join_mode = true,
-            Ok(2) => nocomplain = true,
-            Ok(4) => tails = true,
-            Ok(5) => {
-                i += 1;
-                // The value is a list of type specifiers (`d`, `f`, `r`, …); a
-                // name must satisfy every requested test (`tclFileName.c`).
-                if let Some(&a) = argv.get(i) {
-                    types = crate::parse::split_list(&obj_bytes(a))
-                        .unwrap_or_default()
-                        .into_iter()
-                        .filter_map(|s| (s.len() == 1).then_some(s[0]))
-                        .collect();
-                }
-            }
-            // `--` ends the option scan.
-            Ok(_) => {
-                i += 1;
-                break;
-            }
-            Err(m) => return interp.set_error(&m),
-        }
-        i += 1;
-    }
-    // Patterns: each remaining arg, or (with -join) all joined into one.
-    let pats: Vec<Vec<u8>> = argv[i..].iter().map(|&a| obj_bytes(a)).collect();
-    let patterns: Vec<Vec<u8>> = if join_mode {
-        vec![path::join(&pats, reading(interp))]
-    } else {
-        pats
-    };
-
-    let base = directory.clone();
-    let mut hits: Vec<Vec<u8>> = Vec::new();
-    // The host filesystem drives directory listing + the `-types` stats. An
-    // independent `Rc` handle (`host`) keeps the borrow off `interp`, which the
-    // result/error tail still needs mutably.
+    let words: Vec<Vec<u8>> = argv[1..].iter().map(|&word| obj_bytes(word)).collect();
+    let words: Vec<_> = words.iter().map(|word| as_str(word)).collect();
     let host = interp.host();
-    let fs = host.filesystem();
-    let nocase = fs.is_some_and(Filesystem::macos_glob_nocase)
-        && interp.runtime_version() >= tcl_dialect::TclVersion::V9_1;
-    for pat in &patterns {
-        glob_one((fs, nocase), base.as_deref(), pat, tails, &types, &mut hits);
-    }
-    hits.sort();
-    hits.dedup();
-    if hits.is_empty() && !nocomplain && patterns.iter().any(|p| !p.is_empty()) {
-        let mut m = b"no files matched glob pattern".to_vec();
-        if patterns.len() == 1 {
-            m.extend_from_slice(b" \"");
-            m.extend_from_slice(&patterns[0]);
-            m.push(b'"');
-        } else {
-            m.extend_from_slice(b"s");
+    match tcl_cmd_core::glob::glob(&*host, &words, interp.runtime_version()) {
+        Ok(names) => {
+            let names: Vec<*mut TclObj> = names
+                .iter()
+                .map(|name| new_string(name.as_bytes()))
+                .collect();
+            interp.set_result(list::new_list_obj(&names));
+            Code::Ok
         }
-        return interp.set_error(&m);
-    }
-    let objs: Vec<*mut TclObj> = hits.iter().map(|h| new_string(h)).collect();
-    interp.set_result(list::new_list_obj(&objs));
-    Code::Ok
-}
-
-/// Match one glob pattern against the filesystem, pushing results (full paths,
-/// or just the tail when `tails`) onto `hits`. `fs` is the host filesystem
-/// (`None` ⇒ no VFS ⇒ no matches).
-fn glob_one(
-    fs: (Option<&dyn Filesystem>, bool),
-    directory: Option<&[u8]>,
-    pattern: &[u8],
-    tails: bool,
-    types: &[u8],
-    hits: &mut Vec<Vec<u8>>,
-) {
-    // Starting directory + whether results are absolute.
-    let (start, abs_prefix): (Vec<u8>, Vec<u8>) = if pattern.starts_with(b"/") {
-        (b"/".to_vec(), b"/".to_vec())
-    } else if let Some(d) = directory {
-        (d.to_vec(), if tails { Vec::new() } else { d.to_vec() })
-    } else {
-        (b".".to_vec(), Vec::new())
-    };
-    let segs: Vec<&[u8]> = pattern
-        .split(|&c| c == b'/')
-        .filter(|s| !s.is_empty())
-        .collect();
-    walk(fs, &start, &abs_prefix, &segs, 0, types, hits);
-}
-
-/// Recursively match path segments `segs[idx..]` under `dir`, accumulating the
-/// display path (`prefix`).
-fn walk(
-    fs: (Option<&dyn Filesystem>, bool),
-    dir: &[u8],
-    prefix: &[u8],
-    segs: &[&[u8]],
-    idx: usize,
-    types: &[u8],
-    hits: &mut Vec<Vec<u8>>,
-) {
-    if idx >= segs.len() {
-        if !prefix.is_empty() {
-            hits.push(prefix.to_vec());
-        }
-        return;
-    }
-    let seg = segs[idx];
-    let last = idx + 1 == segs.len();
-    let Some(names) = fs.0.and_then(|fs| fs.read_dir(as_str(dir)).ok()) else {
-        return;
-    };
-    for name in names {
-        let name_b = name.as_bytes();
-        if !glob_seg_match(seg, name_b, fs.1) {
-            continue;
-        }
-        let mut child_prefix = prefix.to_vec();
-        if !child_prefix.is_empty() && child_prefix.last() != Some(&b'/') {
-            child_prefix.push(b'/');
-        }
-        child_prefix.extend_from_slice(name_b);
-        // Full path of the entry (for the `-types` stat and for recursion).
-        let mut child_path = dir.to_vec();
-        if child_path.last() != Some(&b'/') {
-            child_path.push(b'/');
-        }
-        child_path.extend_from_slice(name_b);
-        if last {
-            // `-types`: keep only entries that satisfy every requested test.
-            if !entry_matches_types(fs.0, &child_path, types) {
-                continue;
-            }
-            hits.push(child_prefix);
-        } else {
-            walk(fs, &child_path, &child_prefix, segs, idx + 1, types, hits);
-        }
-    }
-}
-
-/// Whether the entry at `path` satisfies every `-types` specifier. An empty list
-/// matches everything. Recognised portably: file-kind `d f l` and permission
-/// `r w x` (mirrors `tclFileName.c`'s `GLOB_TYPE_*`). A name passes only if it
-/// matches every requested test.
-///
-/// The Unix special-device kinds `p s b c` (fifo/socket/block/char) are **not**
-/// expressible through the portable [`Filesystem`] seam — a WASI/browser host
-/// has none — so they never match here (the maturity-asymmetry tax: the prior
-/// native-only path could match them via `std::os::unix`). `r`/`w` stay
-/// best-effort `true`; `x` reads the host's executable bit.
-fn entry_matches_types(fs: Option<&dyn Filesystem>, path: &[u8], types: &[u8]) -> bool {
-    if types.is_empty() {
-        return true;
-    }
-    // `symlink_metadata` so `l` (and the kind tests) see the link itself, like C.
-    let Some(meta) = fs.and_then(|fs| fs.symlink_metadata(as_str(path)).ok()) else {
-        return false;
-    };
-    for &t in types {
-        let ok = match t {
-            b'd' => meta.is_dir,
-            b'f' => meta.is_file,
-            b'l' => meta.is_symlink,
-            b'r' | b'w' => true, // permission probes — best-effort (assume yes)
-            b'x' => meta.executable,
-            b'p' | b's' | b'b' | b'c' => false, // special devices: not portable
-            _ => true,                          // unknown specifier: don't exclude
-        };
-        if !ok {
-            return false;
-        }
-    }
-    true
-}
-
-/// Whether a single path segment matches a glob segment. A literal segment (no
-/// glob metacharacters) matches by equality; otherwise by `string match`.
-fn glob_seg_match(pat: &[u8], name: &[u8], nocase: bool) -> bool {
-    if pat.iter().any(|&c| matches!(c, b'*' | b'?' | b'[')) {
-        // Hidden files (leading `.`) only match an explicit leading `.` (Unix).
-        if name.starts_with(b".") && !pat.starts_with(b".") {
-            return false;
-        }
-        tcl_syntax::glob::string_case_match(as_str(pat), as_str(name), nocase)
-    } else {
-        pat == name
+        Err(error) => interp.report_cmd_error(error),
     }
 }
 
@@ -876,7 +657,10 @@ mod tests {
             false
         }
         fn metadata(&self, _: &str) -> Result<tcl_platform::Metadata, tcl_platform::HostError> {
-            Err(tcl_platform::HostError::Unsupported)
+            let native = tcl_host_native::NativeHost::new();
+            tcl_platform::Host::filesystem(&native)
+                .ok_or(tcl_platform::HostError::Unsupported)?
+                .metadata("/")
         }
         fn read(&self, _: &str) -> Result<Vec<u8>, tcl_platform::HostError> {
             Err(tcl_platform::HostError::Unsupported)
@@ -1621,7 +1405,7 @@ mod tests {
             String::from_utf8_lossy(&i.result_bytes()).into_owned()
         };
         // Only a `-`-leading word reaches the table.
-        assert_eq!(ok(&mut i, b"glob -nocomplain {}"), b"");
+        assert_eq!(ok(&mut i, b"glob -nocomplain {}"), b".");
         // Unique prefixes resolve: `-n` is `-nocomplain`.
         assert_eq!(ok(&mut i, b"glob -n /nonexistent-zz/*"), b"");
         let dir = std::env::temp_dir().join(format!("tclrt_globopt_{}", std::process::id()));

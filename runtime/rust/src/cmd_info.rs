@@ -277,8 +277,8 @@ pub(crate) fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             if argv.len() != 2 {
                 return interp.wrong_args(b"info hostname");
             }
-            let h = hostname(interp);
-            interp.set_result_bytes(&h);
+            let name = interp.host().env().host_name().unwrap_or_default();
+            interp.set_result_bytes(name.as_bytes());
             Code::Ok
         }
         b"errorstack" => {
@@ -308,20 +308,6 @@ pub(crate) fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             ))
         }
     }
-}
-
-/// The host name (`info hostname`, `Tcl_GetHostName`) — best-effort from
-/// `/proc/sys/kernel/hostname`, else `/etc/hostname`, else empty. Read through
-/// the host filesystem (empty when the host provides none).
-fn hostname(interp: &Interp) -> Vec<u8> {
-    let host = interp.host();
-    let fs = host.filesystem();
-    for path in ["/proc/sys/kernel/hostname", "/etc/hostname"] {
-        if let Some(bytes) = fs.and_then(|fs| fs.read(path).ok()) {
-            return String::from_utf8_lossy(&bytes).trim().as_bytes().to_vec();
-        }
-    }
-    Vec::new()
 }
 
 /// `info cmdtype command` — the kind of command (`native`/`proc`/`alias`/…).

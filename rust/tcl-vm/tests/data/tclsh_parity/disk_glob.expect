@@ -1,0 +1,1280 @@
+==== 8.4 file ====
+none 1 {wrong # args: should be "glob ?switches? name ?name ...?"} NONE
+none-quiet 1 {wrong # args: should be "glob ?switches? name ?name ...?"} NONE
+empty 0 . {}
+empty-two 0 {. a.c} {}
+plain 0 a.c {}
+plain-missing 1 {no files matched glob pattern "nope"} NONE
+plain-missing-two 1 {no files matched glob patterns "nope nada"} NONE
+plain-quiet 0 {} {}
+plain-twice 0 {a.c a.c} {}
+plain-path 0 {d/x.c d/e} {}
+dangling 0 gone {}
+order 0 {c.h a.c b.c c.h} {}
+order-found 0 {c.h a.c} {}
+all 0 {a.c b.c {b[r]} br{c} c.h d empty gone ld lf run z ~t} {}
+hidden 0 {. .. .hid} {}
+hidden-named 0 .hid {}
+hidden-class 0 {} {}
+question 0 c.h {}
+class 0 {a.c b.c} {}
+quoted 0 {{b[r]} a.c a.c} {}
+quoted-brace 0 br{c} {}
+quoted-separator 0 {d/x.c d/x.c} {}
+braces 0 {c.h a.c} {}
+braces-plain 0 {d/x.c d/e} {}
+braces-nested 0 {a.c c.h b.c} {}
+braces-paths 0 {d/e/y.c d/f/y.c d/f/g/z.c d/e/y.c} {}
+braces-empty 0 a.c {}
+braces-quoted 0 a.c {}
+braces-open 1 {unmatched open-brace in file name} NONE
+braces-open-quiet 0 a.c {}
+braces-close 1 {unmatched close-brace in file name} NONE
+braces-close-quiet 0 a.c {}
+sub 1 {no files matched glob pattern "*/y.c"} NONE
+sub-deep 0 {d/e/y.c d/f/y.c} {}
+sub-two 0 {d/e/y.c d/f/y.c ld/e/y.c ld/f/y.c} {}
+sub-link 0 {ld/x.c ld/x.c} {}
+sub-dangling 0 {} {}
+sub-file 0 {} {}
+trailing 0 {d/ d// a.c/} {}
+trailing-wild 0 empty/ {}
+doubled 0 {d//x.c d//x.c d//x.c} {}
+dot 0 {. ./a.c ./a.c d/. d/..} {}
+dot-parts 0 {./a.c ./a.c d/. d/.. d/../a.c} {}
+root 0 / {}
+root-two 0 // {}
+root-three 0 /// {}
+root-name 0 /tmp {}
+root-wild 0 /tmp {}
+root-doubled 0 //tmp {}
+root-doubled-wild 0 //tmp {}
+absolute 0 {@/a.c @/a.c @/d/x.c} {}
+home 0 {@/d @/d/x.c} {}
+home-wild 0 @/d/x.c {}
+home-none 1 {user "no-such-user" doesn't exist} NONE
+home-none-quiet 0 a.c {}
+home-directory 0 @/d/x.c {}
+home-tails 0 x.c {}
+tilde-name 0 ~t {}
+tilde-sub 0 ~t/in {}
+directory 0 {d/x.c d/e/y.c d/e/y.c} {}
+directory-slash 0 {d/x.c d/x.c} {}
+directory-abbrev 0 d/x.c {}
+directory-empty 0 {a.c a.c} {}
+directory-pattern 0 {{b[r]/q}} {}
+directory-none 1 {no files matched glob pattern "*"} NONE
+directory-itself 0 d/ {}
+directory-itself-no 0 {} {}
+directory-absolute 0 {d/x.c d/x.c} {}
+directory-two 1 {"-directory" cannot be used with "-path"} NONE
+directory-path 1 {"-directory" cannot be used with "-path"} NONE
+directory-missing 1 {missing argument to "-directory"} NONE
+tails 0 {x.c e/y.c e/y.c} {}
+tails-slash 0 {x.c x.c} {}
+tails-itself-slash 0 / {}
+tails-absolute 0 {x.c x.c} {}
+tails-root 0 tmp {}
+tails-alone 1 {"-tails" must be used with either "-directory" or "-path"} NONE
+path 0 d/x.c {}
+path-plain 0 d/x.c {}
+path-top 0 a.c {}
+path-top-tails 0 a.c {}
+path-tails 0 x.c {}
+path-directory 0 d/x.c {}
+path-directory-tail 0 x.c {}
+path-root 0 {/tmp /tmp} {}
+path-quoted 0 {{b[r]}} {}
+path-quoted-brace 0 br{c} {}
+path-two 1 {"-path" cannot be used with "-directory"} NONE
+path-after 1 {"-path" cannot be used with "-directory"} NONE
+path-missing 1 {missing argument to "-path"} NONE
+path-none 1 {no files matched glob pattern "*"} NONE
+join 0 {d/e/y.c d/f/y.c} {}
+join-one 0 d/x.c {}
+join-none 1 {wrong # args: should be "glob ?switches? name ?name ...?"} NONE
+join-none-found 1 {no files matched glob pattern "nope/*"} NONE
+join-directory 0 {d/e/y.c d/f/y.c} {}
+join-path 0 d/e/y.c {}
+join-path-stem 0 d/f/g/z.c {}
+types-directory 0 {{b[r]} d empty ld z ~t} {}
+types-file 0 {a.c b.c br{c} c.h lf run} {}
+types-link 0 {gone ld lf} {}
+types-either 0 {{b[r]} d empty gone ld lf z ~t} {}
+types-perm 0 {{b[r]} d empty ld run z ~t} {}
+types-kind-perm 0 run {}
+types-readonly 0 c.h {}
+types-hidden 0 {. .. .hid} {}
+types-hidden-file 0 .hid {}
+types-pipe 0 {} {}
+types-char 0 /dev/null {}
+types-plain 0 {d ld} {}
+types-plain-link 0 {gone lf ld} {}
+types-directory-own 0 d/ {}
+types-directory-not 0 {} {}
+types-sub 0 {d/x.c ld/x.c} {}
+types-empty 0 a.c {}
+types-mac 0 a.c {}
+types-mac-long 0 a.c {}
+types-mac-two 1 {only one MacOS type or creator argument to "-types" allowed} NONE
+types-bad 1 {bad argument to "-types": q} NONE
+types-bad-two 1 {bad argument to "-types": bar7x} NONE
+types-bad-list 1 {unmatched open brace in list} NONE
+types-missing 1 {missing argument to "-types"} NONE
+option-bad 1 {bad option "-foo": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} NONE
+option-ambiguous 1 {ambiguous option "-t": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} NONE
+option-dash 1 {ambiguous option "-": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} NONE
+option-end 0 {} {}
+option-after 0 {a.c d} {}
+==== 8.4 stdin ====
+none 1 {wrong # args: should be "glob ?switches? name ?name ...?"} NONE
+none-quiet 1 {wrong # args: should be "glob ?switches? name ?name ...?"} NONE
+empty 0 . {}
+empty-two 0 {. a.c} {}
+plain 0 a.c {}
+plain-missing 1 {no files matched glob pattern "nope"} NONE
+plain-missing-two 1 {no files matched glob patterns "nope nada"} NONE
+plain-quiet 0 {} {}
+plain-twice 0 {a.c a.c} {}
+plain-path 0 {d/x.c d/e} {}
+dangling 0 gone {}
+order 0 {c.h a.c b.c c.h} {}
+order-found 0 {c.h a.c} {}
+all 0 {a.c b.c {b[r]} br{c} c.h d empty gone ld lf run z ~t} {}
+hidden 0 {. .. .hid} {}
+hidden-named 0 .hid {}
+hidden-class 0 {} {}
+question 0 c.h {}
+class 0 {a.c b.c} {}
+quoted 0 {{b[r]} a.c a.c} {}
+quoted-brace 0 br{c} {}
+quoted-separator 0 {d/x.c d/x.c} {}
+braces 0 {c.h a.c} {}
+braces-plain 0 {d/x.c d/e} {}
+braces-nested 0 {a.c c.h b.c} {}
+braces-paths 0 {d/e/y.c d/f/y.c d/f/g/z.c d/e/y.c} {}
+braces-empty 0 a.c {}
+braces-quoted 0 a.c {}
+braces-open 1 {unmatched open-brace in file name} NONE
+braces-open-quiet 0 a.c {}
+braces-close 1 {unmatched close-brace in file name} NONE
+braces-close-quiet 0 a.c {}
+sub 1 {no files matched glob pattern "*/y.c"} NONE
+sub-deep 0 {d/e/y.c d/f/y.c} {}
+sub-two 0 {d/e/y.c d/f/y.c ld/e/y.c ld/f/y.c} {}
+sub-link 0 {ld/x.c ld/x.c} {}
+sub-dangling 0 {} {}
+sub-file 0 {} {}
+trailing 0 {d/ d// a.c/} {}
+trailing-wild 0 empty/ {}
+doubled 0 {d//x.c d//x.c d//x.c} {}
+dot 0 {. ./a.c ./a.c d/. d/..} {}
+dot-parts 0 {./a.c ./a.c d/. d/.. d/../a.c} {}
+root 0 / {}
+root-two 0 // {}
+root-three 0 /// {}
+root-name 0 /tmp {}
+root-wild 0 /tmp {}
+root-doubled 0 //tmp {}
+root-doubled-wild 0 //tmp {}
+absolute 0 {@/a.c @/a.c @/d/x.c} {}
+home 0 {@/d @/d/x.c} {}
+home-wild 0 @/d/x.c {}
+home-none 1 {user "no-such-user" doesn't exist} NONE
+home-none-quiet 0 a.c {}
+home-directory 0 @/d/x.c {}
+home-tails 0 x.c {}
+tilde-name 0 ~t {}
+tilde-sub 0 ~t/in {}
+directory 0 {d/x.c d/e/y.c d/e/y.c} {}
+directory-slash 0 {d/x.c d/x.c} {}
+directory-abbrev 0 d/x.c {}
+directory-empty 0 {a.c a.c} {}
+directory-pattern 0 {{b[r]/q}} {}
+directory-none 1 {no files matched glob pattern "*"} NONE
+directory-itself 0 d/ {}
+directory-itself-no 0 {} {}
+directory-absolute 0 {d/x.c d/x.c} {}
+directory-two 1 {"-directory" cannot be used with "-path"} NONE
+directory-path 1 {"-directory" cannot be used with "-path"} NONE
+directory-missing 1 {missing argument to "-directory"} NONE
+tails 0 {x.c e/y.c e/y.c} {}
+tails-slash 0 {x.c x.c} {}
+tails-itself-slash 0 / {}
+tails-absolute 0 {x.c x.c} {}
+tails-root 0 tmp {}
+tails-alone 1 {"-tails" must be used with either "-directory" or "-path"} NONE
+path 0 d/x.c {}
+path-plain 0 d/x.c {}
+path-top 0 a.c {}
+path-top-tails 0 a.c {}
+path-tails 0 x.c {}
+path-directory 0 d/x.c {}
+path-directory-tail 0 x.c {}
+path-root 0 {/tmp /tmp} {}
+path-quoted 0 {{b[r]}} {}
+path-quoted-brace 0 br{c} {}
+path-two 1 {"-path" cannot be used with "-directory"} NONE
+path-after 1 {"-path" cannot be used with "-directory"} NONE
+path-missing 1 {missing argument to "-path"} NONE
+path-none 1 {no files matched glob pattern "*"} NONE
+join 0 {d/e/y.c d/f/y.c} {}
+join-one 0 d/x.c {}
+join-none 1 {wrong # args: should be "glob ?switches? name ?name ...?"} NONE
+join-none-found 1 {no files matched glob pattern "nope/*"} NONE
+join-directory 0 {d/e/y.c d/f/y.c} {}
+join-path 0 d/e/y.c {}
+join-path-stem 0 d/f/g/z.c {}
+types-directory 0 {{b[r]} d empty ld z ~t} {}
+types-file 0 {a.c b.c br{c} c.h lf run} {}
+types-link 0 {gone ld lf} {}
+types-either 0 {{b[r]} d empty gone ld lf z ~t} {}
+types-perm 0 {{b[r]} d empty ld run z ~t} {}
+types-kind-perm 0 run {}
+types-readonly 0 c.h {}
+types-hidden 0 {. .. .hid} {}
+types-hidden-file 0 .hid {}
+types-pipe 0 {} {}
+types-char 0 /dev/null {}
+types-plain 0 {d ld} {}
+types-plain-link 0 {gone lf ld} {}
+types-directory-own 0 d/ {}
+types-directory-not 0 {} {}
+types-sub 0 {d/x.c ld/x.c} {}
+types-empty 0 a.c {}
+types-mac 0 a.c {}
+types-mac-long 0 a.c {}
+types-mac-two 1 {only one MacOS type or creator argument to "-types" allowed} NONE
+types-bad 1 {bad argument to "-types": q} NONE
+types-bad-two 1 {bad argument to "-types": bar7x} NONE
+types-bad-list 1 {unmatched open brace in list} NONE
+types-missing 1 {missing argument to "-types"} NONE
+option-bad 1 {bad option "-foo": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} NONE
+option-ambiguous 1 {ambiguous option "-t": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} NONE
+option-dash 1 {ambiguous option "-": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} NONE
+option-end 0 {} {}
+option-after 0 {a.c d} {}
+==== 8.5 file ====
+none 1 {wrong # args: should be "glob ?switches? name ?name ...?"} NONE
+none-quiet 1 {wrong # args: should be "glob ?switches? name ?name ...?"} NONE
+empty 0 . {}
+empty-two 0 {. a.c} {}
+plain 0 a.c {}
+plain-missing 1 {no files matched glob pattern "nope"} NONE
+plain-missing-two 1 {no files matched glob patterns "nope nada"} NONE
+plain-quiet 0 {} {}
+plain-twice 0 {a.c a.c} {}
+plain-path 0 {d/x.c d/e} {}
+dangling 0 gone {}
+order 0 {c.h a.c b.c c.h} {}
+order-found 0 {c.h a.c} {}
+all 0 {a.c b.c {b[r]} br{c} c.h d empty gone ld lf run z ~t} {}
+hidden 0 {. .. .hid} {}
+hidden-named 0 .hid {}
+hidden-class 0 {} {}
+question 0 c.h {}
+class 0 {a.c b.c} {}
+quoted 0 {{b[r]} a.c a.c} {}
+quoted-brace 0 br{c} {}
+quoted-separator 0 {d/x.c d/x.c} {}
+braces 0 {c.h a.c} {}
+braces-plain 0 {d/x.c d/e} {}
+braces-nested 0 {a.c c.h b.c} {}
+braces-paths 0 {d/e/y.c d/f/y.c d/f/g/z.c d/e/y.c} {}
+braces-empty 0 a.c {}
+braces-quoted 0 a.c {}
+braces-open 1 {unmatched open-brace in file name} NONE
+braces-open-quiet 1 {unmatched open-brace in file name} NONE
+braces-close 1 {unmatched close-brace in file name} NONE
+braces-close-quiet 1 {unmatched close-brace in file name} NONE
+sub 1 {no files matched glob pattern "*/y.c"} NONE
+sub-deep 0 {d/e/y.c d/f/y.c} {}
+sub-two 0 {d/e/y.c d/f/y.c ld/e/y.c ld/f/y.c} {}
+sub-link 0 {ld/x.c ld/x.c} {}
+sub-dangling 0 {} {}
+sub-file 0 {} {}
+trailing 0 {d/ d/ a.c/} {}
+trailing-wild 0 empty/ {}
+doubled 0 {d/x.c d/x.c d/x.c} {}
+dot 0 {. ./a.c ./a.c d/. d/..} {}
+dot-parts 0 {./a.c ./a.c d/. d/.. d/../a.c} {}
+root 0 / {}
+root-two 0 / {}
+root-three 0 / {}
+root-name 0 /tmp {}
+root-wild 0 /tmp {}
+root-doubled 0 /tmp {}
+root-doubled-wild 0 /tmp {}
+absolute 0 {@/a.c @/a.c @/d/x.c} {}
+home 0 {@/d @/d/x.c} {}
+home-wild 0 @/d/x.c {}
+home-none 1 {user "no-such-user" doesn't exist} NONE
+home-none-quiet 1 {user "no-such-user" doesn't exist} NONE
+home-directory 0 ~/x.c {}
+home-tails 0 x.c {}
+tilde-name 0 ~t {}
+tilde-sub 0 ~t/in {}
+directory 0 {d/x.c d/e/y.c d/e/y.c} {}
+directory-slash 0 {d/x.c d/x.c} {}
+directory-abbrev 0 d/x.c {}
+directory-empty 0 {a.c a.c} {}
+directory-pattern 0 {{b[r]/q}} {}
+directory-none 1 {no files matched glob pattern "*"} NONE
+directory-itself 0 d {}
+directory-itself-no 0 {} {}
+directory-absolute 0 {d/x.c d/x.c} {}
+directory-two 1 {"-directory" cannot be used with "-path"} NONE
+directory-path 1 {"-directory" cannot be used with "-path"} NONE
+directory-missing 1 {missing argument to "-directory"} NONE
+tails 0 {x.c e/y.c e/y.c} {}
+tails-slash 0 {x.c x.c} {}
+tails-itself-slash 0 / {}
+tails-absolute 0 {x.c x.c} {}
+tails-root 0 tmp {}
+tails-alone 1 {"-tails" must be used with either "-directory" or "-path"} NONE
+path 0 d/x.c {}
+path-plain 0 d/x.c {}
+path-top 0 a.c {}
+path-top-tails 0 a.c {}
+path-tails 0 x.c {}
+path-directory 0 d/x.c {}
+path-directory-tail 0 x.c {}
+path-root 0 {/tmp /tmp} {}
+path-quoted 0 {{b[r]}} {}
+path-quoted-brace 0 br{c} {}
+path-two 1 {"-path" cannot be used with "-directory"} NONE
+path-after 1 {"-path" cannot be used with "-directory"} NONE
+path-missing 1 {missing argument to "-path"} NONE
+path-none 1 {no files matched glob pattern "*"} NONE
+join 0 {d/e/y.c d/f/y.c} {}
+join-one 0 d/x.c {}
+join-none 1 {wrong # args: should be "glob ?switches? name ?name ...?"} NONE
+join-none-found 1 {no files matched glob pattern "nope/*"} NONE
+join-directory 0 {d/e/y.c d/f/y.c} {}
+join-path 0 d/e/y.c {}
+join-path-stem 0 d/f/g/z.c {}
+types-directory 0 {{b[r]} d empty ld z ~t} {}
+types-file 0 {a.c b.c br{c} c.h lf run} {}
+types-link 0 {gone ld lf} {}
+types-either 0 {{b[r]} d empty gone ld lf z ~t} {}
+types-perm 0 {{b[r]} d empty ld run z ~t} {}
+types-kind-perm 0 run {}
+types-readonly 0 c.h {}
+types-hidden 0 {. .. .hid} {}
+types-hidden-file 0 .hid {}
+types-pipe 0 {} {}
+types-char 0 /dev/null {}
+types-plain 0 {d ld} {}
+types-plain-link 0 {gone lf ld} {}
+types-directory-own 0 d {}
+types-directory-not 0 {} {}
+types-sub 0 {d/x.c ld/x.c} {}
+types-empty 0 a.c {}
+types-mac 0 a.c {}
+types-mac-long 0 a.c {}
+types-mac-two 1 {only one MacOS type or creator argument to "-types" allowed} NONE
+types-bad 1 {bad argument to "-types": q} NONE
+types-bad-two 1 {bad argument to "-types": bar7x} NONE
+types-bad-list 1 {unmatched open brace in list} NONE
+types-missing 1 {missing argument to "-types"} NONE
+option-bad 1 {bad option "-foo": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -foo}
+option-ambiguous 1 {ambiguous option "-t": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -t}
+option-dash 1 {ambiguous option "-": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -}
+option-end 0 {} {}
+option-after 0 {a.c d} {}
+==== 8.5 stdin ====
+none 1 {wrong # args: should be "glob ?switches? name ?name ...?"} NONE
+none-quiet 1 {wrong # args: should be "glob ?switches? name ?name ...?"} NONE
+empty 0 . {}
+empty-two 0 {. a.c} {}
+plain 0 a.c {}
+plain-missing 1 {no files matched glob pattern "nope"} NONE
+plain-missing-two 1 {no files matched glob patterns "nope nada"} NONE
+plain-quiet 0 {} {}
+plain-twice 0 {a.c a.c} {}
+plain-path 0 {d/x.c d/e} {}
+dangling 0 gone {}
+order 0 {c.h a.c b.c c.h} {}
+order-found 0 {c.h a.c} {}
+all 0 {a.c b.c {b[r]} br{c} c.h d empty gone ld lf run z ~t} {}
+hidden 0 {. .. .hid} {}
+hidden-named 0 .hid {}
+hidden-class 0 {} {}
+question 0 c.h {}
+class 0 {a.c b.c} {}
+quoted 0 {{b[r]} a.c a.c} {}
+quoted-brace 0 br{c} {}
+quoted-separator 0 {d/x.c d/x.c} {}
+braces 0 {c.h a.c} {}
+braces-plain 0 {d/x.c d/e} {}
+braces-nested 0 {a.c c.h b.c} {}
+braces-paths 0 {d/e/y.c d/f/y.c d/f/g/z.c d/e/y.c} {}
+braces-empty 0 a.c {}
+braces-quoted 0 a.c {}
+braces-open 1 {unmatched open-brace in file name} NONE
+braces-open-quiet 1 {unmatched open-brace in file name} NONE
+braces-close 1 {unmatched close-brace in file name} NONE
+braces-close-quiet 1 {unmatched close-brace in file name} NONE
+sub 1 {no files matched glob pattern "*/y.c"} NONE
+sub-deep 0 {d/e/y.c d/f/y.c} {}
+sub-two 0 {d/e/y.c d/f/y.c ld/e/y.c ld/f/y.c} {}
+sub-link 0 {ld/x.c ld/x.c} {}
+sub-dangling 0 {} {}
+sub-file 0 {} {}
+trailing 0 {d/ d/ a.c/} {}
+trailing-wild 0 empty/ {}
+doubled 0 {d/x.c d/x.c d/x.c} {}
+dot 0 {. ./a.c ./a.c d/. d/..} {}
+dot-parts 0 {./a.c ./a.c d/. d/.. d/../a.c} {}
+root 0 / {}
+root-two 0 / {}
+root-three 0 / {}
+root-name 0 /tmp {}
+root-wild 0 /tmp {}
+root-doubled 0 /tmp {}
+root-doubled-wild 0 /tmp {}
+absolute 0 {@/a.c @/a.c @/d/x.c} {}
+home 0 {@/d @/d/x.c} {}
+home-wild 0 @/d/x.c {}
+home-none 1 {user "no-such-user" doesn't exist} NONE
+home-none-quiet 1 {user "no-such-user" doesn't exist} NONE
+home-directory 0 ~/x.c {}
+home-tails 0 x.c {}
+tilde-name 0 ~t {}
+tilde-sub 0 ~t/in {}
+directory 0 {d/x.c d/e/y.c d/e/y.c} {}
+directory-slash 0 {d/x.c d/x.c} {}
+directory-abbrev 0 d/x.c {}
+directory-empty 0 {a.c a.c} {}
+directory-pattern 0 {{b[r]/q}} {}
+directory-none 1 {no files matched glob pattern "*"} NONE
+directory-itself 0 d {}
+directory-itself-no 0 {} {}
+directory-absolute 0 {d/x.c d/x.c} {}
+directory-two 1 {"-directory" cannot be used with "-path"} NONE
+directory-path 1 {"-directory" cannot be used with "-path"} NONE
+directory-missing 1 {missing argument to "-directory"} NONE
+tails 0 {x.c e/y.c e/y.c} {}
+tails-slash 0 {x.c x.c} {}
+tails-itself-slash 0 / {}
+tails-absolute 0 {x.c x.c} {}
+tails-root 0 tmp {}
+tails-alone 1 {"-tails" must be used with either "-directory" or "-path"} NONE
+path 0 d/x.c {}
+path-plain 0 d/x.c {}
+path-top 0 a.c {}
+path-top-tails 0 a.c {}
+path-tails 0 x.c {}
+path-directory 0 d/x.c {}
+path-directory-tail 0 x.c {}
+path-root 0 {/tmp /tmp} {}
+path-quoted 0 {{b[r]}} {}
+path-quoted-brace 0 br{c} {}
+path-two 1 {"-path" cannot be used with "-directory"} NONE
+path-after 1 {"-path" cannot be used with "-directory"} NONE
+path-missing 1 {missing argument to "-path"} NONE
+path-none 1 {no files matched glob pattern "*"} NONE
+join 0 {d/e/y.c d/f/y.c} {}
+join-one 0 d/x.c {}
+join-none 1 {wrong # args: should be "glob ?switches? name ?name ...?"} NONE
+join-none-found 1 {no files matched glob pattern "nope/*"} NONE
+join-directory 0 {d/e/y.c d/f/y.c} {}
+join-path 0 d/e/y.c {}
+join-path-stem 0 d/f/g/z.c {}
+types-directory 0 {{b[r]} d empty ld z ~t} {}
+types-file 0 {a.c b.c br{c} c.h lf run} {}
+types-link 0 {gone ld lf} {}
+types-either 0 {{b[r]} d empty gone ld lf z ~t} {}
+types-perm 0 {{b[r]} d empty ld run z ~t} {}
+types-kind-perm 0 run {}
+types-readonly 0 c.h {}
+types-hidden 0 {. .. .hid} {}
+types-hidden-file 0 .hid {}
+types-pipe 0 {} {}
+types-char 0 /dev/null {}
+types-plain 0 {d ld} {}
+types-plain-link 0 {gone lf ld} {}
+types-directory-own 0 d {}
+types-directory-not 0 {} {}
+types-sub 0 {d/x.c ld/x.c} {}
+types-empty 0 a.c {}
+types-mac 0 a.c {}
+types-mac-long 0 a.c {}
+types-mac-two 1 {only one MacOS type or creator argument to "-types" allowed} NONE
+types-bad 1 {bad argument to "-types": q} NONE
+types-bad-two 1 {bad argument to "-types": bar7x} NONE
+types-bad-list 1 {unmatched open brace in list} NONE
+types-missing 1 {missing argument to "-types"} NONE
+option-bad 1 {bad option "-foo": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -foo}
+option-ambiguous 1 {ambiguous option "-t": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -t}
+option-dash 1 {ambiguous option "-": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -}
+option-end 0 {} {}
+option-after 0 {a.c d} {}
+==== 8.6 file ====
+none 1 {no files matched glob patterns ""} {TCL OPERATION GLOB NOMATCH}
+none-quiet 0 {} {}
+empty 0 . {}
+empty-two 0 {. a.c} {}
+plain 0 a.c {}
+plain-missing 1 {no files matched glob pattern "nope"} {TCL OPERATION GLOB NOMATCH}
+plain-missing-two 1 {no files matched glob patterns "nope nada"} {TCL OPERATION GLOB NOMATCH}
+plain-quiet 0 {} {}
+plain-twice 0 {a.c a.c} {}
+plain-path 0 {d/x.c d/e} {}
+dangling 0 gone {}
+order 0 {c.h a.c b.c c.h} {}
+order-found 0 {c.h a.c} {}
+all 0 {a.c b.c {b[r]} br{c} c.h d empty gone ld lf run z ~t} {}
+hidden 0 {. .. .hid} {}
+hidden-named 0 .hid {}
+hidden-class 0 {} {}
+question 0 c.h {}
+class 0 {a.c b.c} {}
+quoted 0 {{b[r]} a.c a.c} {}
+quoted-brace 0 br{c} {}
+quoted-separator 0 {d/x.c d/x.c} {}
+braces 0 {c.h a.c} {}
+braces-plain 0 {d/x.c d/e} {}
+braces-nested 0 {a.c c.h b.c} {}
+braces-paths 0 {d/e/y.c d/f/y.c d/f/g/z.c d/e/y.c} {}
+braces-empty 0 a.c {}
+braces-quoted 0 a.c {}
+braces-open 1 {unmatched open-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-open-quiet 1 {unmatched open-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-close 1 {unmatched close-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-close-quiet 1 {unmatched close-brace in file name} {TCL OPERATION GLOB BALANCE}
+sub 1 {no files matched glob pattern "*/y.c"} {TCL OPERATION GLOB NOMATCH}
+sub-deep 0 {d/e/y.c d/f/y.c} {}
+sub-two 0 {d/e/y.c d/f/y.c ld/e/y.c ld/f/y.c} {}
+sub-link 0 {ld/x.c ld/x.c} {}
+sub-dangling 0 {} {}
+sub-file 0 {} {}
+trailing 0 {d/ d/ a.c/} {}
+trailing-wild 0 empty/ {}
+doubled 0 {d/x.c d/x.c d/x.c} {}
+dot 0 {. ./a.c ./a.c d/. d/..} {}
+dot-parts 0 {./a.c ./a.c d/. d/.. d/../a.c} {}
+root 0 / {}
+root-two 0 / {}
+root-three 0 / {}
+root-name 0 /tmp {}
+root-wild 0 /tmp {}
+root-doubled 0 /tmp {}
+root-doubled-wild 0 /tmp {}
+absolute 0 {@/a.c @/a.c @/d/x.c} {}
+home 0 {@/d @/d/x.c} {}
+home-wild 0 @/d/x.c {}
+home-none 1 {user "no-such-user" doesn't exist} {TCL LOOKUP USER no-such-user}
+home-none-quiet 1 {user "no-such-user" doesn't exist} {TCL LOOKUP USER no-such-user}
+home-directory 0 ~/x.c {}
+home-tails 0 x.c {}
+tilde-name 0 ~t {}
+tilde-sub 0 ~t/in {}
+directory 0 {d/x.c d/e/y.c d/e/y.c} {}
+directory-slash 0 {d/x.c d/x.c} {}
+directory-abbrev 0 d/x.c {}
+directory-empty 0 {a.c a.c} {}
+directory-pattern 0 {{b[r]/q}} {}
+directory-none 1 {no files matched glob pattern "*"} {TCL OPERATION GLOB NOMATCH}
+directory-itself 0 d {}
+directory-itself-no 0 {} {}
+directory-absolute 0 {d/x.c d/x.c} {}
+directory-two 1 {"-directory" may only be used once} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+directory-path 1 {"-directory" cannot be used with "-path"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+directory-missing 1 {missing argument to "-directory"} {TCL ARGUMENT MISSING}
+tails 0 {x.c e/y.c e/y.c} {}
+tails-slash 0 {x.c x.c} {}
+tails-itself-slash 0 / {}
+tails-absolute 0 {x.c x.c} {}
+tails-root 0 tmp {}
+tails-alone 1 {"-tails" must be used with either "-directory" or "-path"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path 0 d/x.c {}
+path-plain 0 d/x.c {}
+path-top 0 a.c {}
+path-top-tails 0 a.c {}
+path-tails 0 x.c {}
+path-directory 0 d/x.c {}
+path-directory-tail 0 x.c {}
+path-root 0 {/tmp /tmp} {}
+path-quoted 0 {{b[r]}} {}
+path-quoted-brace 0 br{c} {}
+path-two 1 {"-path" may only be used once} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path-after 1 {"-path" cannot be used with "-dictionary"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path-missing 1 {missing argument to "-path"} {TCL ARGUMENT MISSING}
+path-none 1 {no files matched glob pattern "*"} {TCL OPERATION GLOB NOMATCH}
+join 0 {d/e/y.c d/f/y.c} {}
+join-one 0 d/x.c {}
+join-none 0 . {}
+join-none-found 1 {no files matched glob pattern "nope/*"} {TCL OPERATION GLOB NOMATCH}
+join-directory 0 {d/e/y.c d/f/y.c} {}
+join-path 0 d/e/y.c {}
+join-path-stem 0 d/f/g/z.c {}
+types-directory 0 {{b[r]} d empty ld z ~t} {}
+types-file 0 {a.c b.c br{c} c.h lf run} {}
+types-link 0 {gone ld lf} {}
+types-either 0 {{b[r]} d empty gone ld lf z ~t} {}
+types-perm 0 {{b[r]} d empty ld run z ~t} {}
+types-kind-perm 0 run {}
+types-readonly 0 c.h {}
+types-hidden 0 {. .. .hid} {}
+types-hidden-file 0 .hid {}
+types-pipe 0 {} {}
+types-char 0 /dev/null {}
+types-plain 0 {d ld} {}
+types-plain-link 0 {gone lf ld} {}
+types-directory-own 0 d {}
+types-directory-not 0 {} {}
+types-sub 0 {d/x.c ld/x.c} {}
+types-empty 0 a.c {}
+types-mac 0 a.c {}
+types-mac-long 0 a.c {}
+types-mac-two 1 {only one MacOS type or creator argument to "-types" allowed} {TCL ARGUMENT BAD}
+types-bad 1 {bad argument to "-types": q} {TCL ARGUMENT BAD}
+types-bad-two 1 {bad argument to "-types": bar7x} {TCL ARGUMENT BAD}
+types-bad-list 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+types-missing 1 {missing argument to "-types"} {TCL ARGUMENT MISSING}
+option-bad 1 {bad option "-foo": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -foo}
+option-ambiguous 1 {ambiguous option "-t": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -t}
+option-dash 1 {ambiguous option "-": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -}
+option-end 0 {} {}
+option-after 0 {a.c d} {}
+==== 8.6 stdin ====
+none 1 {no files matched glob patterns ""} {TCL OPERATION GLOB NOMATCH}
+none-quiet 0 {} {}
+empty 0 . {}
+empty-two 0 {. a.c} {}
+plain 0 a.c {}
+plain-missing 1 {no files matched glob pattern "nope"} {TCL OPERATION GLOB NOMATCH}
+plain-missing-two 1 {no files matched glob patterns "nope nada"} {TCL OPERATION GLOB NOMATCH}
+plain-quiet 0 {} {}
+plain-twice 0 {a.c a.c} {}
+plain-path 0 {d/x.c d/e} {}
+dangling 0 gone {}
+order 0 {c.h a.c b.c c.h} {}
+order-found 0 {c.h a.c} {}
+all 0 {a.c b.c {b[r]} br{c} c.h d empty gone ld lf run z ~t} {}
+hidden 0 {. .. .hid} {}
+hidden-named 0 .hid {}
+hidden-class 0 {} {}
+question 0 c.h {}
+class 0 {a.c b.c} {}
+quoted 0 {{b[r]} a.c a.c} {}
+quoted-brace 0 br{c} {}
+quoted-separator 0 {d/x.c d/x.c} {}
+braces 0 {c.h a.c} {}
+braces-plain 0 {d/x.c d/e} {}
+braces-nested 0 {a.c c.h b.c} {}
+braces-paths 0 {d/e/y.c d/f/y.c d/f/g/z.c d/e/y.c} {}
+braces-empty 0 a.c {}
+braces-quoted 0 a.c {}
+braces-open 1 {unmatched open-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-open-quiet 1 {unmatched open-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-close 1 {unmatched close-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-close-quiet 1 {unmatched close-brace in file name} {TCL OPERATION GLOB BALANCE}
+sub 1 {no files matched glob pattern "*/y.c"} {TCL OPERATION GLOB NOMATCH}
+sub-deep 0 {d/e/y.c d/f/y.c} {}
+sub-two 0 {d/e/y.c d/f/y.c ld/e/y.c ld/f/y.c} {}
+sub-link 0 {ld/x.c ld/x.c} {}
+sub-dangling 0 {} {}
+sub-file 0 {} {}
+trailing 0 {d/ d/ a.c/} {}
+trailing-wild 0 empty/ {}
+doubled 0 {d/x.c d/x.c d/x.c} {}
+dot 0 {. ./a.c ./a.c d/. d/..} {}
+dot-parts 0 {./a.c ./a.c d/. d/.. d/../a.c} {}
+root 0 / {}
+root-two 0 / {}
+root-three 0 / {}
+root-name 0 /tmp {}
+root-wild 0 /tmp {}
+root-doubled 0 /tmp {}
+root-doubled-wild 0 /tmp {}
+absolute 0 {@/a.c @/a.c @/d/x.c} {}
+home 0 {@/d @/d/x.c} {}
+home-wild 0 @/d/x.c {}
+home-none 1 {user "no-such-user" doesn't exist} {TCL LOOKUP USER no-such-user}
+home-none-quiet 1 {user "no-such-user" doesn't exist} {TCL LOOKUP USER no-such-user}
+home-directory 0 ~/x.c {}
+home-tails 0 x.c {}
+tilde-name 0 ~t {}
+tilde-sub 0 ~t/in {}
+directory 0 {d/x.c d/e/y.c d/e/y.c} {}
+directory-slash 0 {d/x.c d/x.c} {}
+directory-abbrev 0 d/x.c {}
+directory-empty 0 {a.c a.c} {}
+directory-pattern 0 {{b[r]/q}} {}
+directory-none 1 {no files matched glob pattern "*"} {TCL OPERATION GLOB NOMATCH}
+directory-itself 0 d {}
+directory-itself-no 0 {} {}
+directory-absolute 0 {d/x.c d/x.c} {}
+directory-two 1 {"-directory" may only be used once} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+directory-path 1 {"-directory" cannot be used with "-path"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+directory-missing 1 {missing argument to "-directory"} {TCL ARGUMENT MISSING}
+tails 0 {x.c e/y.c e/y.c} {}
+tails-slash 0 {x.c x.c} {}
+tails-itself-slash 0 / {}
+tails-absolute 0 {x.c x.c} {}
+tails-root 0 tmp {}
+tails-alone 1 {"-tails" must be used with either "-directory" or "-path"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path 0 d/x.c {}
+path-plain 0 d/x.c {}
+path-top 0 a.c {}
+path-top-tails 0 a.c {}
+path-tails 0 x.c {}
+path-directory 0 d/x.c {}
+path-directory-tail 0 x.c {}
+path-root 0 {/tmp /tmp} {}
+path-quoted 0 {{b[r]}} {}
+path-quoted-brace 0 br{c} {}
+path-two 1 {"-path" may only be used once} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path-after 1 {"-path" cannot be used with "-dictionary"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path-missing 1 {missing argument to "-path"} {TCL ARGUMENT MISSING}
+path-none 1 {no files matched glob pattern "*"} {TCL OPERATION GLOB NOMATCH}
+join 0 {d/e/y.c d/f/y.c} {}
+join-one 0 d/x.c {}
+join-none 0 . {}
+join-none-found 1 {no files matched glob pattern "nope/*"} {TCL OPERATION GLOB NOMATCH}
+join-directory 0 {d/e/y.c d/f/y.c} {}
+join-path 0 d/e/y.c {}
+join-path-stem 0 d/f/g/z.c {}
+types-directory 0 {{b[r]} d empty ld z ~t} {}
+types-file 0 {a.c b.c br{c} c.h lf run} {}
+types-link 0 {gone ld lf} {}
+types-either 0 {{b[r]} d empty gone ld lf z ~t} {}
+types-perm 0 {{b[r]} d empty ld run z ~t} {}
+types-kind-perm 0 run {}
+types-readonly 0 c.h {}
+types-hidden 0 {. .. .hid} {}
+types-hidden-file 0 .hid {}
+types-pipe 0 {} {}
+types-char 0 /dev/null {}
+types-plain 0 {d ld} {}
+types-plain-link 0 {gone lf ld} {}
+types-directory-own 0 d {}
+types-directory-not 0 {} {}
+types-sub 0 {d/x.c ld/x.c} {}
+types-empty 0 a.c {}
+types-mac 0 a.c {}
+types-mac-long 0 a.c {}
+types-mac-two 1 {only one MacOS type or creator argument to "-types" allowed} {TCL ARGUMENT BAD}
+types-bad 1 {bad argument to "-types": q} {TCL ARGUMENT BAD}
+types-bad-two 1 {bad argument to "-types": bar7x} {TCL ARGUMENT BAD}
+types-bad-list 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+types-missing 1 {missing argument to "-types"} {TCL ARGUMENT MISSING}
+option-bad 1 {bad option "-foo": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -foo}
+option-ambiguous 1 {ambiguous option "-t": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -t}
+option-dash 1 {ambiguous option "-": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -}
+option-end 0 {} {}
+option-after 0 {a.c d} {}
+==== 9.0 file ====
+none 0 {} {}
+none-quiet 0 {} {}
+empty 0 . {}
+empty-two 0 {. a.c} {}
+plain 0 a.c {}
+plain-missing 0 {} {}
+plain-missing-two 0 {} {}
+plain-quiet 0 {} {}
+plain-twice 0 {a.c a.c} {}
+plain-path 0 {d/x.c d/e} {}
+dangling 0 gone {}
+order 0 {c.h a.c b.c c.h} {}
+order-found 0 {c.h a.c} {}
+all 0 {a.c b.c {b[r]} br{c} c.h d empty gone ld lf run z ~t} {}
+hidden 0 {. .. .hid} {}
+hidden-named 0 .hid {}
+hidden-class 0 {} {}
+question 0 c.h {}
+class 0 {a.c b.c} {}
+quoted 0 {{b[r]} a.c a.c} {}
+quoted-brace 0 br{c} {}
+quoted-separator 0 {d/x.c d/x.c} {}
+braces 0 {c.h a.c} {}
+braces-plain 0 {d/x.c d/e} {}
+braces-nested 0 {a.c c.h b.c} {}
+braces-paths 0 {d/e/y.c d/f/y.c d/f/g/z.c d/e/y.c} {}
+braces-empty 0 a.c {}
+braces-quoted 0 a.c {}
+braces-open 1 {unmatched open-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-open-quiet 1 {unmatched open-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-close 1 {unmatched close-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-close-quiet 1 {unmatched close-brace in file name} {TCL OPERATION GLOB BALANCE}
+sub 0 {} {}
+sub-deep 0 {d/e/y.c d/f/y.c} {}
+sub-two 0 {d/e/y.c d/f/y.c ld/e/y.c ld/f/y.c} {}
+sub-link 0 {ld/x.c ld/x.c} {}
+sub-dangling 0 {} {}
+sub-file 0 {} {}
+trailing 0 {d/ d/ a.c/} {}
+trailing-wild 0 empty/ {}
+doubled 0 {d/x.c d/x.c d/x.c} {}
+dot 0 {. ./a.c ./a.c d/. d/..} {}
+dot-parts 0 {./a.c ./a.c d/. d/.. d/../a.c} {}
+root 0 / {}
+root-two 0 / {}
+root-three 0 / {}
+root-name 0 /tmp {}
+root-wild 0 /tmp {}
+root-doubled 0 {} {}
+root-doubled-wild 0 {} {}
+absolute 0 {@/a.c @/a.c @/d/x.c} {}
+home 0 {} {}
+home-wild 0 {} {}
+home-none 0 {} {}
+home-none-quiet 0 a.c {}
+home-directory 0 {} {}
+home-tails 0 {} {}
+tilde-name 0 ~t {}
+tilde-sub 0 ~t/in {}
+directory 0 {d/x.c d/e/y.c d/e/y.c} {}
+directory-slash 0 {d/x.c d/x.c} {}
+directory-abbrev 0 d/x.c {}
+directory-empty 0 {a.c a.c} {}
+directory-pattern 0 {{b[r]/q}} {}
+directory-none 0 {} {}
+directory-itself 0 d {}
+directory-itself-no 0 {} {}
+directory-absolute 0 {d/x.c d/x.c} {}
+directory-two 1 {"-directory" may only be used once} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+directory-path 1 {"-directory" cannot be used with "-path"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+directory-missing 1 {missing argument to "-directory"} {TCL ARGUMENT MISSING}
+tails 0 {x.c e/y.c e/y.c} {}
+tails-slash 0 {x.c x.c} {}
+tails-itself-slash 0 / {}
+tails-absolute 0 {x.c x.c} {}
+tails-root 0 tmp {}
+tails-alone 1 {"-tails" must be used with either "-directory" or "-path"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path 0 d/x.c {}
+path-plain 0 d/x.c {}
+path-top 0 a.c {}
+path-top-tails 0 a.c {}
+path-tails 0 x.c {}
+path-directory 0 d/x.c {}
+path-directory-tail 0 x.c {}
+path-root 0 {/tmp /tmp} {}
+path-quoted 0 {{b[r]}} {}
+path-quoted-brace 0 br{c} {}
+path-two 1 {"-path" may only be used once} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path-after 1 {"-path" cannot be used with "-dictionary"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path-missing 1 {missing argument to "-path"} {TCL ARGUMENT MISSING}
+path-none 0 {} {}
+join 0 {d/e/y.c d/f/y.c} {}
+join-one 0 d/x.c {}
+join-none 0 . {}
+join-none-found 0 {} {}
+join-directory 0 {d/e/y.c d/f/y.c} {}
+join-path 0 d/e/y.c {}
+join-path-stem 0 d/f/g/z.c {}
+types-directory 0 {{b[r]} d empty ld z ~t} {}
+types-file 0 {a.c b.c br{c} c.h lf run} {}
+types-link 0 {gone ld lf} {}
+types-either 0 {{b[r]} d empty gone ld lf z ~t} {}
+types-perm 0 {{b[r]} d empty ld run z ~t} {}
+types-kind-perm 0 run {}
+types-readonly 0 c.h {}
+types-hidden 0 {. .. .hid} {}
+types-hidden-file 0 .hid {}
+types-pipe 0 {} {}
+types-char 0 /dev/null {}
+types-plain 0 {d ld} {}
+types-plain-link 0 {gone lf ld} {}
+types-directory-own 0 d {}
+types-directory-not 0 {} {}
+types-sub 0 {d/x.c ld/x.c} {}
+types-empty 0 a.c {}
+types-mac 0 a.c {}
+types-mac-long 0 a.c {}
+types-mac-two 1 {only one MacOS type or creator argument to "-types" allowed} {TCL ARGUMENT BAD}
+types-bad 1 {bad argument to "-types": q} {TCL ARGUMENT BAD}
+types-bad-two 1 {bad argument to "-types": bar7x} {TCL ARGUMENT BAD}
+types-bad-list 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+types-missing 1 {missing argument to "-types"} {TCL ARGUMENT MISSING}
+option-bad 1 {bad option "-foo": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -foo}
+option-ambiguous 1 {ambiguous option "-t": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -t}
+option-dash 1 {ambiguous option "-": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -}
+option-end 0 {} {}
+option-after 0 {a.c d} {}
+==== 9.0 stdin ====
+none 0 {} {}
+none-quiet 0 {} {}
+empty 0 . {}
+empty-two 0 {. a.c} {}
+plain 0 a.c {}
+plain-missing 0 {} {}
+plain-missing-two 0 {} {}
+plain-quiet 0 {} {}
+plain-twice 0 {a.c a.c} {}
+plain-path 0 {d/x.c d/e} {}
+dangling 0 gone {}
+order 0 {c.h a.c b.c c.h} {}
+order-found 0 {c.h a.c} {}
+all 0 {a.c b.c {b[r]} br{c} c.h d empty gone ld lf run z ~t} {}
+hidden 0 {. .. .hid} {}
+hidden-named 0 .hid {}
+hidden-class 0 {} {}
+question 0 c.h {}
+class 0 {a.c b.c} {}
+quoted 0 {{b[r]} a.c a.c} {}
+quoted-brace 0 br{c} {}
+quoted-separator 0 {d/x.c d/x.c} {}
+braces 0 {c.h a.c} {}
+braces-plain 0 {d/x.c d/e} {}
+braces-nested 0 {a.c c.h b.c} {}
+braces-paths 0 {d/e/y.c d/f/y.c d/f/g/z.c d/e/y.c} {}
+braces-empty 0 a.c {}
+braces-quoted 0 a.c {}
+braces-open 1 {unmatched open-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-open-quiet 1 {unmatched open-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-close 1 {unmatched close-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-close-quiet 1 {unmatched close-brace in file name} {TCL OPERATION GLOB BALANCE}
+sub 0 {} {}
+sub-deep 0 {d/e/y.c d/f/y.c} {}
+sub-two 0 {d/e/y.c d/f/y.c ld/e/y.c ld/f/y.c} {}
+sub-link 0 {ld/x.c ld/x.c} {}
+sub-dangling 0 {} {}
+sub-file 0 {} {}
+trailing 0 {d/ d/ a.c/} {}
+trailing-wild 0 empty/ {}
+doubled 0 {d/x.c d/x.c d/x.c} {}
+dot 0 {. ./a.c ./a.c d/. d/..} {}
+dot-parts 0 {./a.c ./a.c d/. d/.. d/../a.c} {}
+root 0 / {}
+root-two 0 / {}
+root-three 0 / {}
+root-name 0 /tmp {}
+root-wild 0 /tmp {}
+root-doubled 0 {} {}
+root-doubled-wild 0 {} {}
+absolute 0 {@/a.c @/a.c @/d/x.c} {}
+home 0 {} {}
+home-wild 0 {} {}
+home-none 0 {} {}
+home-none-quiet 0 a.c {}
+home-directory 0 {} {}
+home-tails 0 {} {}
+tilde-name 0 ~t {}
+tilde-sub 0 ~t/in {}
+directory 0 {d/x.c d/e/y.c d/e/y.c} {}
+directory-slash 0 {d/x.c d/x.c} {}
+directory-abbrev 0 d/x.c {}
+directory-empty 0 {a.c a.c} {}
+directory-pattern 0 {{b[r]/q}} {}
+directory-none 0 {} {}
+directory-itself 0 d {}
+directory-itself-no 0 {} {}
+directory-absolute 0 {d/x.c d/x.c} {}
+directory-two 1 {"-directory" may only be used once} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+directory-path 1 {"-directory" cannot be used with "-path"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+directory-missing 1 {missing argument to "-directory"} {TCL ARGUMENT MISSING}
+tails 0 {x.c e/y.c e/y.c} {}
+tails-slash 0 {x.c x.c} {}
+tails-itself-slash 0 / {}
+tails-absolute 0 {x.c x.c} {}
+tails-root 0 tmp {}
+tails-alone 1 {"-tails" must be used with either "-directory" or "-path"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path 0 d/x.c {}
+path-plain 0 d/x.c {}
+path-top 0 a.c {}
+path-top-tails 0 a.c {}
+path-tails 0 x.c {}
+path-directory 0 d/x.c {}
+path-directory-tail 0 x.c {}
+path-root 0 {/tmp /tmp} {}
+path-quoted 0 {{b[r]}} {}
+path-quoted-brace 0 br{c} {}
+path-two 1 {"-path" may only be used once} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path-after 1 {"-path" cannot be used with "-dictionary"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path-missing 1 {missing argument to "-path"} {TCL ARGUMENT MISSING}
+path-none 0 {} {}
+join 0 {d/e/y.c d/f/y.c} {}
+join-one 0 d/x.c {}
+join-none 0 . {}
+join-none-found 0 {} {}
+join-directory 0 {d/e/y.c d/f/y.c} {}
+join-path 0 d/e/y.c {}
+join-path-stem 0 d/f/g/z.c {}
+types-directory 0 {{b[r]} d empty ld z ~t} {}
+types-file 0 {a.c b.c br{c} c.h lf run} {}
+types-link 0 {gone ld lf} {}
+types-either 0 {{b[r]} d empty gone ld lf z ~t} {}
+types-perm 0 {{b[r]} d empty ld run z ~t} {}
+types-kind-perm 0 run {}
+types-readonly 0 c.h {}
+types-hidden 0 {. .. .hid} {}
+types-hidden-file 0 .hid {}
+types-pipe 0 {} {}
+types-char 0 /dev/null {}
+types-plain 0 {d ld} {}
+types-plain-link 0 {gone lf ld} {}
+types-directory-own 0 d {}
+types-directory-not 0 {} {}
+types-sub 0 {d/x.c ld/x.c} {}
+types-empty 0 a.c {}
+types-mac 0 a.c {}
+types-mac-long 0 a.c {}
+types-mac-two 1 {only one MacOS type or creator argument to "-types" allowed} {TCL ARGUMENT BAD}
+types-bad 1 {bad argument to "-types": q} {TCL ARGUMENT BAD}
+types-bad-two 1 {bad argument to "-types": bar7x} {TCL ARGUMENT BAD}
+types-bad-list 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+types-missing 1 {missing argument to "-types"} {TCL ARGUMENT MISSING}
+option-bad 1 {bad option "-foo": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -foo}
+option-ambiguous 1 {ambiguous option "-t": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -t}
+option-dash 1 {ambiguous option "-": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -}
+option-end 0 {} {}
+option-after 0 {a.c d} {}
+==== 9.1 file ====
+none 0 {} {}
+none-quiet 0 {} {}
+empty 0 . {}
+empty-two 0 {. a.c} {}
+plain 0 a.c {}
+plain-missing 0 {} {}
+plain-missing-two 0 {} {}
+plain-quiet 0 {} {}
+plain-twice 0 {a.c a.c} {}
+plain-path 0 {d/x.c d/e} {}
+dangling 0 gone {}
+order 0 {c.h a.c b.c c.h} {}
+order-found 0 {c.h a.c} {}
+all 0 {a.c b.c {b[r]} br{c} c.h d empty gone ld lf run z ~t} {}
+hidden 0 {. .. .hid} {}
+hidden-named 0 .hid {}
+hidden-class 0 {} {}
+question 0 c.h {}
+class 0 {a.c b.c} {}
+quoted 0 {{b[r]} a.c a.c} {}
+quoted-brace 0 br{c} {}
+quoted-separator 0 {d/x.c d/x.c} {}
+braces 0 {c.h a.c} {}
+braces-plain 0 {d/x.c d/e} {}
+braces-nested 0 {a.c c.h b.c} {}
+braces-paths 0 {d/e/y.c d/f/y.c d/f/g/z.c d/e/y.c} {}
+braces-empty 0 a.c {}
+braces-quoted 0 a.c {}
+braces-open 1 {unmatched open-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-open-quiet 1 {unmatched open-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-close 1 {unmatched close-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-close-quiet 1 {unmatched close-brace in file name} {TCL OPERATION GLOB BALANCE}
+sub 0 {} {}
+sub-deep 0 {d/e/y.c d/f/y.c} {}
+sub-two 0 {d/e/y.c d/f/y.c ld/e/y.c ld/f/y.c} {}
+sub-link 0 {ld/x.c ld/x.c} {}
+sub-dangling 0 {} {}
+sub-file 0 {} {}
+trailing 0 {d/ d/ a.c/} {}
+trailing-wild 0 empty/ {}
+doubled 0 {d/x.c d/x.c d/x.c} {}
+dot 0 {. ./a.c ./a.c d/. d/..} {}
+dot-parts 0 {./a.c ./a.c d/. d/.. d/../a.c} {}
+root 0 / {}
+root-two 0 / {}
+root-three 0 / {}
+root-name 0 /tmp {}
+root-wild 0 /tmp {}
+root-doubled 0 {} {}
+root-doubled-wild 0 {} {}
+absolute 0 {@/a.c @/a.c @/d/x.c} {}
+home 0 {} {}
+home-wild 0 {} {}
+home-none 0 {} {}
+home-none-quiet 0 a.c {}
+home-directory 0 {} {}
+home-tails 0 {} {}
+tilde-name 0 ~t {}
+tilde-sub 0 ~t/in {}
+directory 0 {d/x.c d/e/y.c d/e/y.c} {}
+directory-slash 0 {d/x.c d/x.c} {}
+directory-abbrev 0 d/x.c {}
+directory-empty 0 {a.c a.c} {}
+directory-pattern 0 {{b[r]/q}} {}
+directory-none 0 {} {}
+directory-itself 0 d {}
+directory-itself-no 0 {} {}
+directory-absolute 0 {d/x.c d/x.c} {}
+directory-two 1 {"-directory" may only be used once} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+directory-path 1 {"-directory" cannot be used with "-path"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+directory-missing 1 {missing argument to "-directory"} {TCL ARGUMENT MISSING}
+tails 0 {x.c e/y.c e/y.c} {}
+tails-slash 0 {x.c x.c} {}
+tails-itself-slash 0 / {}
+tails-absolute 0 {x.c x.c} {}
+tails-root 0 tmp {}
+tails-alone 1 {"-tails" must be used with either "-directory" or "-path"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path 0 d/x.c {}
+path-plain 0 d/x.c {}
+path-top 0 a.c {}
+path-top-tails 0 a.c {}
+path-tails 0 x.c {}
+path-directory 0 d/x.c {}
+path-directory-tail 0 x.c {}
+path-root 0 {/tmp /tmp} {}
+path-quoted 0 {{b[r]}} {}
+path-quoted-brace 0 br{c} {}
+path-two 1 {"-path" may only be used once} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path-after 1 {"-path" cannot be used with "-dictionary"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path-missing 1 {missing argument to "-path"} {TCL ARGUMENT MISSING}
+path-none 0 {} {}
+join 0 {d/e/y.c d/f/y.c} {}
+join-one 0 d/x.c {}
+join-none 0 . {}
+join-none-found 0 {} {}
+join-directory 0 {d/e/y.c d/f/y.c} {}
+join-path 0 d/e/y.c {}
+join-path-stem 0 d/f/g/z.c {}
+types-directory 0 {{b[r]} d empty ld z ~t} {}
+types-file 0 {a.c b.c br{c} c.h lf run} {}
+types-link 0 {gone ld lf} {}
+types-either 0 {{b[r]} d empty gone ld lf z ~t} {}
+types-perm 0 {{b[r]} d empty ld run z ~t} {}
+types-kind-perm 0 run {}
+types-readonly 0 c.h {}
+types-hidden 0 {. .. .hid} {}
+types-hidden-file 0 .hid {}
+types-pipe 0 {} {}
+types-char 0 /dev/null {}
+types-plain 0 {d ld} {}
+types-plain-link 0 {gone lf ld} {}
+types-directory-own 0 d {}
+types-directory-not 0 {} {}
+types-sub 0 {d/x.c ld/x.c} {}
+types-empty 0 a.c {}
+types-mac 0 a.c {}
+types-mac-long 0 a.c {}
+types-mac-two 1 {only one MacOS type or creator argument to "-types" allowed} {TCL ARGUMENT BAD}
+types-bad 1 {bad argument to "-types": q} {TCL ARGUMENT BAD}
+types-bad-two 1 {bad argument to "-types": bar7x} {TCL ARGUMENT BAD}
+types-bad-list 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+types-missing 1 {missing argument to "-types"} {TCL ARGUMENT MISSING}
+option-bad 1 {bad option "-foo": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -foo}
+option-ambiguous 1 {ambiguous option "-t": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -t}
+option-dash 1 {ambiguous option "-": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -}
+option-end 0 {} {}
+option-after 0 {a.c d} {}
+==== 9.1 stdin ====
+none 0 {} {}
+none-quiet 0 {} {}
+empty 0 . {}
+empty-two 0 {. a.c} {}
+plain 0 a.c {}
+plain-missing 0 {} {}
+plain-missing-two 0 {} {}
+plain-quiet 0 {} {}
+plain-twice 0 {a.c a.c} {}
+plain-path 0 {d/x.c d/e} {}
+dangling 0 gone {}
+order 0 {c.h a.c b.c c.h} {}
+order-found 0 {c.h a.c} {}
+all 0 {a.c b.c {b[r]} br{c} c.h d empty gone ld lf run z ~t} {}
+hidden 0 {. .. .hid} {}
+hidden-named 0 .hid {}
+hidden-class 0 {} {}
+question 0 c.h {}
+class 0 {a.c b.c} {}
+quoted 0 {{b[r]} a.c a.c} {}
+quoted-brace 0 br{c} {}
+quoted-separator 0 {d/x.c d/x.c} {}
+braces 0 {c.h a.c} {}
+braces-plain 0 {d/x.c d/e} {}
+braces-nested 0 {a.c c.h b.c} {}
+braces-paths 0 {d/e/y.c d/f/y.c d/f/g/z.c d/e/y.c} {}
+braces-empty 0 a.c {}
+braces-quoted 0 a.c {}
+braces-open 1 {unmatched open-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-open-quiet 1 {unmatched open-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-close 1 {unmatched close-brace in file name} {TCL OPERATION GLOB BALANCE}
+braces-close-quiet 1 {unmatched close-brace in file name} {TCL OPERATION GLOB BALANCE}
+sub 0 {} {}
+sub-deep 0 {d/e/y.c d/f/y.c} {}
+sub-two 0 {d/e/y.c d/f/y.c ld/e/y.c ld/f/y.c} {}
+sub-link 0 {ld/x.c ld/x.c} {}
+sub-dangling 0 {} {}
+sub-file 0 {} {}
+trailing 0 {d/ d/ a.c/} {}
+trailing-wild 0 empty/ {}
+doubled 0 {d/x.c d/x.c d/x.c} {}
+dot 0 {. ./a.c ./a.c d/. d/..} {}
+dot-parts 0 {./a.c ./a.c d/. d/.. d/../a.c} {}
+root 0 / {}
+root-two 0 / {}
+root-three 0 / {}
+root-name 0 /tmp {}
+root-wild 0 /tmp {}
+root-doubled 0 {} {}
+root-doubled-wild 0 {} {}
+absolute 0 {@/a.c @/a.c @/d/x.c} {}
+home 0 {} {}
+home-wild 0 {} {}
+home-none 0 {} {}
+home-none-quiet 0 a.c {}
+home-directory 0 {} {}
+home-tails 0 {} {}
+tilde-name 0 ~t {}
+tilde-sub 0 ~t/in {}
+directory 0 {d/x.c d/e/y.c d/e/y.c} {}
+directory-slash 0 {d/x.c d/x.c} {}
+directory-abbrev 0 d/x.c {}
+directory-empty 0 {a.c a.c} {}
+directory-pattern 0 {{b[r]/q}} {}
+directory-none 0 {} {}
+directory-itself 0 d {}
+directory-itself-no 0 {} {}
+directory-absolute 0 {d/x.c d/x.c} {}
+directory-two 1 {"-directory" may only be used once} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+directory-path 1 {"-directory" cannot be used with "-path"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+directory-missing 1 {missing argument to "-directory"} {TCL ARGUMENT MISSING}
+tails 0 {x.c e/y.c e/y.c} {}
+tails-slash 0 {x.c x.c} {}
+tails-itself-slash 0 / {}
+tails-absolute 0 {x.c x.c} {}
+tails-root 0 tmp {}
+tails-alone 1 {"-tails" must be used with either "-directory" or "-path"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path 0 d/x.c {}
+path-plain 0 d/x.c {}
+path-top 0 a.c {}
+path-top-tails 0 a.c {}
+path-tails 0 x.c {}
+path-directory 0 d/x.c {}
+path-directory-tail 0 x.c {}
+path-root 0 {/tmp /tmp} {}
+path-quoted 0 {{b[r]}} {}
+path-quoted-brace 0 br{c} {}
+path-two 1 {"-path" may only be used once} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path-after 1 {"-path" cannot be used with "-dictionary"} {TCL OPERATION GLOB BADOPTIONCOMBINATION}
+path-missing 1 {missing argument to "-path"} {TCL ARGUMENT MISSING}
+path-none 0 {} {}
+join 0 {d/e/y.c d/f/y.c} {}
+join-one 0 d/x.c {}
+join-none 0 . {}
+join-none-found 0 {} {}
+join-directory 0 {d/e/y.c d/f/y.c} {}
+join-path 0 d/e/y.c {}
+join-path-stem 0 d/f/g/z.c {}
+types-directory 0 {{b[r]} d empty ld z ~t} {}
+types-file 0 {a.c b.c br{c} c.h lf run} {}
+types-link 0 {gone ld lf} {}
+types-either 0 {{b[r]} d empty gone ld lf z ~t} {}
+types-perm 0 {{b[r]} d empty ld run z ~t} {}
+types-kind-perm 0 run {}
+types-readonly 0 c.h {}
+types-hidden 0 {. .. .hid} {}
+types-hidden-file 0 .hid {}
+types-pipe 0 {} {}
+types-char 0 /dev/null {}
+types-plain 0 {d ld} {}
+types-plain-link 0 {gone lf ld} {}
+types-directory-own 0 d {}
+types-directory-not 0 {} {}
+types-sub 0 {d/x.c ld/x.c} {}
+types-empty 0 a.c {}
+types-mac 0 a.c {}
+types-mac-long 0 a.c {}
+types-mac-two 1 {only one MacOS type or creator argument to "-types" allowed} {TCL ARGUMENT BAD}
+types-bad 1 {bad argument to "-types": q} {TCL ARGUMENT BAD}
+types-bad-two 1 {bad argument to "-types": bar7x} {TCL ARGUMENT BAD}
+types-bad-list 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+types-missing 1 {missing argument to "-types"} {TCL ARGUMENT MISSING}
+option-bad 1 {bad option "-foo": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -foo}
+option-ambiguous 1 {ambiguous option "-t": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -t}
+option-dash 1 {ambiguous option "-": must be -directory, -join, -nocomplain, -path, -tails, -types, or --} {TCL LOOKUP INDEX option -}
+option-end 0 {} {}
+option-after 0 {a.c d} {}
