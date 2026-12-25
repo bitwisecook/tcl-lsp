@@ -95,7 +95,7 @@ pub(in crate::analyser::diagnostics) use usage::{
     first_nested_expr, is_benign_unicode, is_safe_literal, is_safe_literal_expr,
     is_valid_subnet_mask, looks_like_subnet_mask, nearest_valid_mask,
 };
-pub(in crate::analyser) use validity::contains_gated_word;
+pub(in crate::analyser) use validity::{contains_gated_word, subcommand_content_span};
 pub(in crate::analyser) use validity::{
     emit_definition_member_word_count, emit_invalid_formal_parameter_list_diagnostics,
     emit_invalid_lambda_parameter_list_diagnostics, emit_invalid_static_variable_list_diagnostics,
@@ -440,7 +440,11 @@ impl Analyser {
         cu: &crate::compilation_unit::CompilationUnit,
         registry: &tcl_registry::CommandRegistry,
     ) {
-        let mut facts = crate::object_types::object_handle_facts(cu, registry);
+        let mut facts = crate::object_types::object_handle_facts_without(
+            cu,
+            registry,
+            &self.result.classes_answering_construction(registry),
+        );
         facts.add_body_constructors(
             cu,
             std::mem::take(&mut self.positioned_variable_constructors),
@@ -480,8 +484,7 @@ impl Analyser {
         // **W140.** Whether a load-time `interp eval` may follow its child's
         // creation in a procedure body reads the module's load order.
         if !self.deferred_diagnostics.pending_w140.is_empty() && !self.dynamic_interp_ops {
-            let invocations = crate::interprocedural::EagerInvocations::of(&cu.ir_module, registry);
-            self.flush_w140_diagnostics(Some(&invocations));
+            self.flush_w140_diagnostics(Some((cu, registry)));
         }
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
 
@@ -655,6 +658,27 @@ impl Analyser {
         );
 
         self.emit_cross_function_diagnostics(cu, registry);
+        self.place_carried_diagnostics(cu);
+    }
+
+    /// Move each finding in a carried script ([`crate::carried`]) to the
+    /// statement that runs the script, without the fixes that would edit its
+    /// text.
+    fn place_carried_diagnostics(&mut self, cu: &crate::compilation_unit::CompilationUnit) {
+        let diagnostics = &mut self.result.diagnostics;
+        if !diagnostics
+            .iter()
+            .any(|d| crate::carried::is_carried(d.span))
+        {
+            return;
+        }
+        let sites = crate::carried::written_sites(&cu.ir_module);
+        for d in diagnostics {
+            if crate::carried::is_carried(d.span) {
+                d.span = crate::carried::written_span(d.span, &sites);
+                d.fixes.clear();
+            }
+        }
     }
 
     /// The post-passes over the whole unit's walk-collected sites, run once
@@ -1170,6 +1194,8 @@ impl Analyser {
 mod oo_definition_arity_tests;
 #[cfg(test)]
 mod oo_definition_tests;
+#[cfg(test)]
+mod oo_lifetime_tests;
 #[cfg(test)]
 mod oo_method_tests;
 #[cfg(test)]

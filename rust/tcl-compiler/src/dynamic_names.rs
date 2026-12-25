@@ -662,6 +662,9 @@ fn scan_statement(
             tokens,
             ..
         } => {
+            if direct_roles && crate::ssa::is_foreach_header(stmt) {
+                scan_loop_header(command, args, tokens.as_ref(), commands, barrier, config);
+            }
             // `args` is the segmenter's *reconstructed* text, which cannot
             // tell a brace-quoted `{$a}` (literal) from a substituted `$a`;
             // the per-word token kinds can — asked via the shared
@@ -759,6 +762,34 @@ fn scan_commands(
     for words in embedded.all_commands() {
         *barrier = barrier.union(invocation_barrier(words, commands, config));
     }
+}
+
+/// Scan the header of an ensemble's loop (`array for {k v} $n …`) as the
+/// invocation it stands for: the builder joins the head and its subcommand and
+/// keeps only the list words.
+fn scan_loop_header(
+    command: &str,
+    lists: &[String],
+    tokens: Option<&crate::ir::CommandTokens>,
+    commands: Commands<'_>,
+    barrier: &mut DynamicNameBarrier,
+    config: LexerConfig,
+) {
+    let Some((head, subcommand)) = command.split_once(' ') else {
+        return;
+    };
+    let mut args = vec![subcommand.to_owned(), String::new()];
+    args.extend(lists.iter().cloned());
+    args.push(String::new());
+    let mut braced = vec![false, true];
+    braced
+        .extend((0..lists.len()).map(|list| tokens.is_some_and(|t| t.arg_is_braced_literal(list))));
+    braced.push(true);
+    let words = CommandWords {
+        args: &args,
+        braced: Some(&braced),
+    };
+    scan_command(head, &words, commands, barrier, (0, config));
 }
 
 fn scan_expr(
@@ -1440,6 +1471,18 @@ mod tests {
     fn dynamic_array_set_is_a_write_barrier() {
         let b = barrier_for("proc f {n} { array set $n {x 1} }\n");
         assert!(b.writes);
+    }
+
+    #[test]
+    fn an_array_loop_over_a_dynamic_name_is_a_read_barrier() {
+        let read = |word: &str| {
+            let source = format!("proc f {{n}} {{ array for {{k v}} {word} {{puts $k}} }}\n");
+            let profile =
+                tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+            barrier_for_dialect(&source, profile).reads
+        };
+        assert!(read("$n"));
+        assert!(!read("a") && !read("{$n}"));
     }
 
     #[test]

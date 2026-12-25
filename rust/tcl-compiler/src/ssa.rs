@@ -311,12 +311,12 @@ impl VarInterner {
 }
 
 impl SsaStatement {
-    /// Whether the statement is a loop header that keeps `sym` where its list
-    /// is empty, and reads nothing of it.
+    /// Whether the statement is a loop header or a handler's binding that may
+    /// keep `sym` as it is, and reads nothing of it.
     pub(crate) fn only_keeps(&self, sym: Symbol) -> bool {
         self.quoted_uses.contains(&sym)
             && self.defs.contains_key(&sym)
-            && is_foreach_header(&self.statement)
+            && may_keep_its_names(&self.statement)
     }
 }
 
@@ -876,6 +876,21 @@ pub fn defs_of_with_registry(stmt: &Statement, registry: Option<&CommandRegistry
         // call to a command the module cannot see reads, are *may*-definitions
         // ([`switch_may_defs`]), never ones every path makes.
         Statement::Call { .. } if is_effect_marker(stmt) => Vec::new(),
+        // A loop variable `a($i)` is some element of `a`.
+        Statement::Call {
+            defs,
+            foreach_groups: Some(_),
+            ..
+        } => defs
+            .iter()
+            .map(|name| {
+                if name.contains('(') && !is_dynamic_write_target(name, false) {
+                    crate::naming::element_var_name(name).to_owned()
+                } else {
+                    name.clone()
+                }
+            })
+            .collect(),
         Statement::Call { defs, .. } if !defs.is_empty() => defs.clone(),
         Statement::Barrier {
             command,
@@ -1406,25 +1421,8 @@ fn collect_array_elems(
                 note(&u, &mut elems);
             }
         }
-        match &block.terminator {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                for u in scanner.scan_expression(condition, registry) {
-                    note(&u, &mut elems);
-                }
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                if let Some(v) = value {
-                    for u in scanner.scan_word(v, registry) {
-                        note(&u, &mut elems);
-                    }
-                }
-                if let Some(e) = expr {
-                    for u in scanner.scan_expression(e, registry) {
-                        note(&u, &mut elems);
-                    }
-                }
-            }
-            _ => {}
+        for u in scanner.scan_terminator(block.terminator.as_ref(), registry) {
+            note(&u, &mut elems);
         }
     }
     elems
@@ -1517,6 +1515,9 @@ fn nonlocal_names_and_defsites(
     // Each script the CFG does not lower, with the names its block defines
     // before it.
     let mut scripts: Vec<(ScriptMentions, FxHashSet<String>)> = Vec::new();
+    // The arrays that a statement only checks, which count as read where a
+    // definition reaches the block.
+    let mut checked: Vec<(String, BlockId)> = Vec::new();
 
     for bn in reachable {
         let Some(block) = func.blocks.get(bn) else {
@@ -1537,7 +1538,12 @@ fn nonlocal_names_and_defsites(
                 .chain(expand_uses(&direct_uses, &all_defs, elems))
                 .chain(may_defs.iter().cloned())
             {
-                if !defined_here.contains(&u) {
+                if defined_here.contains(&u) {
+                    continue;
+                }
+                if only_checks_its_array(stmt, array_of(&u), registry) {
+                    checked.push((u, *bn));
+                } else {
                     nonlocal_names.insert(u);
                 }
             }
@@ -1554,20 +1560,7 @@ fn nonlocal_names_and_defsites(
         // condition's `$a(k)` must place the element's phi), and a base
         // read fans over known elements.
         let mut term_uses: Vec<String> = Vec::new();
-        match &block.terminator {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                term_uses.extend(scanner.scan_expression(condition, registry));
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                if let Some(v) = value {
-                    term_uses.extend(scanner.scan_word(v, registry));
-                }
-                if let Some(e) = expr {
-                    term_uses.extend(scanner.scan_expression(e, registry));
-                }
-            }
-            _ => {}
-        }
+        term_uses.extend(scanner.scan_terminator(block.terminator.as_ref(), registry));
         for u in term_uses
             .iter()
             .cloned()
@@ -1591,7 +1584,42 @@ fn nonlocal_names_and_defsites(
                 .filter(|name| !defined_before.contains(name)),
         );
     }
+    for (name, block) in checked {
+        if !nonlocal_names.contains(&name)
+            && defsites
+                .get(&name)
+                .is_some_and(|sites| a_successor_path_reaches(func, sites, block))
+        {
+            nonlocal_names.insert(name);
+        }
+    }
     (nonlocal_names, defsites)
+}
+
+/// Whether control can pass from the end of one of `from` to `target`.
+fn a_successor_path_reaches(
+    func: &cfg::Function,
+    from: &FxHashSet<BlockId>,
+    target: BlockId,
+) -> bool {
+    let mut seen: FxHashSet<BlockId> = FxHashSet::default();
+    let mut work: Vec<BlockId> = from.iter().copied().collect();
+    while let Some(id) = work.pop() {
+        for next in func.block_successors(id) {
+            if next == target {
+                return true;
+            }
+            if seen.insert(next) {
+                work.push(next);
+            }
+        }
+    }
+    false
+}
+
+/// The array of an element's name, or the name itself.
+fn array_of(name: &str) -> &str {
+    name.split_once('(').map_or(name, |(array, _)| array)
 }
 
 // Variable-use extraction
@@ -2069,6 +2097,17 @@ fn uses_in_call(
         found,
     );
     let vars_found = &mut found.substituted;
+    // A loop header's list words are text, not the source's tokens.
+    if foreach_groups.is_some() {
+        for (index, list) in args.iter().enumerate() {
+            if !tokens
+                .as_ref()
+                .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+            {
+                vars_found.extend(substituted_text_reads(list, scanner, registry));
+            }
+        }
+    }
     // Every word is substituted before the command writes, so a name it both
     // substitutes and defines is read first: `regsub b $n X n` (#3281). A
     // write by a `[…]` in its words is in `reads` as well, handled below.
@@ -2115,9 +2154,9 @@ fn uses_in_call(
         }
     }
     if *reads_own_defs {
-        // A loop header over a list that may be empty keeps each variable's
-        // value without reading it.
-        let kept = if foreach_groups.is_some() {
+        // A loop header over a list that may be empty, or a `try` handler that
+        // shares its body, keeps each variable's value without reading it.
+        let kept = if may_keep_its_names(stmt) {
             &mut found.quoted
         } else {
             &mut found.by_name
@@ -2162,14 +2201,16 @@ fn uses_in_call(
     // `invocation_traits` rather than `get`, because `binary scan` carries the
     // trait on its *subcommand*.
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-    let conditionally_writes = registry
-        .invocation_traits(
-            canonical_command.as_deref().unwrap_or(command),
-            &arg_strs,
-            registry.own_surface_query(),
-        )
-        .contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE);
-    if conditionally_writes {
+    let traits = registry.invocation_traits(
+        canonical_command.as_deref().unwrap_or(command),
+        &arg_strs,
+        registry.own_surface_query(),
+    );
+    // `array set k …` fails where `k` is a scalar, so it observes the store
+    // that made it one (#3403).
+    if traits.contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE)
+        || traits.contains(tcl_registry::Traits::WHOLE_ARRAY_ARG)
+    {
         for name in defs {
             found.by_name.insert(name.clone());
             reads_own_def.insert(name.clone());
@@ -2198,14 +2239,32 @@ fn uses_in_assignment(
             rod.insert(norm.to_owned());
         }
     };
+    // The target word is substituted whole, the index of a static array too:
+    // `set arr($i) 1` reads `i`.
+    if let Statement::AssignConst {
+        name,
+        name_braced: false,
+        ..
+    }
+    | Statement::AssignExpr {
+        name,
+        name_braced: false,
+        ..
+    }
+    | Statement::AssignValue {
+        name,
+        name_braced: false,
+        ..
+    }
+    | Statement::Incr {
+        name,
+        name_braced: false,
+        ..
+    } = stmt
+    {
+        vars_found.extend(substituted_text_reads(name, scanner, registry));
+    }
     match stmt {
-        Statement::AssignConst {
-            name, name_braced, ..
-        } => {
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            }
-        }
         Statement::AssignExpr {
             name,
             name_braced,
@@ -2213,9 +2272,7 @@ fn uses_in_assignment(
             ..
         } => {
             vars_found.extend(scanner.scan_expression(expr, registry));
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            } else {
+            if !is_dynamic_write_target(name, *name_braced) {
                 note_reads_own(name, *name_braced, scanner, vars_found, reads_own_def);
             }
         }
@@ -2235,9 +2292,7 @@ fn uses_in_assignment(
             // `puts [list [expr {0 in $x}]]` does. Same owner, one more
             // statement kind — not a second recovery.
             scan_nested_substitution_words(tokens.as_ref(), scanner, registry, vars_found);
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            } else {
+            if !is_dynamic_write_target(name, *name_braced) {
                 note_reads_own(name, *name_braced, scanner, vars_found, reads_own_def);
             }
         }
@@ -2248,9 +2303,7 @@ fn uses_in_assignment(
             amount_braced,
             ..
         } => {
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            } else {
+            if !is_dynamic_write_target(name, *name_braced) {
                 // `incr a` names the cell it mutates; there is no `$a` word.
                 let norm = scanner.canonical_name_braced(name, *name_braced);
                 if !norm.is_empty() {
@@ -2261,7 +2314,7 @@ fn uses_in_assignment(
             // A braced amount substitutes nothing: `incr x {$n}` reads no
             // `n` (it raises `expected integer but got "$n"`).
             if let Some(amt) = amount.as_ref().filter(|_| !*amount_braced) {
-                vars_found.extend(scanner.scan_word(amt, registry));
+                vars_found.extend(substituted_text_reads(amt, scanner, registry));
             }
         }
         _ => {}
@@ -2425,6 +2478,24 @@ fn scan_nested_substitution_words(
     }
 }
 
+/// The reads of a substituted word kept as text, without its tokens: an
+/// `incr` amount, the list of a loop header, the name an assignment writes.
+pub(crate) fn substituted_text_reads(
+    text: &str,
+    scanner: &mut VarReferenceScanner,
+    registry: &CommandRegistry,
+) -> BTreeSet<String> {
+    let mut reads = scanner.scan_word(text, registry);
+    if !text.contains('[') {
+        return reads;
+    }
+    let lifted = crate::word_subst::lifted_calls_in_value(text, scanner.lexer_config());
+    for (_, expr) in word_expressions(lifted, registry) {
+        reads.extend(scanner.scan_expression(&expr, registry));
+    }
+    reads
+}
+
 /// Expressions reached by ordinary command-level substitutions in a word.
 /// The unbraced words are already scanned for their eager substitutions.
 pub(crate) fn nested_word_expressions(
@@ -2447,8 +2518,12 @@ pub(crate) fn word_expressions(
             spec.traits
                 .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
         });
-        let indices =
-            registry.arg_indices_for_role(&call.command, &args, tcl_registry::ArgRole::Expr);
+        // Every word of a joined expression is read, not only the first.
+        let indices = if joins {
+            (0..args.len()).collect()
+        } else {
+            registry.arg_indices_for_role(&call.command, &args, tcl_registry::ArgRole::Expr)
+        };
         if joins
             && args.len() > 1
             && call.arg_words.len() == args.len()
@@ -2464,7 +2539,10 @@ pub(crate) fn word_expressions(
                 .iter()
                 .any(|word| matches!(word, WordExpr::BracedLiteral { .. }))
             {
-                let expr = crate::parse_expr_for_profile(&args.join(" "), registry.profile());
+                // `args` keeps each word's braces, which would make a braced
+                // word a string operand: `expr {$k} + 1` reads `k` (#3423).
+                let words: Vec<String> = call.arg_words.iter().map(WordExpr::legacy_text).collect();
+                let expr = crate::parse_expr_for_profile(&words.join(" "), registry.profile());
                 expressions.push((call.command, expr));
             }
             continue;
@@ -2725,21 +2803,8 @@ fn arm_entry_reads(
                 }
             }
         }
-        let terminator_reads = match func.blocks.get(id).and_then(|b| b.terminator.as_ref()) {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                scanner.scan_expression(condition, registry)
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                let mut names = value
-                    .as_ref()
-                    .map_or_else(BTreeSet::new, |v| scanner.scan_word(v, registry));
-                if let Some(e) = expr {
-                    names.extend(scanner.scan_expression(e, registry));
-                }
-                names
-            }
-            _ => BTreeSet::new(),
-        };
+        let terminator = func.blocks.get(id).and_then(|b| b.terminator.as_ref());
+        let terminator_reads = scanner.scan_terminator(terminator, registry);
         for name in terminator_reads {
             let version = ssa
                 .var_symbol(&name)
@@ -2882,6 +2947,9 @@ fn reads_in_stmt(
                 };
                 sink.extend(scanner.scan_word(&it.list_arg, registry));
             }
+            reads
+                .by_name
+                .extend(stmt.iterated_array().map(str::to_owned));
             reads.merge(reads_in_script(body, scanner, registry));
         }
         Statement::Catch { body, .. } => {
@@ -3241,25 +3309,8 @@ fn intern_terminator_reads(
     registry: &CommandRegistry,
 ) {
     for block in func.blocks.values() {
-        match &block.terminator {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                for u in scanner.scan_expression(condition, registry) {
-                    interner.intern(&u);
-                }
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                if let Some(v) = value {
-                    for u in scanner.scan_word(v, registry) {
-                        interner.intern(&u);
-                    }
-                }
-                if let Some(e) = expr {
-                    for u in scanner.scan_expression(e, registry) {
-                        interner.intern(&u);
-                    }
-                }
-            }
-            _ => {}
+        for u in scanner.scan_terminator(block.terminator.as_ref(), registry) {
+            interner.intern(&u);
         }
     }
 }
@@ -3445,9 +3496,20 @@ impl RenameWalk {
                 class_of.get(base).copied()
             });
             match class {
-                // No store feeds a loop variable's first version, so a header
-                // that may bind nothing keeps none.
-                Some(UseClass::Quoted) if v == 0 && is_foreach_header(stmt) => {
+                // No store feeds the first version, so a header that may bind
+                // nothing keeps none.
+                Some(UseClass::Quoted) if v == 0 && may_keep_its_names(stmt) => {
+                    uses_map.remove(&sym);
+                }
+                // Nor does one make the scalar that `array set` fails on.
+                Some(UseClass::Name)
+                    if v == 0
+                        && only_checks_its_array(
+                            stmt,
+                            var.split('(').next().unwrap_or(var),
+                            registry,
+                        ) =>
+                {
                     uses_map.remove(&sym);
                 }
                 Some(UseClass::Quoted) => {
@@ -4027,6 +4089,50 @@ pub(crate) fn is_foreach_header(stmt: &Statement) -> bool {
             ..
         }
     )
+}
+
+/// Whether `stmt` may leave each name it defines as it was, without reading it:
+/// the header of a loop that may run no pass, or the names a `try` handler that
+/// shares its body may bind.
+fn may_keep_its_names(stmt: &Statement) -> bool {
+    let is_handler_binding = matches!(
+        stmt,
+        Statement::Call {
+            args,
+            tokens: None,
+            reads_own_defs: true,
+            ..
+        } if args.is_empty()
+    );
+    is_foreach_header(stmt) || is_handler_binding
+}
+
+/// Whether `stmt` writes the whole array `name` and names it nowhere else, so
+/// its read of `name` is only the check that no scalar has that name (#3403).
+fn only_checks_its_array(stmt: &Statement, name: &str, registry: &CommandRegistry) -> bool {
+    let Statement::Call {
+        command,
+        canonical_command,
+        args,
+        defs,
+        reads,
+        reads_own_defs: false,
+        ..
+    } = stmt
+    else {
+        return false;
+    };
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let is_name = |read: &String| read == name;
+    defs.iter().any(is_name)
+        && !reads.iter().any(is_name)
+        && registry
+            .invocation_traits(
+                canonical_command.as_deref().unwrap_or(command),
+                &args,
+                registry.own_surface_query(),
+            )
+            .contains(tcl_registry::Traits::WHOLE_ARRAY_ARG)
 }
 
 /// Whether `stmt` is a statement the CFG builder synthesised to carry an
@@ -5214,6 +5320,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         });
         let stmt = opaque_switch("$z", "a*", body);
@@ -5240,6 +5347,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         });
         let stmt = opaque_switch("$z", "a*", body);

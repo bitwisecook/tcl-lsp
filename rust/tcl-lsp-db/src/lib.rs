@@ -1945,7 +1945,7 @@ pub struct ItemBodyKey<'db> {
     /// instance variables pre-bound); `false` for a `proc`.
     #[returns(copy)]
     pub is_method: bool,
-    /// Mirrors `Scope::oo_global_resolution`: `true` for a TclOO method
+    /// Mirrors `Scope::oo_global_resolution`: `true` for a `TclOO` method
     /// body (bare commands resolve globally — object-namespace semantics),
     /// `false` for procs and snit / itcl members.
     #[returns(copy)]
@@ -2015,6 +2015,9 @@ pub struct ItemBodyKey<'db> {
     ///   Part of the key for the usual reason: a metaclass appearing or
     ///   changing shape elsewhere in the workspace must re-analyse the
     ///   bodies whose creation calls it decides.
+    /// - `.3` — the workspace pack overlay ([`AnalyserConfig::spec_pack_key`]),
+    ///   whose commands' argument roles say which words of the body are
+    ///   scripts and variable names.
     #[returns(ref)]
     pub body_env: (
         (
@@ -2029,6 +2032,7 @@ pub struct ItemBodyKey<'db> {
         ),
         Option<(bool, Vec<String>, Vec<String>)>,
         Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+        u64,
     ),
     #[returns(ref)]
     pub dialect: String,
@@ -2116,6 +2120,7 @@ fn isolated_body_fragment(
         key.non_ascii(db),
         Some(no_declarations),
         key.body_env(db).2.clone(),
+        key.body_env(db).3,
     ))
 }
 
@@ -3033,6 +3038,10 @@ pub struct CheckSolve {
 /// the first one that gains a quick fix must not silently edit at an
 /// unrebased offset.
 fn rebase_check(mut d: CompilerCheck, body_offset: u32) -> CompilerCheck {
+    // A carried script is at no offset in the document.
+    if tcl_compiler::carried::is_carried(d.span) {
+        return d;
+    }
     if d.span.start() != 0 || d.span.end() != 0 {
         d.span = tcl_lexer::Span::new(d.span.start() + body_offset, d.span.end() + body_offset);
     }
@@ -3200,6 +3209,7 @@ pub struct OptCalleeSummary {
     pub writes_global: bool,
     pub has_barrier: bool,
     pub has_unknown_calls: bool,
+    pub calls_computed_name: bool,
     pub return_passthrough_param: Option<String>,
     pub return_depends_on_params: Vec<String>,
     /// Per-parameter traits (`upvar` / call-by-name / passthrough / …), sorted —
@@ -3252,6 +3262,7 @@ fn opt_callee_from_summary(s: &ProcSummary) -> OptCalleeSummary {
         writes_global: s.writes_global,
         has_barrier: s.has_barrier,
         has_unknown_calls: s.has_unknown_calls,
+        calls_computed_name: s.calls_computed_name,
         return_passthrough_param: s.return_passthrough_param.clone(),
         return_depends_on_params: s.return_depends_on_params.clone(),
         param_traits,
@@ -3277,6 +3288,7 @@ fn opt_callee_to_summary(o: &OptCalleeSummary) -> ProcSummary {
     s.writes_global = o.writes_global;
     s.has_barrier = o.has_barrier;
     s.has_unknown_calls = o.has_unknown_calls;
+    s.calls_computed_name = o.calls_computed_name;
     s.return_passthrough_param
         .clone_from(&o.return_passthrough_param);
     s.return_depends_on_params
@@ -3484,6 +3496,7 @@ pub fn function_optimisations<'db>(
         has_dynamic_trace: false,
         traced_variables: BTreeSet::new(),
         has_dynamic_variable_trace: false,
+        stated_variable_traces: tcl_compiler::ir::StatedVariableTraces::default(),
         deferred_writes: tcl_compiler::ir::DeferredWrites::default(),
         reference_bodies: tcl_compiler::ir::ReferenceBodies::default(),
         declared_frame_effects: std::collections::BTreeMap::new(),
@@ -3775,6 +3788,7 @@ fn top_level_only_unit(
             has_dynamic_trace: cu.ir_module.has_dynamic_trace,
             traced_variables: cu.ir_module.traced_variables.clone(),
             has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
+            stated_variable_traces: cu.ir_module.stated_variable_traces.clone(),
             deferred_writes: cu.ir_module.deferred_writes.clone(),
             reference_bodies: cu.ir_module.reference_bodies.clone(),
             declared_frame_effects: cu.ir_module.declared_frame_effects.clone(),
@@ -4147,6 +4161,7 @@ pub fn file_analysis_incremental(
                 ),
                 body.safe_interp_ctx.clone(),
                 workspace_class_factories.clone(),
+                overlay,
             ),
             dialect.clone(),
             disabled_vec.clone(),
@@ -4171,7 +4186,7 @@ pub fn file_analysis_incremental(
             db,
             &text,
             unit,
-            registry.generation(),
+            &registry,
             profile.is_irules(),
             &result,
             sites,
@@ -4184,115 +4199,195 @@ fn accumulate_event_substitutions(
     db: &dyn TclDb,
     text: &str,
     unit: &CompilationUnit,
-    registry_generation: u64,
+    registry: &CommandRegistry,
     is_irules: bool,
     analysis: &AnalysisResult,
     mut sites: Vec<tcl_compiler::analyser::EventSubstitutionCommand>,
 ) {
     use tcl_compiler::analyser::oo_method_frame_at;
-    use tcl_compiler::sccp::FoldTrust;
 
     if sites.is_empty() {
         return;
     }
     let mut owner_trust = HashMap::new();
+    let runs_in_foreign_frame = |head: &str| {
+        registry
+            .get(head)
+            .is_some_and(tcl_registry::CommandSpec::runs_script_in_foreign_frame)
+    };
+    let enters_namespace = |head: &str| {
+        registry
+            .get(head)
+            .is_some_and(tcl_registry::CommandSpec::runs_script_in_named_namespace)
+    };
+    // Text the binding scan could not place matters only where a computed
+    // command may run it.
+    let written = std::cell::OnceCell::new();
+    let written = || {
+        written.get_or_init(|| tcl_compiler::command_binding::written_rebindings(text, registry))
+    };
+    let written_elsewhere = |head: &str| {
+        !unit.command_mutations.trusts(head)
+            && written().names.contains(tcl_compiler::naming::key_tail(
+                &tcl_compiler::naming::qualify("::", head),
+            ))
+    };
     let unchanged_oo_definition_namespaces = std::cell::OnceCell::new();
     sites.retain(|site| {
         let offset = site.head.start();
         let method = (!is_irules && site.control_body_owners.is_some())
             .then(|| oo_method_frame_at(&analysis.global_scope, offset))
             .flatten();
-        let trust = if let Some(method) = method {
-            // The method analysis has already checked whether relative heads
-            // can resolve through a receiver-selected namespace.
+        // A method whose relative heads its object's namespace might shadow
+        // has no analysis. From its start on, a binding in any namespace
+        // counts.
+        let mut unplaced_from = None;
+        if let Some(method) = method {
             let guarded = unit
                 .methods
                 .get(&method.name)
                 .is_none_or(|function| function.complexity_guarded);
-            let retained_site = unit
+            let span = unit
                 .ir_module
                 .methods
                 .get(&method.name)
                 .and_then(|definition| definition.span)
-                .is_some_and(|span| span.start() <= offset && offset < span.end());
-            if guarded
-                || !retained_site
-                || !*unchanged_oo_definition_namespaces.get_or_init(|| {
-                    use tcl_registry::definer::TclOoDefinitionSide;
-                    [TclOoDefinitionSide::Class, TclOoDefinitionSide::Object]
-                        .into_iter()
-                        .all(|side| {
-                            !unit
-                                .command_mutations
-                                .rebinds_under(&format!("{}::", side.namespace()))
-                        })
-                })
+                .filter(|span| span.start() <= offset && offset < span.end());
+            unplaced_from = span.filter(|_| guarded).map(tcl_lexer::Span::start);
+            if unplaced_from.is_some() && written().unnamed {
+                return false;
+            }
+            if span.is_none()
+                || !*unchanged_oo_definition_namespaces
+                    .get_or_init(|| keeps_oo_definition_namespaces(unit))
             {
                 return false;
             }
-            FoldTrust::ObservedBindings
-        } else {
-            FoldTrust::WholeModule
-        };
-        let owners_are_builtins = site.control_body_owners.as_deref().is_none_or(|owners| {
-            owners.iter().all(|owner| {
-                *owner_trust
-                    .entry((*owner, method.is_some()))
-                    .or_insert_with(|| {
-                        text.get(owner.as_range()).is_some_and(|head| {
-                            completion_head_is_builtin(unit, analysis, head, owner.start(), trust)
-                        })
-                    })
-            })
-        });
-        owners_are_builtins
-            && text.get(site.head.as_range()).is_some_and(|head| {
-                if is_irules {
-                    unit.command_mutations.observed_binding_is_the_builtin(head)
-                } else if site.control_body_owners.is_none() {
-                    unit.command_mutations.trusts(head)
-                } else {
-                    completion_head_is_builtin(unit, analysis, head, offset, trust)
-                }
-            })
+        }
+        let placed = |at: u32| unplaced_from.is_none_or(|start| at < start);
+        // The commands before an owner in its chain are fixed by where it is
+        // written, so the cached answer does not depend on the site.
+        let mut named_frame = true;
+        for owner in site
+            .control_body_owners
+            .iter()
+            .flat_map(|owners| owners.iter())
+        {
+            let head = text.get(owner.as_range()).unwrap_or_default();
+            let trusted = *owner_trust.entry(*owner).or_insert_with(|| {
+                let offset = (named_frame && placed(owner.start())).then_some(owner.start());
+                !written_elsewhere(head) && completion_head_is_builtin(unit, analysis, head, offset)
+            });
+            if !trusted {
+                return false;
+            }
+            named_frame &= !runs_in_foreign_frame(head)
+                && (!enters_namespace(head)
+                    || in_namespace_scope_from(&analysis.global_scope, owner.end(), offset));
+        }
+        text.get(site.head.as_range()).is_some_and(|head| {
+            if written_elsewhere(head) {
+                false
+            } else if is_irules || site.control_body_owners.is_none() {
+                unit.command_mutations.observed_binding_is_the_builtin(head)
+            } else {
+                completion_head_is_builtin(
+                    unit,
+                    analysis,
+                    head,
+                    (named_frame && placed(offset)).then_some(offset),
+                )
+            }
+        })
     });
     if !sites.is_empty() {
         use salsa::Accumulator as _;
-        sites.sort_unstable_by_key(|site| site.head.start());
-        EventSubstitutionSites(registry_generation, sites.into()).accumulate(db);
+        // An open bracket is read both to the end of its region and to the end
+        // of its line.
+        sites.sort_by_key(|site| site.head.start());
+        sites.dedup_by_key(|site| site.head);
+        EventSubstitutionSites(registry.generation(), sites.into()).accumulate(db);
     }
+}
+
+/// Whether `unit` rebinds nothing in the namespaces that resolve the commands
+/// of a class or object definition.
+fn keeps_oo_definition_namespaces(unit: &CompilationUnit) -> bool {
+    use tcl_registry::definer::TclOoDefinitionSide;
+    [TclOoDefinitionSide::Class, TclOoDefinitionSide::Object]
+        .into_iter()
+        .all(|side| {
+            !unit
+                .command_mutations
+                .rebinds_under(&format!("{}::", side.namespace()))
+        })
+}
+
+/// Whether the scope tree holds the namespace script written at `from` or
+/// after it that contains `offset`. It has no scope for a bracketed one.
+fn in_namespace_scope_from(
+    scope: &tcl_compiler::analyser::types::Scope,
+    from: u32,
+    offset: u32,
+) -> bool {
+    scope.children.iter().any(|child| {
+        let holds = child
+            .body_span
+            .is_some_and(|body| body.start() <= offset && offset < body.end());
+        holds
+            && (child.kind == tcl_compiler::analyser::types::ScopeKind::Namespace
+                && child.body_span.is_some_and(|body| body.start() >= from)
+                || in_namespace_scope_from(child, from, offset))
+    })
 }
 
 /// A written head can use the global registry grammar only while closer
 /// command bindings in its scope or `TclOO` namespace path cannot shadow it.
+/// With no `offset` the namespace is not known, so a binding in any namespace
+/// can.
+///
+/// Offering a name is not a source rewrite, so only bindings the module is seen
+/// to change withhold it; one computed command does not.
 fn completion_head_is_builtin(
     unit: &CompilationUnit,
     analysis: &AnalysisResult,
     head: &str,
-    offset: u32,
-    trust: tcl_compiler::sccp::FoldTrust,
+    offset: Option<u32>,
 ) -> bool {
     use tcl_compiler::analyser::{
         command_resolution_namespace_at, implicit_command_namespace_path_at,
     };
-    use tcl_compiler::naming::qualify;
+    use tcl_compiler::naming::{key_tail, qualify};
 
     let unchanged = |namespace: &str| {
         let name = qualify(namespace, head);
         unit.command_mutations
-            .builtin_verdict(&name, trust)
-            .trusted()
+            .observed_binding_is_the_builtin(&name)
             && !analysis.all_procs.contains_key(&name)
             && !analysis.destroyed_commands.contains_key(&name)
     };
-    unchanged("::")
-        && (head.starts_with("::")
-            || (unchanged(&command_resolution_namespace_at(
-                &analysis.global_scope,
-                offset,
-            )) && implicit_command_namespace_path_at(&analysis.global_scope, offset)
-                .iter()
-                .all(|namespace| unchanged(namespace))))
+    if !unchanged("::") {
+        return false;
+    }
+    if head.starts_with("::") {
+        return true;
+    }
+    let Some(offset) = offset else {
+        let global = qualify("::", head);
+        let tail = key_tail(&global);
+        return !unit.command_mutations.may_bind_in_some_namespace(tail)
+            && !analysis
+                .all_procs
+                .keys()
+                .chain(analysis.destroyed_commands.keys())
+                .any(|name| key_tail(name) == tail);
+    };
+    unchanged(&command_resolution_namespace_at(
+        &analysis.global_scope,
+        offset,
+    )) && implicit_command_namespace_path_at(&analysis.global_scope, offset)
+        .iter()
+        .all(|namespace| unchanged(namespace))
 }
 
 #[salsa::accumulator]
@@ -4471,6 +4566,7 @@ pub fn compiler_check_diagnostics(
         &mut checks,
         bigip_version,
     );
+    tcl_compiler::compiler_checks::place_in_document(&cu, &mut checks);
     tcl_compiler::compiler_checks::sort_diagnostics(&mut checks);
     let findings = Arc::new(CompilerDiagnostics {
         checks,
@@ -5142,7 +5238,7 @@ mod tests {
                 false,
                 Vec::new(),
                 None,
-                ((Vec::new(), Vec::new()), None, None),
+                ((Vec::new(), Vec::new()), None, None, 0),
                 "tcl8.6".to_owned(),
                 Vec::new(),
                 NonAsciiMode::Default,
@@ -5165,7 +5261,7 @@ mod tests {
             false,
             Vec::new(),
             None,
-            ((Vec::new(), Vec::new()), None, None),
+            ((Vec::new(), Vec::new()), None, None, 0),
             "tcl8.6".to_owned(),
             Vec::new(),
             NonAsciiMode::Default,

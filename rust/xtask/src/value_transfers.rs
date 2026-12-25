@@ -132,7 +132,6 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-compiler/src/codegen/statements.rs", 2),
     ("rust/tcl-compiler/src/codegen/structured.rs", 2),
     ("rust/tcl-compiler/src/connection_scope.rs", 1),
-    ("rust/tcl-compiler/src/inline_uplevel.rs", 1),
     ("rust/tcl-compiler/src/irules_checks.rs", 3),
     ("rust/tcl-compiler/src/lowering/mod.rs", 1),
     ("rust/tcl-compiler/src/lowering/structured.rs", 2),

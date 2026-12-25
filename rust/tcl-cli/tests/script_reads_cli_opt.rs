@@ -29,24 +29,30 @@ use std::path::Path;
 /// Run `programs` under each release from `from`, as written and optimised.
 /// Each one stands in a file of its own, or none could show a store lost.
 fn behave_alike(from: &str, programs: &[String]) {
-    for (series, tclsh) in tclshs_from(from) {
-        let mut lost = String::new();
-        for source in programs {
-            let optimised = run_tcl(&[
-                "opt",
-                "--source",
-                source,
-                "--dialect",
-                &format!("tcl{series}"),
-            ]);
-            let before = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
-            let after = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
-            if after != before {
-                let _ = writeln!(lost, "{source}\n=>\n{optimised}\n{before:?}\n{after:?}\n");
-            }
+    std::thread::scope(|scope| {
+        for (series, tclsh) in tclshs_from(from) {
+            scope.spawn(move || behave_alike_under(series, Path::new(&tclsh), programs));
         }
-        assert!(lost.is_empty(), "tclsh{series}:\n{lost}");
+    });
+}
+
+fn behave_alike_under(series: &str, tclsh: &Path, programs: &[String]) {
+    let mut lost = String::new();
+    for source in programs {
+        let optimised = run_tcl(&[
+            "opt",
+            "--source",
+            source,
+            "--dialect",
+            &format!("tcl{series}"),
+        ]);
+        let before = run_tclsh_file(tclsh, source).expect("run original");
+        let after = run_tclsh_file(tclsh, &optimised).expect("run rewrite");
+        if after != before {
+            let _ = writeln!(lost, "{source}\n=>\n{optimised}\n{before:?}\n{after:?}\n");
+        }
     }
+    assert!(lost.is_empty(), "tclsh{series}:\n{lost}");
 }
 
 /// `body` after a store it reads, alone and before a second store.
@@ -190,6 +196,174 @@ fn a_store_the_parser_rejects_is_kept() {
     behave_alike("8.4", &programs);
 }
 
+/// #3369: a command whose name is computed may be `uplevel` or `upvar`, so a
+/// caller's store may be read through it.
+#[test]
+fn a_computed_command_reads_its_callers_locals() {
+    let look = "{puts [info exists k]}";
+    let mut programs: Vec<String> = [
+        format!("proc g {{}} {{set c uplevel; $c 1 {look}}}"),
+        format!("proc g {{{{c uplevel}}}} {{$c 1 {look}}}"),
+        "proc g {} {set c uplevel; set r [$c 1 {info exists k}]; puts $r}".to_owned(),
+        "proc g {} {set c uplevel; if {[$c 1 {info exists k}]} {puts y} else {puts n}}".to_owned(),
+        "proc g {} {set c upvar; $c 1 k z; puts [info exists z]}".to_owned(),
+        format!("proc g {{}} {{set c up; ${{c}}level 1 {look}}}"),
+        format!("proc g {{}} {{[string range auplevel 1 end] 1 {look}}}"),
+        format!("proc g {{}} {{set c uplevel; uplevel 0 {{$c 1 {look}}}}}"),
+        format!("proc g {{}} {{set c uplevel; eval {{$c 1 {look}}}}}"),
+        format!("proc h {{}} {{set c uplevel; $c 2 {look}}}\nproc g {{}} {{h}}"),
+        format!("proc h {{}} {{uplevel 1 {{$c 1 {look}}}}}\nproc g {{}} {{set c uplevel; h}}"),
+        format!(
+            "proc h {{n}} {{set c uplevel; if {{$n}} {{h 0; set c 0}} else {{$c 3 {look}}}}}\n\
+             proc g {{}} {{h 1}}"
+        ),
+    ]
+    .iter()
+    .flat_map(|callee| {
+        [
+            format!("{callee}\nproc f {{n}} {{set k $n; g; return x}}\nputs [catch {{f 2}} m]$m\n"),
+            format!(
+                "{callee}\nproc f {{n}} {{set k $n; set r [g]; return x}}\n\
+                 puts [catch {{f 2}} m]$m\n"
+            ),
+        ]
+    })
+    .collect();
+    programs.push(
+        "proc g {} {set c uplevel; $c 1 {set k 7}}\n\
+         proc f {} {set k 1; g; return $k}\nputs [f]\n"
+            .to_owned(),
+    );
+    behave_alike("8.4", &programs);
+}
+
+/// #3394: a method called through `my` may link or read a local of the method
+/// that calls it.
+#[test]
+fn a_method_called_through_my_reads_its_callers_locals() {
+    let programs: Vec<String> = [
+        ("show {v} {upvar 1 $v z; puts $z}", "my show k"),
+        ("show {} {upvar 1 k z; puts [info exists z]}", "my show"),
+        ("show {} {uplevel 1 {puts [info exists k]}}", "my show"),
+        (
+            "show {} {set c uplevel; $c 1 {puts [info exists k]}}",
+            "my show",
+        ),
+        ("show {} {upvar 1 k z; return $z}", "set r [my show]; puts $r"),
+        ("show {v} {upvar 1 $v z; unset z}", "my show k; puts [info exists k]"),
+    ]
+    .iter()
+    .map(|(method, call)| {
+        format!(
+            "oo::class create A {{\nmethod {method}\nmethod f {{n}} {{set k $n; {call}; return x}}\n}}\n\
+             puts [catch {{[A new] f 2}} m]$m\n"
+        )
+    })
+    .collect();
+    behave_alike("8.6", &programs);
+}
+
+/// #3393: the iRules `call` runs a procedure that may read a local, in the same
+/// event or a later one.
+#[test]
+fn a_procedure_run_by_call_reads_its_callers_locals() {
+    for (procedure, call, kept) in [
+        ("p {n} {upvar 1 $n x; log local0. $x}", "call p d", true),
+        ("p {} {upvar 1 d x; log local0. $x}", "call p", true),
+        (
+            "p {} {set c uplevel; $c 1 {log local0. $d}}",
+            "call p",
+            true,
+        ),
+        (
+            "p {n} {upvar 1 $n x; return $x}",
+            "log local0. [call p d]",
+            true,
+        ),
+        (
+            "p {n} {upvar 1 $n x; log local0. $x}",
+            "set p p; call $p d",
+            true,
+        ),
+        ("p {n} {log local0. $n}", "call lib::p d", true),
+        ("p {n} {log local0. $n}", "call p d", false),
+    ] {
+        for next in ["", "}\nwhen HTTP_RESPONSE {\n"] {
+            let source = format!(
+                "proc {procedure}\nwhen HTTP_REQUEST {{\n    set d 0\n{next}    {call}\n}}\n"
+            );
+            let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "f5-irules"]);
+            assert_eq!(optimised.contains("set d 0"), kept, "{source}\n{optimised}");
+        }
+    }
+}
+
+/// #3457: the iRules `call` runs a procedure that may write a local, so an
+/// earlier value is not forwarded past it.
+#[test]
+fn a_procedure_run_by_call_writes_its_callers_locals() {
+    for (procedure, call) in [
+        ("p {n} {upvar 1 $n v; set v 7}", "call p d"),
+        ("p {n} {upvar 1 $n v; incr v}", "call p d"),
+        ("p {} {upvar 1 d v; set v 7}", "call p"),
+        ("p {} {uplevel 1 {set d 7}}", "call p"),
+        ("p {n} {upvar 1 $n v; set v 7}", "set r [call p d]"),
+        ("p {n} {upvar 1 $n v; set v 7}", "set q p; call $q d"),
+    ] {
+        for (read, folded) in [
+            ("log local0. \"write $d\"", "write 1"),
+            (
+                "if {$d == 1} { log local0. one } else { log local0. two }",
+                "    log local0. one",
+            ),
+        ] {
+            let source = format!(
+                "proc {procedure}\nwhen HTTP_REQUEST {{\n    set d 1\n    {call}\n    {read}\n}}\n"
+            );
+            for profile in ["standard", "full"] {
+                let optimised = run_tcl(&[
+                    "opt",
+                    "--source",
+                    &source,
+                    "--dialect",
+                    "f5-irules",
+                    "--profile",
+                    profile,
+                ]);
+                assert!(!optimised.contains(folded), "{source}\n{optimised}");
+                assert!(optimised.contains(read), "{source}\n{optimised}");
+            }
+        }
+    }
+}
+
+/// #3478: `helpers` declare `h`, whose script in a `[…]` reads its caller's
+/// local, or that of a procedure further out.
+#[test]
+fn a_substituted_script_reads_its_callers_locals() {
+    let programs: Vec<_> = [
+        "proc h {} {return [uplevel 1 {set k}]}",
+        "proc h {} {return [uplevel 1 set k]}",
+        "proc h {} {return [uplevel 1 [list set k]]}",
+        "proc h {} {set b {set k}; return [uplevel 1 $b]}",
+        "proc h {} {return [expr {[uplevel 1 {set k}] + 1}]}",
+        "proc h {} {return [catch {uplevel 1 {set k}} v]$v}",
+        "interp alias {} up {} uplevel 1\nproc h {} {return [up {set k}]}",
+        "proc i {} {return [uplevel 1 {return [uplevel 1 {set k}]}]}\nproc h {} {i}",
+        "proc i {} {uplevel 1 {upvar 1 k v; set v}}\nproc h {} {i}",
+        "proc i {} {uplevel 2 {uplevel 1 {set k}}}\nproc j {} {i}\nproc h {} {j}",
+        "proc i {} {uplevel 2 {set k}}\nproc j {} {uplevel 1 {i}}\nproc h {} {j}",
+    ]
+    .iter()
+    .map(|helpers| format!("{helpers}\nproc g {{}} {{set k 7; puts [h]}}\ng\n"))
+    .collect();
+    behave_alike("8.4", &programs);
+    for source in &programs {
+        let report = run_tcl(&["diag", "--source", source, "--dialect", "tcl8.6"]);
+        assert!(!report.contains("Variable 'k'"), "{source}\n{report}");
+    }
+}
+
 /// A script that only writes a variable, or runs in another frame, reads no
 /// store here.
 #[test]
@@ -206,4 +380,7 @@ fn a_store_no_script_reads_is_still_removed() {
         let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
         assert!(!optimised.contains("set x 3"), "{source}\n{optimised}");
     }
+    let source = "proc h {} {return [uplevel #0 {set k}]}\nset k 1\nproc p {} {set x 3; h}\np\n";
+    let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
+    assert!(!optimised.contains("set x 3"), "{source}\n{optimised}");
 }

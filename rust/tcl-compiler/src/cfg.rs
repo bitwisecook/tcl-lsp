@@ -195,6 +195,9 @@ pub struct LoopNode {
     /// Id of the block whose exit state the loop's passes start from: where
     /// a `for`'s start script ends, the entry block for any other loop.
     pub start: BlockId,
+    /// Id of the block a `for`'s step script starts in; `None` for any other
+    /// loop.
+    pub step: Option<BlockId>,
     /// Source span of the original loop statement.
     pub span: Span,
     /// The original loop statement ([`Statement::For`], [`Statement::While`]
@@ -346,7 +349,8 @@ pub struct AliasObservations {
     /// Dead-store passes preserve these names. A synthetic read at a call
     /// would raise a false W210 for a parameter the callee only writes.
     pub names: std::collections::BTreeSet<String>,
-    /// A computed alias operand can expose an unnameable cell of this frame.
+    /// A computed alias operand can expose an unnameable cell of this frame,
+    /// as can a callee given a computed name for its `upvar`.
     pub has_opaque_scope_alias: bool,
 }
 
@@ -1201,6 +1205,7 @@ mod tests {
             LoopNode {
                 entry_block: for_header,
                 start: for_header,
+                step: None,
                 span: Span::new(0, 30),
                 statement: Statement::For {
                     span: Span::new(0, 30),

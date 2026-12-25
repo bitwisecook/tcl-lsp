@@ -2325,6 +2325,102 @@ fn diag_accepts_tcllib_virtchannel_class_constructors() {
     }
 }
 
+/// A callback the document does not define may write any variable, but not
+/// before the command that stores it has read its own words (#2453).
+#[test]
+fn diag_reads_a_proven_option_before_an_unread_callback_is_stored() {
+    let option = "set o [string range -recordcommandxx 0 13]\n";
+    let parse = "::bibtex::parse -command handle $o rec\n";
+    let conflicts = |body: &str| {
+        let source = format!("package require bibtex\n{body}");
+        diag_messages(&["diag", "--json", "--dialect", "tcl8.6", "--source", &source])
+            .iter()
+            .filter(|m| m.starts_with("W147") || m.starts_with("W152"))
+            .count()
+    };
+    let written = conflicts("::bibtex::parse -command handle -recordcommand rec\n");
+    assert!(written > 0);
+    assert_eq!(conflicts(&format!("{option}{parse}")), written);
+    // The callback, a loop's earlier turn or a called body may have changed it.
+    for unknown in [
+        format!("{option}after 100 other\nupdate\n{parse}"),
+        format!("{option}while {{[incr n] < 3}} {{\n{parse}update\n}}\n"),
+        format!("proc arm {{}} {{after 1 other; update}}\n{option}arm\n{parse}"),
+    ] {
+        assert_eq!(conflicts(&unknown), 0, "{unknown}");
+    }
+}
+
+/// tclsh 8.6.18 / 9.0.5: `unknown method "frobnicate": must be create, destroy
+/// or new`; `events` has `constructor {}` and rejects extra words, `core` and
+/// `transform` ignore them; a method added with `oo::define` keeps its own
+/// arity (#3138).
+#[test]
+fn diag_checks_tcllib_virtchannel_class_calls() {
+    let wrong = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         ::tcl::chan::core frobnicate a b\n\
+         ::tcl::transform::core cre X\n\
+         ::tcl::chan::events create ::E1 extra\n\
+         ::tcl::chan::events new extra\n"
+    );
+    let extended = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         oo::define ::tcl::chan::core method extra {{}} {{return 1}}\n\
+         set o [::tcl::chan::core new]\n\
+         $o extra 1 2\n\
+         $o initialize a b\n"
+    );
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let errors = |source: &str| {
+            let mut found: Vec<String> =
+                diag_messages(&["diag", "--json", "--dialect", dialect, "--source", source])
+                    .into_iter()
+                    .filter(|m| {
+                        m.starts_with("E0") || m.starts_with("W001") || m.starts_with("W308")
+                    })
+                    .map(|m| m[..4].to_owned())
+                    .collect();
+            found.sort();
+            found
+        };
+        assert_eq!(
+            errors(&wrong),
+            ["E003", "E003", "W001", "W001"],
+            "{dialect}"
+        );
+        assert_eq!(errors(&extended), ["E003"], "{dialect}");
+    }
+}
+
+/// tclsh 8.6.18 / 9.0.5 run each call: a class object extended in place
+/// answers to more than its registry table lists (#3138).
+#[test]
+fn diag_accepts_methods_added_to_a_virtchannel_class_object() {
+    let source = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         oo::objdefine ::tcl::chan::core method made {{}} {{return 1}}\n\
+         ::tcl::chan::core made\n\
+         oo::define ::tcl::chan::events self method built {{}} {{return 1}}\n\
+         ::tcl::chan::events built\n\
+         foreach c {{::tcl::transform::core}} {{oo::objdefine $c method put {{}} {{}}}}\n\
+         ::tcl::transform::core put\n\
+         ::tcl::chan::core create ::Named extra\n"
+    );
+    let messages = diag_messages(&["diag", "--json", "--dialect", "tcl9.0", "--source", &source]);
+    assert_eq!(messages, Vec::<String>::new());
+}
+
+/// `tcl::chan::cat` takes any number of channels, none included; tcllib 2.0
+/// `cat.tcl` declares `args` (#3140).
+#[test]
+fn diag_accepts_tcl_chan_cat_without_channels() {
+    let source =
+        "package require tcl::chan::cat\nputs [tcl::chan::cat]\nputs [tcl::chan::cat a b]\n";
+    let messages = diag_messages(&["diag", "--json", "--dialect", "tcl9.0", "--source", source]);
+    assert_eq!(messages, Vec::<String>::new());
+}
+
 #[test]
 fn diag_suggests_actual_tcllib_provider_requirements() {
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
@@ -3232,6 +3328,23 @@ fn opt_keeps_a_proc_whose_nested_ensemble_implementation_was_replaced() {
         "binary encode base64 abc",
     );
     assert!(out.contains("puts ok\n"), "{out}");
+}
+
+/// #3014: `binary encode` came with Tcl 8.6, so before it a procedure that calls
+/// it raises and has no constant result.
+#[test]
+fn opt_keeps_a_proc_that_calls_a_subcommand_its_release_lacks() {
+    let source = "proc f {} {binary encode base64 abc; return ok}\nputs [f]\n";
+    for (dialect, call) in [
+        ("tcl8.4", "puts [f]\n"),
+        ("tcl8.5", "puts [f]\n"),
+        ("tcl8.6", "puts ok\n"),
+        ("tcl9.1", "puts ok\n"),
+    ] {
+        let out = String::from_utf8(run_tcl(&["opt", "--dialect", dialect, "--source", source]))
+            .expect("utf-8 output");
+        assert!(out.contains(call), "{dialect}: {out}");
+    }
 }
 
 /// Run `tcl diag --json` over one `.sslictcl` document written to a scratch
@@ -5744,6 +5857,145 @@ fn irules_cross_event_reads_in_every_condition_form_3166() {
     }
 }
 
+/// An event that runs for each request reads what the last request left
+/// (#3390); one that runs once per connection does not.
+#[test]
+fn irules_a_store_for_the_next_request_is_kept_3390() {
+    let when = |event: &str, body: &str| format!("when {event} {{\n    {body}\n}}\n");
+    let seen = "if {[info exists v]} { pool a }";
+    for source in [
+        when("HTTP_REQUEST", &format!("{seen}; set v 1")),
+        when(
+            "HTTP_REQUEST",
+            "if {![info exists v]} { log local0. first; set v 1 }",
+        ),
+        when("HTTP_REQUEST", seen) + &when("HTTP_RESPONSE", "set v 1"),
+        when("HTTP_REQUEST", "if {[catch {pool $v}]} { reject }") + &when("LB_SELECTED", "set v a"),
+    ] {
+        let out = irules_opt(&source);
+        assert!(!out.contains("# O"), "{source}: {out}");
+        assert!(
+            !irules_diag_codes(&source).iter().any(|code| code == "W211"),
+            "{source}"
+        );
+    }
+    for source in [
+        when("CLIENT_ACCEPTED", &format!("{seen}; set v 1")),
+        when("HTTP_REQUEST", "set v 1; set v 2; log local0. $v"),
+        when("HTTP_REQUEST", "log local0. hi") + &when("HTTP_RESPONSE", "set v 1"),
+    ] {
+        let out = irules_opt(&source);
+        assert!(
+            out.contains("# O109") || out.contains("# O126"),
+            "{source}: {out}"
+        );
+    }
+}
+
+/// A store is kept for a handler that may run after it: one of a later event
+/// that fires once, or another of the same event (#3390).
+#[test]
+fn irules_a_store_a_later_handler_reads_is_kept_3390() {
+    let when = |event: &str, body: &str| format!("when {event} {{\n    {body}\n}}\n");
+    for source in [
+        when("HTTP_REQUEST", "set v 5") + &when("CLIENT_CLOSED", "log local0. $v"),
+        when("HTTP_RESPONSE", "set v 5")
+            + &when("CLIENT_CLOSED", "if {[info exists v]} { log local0. $v }"),
+        when("CLIENT_ACCEPTED priority 100", "set v a")
+            + &when("CLIENT_ACCEPTED priority 200", "pool $v"),
+        when("HTTP_REQUEST", "set v 1; SSL::renegotiate")
+            + &when(
+                "CLIENTSSL_HANDSHAKE",
+                "if {[info exists v]} { HTTP::release }",
+            ),
+        when(
+            "HTTP_REQUEST",
+            "set v 0; if {[catch {after 9 { log local0. $v }}]} { reject }",
+        ) + &when("HTTP_RESPONSE", "set v 1"),
+        when(
+            "CLIENT_ACCEPTED",
+            "set v a; catch {after 9 { log local0. $v }}; set v b",
+        ),
+    ] {
+        let out = irules_opt(&source);
+        assert!(
+            !out.contains("# O109") && !out.contains("# O126"),
+            "{source}: {out}"
+        );
+        let codes = irules_diag_codes(&source);
+        assert!(
+            !codes.iter().any(|code| code == "W211" || code == "W210"),
+            "{source}: {codes:?}"
+        );
+    }
+    // The reader runs first: by event, by priority, or by place in the file.
+    for (writer, reader) in [
+        ("CLIENT_CLOSED", "CLIENT_ACCEPTED"),
+        (
+            "CLIENT_ACCEPTED priority 200",
+            "CLIENT_ACCEPTED priority 100",
+        ),
+        ("CLIENT_ACCEPTED priority 501", "CLIENT_ACCEPTED"),
+        ("CLIENT_ACCEPTED", "CLIENT_ACCEPTED"),
+    ] {
+        let source = when(reader, "log local0. $v") + &when(writer, "set v 1");
+        assert!(irules_opt(&source).contains("# O126"), "{source}");
+        let codes = irules_diag_codes(&source);
+        assert!(
+            codes.iter().any(|code| code == "W210"),
+            "{source}: {codes:?}"
+        );
+    }
+}
+
+/// A script inside a command (`[catch {…}]`), or one `after` leaves to a timer,
+/// reads what another event set (#3358).
+#[test]
+fn irules_nested_and_timer_scripts_read_across_events_3358() {
+    let set = "when CLIENT_ACCEPTED {\n    set v a1\n}\n";
+    let request = |body: &str| format!("when HTTP_REQUEST {{\n    {body}\n}}\n");
+    let unused = |source: &str| {
+        let codes = irules_diag_codes(source);
+        let flagged = codes.iter().any(|code| code == "W211" || code == "W220");
+        assert_eq!(irules_opt(source).contains("O126"), flagged, "{source}");
+        flagged
+    };
+    for body in [
+        "if {[catch {pool $v}]} { reject }",
+        "if {[catch {HTTP::header insert X $v} err]} { log local0. $err }",
+        "while {[catch {pool $v}]} { break }",
+        "switch [catch {pool $v}] { 1 { reject } }",
+        "if {[catch {pool $v}]} { reject }; set v b; log local0. $v",
+        "log local0. [eval {set v}]",
+        "after 100 { log local0. $v }",
+        "after 100 -periodic { log local0. $v }",
+        "if {[catch {after 100 { log local0. $v }}]} { reject }",
+    ] {
+        assert!(!unused(&format!("{set}{}", request(body))), "{body}");
+    }
+    for body in [
+        "set v a; after 100 { log local0. $v }",
+        "after 100 { log local0. $v }; set v b",
+    ] {
+        assert!(!unused(&request(body)), "{body}");
+    }
+    for body in [
+        "if {[catch {pool other}]} { reject }",
+        "set v b; if {[catch {pool $v}]} { reject }",
+        "after 100 { log local0. other }",
+        "return {$v}",
+    ] {
+        assert!(unused(&format!("{set}{}", request(body))), "{body}");
+    }
+
+    let codes = irules_diag_codes(&request("pool $v"));
+    assert!(codes.iter().any(|code| code == "W210"), "{codes:?}");
+    let racy = "when CLIENT_ACCEPTED {\n    set static::p x\n}\n";
+    let nested = request("if {[catch {pool $static::p}]} { reject }");
+    let codes = irules_diag_codes(&format!("{racy}{nested}"));
+    assert!(codes.iter().any(|code| code == "IRULE4005"), "{codes:?}");
+}
+
 fn irules_opt(source: &str) -> String {
     String::from_utf8(run_tcl(&[
         "opt",
@@ -5838,6 +6090,55 @@ fn irules_opt_keeps_a_proc_called_from_any_evaluated_word_3167() {
         let source = source(body);
         let out = opt(&source);
         assert!(out.contains("O124"), "{source}: {out}");
+    }
+}
+
+/// #3452: a `call` whose procedure name is computed may run any proc of the
+/// iRule. A name that is only its text keeps that proc alone.
+#[test]
+fn irules_opt_keeps_the_procs_a_computed_name_may_run_3452() {
+    let unused = |rest: &str| {
+        let source = format!(
+            "proc r-1 {{n}} {{ log local0. $n }}\nproc s {{n}} {{ log local0. $n }}\n{rest}\n"
+        );
+        let args = ["opt", "--dialect", "f5-irules", "--source", &source];
+        let out = String::from_utf8(run_tcl(&args)).expect("utf-8 output");
+        ["r-1", "s"]
+            .into_iter()
+            .filter(|name| out.contains(&format!("O124  Proc '{name}'")))
+            .collect::<Vec<_>>()
+    };
+    for body in [
+        "if {[HTTP::uri] eq \"/a\"} { set q r-1 } else { set q s }; call $q d",
+        "set q r-1; call $q d",
+        "set q [string range [HTTP::uri] 1 end]; call $q d",
+        "set q r-1; call ::$q d",
+        "call [HTTP::host] d",
+        "log local0. [call [HTTP::host] d]",
+        "set q [HTTP::host]; if {[call $q d] eq 1} { log local0. x }",
+        "set q [HTTP::host]; if {[HTTP::path] eq \"/\"} { call $q d }",
+        "set q [HTTP::host]; catch { call $q d }",
+        "set q [HTTP::host]; set x [catch { call $q d }]; log local0. $x",
+        "set q [HTTP::host]; foreach x {1 2} { call $q $x }",
+        "set q [HTTP::host]; switch [HTTP::path] { /a { call $q d } }",
+        "set c call; $c r-1 d",
+        "log local0. [$c r-1 d]",
+    ] {
+        let rest = format!("when HTTP_REQUEST {{\n    {body}\n}}");
+        assert_eq!(unused(&rest), [""; 0], "{rest}");
+    }
+    let through = "proc go {q} { call $q d }\nwhen HTTP_REQUEST { call go s }";
+    assert_eq!(unused(through), [""; 0], "{through}");
+    let uncalled = "proc go {q} { call $q d }\nwhen HTTP_REQUEST { call s d }";
+    assert_eq!(unused(uncalled), ["r-1"], "{uncalled}");
+    for (body, expected) in [
+        ("call r-1 d", vec!["s"]),
+        ("call {r-1} d", vec!["s"]),
+        ("log local0. [call \"r-1\" $d]", vec!["s"]),
+        ("call lib::r d", vec!["r-1", "s"]),
+    ] {
+        let rest = format!("when HTTP_REQUEST {{\n    {body}\n}}");
+        assert_eq!(unused(&rest), expected, "{rest}");
     }
 }
 

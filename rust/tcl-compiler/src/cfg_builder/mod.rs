@@ -36,7 +36,7 @@ use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::{CommandRegistry, EffectiveRegistrySemantics, Traits};
 
 use crate::cfg::{AliasObservations, Block, BlockId, CfgModule, Function, LoopNode, Terminator};
-use crate::command_binding::ModuleCommandBindings;
+use crate::command_binding::{ModuleCommandBindings, ResolvedCommandTarget};
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement, TryHandler};
 use crate::ir_helpers::CommandWord;
@@ -45,7 +45,7 @@ use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 use self::global_write_info::GlobalWriteInfo;
 use self::rebound::{ReboundEffects, rebound_command};
-use self::upvar_info::{FrameReach, UpvarInfo};
+use self::upvar_info::{CallerFrameReach, FrameReach, UpvarInfo};
 
 /// Registry traits by which a command declares that it runs code, or raises a
 /// barrier, where it is invoked. A head that reaches such a command through a
@@ -435,12 +435,12 @@ pub(crate) struct CfgBuilder<'a> {
     /// Whether registry-declared `TclOO` self/next dispatch must conservatively
     /// invalidate this method's caller frame. Method reachability analysis
     /// owns this decision; user-procedure summaries stay identity-pure.
-    widen_oo_dispatch: bool,
+    oo_dispatch: CallerFrameReach,
     /// Stack of `(break_target, continue_target)` block names for the
-    /// enclosing loops, so `break` / `continue` in a body lower to a CFG
+    /// enclosing loops (no continue target in the step of a `for` outside every loop), so `break` / `continue` in a body lower to a CFG
     /// edge.  Without this a `while 1 { … break }` exit block is
     /// unreachable and O107 false-fires on the code after the loop.
-    loop_stack: Vec<(String, String)>,
+    loop_stack: Vec<(String, Option<String>)>,
     /// `try` body→handler exception edges (analysis builds only).
     exception_edges: Vec<(String, String)>,
     /// The exception edges that run from the block before a flattened body,
@@ -678,7 +678,7 @@ impl<'a> CfgBuilder<'a> {
             command_bindings,
             source_binding_timeline: None,
             invocation_namespace: crate::ir::ExecutionNamespace::exact("::"),
-            widen_oo_dispatch: false,
+            oo_dispatch: CallerFrameReach::None,
             loop_stack: Vec::new(),
             exception_edges: Vec::new(),
             region_entries: Vec::new(),
@@ -752,8 +752,8 @@ impl<'a> CfgBuilder<'a> {
         self
     }
 
-    fn with_oo_dispatch_widening(mut self) -> Self {
-        self.widen_oo_dispatch = true;
+    const fn with_oo_dispatch(mut self, reach: CallerFrameReach) -> Self {
+        self.oo_dispatch = reach;
         self
     }
 
@@ -966,11 +966,8 @@ impl<'a> CfgBuilder<'a> {
             // method whose reachable dispatch surface can mutate its caller.
             // A `next` chain runs its method at this body's own level, so that
             // method's caller-frame effects bypass this frame (#2607).
-            let is_oo_dispatch = self
-                .registry
-                .method_dispatch_keyword(command)
-                .is_some_and(tcl_registry::MethodDispatchKind::callee_level_one_is_dispatcher);
-            if self.widen_oo_dispatch && is_oo_dispatch {
+            let is_oo_dispatch = self.dispatches_on_own_object(command);
+            if self.oo_dispatch == CallerFrameReach::Reaches && is_oo_dispatch {
                 combined.has_unresolvable_target = true;
                 combined.write_names = WriteNames::Unspelled;
                 combined.frame_barrier =
@@ -1050,12 +1047,45 @@ impl<'a> CfgBuilder<'a> {
                 || transitions.widens(tcl_registry::StateTransitionDomain::VariableCells);
     }
 
+    /// Record what `effects` may read of this function's locals. A computed
+    /// head in a statement is left to the unseen-code rule, which the
+    /// optimiser applies per site
+    /// ([`crate::optimiser::store_observers::StoreObservers`]).
     fn record_local_alias_observers(&mut self, effects: &ResolvedUpvarEffects) {
         self.alias_observations
             .names
             .extend(effects.alias_observations.names.iter().cloned());
+        self.alias_observations
+            .names
+            .extend(effects.defs.iter().cloned());
         self.alias_observations.has_opaque_scope_alias |=
-            effects.alias_observations.has_opaque_scope_alias;
+            effects.alias_observations.has_opaque_scope_alias
+                || effects.opaque_except_computed_heads
+                || effects.has_unresolvable_target;
+    }
+
+    /// Record the locals that the scripts `called` run in this frame hand to a
+    /// callee: the body of a command kept whole, and the command a prefix
+    /// names, are in no statement of the function
+    /// ([`called_bodies::with_called_bodies`]).
+    fn observe_called_scripts(&mut self, called: &[Statement]) {
+        for stmt in called {
+            if matches!(stmt, Statement::UpFrame { .. }) {
+                continue;
+            }
+            self.alias_observations.has_opaque_scope_alias |=
+                matches!(stmt, Statement::Call { .. } | Statement::Barrier { .. })
+                    && !statement_has_literal_head(stmt);
+            let direct = self.direct_upvar_effects(stmt);
+            self.record_local_alias_observers(&direct);
+            let embedded = self.substitutions_of(stmt);
+            let embedded = self.upvar_effects_from_commands(embedded.all_commands());
+            self.record_local_alias_observers(&embedded);
+            self.alias_observations.has_opaque_scope_alias |= embedded.opaque_arguments;
+            for body in crate::ir_helpers::nested_bodies(stmt) {
+                self.observe_called_scripts(&body.statements);
+            }
+        }
     }
 
     fn diagnostic_call_frame(&self, stmt: &Statement) -> Option<crate::cfg::DiagnosticCallFrame> {
@@ -1207,12 +1237,6 @@ impl<'a> CfgBuilder<'a> {
                 .collect();
             self.alias_observations.names.extend(observed);
         }
-        self.alias_observations
-            .names
-            .extend(direct_effects.defs.iter().cloned());
-        self.alias_observations
-            .names
-            .extend(embedded_effects.defs.iter().cloned());
     }
 
     /// Whether the call statement `stmt` itself runs code the module cannot
@@ -1710,6 +1734,14 @@ impl<'a> CfgBuilder<'a> {
         }
     }
 
+    /// Whether `command` runs another method of the object, one level below
+    /// this one (`my`).
+    fn dispatches_on_own_object(&self, command: &str) -> bool {
+        self.registry
+            .method_dispatch_keyword(command)
+            .is_some_and(tcl_registry::MethodDispatchKind::callee_level_one_is_dispatcher)
+    }
+
     /// Whether the literal head `head`, called with `args` in this function's
     /// namespace under `bindings`, may reach code the module cannot name: a
     /// spelling neither the registry ships for the dialect nor the module binds,
@@ -1720,8 +1752,12 @@ impl<'a> CfgBuilder<'a> {
     /// alias moved a name the timeline cannot name; and a registry command the
     /// head reaches through another binding — an alias, a rename, the
     /// unresolved-command handler — that declares it runs code
-    /// ([`CODE_RUNNING_TRAITS`]), which the graph never lowers. A head whose
-    /// namespace the builder does not know is taken to.
+    /// ([`CODE_RUNNING_TRAITS`]), which the graph never lowers. The same holds
+    /// for a procedure of the module that runs a computed command
+    /// ([`UpvarInfo::runs_computed_command`]), for a procedure that a command
+    /// runs by a name the module does not hold, and for `my` where a method of
+    /// the object may reach this frame. A head whose namespace the builder does
+    /// not know is taken to.
     fn head_is_unseen(&self, bindings: &ModuleCommandBindings, head: &str, args: &[&str]) -> bool {
         let verdict = bindings.resolve_head(
             crate::realm::HeadSpelling::Literal(head),
@@ -1735,10 +1771,27 @@ impl<'a> CfgBuilder<'a> {
             return true;
         };
         let own = tcl_syntax::naming::normalise_qualified_name(head);
+        let runs_computed_command = |target: &ResolvedCommandTarget| {
+            self.upvar_procs
+                .get(&target.command)
+                .is_some_and(UpvarInfo::runs_computed_command)
+        };
         bindings.targets(head, namespace).iter().any(|target| {
-            if !target.registry_backed
-                || (target.prepended.is_empty()
-                    && tcl_syntax::naming::normalise_qualified_name(&target.command) == own)
+            if !target.registry_backed {
+                return runs_computed_command(target);
+            }
+            if self.oo_dispatch != CallerFrameReach::None
+                && self.dispatches_on_own_object(&target.command)
+            {
+                return true;
+            }
+            if bindings.invokes_named_procedure(target) {
+                let name = args.first().copied().unwrap_or_default();
+                let procedures = bindings.named_procedures(target, name, namespace);
+                return procedures.is_empty() || procedures.iter().any(runs_computed_command);
+            }
+            if target.prepended.is_empty()
+                && tcl_syntax::naming::normalise_qualified_name(&target.command) == own
             {
                 return false;
             }
@@ -2494,14 +2547,11 @@ impl<'a> CfgBuilder<'a> {
             ..ResolvedUpvarEffects::default()
         };
         self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &summarised, false);
-        self.record_local_alias_observers(&upvar);
-        let opaque_upvar = upvar.opaque_arguments;
         // A callee in the condition can read the cell it aliases before it
         // writes it, as one in a statement's words can
         // ([`Self::record_alias_observed`]), without a read before set.
-        self.alias_observations
-            .names
-            .extend(upvar.defs.iter().cloned());
+        self.record_local_alias_observers(&upvar);
+        let opaque_upvar = upvar.opaque_arguments;
         for name in upvar.defs {
             if !defs.contains(&name) {
                 defs.push(name);
@@ -2688,10 +2738,9 @@ impl<'a> CfgBuilder<'a> {
         {
             return false;
         }
-        let Some((brk, cont)) = self.loop_stack.last().cloned() else {
+        let Some(target_name) = self.loop_target(is_break).cloned() else {
             return false;
         };
-        let target_name = if is_break { brk } else { cont };
         let target = self.bid(&target_name);
         self.block_mut(current).statements.push(stmt.clone());
         self.block_mut(current).terminator = Some(Terminator::Goto {
@@ -2699,6 +2748,17 @@ impl<'a> CfgBuilder<'a> {
             span: Some(*span),
         });
         true
+    }
+
+    /// The block a `break` (or else a `continue`) goes to in the innermost
+    /// enclosing loop.
+    fn loop_target(&self, is_break: bool) -> Option<&String> {
+        let (break_target, continue_target) = self.loop_stack.last()?;
+        if is_break {
+            Some(break_target)
+        } else {
+            continue_target.as_ref()
+        }
     }
 
     /// Whether `stmt` ends the block it is lowered into and leaves from the
@@ -2743,13 +2803,11 @@ impl<'a> CfgBuilder<'a> {
                     canonical_command.as_deref(),
                     tokens.as_ref(),
                 );
-                let jumps = !self.loop_stack.is_empty()
-                    && (self.command_classes.is_loop_break_command(command)
-                        || self.command_classes.is_loop_continue_command(command)
-                        || matches!(
-                            own_level,
-                            Some(OwnLevelReturn::Breaks | OwnLevelReturn::Continues)
-                        ));
+                let breaks = self.command_classes.is_loop_break_command(command)
+                    || own_level == Some(OwnLevelReturn::Breaks);
+                let continues = self.command_classes.is_loop_continue_command(command)
+                    || own_level == Some(OwnLevelReturn::Continues);
+                let jumps = (breaks || continues) && self.loop_target(breaks).is_some();
                 jumps
                     || own_level == Some(OwnLevelReturn::Raises)
                     || self.command_classes.is_block_terminating_command(canon)
@@ -2931,12 +2989,41 @@ impl<'a> CfgBuilder<'a> {
             .collect();
     }
 
+    /// `script` followed by the scripts its commands run in its frame, whose
+    /// callees and lambdas are recorded as observers of its locals.
+    fn with_observed_scripts<'s>(&mut self, script: &'s Script) -> std::borrow::Cow<'s, Script> {
+        let namespace = self.invocation_namespace.clone();
+        let with_called = match &namespace {
+            crate::ir::ExecutionNamespace::Exact(namespace) => called_bodies::with_called_bodies(
+                script,
+                self.registry,
+                &self.command_bindings,
+                namespace,
+            ),
+            crate::ir::ExecutionNamespace::RuntimeSelected => std::borrow::Cow::Borrowed(script),
+        };
+        self.observe_called_scripts(&with_called.statements[script.statements.len()..]);
+        self.alias_observations.has_opaque_scope_alias |=
+            global_write_info::applies_lambda_reaching_this_frame(
+                &with_called,
+                self.registry,
+                &self.command_bindings,
+                &namespace,
+                global_write_info::CallerLinks {
+                    upvar_procs: &self.upvar_procs,
+                    proc_params: &self.proc_params,
+                },
+            );
+        with_called
+    }
+
     fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
         self.is_proc_body = !top_level || self.top_level_is_proc_body;
+        let with_called = self.with_observed_scripts(script);
         self.linked_locals = (self.is_proc_body && self.global_observers)
             .then(|| {
                 global_write_info::linked_locals(
-                    script,
+                    &with_called,
                     self.registry,
                     &self.command_bindings,
                     &self.invocation_namespace,
@@ -3544,6 +3631,7 @@ impl<'a> CfgBuilder<'a> {
                 is_lmap,
                 is_dict_iteration: false,
                 is_array_iteration: false,
+                is_file_iteration: false,
                 raw_args,
                 raw_tokens,
                 ..
@@ -3747,6 +3835,7 @@ impl<'a> CfgBuilder<'a> {
         let Statement::Foreach {
             is_dict_iteration,
             is_array_iteration,
+            is_file_iteration,
             raw_args,
             raw_tokens,
             iterators,
@@ -3781,6 +3870,23 @@ impl<'a> CfgBuilder<'a> {
                 span: *span,
                 reason: "array for".into(),
                 command: "array".into(),
+                canonical_command: None,
+                args: raw_args.clone(),
+                tokens: raw_tokens.clone(),
+            });
+            return current.to_owned();
+        }
+
+        // `foreachLine` is a library procedure: bytecode calls it.
+        if *is_file_iteration && !self.faithful_exceptions {
+            self.block_mut(current).statements.push(Statement::Barrier {
+                span: *span,
+                reason: "foreachLine".into(),
+                command: raw_tokens
+                    .as_ref()
+                    .and_then(|tokens| tokens.argv_texts.first())
+                    .map_or("foreachLine", String::as_str)
+                    .into(),
                 canonical_command: None,
                 args: raw_args.clone(),
                 tokens: raw_tokens.clone(),
@@ -4181,6 +4287,7 @@ fn collect_procedure_upvars(
         substitutions,
         alias_trace,
     );
+    info.script_params.clone_from(&body.script_params);
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
     let classes = CfgCommandClasses::from_registry(registry);
     // The appended scripts run before the exit, not after the body.
@@ -4210,8 +4317,9 @@ fn compose_procedure_upvars(
     }
     let has_deep_effects = own
         .iter()
-        .any(|(_, _, info)| !info.beyond_caller.is_empty());
+        .any(|(_, _, info)| !info.beyond_caller.is_empty() || info.runs_computed_command());
     let mut calls = HashMap::new();
+    let mut from_selected_frame = HashMap::new();
     let mut composed = HashMap::new();
     for (qname, _, own_info) in own {
         let mut info = own_info.clone();
@@ -4225,11 +4333,20 @@ fn compose_procedure_upvars(
             }
         }
         if has_deep_effects {
+            from_selected_frame.insert(
+                qname.as_str(),
+                own_info
+                    .selected_frame_calls
+                    .iter()
+                    .filter_map(|callee| by_name.get(callee.as_str()))
+                    .map(|(name, _, _)| *name)
+                    .collect(),
+            );
             calls.insert(
                 qname.as_str(),
                 own_info
                     .plain_calls
-                    .iter()
+                    .union(&own_info.selected_frame_calls)
                     .filter_map(|callee| by_name.get(callee.as_str()))
                     .map(|(name, _, _)| (*name).to_owned())
                     .collect(),
@@ -4238,10 +4355,11 @@ fn compose_procedure_upvars(
         // The call edges are local to the composition pass, apart from the
         // frame effects that callers consume.
         info.plain_calls.clear();
+        info.selected_frame_calls.clear();
         composed.insert(qname.as_str(), info);
     }
     if has_deep_effects {
-        compose_plain_frame_calls(&calls, &mut composed);
+        compose_frame_calls(&calls, &from_selected_frame, &mut composed);
     }
 
     for (qname, _, _) in own {
@@ -4275,10 +4393,13 @@ fn compose_procedure_upvars(
 
 /// Carry a callee's selection one frame towards the caller on each
 /// ordinary call. An effect at level 1 lands in the calling procedure and
-/// has no remaining distance to propagate. Recursive components widen only
-/// when a selection can travel around the component.
-fn compose_plain_frame_calls(
+/// has no remaining distance to propagate. A call that a script in another
+/// frame makes (`from_selected_frame`) starts from that frame, so its
+/// distance is not placed. Recursive components widen only when a selection
+/// can travel around the component.
+fn compose_frame_calls(
     calls: &HashMap<&str, BTreeSet<String>>,
+    from_selected_frame: &HashMap<&str, BTreeSet<&str>>,
     summaries: &mut HashMap<&str, UpvarInfo>,
 ) {
     use tcl_registry::frame_effect::FrameLevel;
@@ -4290,9 +4411,22 @@ fn compose_plain_frame_calls(
             let carried: BTreeSet<FrameLevel> = calls[caller]
                 .iter()
                 .filter(|callee| !recursive || component.binary_search(&callee.as_str()).is_err())
-                .flat_map(|callee| summaries[callee.as_str()].beyond_caller.iter().copied())
+                .flat_map(|callee| {
+                    let selected = from_selected_frame[caller].contains(callee.as_str());
+                    summaries[callee.as_str()]
+                        .beyond_caller
+                        .iter()
+                        .map(move |level| match level {
+                            FrameLevel::Relative(_) if selected => FrameLevel::Dynamic,
+                            level => *level,
+                        })
+                })
                 .collect();
+            let computed = calls[caller]
+                .iter()
+                .any(|callee| summaries[callee.as_str()].runs_computed_command());
             let info = summaries.get_mut(*caller).expect("caller summary");
+            info.note_computed_command(computed);
             for level in carried {
                 let remaining = match level {
                     FrameLevel::Relative(distance) => FrameLevel::Relative(distance - 1),
@@ -4304,6 +4438,18 @@ fn compose_plain_frame_calls(
                     upvar_info::widen_beyond_caller(info, remaining);
                 }
                 info.caller_frame_opaque_reads = true;
+            }
+        }
+        if recursive
+            && component
+                .iter()
+                .any(|name| summaries[name].runs_computed_command())
+        {
+            for name in &component {
+                let info = summaries
+                    .get_mut(*name)
+                    .expect("recursive procedure summary");
+                info.note_computed_command(true);
             }
         }
         if recursive
@@ -4783,7 +4929,7 @@ pub fn build_cfg_function_with_upvars_and_config(
         registry,
         plain_command_dispatch,
         context,
-        false,
+        CallerFrameReach::None,
         None,
         config,
     )
@@ -4809,7 +4955,7 @@ pub fn build_cfg_procedure_with_upvars_and_config(
         registry,
         plain_command_dispatch,
         context,
-        false,
+        CallerFrameReach::None,
         None,
         config,
     )
@@ -4833,7 +4979,7 @@ pub(crate) fn build_cfg_function_with_prepared_context(
         registry,
         plain_command_dispatch,
         context.context.clone(),
-        false,
+        CallerFrameReach::None,
         Some(context.command_classes.clone()),
         config,
     )
@@ -4850,7 +4996,7 @@ fn build_cfg_method_function_with_upvars(
     registry: &CommandRegistry,
     plain_command_dispatch: bool,
     context: CfgContext,
-    widen_oo_dispatch: bool,
+    oo_dispatch: CallerFrameReach,
 ) -> Function {
     build_cfg_function_with_upvars_inner(
         name,
@@ -4860,7 +5006,7 @@ fn build_cfg_method_function_with_upvars(
         registry,
         plain_command_dispatch,
         context,
-        widen_oo_dispatch,
+        oo_dispatch,
         None,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     )
@@ -4876,7 +5022,7 @@ pub(crate) fn build_cfg_method_function_with_prepared_context(
     registry: &CommandRegistry,
     plain_command_dispatch: bool,
     context: &PreparedCfgContext,
-    widen_oo_dispatch: bool,
+    oo_dispatch: CallerFrameReach,
     config: tcl_lexer::LexerConfig,
 ) -> Function {
     build_cfg_function_with_upvars_inner(
@@ -4887,7 +5033,7 @@ pub(crate) fn build_cfg_method_function_with_prepared_context(
         registry,
         plain_command_dispatch,
         context.context.clone(),
-        widen_oo_dispatch,
+        oo_dispatch,
         Some(context.command_classes.clone()),
         config,
     )
@@ -4902,7 +5048,7 @@ fn build_cfg_function_with_upvars_inner(
     registry: &CommandRegistry,
     plain_command_dispatch: bool,
     context: CfgContext,
-    widen_oo_dispatch: bool,
+    oo_dispatch: CallerFrameReach,
     command_classes: Option<CfgCommandClasses>,
     config: tcl_lexer::LexerConfig,
 ) -> Function {
@@ -4927,10 +5073,8 @@ fn build_cfg_function_with_upvars_inner(
     .with_lexer_config(config)
     .with_command_surface(plain_command_dispatch)
     .with_invocation_namespace(execution_namespace)
-    .with_source_binding_timeline(timeline);
-    if widen_oo_dispatch {
-        builder = builder.with_oo_dispatch_widening();
-    }
+    .with_source_binding_timeline(timeline)
+    .with_oo_dispatch(oo_dispatch);
     builder.build_function(name, script)
 }
 
@@ -5721,13 +5865,16 @@ pub(crate) fn foreach_runs_at_least_once(
     let Statement::Foreach {
         iterators,
         is_array_iteration,
+        is_file_iteration,
         ..
     } = stmt
     else {
         return false;
     };
-    // `array for`'s word names an array, which may be empty.
+    // The word of `array for` or `foreachLine` names an array or a file, which
+    // may be empty.
     !*is_array_iteration
+        && !*is_file_iteration
         && iterators
             .iter()
             .any(|it| list_literal_nonempty(&it.list_arg, it.list_braced, rules))
@@ -6466,6 +6613,7 @@ mod tests {
             raw_args: vec![],
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         }]);
         let func = build_test_cfg_function("::test", &script, true);
@@ -6638,7 +6786,7 @@ mod tests {
                 &registry,
                 module.plain_command_dispatch,
                 context.clone(),
-                false,
+                CallerFrameReach::None,
             )
         };
         let has_opaque_variable_barrier = |function: &Function| {

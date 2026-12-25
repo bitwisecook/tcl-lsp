@@ -37,7 +37,7 @@ mod eager;
 mod transfer;
 
 pub(crate) use completion::CompletionWalk;
-pub(crate) use eager::{DefinitionReach, EagerInvocations};
+pub(crate) use eager::{DefinitionReach, EagerInvocations, Reach, RunWindow};
 pub use transfer::TransferSummaries;
 pub(crate) use transfer::components as procedure_components;
 pub(crate) use transfer::{CallTransfer, ModuleInputs, ModuleProcedures, Rerun, RerunStance};
@@ -186,6 +186,9 @@ pub struct ProcSummary {
     /// True if the body calls a command not in the registry and
     /// not resolvable to another internal proc.
     pub has_unknown_calls: bool,
+    /// True if the body itself may run a procedure by a name that is computed
+    /// (`call $name`, `$cmd`), so `calls` may lack one.
+    pub calls_computed_name: bool,
     /// True if the body writes any global / namespace variable.
     pub writes_global: bool,
     /// True if the body is side-effect-free.
@@ -242,6 +245,7 @@ impl ProcSummary {
             direct_calls: Vec::new(),
             has_barrier: false,
             has_unknown_calls: true,
+            calls_computed_name: true,
             writes_global: true,
             pure: false,
             completes: false,
@@ -1387,6 +1391,7 @@ fn build_method_summaries(
                     direct_calls,
                     has_barrier: facts.has_barrier,
                     has_unknown_calls: facts.has_unknown_calls,
+                    calls_computed_name: facts.calls_computed_name,
                     writes_global: facts.writes_global,
                     pure: is_pure,
                     // A method's command is looked up at run time, so no
@@ -1874,6 +1879,7 @@ fn materialise_summaries(
                 direct_calls,
                 has_barrier: facts.has_barrier,
                 has_unknown_calls,
+                calls_computed_name: facts.calls_computed_name,
                 writes_global,
                 pure: is_pure,
                 completes: completes.get(qname).copied().unwrap_or(false),
@@ -1926,6 +1932,7 @@ struct LocalFacts {
     direct_calls: HashSet<String>,
     has_barrier: bool,
     has_unknown_calls: bool,
+    calls_computed_name: bool,
     writes_global: bool,
     local_pure: bool,
     effect_reads: EffectRegion,
@@ -1999,6 +2006,7 @@ impl Default for LocalFacts {
             direct_calls: HashSet::new(),
             has_barrier: false,
             has_unknown_calls: false,
+            calls_computed_name: false,
             writes_global: false,
             local_pure: false,
             effect_reads: EffectRegion::NONE,
@@ -2126,6 +2134,41 @@ fn scan_script(script: &crate::ir::Script, ctx: ScanCtx<'_>, facts: &mut LocalFa
     }
 }
 
+/// The internal procedure a call runs, and whether its first argument names it.
+///
+/// A command the registry marks `INVOKES_USER_PROC` (the iRules
+/// `call PROC ?args?` form) invokes the procedure its *first argument* names,
+/// so the edge goes there, not to the invoker.  Registry-driven rather than a
+/// `command == "call"` name match, which would misfire on a user proc of that
+/// name under a dialect where `call` is not the invoker.
+fn called_procedure(
+    command: &str,
+    args: &[String],
+    resolved: &str,
+    ctx: ScanCtx<'_>,
+    facts: &mut LocalFacts,
+) -> (bool, Option<String>) {
+    let invokes_named_proc = ctx
+        .registry
+        .get(resolved.strip_prefix("::").unwrap_or(resolved))
+        .is_some_and(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::INVOKES_USER_PROC)
+        });
+    let procedure = if invokes_named_proc {
+        args.first().map_or(command, String::as_str)
+    } else {
+        command
+    };
+    let target = if is_computed_word(procedure) {
+        facts.calls_computed_name = true;
+        None
+    } else {
+        resolve_internal_call(procedure, ctx.caller, ctx.known)
+    };
+    (invokes_named_proc, target)
+}
+
 /// Process a `Statement::Call` for interprocedural facts: side-
 /// effects classification, internal-call resolution, and param
 /// trait inference.  Extracted from [`scan_statement`].
@@ -2146,25 +2189,8 @@ fn scan_call_facts(command: &str, args: &[String], ctx: ScanCtx<'_>, facts: &mut
     // all: `resolve_internal_call` matches a procedure qname, and the
     // instance-dispatch arm reads a `$receiver` variable out of it.
     let resolved: &str = identities.resolve_unpositioned(command).spec_name();
-    // Resolve internal-proc call targets first.  A command the registry marks
-    // `INVOKES_USER_PROC` (the iRules `call PROC ?args?` form) invokes the
-    // procedure its *first argument* names, so the edge goes there, not to the
-    // invoker.  Registry-driven rather than a `command == "call"` name match:
-    // the old spelling both misfired on a user proc of that name under a
-    // dialect where `call` is not the invoker, and would have missed any other
-    // dialect's equivalent.
-    let invokes_named_proc = registry
-        .get(resolved.strip_prefix("::").unwrap_or(resolved))
-        .is_some_and(|spec| {
-            spec.traits
-                .contains(tcl_registry::Traits::INVOKES_USER_PROC)
-        });
-    let internal_target =
-        if invokes_named_proc && let Some(name) = args.first().filter(|n| is_plain_proc_name(n)) {
-            resolve_internal_call(name, caller, known)
-        } else {
-            resolve_internal_call(command, caller, known)
-        };
+    let (invokes_named_proc, internal_target) =
+        called_procedure(command, args, resolved, ctx, facts);
 
     // Command-prefix callbacks (`lsort -command myCompare`, `trace add … cb`,
     // `interp alias {} a {} target`) are call edges too: the referenced proc is
@@ -2535,7 +2561,8 @@ fn strip_one_brace_layer(word: &str) -> &str {
 /// Records the procedures called by the `[cmd …]` substitutions in every word
 /// and expression operand `stmt` evaluates itself: they are reachable from
 /// this unit. Only the call edges are kept; the arms of [`scan_statement`]
-/// say which nested effects join the summary.
+/// say which nested effects join the summary. A computed name is kept as an
+/// edge is.
 ///
 /// A braced word is not substituted. Without word tokens every word of a call
 /// is scanned: an extra edge only keeps a procedure reachable (#3010).
@@ -2571,6 +2598,7 @@ fn note_substituted_calls(stmt: &crate::ir::Statement, ctx: ScanCtx<'_>, facts: 
         scan_expr_for_calls(expr, ctx, &mut nested, 0);
     }
     facts.direct_calls.extend(nested.direct_calls);
+    facts.calls_computed_name |= nested.calls_computed_name;
 }
 
 /// `depth` is `stmt`'s own nesting level — see
@@ -3436,6 +3464,11 @@ fn is_plain_proc_name(text: &str) -> bool {
         && text
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b':'))
+}
+
+/// Whether `word`, a command or procedure name, may be other than its text.
+fn is_computed_word(word: &str) -> bool {
+    word.contains(['$', '[', '\\'])
 }
 
 /// Whether every path through `script` reaches an explicit `return`, so

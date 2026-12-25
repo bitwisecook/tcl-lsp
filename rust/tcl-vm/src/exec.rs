@@ -3721,11 +3721,7 @@ impl Vm {
                                     );
                                 }
                             }
-                            return Tick::Return(Completion::new(
-                                code,
-                                Value::string(e.message),
-                                Value::empty(),
-                            ));
+                            return Tick::Return(crate::command::completion_from_tcl_error(e));
                         }
                     }
                 }
@@ -4744,31 +4740,13 @@ impl Vm {
                     Ok(l) => l.iter().map(|e| e.to_str().to_string()).collect(),
                     Err(e) => return Tick::Return(err(e.message)),
                 };
-                let cur = self.get_var(&dict_name).unwrap_or_else(Value::empty);
-                let (bucket_count, _) = match cur.dict_mutation_hash_state(2, false) {
-                    Ok(state) => state,
-                    Err(e) => return Tick::Return(dict_parse_err(&e.message)),
-                };
-                let mut ps = match self.dict_pairs(&cur) {
-                    Ok(p) => p,
-                    Err(c) => return Tick::Return(c),
-                };
-                for (i, key) in keys.iter().enumerate() {
-                    let Some(var) = vars.get(i) else { break };
-                    match self.get_var(var) {
-                        Some(val) => {
-                            if let Some(slot) = ps.iter_mut().find(|(k, _)| k == key) {
-                                slot.1 = val;
-                            } else {
-                                ps.push((key.clone(), val));
-                            }
-                        }
-                        None => ps.retain(|(k, _)| k != key),
-                    }
-                }
-                try_op!(self.set_var(
+                let bindings: Vec<_> = keys.into_iter().zip(vars).collect();
+                try_op!(crate::cmd_dict::write_back(
+                    self,
                     &dict_name,
-                    dict_from_pairs_with_hash_bucket_count(&ps, bucket_count),
+                    &[],
+                    &bindings,
+                    None
                 ));
             }
             Op::DICT_EXPAND => {
@@ -4800,40 +4778,16 @@ impl Vm {
                 } else {
                     lvt_name(imm0(instr))
                 };
-                let keys: Vec<String> = match self.dict_pairs(&state) {
-                    Ok(p) => p.into_iter().map(|(k, _)| k).collect(),
+                let bindings: Vec<_> = match self.dict_pairs(&state) {
+                    Ok(p) => p.into_iter().map(|(k, _)| (k.clone(), k)).collect(),
                     Err(c) => return Tick::Return(c),
                 };
-                let cur = self.get_var(&dict_name).unwrap_or_else(Value::empty);
-                // `DICT_EXPAND` retains the original dictionary in a private
-                // temp, then `LOAD_SCALAR1` adds the operand moved into `state`.
-                // Discount both handles when the body left the variable pointing
-                // at that object; a distinct state owns none of the current value.
-                let owned_references = if cur.is_same_object(&state) { 4 } else { 2 };
-                let (bucket_count, _) = match cur.dict_mutation_hash_state(owned_references, false)
-                {
-                    Ok(state) => state,
-                    Err(e) => return Tick::Return(dict_parse_err(&e.message)),
-                };
-                let mut ps = match self.dict_pairs(&cur) {
-                    Ok(p) => p,
-                    Err(c) => return Tick::Return(c),
-                };
-                for key in &keys {
-                    match self.get_var(key) {
-                        Some(val) => {
-                            if let Some(slot) = ps.iter_mut().find(|(k, _)| k == key) {
-                                slot.1 = val;
-                            } else {
-                                ps.push((key.clone(), val));
-                            }
-                        }
-                        None => ps.retain(|(k, _)| k != key),
-                    }
-                }
-                try_op!(self.set_var(
+                try_op!(crate::cmd_dict::write_back(
+                    self,
                     &dict_name,
-                    dict_from_pairs_with_hash_bucket_count(&ps, bucket_count),
+                    &[],
+                    &bindings,
+                    Some(&state),
                 ));
             }
 

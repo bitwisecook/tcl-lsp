@@ -31,6 +31,13 @@ after the post-order reversal, the then-body sits immediately after the
 condition block — which is why the emitter can use a single `jumpFalse`
 and fall through into the then-body.
 
+`if` substitutes its words before it tests any condition, so an unbraced
+`elseif` condition runs its `[…]` and reads its `$x` even when it is never
+reached. `lower_if` keeps the clauses only where testing it late gives the
+same values (`conditions_run_when_reached`): it only reads, and no earlier
+condition can write or is always true. Otherwise the command is left to the
+runtime `if`.
+
 Tcl `if` returns the empty string if no branch is taken — codegen emits
 `push ""` before `done` for the false path.
 
@@ -93,7 +100,10 @@ block → `LoopNode`, naming the block the loop starts in and the one whose
 exit state its passes start from (the end of a `for`'s start script): SCCP
 runs a bounded loop to its exit from there and states what it leaves on the
 edges into the exit block, and I230 knows a loop's own test as the branch
-whose false edge enters it.
+whose false edge enters it.  A `for` node also names its step block, from
+which the code generator resolves `break` and `continue`: a `break` in the
+step script leaves the loop, and a `continue` there belongs to the loop
+around it.
 
 ### `foreach` (opaque vs inlined)
 
@@ -145,6 +155,10 @@ as callable procs.
 no fall-through arm becomes a cascade of `Terminator::Branch` blocks, one
 `switch_next` dispatch per arm testing a foldable `STR_EQ(subject,
 pattern)`, merging at `switch_end`.
+
+A clause list is lowered only when its word is its text. One the command
+builds (`switch a [list a {…}]`, `"a {puts \$x}"`) is left to the runtime
+`switch` (#3508).
 
 Every other switch stays **opaque**: a single `Statement::Switch` in the
 block, with its arm bodies never lowered, and codegen emits a generic

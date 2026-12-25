@@ -40,6 +40,12 @@ followed the body (`cfg_builder/called_bodies.rs`, #3287):
 
 - a body word of a command the IR keeps whole (`dict with d {…}`,
   `[if 1 {…}]`, a `[switch …]` clause);
+- a script such a command builds from words that substitute
+  (`eval [list upvar 1 $nm v]`, `uplevel 0 …`, `catch "upvar 1 $nm v"`), as the
+  text it is built from: it runs in the frame that builds it, so `$nm` is the
+  same parameter there (#3441). A script kept in a variable first
+  (`set s [list upvar …]; eval $s`, `{*}$s`, `$c 1 $nm v`) is read as every value a `set` in the body
+  gives that variable (#3495). What `append` or `lappend` adds is not read;
 - the command a command prefix names (`lsort -command cmp`);
 - a coroutine's command, as an `uplevel #0` body, since it runs directly above
   the global frame.
@@ -50,6 +56,21 @@ of a computed command. A stored callback runs later and belongs to
 `GlobalWriteInfo` summarises its body as a procedure's and adds the result; a
 lambda that is computed, or reaches the frame that applies it, makes the
 summary opaque.
+
+A procedure that runs a parameter as a script in its own frame
+(`proc run {s} {eval $s}`) names it in `UpvarInfo::script_params`. A literal
+script a call hands it is then read as the body of a lambda the caller applies
+(#3495). A computed one, or one passed on through a second procedure, is not
+read.
+
+The CFG builder reads the same scripts for the caller's side: a local that a
+callee they run may read is recorded in `alias_observations`, so its store is
+never dead. A callee given a computed name for its `upvar`, a computed command
+in such a script, or a lambda that reaches this frame may read any local
+(`has_opaque_scope_alias`, #3293). None of these is a read in the CFG, so W210
+does not see one; W211 and W220 stay silent about a store it keeps. A computed
+command in a statement (`puts [$o m]`) is not one of them: the optimiser's
+unseen-code rule keeps the stores before it, and the hints still report them.
 
 The frame table (pinned on tclsh 9.0.4 / 8.6.14, see `upvar_info.rs`'s module
 doc for transcripts):
@@ -110,6 +131,10 @@ at level 2, never silently at level 3. These shapes need explicit handling:
   values, unsupported names, and forwarded caller-frame calls widen.
   The resolved binding replay accounts for variable and execution traces
   installed in substitutions and through prefixed aliases.
+- a frame selector in a `[…]` word, such as `return [uplevel 1 {set k}]`,
+  exactly as the same command standing alone. Inside a script that already
+  runs in another frame, the levels add up: `uplevel 1 {uplevel 1 …}`
+  selects level 2.
 - `uplevel #0 …` in a called procedure. A literal or
   `[list set g …]`-constructed script contributes level-1 global names; a
   dynamic script (`uplevel #0 $body`) sets `opaque_global_frame`, which is
@@ -175,9 +200,10 @@ dispatches nothing and is excluded.
   through the caller-frame opaque path rather than being mapped to a
   specific frame.
 - **Relative levels beyond the caller** (`upvar 2` in a callee of a callee)
-  widen only the direct caller's function; the effect is not composed
-  transitively through the call graph, so the grandparent frame relies on
-  the direct caller's own barrier.
+  are carried one frame closer on each ordinary call, up to the procedure
+  they land in, whose every local they may read or write. A helper run by a
+  script in another frame (`uplevel 1 {helper}`) starts from that frame, so
+  its level counts as unknown.
 
 ## Consumers
 
@@ -186,7 +212,9 @@ dispatches nothing and is excluded.
   substitutions, `return [callee …]`). An assignment's target word is read
   for substitutions as its value word is, unless it is braced: Tcl
   substitutes `set a([incr i]) 5`'s target before the store
-  (`ir_helpers::evaluated_command_substitution_surfaces`). An embedded
+  (`ir_helpers::evaluated_command_substitution_surfaces`). The index of a
+  `$name(index)` in any of these words is read the same way: `$a([incr i])`
+  writes `i`, and `${a([incr i])}` does not. An embedded
   substitution's names ride the statement's word effects, a definition
   point the builder pairs
   with the statement (`<word-effects>`), or, for a control statement's

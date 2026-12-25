@@ -43,9 +43,39 @@ use super::CfgBuilder;
 /// within the argument limit.
 struct SwitchEscape<'a> {
     can_break: bool,
-    can_continue: bool,
     break_target: &'a str,
-    continue_target: &'a str,
+    continue_target: Option<&'a str>,
+}
+
+/// The command that a `Statement::Foreach` was written with.
+///
+/// `array for {k v} a body` binds the array's keys and values, not the elements
+/// of the list `a` (#2397), and `foreachLine` the lines of a file, not the
+/// elements of its name (#3356).
+fn foreach_command_name(stmt: &Statement) -> &'static str {
+    match stmt {
+        Statement::Foreach {
+            is_array_iteration: true,
+            ..
+        } => "array for",
+        Statement::Foreach {
+            is_file_iteration: true,
+            ..
+        } => "foreachLine",
+        Statement::Foreach {
+            is_dict_iteration: true,
+            is_lmap,
+            ..
+        } => {
+            if *is_lmap {
+                "dict map"
+            } else {
+                "dict for"
+            }
+        }
+        Statement::Foreach { is_lmap: true, .. } => "lmap",
+        _ => "foreach",
+    }
 }
 
 /// Per-word token metadata for the synthetic loop-header call
@@ -478,7 +508,7 @@ impl CfgBuilder<'_> {
 
         // `break` exits to `end_block`; `continue` runs the step at `step_block`.
         self.loop_stack
-            .push((end_block.clone(), step_block.clone()));
+            .push((end_block.clone(), Some(step_block.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
         if let Some(tail) = body_tail {
@@ -502,7 +532,7 @@ impl CfgBuilder<'_> {
         // exits remain sound); `loop_nodes` + the init exit versions are
         // unchanged, so the solver enumerates the loop from the same state.
         let rotate = self.faithful_exceptions && self.for_runs_at_least_once(stmt);
-        let step_tail = self.lower_body(owner.as_ref(), next, &step_block);
+        let step_tail = self.lower_for_step(owner.as_ref(), next, &step_block, &end_block);
         let rotated = rotate && step_tail.is_some();
         self.condition_owners.insert(
             *condition_span,
@@ -515,20 +545,19 @@ impl CfgBuilder<'_> {
         if let Some(step_tail) = step_tail {
             if rotate {
                 self.push_entry_condition_reads(condition, *condition_span, &header);
-                self.block_mut(&header).terminator = Some(Terminator::Branch {
-                    condition: literal_true_expr(),
-                    true_target: body_id,
-                    false_target: end_id,
-                    span: None,
-                    condition_base: None,
-                });
-                self.block_mut(&step_tail).terminator = Some(Terminator::Branch {
-                    condition: condition.clone(),
-                    true_target: body_id,
-                    false_target: end_id,
-                    span: Some(*condition_span),
-                    condition_base: *condition_base,
-                });
+                let test = self
+                    .block_mut(&header)
+                    .terminator
+                    .replace(Terminator::Branch {
+                        condition: literal_true_expr(),
+                        true_target: body_id,
+                        false_target: end_id,
+                        span: None,
+                        condition_base: None,
+                    });
+                // A step that always jumps never tests the condition again.
+                let step_end = &mut self.block_mut(&step_tail).terminator;
+                *step_end = step_end.take().or(test);
             } else {
                 self.ensure_goto(&step_tail, &header, Some(*next_span));
             }
@@ -536,11 +565,13 @@ impl CfgBuilder<'_> {
 
         let entry_block = self.bid(block_name);
         let start = self.bid(&init_tail);
+        let step = Some(self.bid(&step_block));
         self.loop_nodes.insert(
             end_block.clone(),
             LoopNode {
                 entry_block,
                 start,
+                step,
                 span: *span,
                 statement: stmt.clone(),
             },
@@ -549,11 +580,30 @@ impl CfgBuilder<'_> {
         Some(end_block)
     }
 
-    /// State what a rotated `for`'s first test reads. The branch that carries
-    /// the condition is then the step's, which no path reaches when the body
-    /// always leaves (#3311).
-    fn push_entry_condition_reads(&mut self, condition: &ExprNode, span: Span, header: &str) {
-        let reads: Vec<String> = crate::var_refs::VarReferenceScanner::with_config(
+    /// Lower the step script of a `for`. A `break` there ends this loop; a
+    /// `continue` belongs to the loop around it. The code generator resolves
+    /// that one itself, so its loop keeps to its own blocks.
+    fn lower_for_step(
+        &mut self,
+        owner: Option<&crate::ir::CommandBindingSite>,
+        next: &crate::ir::Script,
+        step_block: &str,
+        end_block: &str,
+    ) -> Option<String> {
+        let outer_continue = self
+            .loop_stack
+            .last()
+            .filter(|_| self.faithful_exceptions)
+            .and_then(|(_, continue_target)| continue_target.clone());
+        self.loop_stack.push((end_block.to_owned(), outer_continue));
+        let tail = self.lower_body(owner, next, step_block);
+        self.loop_stack.pop();
+        tail
+    }
+
+    /// A scanner that names a read as the SSA form does.
+    fn read_scanner(&self) -> crate::var_refs::VarReferenceScanner {
+        crate::var_refs::VarReferenceScanner::with_config(
             crate::var_refs::VarScanOptions {
                 include_var_read_roles: true,
                 recurse_cmd_substitutions: true,
@@ -562,9 +612,17 @@ impl CfgBuilder<'_> {
             },
             self.config,
         )
-        .scan_expression(condition, self.registry)
-        .into_iter()
-        .collect();
+    }
+
+    /// State what a rotated `for`'s first test reads. The branch that carries
+    /// the condition is then the step's, which no path reaches when the body
+    /// always leaves (#3311).
+    fn push_entry_condition_reads(&mut self, condition: &ExprNode, span: Span, header: &str) {
+        let reads: Vec<String> = self
+            .read_scanner()
+            .scan_expression(condition, self.registry)
+            .into_iter()
+            .collect();
         if reads.is_empty() {
             return;
         }
@@ -593,6 +651,7 @@ impl CfgBuilder<'_> {
             LoopNode {
                 entry_block,
                 start: entry_block,
+                step: None,
                 span: stmt.span(),
                 statement: stmt.clone(),
             },
@@ -652,7 +711,8 @@ impl CfgBuilder<'_> {
         });
 
         // `break` exits to `end_block`; `continue` re-tests at `header`.
-        self.loop_stack.push((end_block.clone(), header.clone()));
+        self.loop_stack
+            .push((end_block.clone(), Some(header.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
         if let Some(tail) = body_tail {
@@ -673,9 +733,6 @@ impl CfgBuilder<'_> {
             iterators,
             body,
             body_span,
-            is_lmap,
-            is_dict_iteration,
-            is_array_iteration,
             raw_tokens,
             ..
         } = stmt
@@ -700,16 +757,7 @@ impl CfgBuilder<'_> {
         let group_sizes: Vec<usize> = iterators.iter().map(|it| it.vars.len()).collect();
         let list_args: Vec<String> = iterators.iter().map(|it| it.list_arg.clone()).collect();
 
-        // `array for {k v} a body` binds the array's keys and values, not the
-        // elements of the list `a` (#2397).
-        let fe_cmd = match (*is_dict_iteration, *is_lmap) {
-            _ if *is_array_iteration => "array for",
-            (true, false) => "dict for",
-            (true, true) => "dict map",
-            (false, true) => "lmap",
-            (false, false) => "foreach",
-        };
-
+        let fe_cmd = foreach_command_name(stmt);
         let header_tokens =
             foreach_header_tokens(fe_cmd, *span, iterators, &list_args, raw_tokens.as_ref());
         // An empty list binds nothing, so each variable keeps the value it had
@@ -728,7 +776,7 @@ impl CfgBuilder<'_> {
             canonical_command: None,
             args: list_args,
             defs: all_vars,
-            reads: vec![],
+            reads: self.foreach_header_reads(stmt),
             reads_own_defs: self.faithful_exceptions && !runs_at_least_once,
             safe_on_uninit: false,
             tokens: Some(header_tokens),
@@ -763,7 +811,7 @@ impl CfgBuilder<'_> {
             self.block_mut(&body_block).statements.push(var_def);
             // `continue` re-checks via the latch; `break` exits the loop.
             self.loop_stack
-                .push((end_block.clone(), latch_block.clone()));
+                .push((end_block.clone(), Some(latch_block.clone())));
             let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
             self.loop_stack.pop();
             if let Some(tail) = body_tail {
@@ -797,7 +845,8 @@ impl CfgBuilder<'_> {
         });
 
         // `break` exits to `end_block`; `continue` advances at `header`.
-        self.loop_stack.push((end_block.clone(), header.clone()));
+        self.loop_stack
+            .push((end_block.clone(), Some(header.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
         if let Some(tail) = body_tail {
@@ -806,6 +855,41 @@ impl CfgBuilder<'_> {
 
         self.record_loop(stmt, block_name, &end_block);
         end_block
+    }
+
+    /// What a loop reads that its list words do not show: the array an
+    /// `array for` names, and the variables the variable-list words substitute
+    /// (`foreach arr($i) $list …` reads `i`).
+    fn foreach_header_reads(&self, stmt: &Statement) -> Vec<String> {
+        let array = stmt.iterated_array().map(str::to_owned);
+        let Statement::Foreach {
+            iterators,
+            raw_args,
+            raw_tokens,
+            ..
+        } = stmt
+        else {
+            return Vec::new();
+        };
+        if !self.faithful_exceptions {
+            return array.into_iter().collect();
+        }
+        let groups = iterators.len();
+        let mut scanner = self.read_scanner();
+        let names: std::collections::BTreeSet<String> = (0..groups)
+            .filter_map(|group| {
+                crate::ir::foreach_list_word(raw_args.len(), groups, group)?.checked_sub(1)
+            })
+            .filter(|index| {
+                !raw_tokens
+                    .as_ref()
+                    .is_some_and(|t| t.arg_is_braced_literal(*index))
+            })
+            .filter_map(|index| raw_args.get(index))
+            .flat_map(|word| crate::ssa::substituted_text_reads(word, &mut scanner, self.registry))
+            .chain(array)
+            .collect();
+        names.into_iter().collect()
     }
 
     fn foreach_definitions(&self, iterators: &[crate::ir::ForeachIterator]) -> Vec<String> {
@@ -891,9 +975,8 @@ impl CfgBuilder<'_> {
             if can_break || can_continue {
                 let escape = SwitchEscape {
                     can_break,
-                    can_continue,
+                    continue_target: continue_target.as_deref().filter(|_| can_continue),
                     break_target: &break_target,
-                    continue_target: &continue_target,
                 };
                 return self.wire_opaque_switch_jumps(stmt, block_name, completion, &escape);
             }
@@ -927,8 +1010,8 @@ impl CfgBuilder<'_> {
         if escape.can_break {
             targets.push(escape.break_target.to_owned());
         }
-        if escape.can_continue {
-            targets.push(escape.continue_target.to_owned());
+        if let Some(target) = escape.continue_target {
+            targets.push(target.to_owned());
         }
         self.branch_to_any(block_name, &targets, Some(stmt.span()));
         continuation.unwrap_or_else(|| self.new_block("switch_jump_dead"))
@@ -969,6 +1052,31 @@ impl CfgBuilder<'_> {
             });
             current = false_target;
         }
+    }
+
+    /// End `dispatch` with one test of a `switch`: `subject` against
+    /// `pattern`, to the first of `targets` where they are the same string and
+    /// to the second where not.
+    fn test_switch_subject(
+        &mut self,
+        dispatch: &str,
+        subject: ExprNode,
+        pattern: ExprNode,
+        targets: [&str; 2],
+        span: Span,
+    ) {
+        let [true_target, false_target] = targets.map(|target| self.bid(target));
+        self.block_mut(dispatch).terminator = Some(Terminator::Branch {
+            condition: ExprNode::Binary {
+                op: BinOp::StrEq,
+                left: Box::new(subject),
+                right: Box::new(pattern),
+            },
+            true_target,
+            false_target,
+            span: span.into(),
+            condition_base: None,
+        });
     }
 
     pub(super) fn lower_switch(&mut self, stmt: &Statement, block_name: &str) -> String {
@@ -1051,34 +1159,36 @@ impl CfgBuilder<'_> {
             // `lower_opaque_switch` above — and it dispatches on a foldable
             // `STR_EQ(subject, pattern)` so the backend can build a jump
             // table.
-            let cond = ExprNode::Binary {
-                op: BinOp::StrEq,
-                left: Box::new(switch_subject_operand(
-                    subject,
-                    *subject_braced,
-                    &self.config,
-                )),
-                // The pattern is a *word value* too — the arm list's decoded
-                // element — so it takes the same operand shape as the subject.
-                // A `Literal` slot would read its text back as expression
-                // source, costing a pattern that looks braced a layer: `{7}`
-                // compares as `7`.
-                //
-                // Per arm, not per switch: a single braced arm list holds
-                // literal elements, but the multi-word form is a word each,
-                // where `{${x}}` is literal and a bare `$pat` substitutes.
-                right: Box::new(word_operand(&arm.pattern, arm.pattern_braced, &self.config)),
-            };
-            let true_id = self.bid(&final_targets[i]);
-            let false_id = self.bid(&next_dispatch);
-            self.block_mut(&dispatch).terminator = Some(Terminator::Branch {
-                condition: cond,
-                true_target: true_id,
-                false_target: false_id,
-                span: arm.pattern_span.into(),
-                condition_base: None,
-            });
+            //
+            // The pattern is a *word value* too — the arm list's decoded
+            // element — so it takes the same operand shape as the subject.
+            // A `Literal` slot would read its text back as expression
+            // source, costing a pattern that looks braced a layer: `{7}`
+            // compares as `7`.
+            //
+            // Per arm, not per switch: a single braced arm list holds
+            // literal elements, but the multi-word form is a word each,
+            // where `{${x}}` is literal and a bare `$pat` substitutes.
+            self.test_switch_subject(
+                &dispatch,
+                switch_subject_operand(subject, *subject_braced, &self.config),
+                word_operand(&arm.pattern, arm.pattern_braced, &self.config),
+                [&final_targets[i], &next_dispatch],
+                arm.pattern_span,
+            );
             dispatch = next_dispatch;
+        }
+
+        // With no arm to test it, the subject is still evaluated, once.
+        if arms.is_empty() && recorded_word_value(subject, *subject_braced, &self.config).is_none()
+        {
+            self.test_switch_subject(
+                &dispatch,
+                switch_subject_operand(subject, *subject_braced, &self.config),
+                word_operand("", true, &self.config),
+                [&default_block, &default_block],
+                *span,
+            );
         }
 
         // Last dispatch falls through to default.
@@ -1744,15 +1854,6 @@ impl CfgBuilder<'_> {
             split_points,
         } = self.lower_try_body(stmt, &body_block, &post_body);
 
-        // A `-` (fallthrough) handler shares the next non-`-` handler's body.
-        // Tcl binds the *matching* handler's variables when running that shared
-        // body in the byte-compiled form, but the *target* handler's variables
-        // in the interpreted form (the two diverge).
-        // Statically we can't know which handler matched, so the shared body is
-        // analysed with the whole group's variables treated as defined: the
-        // precise over-approximation that avoids a read-before-set false
-        // positive under either binding rule.
-        let mut pending_fallthrough_defs: Vec<String> = Vec::new();
         let first_handler_id = self.block_ids.len();
         let mut handler_blocks: Vec<String> = Vec::new();
         let outer_entry = self.try_entry.replace(body_block.clone());
@@ -1775,10 +1876,9 @@ impl CfgBuilder<'_> {
                 (body_terminal.as_deref(), body.statements.first()),
             );
 
-            let var_defs = handler_var_defs(handler, &mut pending_fallthrough_defs);
-            if !var_defs.is_empty() || handler.vars_word.is_some() {
-                self.push_handler_var_defs(&handler_block, var_defs, *span);
-            }
+            let (bound, maybe_bound) = handler_var_defs(handlers, index);
+            self.push_handler_var_defs(&handler_block, bound, false, *span);
+            self.push_handler_var_defs(&handler_block, maybe_bound, true, *span);
 
             if let Some(tail) = self.lower_script(&handler.body, &handler_block) {
                 self.ensure_goto(&tail, &end_block, Some(handler.body_span));
@@ -2095,11 +2195,13 @@ impl CfgBuilder<'_> {
     }
 
     /// Bind a handler's `on`/`trap` variables at the top of its block, as the
-    /// synthetic definition the ordinary walks read.
+    /// synthetic definition the ordinary walks read. With `may_keep`, each may
+    /// keep its earlier value instead.
     fn push_handler_var_defs(
         &mut self,
         handler_block: &str,
         var_defs: Vec<String>,
+        may_keep: bool,
         span: tcl_lexer::Span,
     ) {
         if var_defs.is_empty() {
@@ -2114,7 +2216,7 @@ impl CfgBuilder<'_> {
                 args: vec![],
                 defs: var_defs,
                 reads: vec![],
-                reads_own_defs: false,
+                reads_own_defs: may_keep,
                 safe_on_uninit: false,
                 tokens: None,
                 foreach_groups: None,
@@ -2218,7 +2320,11 @@ impl CfgBuilder<'_> {
                 .then_some(super::SplitRegion::Catch),
         );
         let outer_split_points = std::mem::take(&mut self.split_points);
+        // A `break` or `continue` of the body completes in the `catch`: no
+        // enclosing loop takes it.
+        let outer_loops = std::mem::take(&mut self.loop_stack);
         let raw_body_tail = self.lower_body(owner.as_ref(), body, &body_block);
+        self.loop_stack = outer_loops;
         let split_points = std::mem::replace(&mut self.split_points, outer_split_points);
         self.split_region = outer_region;
         let body_terminal = self.last_terminal_block.take();
@@ -2371,32 +2477,42 @@ struct TryBody {
     split_points: Vec<super::SplitPoint>,
 }
 
-/// The names a `try` handler binds at the top of its block.
+/// The names bound at the top of the block of `handlers[index]`: those it
+/// surely binds, and those it may bind.
 ///
-/// A `-` (fallthrough) handler has an empty body of its own and carries its
-/// names on to the shared body; the target of a `-` chain may run with any
-/// group member's names bound, so it defines them all.
+/// Handlers joined by `-` share the last one's body. Compiled code binds the
+/// names of the handler that matched, interpreted code those of the handler
+/// that holds the body. So a name every handler of the group has is bound, and
+/// any other may also keep its earlier value (#3472). Both count as
+/// definitions, so a read in the shared body is no read before set.
 fn handler_var_defs(
-    handler: &crate::ir::TryHandler,
-    pending_fallthrough_defs: &mut Vec<String>,
-) -> Vec<String> {
-    let own_defs: Vec<String> = handler
-        .var_name
+    handlers: &[crate::ir::TryHandler],
+    index: usize,
+) -> (Vec<String>, Vec<String>) {
+    let first = handlers[..index]
         .iter()
-        .chain(&handler.options_var)
-        .cloned()
-        .collect();
-    if handler.fallthrough {
-        pending_fallthrough_defs.extend(own_defs.iter().cloned());
-        return own_defs;
-    }
-    let mut defs = std::mem::take(pending_fallthrough_defs);
-    for d in own_defs {
-        if !defs.contains(&d) {
-            defs.push(d);
+        .rposition(|handler| !handler.fallthrough)
+        .map_or(0, |body| body + 1);
+    let last = handlers[index..]
+        .iter()
+        .position(|handler| !handler.fallthrough)
+        .map_or(handlers.len() - 1, |body| index + body);
+    let group = &handlers[first..=last];
+    let binds = |handler: &crate::ir::TryHandler, name: &String| {
+        handler.var_name.as_ref() == Some(name) || handler.options_var.as_ref() == Some(name)
+    };
+    let mut names: Vec<String> = Vec::new();
+    for name in group
+        .iter()
+        .flat_map(|handler| handler.var_name.iter().chain(&handler.options_var))
+    {
+        if !names.contains(name) {
+            names.push(name.clone());
         }
     }
-    defs
+    names
+        .into_iter()
+        .partition(|name| group.iter().all(|handler| binds(handler, name)))
 }
 
 #[cfg(test)]
@@ -2514,6 +2630,7 @@ mod tests {
             raw_args: vec![],
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         }]);
 

@@ -32,6 +32,8 @@ entirely.
 - A yellow squiggle under the interpreter path word of an `interp eval`, with
   the message "interpreter 'worker' is never created in this file — `interp
   eval` will raise `could not find interpreter`".
+- Where the file created the interpreter and then deleted it, the message says
+  "is deleted before this call" instead.
 
 ## Example that triggers it
 
@@ -75,6 +77,42 @@ Tcl 8.4 to 9.1 all fail this file, and W140 flags it:
 proc New {} { interp create worker }
 interp eval worker { puts hi }
 ```
+
+## Deletions inside procedures
+
+A deletion inside a procedure counts when it surely runs before the eval, in
+the same body or in a procedure called before it. Tcl 8.4 to 9.1 all fail this
+file, and W140 flags its last line:
+
+```tcl
+interp create worker
+proc Remove {} { interp delete worker }
+Remove
+interp eval worker { puts hi }
+```
+
+The analyser warns only where the deletion surely runs first and nothing may
+have created the interpreter again. It does not warn in these cases:
+
+- The call or the deletion is conditional, or the procedure may return first.
+- The procedure may not be the one the file shows. Its name is written
+  somewhere other than its definition and its calls, or the file sources
+  another file, runs a computed command or uses `namespace path`.
+- The eval, or something between the deletion and the eval, is in a condition,
+  a loop or a `catch`. Such code often asks whether the interpreter exists.
+- The file writes the interpreter's name anywhere else, such as in an alias, a
+  trace or a quoted script. Lines that start with `#` do not count.
+
+After one eval has failed, a later one in the same script gets no second
+warning.
+
+## Scripts held in a variable
+
+`eval $script` and `switch -- $value $arms` run text the file wrote elsewhere.
+Where the analyser knows the value, it reads the script Tcl would run. Where it
+does not, it does not warn if the file writes a creation of that interpreter
+somewhere, because the script may be that text. This applies only to scripts
+that run before the eval, not to the script of a trace or to `expr $value`.
 
 ## When it does not fire
 

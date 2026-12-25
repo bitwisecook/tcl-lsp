@@ -3365,9 +3365,12 @@ fn opaque_region_descriptor(statement: &Statement) -> Option<OpaqueRegionDescrip
             is_lmap,
             is_dict_iteration,
             is_array_iteration,
+            is_file_iteration,
             ..
         } => Some(OpaqueRegionDescriptor::Identified(if *is_array_iteration {
             LoweringHookId::ArrayFor
+        } else if *is_file_iteration {
+            LoweringHookId::ForeachLine
         } else if *is_dict_iteration {
             LoweringHookId::Dict
         } else if *is_lmap {
@@ -3409,17 +3412,18 @@ fn structured_region_projection(
             is_lmap,
             is_dict_iteration,
             is_array_iteration,
+            is_file_iteration,
             ..
         } => {
             // `dict for`/`dict map` iterate a dictionary and Tcl 9's `array
-            // for` iterates an array, neither of which is the Tcl-list cursor
-            // this projection models, so both keep their opaque region.
+            // for` and `foreachLine` an array and a file, none of which is the
+            // Tcl-list cursor this projection models, so they stay opaque.
             let hook = if *is_lmap {
                 LoweringHookId::Lmap
             } else {
                 LoweringHookId::Foreach
             };
-            (!*is_dict_iteration && !*is_array_iteration)
+            (!*is_dict_iteration && !*is_array_iteration && !*is_file_iteration)
                 .then_some((hook, StructuredRegionKind::CursorLoop))
         }
         // An empty guarded body has no abrupt edge for a handler to join, so

@@ -60,6 +60,17 @@ use tcl_registry::CommandRegistry;
 
 // Emission context.
 
+/// The labels of a loop emitted inside one block (`dict for`, `dict map`).
+#[derive(Debug, Clone)]
+pub(crate) struct InlineLoop {
+    /// The first instruction of the loop's body.
+    pub(crate) body: String,
+    /// Where `continue` goes; the body ends here.
+    pub(crate) next: String,
+    /// Where `break` goes.
+    pub(crate) exit: String,
+}
+
 /// Mutable context for bytecode emission.
 ///
 /// Replaces `_Emitter` class-level state (`self.asm`,
@@ -188,6 +199,12 @@ pub struct CodegenCtx<'r> {
     pub break_target: Option<String>,
     /// Loop continue target label (set by the emitter loop).
     pub continue_target: Option<String>,
+    /// Whether the innermost exception range is a catch range rather than a
+    /// loop. C's `TclCompileBreakCmd` then emits `break`, which completes
+    /// inside the range, instead of a jump that would leave it.
+    pub(crate) in_catch_range: bool,
+    /// Loops emitted inside one block, for `FunctionAsm::loop_targets`.
+    pub(crate) inline_loops: Vec<InlineLoop>,
     /// Catch nesting depth for `beginCatch4` operand.
     pub catch_depth: u32,
     /// Whether a generic invoke (`invokeStk1`) has been seen.
@@ -348,6 +365,8 @@ impl<'r> CodegenCtx<'r> {
             start_cmd_end_label: None,
             break_target: None,
             continue_target: None,
+            in_catch_range: false,
+            inline_loops: Vec::new(),
             catch_depth: 0,
             seen_generic_invoke: false,
             used_generic_invoke: false,
@@ -880,22 +899,11 @@ impl<'r> CodegenCtx<'r> {
     /// The surface text of the construct at `current_span`, for `errorInfo`.
     /// Empty when no span is set or no source was supplied.
     ///
-    /// A command ending in a quoted (`"…"`) word has its `current_span` end at
-    /// the word's inner end — [`segmenter::widen_word_end`] deliberately does not
-    /// widen quoted words (other `cmd.range` consumers rely on the inner end), so
-    /// the closing `"` sits one byte past `span.end()`. The `errorInfo` frame must
-    /// quote the *whole* command (`"error "test error""`, eval-2.5), so include a
-    /// trailing `"` here — the analogue of `widen_word_end`'s brace/bracket widen,
-    /// scoped to error reporting.
+    /// The whole command, with the closer its span leaves out
+    /// ([`structured::command_text`]).
     fn span_text(&self) -> String {
         match self.current_span {
-            Some(sp) => {
-                let (s, mut e) = (sp.start() as usize, sp.end() as usize);
-                if self.source.as_bytes().get(e) == Some(&b'"') {
-                    e += 1;
-                }
-                self.source.get(s..e).unwrap_or("").to_string()
-            }
+            Some(span) => structured::command_text(&self.source, span).to_owned(),
             None => String::new(),
         }
     }
@@ -935,15 +943,9 @@ impl<'r> CodegenCtx<'r> {
         format!("{text}{}", self.space_after(span))
     }
 
-    /// Where the command at `span` ends: a quoted last word's span ends inside
-    /// its closing `"` (see [`Self::span_text`]).
+    /// Where the command at `span` ends, its last word's closer included.
     fn command_end(&self, span: Span) -> usize {
-        let end = span.end() as usize;
-        if self.source.as_bytes().get(end) == Some(&b'"') {
-            end + 1
-        } else {
-            end
-        }
+        span.start() as usize + structured::command_text(&self.source, span).len()
     }
 
     /// Name the command inside the substitution `spelling` (`[cmd …]`) in

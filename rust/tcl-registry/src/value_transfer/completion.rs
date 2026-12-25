@@ -261,6 +261,9 @@ pub struct ReturnCompletion {
     pub result: Option<usize>,
     /// The index of the last `-errorcode` value word.
     pub error_code: Option<usize>,
+    /// Whether the words name an option besides `-code` and `-level`, which
+    /// the return options keep.
+    pub other_options: bool,
 }
 
 impl ReturnCompletion {
@@ -323,18 +326,23 @@ pub fn decode_return<'w>(
         level: 1,
         result,
         error_code: None,
+        other_options: false,
     };
     for at in (0..count - usize::from(result.is_some())).step_by(2) {
         let name = match word(at) {
             ReturnWord::Text(name) => name,
             ReturnWord::NotAnOption => match dictionary {
-                Some(true) => continue,
+                Some(true) => {
+                    completion.other_options = true;
+                    continue;
+                }
                 Some(false) => return ReturnDecoding::Rejects,
                 None => return ReturnDecoding::Unknown(ReturnUnknown::Release),
             },
             ReturnWord::Unknown => return ReturnDecoding::Unknown(ReturnUnknown::Word),
         };
         let value = word(at + 1);
+        completion.other_options |= !matches!(name, "-code" | "-level");
         let read = match name {
             "-code" => read_code(value, numbers).map(|code| completion.code = code),
             "-errorinfo" => Ok(()),

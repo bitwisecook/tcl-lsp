@@ -32,6 +32,7 @@
 //! `PassContext` scratch state) stay on
 //! [`super::run_passes`] directly.
 
+use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
 
@@ -79,9 +80,19 @@ pub fn optimise_declaring(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
+    let cu = declaring_unit(source, sidecar, registry, dialect);
+    optimise_unit(&cu, registry, dialect)
+}
+
+fn declaring_unit(
+    source: &str,
+    sidecar: &[StubCommandDef],
+    registry: &CommandRegistry,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> CompilationUnit {
     let profile = dialect.unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
     let declared = crate::analyser::utils::declared_surface_over(source, sidecar);
-    let cu = CompilationUnit::build_with_options(
+    CompilationUnit::build_with_options(
         source,
         UnitBuildOptions {
             registry,
@@ -93,8 +104,7 @@ pub fn optimise_declaring(
             declared_commands: (!declared.is_empty()).then_some(&declared),
         },
     )
-    .with_interprocedural(registry, dialect);
-    optimise_unit(&cu, registry, dialect)
+    .with_interprocedural(registry, dialect)
 }
 
 /// Run every pass over an **already-built** [`CompilationUnit`] (one carrying
@@ -208,6 +218,40 @@ pub fn optimise_unit_raw(
     ctx.optimisations
 }
 
+/// `raw` less the rewrites, and the groups they are in, that hold for one
+/// procedure read alone and not for its module.
+fn without_rewrites_the_module_forbids(
+    raw: &[Optimisation],
+    cu: &CompilationUnit,
+    registry: &CommandRegistry,
+) -> Vec<Optimisation> {
+    let within = |span: tcl_lexer::Span, outer: &[tcl_lexer::Span]| {
+        outer
+            .iter()
+            .any(|outer| outer.start() <= span.start() && span.end() <= outer.end())
+    };
+    let changes_recursion =
+        |opt: &Optimisation| matches!(opt.code, DiagCode::O121 | DiagCode::O122);
+    let shared = crate::inline_uplevel::shared_body_spans(&cu.ir_module, registry);
+    let framed = if raw.iter().any(changes_recursion) {
+        super::tail_call::procedures_needing_their_frames(cu, registry)
+    } else {
+        Vec::new()
+    };
+    let forbidden = |opt: &Optimisation| {
+        within(opt.span, &shared) || (changes_recursion(opt) && within(opt.span, &framed))
+    };
+    let groups: HashSet<u32> = raw
+        .iter()
+        .filter(|opt| forbidden(opt))
+        .filter_map(|opt| opt.group)
+        .collect();
+    raw.iter()
+        .filter(|opt| !forbidden(opt) && opt.group.is_none_or(|group| !groups.contains(&group)))
+        .cloned()
+        .collect()
+}
+
 /// The second half of [`optimise_unit`]: the **whole-module tail** over a
 /// canonicalised raw optimisation set — overlap selection, const-propagation/dead-store
 /// coupling, the resurrected-reference guard, and group renumbering.  Reads
@@ -221,7 +265,8 @@ pub fn finalise_optimisations(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
-    let mut selected = select_non_overlapping(raw);
+    let raw = without_rewrites_the_module_forbids(raw, cu, registry);
+    let mut selected = select_non_overlapping(&raw);
     // Couple constant propagation with dead-store removal: a `set x <const>`
     // whose every use was propagated away by a *surviving* O100/O101/O102/O103
     // rewrite is now dead and can be removed. Done after overlap selection so
@@ -236,7 +281,19 @@ pub fn finalise_optimisations(
     // body) can keep that `$b` reference in the emitted output, so the def is not
     // actually dead. Drop any def-elimination whose target variable still appears
     // in another surviving optimisation's replacement text.
-    drop_def_elims_resurrected_by_replacements(&cu.source, registry, &mut selected);
+    let scopes: Vec<tcl_lexer::Span> = cu
+        .ir_module
+        .procedures
+        .values()
+        .map(|procedure| procedure.span)
+        .chain(
+            cu.ir_module
+                .methods
+                .values()
+                .filter_map(|method| method.span),
+        )
+        .collect();
+    drop_def_elims_resurrected_by_replacements(&cu.source, registry, &scopes, &mut selected);
     // Re-canonicalise: `couple_propagated_const_dead_stores` appends its O109
     // removals in `cu.procedures` / `cu.methods` HashMap-iteration order, which
     // differs run-to-run and — critically — between the offset-0 per-procedure
@@ -265,10 +322,15 @@ fn elim_target_var(span_text: &str, registry: &CommandRegistry) -> Option<String
     (!base.is_empty() && !base.contains('$') && !base.contains('[')).then(|| base.to_string())
 }
 
-/// Drop a def-elimination (empty replacement) when its target variable still
-/// appears as `$var` / `${var}` in another *surviving* optimisation's
-/// replacement — the SSA judged the def dead, but a surviving textual rewrite
-/// resurrected a reference to it (FP-OPT-08).
+/// Drop a def-elimination (empty replacement) when text that stays in the
+/// program still reads its target variable — the SSA judged the def dead, but
+/// a surviving textual rewrite resurrected a reference to it (FP-OPT-08).
+///
+/// The text that stays is every surviving replacement and, as deletions are
+/// dropped, the source of each dropped one: `set b $a` kept for the sake of
+/// `$b` reads `a`, so `set a 1` stays with it (#3310). The search therefore
+/// repeats until it drops nothing. `scopes` holds the span of each procedure
+/// and method: a rewrite reads the variables of its own scope only.
 ///
 /// A **group-mate** never resurrects. One group is a single atomic rewrite, so
 /// a code-sinking (O125) insertion carrying the sunk `set x …` *and* the `$x`
@@ -281,49 +343,119 @@ fn elim_target_var(span_text: &str, registry: &CommandRegistry) -> Option<String
 fn drop_def_elims_resurrected_by_replacements(
     source: &str,
     registry: &CommandRegistry,
+    scopes: &[tcl_lexer::Span],
     selected: &mut Vec<Optimisation>,
 ) {
+    let written = |o: &Optimisation| {
+        let end = (o.span.end() as usize).min(source.len());
+        source.get(o.span.start() as usize..end)
+    };
+    let contains = |outer: tcl_lexer::Span, inner: tcl_lexer::Span| {
+        outer.start() <= inner.start() && inner.end() <= outer.end()
+    };
+    let scope_of = |span: tcl_lexer::Span| {
+        scopes
+            .iter()
+            .copied()
+            .filter(|scope| contains(*scope, span))
+            .min_by_key(|scope| scope.end() - scope.start())
+    };
+    // A rewrite of a whole procedure stands outside its span but holds its
+    // variables.
+    let shares_scope = |elim: tcl_lexer::Span, other: tcl_lexer::Span| {
+        let scope = scope_of(elim);
+        scope == scope_of(other) || scope.is_some_and(|scope| contains(other, scope))
+    };
     let elims: Vec<(usize, String)> = selected
         .iter()
         .enumerate()
         .filter(|(_, o)| o.replacement.trim().is_empty())
-        .filter_map(|(i, o)| {
-            let s = o.span.start() as usize;
-            let e = (o.span.end() as usize).min(source.len());
-            let var = elim_target_var(source.get(s..e)?, registry)?;
-            Some((i, var))
-        })
+        .filter_map(|(i, o)| Some((i, elim_target_var(written(o)?, registry)?)))
         .collect();
-    if elims.is_empty() {
-        return;
-    }
-    let mut drop: Vec<usize> = elims
-        .iter()
-        .filter(|(i, var)| {
-            let group = selected[*i].group;
-            selected.iter().enumerate().any(|(j, o)| {
-                j != *i
-                    && !(group.is_some() && o.group == group)
-                    && count_var_refs(&o.replacement, var) > 0
+    let mut reads = TextReads::new(registry);
+    let mut dropped = vec![false; selected.len()];
+    loop {
+        let resurrected: Vec<usize> = elims
+            .iter()
+            .filter(|(i, var)| {
+                let elim = &selected[*i];
+                !dropped[*i]
+                    && selected.iter().enumerate().any(|(j, o)| {
+                        let group_mate = elim.group.is_some() && o.group == elim.group;
+                        let text = if dropped[j] {
+                            written(o)
+                        } else {
+                            Some(o.replacement.as_str())
+                        };
+                        j != *i
+                            && !group_mate
+                            && shares_scope(elim.span, o.span)
+                            && text.is_some_and(|text| reads.of(text, var))
+                    })
             })
-        })
-        .map(|(i, _)| *i)
-        .collect();
-    let dropped_groups: std::collections::HashSet<u32> =
-        drop.iter().filter_map(|i| selected[*i].group).collect();
-    if !dropped_groups.is_empty() {
-        drop.extend(
-            selected
-                .iter()
-                .enumerate()
-                .filter(|(_, o)| o.group.is_some_and(|g| dropped_groups.contains(&g)))
-                .map(|(i, _)| i),
-        );
+            .map(|(i, _)| *i)
+            .collect();
+        if resurrected.is_empty() {
+            break;
+        }
+        for i in resurrected {
+            let group = selected[i].group;
+            for (j, o) in selected.iter().enumerate() {
+                dropped[j] |= j == i || (group.is_some() && o.group == group);
+            }
+        }
     }
-    drop.sort_unstable();
-    drop.dedup();
-    for idx in drop.into_iter().rev() {
-        selected.remove(idx);
+    let mut index = 0;
+    selected.retain(|_| {
+        index += 1;
+        !dropped[index - 1]
+    });
+}
+
+/// The variables a piece of script text reads, by `$name` and by name
+/// (`incr a`, `info exists a`), in its nested braced words too: any of those
+/// may be a body. Over-reports, which keeps a store.
+struct TextReads<'a> {
+    registry: &'a CommandRegistry,
+    scanner: crate::var_refs::VarReferenceScanner,
+}
+
+impl<'a> TextReads<'a> {
+    fn new(registry: &'a CommandRegistry) -> Self {
+        let options = crate::var_refs::VarScanOptions {
+            include_var_read_roles: true,
+            recurse_cmd_substitutions: true,
+            include_reads_before_write: true,
+            element_qualified: false,
+        };
+        Self {
+            registry,
+            scanner: crate::var_refs::VarReferenceScanner::for_registry(options, registry),
+        }
+    }
+
+    fn of(&mut self, text: &str, var: &str) -> bool {
+        // A name read by name is spelled in the text too.
+        text.contains(var) && (count_var_refs(text, var) > 0 || self.by_name(text, var, 0))
+    }
+
+    fn by_name(&mut self, script: &str, var: &str, depth: u32) -> bool {
+        if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+            return true;
+        }
+        if self
+            .scanner
+            .scan_script(script, self.registry)
+            .contains(var)
+        {
+            return true;
+        }
+        let config = self.scanner.lexer_config();
+        crate::segmenter::segment_commands_with_offset_and_config(script, 0, config)
+            .iter()
+            .flat_map(|command| command.argv.iter().zip(&command.texts))
+            .filter(|(token, text)| token.kind == tcl_lexer::TokenType::Str && text.contains(var))
+            .any(|(_, body)| self.by_name(body, var, depth + 1))
     }
 }
 
@@ -381,27 +513,24 @@ fn couple_propagated_const_dead_stores(
         return;
     }
     let source = &cu.source;
-    let mut functions: Vec<&crate::compilation_unit::FunctionUnit> = vec![&cu.top_level];
-    functions.extend(cu.procedures.values());
-    functions.extend(cu.methods.values());
-
+    let functions = super::elimination::functions_with_result_spans(cu);
     let mut removals: Vec<Optimisation> = Vec::new();
-    for fu in functions {
+    for (fu, result_spans) in functions {
         // Skip a function the complexity guard excluded from deep analysis:
         // its lattices are trivial, so const/dead-store coupling has nothing
         // sound to act on.
         if fu.complexity_guarded {
             continue;
         }
-        couple_const_dead_stores_in_function(
+        removals.extend(couple_const_dead_stores_in_function(
             fu,
             registry,
             source,
             selected,
             &cu.ir_module,
             cu.interproc.as_ref(),
-            &mut removals,
-        );
+            &result_spans,
+        ));
     }
 
     // Append each removal, reconciling it against the already-selected
@@ -424,7 +553,21 @@ fn couple_propagated_const_dead_stores(
         if partial_overlap {
             continue;
         }
-        selected.retain(|o| o.hint_only || !contains(o));
+        // A group applies whole or not at all (#3370). A pack undone leaves the
+        // plain `set`s; another group may hold a rewrite this removal needs.
+        let split: std::collections::HashSet<u32> = selected
+            .iter()
+            .filter(|o| !o.hint_only && contains(o))
+            .filter_map(|o| o.group)
+            .collect();
+        let in_split = |o: &Optimisation| o.group.is_some_and(|group| split.contains(&group));
+        if selected
+            .iter()
+            .any(|o| in_split(o) && !contains(o) && o.code != DiagCode::O119)
+        {
+            continue;
+        }
+        selected.retain(|o| o.hint_only || !(contains(o) || in_split(o)));
         selected.push(rem);
     }
 }
@@ -440,6 +583,8 @@ struct CoupleCtx<'a> {
     observers: super::StoreObservers<'a>,
     rmw_hidden: std::collections::HashSet<String>,
     module: &'a crate::ir::Module,
+    /// The commands whose result is read.
+    result_spans: &'a [tcl_lexer::Span],
 }
 
 fn couple_const_dead_stores_in_function(
@@ -449,8 +594,8 @@ fn couple_const_dead_stores_in_function(
     selected: &[Optimisation],
     module: &crate::ir::Module,
     interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
-    removals: &mut Vec<Optimisation>,
-) {
+    result_spans: &[tcl_lexer::Span],
+) -> Vec<Optimisation> {
     use crate::def_use::DefKind;
 
     // Per-variable def count — only single-def scalars qualify.
@@ -470,13 +615,53 @@ fn couple_const_dead_stores_in_function(
         observers: super::StoreObservers::of(fu, registry, interproc),
         rmw_hidden: super::elimination::collect_rmw_hidden_reads(fu, registry),
         module,
+        result_spans,
     };
 
-    for chain in fu.def_use.chains.values() {
-        if let Some(removal) = couple_const_dead_store_chain(&ctx, chain) {
-            removals.push(removal);
+    fu.def_use
+        .chains
+        .values()
+        .filter_map(|chain| couple_const_dead_store_chain(&ctx, chain))
+        .collect()
+}
+
+/// What inlining writes for the constant that `statement` stores in `key`, or
+/// `None` where that text could substitute differently once it is inlined.
+///
+/// `set x <literal>` inlines its literal verbatim. For `set x [expr {1+1}]`,
+/// which SCCP proved constant, O100 writes the rendered constant (`2`).
+fn inlined_constant(
+    fu: &crate::compilation_unit::FunctionUnit,
+    key: &crate::def_use::SsaValueKey,
+    statement: &crate::ir::Statement,
+) -> Option<String> {
+    let value = match statement {
+        crate::ir::Statement::AssignConst { value, .. } => value.clone(),
+        crate::ir::Statement::AssignExpr { .. } | crate::ir::Statement::AssignValue { .. } => {
+            let symbol = fu.ssa.var_symbol(&key.0)?;
+            let Some(crate::analyses::LatticeValue::Const(constant)) =
+                fu.sccp.values.get(&(symbol, key.1))
+            else {
+                return None;
+            };
+            super::helpers::literals::format_constant(constant)?
         }
-    }
+        _ => return None,
+    };
+    (!value.contains(['$', '[', ']', '\\'])).then_some(value)
+}
+
+/// Whether a carried script ([`crate::carried`]) reads `chain`'s value.
+fn read_in_a_carried_script(
+    fu: &crate::compilation_unit::FunctionUnit,
+    chain: &crate::def_use::DefUseChain,
+) -> bool {
+    chain.uses.iter().any(|u| {
+        usize::try_from(u.statement_index)
+            .ok()
+            .and_then(|index| fu.cfg.block_by_name(&u.block)?.statements.get(index))
+            .is_some_and(|stmt| crate::carried::is_carried(stmt.span()))
+    })
 }
 
 /// Decide whether one def-use `chain` is a const dead store fully consumed by
@@ -499,6 +684,7 @@ fn couple_const_dead_store_chain(
         observers,
         rmw_hidden,
         module,
+        result_spans,
     } = ctx;
     let empty: HashSet<String> = HashSet::new();
 
@@ -546,10 +732,19 @@ fn couple_const_dead_store_chain(
     {
         return None;
     }
+    // Nor can it see a read in a carried script, which no rewrite reaches.
+    if read_in_a_carried_script(fu, chain) {
+        return None;
+    }
     let def_block_id = fu.cfg.block_id(&chain.definition.block)?;
     let def_block = fu.cfg.blocks.get(&def_block_id)?;
     let def_idx = usize::try_from(chain.definition.statement_index).ok()?;
     let def_stmt = def_block.statements.get(def_idx)?;
+    if crate::carried::is_carried(def_stmt.span())
+        || super::elimination::contributes_to_result(fu, def_stmt, result_spans)
+    {
+        return None;
+    }
     // A statement the solver proved raises keeps its raise, and a definition
     // a raise preserved holds the value before it, not one the statement
     // computed: neither is a constant store to remove.
@@ -560,34 +755,7 @@ fn couple_const_dead_store_chain(
     if preserved || fu.sccp.raised.contains(&(def_block_id, def_idx)) {
         return None;
     }
-    // The def must be a const-foldable scalar assignment whose inlined
-    // value carries no substitution metacharacters. Two shapes qualify:
-    //
-    //   * `set x <literal>` (`AssignConst`) inlines its literal verbatim.
-    //   * `set x [expr {1+1}]` (`AssignExpr` / `AssignValue`) was proven
-    //     `Const` by SCCP above, so O100 substituted the *rendered
-    //     constant* (`2`), not the original expression text. These are
-    //     removed too once the fold and propagation are applied.
-    //
-    // Either way reject a value bearing `$ [ ] \`: it could re-substitute
-    // differently once inlined, so those are left to the conservative path.
-    let inlined_value = match def_stmt {
-        crate::ir::Statement::AssignConst { value, .. } => value.clone(),
-        crate::ir::Statement::AssignExpr { .. } | crate::ir::Statement::AssignValue { .. } => {
-            let Some(LatticeValue::Const(c)) = fu
-                .ssa
-                .var_symbol(&chain.key.0)
-                .and_then(|s| fu.sccp.values.get(&(s, chain.key.1)))
-            else {
-                return None;
-            };
-            super::helpers::literals::format_constant(c)?
-        }
-        _ => return None,
-    };
-    if inlined_value.contains(['$', '[', ']', '\\']) {
-        return None;
-    }
+    inlined_constant(fu, &chain.key, def_stmt)?;
     // Pure constant assignment — removing it loses no observable effect.
     let purity = super::elimination::PurityCtx {
         registry: Some(registry),
@@ -606,8 +774,6 @@ fn couple_const_dead_store_chain(
     }
 
     // Approach B: `def_stmt` is from `fu.cfg` (relative to `base_offset`).
-    // Widen past the inner-end convention before deleting: a value word that
-    // is quoted, braced, or bracketed leaves its closer outside the statement
     // Widen past the inner-end convention before taking the line: a quoted
     // value word leaves its closer outside the statement span, and a deletion
     // that stops short of it strands the closer on a line of its own.
@@ -684,6 +850,9 @@ fn function_source_span(fu: &crate::compilation_unit::FunctionUnit) -> (usize, u
     for block in fu.cfg.blocks.values() {
         for stmt in &block.statements {
             let sp = stmt.span();
+            if crate::carried::is_carried(sp) {
+                continue;
+            }
             if sp.start() < lo {
                 lo = sp.start();
             }
@@ -695,6 +864,7 @@ fn function_source_span(fu: &crate::compilation_unit::FunctionUnit) -> (usize, u
             .terminator
             .as_ref()
             .and_then(crate::cfg::Terminator::span)
+            .filter(|span| !crate::carried::is_carried(*span))
         {
             if t.start() < lo {
                 lo = t.start();
@@ -917,7 +1087,12 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
 }
 
 /// The general form behind [`optimise_source_multipass_filtered`]: `admit`
-/// decides, once per pass, which of that pass's candidates are applied.
+/// decides which of a pass's candidates are applied.
+///
+/// It is asked twice a pass: about what the passes propose, before
+/// [`finalise_optimisations`] removes a `set` whose reads those rewrites
+/// replace, and then about the result with those removals in it. Asked only at
+/// the end, it could turn off the rewrites and keep the removal (#3256).
 ///
 /// It is handed the text the pass actually ran over, not the original source,
 /// because a *line-keyed* rule cannot be resolved once up front. Suppression
@@ -949,8 +1124,12 @@ where
     let mut iterations = 0;
     for _ in 0..max_iterations {
         iterations += 1;
-        let candidates = optimise_declaring(&current, sidecar, registry, dialect);
-        let kept = admit(&current, candidates);
+        let cu = declaring_unit(&current, sidecar, registry, dialect);
+        let raw = admit(&current, optimise_unit_raw(&cu, registry, dialect));
+        let kept = admit(
+            &current,
+            finalise_optimisations(&raw, &cu, registry, dialect),
+        );
         if kept.is_empty() {
             break;
         }
@@ -1550,7 +1729,7 @@ mod tests {
         // are exempt. Both members must survive, or the assignment lands twice.
         let source = "set msg \"error\"\nif {$ok} { return } else { log $msg }";
         let mut selected = sink_group(source);
-        drop_def_elims_resurrected_by_replacements(source, &registry(), &mut selected);
+        drop_def_elims_resurrected_by_replacements(source, &registry(), &[], &mut selected);
         assert_eq!(
             selected.len(),
             2,
@@ -1574,7 +1753,7 @@ mod tests {
             ),
             "puts $msg",
         ));
-        drop_def_elims_resurrected_by_replacements(source, &registry(), &mut selected);
+        drop_def_elims_resurrected_by_replacements(source, &registry(), &[], &mut selected);
         assert_eq!(
             selected.len(),
             1,

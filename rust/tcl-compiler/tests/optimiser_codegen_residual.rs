@@ -496,15 +496,23 @@ fn sink_for_condition_use_after_decision_suppresses() {
 #[test]
 fn sink_assign_expr_and_assign_value_shapes_are_sinkable() {
     // `sinkable_assignment`'s `AssignExpr` (no cmd-sub) and `AssignValue` (no
-    // `[`) arms: both side-effect-free RHS shapes are sinkable. Isolated so the
+    // `[`) arms: both side-effect-free RHS shapes are sinkable when they cannot
+    // raise, as an `expr` of a known value cannot (#3386). Isolated so the
     // expr-fold / DSE passes don't rewrite the `set` first.
     let ae = sink_only(
-        "proc ::ae {flag y} { set x [expr {$y + 2}]; if {$flag} { puts $x } else { puts no } }",
+        "proc ::ae {flag} { set y 4; set x [expr {$y + 2}]; if {$flag} { puts $x } else { puts no } }",
     );
     assert!(
         ae.iter()
             .any(|(_, r)| r == "set x [expr {$y + 2}]; puts $x"),
         "AssignExpr RHS must be sinkable, got {ae:?}",
+    );
+    let raises = sink_only(
+        "proc ::ae {flag y} { set x [expr {$y + 2}]; if {$flag} { puts $x } else { puts no } }",
+    );
+    assert!(
+        raises.is_empty(),
+        "`$y` may not be a number, got {raises:?}"
     );
 
     let av =
@@ -781,18 +789,33 @@ fn cmd_subst_is_pure_and_has_separator_free_functions() {
 
     // `has_command_separator`: a `;`/newline outside quotes/braces is a
     // separator; inside braces it is not.
-    assert!(has_command_separator("set x 1; set y 2"));
-    assert!(has_command_separator("set x 1\nset y 2"));
-    assert!(has_command_separator("[set x 1; list a]"));
-    assert!(!has_command_separator("{set x 1; set y 2}"));
-    assert!(!has_command_separator("\"set x 1; set y 2\""));
+    assert!(has_command_separator(
+        "set x 1; set y 2",
+        tcl_lexer::LexerConfig::default()
+    ));
+    assert!(has_command_separator(
+        "set x 1\nset y 2",
+        tcl_lexer::LexerConfig::default()
+    ));
+    assert!(has_command_separator(
+        "[set x 1; list a]",
+        tcl_lexer::LexerConfig::default()
+    ));
+    assert!(!has_command_separator(
+        "{set x 1; set y 2}",
+        tcl_lexer::LexerConfig::default()
+    ));
+    assert!(!has_command_separator(
+        "\"set x 1; set y 2\"",
+        tcl_lexer::LexerConfig::default()
+    ));
 }
 
 #[test]
 fn cmd_subst_parse_cmd_parts_and_expand_forms() {
     // `parse_cmd_parts` splits a substitution body into `(text, braced)` words.
     assert_eq!(
-        parse_cmd_parts("[string range $x 0 2]"),
+        parse_cmd_parts("[string range $x 0 2]", tcl_lexer::LexerConfig::default()),
         vec![
             ("string".to_string(), false),
             ("range".to_string(), false),
@@ -803,7 +826,7 @@ fn cmd_subst_parse_cmd_parts_and_expand_forms() {
     );
     // `parse_cmd_parts_expand` flags a leading `{*}` word as an expansion.
     assert_eq!(
-        parse_cmd_parts_expand("[list {*}$a b]"),
+        parse_cmd_parts_expand("[list {*}$a b]", tcl_lexer::LexerConfig::default()),
         vec![
             ("list".to_string(), false, false),
             ("$a".to_string(), false, true),

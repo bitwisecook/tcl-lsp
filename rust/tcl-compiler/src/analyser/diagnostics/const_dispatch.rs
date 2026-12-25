@@ -203,6 +203,7 @@ fn settle_one_site(
             existence_probe: false,
             is_mathfunc_call: false,
             ensemble_dispatch: None,
+            subcommand_word: None,
         });
         for c in group {
             let Some(span) = c.literal_span else { continue };
@@ -222,6 +223,7 @@ fn settle_one_site(
                 existence_probe: false,
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
+                subcommand_word: None,
             });
         }
     }

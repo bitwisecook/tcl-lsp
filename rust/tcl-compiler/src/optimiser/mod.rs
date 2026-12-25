@@ -278,6 +278,10 @@ pub struct PassContext<'a> {
     /// command rebound anywhere in the module is never folded with its
     /// original semantics.
     pub command_mutations: crate::command_binding::ModuleCommandMutations,
+    /// Spans of the statements lowered from a builtin's name that may run
+    /// another command: [`crate::cfg::Function::rebound_command_bindings`] of
+    /// every function, at document positions.
+    rebound: HashSet<tcl_lexer::Span>,
 }
 
 impl<'a> PassContext<'a> {
@@ -335,6 +339,14 @@ impl<'a> PassContext<'a> {
     #[must_use]
     pub fn var_syntax(&self) -> tcl_dialect::VarSyntax {
         tcl_dialect::VarSyntax::of_profile(self.dialect)
+    }
+
+    /// Whether `stmt` may run a command other than the builtin it was lowered
+    /// as (`set` after `rename append set`), so its shape says nothing about
+    /// what it does (#3273).
+    #[must_use]
+    pub fn may_run_another_command(&self, stmt: &crate::ir::Statement) -> bool {
+        self.rebound.contains(&stmt.span())
     }
 
     /// Record an optimisation diagnostic.
@@ -499,6 +511,15 @@ impl PassId {
 ///   sink-set rewrites (paired delete + insert; falls back to
 ///   hint-only when the original `set` span is local-offset).
 pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[PassId]) {
+    ctx.rebound = std::iter::once(&cu.top_level)
+        .chain(cu.procedures.values())
+        .chain(cu.methods.values())
+        .chain(cu.body_units.values())
+        .flat_map(|fu| {
+            let spans = fu.cfg.rebound_command_bindings.iter();
+            spans.map(|span| fu.abs_span(*span))
+        })
+        .collect();
     for pass in passes {
         match pass {
             PassId::BranchFolding => branch_folding::run(ctx, cu),
@@ -513,6 +534,21 @@ pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[Pas
         }
     }
     drop_non_ascii_folds(ctx);
+    drop_rewrites_outside_the_source(&mut ctx.optimisations, cu.source.len());
+}
+
+/// Drop each rewrite of text that is not in the source: a pass found it in a
+/// carried script ([`crate::carried`]), whose text the document does not hold
+/// where it runs (#3289). A group goes as one.
+pub(super) fn drop_rewrites_outside_the_source(optimisations: &mut Vec<Optimisation>, len: usize) {
+    let outside = |opt: &Optimisation| opt.span.end() as usize > len;
+    let groups: HashSet<u32> = optimisations
+        .iter()
+        .filter(|opt| outside(opt))
+        .filter_map(|opt| opt.group)
+        .collect();
+    optimisations
+        .retain(|opt| !outside(opt) && opt.group.is_none_or(|group| !groups.contains(&group)));
 }
 
 /// Drop each constant-folding rewrite that writes text the target does not

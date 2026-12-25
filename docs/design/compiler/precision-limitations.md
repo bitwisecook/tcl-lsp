@@ -129,6 +129,8 @@ O130 chain folding, and O125 code sinking. Its name-level half,
 type inference, sharing and the native-integer proof read, takes its root-frame
 peers (`g` and `::g` in the root frame, #2305, and `g` with a link to it
 however the link spells it, #3349) from the same module.
+It also covers the root-frame globals the runtime writes as a script runs, such
+as `errorInfo` and `errorCode` (`SpecialVarSpec::runtime_written`, #3355).
 
 The name-level answer is flow-insensitive. A name any `global`, `variable`,
 `upvar` or literal `trace` of the body binds counts for every store to it, and
@@ -144,7 +146,8 @@ may fire on its first store. A store is sunk unless such code may run after it
 on a path that meets no sunk copy first, or such a trace fires on it
 (`StoreObservers::unseen_observes_move`). A command substitution in the
 decision's condition that runs unseen code blocks the sink; a call in the
-branch after the sunk store does not.
+branch after the sunk store does not. A callee that writes a name its summary
+cannot state (`set ::$nm 7`) blocks it in the same places (#3441).
 
 Before S17 code sinking asked none of these: it moved `set x 1` past `if
 {[show x] eq "9"}` where `show` reads `x` through `upvar`, past a later `puts
