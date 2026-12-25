@@ -122,6 +122,7 @@ mod validity;
 mod var_command;
 pub(in crate::analyser) mod version_gate;
 pub(in crate::analyser) mod widget_command;
+pub(crate) use widget_command::is_universal_widget_method;
 
 /// Whether a command head names something **this compilation unit can
 /// resolve** — a registry command the active dialect enables, or a

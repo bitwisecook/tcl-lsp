@@ -4100,3 +4100,88 @@ fn issue_3489_leave_a_script_that_ends_inside_a_word() {
     let continued = "proc p {} {set l x; puts $l}\np \\\n";
     assert_ne!(optimised(continued, TCL), continued);
 }
+
+/// Calls through a variable that holds a widget path (#2324).
+mod widget_receiver_calls {
+    use super::optimised;
+
+    /// Whether `puts $v` after `calls` still reads the `1` stored before them.
+    fn folds(before: &str, setup: &str, calls: &str) -> bool {
+        let src = format!(
+            "package require Tk\n{before}\nproc p {{x}} {{\n{setup}\nset v 1\n{calls}\nputs $v\n}}\n"
+        );
+        optimised(&src, "tk").contains("puts 1")
+    }
+
+    const ENTRY: &str = "set e [ttk::entry .e]";
+
+    #[test]
+    fn a_method_that_only_reads_the_widget_keeps_the_values_around_it() {
+        for calls in [
+            "puts [$e configure]",
+            "puts [$e configure -text]",
+            "$e cget -text",
+            "puts [$e get][$e cget -text]",
+            "if {[$e cget -state] eq \"x\"} {puts a}",
+            "foreach i {1 2} {puts [$e get]}",
+        ] {
+            assert!(folds("", ENTRY, calls), "{calls}");
+        }
+        assert!(folds(
+            "",
+            "if {$x} {set e [ttk::entry .e]} else {set e [ttk::entry .f]}",
+            "puts [$e get]"
+        ));
+        let top =
+            "package require Tk\nset e [ttk::entry .e]\nset v 1\nputs [$e configure]\nputs $v\n";
+        assert!(optimised(top, "tk").contains("puts 1"));
+    }
+
+    #[test]
+    fn a_call_that_may_do_more_than_read_the_widget_keeps_none() {
+        for calls in [
+            "$e validate",
+            "$e configure -text x",
+            "$e instate disabled {set v 2}",
+            "puts [$e $x]",
+            "puts [$e {*}$x]",
+            "puts [$e get][$x get]",
+            "puts [set e $x][$e get]",
+            "foreach i {1 2} {puts [$e get]; set e $x}",
+            "catch {set e $x; $e get; error a}",
+        ] {
+            assert!(!folds("", ENTRY, calls), "{calls}");
+        }
+    }
+
+    #[test]
+    fn a_variable_that_may_hold_another_command_keeps_none() {
+        for setup in [
+            "set e $x",
+            "set e [ttk::entry $x]",
+            "if {$x} {set e [ttk::entry .e]}",
+            "global e\nset e [ttk::entry .e]",
+            "set e [ttk::entry .e]\nset $x 1",
+            "set e [ttk::entry .e]\n$x",
+            "set e [ttk::entry .e]\nupvar 0 e z\nset z $x",
+            "set e [ttk::entry .e]\nupvar 0 $x z\nset z foo",
+            "set e [ttk::entry .e]\ntrace add variable e read $x",
+            "set e [ttk::entry .e]\ncatch {set e $x; error a}",
+            "set e [ttk::entry .e]\nswitch -glob $x {a* {set e foo} b* {puts b}}",
+            "set e [ttk::entry .e]\nrename .e .f\nproc .e args {uplevel 1 {set v 2}}",
+        ] {
+            assert!(!folds("", setup, "puts [$e get]"), "{setup}");
+        }
+        for before in [
+            "proc .e args {uplevel 1 {set v 2}}",
+            "proc ttk::entry args {return foo}",
+            "interp alias {} .e {} foo",
+            "proc unknown args {uplevel 1 {set v 2}}",
+            "proc r {n m} {rename $n $m}",
+        ] {
+            assert!(!folds(before, ENTRY, "puts [$e get]"), "{before}");
+        }
+        let callback = "package require Tk\nset e [ttk::entry .e]\nafter 1 {set e foo}\nupdate\nset v 1\nputs [$e get]\nputs $v\n";
+        assert!(!optimised(callback, "tk").contains("puts 1"));
+    }
+}
