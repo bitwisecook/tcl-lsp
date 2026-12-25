@@ -1292,7 +1292,7 @@ pub struct InterpState {
     guarded_commands: GuardedCommands,
     /// Resolved variable cells whose traces are currently firing. Tcl's guard
     /// lives on each `Var`, so distinct elements of one array remain distinct.
-    active_traces: Vec<VarId>,
+    active_traces: Vec<VarTraceCell>,
     /// Frame depths at which the currently-executing `namespace eval`/`inscope`
     /// bodies started (innermost last). A namespace body runs in the frame that
     /// invoked it, so when the current frame depth matches the innermost entry
@@ -1781,6 +1781,18 @@ struct VarTraceCell {
 impl VarTraceCell {
     fn array_id(&self) -> Option<VarId> {
         self.array
+    }
+
+    /// Whether `other` reaches the variable this one did when its traces
+    /// began to fire. An element that did not exist then had no identity to
+    /// go by, and may have gained one from its callback, so its array and key
+    /// decide.
+    fn is_reached_by(&self, other: &Self) -> bool {
+        if self.id.is_some() {
+            self.id == other.id
+        } else {
+            self.elem.is_some() && self.elem == other.elem && self.array == other.array
+        }
     }
 }
 
@@ -10852,21 +10864,22 @@ impl Vm {
         // bit, so unsetting the cell from its own write callback still fires
         // that taken list. Other recursive operations on the cell stay gated.
         let taken_unset = invocation.op == "unset" && taken.is_some();
-        if cell.id.is_some_and(|id| self.active_traces.contains(&id)) && !taken_unset {
+        if self.traces_are_firing(&cell) && !taken_unset {
             return Ok(());
         }
         let array_active = cell
             .array_id()
-            .is_some_and(|array| self.active_traces.contains(&array));
-        if let Some(id) = cell.id {
-            self.active_traces.push(id);
-        }
+            .is_some_and(|array| self.active_traces.iter().any(|at| at.id == Some(array)));
+        self.active_traces.push(cell.clone());
         let r = self.fire_var_traces_inner(invocation, &cell, array_active, taken);
-        if let Some(id) = cell.id {
-            let popped = self.active_traces.pop();
-            debug_assert_eq!(popped, Some(id));
-        }
+        let popped = self.active_traces.pop();
+        debug_assert_eq!(popped, Some(cell));
         r
+    }
+
+    /// Whether a trace callback of this very variable is running.
+    fn traces_are_firing(&self, cell: &VarTraceCell) -> bool {
+        self.active_traces.iter().any(|at| at.is_reached_by(cell))
     }
 
     /// Select the parent-array and reached-cell trace groups in Tcl order.
@@ -13914,8 +13927,7 @@ impl Vm {
         let spelling = format!("{name}({key})");
         let active = self
             .trace_cell(&spelling)
-            .and_then(|cell| cell.id)
-            .is_some_and(|id| self.active_traces.contains(&id));
+            .is_some_and(|cell| self.traces_are_firing(&cell));
         if self.runtime_version.traces_recover_linked_array_element() && !active {
             self.array_unset_elem_reporting(name, key, Some(&spelling))
         } else {

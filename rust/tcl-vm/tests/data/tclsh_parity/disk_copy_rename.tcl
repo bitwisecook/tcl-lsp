@@ -115,6 +115,12 @@ foreach {label script} {
     mkdir-under-file     {file mkdir @a/b/c}
     mkdir-through-link   {file mkdir @ld/new; file isdirectory @d/new}
     delete-full          {file delete @d}
+    delete-denied        {
+        file mkdir @locked/in
+        file attributes @locked -permissions 0
+        file delete -force @locked
+        file exists @locked
+    }
 } {
     row $label $script
 }

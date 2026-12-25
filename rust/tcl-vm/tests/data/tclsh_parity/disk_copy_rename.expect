@@ -57,6 +57,7 @@ mkdir-file 1 {can't create directory "@a": file already exists} {POSIX EEXIST {f
 mkdir-under-file 1 {can't create directory "@a": file already exists} {POSIX EEXIST {file already exists}}
 mkdir-through-link 0 1 {}
 delete-full 1 {error deleting "@d": directory not empty} {POSIX EEXIST {file already exists}}
+delete-denied 0 0 {}
 ==== 8.4 stdin ====
 copy-alone 1 {wrong # args: should be "file copy ?options? source ?source ...? target"} NONE
 copy-one 1 {wrong # args: should be "file copy ?options? source ?source ...? target"} NONE
@@ -116,6 +117,7 @@ mkdir-file 1 {can't create directory "@a": file already exists} {POSIX EEXIST {f
 mkdir-under-file 1 {can't create directory "@a": file already exists} {POSIX EEXIST {file already exists}}
 mkdir-through-link 0 1 {}
 delete-full 1 {error deleting "@d": directory not empty} {POSIX EEXIST {file already exists}}
+delete-denied 0 0 {}
 ==== 8.5 file ====
 copy-alone 1 {wrong # args: should be "file copy ?options? source ?source ...? target"} NONE
 copy-one 1 {wrong # args: should be "file copy ?options? source ?source ...? target"} NONE
@@ -175,6 +177,7 @@ mkdir-file 1 {can't create directory "@a": file already exists} {POSIX EEXIST {f
 mkdir-under-file 1 {can't create directory "@a": file already exists} {POSIX EEXIST {file already exists}}
 mkdir-through-link 0 1 {}
 delete-full 1 {error deleting "@d": directory not empty} {POSIX EEXIST {file already exists}}
+delete-denied 0 0 {}
 ==== 8.5 stdin ====
 copy-alone 1 {wrong # args: should be "file copy ?options? source ?source ...? target"} NONE
 copy-one 1 {wrong # args: should be "file copy ?options? source ?source ...? target"} NONE
@@ -234,6 +237,7 @@ mkdir-file 1 {can't create directory "@a": file already exists} {POSIX EEXIST {f
 mkdir-under-file 1 {can't create directory "@a": file already exists} {POSIX EEXIST {file already exists}}
 mkdir-through-link 0 1 {}
 delete-full 1 {error deleting "@d": directory not empty} {POSIX EEXIST {file already exists}}
+delete-denied 0 0 {}
 ==== 8.6 file ====
 copy-alone 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} {TCL WRONGARGS}
 copy-one 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} {TCL WRONGARGS}
@@ -293,6 +297,7 @@ mkdir-file 1 {can't create directory "@a": file already exists} {POSIX EEXIST {f
 mkdir-under-file 1 {can't create directory "@a": file already exists} {POSIX EEXIST {file already exists}}
 mkdir-through-link 0 1 {}
 delete-full 1 {error deleting "@d": directory not empty} {POSIX EEXIST {file already exists}}
+delete-denied 0 0 {}
 ==== 8.6 stdin ====
 copy-alone 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} {TCL WRONGARGS}
 copy-one 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} {TCL WRONGARGS}
@@ -352,6 +357,7 @@ mkdir-file 1 {can't create directory "@a": file already exists} {POSIX EEXIST {f
 mkdir-under-file 1 {can't create directory "@a": file already exists} {POSIX EEXIST {file already exists}}
 mkdir-through-link 0 1 {}
 delete-full 1 {error deleting "@d": directory not empty} {POSIX EEXIST {file already exists}}
+delete-denied 0 0 {}
 ==== 9.0 file ====
 copy-alone 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} {TCL WRONGARGS}
 copy-one 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} {TCL WRONGARGS}
@@ -411,6 +417,7 @@ mkdir-file 1 {can't create directory "@a": file exists} {POSIX EEXIST {file exis
 mkdir-under-file 1 {can't create directory "@a": file exists} {POSIX EEXIST {file exists}}
 mkdir-through-link 0 1 {}
 delete-full 1 {error deleting "@d": directory not empty} {POSIX EEXIST {file exists}}
+delete-denied 0 0 {}
 ==== 9.0 stdin ====
 copy-alone 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} {TCL WRONGARGS}
 copy-one 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} {TCL WRONGARGS}
@@ -470,6 +477,7 @@ mkdir-file 1 {can't create directory "@a": file exists} {POSIX EEXIST {file exis
 mkdir-under-file 1 {can't create directory "@a": file exists} {POSIX EEXIST {file exists}}
 mkdir-through-link 0 1 {}
 delete-full 1 {error deleting "@d": directory not empty} {POSIX EEXIST {file exists}}
+delete-denied 0 0 {}
 ==== 9.1 file ====
 copy-alone 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} {TCL WRONGARGS}
 copy-one 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} {TCL WRONGARGS}
@@ -529,6 +537,7 @@ mkdir-file 1 {can't create directory "@a": file exists} {POSIX EEXIST {file exis
 mkdir-under-file 1 {can't create directory "@a": file exists} {POSIX EEXIST {file exists}}
 mkdir-through-link 0 1 {}
 delete-full 1 {error deleting "@d": directory not empty} {POSIX EEXIST {file exists}}
+delete-denied 0 0 {}
 ==== 9.1 stdin ====
 copy-alone 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} {TCL WRONGARGS}
 copy-one 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} {TCL WRONGARGS}
@@ -588,3 +597,4 @@ mkdir-file 1 {can't create directory "@a": file exists} {POSIX EEXIST {file exis
 mkdir-under-file 1 {can't create directory "@a": file exists} {POSIX EEXIST {file exists}}
 mkdir-through-link 0 1 {}
 delete-full 1 {error deleting "@d": directory not empty} {POSIX EEXIST {file exists}}
+delete-denied 0 0 {}

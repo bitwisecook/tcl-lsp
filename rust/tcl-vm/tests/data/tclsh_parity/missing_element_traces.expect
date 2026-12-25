@@ -1,0 +1,130 @@
+==== 8.4 file ====
+read-fills 0 {from b} {lazy a read lazy b read}
+read-again 0 {from b} {lazy a read}
+read-other 0 {c b} {lazy c read lazy b read}
+read-missing 0 1 {looked x read 0 1}
+exists-missing 0 0 {looked x read 0 1}
+write-new 0 {1! nested!} {stored a write stored b write}
+append-new 0 1! {stored c write}
+lappend-new 0 1! {stored d write}
+incr-new 1 {can't read "stored(e)": no such element in array} {}
+read-through-link 0 linked {linked a read}
+link-to-missing 1 {can't read "z": no such variable} {}
+read-unsets 0 again {dropped a read}
+==== 8.4 stdin ====
+read-fills 0 {from b} {lazy a read lazy b read}
+read-again 0 {from b} {lazy a read}
+read-other 0 {c b} {lazy c read lazy b read}
+read-missing 0 1 {looked x read 0 1}
+exists-missing 0 0 {looked x read 0 1}
+write-new 0 {1! nested!} {stored a write stored b write}
+append-new 0 1! {stored c write}
+lappend-new 0 1! {stored d write}
+incr-new 1 {can't read "stored(e)": no such element in array} {}
+read-through-link 0 linked {linked a read}
+link-to-missing 1 {can't read "z": no such variable} {}
+read-unsets 0 again {dropped a read}
+==== 8.5 file ====
+read-fills 0 {from b} {lazy a read lazy b read}
+read-again 0 {from b} {lazy a read}
+read-other 0 {c b} {lazy c read lazy b read}
+read-missing 0 1 {looked x read 0 1}
+exists-missing 0 0 {looked x read 0 1}
+write-new 0 {1! nested!} {stored a write stored b write}
+append-new 0 1! {stored c write}
+lappend-new 0 1! {stored d write}
+incr-new 0 1! {stored e write}
+read-through-link 0 linked {linked a read}
+link-to-missing 1 {can't read "z": no such variable} {}
+read-unsets 0 again {dropped a read}
+==== 8.5 stdin ====
+read-fills 0 {from b} {lazy a read lazy b read}
+read-again 0 {from b} {lazy a read}
+read-other 0 {c b} {lazy c read lazy b read}
+read-missing 0 1 {looked x read 0 1}
+exists-missing 0 0 {looked x read 0 1}
+write-new 0 {1! nested!} {stored a write stored b write}
+append-new 0 1! {stored c write}
+lappend-new 0 1! {stored d write}
+incr-new 0 1! {stored e write}
+read-through-link 0 linked {linked a read}
+link-to-missing 1 {can't read "z": no such variable} {}
+read-unsets 0 again {dropped a read}
+==== 8.6 file ====
+read-fills 0 {from b} {lazy a read lazy b read}
+read-again 0 {from b} {lazy a read}
+read-other 0 {c b} {lazy c read lazy b read}
+read-missing 0 1 {looked x read 0 1}
+exists-missing 0 0 {looked x read 0 1}
+write-new 0 {1! nested!} {stored a write stored b write}
+append-new 0 1! {stored c write}
+lappend-new 0 1! {stored d write}
+incr-new 0 1! {stored e write}
+read-through-link 0 linked {linked a read}
+link-to-missing 1 {can't read "z": no such variable} {}
+read-unsets 0 again {dropped a read}
+==== 8.6 stdin ====
+read-fills 0 {from b} {lazy a read lazy b read}
+read-again 0 {from b} {lazy a read}
+read-other 0 {c b} {lazy c read lazy b read}
+read-missing 0 1 {looked x read 0 1}
+exists-missing 0 0 {looked x read 0 1}
+write-new 0 {1! nested!} {stored a write stored b write}
+append-new 0 1! {stored c write}
+lappend-new 0 1! {stored d write}
+incr-new 0 1! {stored e write}
+read-through-link 0 linked {linked a read}
+link-to-missing 1 {can't read "z": no such variable} {}
+read-unsets 0 again {dropped a read}
+==== 9.0 file ====
+read-fills 0 {from b} {lazy a read lazy b read}
+read-again 0 {from b} {lazy a read}
+read-other 0 {c b} {lazy c read lazy b read}
+read-missing 0 1 {looked x read 0 1}
+exists-missing 0 0 {looked x read 0 1}
+write-new 0 {1! nested!} {stored a write stored b write}
+append-new 0 1! {stored c write}
+lappend-new 0 1! {stored d write}
+incr-new 0 1! {stored e write}
+read-through-link 0 linked {linked a read}
+link-to-missing 0 linked {z z read}
+read-unsets 0 again {dropped a read}
+==== 9.0 stdin ====
+read-fills 0 {from b} {lazy a read lazy b read}
+read-again 0 {from b} {lazy a read}
+read-other 0 {c b} {lazy c read lazy b read}
+read-missing 0 1 {looked x read 0 1}
+exists-missing 0 0 {looked x read 0 1}
+write-new 0 {1! nested!} {stored a write stored b write}
+append-new 0 1! {stored c write}
+lappend-new 0 1! {stored d write}
+incr-new 0 1! {stored e write}
+read-through-link 0 linked {linked a read}
+link-to-missing 0 linked {z z read}
+read-unsets 0 again {dropped a read}
+==== 9.1 file ====
+read-fills 0 {from b} {lazy a read lazy b read}
+read-again 0 {from b} {lazy a read}
+read-other 0 {c b} {lazy c read lazy b read}
+read-missing 0 1 {looked x read 0 1}
+exists-missing 0 0 {looked x read 0 1}
+write-new 0 {1! nested!} {stored a write stored b write}
+append-new 0 1! {stored c write}
+lappend-new 0 1! {stored d write}
+incr-new 0 1! {stored e write}
+read-through-link 0 linked {linked a read}
+link-to-missing 0 linked {z z read}
+read-unsets 0 again {dropped a read}
+==== 9.1 stdin ====
+read-fills 0 {from b} {lazy a read lazy b read}
+read-again 0 {from b} {lazy a read}
+read-other 0 {c b} {lazy c read lazy b read}
+read-missing 0 1 {looked x read 0 1}
+exists-missing 0 0 {looked x read 0 1}
+write-new 0 {1! nested!} {stored a write stored b write}
+append-new 0 1! {stored c write}
+lappend-new 0 1! {stored d write}
+incr-new 0 1! {stored e write}
+read-through-link 0 linked {linked a read}
+link-to-missing 0 linked {z z read}
+read-unsets 0 again {dropped a read}

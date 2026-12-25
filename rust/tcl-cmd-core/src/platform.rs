@@ -27,7 +27,7 @@
 //! intends.
 
 use tcl_dialect::TclVersion;
-use tcl_platform::{ChildExit, ExecOutput, Host, HostError, StderrMode};
+use tcl_platform::{ChildExit, ExecOutput, Filesystem, Host, HostError, StderrMode};
 use tcl_syntax::value::ValueOps;
 
 use crate::channel::EncodingProfile;
@@ -290,7 +290,7 @@ pub fn delete_paths<W: AsRef<str>>(
     for path in paths {
         let path = path.as_ref();
         let native = translate(path.as_bytes(), release, host.env())?;
-        match fs.remove(&String::from_utf8_lossy(&native), force) {
+        match remove(fs, &String::from_utf8_lossy(&native), force) {
             Ok(()) | Err(HostError::NotFound) => {}
             Err(error) => {
                 let (_, reason) = posix_error(&error, release);
@@ -313,6 +313,22 @@ pub fn delete_paths<W: AsRef<str>>(
         }
     }
     Ok(())
+}
+
+/// `DoRemoveDirectory`: `-force` first gives the owner access to a directory
+/// that denies it, and takes that back if the directory stays.
+fn remove(fs: &dyn Filesystem, path: &str, force: bool) -> Result<(), HostError> {
+    const OWNER: u32 = 0o700;
+    let denied = match fs.symlink_metadata(path) {
+        Ok(meta) if force && meta.is_dir && meta.mode & OWNER != OWNER => meta.mode & 0o7777,
+        _ => return fs.remove(path, force),
+    };
+    // A host without modes, or a directory of someone else's: the removal
+    // itself says what is wrong.
+    let _ = fs.set_permissions(path, denied | OWNER);
+    fs.remove(path, force).inspect_err(|_| {
+        let _ = fs.set_permissions(path, denied);
+    })
 }
 
 pub(crate) fn bad_force_option(option: &str, release: TclVersion) -> CmdError {
