@@ -55,7 +55,9 @@ use super::upvar_info::{
     UpvarInfo, compose_frame, ir_frame_level, lower_frame_body, selected_frame_context,
 };
 
-use super::called_bodies::{ProcedureBody, procedure_bodies, spellings, with_called_bodies};
+use super::called_bodies::{
+    LoweredScripts, ProcedureBody, procedure_bodies, spellings, with_called_bodies,
+};
 use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script, Statement};
 use crate::ir_helpers::{
@@ -431,7 +433,13 @@ pub(crate) fn own_frame_global_writes(
     procedures: &HashMap<String, GlobalWriteInfo>,
 ) -> GlobalWriteInfo {
     let mut substitutions = BodySubstitutions::with_links(registry, links);
-    let body = with_called_bodies(body, registry, aliases, namespace);
+    let body = with_called_bodies(
+        body,
+        registry,
+        aliases,
+        namespace,
+        &LoweredScripts::default(),
+    );
     let (mut info, calls, calls_opaque) =
         body_global_writes_and_calls(&body, &mut substitutions, aliases, namespace);
     info.opaque_global_frame |= calls_opaque;
@@ -540,6 +548,7 @@ fn body_global_writes_and_calls(
             substitutions.registry,
             aliases,
             &lambda_namespace,
+            &LoweredScripts::default(),
         );
         let mut inner = BodySubstitutions {
             depth: substitutions.depth + 1,
@@ -938,7 +947,13 @@ fn collect_global_frame_effects_in_frame(
                         {
                             let module = lower_frame_body(&source, registry);
                             record_global_upframe_body(
-                                &with_called_bodies(&module.top_level, registry, aliases, "::"),
+                                &with_called_bodies(
+                                    &module.top_level,
+                                    registry,
+                                    aliases,
+                                    "::",
+                                    &LoweredScripts::default(),
+                                ),
                                 registry,
                                 links,
                                 aliases,

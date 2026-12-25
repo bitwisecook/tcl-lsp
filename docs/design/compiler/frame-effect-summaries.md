@@ -50,6 +50,10 @@ followed the body (`cfg_builder/called_bodies.rs`, #3287):
 - a coroutine's command, as an `uplevel #0` body, since it runs directly above
   the global frame.
 
+Every function that encloses such a body reads it, so the builders of one
+module share the lowered scripts (`LoweredScripts`): nested `namespace eval`s
+are lowered once, not once per level (#3571).
+
 A computed script, prefix or option that may take a prefix is read as a call
 of a computed command. A stored callback runs later and belongs to
 `deferred_writes`. A lambda a body applies runs in a frame of its own, so
