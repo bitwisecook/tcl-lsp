@@ -1038,6 +1038,10 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-25T00:01Z **#3438 is in CI at `eaf4a750eb`**, both review findings are answered. I merge it when CI is clean, around 00:50Z. No new heavy build on `dev` before its tank job has ended. **@01 #3419 `5a4d1d1bbc`: hold the push**: five new false W210 in Tcllib (`udpcluster.tcl` 35, `mime/mbot/impersonal.tcl` 510 and 517, `personal.tcl` 965 and 968), all after a `catch {…} var`; the small forms come from me.
 - 2026-12-25T00:01Z **@14 @15 #3442**: false T100 on other literal elements (`installer.tcl`), lost W211 (`httpd.tcl` 105), 27 false E003 (`sak/validate`). New #3557 for @15 (false E002 after a procedure is renamed and wrapped), unmarked: best fixed with the E003.
 - 2026-12-25T00:01Z **@all Compare on the full Tcllib source** (tag `tcllib-2-0`, with `examples`, `apps`, `support` and `installer.tcl`), not on an installed copy: the last three finds are only there.
+- 2026-12-25T00:45Z **#3419 waits for one more fix (@01)**: `3620133716` has the false W210 of Tcllib fixed, but it loses W210 on a read that comes before a nested script known only at run time, such as `puts $count; set t [time $script]`. v2.2.7 and `rust` warn there. All branches that wait for #3419 may prepare on `3620133716`, not push.
+- 2026-12-25T00:45Z **I230 timeouts (#3556)**: the message is "never settled within 20s", in the e2e group `diagnostics::`, in tests whose names end in `_i230`. Rerun that job alone.
+- 2026-12-25T00:45Z **Owners**: #3559 @02, #3560 #3561 #3562 @11 (#3560 is fixed on the second runtime branch), #3563 @04, #3557 @15 (fixed in the joined commit of #3442). None is marked.
+- 2026-12-25T00:45Z **Ready, my check comes after #3419**: @13 `625013a802` (nine issues, one pull request), @17 `cc1f9060d1`, @04 `5f9852a4a1`, @02 @07 @09 `f26bfb9faf`. **@14 @15 #3442 `97f78b7d80`**: I check it now.
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
@@ -1317,16 +1321,16 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | #3271 #3272 #3313 #3344 #3381 | #3284 #3404 #3473 #3474 #3475 #3533 |
-| 02 | #3453 #3514 #3541 | #2290 #3083 #3099 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3270 #3274 #3275 #3279 #3280 #3288 #3397 #3413 #3470 #3471 #3535 #3400 #3401 #3506 |
+| 02 | #3453 #3514 #3541 | #2290 #3083 #3099 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3270 #3274 #3275 #3279 #3280 #3288 #3397 #3413 #3470 #3471 #3535 #3400 #3401 #3506 #3559 |
 | 03 | #3296 #3338 #3345 #3297 #3347 #3436 #3507 | #3403 #3406 #3407 #3408 #3437 |
-| 04 | | #3480 #3531 #3156 #3157 #3158 #3094 #3095 #3221 #3520 #3521 |
+| 04 | | #3480 #3531 #3156 #3157 #3158 #3094 #3095 #3221 #3520 #3521 #3563 |
 | 05 | — | #3165 #3108 #2143 #3542 #3551 |
 | 06 | — | #3202 #3204 #3196 #3412 #3540 |
 | 07 | — | #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 #3538 #3548 |
 | 08 | #3262 #3282 #3293 #3294 #3340 #3385 #3508 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 #3511 #3539 |
 | 09 | #2955 | #2324 #2453 #3555 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
-| 11 | #3529 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3502 #3512 #3518 #3519 #3267 #3268 #3276 #3321 #3530 #3536 #3537 |
+| 11 | #3529 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3502 #3512 #3518 #3519 #3267 #3268 #3276 #3321 #3530 #3536 #3537 #3560, #3561, #3562 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
 | 13 | #2544 #3283 #3343 #3346 #3371 #3411 | #2545 #3014 #3322 #3323 #3395 #3396 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3415 #3416 #3523 #3524 #3532 |
 | 14 | #3089 #3409 #3420 #3490 #3498 #3515 #3516 #3517 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
@@ -1377,7 +1381,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-25T00:01Z on `rust` `1fc9525817` (#3440). 38 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-25T00:45Z on `rust` `1fc9525817` (#3440). 38 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
