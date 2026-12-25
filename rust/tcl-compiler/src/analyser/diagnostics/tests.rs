@@ -4726,7 +4726,7 @@ fn a_renamed_command_keeps_the_arity_it_had_at_the_rename_3116() {
     let body = "proc w {} {\nrename foo bar\nproc foo {} {}\n";
     let chain = "proc b {} {}\nrename b z\nproc a {x} {}\nrename a b\nrename b c\n";
     let (few, many) = (Some("E002"), Some("E003"));
-    for (src, expected) in [
+    assert_arity_codes(&[
         (format!("{fb}{sak}"), None),
         (sak.to_owned(), None),
         (format!("{fb}{}", sak.replace("sum D", "sum")), few),
@@ -4768,8 +4768,40 @@ fn a_renamed_command_keeps_the_arity_it_had_at_the_rename_3116() {
             format!("{foo}interp alias {{}} foo {{}} list\nfoo a b\n"),
             None,
         ),
-        // Which command a procedure renames depends on when it is called: its
-        // only call, as the file loads, settles it.
+        // The later of a rename and an alias holds the name.
+        (
+            format!("proc g {{}} {{}}\nrename g f\n{foo}interp alias {{}} f {{}} foo\nf 1\n"),
+            None,
+        ),
+        (
+            format!(
+                "{fb}interp alias {{}} s {{}} list\nrename s {{}}\nproc s {{}} {{}}\nnamespace import -force fb::s\ns 1\n"
+            ),
+            None,
+        ),
+        // An option word is no argument of the built-in.
+        (
+            "rename puts p\nproc puts args {\np $a $b $c\n}\n".to_owned(),
+            None,
+        ),
+        ("rename puts p\np -nonewline stdout x\n".to_owned(), None),
+        (
+            "interp alias {} p {} puts -nonewline\np stdout x\n".to_owned(),
+            None,
+        ),
+        ("rename puts p\np a b c\n".to_owned(), many),
+        ("rename puts p\np $a b c d\n".to_owned(), many),
+    ]);
+}
+
+/// Which command a procedure renames depends on when it is called: its only
+/// call, as the file loads, settles it.
+#[test]
+fn a_command_renamed_by_a_procedure_keeps_its_arity_3116() {
+    let fb = "namespace eval fb {\nproc s {t} {}\nnamespace export s\n}\n";
+    let foo = "proc foo {a} {}\n";
+    let many = Some("E003");
+    assert_arity_codes(&[
         (
             format!(
                 "{fb}namespace import fb::s\nproc h {{}} {{rename s t}}\nh\nputs [t 1]\nproc s {{a b c}} {{}}\n"
@@ -4802,32 +4834,13 @@ fn a_renamed_command_keeps_the_arity_it_had_at_the_rename_3116() {
             format!("{foo}proc h {{}} {{rename foo t}}\nh\nproc foo {{b}} {{}}\nt 1 2\n"),
             many,
         ),
-        // The later of a rename and an alias holds the name.
-        (
-            format!("proc g {{}} {{}}\nrename g f\n{foo}interp alias {{}} f {{}} foo\nf 1\n"),
-            None,
-        ),
-        (
-            format!(
-                "{fb}interp alias {{}} s {{}} list\nrename s {{}}\nproc s {{}} {{}}\nnamespace import -force fb::s\ns 1\n"
-            ),
-            None,
-        ),
-        // An option word is no argument of the built-in.
-        (
-            "rename puts p\nproc puts args {\np $a $b $c\n}\n".to_owned(),
-            None,
-        ),
-        ("rename puts p\np -nonewline stdout x\n".to_owned(), None),
-        (
-            "interp alias {} p {} puts -nonewline\np stdout x\n".to_owned(),
-            None,
-        ),
-        ("rename puts p\np a b c\n".to_owned(), many),
-        ("rename puts p\np $a b c d\n".to_owned(), many),
-    ] {
-        let expected: Vec<String> = expected.into_iter().map(str::to_owned).collect();
-        assert_eq!(arity_codes(&src, "tcl8.6"), expected, "{src}");
+    ]);
+}
+
+fn assert_arity_codes(cases: &[(String, Option<&str>)]) {
+    for (src, expected) in cases {
+        let expected: Vec<String> = expected.iter().map(|&code| code.to_owned()).collect();
+        assert_eq!(arity_codes(src, "tcl8.6"), expected, "{src}");
     }
 }
 

@@ -243,6 +243,18 @@ struct MutableBlock {
     terminator: Option<Terminator>,
 }
 
+/// The variables of this frame a call may write that its words do not state.
+#[derive(Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum UnplacedTarget {
+    #[default]
+    None,
+    /// A dispatch on its own object may reach a method that writes this frame.
+    /// The marker for unseen code beside it states its reads.
+    Method,
+    /// An `upvar` alias the call does not place.
+    Alias,
+}
+
 #[derive(Default)]
 struct ResolvedUpvarEffects {
     defs: Vec<String>,
@@ -254,10 +266,7 @@ struct ResolvedUpvarEffects {
     /// whose head is computed (`[$o m]`), which the #2607 proof
     /// ([`crate::unwritten_instance_vars`]) decides by its own rule.
     opaque_except_computed_heads: bool,
-    has_unresolvable_target: bool,
-    /// Whether the call dispatches on its own object to a method that may
-    /// write this frame. The marker for unseen code beside it states its reads.
-    dispatches_to_frame_writer: bool,
+    unplaced_target: UnplacedTarget,
     frame_barrier: crate::dynamic_names::DynamicNameBarrier,
     /// Whether [`Self::frame_barrier`]'s `writes` has a cause other than a
     /// callee's caller-frame script that spells the names it writes
@@ -787,7 +796,7 @@ impl<'a> CfgBuilder<'a> {
             if !statement_has_literal_head(stmt) {
                 return combined;
             }
-            combined.has_unresolvable_target = true;
+            combined.unplaced_target = UnplacedTarget::Alias;
             combined.opaque_arguments = true;
             combined.opaque_except_computed_heads = true;
             combined.frame_barrier = crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT;
@@ -943,7 +952,7 @@ impl<'a> CfgBuilder<'a> {
             // method's caller-frame effects bypass this frame (#2607).
             let is_oo_dispatch = self.dispatches_on_own_object(command);
             if self.oo_dispatch == CallerFrameReach::Reaches && is_oo_dispatch {
-                combined.dispatches_to_frame_writer = true;
+                combined.unplaced_target = combined.unplaced_target.max(UnplacedTarget::Method);
                 combined.write_names = WriteNames::Unspelled;
                 combined.frame_barrier =
                     combined
@@ -961,7 +970,7 @@ impl<'a> CfgBuilder<'a> {
             // are absent from Module::procedures. Until summaries carry body
             // generation identities, never treat such a terminal target as
             // an effect-free retained procedure.
-            combined.has_unresolvable_target = true;
+            combined.unplaced_target = UnplacedTarget::Alias;
             combined.opaque_arguments = true;
             combined.opaque_except_computed_heads = true;
             combined.frame_barrier = combined
@@ -977,7 +986,9 @@ impl<'a> CfgBuilder<'a> {
         let effects = info.caller_side_effects(words.arguments(), params, self.config.escapes);
         combined.opaque_arguments |= effects.opaque;
         combined.opaque_except_computed_heads |= effects.opaque;
-        combined.has_unresolvable_target |= info.has_unresolvable_caller_target;
+        if info.has_unresolvable_caller_target {
+            combined.unplaced_target = UnplacedTarget::Alias;
+        }
         combined.frame_barrier = combined.frame_barrier.union(info.caller_frame_barrier());
         if info.caller_frame_unspelled_writes() {
             combined.write_names = WriteNames::Unspelled;
@@ -1036,7 +1047,7 @@ impl<'a> CfgBuilder<'a> {
         self.alias_observations.has_opaque_scope_alias |=
             effects.alias_observations.has_opaque_scope_alias
                 || effects.opaque_except_computed_heads
-                || effects.has_unresolvable_target;
+                || effects.unplaced_target != UnplacedTarget::None;
     }
 
     /// Record the locals that the scripts `called` run in this frame hand to a
@@ -2124,14 +2135,14 @@ impl<'a> CfgBuilder<'a> {
                 })
         });
         let target = canonical_command.as_deref().unwrap_or(command.as_str());
-        let unresolvable_upvar = direct_upvar.has_unresolvable_target;
+        let unresolvable_upvar = direct_upvar.unplaced_target == UnplacedTarget::Alias;
         let opaque_global = self
             .global_write_procs
             .get(target)
             .is_some_and(|info| literal_head && info.opaque_global_frame);
         let source_opaque_upvar = direct_upvar.opaque_arguments;
         let opaque_variable_write = self.variable_write_projection(stmt).opaque_variable_frame;
-        let opaque_dispatch = direct_upvar.dispatches_to_frame_writer;
+        let opaque_dispatch = direct_upvar.unplaced_target == UnplacedTarget::Method;
         if !unresolvable_upvar
             && !source_opaque_upvar
             && !opaque_dispatch
