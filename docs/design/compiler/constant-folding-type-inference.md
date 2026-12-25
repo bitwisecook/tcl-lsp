@@ -52,8 +52,12 @@ function's escaping set, or any dynamic variable trace); the escaping set
 comes from `var_observability::analyse_var_observability` extended with
 `var_observability::scan_module_global_names` for the top-level body and
 with the whole-module `Module::traced_variables` and
-`Module::deferred_writes` carried by `sccp::TraceInputs`. The second is the
-names the module's callback scripts write, destroy or bind — the words the
+`Module::deferred_writes` carried by `sccp::TraceInputs`. The first holds
+every variable a trace is put on, by a `trace` command of a body or by one the
+source spells anywhere else, comment lines aside: `uplevel #0 [list trace add
+variable $n write cb]`, or a computed command given `add variable` (#3294). A
+trace outlives the call that adds it, so no call site can answer for it. The
+second is the names the module's callback scripts write, destroy or bind — the words the
 registry states as scripts stored to run later (`CommandRegistry::
 callback_script_indices`: `after`, `fileevent`, `bind`, a variable trace's
 callback, never a definition's body, which runs in a frame of its own), what
@@ -181,6 +185,19 @@ beside the value (`h#1 = const('ABCDEF')` · `type: bytearray
 - **Unbraced expressions**: `ExprNode::Raw` — no AST to fold
 - **Variable traces**: tclsh does not fold through variables (observable side
   effects), so our bytecode matches the non-folded output
+
+### Execution traces
+
+A callback added with `trace add execution` runs with each call of the command,
+so evaluating or deleting a call ahead of time loses a run of it (#3456). The
+same source scan records them: `Module::traced_commands` for a command the
+trace names, `Module::has_dynamic_trace` for a computed name and for a step
+trace, which watches every command its target runs. The command-binding trust
+(`scan_module_command_mutations`) then treats a traced command as it does one
+that is bound to something else, so no fold, inlining or purity claim holds for
+it. A trace on any command may also watch the command that stores a variable, so
+O108, O109, O125 and O126 leave stores alone in such a file
+(`ModuleCommandMutations::assignment_may_be_traced`).
 
 ### Type inference lattice
 

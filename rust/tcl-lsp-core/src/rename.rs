@@ -1564,7 +1564,7 @@ fn rename_proc(
         return Ok(Some(Vec::new()));
     }
     let namespace_prefix = namespace_prefix_of(&proc_def.qualified_name);
-    let (new_qualified, qualified_decl) = qualified_and_decl_text(namespace_prefix, new_name);
+    let new_qualified = new_qualified_name(namespace_prefix, new_name);
     // The declaration rewrite follows the *form the source wrote* — a proc
     // declared short inside a `namespace eval` (`proc helper`) stays short
     // (`assist`); one declared qualified (`proc ::ns::greet`) stays qualified.
@@ -1572,7 +1572,7 @@ fn rename_proc(
         .get(proc_def.name_span.start() as usize..proc_def.name_span.end() as usize)
         .is_some_and(|t| t.contains("::"));
     let new_decl_text = if decl_was_qualified {
-        qualified_decl
+        new_qualified.clone()
     } else {
         new_name.to_owned()
     };
@@ -1709,7 +1709,7 @@ fn rename_class(
         return Ok(Some(Vec::new()));
     }
     let namespace_prefix = namespace_prefix_of(&class_def.qualified_name);
-    let (new_qualified, qualified_decl) = qualified_and_decl_text(namespace_prefix, new_name);
+    let new_qualified = new_qualified_name(namespace_prefix, new_name);
     // The declaration rewrite follows the *form the source wrote* — a class
     // declared short inside a `namespace eval` (`oo::class create Widget`)
     // stays short (`Panel`), one declared qualified
@@ -1719,7 +1719,7 @@ fn rename_class(
         .get(class_def.name_span.start() as usize..class_def.name_span.end() as usize)
         .is_some_and(|t| t.contains("::"));
     let new_decl_text = if decl_was_qualified {
-        qualified_decl
+        new_qualified.clone()
     } else {
         new_name.to_owned()
     };
@@ -1985,22 +1985,9 @@ fn rename_object_method(
     Ok(Some(edits))
 }
 
-/// Compute the qualified rewrite (`prefix::new`) and the
-/// declaration-site rewrite (qualified when the original lived
-/// in a namespace, short at the top level).  Shared by the
-/// proc and class rename paths.
-fn qualified_and_decl_text(namespace_prefix: &str, new_name: &str) -> (String, String) {
-    let new_qualified = if namespace_prefix.is_empty() {
-        format!("::{new_name}")
-    } else {
-        format!("{namespace_prefix}::{new_name}")
-    };
-    let new_decl_text = if namespace_prefix.is_empty() {
-        new_name.to_owned()
-    } else {
-        new_qualified.clone()
-    };
-    (new_qualified, new_decl_text)
+/// The new fully-qualified name: `prefix::new`, or `::new` at the top level.
+fn new_qualified_name(namespace_prefix: &str, new_name: &str) -> String {
+    format!("{namespace_prefix}::{new_name}")
 }
 
 /// Pick the rewrite shape for a single call/invocation site —
@@ -2056,7 +2043,20 @@ pub fn cross_document_symbol_edits(
     current_uri: &str,
 ) -> Vec<WorkspaceTextEdit> {
     let namespace_prefix = namespace_prefix_of(qualified_name);
-    let (new_qualified, new_decl_text) = qualified_and_decl_text(namespace_prefix, new_name);
+    let new_qualified = new_qualified_name(namespace_prefix, new_name);
+    // The declaration keeps the form it was written in: a qualified one names
+    // a namespace that a file sourced into several does not have.
+    let new_decl_text = |name: &str, written: tcl_lexer::Span| {
+        // Delimiters add two bytes to the tail. So does the qualifier of a
+        // global name, and any other adds at least three.
+        let width = (written.end() - written.start()) as usize;
+        let qualifier = if namespace_prefix.is_empty() { 2 } else { 3 };
+        if width >= name.len() + qualifier {
+            new_qualified.clone()
+        } else {
+            new_name.to_owned()
+        }
+    };
     let mut edits = Vec::new();
     // Call sites.
     for inv in index.invocations_of(qualified_name, current_uri) {
@@ -2114,17 +2114,29 @@ pub fn cross_document_symbol_edits(
         edits.push(WorkspaceTextEdit {
             uri: p.uri.clone(),
             span: p.name_span,
-            new_text: new_decl_text.clone(),
+            new_text: new_decl_text(&p.name, p.name_span),
         });
     }
     for c in index.class_definitions_qualified(qualified_name, current_uri) {
         edits.push(WorkspaceTextEdit {
             uri: c.uri.clone(),
             span: c.name_span,
-            new_text: new_decl_text.clone(),
+            new_text: new_decl_text(&c.name, c.name_span),
         });
     }
     edits
+}
+
+/// The command the workspace already has under the name that `qualified_name`
+/// gets when it is renamed to `new_name`.
+#[must_use]
+pub fn command_in_the_way(
+    qualified_name: &str,
+    new_name: &str,
+    index: &crate::workspace_index::WorkspaceIndex,
+) -> Option<String> {
+    let renamed = new_qualified_name(namespace_prefix_of(qualified_name), new_name);
+    index.workspace_command_exists(&renamed).then_some(renamed)
 }
 
 /// Compute the **whole-workspace** edit set for renaming the command whose
@@ -2144,9 +2156,7 @@ pub fn workspace_symbol_rename_edits(
     new_name: &str,
     index: &crate::workspace_index::WorkspaceIndex,
 ) -> Option<Vec<WorkspaceTextEdit>> {
-    let namespace_prefix = namespace_prefix_of(qualified_name);
-    let (new_qualified, _) = qualified_and_decl_text(namespace_prefix, new_name);
-    if index.workspace_command_exists(&new_qualified) {
+    if command_in_the_way(qualified_name, new_name, index).is_some() {
         return None;
     }
     // Provenance gate: an indirect dispatch of this
@@ -3101,11 +3111,8 @@ mod tests {
             None,
         );
         let applied = apply_edits(src, &edits);
-        // (The class tier's own qualifier handling writes the short form
-        // here; the identity is the same command at global level. What this
-        // test is about is the two words below.)
         assert!(
-            applied.contains("oo::class create Panel"),
+            applied.contains("oo::class create ::Panel"),
             "the class declaration must be renamed: {applied}"
         );
         assert!(
@@ -3802,6 +3809,33 @@ mod tests {
             "expected qualified replacement at decl, got {:?}",
             edits.iter().map(|e| &e.new_text).collect::<Vec<_>>(),
         );
+    }
+
+    /// #3511: a definition written `::name` inside a namespace is of the
+    /// global command, so it keeps its `::`.
+    #[test]
+    fn rename_keeps_the_qualifier_of_a_global_definition_in_a_namespace() {
+        for (definer, call) in [
+            ("proc ::helper {} {}", "::helper"),
+            ("oo::class create ::helper {}", "::helper new"),
+        ] {
+            let src = format!("namespace eval n {{\n    {definer}\n}}\n{call}\n");
+            let analysis = analyse(&src);
+            let column = u32::try_from("    ".len() + definer.find("helper").unwrap()).unwrap();
+            let edits = rename(
+                &src,
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+                1,
+                column,
+                "fresh",
+                &analysis,
+                None,
+            );
+            assert_eq!(
+                apply_edits(&src, &edits),
+                src.replace("::helper", "::fresh")
+            );
+        }
     }
 
     #[test]
