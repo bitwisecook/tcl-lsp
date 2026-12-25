@@ -4982,6 +4982,57 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// `symbols` with every other identity their declarations carry.
+    ///
+    /// A file sourced into several namespaces is indexed once per view, so one
+    /// written declaration can define several commands. Renaming one of them
+    /// rewrites that declaration and so renames them all. Those commands have
+    /// the same last name: a declaration that a loop variable names defines
+    /// commands that each keep a name of their own. `names_each_apart` tells
+    /// such a declaration, by its document and name span, where the names it
+    /// makes happen to end alike (`foreach n {a::work b::work} {proc $n …}`).
+    #[must_use]
+    pub fn identities_sharing_declarations(
+        &self,
+        mut symbols: Vec<String>,
+        names_each_apart: impl Fn(&str, Span) -> bool,
+    ) -> Vec<String> {
+        let mut at_site: HashMap<(&str, Span), Vec<&str>> = HashMap::new();
+        let mut sites: HashMap<&str, Vec<(&str, Span)>> = HashMap::new();
+        let declarations = self
+            .procs()
+            .map(|p| (p.uri.as_str(), p.name_span, p.qualified_name.as_str()))
+            .chain(
+                self.classes()
+                    .map(|c| (c.uri.as_str(), c.name_span, c.qualified_name.as_str())),
+            );
+        for (uri, span, name) in declarations {
+            let name = name.trim_start_matches("::");
+            at_site.entry((uri, span)).or_default().push(name);
+            sites.entry(name).or_default().push((uri, span));
+        }
+        let mut next = 0;
+        let same_tail = |a: &str, b: &str| a.rsplit("::").next() == b.rsplit("::").next();
+        while let Some(symbol) = symbols.get(next) {
+            let shared: Vec<&str> = sites
+                .get(symbol.trim_start_matches("::"))
+                .into_iter()
+                .flatten()
+                .filter(|(uri, span)| !names_each_apart(uri, *span))
+                .flat_map(|site| &at_site[site])
+                .copied()
+                .filter(|name| same_tail(name, symbol))
+                .collect();
+            for name in shared {
+                if !symbols.iter().any(|s| s.trim_start_matches("::") == name) {
+                    symbols.push(format!("::{name}"));
+                }
+            }
+            next += 1;
+        }
+        symbols
+    }
+
     /// Every indexed invocation site.
     pub fn invocations(&self) -> impl Iterator<Item = &WorkspaceInvocation> {
         self.docs.iter().flat_map(|doc| doc.invocations.iter())
@@ -7076,6 +7127,18 @@ mod tests {
             ["::Base", "::Store"]
         );
         assert!(index.foreign_class_defs("file:///lib.tcl").is_none());
+    }
+
+    #[test]
+    fn commands_a_loop_names_are_not_one_identity() {
+        let doc = analyse("foreach n {p1 p2} {\n    proc $n {} {return hit}\n}\n");
+        let index = WorkspaceIndex::from_documents([("file:///a.tcl", &doc)]);
+        assert_eq!(index.procs().count(), 2);
+        let symbols = vec!["::p1".to_owned()];
+        assert_eq!(
+            index.identities_sharing_declarations(symbols.clone(), |_, _| false),
+            symbols
+        );
     }
 
     #[test]

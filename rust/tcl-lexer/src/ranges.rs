@@ -99,6 +99,8 @@ pub struct ArrayIndexScan {
     /// otherwise the end of the source, or under `JimTcl` one past the last
     /// `)` seen, which is `JimParseVar`'s own recovery.
     pub resume: usize,
+    /// Offset of the outermost `[` still open where the input ran out.
+    pub open_command: Option<usize>,
 }
 
 /// Scan the `$name(index)` whose `(` is at `open_parenthesis`, reporting each
@@ -118,7 +120,9 @@ pub struct ArrayIndexScan {
 ///
 /// `observe` receives half-open source byte offsets including both brackets.
 /// Observations are provisional: callers must discard them if the final scan
-/// is unterminated or reports an invalid source byte. Substitutions nested in
+/// reports an invalid source byte, or is unterminated and they need an index
+/// that evaluates; [`ArrayIndexScan::open_command`] then names the
+/// substitution still being written. Substitutions nested in
 /// an observed command belong to that command's own script walk.
 #[must_use]
 pub fn scan_array_index_observed(
@@ -172,6 +176,7 @@ pub fn scan_array_index_substitutions(
         return ArrayIndexScan {
             end: ArrayIndexEnd::Unterminated,
             invalid: None,
+            open_command: None,
             resume: source.len(),
         };
     }
@@ -199,6 +204,7 @@ pub fn scan_array_index_substitutions(
     ArrayIndexScan {
         end,
         invalid: scan.invalid,
+        open_command: scan.outer_script,
         resume,
     }
 }
@@ -228,6 +234,7 @@ pub(crate) fn jim_paren_scan(source: &[u8], open_parenthesis: usize) -> ArrayInd
                     return ArrayIndexScan {
                         end: ArrayIndexEnd::Closed(pos + 1),
                         invalid: None,
+                        open_command: None,
                         resume: pos + 1,
                     };
                 }
@@ -239,6 +246,7 @@ pub(crate) fn jim_paren_scan(source: &[u8], open_parenthesis: usize) -> ArrayInd
     ArrayIndexScan {
         end: ArrayIndexEnd::Unterminated,
         invalid: None,
+        open_command: None,
         resume: last_close.map_or(source.len(), |close| close + 1),
     }
 }
@@ -1433,6 +1441,28 @@ mod tests {
             );
             // Even earlier complete observations are provisional on failure.
             assert_eq!(spans, expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn an_open_array_index_reports_its_outermost_open_substitution() {
+        for (source, expected) in [
+            ("$a([set k", Some(3)),
+            ("$a([set k]x[lindex [list 1", Some(11)),
+            ("$a($b([set k", Some(6)),
+            ("$a([set k]", None),
+            ("$a([set k])", None),
+            (r"$a(\[set k", None),
+        ] {
+            let scan = scan_array_index_observed(
+                source.as_bytes(),
+                2,
+                ArrayIndexSyntax::Tcl9,
+                BracedVarStyle::Tcl9Nesting,
+                VarSyntax::Tcl,
+                |_, _| {},
+            );
+            assert_eq!(scan.open_command, expected, "{source}");
         }
     }
 

@@ -1045,11 +1045,12 @@ pub(super) struct UserResolutionFacts {
     /// remembers the second), so a call between the two still suppresses the
     /// builtin-mismatch diagnostic it shadows.
     proc_offsets: FxHashMap<String, u32>,
-    /// Qualified *new* name (a static `rename OLD NEW`) → the `rename`
-    /// statement's token offset. `rename` moves an existing command's
+    /// Qualified name another command establishes → the earliest offset it
+    /// does so at: a static `rename OLD NEW`, `coroutine NAME`, `interp create
+    /// NAME`. `rename` moves an existing command's
     /// identity onto `NEW`, so once in effect `NEW` is a real command
     /// exactly like a proc definition — order-gated the same way.
-    rename_offsets: FxHashMap<String, u32>,
+    established: FxHashMap<String, u32>,
     /// Document-global `# tcl-lsp: stub` command names (unqualified).
     stub_names: std::collections::HashSet<String>,
 }
@@ -1092,7 +1093,7 @@ impl UserResolutionFacts {
                 (qname.clone(), earliest)
             })
             .collect();
-        let rename_offsets: FxHashMap<String, u32> = a
+        let mut established: FxHashMap<String, u32> = a
             .result
             .renamed_commands
             .keys()
@@ -1102,11 +1103,19 @@ impl UserResolutionFacts {
                     .map(|&off| (new_qname.clone(), off))
             })
             .collect();
+        for (name, offsets) in &a.command_establishments {
+            for &at in offsets {
+                established
+                    .entry(name.clone())
+                    .and_modify(|first| *first = (*first).min(at))
+                    .or_insert(at);
+            }
+        }
         let stub_names = super::utils::scan_stub_command_names(&a.source);
         Self {
             non_proc_qnames,
             proc_offsets,
-            rename_offsets,
+            established,
             stub_names,
         }
     }
@@ -1143,10 +1152,11 @@ impl UserResolutionFacts {
                     .get(c.as_str())
                     .is_some_and(|&off| !enforce_order || off < call_off)
                 || self
-                    .rename_offsets
+                    .established
                     .get(c.as_str())
                     .is_some_and(|&off| !enforce_order || off < call_off)
         }) || self.stub_names.contains(bare)
+            || super::utils::names_a_stub(&self.stub_names, &candidates)
     }
 
     /// Whether **any** of an invocation's already-resolved command-resolution
@@ -1168,8 +1178,9 @@ impl UserResolutionFacts {
         candidates.iter().any(|c| {
             self.non_proc_qnames.contains(c.as_str())
                 || self.proc_offsets.contains_key(c.as_str())
-                || self.rename_offsets.contains_key(c.as_str())
+                || self.established.contains_key(c.as_str())
         }) || self.stub_names.contains(bare)
+            || super::utils::names_a_stub(&self.stub_names, candidates)
     }
 }
 

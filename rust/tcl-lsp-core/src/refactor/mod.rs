@@ -504,6 +504,55 @@ impl FrameWalk {
             push(self.frame_shifted_regions(source, inner));
         }
     }
+
+    /// The first command that observes or reaches another frame from a script
+    /// `command` runs in a frame of its own: `info level` in
+    /// `apply {{} {info level}}`. A `proc` boundary around `command` changes how
+    /// deep that frame is, and which one is above it. The body of a procedure
+    /// `command` defines is not one: it runs wherever it is called.
+    pub(crate) fn frame_reach_in_shifted_script(
+        &self,
+        source: &str,
+        command: &SegmentedCommand,
+    ) -> Option<String> {
+        self.shifted_frame_reach(source, command, 0)
+    }
+
+    fn shifted_frame_reach(
+        &self,
+        source: &str,
+        command: &SegmentedCommand,
+        depth: u32,
+    ) -> Option<String> {
+        if crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+            return Some(command.name().to_owned());
+        }
+        let mut running = Vec::new();
+        self.nested_same_frame_commands(source, command, &mut running);
+        std::iter::once(command)
+            .chain(&running)
+            .filter(|outer| !frame_traits(outer, self.nesting).contains(Traits::DEFINES_PROCEDURE))
+            .flat_map(|outer| self.frame_shifted_regions(source, outer))
+            .filter_map(|(start, end)| {
+                let text = source.get(start..end)?;
+                Some(self.segment(text, u32::try_from(start).ok()?))
+            })
+            .flatten()
+            .find_map(|inner| {
+                let mut same_frame = Vec::new();
+                self.nested_same_frame_commands(source, &inner, &mut same_frame);
+                std::iter::once(&inner)
+                    .chain(&same_frame)
+                    .find(|it| frame_traits(it, self.nesting).intersects(FRAME_REACH_TRAITS))
+                    .map(|it| it.name().to_owned())
+                    .or_else(|| self.shifted_frame_reach(source, &inner, depth + 1))
+            })
+    }
+}
+
+fn frame_traits(command: &SegmentedCommand, registry: &CommandRegistry) -> Traits {
+    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+    registry.invocation_traits(command.name(), &args, None)
 }
 
 /// Whether `command` reaches the frame it runs in, so moving it across a
@@ -513,12 +562,8 @@ impl FrameWalk {
 /// [`FRAME_REACH_TRAITS`] resolved through the subcommand: `info level`
 /// carries its frame introspection on the subcommand, not on `info`.
 pub(crate) fn reaches_frame(command: &SegmentedCommand, registry: &CommandRegistry) -> bool {
-    let head = command.name();
-    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-    registry.is_frame_sensitive(head)
-        || registry
-            .invocation_traits(head, &args, None)
-            .intersects(FRAME_REACH_TRAITS)
+    registry.is_frame_sensitive(command.name())
+        || frame_traits(command, registry).intersects(FRAME_REACH_TRAITS)
 }
 
 /// Whether `command` joins several words into one expression that may

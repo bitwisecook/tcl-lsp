@@ -132,13 +132,6 @@ pub enum PerItemFallback {
     /// read walk-level state the isolated-body memo key does not carry,
     /// so a declared document takes the full path rather than diverge.
     DeclaredTargets,
-    /// The document invokes a definer only the workspace's packs declare.
-    /// The shell reads the un-overlaid store (`per_item_setup`),
-    /// where that command has no definition-body grammar, so the class it
-    /// makes — and every member its body declares — would be invisible;
-    /// the full path reads the overlaid store, until the per-body memo key
-    /// carries the pack overlay.
-    PackDefiner,
 }
 
 impl PerItemFallback {
@@ -162,7 +155,6 @@ impl PerItemFallback {
             Self::ClassFactsCollide => "class-facts-collide",
             Self::MethodInstanceReplay => "method-instance-replay",
             Self::DeclaredTargets => "declared-targets",
-            Self::PackDefiner => "pack-definer",
         }
     }
 }
@@ -300,6 +292,7 @@ impl Analyser {
         let disabled = self.disabled_diagnostics.clone();
         let non_ascii = self.non_ascii_mode;
         let factories = self.workspace_class_factories.clone();
+        let pack_overlay = self.pack_overlay;
         let no_declarations = tcl_registry::model::DeclaredSurface::new();
         let mut body_fn = |db: &DeferredBody| {
             analyse_proc_body_isolated(
@@ -309,6 +302,7 @@ impl Analyser {
                 non_ascii,
                 Some(no_declarations.clone()),
                 factories.clone(),
+                pack_overlay,
             )
         };
         self.analyse_per_item_with(source, dialect, &mut body_fn)
@@ -400,15 +394,10 @@ impl Analyser {
         self.pending_instances = Some(Vec::new());
         self.pending_bareword_dispatch_sites = Some(Vec::new());
         self.defer_proc_bodies = true;
-        self.pack_definer_seen = false;
         self.walk_commands_top_level(&commands, false, original_command_count);
         self.defer_proc_bodies = false;
         if file_env_pushed {
             self.body_scope_stack.pop();
-        }
-        if self.pack_definer_seen {
-            self.per_item_fallback = Some(PerItemFallback::PackDefiner);
-            return self.fresh_full_analyse(source, dialect);
         }
 
         // Tk activation, first opportunity.  A `package require
@@ -527,22 +516,7 @@ impl Analyser {
         ));
         self.record_noqa_line_suppressions(source);
 
-        // The per-item walk deliberately reads the **un-overlaid**
-        // generation's store here, as it always has
-        // (`registry_handle_for_profile`, not `profile_registry`);
-        // [`super::state::Analyser::analysis_context`] keeps carrying the
-        // pack overlay for the queries that thread it.
-        self.registry = Some(std::sync::Arc::clone(
-            self.environment
-                .as_ref()
-                .expect("resolved at the top of per_item_setup")
-                .plain_context_registry(
-                    &crate::environment_ingress::DocumentEnvironment::keyed_versions(
-                        &self.library_versions,
-                    ),
-                )
-                .commands(),
-        ));
+        self.registry = Some(std::sync::Arc::clone(self.analysis_context().commands()));
         self.refresh_line_index(source);
         // Same recovery known-command universe as `Analyser::analyse` — see
         // `recovery_known_commands` — so per-item analysis matches the
@@ -1484,7 +1458,7 @@ fn seed_ensemble_facts(a: &mut super::state::Analyser, db: &DeferredBody) {
 
 /// Analyse one `proc` **or method** body as an isolated unit at **offset 0** — a
 /// pure function of `(body_text, namespace, scope_name, params, is_method,
-/// seeded_variables)`, so a shifted-but-unedited body is a cache hit
+/// seeded_variables, pack_overlay)`, so a shifted-but-unedited body is a cache hit
 /// (offset-invariant).  The enclosing namespace + params are reconstructed
 /// (a `Method` scope with instance variables pre-bound for methods, a `Proc`
 /// scope otherwise); params / instance vars get a placeholder definition span
@@ -1499,6 +1473,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     non_ascii: super::state::NonAsciiMode,
     declared_commands: Option<tcl_registry::model::DeclaredSurface>,
     workspace_class_factories: Option<std::sync::Arc<super::types::ClassFactoryIndex>>,
+    pack_overlay: u64,
 ) -> BodyFragment {
     // Rebuild into the default-hasher set `Analyser` stores.
     let disabled: std::collections::HashSet<String> = disabled.iter().cloned().collect();
@@ -1510,7 +1485,8 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     // `the_per_item_walk_agrees_with_the_whole_file_walk_cross_file`.
     let mut a = Analyser::with_disabled_diagnostics(disabled)
         .with_non_ascii_mode(non_ascii)
-        .with_workspace_class_factories(workspace_class_factories);
+        .with_workspace_class_factories(workspace_class_factories)
+        .with_pack_overlay(pack_overlay);
     a.profile = crate::environment_ingress::resolve_environment(dialect).analyser_profile();
     a.declared_commands = declared_commands;
     // Offset 0: the body content is the whole source; a synthetic `Str` body
@@ -1532,9 +1508,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     // representable (and never occurs), so clamp to `u32::MAX`.
     let body_len = u32::try_from(db.body_text.len()).unwrap_or(u32::MAX);
     let body_tok = Token::new(tcl_lexer::TokenType::Str, tcl_lexer::Span::new(0, body_len));
-    a.registry = Some(std::sync::Arc::clone(
-        tcl_registry::model::ingress::static_context_for_profile(a.profile).commands(),
-    ));
+    a.registry = Some(std::sync::Arc::clone(a.analysis_context().commands()));
     a.refresh_line_index(&db.body_text);
     // Capture qualified (`::`/`static::`) reads that miss the (empty) enclosing
     // global scope, so the graft can replay them on the shell's real globals.

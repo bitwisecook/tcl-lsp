@@ -1169,11 +1169,11 @@ fn record_binding_transition(
     transition: &CommandBindingTransition,
     at: u32,
     registry: &CommandRegistry,
-    declares_valid_procedure: bool,
+    takes_the_name: bool,
 ) {
     match transition {
         CommandBindingTransition::Define { name, .. } => {
-            if declares_valid_procedure {
+            if takes_the_name {
                 record_proc(map, namespace_indices, namespace, name, at, registry);
             }
         }
@@ -1524,11 +1524,11 @@ impl ImportScan {
         map: &mut CommandBindingRealm,
         namespace: &str,
         transition: &CommandBindingTransition,
-        declares_valid_procedure: bool,
+        takes_the_name: bool,
         at: u32,
     ) {
         match transition {
-            CommandBindingTransition::Define { name, .. } if declares_valid_procedure => {
+            CommandBindingTransition::Define { name, .. } if takes_the_name => {
                 self.occupy(namespace, name);
             }
             CommandBindingTransition::Define { .. } => {}
@@ -1608,11 +1608,11 @@ impl ImportScan {
         map: &mut CommandBindingRealm,
         namespace: &str,
         transition: &CommandBindingTransition,
-        declares_valid_procedure: bool,
+        takes_the_name: bool,
         at: u32,
     ) {
         let origin = match transition {
-            CommandBindingTransition::Define { name, .. } if declares_valid_procedure => {
+            CommandBindingTransition::Define { name, .. } if takes_the_name => {
                 static_subject(name).and_then(|name| command_slot(namespace, name))
             }
             CommandBindingTransition::Alias {

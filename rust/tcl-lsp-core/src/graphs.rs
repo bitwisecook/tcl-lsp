@@ -654,8 +654,11 @@ fn collect_taint_warnings(
     // a variable in ways static analysis can't see — a traced name is
     // conservatively treated as tainted everywhere in the module — see
     // `taint::apply_module_variable_traces`.
-    let taints =
-        tcl_compiler::taint::apply_module_variable_traces(taints.clone(), &fu.ssa, module_traces);
+    let taints = tcl_compiler::taint::apply_module_variable_traces(
+        taints.clone(),
+        &fu.ssa,
+        &unit.ir_module.stated_variable_traces,
+    );
     let taints = &taints;
 
     // 1. Sink injection (T100 / T101 / T102 families).

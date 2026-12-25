@@ -153,7 +153,10 @@ fn build_config(db: &TclDatabase) -> AnalyserConfig {
 /// Baseline edits driven through the database, on the narrowest machine.
 /// Small enough to stay CI-fast while still giving four distinct quartiles
 /// wide enough to average out per-edit noise.
-const BASE_EDITS: u32 = 80;
+///
+/// Which shards fill first depends on the hash of each key, so at 80 edits a
+/// key with one more field was still warming up in the late window.
+const BASE_EDITS: u32 = 160;
 
 /// Salsa's interned-table shard count — `(available_parallelism() * 4)`
 /// rounded up to a power of two.  The reference width this file's baseline

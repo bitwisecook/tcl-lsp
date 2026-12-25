@@ -3470,6 +3470,41 @@ impl CommandSpec {
         self.case_list.is_some()
     }
 
+    /// Whether a script this command evaluates runs in a frame other than the
+    /// one the call is written in: a caller's frame, or an anonymous
+    /// procedure's own frame and namespace.
+    #[must_use]
+    pub fn runs_script_in_foreign_frame(&self) -> bool {
+        self.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME)
+            || self
+                .arg_roles
+                .iter()
+                .map(|(_, role)| role)
+                .chain(self.arg_role_resolver_roles)
+                .any(|role| *role == ArgRole::LambdaLiteral)
+    }
+
+    /// Whether a subcommand runs a script in the namespace it names.
+    #[must_use]
+    pub fn runs_script_in_named_namespace(&self) -> bool {
+        self.subcommands
+            .iter()
+            .any(SubCommand::runs_script_in_named_namespace)
+    }
+
+    /// Whether this command concatenates its words into a script it runs at
+    /// once in the calling frame, as `eval` does. One braced word is then a
+    /// script whose text is known.
+    #[must_use]
+    pub fn runs_script_in_calling_frame(&self) -> bool {
+        self.traits
+            .contains(Traits::EVALUATES_CODE | Traits::SCRIPT_CONCATENATES_ARGS)
+            && !self.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME)
+            && self.body_kind == BodyKind::Plain
+            && self.body_scope.is_none()
+            && self.body_interpreter == BodyInterpreter::Current
+    }
+
     /// Whether any of this command's subcommands performs an irreversible
     /// operation.
     ///
@@ -4507,6 +4542,13 @@ fn descriptor_combinations<'a>(
 }
 
 impl SubCommand {
+    /// Whether this subcommand runs a script in the namespace its first
+    /// argument names, as `namespace eval` does.
+    #[must_use]
+    pub fn runs_script_in_named_namespace(&self) -> bool {
+        self.lowering_hook == Some(LoweringHookId::NamespaceEval)
+    }
+
     /// Whether the member links a local to a cell in another scope.
     #[must_use]
     pub fn creates_scope_alias(&self) -> bool {
