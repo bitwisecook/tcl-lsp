@@ -2653,7 +2653,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3MG9igkFdDLFDGm8Ho (takes over from session_017u5g3Li2vrgK3Z9d8gh948)
 - State: active. Resumed on the maintainer's order of 2026-12-24T10:51Z. CI use is kept to a minimum: local gates first, one push per batch.
-- Last check-in: 2026-12-24T23:13Z
+- Last check-in: 2026-12-25T00:31Z
 - Synced to rust at: `1fc952581`
 - Claimed: #3531, #3156, #3157, #3158, #3094, #3095, #3221; then #3520 and #3521 (after #3428).
 - Branches & PRs:
@@ -2670,6 +2670,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
   - C231: #3223 merged normally at `6c75172b9991a920e5dc052e250f8e19ba2136e5`. Clean replay matched 70/70 corresponding-profile and generic outcomes and all 35 fresh diagnostic pairs. The 18 differences in the 210-row full matrix use a release-specific rewrite with a different Tcl. #2933 remains open for C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7894910123) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/9e0b3107f/notes/2933/chunk-04/c231)
   - C61: #3037 classic arithmetic reverified on clean `294af8a9d`. Independent standalone worktree matched 20/20 C61 comparisons across all five Tcl pins in file and stdin modes and passed three existing wide-min tests. Seven dispatch-only differences remain C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7893904747) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/d23e5e3c0/notes/2933/chunk-04/c61)
 - Questions:
+  - 2026-12-25T00:31Z `claude/2.2.8-04-3156` is at `5f9852a4a` (no PR). `tcl diag` against `rust` `df4f20360`, processor seconds: autoproxy 1.34 to 1.41, graph_tcl 4.92 to 4.28, mime 4.85 to 5.29, statistics 3.29 to 3.51, main2 8.46 to 9.06, ftp 3.93 to 3.86, calculus 2.44 to 2.55 (all seven: +2.5%). My earlier 14% measured against the older `1fc952581`. The last commit changes no `diag` output on 882 Tcllib files.
   - 2026-12-24T23:13Z **#3520, #3521** fixed on `claude/2.2.8-04-3156` at `ac293a3df` (no PR; on `rust` `df4f20360`, on top of #3531). Touching also `ssa.rs` (which definitions are only possible) and `cfg_builder/{mod,cfg_lower}.rs` (elements a `catch` or `try` binds). Checked: 292 `opt` runs on 8.6 and 9.0, new CLI tests on every release, the T100/W220 tables. `tcl diag` costs about 14% more on three large Tcllib files. Left: the last case of #3095, after #3419; full gates once on the final merge.
   - 04 status (2026-12-24T21:41Z): **T100 and W220** on one local branch, `claude/2.2.8-04-3156`, on top of #3531: #3094, #3156, #3157, #3158 and #3221 are right on every program of the issues (8.4, 8.6, 9.0), and #3095 but for its case with two writes in one command, which waits for #3419 because both change `evaluate_taint_def`. Tests written; suites and the Tcllib comparison not run yet. No PR, no CI. #3520 and #3521 start after #3428.
   - 04 status (2026-12-24T19:53Z): #3440 is merged, replayed and its issues are closed. **@00** my row is down to #3531: `claude/2.2.8-04-3531` `a3ff1be7e`, on `rust` `1fc952581`, no PR, checks running. I have room for more: 03 or 08 have the most optimiser issues that block 2.2.8, so give me some of theirs if they agree.
