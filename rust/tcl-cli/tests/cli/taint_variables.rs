@@ -319,3 +319,152 @@ fn issue_3474_matched_and_scanned_text_is_followed() {
         );
     }
 }
+
+#[test]
+fn a_number_scanned_in_a_substitution_is_clean() {
+    let program = |format: &str| {
+        format!("proc p {{}} {{\n gets stdin a\n set k [scan $a {format} b c]\n eval $b\n}}\np\n")
+    };
+    check(&program("%d,%x"), &[]);
+    check_line(&program("%d,%s"), "4");
+}
+
+/// `destroy` deletes the widget's command, so the read is an error in wish 8.6
+/// and the `eval` never runs.
+#[test]
+fn a_destroyed_widget_gives_no_input() {
+    let program = |between: &str| {
+        format!(
+            "package require Tk; entry .e\n{between}\nproc p {{}} {{\n set v [.e get]\n eval $v\n}}\np\n"
+        )
+    };
+    check(&program("destroy .e"), &[]);
+    check_line(&program(""), "5");
+    check_line(&program("destroy .f"), "5");
+    check_line(&program("destroy .e; entry .e"), "5");
+    check_line(&program("if {[clock seconds] % 2} {destroy .e}"), "5");
+}
+
+/// Values from tclsh 8.6. The input never reaches `b`.
+#[test]
+fn issue_3475_a_value_replaced_in_a_substitution_is_followed() {
+    for clean in [
+        "set r [foreach i {1 2} {gets stdin a; set b $a; set b [string length $a]}]",
+        "set r [if 1 {gets stdin a; set b $a; set b 1}]",
+        "set r [catch {set b 1}]",
+        "set r [string length [set b 1]]",
+        "gets stdin b; set r [string length [set b 1]]",
+        "set r [while {[incr n] < 3} {set b $n}]",
+        "gets stdin a; set r [switch -- $a {x {set b 1} default {set b 2}}]",
+        "if {[string length [set b 1]]} {}",
+    ] {
+        check(&format!("proc p {{}} {{\n{clean}\neval $b\n}}\np\n"), &[]);
+    }
+    for tainted in [
+        "set r [foreach i {1 2} {gets stdin a; set b $a; if {$i} break; set b 1}]",
+        "set r [catch {gets stdin a; set b $a; open $a; set b 1}]",
+        "gets stdin b; set r [if {[pid]} {set b 1}]",
+        "set c 1; gets stdin a; set r [foreach i {1 2} {set b $c; set c $a}]",
+        "gets stdin a; set r [string length [set b [string trim $a]]]",
+        "gets stdin b; if {[pid] && [set b 1]} {}",
+        "gets stdin a; set r [foreach b $a {}]",
+        "gets stdin a; set r [list [set c $a] [set b $c]]",
+        "set r [string length [set b [read stdin]]]",
+        "set r [string length [set b [q]]]",
+        "gets stdin a; set n b; set r [if 1 {set b 1; set $n $a}]",
+    ] {
+        check_line(
+            &format!(
+                "proc q {{}} {{return [gets stdin]}}\nproc p {{}} {{\n{tainted}\neval $b\n}}\np\n"
+            ),
+            "4",
+        );
+    }
+}
+
+/// The only value `x` ever holds is spelt in the script.
+#[test]
+fn issue_3538_a_constant_set_in_another_frame_is_clean() {
+    let dir = std::env::temp_dir().join(format!("tcl-cli-3538-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("create the directory");
+    std::fs::write(dir.join("f.tcl"), "set ::x 1\n").expect("write f.tcl");
+    let main = dir.join("main.tcl");
+    for clean in [
+        "namespace eval q {set ::x 1}",
+        "uplevel #0 {set x 1}",
+        "namespace eval q {source f.tcl}",
+    ] {
+        std::fs::write(&main, format!("{clean}\nputs $x\n")).expect("write main.tcl");
+        let output = Command::new(env!("CARGO_BIN_EXE_tcl"))
+            .args(["diag", "--dialect", "tcl8.6"])
+            .arg(&main)
+            .output()
+            .expect("run tcl diag");
+        let shown = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            !shown.contains("W210") && !shown.contains("T101"),
+            "{clean}\n{shown}"
+        );
+    }
+    std::fs::remove_dir_all(&dir).expect("remove the directory");
+    for clean in [
+        "namespace eval q {set ::x 1}",
+        "uplevel #0 {set x 1}",
+        "uplevel #0 {if {[pid]} {set x 1} else {set x 2}}",
+        "uplevel #0 {if {[pid]} { set x {a b} } else { set x \"a b\" }}",
+    ] {
+        check(&format!("{clean}\neval $x\n"), &[]);
+    }
+    for tainted in [
+        "uplevel #0 {set x [gets stdin]}",
+        "uplevel #0 {set x 1; gets stdin x}",
+        "set x [gets stdin]; uplevel #0 {append x 1}",
+        "namespace eval q {set ::x [gets stdin]}",
+    ] {
+        check_line(&format!("{tainted}\neval $x\n"), "2");
+    }
+}
+
+#[test]
+fn input_that_every_branch_appends_to_is_still_input() {
+    let program =
+        |change: &str, input: &str| format!("proc p b {{\n{change}\neval $b\n}}\np {input}\n");
+    for change in [
+        "if {[pid]} {append b 1} else {append b 2}",
+        "if {[pid]} {lappend b 1} else {set b 1}",
+        "switch -- [pid] {1 {append b 1} default {append b 2}}",
+    ] {
+        check_line(&program(change, "[gets stdin]"), "3");
+        // Tcl 8.4 does not compile `switch`, so its arms stay unknown there.
+        if change.starts_with("if") {
+            check(&program(change, "x"), &[]);
+        }
+    }
+}
+
+/// Without `--`, Tcl 8.4 may take a computed word for an option.
+#[test]
+fn a_constant_set_in_every_arm_of_a_switch_is_clean() {
+    let program = |arms: &str| {
+        format!("proc p b {{\nswitch -- [pid] {{{arms}}}\neval $b\n}}\np [gets stdin]\n")
+    };
+    check(&program("1 {set b 1} default {set b 2}"), &[]);
+    check_line(&program("1 {set b 1} 2 {set b 2}"), "3");
+    check_line(&program("1 {set b 1} default {append b 2}"), "3");
+    check_line(
+        "proc p b {\nswitch [pid] {1 {set b 1} 2 {set b 2}}\neval $b\n}\np [gets stdin]\n",
+        "3",
+    );
+}
+
+#[test]
+fn issue_3533_a_nested_incr_takes_no_taint_from_the_other_words() {
+    let program = |read: &str| {
+        format!(
+            "proc p {{}} {{\nset d [gets stdin]\nset n 0\ng $d [incr n 64]\neval {read}\n}}\np\n"
+        )
+    };
+    check(&program("[expr {$n + 1}]"), &[]);
+    check(&program("$n"), &[]);
+    check_line(&program("$d"), "5");
+}

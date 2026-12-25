@@ -538,6 +538,8 @@ pub struct InterprocTaintResult {
     pub proc_taints: HashMap<ir::ProcedureId, HashMap<ValueKey, TaintLattice>>,
     /// Converged return summaries the taints were solved under.
     pub summaries: HashMap<ir::ProcedureId, ProcTaintSummary>,
+    /// The classes of each body's objects; `None` is the top-level script.
+    pub(crate) instance_classes: HashMap<Option<ir::ProcedureId>, LocalInstanceClasses>,
 }
 
 impl InterprocTaintResult {
@@ -911,6 +913,7 @@ fn solve_interprocedural_taints_with_context(
         top_taints,
         proc_taints,
         summaries,
+        instance_classes,
     }
 }
 

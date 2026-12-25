@@ -631,8 +631,8 @@ impl SourceCommandBindings {
         {
             return None;
         }
-        // Following any other command, such as a loop's `trace add`, finds no
-        // body and adds a state to follow at every later command.
+        // A callback registered here, such as a loop's `trace add`, would be one
+        // more to follow at every later command.
         let words: Vec<&str> = input.effective[1..]
             .iter()
             .map(|word| match word {
@@ -640,10 +640,16 @@ impl SourceCommandBindings {
                 _ => "$",
             })
             .collect();
-        context
-            .registry
-            .arg_indices_for_role(&name, &words, tcl_registry::ArgRole::Body)
-            .first()?;
+        let has_role = |role| {
+            !context
+                .registry
+                .arg_indices_for_role(&name, &words, role)
+                .is_empty()
+        };
+        if has_role(tcl_registry::ArgRole::CommandPrefix) && !has_role(tcl_registry::ArgRole::Body)
+        {
+            return None;
+        }
         // A declaration document's blocks hold members, not commands to run.
         let block = context
             .registry

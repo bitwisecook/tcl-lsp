@@ -39,21 +39,50 @@ use tcl_registry::ArgRole;
 
 /// The version under which a name's joined value stands in a word that has no
 /// proved version of its own.
-const ANY_VERSION: Version = Version::MAX;
+pub(super) const ANY_VERSION: Version = Version::MAX;
 
 /// How many scripts deep a script nested in opaque statements is read. Each
 /// level reads the text of every level inside it again.
 pub(super) const MAX_SCRIPT_DEPTH: u32 = 6;
 
 /// One call that writes variables.
-struct Write<'a> {
-    names: Vec<String>,
+pub(super) struct Write<'a> {
+    pub(super) names: Vec<String>,
     /// The call reads outside input or runs a script.
     anything: bool,
     /// Each other argument, by its index.
     values: Vec<(usize, String)>,
     /// The versions and words of a call that is a statement of its own.
     source: Option<(&'a HashMap<Symbol, Version>, &'a CommandTokens)>,
+}
+
+/// Which arguments of a call to `head` name the variables it writes.
+pub(super) fn write_targets(head: &str, args: &[&str], ctx: TaintCtx<'_>) -> Option<Vec<usize>> {
+    let spec = ctx.registry.get(head)?;
+    Some(spec.assigns_variable_at.map_or_else(
+        || {
+            ctx.registry
+                .arg_indices_for_role(head, args, ArgRole::VarWrite)
+        },
+        |target| vec![usize::from(target)],
+    ))
+}
+
+/// Whether the call stores only numbers, as `scan $line %d n` does.
+fn scans_numbers(head: &str, args: &[&str], targets: usize, ctx: TaintCtx<'_>) -> bool {
+    let at = ctx
+        .registry
+        .arg_indices_for_role(head, args, ArgRole::ScanFormat);
+    let format = at.first().and_then(|&at| args.get(at));
+    let (Some(format), Some(profile)) = (format, ctx.registry.profile()) else {
+        return false;
+    };
+    let fields = tcl_syntax::scan::conversion_spans(format, profile);
+    !format.contains(['$', '[', '\\'])
+        && fields.iter().filter(|field| field.spec.assigns()).count() == targets
+        && fields
+            .iter()
+            .all(|field| !matches!(field.spec.verb, 's' | '['))
 }
 
 impl<'a> Write<'a> {
@@ -65,15 +94,8 @@ impl<'a> Write<'a> {
         ctx: TaintCtx<'_>,
     ) -> Option<Self> {
         let head = tcl_syntax::naming::without_leading_colons(head);
-        let spec = ctx.registry.get(head)?;
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
-        let targets = spec.assigns_variable_at.map_or_else(
-            || {
-                ctx.registry
-                    .arg_indices_for_role(head, &words, ArgRole::VarWrite)
-            },
-            |target| vec![usize::from(target)],
-        );
+        let targets = write_targets(head, &words, ctx)?;
         let names: Vec<_> = targets.iter().filter_map(|&at| name_at(at)).collect();
         if names.is_empty() {
             return None;
@@ -87,11 +109,14 @@ impl<'a> Write<'a> {
             .registry
             .arg_indices_for_role(head, &words, ArgRole::Body)
             .is_empty();
-        let values = args
-            .into_iter()
-            .enumerate()
-            .filter_map(|(at, word)| (!targets.contains(&at)).then_some((at, word)))
-            .collect();
+        let values = if scans_numbers(head, &words, targets.len(), ctx) {
+            Vec::new()
+        } else {
+            args.into_iter()
+                .enumerate()
+                .filter_map(|(at, word)| (!targets.contains(&at)).then_some((at, word)))
+                .collect()
+        };
         Some(Self {
             names,
             anything,
@@ -161,7 +186,7 @@ impl<'a> Write<'a> {
     }
 
     /// The writes a statement makes itself, apart from its substitutions.
-    fn statement(
+    pub(super) fn statement(
         statement: &'a Statement,
         uses: Option<&'a HashMap<Symbol, Version>>,
         ctx: TaintCtx<'_>,
@@ -221,7 +246,7 @@ impl Write<'_> {
         }
     }
 
-    fn value_taint(
+    pub(super) fn value_taint(
         &self,
         any_version: &HashMap<Symbol, Version>,
         held: &HashMap<ValueKey, TaintLattice>,

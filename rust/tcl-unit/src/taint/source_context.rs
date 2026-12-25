@@ -105,7 +105,7 @@ pub(crate) struct TaintSourceContext<'a> {
     body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     module_owner: Option<&'a tcl_binding::command_binding::RetainedSourceModuleBindings>,
     authored_body: Option<authored_body::AuthoredBodyTaintContext<'a>>,
-    procedure_summaries: Option<&'a ProcedureSummaries>,
+    solved: Option<&'a crate::taint_interproc::InterprocTaintResult>,
     /// How many replayed scripts hold the function.
     script_depth: u32,
 }
@@ -116,6 +116,16 @@ pub(crate) type ProcedureSummaries = std::collections::HashMap<
 >;
 
 impl<'a> TaintSourceContext<'a> {
+    /// Whether the document defines a procedure whose simple name is `name`.
+    pub(super) fn defines_command(self, name: &str) -> bool {
+        self.module.is_some_and(|module| {
+            module
+                .procedures
+                .values()
+                .any(|procedure| tcl_syntax::naming::key_tail(&procedure.name) == name)
+        })
+    }
+
     pub(crate) const fn metadata_context(self) -> Option<InvocationMetadataContext<'a>> {
         self.metadata
     }
@@ -167,7 +177,7 @@ impl<'a> TaintSourceContext<'a> {
             body_id: None,
             module_owner: None,
             authored_body: None,
-            procedure_summaries: None,
+            solved: None,
             script_depth: 0,
         }
     }
@@ -305,7 +315,7 @@ impl<'a> TaintSourceContext<'a> {
             body_id: None,
             module_owner,
             authored_body: None,
-            procedure_summaries: None,
+            solved: None,
             script_depth: 0,
         }
     }
@@ -352,20 +362,17 @@ impl<'a> TaintSourceContext<'a> {
             body_id: None,
             module_owner: None,
             authored_body: None,
-            procedure_summaries: None,
+            solved: None,
             script_depth: 0,
         }
     }
 
     /// Attach the return summaries the supplied taints were solved under.
-    pub(crate) const fn with_procedure_summaries(
+    pub(crate) const fn with_solved_taints(
         self,
-        summaries: Option<&'a ProcedureSummaries>,
+        solved: Option<&'a crate::taint_interproc::InterprocTaintResult>,
     ) -> Self {
-        Self {
-            procedure_summaries: summaries,
-            ..self
-        }
+        Self { solved, ..self }
     }
 
     /// State how many replayed scripts hold the function.
@@ -380,8 +387,12 @@ impl<'a> TaintSourceContext<'a> {
         self.script_depth
     }
 
-    pub(crate) const fn procedure_summaries(self) -> Option<&'a ProcedureSummaries> {
-        self.procedure_summaries
+    pub(crate) fn procedure_summaries(self) -> Option<&'a ProcedureSummaries> {
+        Some(&self.solved?.summaries)
+    }
+
+    pub(crate) fn instance_classes(self) -> Option<&'a super::LocalInstanceClasses> {
+        self.solved?.instance_classes.get(&self.body_id)
     }
 
     pub(crate) const fn module(self) -> Option<&'a tcl_binding::command_binding::ir::Module> {

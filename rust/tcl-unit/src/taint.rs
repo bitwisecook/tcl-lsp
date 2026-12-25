@@ -580,7 +580,7 @@ impl TaintWarningReport {
 /// is load-bearing: a later `set w [label .l]` kills an earlier entry binding,
 /// while two different assignments reaching a branch join widen to both
 /// classes and make [`unique_instance_class`] abstain.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LocalInstanceClasses {
     at: HashMap<u32, InstanceClassState>,
 }
@@ -620,6 +620,9 @@ fn local_instance_classes_with_source(
     }
     let predecessors = cfg.predecessors();
     let order = cfg.reverse_postorder();
+    // What each block is entered with. It only weakens from pass to pass: a
+    // `rename` in a loop can hand classes round for ever otherwise (#3550).
+    let mut entries: HashMap<BlockId, InstanceClassState> = HashMap::new();
     let mut outputs: HashMap<BlockId, InstanceClassState> = HashMap::new();
     let mut pending: HashSet<BlockId> = order.iter().copied().collect();
     while !pending.is_empty() {
@@ -630,20 +633,17 @@ fn local_instance_classes_with_source(
             let Some(block) = cfg.blocks.get(&block_id) else {
                 continue;
             };
-            let mut state = if block_id == cfg.entry {
-                initial.clone()
-            } else {
-                let Some(joined) = join_instance_predecessors(
-                    predecessors
-                        .get(&block_id)
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|pred| outputs.get(pred)),
-                ) else {
-                    continue;
-                };
-                joined
+            let entering = predecessors
+                .get(&block_id)
+                .into_iter()
+                .flatten()
+                .filter_map(|pred| outputs.get(pred))
+                .chain((block_id == cfg.entry).then_some(initial))
+                .chain(entries.get(&block_id));
+            let Some(mut state) = join_instance_predecessors(entering) else {
+                continue;
             };
+            entries.insert(block_id, state.clone());
             for statement in &block.statements {
                 let tokens = tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
                     &cfg.command_binding_sites,
@@ -660,18 +660,7 @@ fn local_instance_classes_with_source(
 
     let mut classes = LocalInstanceClasses::default();
     for (&block_id, block) in &cfg.blocks {
-        let mut state = if block_id == cfg.entry {
-            initial.clone()
-        } else {
-            join_instance_predecessors(
-                predecessors
-                    .get(&block_id)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|pred| outputs.get(pred)),
-            )
-            .unwrap_or_default()
-        };
+        let mut state = entries.remove(&block_id).unwrap_or_default();
         for statement in &block.statements {
             // Several statements share one command's span; a source lookup
             // at that command sees the state before its first statement.
@@ -915,6 +904,7 @@ mod callback_replay;
 mod callback_replay_source;
 mod definition_taint;
 mod destructive_files;
+mod embedded_writes;
 mod propagation;
 mod registry_colours;
 mod setter_constraints;
@@ -1008,6 +998,7 @@ struct SinkWarningContext<'a, H> {
 struct SourceWarningRead<'a> {
     metadata: &'a SourceWarningMetadata,
     point: tcl_lowering::ssa::SsaSourceView<'a>,
+    registry: FactView<'a>,
 }
 
 /// Per-statement read context for the taint-warning emitters: the SSA

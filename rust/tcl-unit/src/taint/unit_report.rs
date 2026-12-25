@@ -207,7 +207,7 @@ pub(super) fn taint_warning_report_for_cu_base_with_external_variable_seeds(
             exec,
             registry,
             TaintSourceContext::for_unit_may(registry, cu, fu)
-                .with_procedure_summaries(Some(&solved.summaries))
+                .with_solved_taints(Some(&solved))
                 .at_script_depth(script_depth),
             &shadowed,
             (module_traces, &identities, Some(&cu.ir_module)),
