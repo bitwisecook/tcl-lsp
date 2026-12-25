@@ -45,6 +45,7 @@ use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 use self::global_write_info::GlobalWriteInfo;
 use self::rebound::{ReboundEffects, rebound_command};
+use self::receiver_calls::{ReceiverCall, ReceiverCalls, UnseenWriters};
 use self::upvar_info::{CallerFrameReach, FrameReach, UpvarInfo};
 
 /// Registry traits by which a command declares that it runs code, or raises a
@@ -234,6 +235,7 @@ pub(crate) mod called_bodies;
 mod cfg_lower;
 pub mod global_write_info;
 mod rebound;
+mod receiver_calls;
 pub mod upvar_info;
 
 /// Mutable block used during construction, frozen into [`Block`] at the end.
@@ -307,6 +309,9 @@ struct EmbeddedSubstExtras {
     opaque_global: bool,
     /// An embedded command is one the module cannot see.
     unseen: bool,
+    /// The calls through a variable, where they alone make the substitutions
+    /// opaque or unseen; `None` where something else does.
+    receivers: Option<Vec<ReceiverCall>>,
     /// Names computed by a builtin reached under another name.
     rebound_barrier: crate::dynamic_names::DynamicNameBarrier,
 }
@@ -316,6 +321,10 @@ struct EmbeddedSubstExtras {
 struct EmbeddedReplay {
     /// A command is one the module cannot see.
     unseen: std::cell::Cell<bool>,
+    /// One such command is no call of [`Self::receivers`].
+    unseen_beside_receivers: std::cell::Cell<bool>,
+    /// The calls through a variable, which may hold a widget path.
+    receivers: std::cell::RefCell<Vec<ReceiverCall>>,
     /// Whether each command, in evaluation order, reaches another one than
     /// it names.
     superseded: std::cell::RefCell<Vec<bool>>,
@@ -324,6 +333,12 @@ struct EmbeddedReplay {
 }
 
 impl EmbeddedReplay {
+    /// The calls through a variable, when each command the module cannot see
+    /// is one.
+    fn receivers_alone(&self) -> Option<Vec<ReceiverCall>> {
+        (!self.unseen_beside_receivers.get()).then(|| self.receivers.take())
+    }
+
     /// The commands of `embedded`, which this replay observed, that run under
     /// the name they are written with, and the effects of the others.
     fn into_effects(
@@ -563,6 +578,16 @@ pub(crate) struct CfgBuilder<'a> {
     /// `uplevel` write — see [`CfgBuilder::record_alias_observed`].  Drained
     /// into [`crate::cfg::Function::alias_observations`].
     alias_observations: AliasObservations,
+    /// The calls through a variable that alone make their statement unseen
+    /// ([`receiver_calls`]).
+    receiver_calls: ReceiverCalls,
+    /// What may write a global variable out of the top level's sight; `None`
+    /// where anything may, or where no module was given.
+    unseen_writers: Option<UnseenWriters>,
+    /// Whether the body is a procedure's, whose unlinked variables are its own;
+    /// a method's may be the object's and a `namespace eval` body's are the
+    /// namespace's.
+    owns_locals: bool,
     /// Current `lower_script` recursion depth, bounded by [`MAX_LOWER_DEPTH`]
     /// so deeply-nested bodies cannot overflow the stack.
     depth: u32,
@@ -708,6 +733,9 @@ impl<'a> CfgBuilder<'a> {
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
             alias_observations: AliasObservations::default(),
+            receiver_calls: ReceiverCalls::default(),
+            unseen_writers: None,
+            owns_locals: false,
             depth: 0,
             // dialect-drift-ok: the builder's own default; the pipeline
             // replaces it via `with_lexer_config` from the unit's config.
@@ -907,11 +935,15 @@ impl<'a> CfgBuilder<'a> {
                 self.config,
             );
         }
-        if !replay.unseen.get()
+        if !replay.unseen_beside_receivers.get()
             && self.command_bindings.holds_a_command_table()
             && self.command_reaches_unseen(&state.borrow(), words, 0)
         {
             replay.unseen.set(true);
+            match ReceiverCall::of(words, self.config) {
+                Some(call) => replay.receivers.borrow_mut().push(call),
+                None => replay.unseen_beside_receivers.set(true),
+            }
         }
         state.borrow_mut().advance_source_order_for_command(
             words,
@@ -1103,7 +1135,12 @@ impl<'a> CfgBuilder<'a> {
         let embedded = self.substitutions_of(&stmt);
         let direct_effects = self.direct_upvar_effects(&stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
-        self.record_caller_frame_barrier(&direct_effects, &embedded_effects, embedded.opaque);
+        self.record_caller_frame_barrier(
+            stmt.span(),
+            &direct_effects,
+            &embedded_effects,
+            embedded.opaque,
+        );
         self.record_alias_observed(&stmt, &embedded, &direct_effects, &embedded_effects);
         let mut reached = direct_effects
             .reached_defs
@@ -1130,6 +1167,7 @@ impl<'a> CfgBuilder<'a> {
             .caller_frame_barrier_except_computed_heads
             .union(barrier);
         self.caller_frame_unspelled_writes |= barrier.writes;
+        self.receiver_calls.unspelled_writes_beside |= barrier.writes;
     }
 
     /// The commands `stmt`'s `[…]` substitutions run, each head resolved
@@ -1848,6 +1886,7 @@ impl<'a> CfgBuilder<'a> {
     /// ([`crate::dynamic_names`]).
     fn record_caller_frame_barrier(
         &mut self,
+        span: Span,
         direct: &ResolvedUpvarEffects,
         embedded: &ResolvedUpvarEffects,
         embedded_opaque: bool,
@@ -1877,12 +1916,19 @@ impl<'a> CfgBuilder<'a> {
         if direct.opaque_arguments || embedded.opaque_arguments {
             self.caller_frame_barrier = self.caller_frame_barrier.union(opaque_write);
         }
-        self.caller_frame_unspelled_writes |= embedded_opaque
+        let opaque_beside_heads =
+            direct.opaque_except_computed_heads || embedded.opaque_except_computed_heads;
+        let unspelled_beside_heads = embedded_opaque
             || direct.write_names == WriteNames::Unspelled
             || embedded.write_names == WriteNames::Unspelled
-            || direct.opaque_arguments
-            || embedded.opaque_arguments;
-        if direct.opaque_except_computed_heads || embedded.opaque_except_computed_heads {
+            || opaque_beside_heads;
+        let opaque_arguments = direct.opaque_arguments || embedded.opaque_arguments;
+        self.caller_frame_unspelled_writes |= unspelled_beside_heads || opaque_arguments;
+        self.receiver_calls.unspelled_writes_beside |= unspelled_beside_heads;
+        if opaque_arguments && !opaque_beside_heads {
+            self.receiver_calls.frame_writers.insert(span);
+        }
+        if opaque_beside_heads {
             self.caller_frame_barrier_except_computed_heads = self
                 .caller_frame_barrier_except_computed_heads
                 .union(opaque_write);
@@ -1905,6 +1951,13 @@ impl<'a> CfgBuilder<'a> {
         let span = stmt.span();
         let extras = self.embedded_subst_extras(&stmt, embedded, embedded_effects);
         let substitution_unseen = extras.unseen;
+        if let Some(mut receivers) = extras.receivers.clone()
+            && let direct = self.direct_receiver_call(&stmt)
+            && (direct.is_some() || !call_unseen)
+        {
+            receivers.extend(direct);
+            self.receiver_calls.record(span, receivers);
+        }
         let rebound_barrier = direct_rebound.barrier.union(extras.rebound_barrier);
         let mut out = self.upvar_effect_statements(stmt, direct_effects, direct_rebound, extras);
         // An embedded command runs while the host's words are still being
@@ -2210,7 +2263,9 @@ impl<'a> CfgBuilder<'a> {
         let (replayed, replay) = replayed.unzip();
         let replay = replay.unwrap_or_default();
         let unseen = replay.unseen.get();
+        let receivers = replay.receivers_alone();
         let (written, rebound) = replay.into_effects(replayed.as_ref().unwrap_or(embedded));
+        let receivers = self.only_receivers(receivers, embedded, &written, rebound.as_ref());
         let rebound = rebound.unwrap_or_default();
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
             written.iter().copied(),
@@ -2269,8 +2324,49 @@ impl<'a> CfgBuilder<'a> {
                 .collect(),
             opaque_global: embedded_opaque_global,
             unseen: unseen || rebound.runs_script,
+            receivers,
             rebound_barrier: rebound.barrier,
         }
+    }
+
+    /// `receivers`, when nothing else the substitutions `embedded` run is
+    /// code the module cannot see.
+    fn only_receivers(
+        &self,
+        receivers: Option<Vec<ReceiverCall>>,
+        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+        written: &[&Vec<CommandWord>],
+        rebound: Option<&ReboundEffects>,
+    ) -> Option<Vec<ReceiverCall>> {
+        receivers.filter(|calls| {
+            !rebound.is_some_and(|effects| effects.runs_script || effects.opaque)
+                && (calls.is_empty() || !self.opaque_beside_receivers(embedded, written))
+        })
+    }
+
+    /// Whether the substitutions `embedded` are opaque for another reason than
+    /// a call through a variable. `written` are those that run under the name
+    /// they are written with.
+    fn opaque_beside_receivers(
+        &self,
+        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+        written: &[&Vec<CommandWord>],
+    ) -> bool {
+        let named = |words: &&Vec<CommandWord>| ReceiverCall::of(words, self.config).is_none();
+        let commands: Vec<Vec<CommandWord>> =
+            embedded.commands.iter().filter(named).cloned().collect();
+        embedded.opaque
+            || self
+                .global_effects_from_commands(&commands)
+                .opaque_global_frame
+            || self
+                .upvar_effects_from_commands(embedded.all_commands().filter(named))
+                .opaque_arguments
+            || crate::ir_helpers::variable_write_effects_from_commands(
+                written.iter().copied().filter(named),
+                self.registry,
+            )
+            .opaque
     }
 
     /// The places a protected script among `embedded` writes — a `catch` or
@@ -2420,7 +2516,11 @@ impl<'a> CfgBuilder<'a> {
             )
         });
         let unseen = replay.unseen.get();
+        let receivers = replay.receivers_alone();
         let (written, rebound) = replay.into_effects(&embedded);
+        let receivers = self.only_receivers(receivers, &embedded, &written, rebound.as_ref());
+        self.receiver_calls
+            .record(span, receivers.unwrap_or_default());
         let rebound = rebound.map_or_else(ReboundEffects::default, |mut effects| {
             effects.observe_unless_written(&defs);
             effects
@@ -2437,7 +2537,12 @@ impl<'a> CfgBuilder<'a> {
             write_names: upvar.write_names,
             ..ResolvedUpvarEffects::default()
         };
-        self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &summarised, false);
+        self.record_caller_frame_barrier(
+            span,
+            &ResolvedUpvarEffects::default(),
+            &summarised,
+            false,
+        );
         self.record_local_alias_observers(&upvar);
         let opaque_upvar = upvar.opaque_arguments;
         // A callee in the condition can read the cell it aliases before it
@@ -2459,16 +2564,8 @@ impl<'a> CfgBuilder<'a> {
             self.registry,
         );
         opaque_global |= writes.opaque || rebound.opaque;
-        for name in writes.names.into_iter().chain(rebound.defs) {
-            if !defs.contains(&name) {
-                defs.push(name);
-            }
-        }
-        for name in global
-            .names
-            .into_iter()
-            .filter(|name| self.outer_write_reaches(name))
-        {
+        let outer = (global.names.into_iter()).filter(|name| self.outer_write_reaches(name));
+        for name in writes.names.into_iter().chain(rebound.defs).chain(outer) {
             if !defs.contains(&name) {
                 defs.push(name);
             }
@@ -2977,6 +3074,7 @@ impl<'a> CfgBuilder<'a> {
                 self.registry,
             ));
         func.alias_observations = std::mem::take(&mut self.alias_observations);
+        self.settle_receiver_calls(&mut func, script);
         if let Some(timeline) = self.source_binding_timeline.take() {
             func.procedure_calls = std::sync::Arc::new(timeline.into_procedure_calls());
         }
@@ -3323,7 +3421,12 @@ impl<'a> CfgBuilder<'a> {
         let embedded = self.substitutions_of(stmt);
         let direct_effects = self.direct_upvar_effects(stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
-        self.record_caller_frame_barrier(&direct_effects, &embedded_effects, embedded.opaque);
+        self.record_caller_frame_barrier(
+            stmt.span(),
+            &direct_effects,
+            &embedded_effects,
+            embedded.opaque,
+        );
         self.record_alias_observed(stmt, &embedded, &direct_effects, &embedded_effects);
         let EmbeddedSubstExtras {
             defs: extras,
@@ -3331,8 +3434,11 @@ impl<'a> CfgBuilder<'a> {
             liveness_reads,
             opaque_global: opaque,
             unseen,
+            receivers,
             rebound_barrier,
         } = self.embedded_subst_extras(stmt, &embedded, &embedded_effects);
+        self.receiver_calls
+            .record(stmt.span(), receivers.unwrap_or_default());
         self.record_rebound_barrier(rebound_barrier);
 
         if unseen {
@@ -4599,6 +4705,7 @@ fn build_cfg_inner_with_context(
         .with_invocation_namespace(crate::ir::ExecutionNamespace::exact(top_namespace))
         .with_source_binding_timeline(top_timeline.clone())
         .with_top_level_proc_body(module.top_level_kind == crate::ir::TopLevelKind::ProcedureBody);
+    top_builder.unseen_writers = UnseenWriters::of(module);
     let mut top_cfg = top_builder.build_top_level_function(&module.top_level);
     top_cfg.root_frame =
         top_namespace == "::" && module.top_level_kind == crate::ir::TopLevelKind::Script;
@@ -4637,6 +4744,7 @@ fn build_cfg_inner_with_context(
         let mut builder = new_builder(true)
             .with_invocation_namespace(namespace)
             .with_source_binding_timeline(timeline);
+        builder.owns_locals = true;
         proc_cfgs.insert(qname.clone(), builder.build_function(qname, &proc.body));
     }
 
@@ -4746,7 +4854,7 @@ pub fn build_cfg_function_with_upvars_and_config(
         registry,
         plain_command_dispatch,
         context,
-        CallerFrameReach::None,
+        (CallerFrameReach::None, false),
         None,
         config,
     )
@@ -4772,7 +4880,7 @@ pub fn build_cfg_procedure_with_upvars_and_config(
         registry,
         plain_command_dispatch,
         context,
-        CallerFrameReach::None,
+        (CallerFrameReach::None, true),
         None,
         config,
     )
@@ -4796,7 +4904,7 @@ pub(crate) fn build_cfg_function_with_prepared_context(
         registry,
         plain_command_dispatch,
         context.context.clone(),
-        CallerFrameReach::None,
+        (CallerFrameReach::None, false),
         Some(context.command_classes.clone()),
         config,
     )
@@ -4823,7 +4931,7 @@ fn build_cfg_method_function_with_upvars(
         registry,
         plain_command_dispatch,
         context,
-        oo_dispatch,
+        (oo_dispatch, false),
         None,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     )
@@ -4850,7 +4958,7 @@ pub(crate) fn build_cfg_method_function_with_prepared_context(
         registry,
         plain_command_dispatch,
         context.context.clone(),
-        oo_dispatch,
+        (oo_dispatch, false),
         Some(context.command_classes.clone()),
         config,
     )
@@ -4865,7 +4973,7 @@ fn build_cfg_function_with_upvars_inner(
     registry: &CommandRegistry,
     plain_command_dispatch: bool,
     context: CfgContext,
-    oo_dispatch: CallerFrameReach,
+    (oo_dispatch, owns_locals): (CallerFrameReach, bool),
     command_classes: Option<CfgCommandClasses>,
     config: tcl_lexer::LexerConfig,
 ) -> Function {
@@ -4892,6 +5000,7 @@ fn build_cfg_function_with_upvars_inner(
     .with_invocation_namespace(execution_namespace)
     .with_source_binding_timeline(timeline)
     .with_oo_dispatch(oo_dispatch);
+    builder.owns_locals = owns_locals;
     builder.build_function(name, script)
 }
 
