@@ -41,7 +41,7 @@ use crate::ir_helpers::{
     EvaluatedCommandSubstitutions, expression_command_substitutions, text_command_substitutions,
 };
 use crate::lowering_hooks::word_content_base;
-use crate::naming::normalise_var_name;
+use crate::naming::normalise_var_name_braced;
 use crate::registry_invocation::{EffectiveInvocationWord, effective_command_arguments};
 use crate::segmenter::SegmentedCommand;
 use crate::side_effects::classify_side_effects;
@@ -824,8 +824,10 @@ impl Lowerer<'_> {
             if self.target.is_bytecode() && var_names.is_empty() {
                 return self.barrier(seg, "foreach with empty variable list");
             }
+            let (vars, vars_word) = super::known_binders(seg, i + 1, &args[i], var_names);
             iterators.push(ForeachIterator {
-                vars: var_names,
+                vars,
+                vars_word,
                 list_arg: args[i + 1].clone(),
                 list_braced: cmd_tokens.arg_is_braced_literal(i + 1),
             });
@@ -925,8 +927,10 @@ impl Lowerer<'_> {
         if args[0].contains('\\') {
             return self.barrier(seg, "foreachLine with an escaped variable name");
         }
+        let (vars, vars_word) = super::known_binders(seg, 1, &args[0], vec![args[0].clone()]);
         let iterators = vec![ForeachIterator {
-            vars: vec![args[0].clone()],
+            vars,
+            vars_word,
             list_arg: args[1].clone(),
             list_braced: cmd_tokens.arg_is_braced_literal(1),
         }];
@@ -969,8 +973,8 @@ impl Lowerer<'_> {
         }
 
         let body = self.lower_body_from_tok(&args[0], Some(&arg_tokens[0]), namespace);
-        let result_var = args.get(1).map(|a| normalise_var_name(a).to_owned());
-        let options_var = args.get(2).map(|a| normalise_var_name(a).to_owned());
+        let target = |index: usize| Some(super::bound_name(seg, index + 1, args.get(index)?));
+        let (result_var, options_var) = (target(1), target(2));
 
         Statement::Catch {
             span: seg.span,
@@ -1149,8 +1153,12 @@ impl Lowerer<'_> {
         ) else {
             return Err("try with malformed handler variable list");
         };
-        let var_name = var_names.first().map(|v| normalise_var_name(v).to_owned());
-        let options_var = var_names.get(1).map(|v| normalise_var_name(v).to_owned());
+        let (var_names, vars_word) =
+            super::known_binders(seg, var_list_idx + 1, &args[var_list_idx], var_names);
+        // An element is a name as it stands: `{$i}` binds `$i`.
+        let bound =
+            |at: usize| Some(normalise_var_name_braced(var_names.get(at)?, true).to_owned());
+        let (var_name, options_var) = (bound(0), bound(1));
         let handler_tok = arg_tokens.get(body_idx);
         // A handler whose script word is the fall-through marker shares the
         // next handler's body (like `switch`). Tcl recognises the marker by
@@ -1185,6 +1193,7 @@ impl Lowerer<'_> {
             trap_pattern,
             var_name,
             options_var,
+            vars_word,
             body,
             body_span: handler_tok.map_or(seg.span, |t| t.span),
             fallthrough,
@@ -1402,6 +1411,16 @@ impl Lowerer<'_> {
             .contains(&1)
     }
 
+    /// Whether this `dict` invocation runs a script argument in this frame
+    /// (`dict filter $d script {k v} {…}`).
+    fn dict_sub_runs_a_script(&self, args: &[String]) -> bool {
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        !self
+            .registry
+            .arg_indices_for_role("dict", &args, tcl_registry::prelude::ArgRole::Body)
+            .is_empty()
+    }
+
     /// Lower `dict` subcommands.
     pub(super) fn lower_dict(&mut self, seg: &SegmentedCommand, namespace: &str) -> Statement {
         let args = seg.args();
@@ -1430,10 +1449,12 @@ impl Lowerer<'_> {
                 }
                 let body = self.lower_body_from_tok(&sub_args[2], body_tok, namespace);
 
+                let (vars, vars_word) = super::known_binders(seg, 2, &sub_args[0], var_names);
                 Statement::Foreach {
                     span: seg.span,
                     iterators: vec![ForeachIterator {
-                        vars: var_names,
+                        vars,
+                        vars_word,
                         list_arg: sub_args[1].clone(),
                         // `dict for {k v} {a $b} …` iterates the literal
                         // dictionary; the value word is `args[2]` in the
@@ -1464,13 +1485,18 @@ impl Lowerer<'_> {
                 tokens: Some(self.cmd_tokens(seg)),
             },
 
+            // Any other that runs a script here (`dict filter … script`).
+            _ if self.dict_sub_runs_a_script(args) => {
+                self.barrier(seg, &format!("dict {sub} with a script"))
+            }
+
             // A sub-mutator (`dict set/unset/append/lappend/incr …`) tags
             // the lowered call with the dict variable as a def.  Membership
             // comes from the registry's per-subcommand `VarWrite` role on
             // `dict` — the variable is `args[1]` (just past the subcommand
             // word) — never a hardcoded subcommand list.
             _ if !sub_args.is_empty() && self.dict_sub_writes_var(args) => {
-                let var_name = normalise_var_name(&sub_args[0]).to_owned();
+                let var_name = super::bound_name(seg, 2, &sub_args[0]);
                 Statement::Call {
                     span: seg.span,
                     command: seg.name().into(),

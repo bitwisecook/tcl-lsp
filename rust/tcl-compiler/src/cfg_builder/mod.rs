@@ -38,7 +38,7 @@ use tcl_registry::{CommandRegistry, EffectiveRegistrySemantics, Traits};
 use crate::cfg::{AliasObservations, Block, BlockId, CfgModule, Function, LoopNode, Terminator};
 use crate::command_binding::{ModuleCommandBindings, ResolvedCommandTarget};
 use crate::expr_ast::ExprNode;
-use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement};
+use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement, TryHandler};
 use crate::ir_helpers::CommandWord;
 use crate::naming::normalise_var_name;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
@@ -546,6 +546,8 @@ pub(crate) struct CfgBuilder<'a> {
     arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::script_words`].
     script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
+    /// [`crate::cfg::Function::computed_binders`].
+    computed_binders: FxHashMap<Span, crate::dynamic_names::DynamicNameBarrier>,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -717,6 +719,7 @@ impl<'a> CfgBuilder<'a> {
             opaque_scripts: FxHashSet::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
+            computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
@@ -878,8 +881,11 @@ impl<'a> CfgBuilder<'a> {
         effects.add(
             &command,
             false,
-            self.registry,
-            &self.command_bindings.declared_frame_effects(),
+            crate::dynamic_names::Commands {
+                registry: self.registry,
+                declared: &self.command_bindings.declared_frame_effects(),
+                global_frame: !self.is_proc_body,
+            },
             self.config,
         );
         if let Statement::Call {
@@ -934,8 +940,11 @@ impl<'a> CfgBuilder<'a> {
             replay.rebound.borrow_mut().add(
                 &command,
                 reach.may_skip,
-                self.registry,
-                &self.command_bindings.declared_frame_effects(),
+                crate::dynamic_names::Commands {
+                    registry: self.registry,
+                    declared: &self.command_bindings.declared_frame_effects(),
+                    global_frame: !self.is_proc_body,
+                },
                 self.config,
             );
         }
@@ -3114,6 +3123,7 @@ impl<'a> CfgBuilder<'a> {
         func.caught_steps = std::mem::take(&mut self.caught_steps);
         func.arm_unbinds = std::mem::take(&mut self.arm_unbinds);
         func.script_words = std::mem::take(&mut self.script_words);
+        func.computed_binders = std::mem::take(&mut self.computed_binders);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
@@ -3549,6 +3559,43 @@ impl<'a> CfgBuilder<'a> {
         self.fork_jumps(current.clone(), jumps, stmt.span())
     }
 
+    /// State what the substituting `words` of a loop's or a `try`'s variable
+    /// lists and selectors read, and what they may bind. Tcl evaluates them
+    /// once, before the statement dispatches; they are stated ahead of what the
+    /// other words write, so that no such write hides the store they read.
+    fn push_binder_words(&mut self, stmt: &Statement, words: Vec<&str>, current: &str) {
+        if words.is_empty() {
+            return;
+        }
+        let commands = crate::dynamic_names::Commands {
+            registry: self.registry,
+            declared: &self.command_bindings.declared_frame_effects(),
+            global_frame: !self.is_proc_body,
+        };
+        let barrier = crate::dynamic_names::binder_words_barrier(stmt, commands, self.config);
+        let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+            crate::var_refs::VarScanOptions {
+                include_var_read_roles: true,
+                recurse_cmd_substitutions: true,
+                include_reads_before_write: false,
+                element_qualified: true,
+            },
+            self.config,
+        );
+        let reads: BTreeSet<String> = words
+            .into_iter()
+            .flat_map(|word| scanner.scan_word(word, self.registry))
+            .collect();
+        self.computed_binders.insert(stmt.span(), barrier);
+        self.block_mut(current)
+            .statements
+            .push(Statement::word_effects(
+                stmt.span(),
+                (Vec::new(), reads.into_iter().collect()),
+                crate::ir::WordEffectsHost::Dispatch,
+            ));
+    }
+
     fn lower_script_statement(&mut self, stmt: &Statement, current: &str) -> Option<String> {
         self.mark_command_boundary(current, stmt);
         self.record_body_error_sites(stmt);
@@ -3863,6 +3910,8 @@ impl<'a> CfgBuilder<'a> {
             unreachable!();
         };
 
+        let words = iterators.iter().filter_map(|it| it.vars_word.as_deref());
+        self.push_binder_words(stmt, words.collect(), current);
         // Foreach/lmap list words substitute once, before the header binds
         // any iteration variables; the back edge only advances the iterators.
         let current = &self.push_embedded_control_effects(
@@ -4113,6 +4162,10 @@ impl<'a> CfgBuilder<'a> {
 
     /// Dispatch `Try` — deferred opaque or inlined.
     fn lower_try_dispatch(&mut self, stmt: &Statement, current: &str) -> String {
+        if let Statement::Try { handlers, .. } = stmt {
+            let words = handlers.iter().flat_map(TryHandler::substituted_words);
+            self.push_binder_words(stmt, words.collect(), current);
+        }
         // Header words substitute before either the generic invocation or
         // the inlined body begins, and may mutate this frame through a handler.
         let current = &self.push_embedded_control_effects(
@@ -6665,11 +6718,13 @@ mod tests {
             iterators: vec![
                 ForeachIterator {
                     vars: vec!["a".into(), "b".into()],
+                    vars_word: None,
                     list_arg: "L1".into(),
                     list_braced: false,
                 },
                 ForeachIterator {
                     vars: vec!["c".into()],
+                    vars_word: None,
                     list_arg: "L2".into(),
                     list_braced: false,
                 },

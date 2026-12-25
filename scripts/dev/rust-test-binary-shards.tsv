@@ -345,6 +345,7 @@
 5	tcl-bigip-query::integration	test	tcl-bigip-query	integration
 5	tcl-bigip-query::x509_only	test	tcl-bigip-query	x509_only
 5	tcl-cli::baseline	test	tcl-cli	baseline
+5	tcl-cli::computed_names_cli_opt	test	tcl-cli	computed_names_cli_opt
 5	tcl-cli::explorer_gui	test	tcl-cli	explorer_gui
 5	tcl-cli::nested_script_writes_cli_opt	test	tcl-cli	nested_script_writes_cli_opt
 5	tcl-cli::pkg_build	test	tcl-cli	pkg_build

@@ -3603,6 +3603,29 @@ impl<'a> LatticeDriver<'a> {
         }
     }
 
+    /// Whether a nested command of `statement`'s words may write a variable:
+    /// one it names or may compute, or a definition of the statement that no
+    /// word of its own spells (a procedure's write through `upvar`).
+    fn words_may_store(
+        &self,
+        statement: &Statement,
+        args: &[String],
+        defs: &[(String, ValueKey)],
+    ) -> bool {
+        if !args.iter().any(|word| word.contains('[')) {
+            return false;
+        }
+        let nested = crate::ir_helpers::evaluated_command_substitutions(statement, self.registry);
+        let written = crate::ir_helpers::variable_write_effects_from_commands(
+            nested.all_commands(),
+            self.registry,
+        );
+        nested.opaque
+            || written.opaque
+            || !written.names.is_empty()
+            || defs.iter().any(|(name, _)| !args.contains(name))
+    }
+
     /// A `Call` statement's defs, each with its value. The synthetic loop
     /// header the CFG builder emits — the one `Call` carrying
     /// `foreach_groups` — has a declared structure the solver applies: its
@@ -3640,7 +3663,19 @@ impl<'a> LatticeDriver<'a> {
                 &self.lexer_config,
                 self.context.profile,
             );
-            return self.evaluate_source_call(head, &cooked, &defs, (uses, values, ssa), true);
+            let answer = self.evaluate_source_call(head, &cooked, &defs, (uses, values, ssa), true);
+            // A nested command that a word runs may have stored before the
+            // raise, and the answer names only what this command stores. No
+            // store counted keeps the path from before the statement open.
+            return match answer {
+                DefValues::Raised(_) if self.words_may_store(&stmt_ssa.statement, args, &defs) => {
+                    DefValues::Raised(Box::new(RaisedDefs {
+                        prefix: Some(widened(&defs)),
+                        written: 0,
+                    }))
+                }
+                answer => answer,
+            };
         };
         // Extra definitions mirror qualified binders in the namespace frame.
         let binder_count = groups.iter().sum::<usize>();
@@ -4374,6 +4409,7 @@ impl<'a> LatticeDriver<'a> {
             policy
         };
         let answer = self.route_answer(semantics, &inputs, (&binding, nested));
+        let answer = inputs.after_unread_words(answer);
         let raised = self.word_error.get();
         self.word_error.set(outer || raised);
         let answer = if raised {
@@ -6862,6 +6898,36 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
         }
     }
 
+    /// `answer`, once the nested commands of every word have run. A route may
+    /// answer without reading the words (`error` raises whatever its message
+    /// is), but Tcl runs them first: a word that is not exact leaves the
+    /// effects of its commands unknown.
+    fn after_unread_words(&self, answer: LiftedAnswer) -> LiftedAnswer {
+        let LiftedAnswer::Evaluated(outcomes) = &answer else {
+            return answer;
+        };
+        // Effect-free words are not kept once read, so a route that completes
+        // normally, having read them, is not asked to run them again.
+        if matches!(self.words, Words::Independent)
+            && outcomes
+                .iter()
+                .all(|outcome| outcome.completion.is_normal())
+        {
+            return answer;
+        }
+        for (index, (source, operand)) in self.sources.iter().zip(&self.view.operands).enumerate() {
+            if !matches!(source, OperandSource::Substituted) || !operand.text.contains('[') {
+                continue;
+            }
+            match self.operand(OperandId(index), FactDomain::ExactValue) {
+                FactView::Exact(..) => {}
+                FactView::Pending => return LiftedAnswer::Pending,
+                _ => return LiftedAnswer::Declined(DeclineReason::StatefulNested),
+            }
+        }
+        answer
+    }
+
     /// `answer` with the writes the words made ahead of each outcome's own,
     /// for a route that does not carry them itself: the expression engine
     /// starts from the words' state, and every other route's outcome says
@@ -7640,6 +7706,34 @@ impl StateInputs<'_> {
         Ok(exact_of_bytes(bytes))
     }
 
+    /// Whether the nested commands of every word are known to store nothing
+    /// ahead of `completion`. A route may raise without reading its words
+    /// (`error` raises whatever its message is), but Tcl runs their commands
+    /// first; an exact word stored nothing ([`Self::run_nested`]).
+    fn ran_nested_words(&self, completion: &CompletionOutcome) -> Result<(), DeclineReason> {
+        if completion.is_normal() {
+            return Ok(());
+        }
+        let known = self
+            .view
+            .operands
+            .iter()
+            .enumerate()
+            .all(|(index, operand)| {
+                operand.kind == InvocationWordKind::Literal
+                    || !operand.text.contains('[')
+                    || matches!(
+                        self.operand(OperandId(index), FactDomain::ExactValue),
+                        FactView::Exact(..)
+                    )
+            });
+        if known {
+            Ok(())
+        } else {
+            Err(DeclineReason::StatefulNested)
+        }
+    }
+
     /// The one command of `script` run over the state by its declared route —
     /// a registry-owned evaluator or the expression engine — under the
     /// effect-free policy: a command that stores declines, as one with no
@@ -7698,6 +7792,11 @@ impl StateInputs<'_> {
             EvalRoute::None { reason } => EvalAnswer::Declined(DeclineReason::NoRoute(reason)),
             _ => EvalAnswer::Declined(DeclineReason::Unsupported),
         };
+        if let EvalAnswer::Evaluated(outcome) = &answer
+            && let Err(reason) = inputs.ran_nested_words(&outcome.completion)
+        {
+            return EvalAnswer::Declined(reason);
+        }
         match answer {
             EvalAnswer::Evaluated(outcome)
                 if !outcome.ordered_stores.is_empty() || !outcome.nested_writes.is_empty() =>
@@ -7797,6 +7896,7 @@ impl LatticeDriver<'_> {
             EvalAnswer::Pending => return Err(DeclineReason::NotExact),
             EvalAnswer::Declined(reason) => return Err(reason),
         };
+        inputs.ran_nested_words(&outcome.completion)?;
         let mut stores = outcome.nested_writes.clone();
         for store in &outcome.ordered_stores {
             stores.push((inputs.place(store.target().0)?, store.clone()));

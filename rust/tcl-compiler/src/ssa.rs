@@ -2934,6 +2934,9 @@ fn reads_in_stmt(
             iterators, body, ..
         } => {
             for it in iterators {
+                if let Some(word) = &it.vars_word {
+                    reads.substituted.extend(scanner.scan_word(word, registry));
+                }
                 // A braced value word is literal list text — `foreach n {a $b
                 // c}` iterates the three characters `$b`, it does not read
                 // `b`. The name is still *recorded*, as `Quoted`: dropping it
@@ -2963,6 +2966,9 @@ fn reads_in_stmt(
         } => {
             reads.merge(reads_in_script(body, scanner, registry));
             for handler in handlers {
+                for word in handler.substituted_words() {
+                    reads.substituted.extend(scanner.scan_word(word, registry));
+                }
                 reads.merge(reads_in_script(&handler.body, scanner, registry));
             }
             if let Some(fb) = finally_body {
@@ -5309,6 +5315,7 @@ mod tests {
             span: Span::new(0, 20),
             iterators: vec![crate::ir::ForeachIterator {
                 vars: vec!["n".into()],
+                vars_word: None,
                 list_arg: "a $y c".into(),
                 list_braced: true,
             }],
@@ -5335,6 +5342,7 @@ mod tests {
             span: Span::new(0, 20),
             iterators: vec![crate::ir::ForeachIterator {
                 vars: vec!["n".into()],
+                vars_word: None,
                 list_arg: "a $y c".into(),
                 list_braced: false,
             }],
@@ -5962,19 +5970,18 @@ mod tests {
         );
     }
 
-    /// A nested command's **body** must not be read as a frame use, even
-    /// though a body written on a *statement* is. The difference is the
-    /// lowering: a statement's body becomes its own CFG block, so `lmap`'s
-    /// loop variable is defined where the body's reads are seen, while a
-    /// nested substitution gets no block at all — so its body's reads arrive
-    /// with none of its own definitions and `x` looks read-before-set.
+    /// A nested command's **body** is not substituted by the frame, although a
+    /// body written on a *statement* is. The difference is the lowering: a
+    /// statement's body becomes its own CFG block, so `lmap`'s loop variable
+    /// is defined where the body's reads are seen, while a nested
+    /// substitution gets no block at all. The loop may store its variable or,
+    /// over an empty list, leave it, so the effect call reads it by name
+    /// beside that write.
     #[test]
     fn body_word_of_a_nested_substitution_is_not_a_frame_read() {
         let uses = classified_call_uses("puts [join [lmap x $tainted {string toupper $x}] ,]");
-        assert!(
-            !uses.iter().any(|(name, _)| name == "x"),
-            "`lmap` binds its own loop variable; the frame never reads it: {uses:?}"
-        );
+        let x: Vec<_> = uses.iter().filter(|(name, _)| name == "x").collect();
+        assert_eq!(x, [&("x".to_owned(), UseClass::Name)], "{uses:?}");
     }
 
     /// A script a substitution runs in this frame — `catch`'s — shares the

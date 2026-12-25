@@ -2678,6 +2678,7 @@ mod tests {
             span: Span::new(0, 30),
             iterators: vec![ForeachIterator {
                 vars: vec!["x".into()],
+                vars_word: None,
                 list_arg: "$list".into(),
                 list_braced: false,
             }],
@@ -3060,6 +3061,7 @@ mod tests {
                 trap_pattern: None,
                 var_name: Some("e".into()),
                 options_var: None,
+                vars_word: None,
                 body: Script::new(),
                 body_span: Span::new(30, 35),
                 fallthrough: false,

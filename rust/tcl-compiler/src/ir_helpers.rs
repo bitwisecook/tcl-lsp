@@ -28,12 +28,15 @@ use std::collections::BTreeSet;
 
 use tcl_cmd_core::list::concat_strings;
 use tcl_lexer::{LexerConfig, SourceMap, Span, TokenType};
-use tcl_registry::{ArgRole, CommandRegistry, InvocationWord, InvocationWords, Traits};
+use tcl_registry::hooks::LoweringHookId;
+use tcl_registry::{
+    ArgRole, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords, Traits,
+};
 
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
 use crate::expr_ast::ExprNode;
 pub(crate) use crate::ir::ExecutionNamespace;
-use crate::ir::{CommandTokens, Script, Statement, WordExpr, WordPart};
+use crate::ir::{CommandTokens, Script, Statement, TryHandler, WordExpr, WordPart};
 use crate::naming::normalise_var_name;
 use crate::segmenter::SegmentedCommand;
 use crate::var_refs::VarReferenceScanner;
@@ -841,8 +844,13 @@ fn collect_control_command_substitution_surfaces<'a>(
             collect_expr_command_surface_refs(condition, surfaces, opaque, conditional, policy);
         }
         Statement::Foreach { iterators, .. } => {
-            for iterator in iterators.iter().filter(|iterator| !iterator.list_braced) {
-                push_command_substitution_text(&iterator.list_arg, surfaces);
+            for iterator in iterators {
+                if let Some(word) = &iterator.vars_word {
+                    push_command_substitution_text(word, surfaces);
+                }
+                if !iterator.list_braced {
+                    push_command_substitution_text(&iterator.list_arg, surfaces);
+                }
             }
         }
         Statement::Catch {
@@ -852,19 +860,10 @@ fn collect_control_command_substitution_surfaces<'a>(
                 push_command_substitution_text(arg, surfaces);
             }
         }
-        Statement::Try {
-            handlers, raw_args, ..
-        } => {
-            // Every script of a structured `try` is braced: only a handler's
-            // pattern and variable list are substituted.
-            let clauses = raw_args.get(1..).unwrap_or_default().chunks(4);
-            for (handler, words) in handlers.iter().zip(clauses) {
-                if handler.trap_pattern.is_none() {
-                    push_command_substitution_text(&handler.match_arg, surfaces);
-                }
-                if let Some(names) = words.get(2) {
-                    push_command_substitution_text(names, surfaces);
-                }
+        // The scripts are braced words, which `nested_bodies` gives.
+        Statement::Try { handlers, .. } => {
+            for word in handlers.iter().flat_map(TryHandler::substituted_words) {
+                push_command_substitution_text(word, surfaces);
             }
         }
         Statement::Switch {
@@ -1509,6 +1508,18 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
                 out.names.push(name);
             }
         }
+        // A loop over nothing, a handler not taken and a key not found leave
+        // the variable as it was, so the store before the command is read.
+        let bound = bound_variables(words, registry);
+        out.opaque |= bound.is_none();
+        for name in bound.unwrap_or_default() {
+            if !out.read_names.contains(&name) {
+                out.read_names.push(name.clone());
+            }
+            if !out.names.contains(&name) {
+                out.names.push(name);
+            }
+        }
         // An unbind ends the value its target held, so it defines the place
         // as the statement form does, after reading its existence: `set x 1;
         // puts [unset x]; puts $x` raises, and the store stays. A computed
@@ -1523,6 +1534,63 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
         }
     }
     out
+}
+
+/// The variables a recovered command binds around the script it runs: a
+/// loop's, a `try` handler's, those `dict update` names. `None` where the
+/// words do not say: a list that substitutes, or the keys of `dict with`.
+fn bound_variables(words: &[CommandWord], registry: &CommandRegistry) -> Option<Vec<String>> {
+    let Some(head) = words.first().and_then(CommandWord::literal) else {
+        return Some(Vec::new());
+    };
+    // A handler's names are its clause's, not a loop's.
+    if registry
+        .get(head)
+        .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Try))
+    {
+        let texts: Vec<&str> = words[1..]
+            .iter()
+            .map(CommandWord::literal)
+            .collect::<Option<_>>()?;
+        let invocation =
+            registry.try_control_invocation(head, &texts, registry.own_surface_query())?;
+        return Some(
+            invocation
+                .clauses
+                .into_iter()
+                .flat_map(|clause| clause.variable_names)
+                .map(std::borrow::Cow::into_owned)
+                .filter(|name| !name.is_empty())
+                .collect(),
+        );
+    }
+    let args: Vec<InvocationWord<'_>> = words[1..]
+        .iter()
+        .map(CommandWord::invocation_word)
+        .collect();
+    let role = ArgRole::LoopVarList;
+    let Some(lists) =
+        registry.arg_indices_for_role_words(head, InvocationArguments::structured(&args), role)
+    else {
+        return (!registry.may_have_arg_role(head, role)).then(Vec::new);
+    };
+    if lists.is_empty() {
+        let texts: Vec<String> = words[1..].iter().map(|word| word.text.clone()).collect();
+        return crate::value_transfer::dict_body_operand(registry, head, &texts)
+            .is_none()
+            .then(Vec::new);
+    }
+    let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
+    let mut names = Vec::new();
+    for index in lists {
+        let list = rules.split_list(words.get(index + 1)?.literal()?).ok()?;
+        names.extend(
+            list.iter()
+                .filter(|name| !name.is_empty())
+                .map(ToString::to_string),
+        );
+    }
+    Some(names)
 }
 
 /// Whether the recovered command `words` names a conditional writer: the
@@ -2867,6 +2935,21 @@ pub(crate) fn expression_command_substitutions_with_replay(
     )
 }
 
+/// The commands of the scripts `stmt`'s own command runs in this frame: the
+/// `unset $n` of a `catch {unset $n}` kept whole.
+#[must_use]
+pub(crate) fn own_script_commands(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+) -> EvaluatedCommandSubstitutions {
+    let mut out = EvaluatedCommandSubstitutions::default();
+    if let Some(words) = statement_command_words(stmt) {
+        let context = SubstitutionWalkContext::at_statement(registry, None);
+        walk_in_frame_words(&words, &context, (0, false), &mut out);
+    }
+    out
+}
+
 /// The commands the `[…]` substitutions of a value word run, as
 /// [`evaluated_command_substitutions`] recovers them for a statement.
 #[must_use]
@@ -3336,6 +3419,7 @@ mod tests {
             span: Span::new(0, 30),
             iterators: vec![ForeachIterator {
                 vars: vec!["k".into(), "v".into()],
+                vars_word: None,
                 list_arg: "$d".into(),
                 list_braced: false,
             }],

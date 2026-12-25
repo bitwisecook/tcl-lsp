@@ -1084,6 +1084,9 @@ pub struct TryHandler {
     pub var_name: Option<String>,
     /// Variable bound to the options dict, if any.
     pub options_var: Option<String>,
+    /// The variable-list word when it substitutes (`on error $names …`): it
+    /// may bind any variable, and the two fields above are `None`.
+    pub vars_word: Option<String>,
     /// Handler body.
     pub body: Script,
     /// Source span of the handler body.
@@ -1093,6 +1096,16 @@ pub struct TryHandler {
     /// body (Tcl `try` semantics, mirroring `switch`). `body` is an
     /// empty script in that case — the `-` is *not* a command call.
     pub fallthrough: bool,
+}
+
+impl TryHandler {
+    /// The handler's own words that substitute, which Tcl evaluates before the
+    /// `try` runs its body: a computed `trap` selector and variable list.
+    pub(crate) fn substituted_words(&self) -> impl Iterator<Item = &str> {
+        let selector = (self.kind == HandlerMatch::ErrorCodePrefix && self.trap_pattern.is_none())
+            .then_some(self.match_arg.as_str());
+        selector.into_iter().chain(self.vars_word.as_deref())
+    }
 }
 
 /// A `switch` arm: pattern + body.
@@ -1130,6 +1143,9 @@ pub struct SwitchArm {
 pub struct ForeachIterator {
     /// Variable names assigned each iteration.
     pub vars: Vec<String>,
+    /// The variable-list word when it substitutes (`foreach $names …`): it may
+    /// bind any variable, and [`Self::vars`] is empty.
+    pub vars_word: Option<String>,
     /// Source text of the list argument.
     pub list_arg: String,
     /// Whether the *list* word was a brace-string literal
@@ -2861,6 +2877,7 @@ mod tests {
             span: Span::new(0, 30),
             iterators: vec![ForeachIterator {
                 vars: vec!["k".into(), "v".into()],
+                vars_word: None,
                 list_arg: "$dict".into(),
                 list_braced: false,
             }],
@@ -2919,6 +2936,7 @@ mod tests {
                 trap_pattern: None,
                 var_name: Some("e".into()),
                 options_var: None,
+                vars_word: None,
                 body: Script::new(),
                 body_span: Span::new(30, 40),
                 fallthrough: false,

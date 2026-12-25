@@ -467,6 +467,29 @@ fn seg_word_substitutes(seg: &SegmentedCommand, idx: usize) -> bool {
     }
 }
 
+/// The `names` a loop's or a handler's variable list `word` binds, or no name
+/// and the word itself when it substitutes: which names `"$v q"` binds, and in
+/// a `try` whether `q` is one of them, depends on how many `$v` holds.
+fn known_binders(
+    seg: &SegmentedCommand,
+    idx: usize,
+    word: &str,
+    names: Vec<String>,
+) -> (Vec<String>, Option<String>) {
+    if seg_word_substitutes(seg, idx) {
+        (Vec::new(), Some(word.to_owned()))
+    } else {
+        (names, None)
+    }
+}
+
+/// The variable the word at `idx`, spelt `text`, names. A word that substitutes
+/// nothing is a name as it stands: `{$i}` names `$i`.
+fn bound_name(seg: &SegmentedCommand, idx: usize, text: &str) -> String {
+    let literal = !seg_word_substitutes(seg, idx);
+    crate::naming::normalise_var_name_braced(text, literal).to_owned()
+}
+
 /// True iff `nm` is a static instance-variable name (not a `$var` /
 /// `[cmd]` substitution and not an option flag). Dynamic names are
 /// skipped — conservative.
@@ -3505,10 +3528,12 @@ impl<'r> Lowerer<'r> {
             // regex-source / taint), while codegen barriers it to the byte-
             // identical `::tcl::array::for` invoke — see `lower_foreach_dispatch`.
             let body = self.lower_body_from_tok(&args[3], Some(body_tok), namespace);
+            let (vars, vars_word) = known_binders(seg, 2, &args[1], vars);
             return Statement::Foreach {
                 span: seg.span,
                 iterators: vec![ForeachIterator {
                     vars,
+                    vars_word,
                     list_arg: args[2].clone(),
                     // `array for {k v} {arr} …` — a braced array-name word
                     // is a literal name, not a substitution.

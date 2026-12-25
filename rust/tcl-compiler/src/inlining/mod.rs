@@ -1539,6 +1539,7 @@ fn rewrite_try_stmt(
                 trap_pattern: h.trap_pattern.clone(),
                 var_name: h.var_name.clone(),
                 options_var: h.options_var.clone(),
+                vars_word: h.vars_word.clone(),
                 body: hbody,
                 body_span: h.body_span,
                 fallthrough: h.fallthrough,

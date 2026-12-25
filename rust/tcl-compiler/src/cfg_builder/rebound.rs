@@ -28,8 +28,9 @@ use tcl_lexer::LexerConfig;
 use tcl_registry::{ArgRole, CommandRegistry, InvocationWords, Traits};
 
 use crate::command_binding::ModuleCommandBindings;
+use crate::dynamic_names::Commands;
 use crate::dynamic_names::DynamicNameBarrier;
-use crate::ir::{DeclaredFrameEffects, ExecutionNamespace};
+use crate::ir::ExecutionNamespace;
 use crate::ir_helpers::CommandWord;
 
 /// The builtins one written command may run in its place.
@@ -114,10 +115,10 @@ impl ReboundEffects {
         &mut self,
         command: &ReboundCommand,
         may_skip: bool,
-        registry: &CommandRegistry,
-        declared: &DeclaredFrameEffects,
+        commands: Commands<'_>,
         config: LexerConfig,
     ) {
+        let registry = commands.registry;
         let writes =
             crate::ir_helpers::variable_write_effects_from_commands(&command.invocations, registry);
         let (tolerant, required): (Vec<_>, Vec<_>) = command
@@ -144,7 +145,7 @@ impl ReboundEffects {
         );
         for words in &command.invocations {
             self.barrier = self.barrier.union(crate::dynamic_names::invocation_barrier(
-                words, registry, declared, config,
+                words, commands, config,
             ));
             // The builtin may substitute a braced word itself, as an
             // expression, a template or a script.
