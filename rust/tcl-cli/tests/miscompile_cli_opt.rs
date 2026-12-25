@@ -1043,6 +1043,26 @@ fn a_value_a_try_handler_receives_is_kept() {
     assert_rewrites("8.6", &cases);
 }
 
+/// A computed handler list may bind any name (#3272).
+#[test]
+fn a_value_an_unknown_try_handler_name_receives_is_kept() {
+    let program = |tail: &str| {
+        format!(
+            "proc h {{v n}} {{\ntry {{set z 1}} on ok $v {{}}\nreturn $n\n}}\n\
+             proc p {{}} {{\nset n 41\nputs [h n 5]\nh n 6\n{tail}\n}}\np\n"
+        )
+    };
+    let cases = [
+        ("if {$n == 41} {puts same} else {puts diff}", "1\nsame\n"),
+        ("puts \"$n $n\"", "1\n41 41\n"),
+        ("puts [info exists n]; set n 8; puts $n", "1\n1\n8\n"),
+    ]
+    .map(|(tail, expected)| (program(tail), expected));
+    let cases: Vec<_> = cases.iter().map(|(s, e)| (s.as_str(), *e, "")).collect();
+    assert_rewrites("8.6", &cases);
+    assert_profile_rewrites("aggressive", "8.6", &cases);
+}
+
 /// The index of an array write is read before the write (#3439).
 #[test]
 fn a_store_only_an_array_index_reads_is_kept() {
