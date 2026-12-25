@@ -293,6 +293,9 @@ fn unused_procs_reads_nested_words_by_their_quoting() {
         "log local0. [subst -nocommands {$a([call p])}]",
         "subst {[call p]}",
         "switch a [list a {log local0. [call p]}]",
+        "[call p] a",
+        "catch {[call p] a}",
+        "if {[catch {[call p] a}]} { log local0. b }",
         "set body [list a {log local0. [call p]}]; switch a $body",
     ] {
         assert!(!opt_fires(&source(body), IR, "O124"), "{body}");

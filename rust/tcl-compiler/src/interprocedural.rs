@@ -2587,6 +2587,8 @@ fn note_substituted_calls(stmt: &crate::ir::Statement, ctx: ScanCtx<'_>, facts: 
                     .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
             };
             let resolved = ctx.identities.resolve_unpositioned(command).spec_name();
+            // `[server] send …`: the head is substituted too.
+            scan_substituted_text(command, ctx, &mut nested, 0);
             scan_substituted_words(resolved, args, &braced, ctx, &mut nested, 0);
         }
         // Its raw words are its bodies, which are walked as scripts.
@@ -3329,6 +3331,9 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
                 .get(index + 1)
                 .is_some_and(|word| word.kind == tcl_lexer::TokenType::Str)
         };
+        if cmd.argv[0].kind != tcl_lexer::TokenType::Str {
+            scan_substituted_text(name, ctx, facts, depth + 1);
+        }
         scan_substituted_words(resolved, texts, &braced, ctx, facts, depth + 1);
         if result_may_hold_a_word(resolved, &arg_strs, ctx) {
             for (_, word) in texts.iter().enumerate().filter(|(index, _)| braced(*index)) {
