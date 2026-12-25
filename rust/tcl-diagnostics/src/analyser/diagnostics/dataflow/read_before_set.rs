@@ -1041,9 +1041,8 @@ fn existence_query_cells(
     names
         .into_iter()
         .filter_map(|(name, context)| {
-            let place = tcl_binding::var_resolve::resolve_literal_place(
-                &name, &context, false, registry,
-            );
+            let place =
+                tcl_binding::var_resolve::resolve_literal_place(&name, &context, false, registry);
             tcl_binding::var_resolve::canonical_place_key(&place)
         })
         .collect()

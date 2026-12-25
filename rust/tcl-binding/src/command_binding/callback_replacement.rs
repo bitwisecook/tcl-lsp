@@ -39,11 +39,15 @@ impl RetainedSourceModuleBindings {
             .map(|index| &bindings.points[*index])
             .filter(|point| point.state.unclosed_command_world)
             .any(|point| {
-                point.original_dispatch_binding().targets.iter().any(|target| {
-                    target
-                        .registry_identity()
-                        .is_some_and(|name| !mutations.observed_binding_is_the_builtin(name))
-                })
+                point
+                    .original_dispatch_binding()
+                    .targets
+                    .iter()
+                    .any(|target| {
+                        target
+                            .registry_identity()
+                            .is_some_and(|name| !mutations.observed_binding_is_the_builtin(name))
+                    })
             })
     }
 }
