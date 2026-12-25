@@ -557,7 +557,7 @@ fn w210_a_switch_stores_its_match_only_as_an_arm_runs() {
     );
     for (dialect, _) in tclshs_from("8.5") {
         assert_eq!(
-            diagnostics_at(kept, dialect, &["W220"]),
+            diagnostics_at(kept, &format!("tcl{dialect}"), &["W220"]),
             vec![],
             "{dialect}: the first value is what an unmatched switch leaves"
         );
