@@ -11,6 +11,9 @@ command HTTP::header {
     traits {PURE CSE_CANDIDATE DIAGRAM_ACTION}
     arity 1..
 
+    # BIG-IP compares the subcommand whole.
+    prefix_matching Strict
+
     option -noupdate -detail {Do not propagate the header mutation to subsequent BIG-IP filters.}
 
     # The command's result is client-controlled data.

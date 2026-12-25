@@ -279,7 +279,8 @@ impl Analyser {
                 if binding != 0
                     && !frame.supp.can_undef.contains(&key)
                     && !frame.supp.killed.contains(&key)
-                    && !frame.supp.may_defs.contains_key(&key)
+                    && (!frame.supp.may_defs.contains_key(&key)
+                        || frame.supp.binding_arms.contains(&key))
                     && (entry == OrderedEntry::SelectedScript
                         || defining.is_none_or(|(at, _)| {
                             !truthy_output_writer(&body.statements[at].statement, registry)
@@ -311,7 +312,10 @@ impl Analyser {
             }
             _ => fact,
         };
-        let start = defining.map_or(0, |(at, _)| at + 1);
+        // A definition point already states what the words of its host do.
+        let start = defining.map_or(0, |(at, _)| {
+            crate::ssa::word_effects_host(&body.statements, at).unwrap_or(at) + 1
+        });
         let mut clobbers = (start..index).rev().filter(|&at| {
             crate::sccp::may_clobber_existence(
                 &body.statements[at].statement,
@@ -374,8 +378,8 @@ impl Analyser {
 
     /// The W210 read verdict: whether `read` may find its variable absent.
     ///
-    /// In order: a function that writes a name it computes may define any
-    /// name; the read's version must reach an undef origin, and the name
+    /// In order: code that writes a name it computes may define any name
+    /// read after it; the read's version must reach an undef origin, and the name
     /// must not be bound by its frame ([`Self::read_name_facts`]); the path
     /// to the read must not write it ([`read_path_writes`]); the
     /// statement must really read it, outside a guard that proves it bound
@@ -389,7 +393,11 @@ impl Analyser {
         state: &mut ReadState<'_>,
         read: &Read<'_>,
     ) -> Verdict {
-        if frame.unseen.may_write_by_name() || read.class == UseClass::Quoted {
+        if frame
+            .unseen
+            .may_write_by_name_before(read.block, read.index)
+            || read.class == UseClass::Quoted
+        {
             return Verdict::Silent;
         }
         if self.rebound_name_read(fu, read) {
@@ -428,7 +436,18 @@ impl Analyser {
         {
             return Verdict::Silent;
         }
-        if self.read_point_tolerates(fu, read, fact) {
+        let set_before_read = || {
+            !substituted_before_it_is_set(
+                read.statement,
+                read.name,
+                self.registry.as_deref(),
+                self.lexer_config(),
+            )
+        };
+        // Ahead of the reasons below, which walk the statement's words.
+        if (embedded_cell_update_read(read.statement, read.name) && set_before_read())
+            || self.read_point_tolerates(fu, read, fact)
+        {
             return Verdict::Silent;
         }
         if let Some(Statement::Call { command, args, .. }) = read.statement
@@ -442,16 +461,8 @@ impl Analyser {
         {
             return Verdict::Silent;
         }
-        let sets_it_itself = use_site_safe_initialises(read.statement, read.name)
-            || embedded_cell_update_read(read.statement, read.name);
         if facts.startup.readable
-            || (sets_it_itself
-                && !substituted_before_it_is_set(
-                    read.statement,
-                    read.name,
-                    self.registry.as_deref(),
-                    self.lexer_config(),
-                ))
+            || (use_site_safe_initialises(read.statement, read.name) && set_before_read())
         {
             return Verdict::Silent;
         }

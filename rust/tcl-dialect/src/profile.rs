@@ -34,6 +34,7 @@ use crate::grammar::{
     LexerGrammar, ListParse, NumberSyntax, QuoteTermination, VarSyntax, WordSeparators,
 };
 use crate::library::{LibraryPin, LibraryVersion, LibraryVersionOverrides, VersionKey};
+use crate::model::family::Lineage;
 use crate::model::{
     BuildProfileId, CorePoints, CoreProfileId, Family, PackageFloor, Release, SpecProvider,
     SurfaceLayer, SurfaceQuery,
@@ -1541,11 +1542,35 @@ impl DialectProfile {
                 {
                     CorePoints::one(Family::Tcl, None)
                 }
-                None => CorePoints::NONE,
+                None => self.reimplementation_points(),
             },
             packages: self.surface_packages,
             availability_windows: None,
         }
+    }
+
+    /// Whether this profile's core wrote its ancestor's commands again (Jim).
+    /// They are named and write as the ancestor's do, but a result can
+    /// differ: `concat abc {}` is `abc ` under jimsh 0.82.
+    #[must_use]
+    pub fn reimplements_its_ancestor(&self) -> bool {
+        self.reimplementation_points() != CorePoints::NONE
+    }
+
+    /// The points of a core that reimplements its ancestor's commands (Jim):
+    /// its own, then the ancestor's at the anchor.
+    fn reimplementation_points(&self) -> CorePoints<'static> {
+        self.grammar_union
+            .iter()
+            .find_map(|provider| {
+                let SpecProvider::Core(family) = *provider else {
+                    return None;
+                };
+                let edge = family.ancestry()?;
+                (edge.lineage == Lineage::Reimplementation)
+                    .then(|| CorePoints::two((family, None), (edge.parent, Some(edge.anchor))))
+            })
+            .unwrap_or(CorePoints::NONE)
     }
 
     /// The release this profile's *runtime* behaviour follows, if it names one.

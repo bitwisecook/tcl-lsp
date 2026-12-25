@@ -103,6 +103,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             ]
         },
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -186,6 +187,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             ]
         },
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -238,6 +240,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             ]
         },
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -308,6 +311,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             ]
         },
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -351,6 +355,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             ]
         },
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -429,6 +434,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
                 },
             ]
         },
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -524,6 +530,7 @@ pub const fn spec() -> CommandSpec {
             connection_side: ConnectionSide::Global,
             ..SideEffect::DEFAULT
         }],
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

@@ -2556,6 +2556,46 @@ mod tests {
         );
     }
 
+    /// tclsh 8.4.20 and 8.5.19 answer `bad field specifier "b"` where the
+    /// built-in runs, and the user command's result where it does not.
+    #[test]
+    fn w138_follows_imports_through_bodies_3101_3114_3115() {
+        const LIB: &str =
+            "namespace eval lib {proc format args {return U}; namespace export format}\n";
+        const IMPORT: &str = "namespace eval n {namespace import ::lib::format}\n";
+        const USE: &str = "\nnamespace eval n {format %b 5}\n";
+        for (src, gated) in [
+            (
+                format!("{LIB}{IMPORT}catch {{namespace delete ::lib}}{USE}"),
+                true,
+            ),
+            (
+                format!("{LIB}{IMPORT}proc go {{}} {{rename ::lib::format {{}}}}\ngo{USE}"),
+                true,
+            ),
+            (format!("{LIB}catch {{{IMPORT}}}{USE}"), false),
+            (format!("{LIB}if {{$x}} {{{IMPORT}}}{USE}"), false),
+            (
+                format!(
+                    "{LIB}namespace eval n {{proc go {{}} {{format %b 5}}\n\
+                     namespace import ::lib::format; go}}"
+                ),
+                false,
+            ),
+            (
+                format!("{LIB}namespace eval n {{namespace path ::lib; format %b 5}}"),
+                false,
+            ),
+            (
+                "namespace eval n {proc format args {}; namespace delete ::n; format %b 5}".into(),
+                false,
+            ),
+        ] {
+            let found = dsl_diags(&src, "tcl8.5").iter().any(|(c, _)| c == "W138");
+            assert_eq!(found, gated, "{src}");
+        }
+    }
+
     #[test]
     fn w138_format_binary_conversion_is_86_gated() {
         // Oracle-verified surface: `%b` was added in Tcl 8.6.
@@ -2932,13 +2972,15 @@ mod tests {
     fn deprecated_subcommand_reports_once_on_the_axis_that_still_has_it() {
         // `trace variable` is deprecated from 8.4 and removed in 9.0.
         let src = "trace variable v w handler\n";
-        let diags = lifecycle_diags(src, "tcl8.6");
-        assert!(
-            diags.iter().any(|(code, message)| code == "W144"
-                && message.contains("Subcommand 'variable' on 'trace'")
-                && message.contains("deprecated as of Tcl 8.4")),
-            "8.6 still has the legacy form, deprecated: {diags:?}"
-        );
+        for dialect in ["tcl8.6", "f5-irules"] {
+            let diags = lifecycle_diags(src, dialect);
+            assert!(
+                matches!(&diags[..], [(code, message)] if code == "W144"
+                    && message.contains("Subcommand 'variable' on 'trace'")
+                    && message.contains("deprecated as of Tcl 8.4")),
+                "{dialect} still has the legacy form, deprecated: {diags:?}"
+            );
+        }
         // On 9.0 the form is gone from the profile entirely — that is W002's
         // word, and the version gate must not flag it a second time.
         assert!(

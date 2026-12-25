@@ -2461,6 +2461,16 @@ fn socket_server_form_counts_only_its_port_as_positional() {
         has_code("socket -server accept", "tcl8.6", "E002"),
         "the server form still requires its port"
     );
+    // tclsh 8.4.20 to 9.1.0 read the options of a server socket in any order.
+    assert!(
+        !has_code("socket -myaddr h -server accept 1234", "tcl8.6", "E002"),
+        "the option selects the form wherever it stands"
+    );
+    assert!(has_code(
+        "socket -myaddr h -server accept",
+        "tcl8.6",
+        "E002"
+    ));
     assert!(
         !has_code("socket example.com 80", "tcl8.6", "E002"),
         "the client form still accepts host and port"
@@ -4704,6 +4714,179 @@ fn same_file_call_to_renamed_away_name_does_not_false_positive() {
     );
 }
 
+/// `rename OLD NEW` hands `NEW` what `OLD` holds then, whatever `OLD` is
+/// defined as later. Checked in tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0.
+#[test]
+fn a_renamed_command_keeps_the_arity_it_had_at_the_rename_3116() {
+    let fb = "namespace eval fb {\nproc s {t} {}\nnamespace export s\n}\n";
+    let import = format!("{fb}namespace import fb::s\nrename s sum\n");
+    let sak = "namespace eval ::man {\nnamespace import ::fb::s\nrename s sum\n}\n\
+               proc ::man::s {} {\nsum D\n}\n";
+    let foo = "proc foo {a} {}\n";
+    let body = "proc w {} {\nrename foo bar\nproc foo {} {}\n";
+    let chain = "proc b {} {}\nrename b z\nproc a {x} {}\nrename a b\nrename b c\n";
+    let (few, many) = (Some("E002"), Some("E003"));
+    assert_arity_codes(&[
+        (format!("{fb}{sak}"), None),
+        (sak.to_owned(), None),
+        (format!("{fb}{}", sak.replace("sum D", "sum")), few),
+        (
+            format!("{foo}rename foo bar\nproc foo {{}} {{}}\nbar x\n"),
+            None,
+        ),
+        (
+            format!("{foo}rename foo bar\nproc foo {{}} {{}}\nbar\n"),
+            few,
+        ),
+        ("rename foo bar\nproc foo {} {}\nbar x\n".to_owned(), None),
+        (format!("{foo}{body}bar x\n}}\n"), None),
+        (format!("{foo}{body}bar\n}}\n"), few),
+        (format!("{chain}c 1\n"), None),
+        (format!("{chain}c\n"), few),
+        (
+            "rename list mine\nproc list {} {}\nmine a b\n".to_owned(),
+            None,
+        ),
+        (
+            "rename pwd mine\nproc pwd {a} {}\nmine a\n".to_owned(),
+            many,
+        ),
+        // An imported command follows its source, renamed or not.
+        (format!("{import}sum\n"), few),
+        (format!("{import}proc fb::s {{}} {{}}\nsum\n"), None),
+        (format!("{import}proc fb::s {{}} {{}}\nsum 1\n"), many),
+        // The wrapper of #3557.
+        (
+            format!("{foo}rename foo g\nproc foo {{a b}} {{\ng $a\n}}\n"),
+            None,
+        ),
+        (
+            format!("{foo}rename foo g\nproc foo {{a b}} {{\ng 1 2\n}}\n"),
+            many,
+        ),
+        (
+            format!("{foo}interp alias {{}} foo {{}} list\nfoo a b\n"),
+            None,
+        ),
+        // The later of a rename and an alias holds the name.
+        (
+            format!("proc g {{}} {{}}\nrename g f\n{foo}interp alias {{}} f {{}} foo\nf 1\n"),
+            None,
+        ),
+        (
+            format!(
+                "{fb}interp alias {{}} s {{}} list\nrename s {{}}\nproc s {{}} {{}}\nnamespace import -force fb::s\ns 1\n"
+            ),
+            None,
+        ),
+        // An option word is no argument of the built-in.
+        (
+            "rename puts p\nproc puts args {\np $a $b $c\n}\n".to_owned(),
+            None,
+        ),
+        ("rename puts p\np -nonewline stdout x\n".to_owned(), None),
+        (
+            "interp alias {} p {} puts -nonewline\np stdout x\n".to_owned(),
+            None,
+        ),
+        ("rename puts p\np a b c\n".to_owned(), many),
+        ("rename puts p\np $a b c d\n".to_owned(), many),
+    ]);
+}
+
+/// A dispatch on the own object in a method that can replace itself reads no
+/// local that the call does not name, so the unused store is reported.
+#[test]
+fn an_unused_store_beside_an_own_object_dispatch_is_reported_3568() {
+    for call in ["my varname p", "my varname $m", "my foo $m", "next $m"] {
+        for body in [
+            format!("if {{$c}} {{if {{$l}} {{tailcall my error 4}}; set v [h]}}\n{call}"),
+            format!("if {{$c}} {{foreach q $l {{tailcall h}}; set v [h]}}\n{call}"),
+            format!("if {{$l}} {{tailcall h}}\n{call}\nset v 1"),
+        ] {
+            let source = format!("oo::class create k {{method f {{c m l}} {{\n{body}\n}}}}\n");
+            let unused = Analyser::new()
+                .analyse(&source, "tcl8.6")
+                .diagnostics
+                .iter()
+                .any(|d| d.code == DiagCode::W211 && d.message.contains("'v'"));
+            assert!(unused, "{source}");
+        }
+    }
+}
+
+/// Which command a procedure renames depends on when it is called: its only
+/// call, as the file loads, settles it.
+#[test]
+fn a_command_renamed_by_a_procedure_keeps_its_arity_3116() {
+    let fb = "namespace eval fb {\nproc s {t} {}\nnamespace export s\n}\n";
+    let foo = "proc foo {a} {}\n";
+    let many = Some("E003");
+    assert_arity_codes(&[
+        (
+            format!(
+                "{fb}namespace import fb::s\nproc h {{}} {{rename s t}}\nh\nputs [t 1]\nproc s {{a b c}} {{}}\n"
+            ),
+            None,
+        ),
+        (
+            format!("{foo}proc h {{}} {{rename foo t}}\nh\nproc foo {{a b}} {{}}\nt 1\n"),
+            None,
+        ),
+        (
+            format!("{foo}proc h {{}} {{rename foo t}}\nh\nt 1 2\n"),
+            many,
+        ),
+        (
+            format!("{foo}proc h {{}} {{rename foo t}}\nh\nproc foo {{}} {{}}\nt 1 2\n"),
+            many,
+        ),
+        (
+            format!("{foo}proc h {{}} {{rename foo t}}\nproc foo {{}} {{}}\nh\nt\n"),
+            None,
+        ),
+        (
+            format!(
+                "{foo}proc h {{}} {{rename foo t}}\nproc k {{}} {{h}}\nk\nproc foo {{}} {{}}\nt 1\n"
+            ),
+            None,
+        ),
+        (
+            format!("{foo}proc h {{}} {{rename foo t}}\nh\nproc foo {{b}} {{}}\nt 1 2\n"),
+            many,
+        ),
+    ]);
+}
+
+/// A relative `rename` in a namespace names that namespace's commands, so the
+/// global `g` stays free (tclsh 8.6 and 9.0: `::n::g` takes two arguments).
+#[test]
+fn a_rename_in_a_namespace_gives_the_global_name_no_arity_3196() {
+    let program = |call: &str| {
+        format!(
+            "namespace eval n {{}}\nproc f {{a}} {{return 1}}\n\
+             namespace eval n {{proc f {{a b}} {{return 2}}}}\n\
+             namespace eval n {{rename n::f g}}\n\
+             namespace eval n {{proc f {{a b c d}} {{return 4}}}}\n{call}\n"
+        )
+    };
+    assert_arity_codes(&[
+        (program("g 1"), None),
+        (program("::g 1"), None),
+        (program("n::g 1 2"), None),
+        (program("n::g 1"), Some("E002")),
+        (program("n::f 1 2 3 4"), None),
+        (program("f 1"), None),
+    ]);
+}
+
+fn assert_arity_codes(cases: &[(String, Option<&str>)]) {
+    for (src, expected) in cases {
+        let expected: Vec<String> = expected.iter().map(|&code| code.to_owned()).collect();
+        assert_eq!(arity_codes(src, "tcl8.6"), expected, "{src}");
+    }
+}
+
 #[test]
 fn same_file_call_to_deleted_command_does_not_false_positive() {
     // `rename target {}` deletes `target` outright (tclsh 9.0.4: also
@@ -6898,6 +7081,28 @@ fn w210_fires_for(src: &str, var: &str) -> bool {
         .diagnostics
         .iter()
         .any(|d| d.code == DiagCode::W210 && d.message.contains(&needle))
+}
+
+/// A definition's parameters belong to its own frame, also inside `catch`
+/// (tclsh 8.6.18: every script below completes, and the last two raise
+/// `can't read "x": no such variable` in the enclosing frame).
+#[test]
+fn w210_not_fired_for_a_definition_inside_a_caught_body_3177() {
+    for body in [
+        "proc m {x} {return $x}",
+        "oo::class create Foo {method m {x} {return $x}}",
+        "oo::define Foo {method m {x} {return $x}}",
+        "oo::define Foo method m {x} {return $x}",
+        "namespace eval q {proc m {x} {return $x}}",
+        "apply {{x} {return $x}} 1",
+        "catch {proc m {x} {return $x}}",
+        "if {1} {proc m {x} {return $x}}",
+    ] {
+        assert!(!w210_fires_for(&format!("catch {{{body}}}"), "x"), "{body}");
+    }
+    for body in ["puts $x", "proc m {x} {return $x}; puts $x"] {
+        assert!(w210_fires_for(&format!("catch {{{body}}}"), "x"), "{body}");
+    }
 }
 
 #[test]
@@ -12113,6 +12318,145 @@ fn w123_fires_between_a_deletion_and_a_later_recreation_issue_973() {
         "only the deleted interval is unknown: {:?}",
         r.diagnostics
     );
+}
+
+/// Zero-based lines of `src` that draw a W123.
+fn w123_lines(src: &str) -> Vec<usize> {
+    let result = Analyser::new().analyse(src, "tcl8.6");
+    result
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == DiagCode::W123)
+        .map(|d| src[..d.span.start() as usize].matches('\n').count())
+        .collect()
+}
+
+/// `OLD` is found as a call would find it and `NEW` lands in the current
+/// namespace. Each marked line raises `invalid command name` on tclsh 8.4.20,
+/// 8.5.19, 8.6.18, 9.0.5 and 9.1.0; no other line does.
+#[test]
+fn w123_reads_a_relative_rename_in_its_namespace_3097() {
+    for (src, lines) in [
+        (
+            "proc moved {} {}\nnamespace eval n {proc moved {} {}\nrename moved {}}\n\
+             moved\n::n::moved\n",
+            vec![4],
+        ),
+        (
+            "namespace eval n {proc x {} {}\nrename x y\ny}\n::n::y\ny\n",
+            vec![4],
+        ),
+        (
+            "proc moved {} {}\nnamespace eval n {rename moved {}}\nmoved\n",
+            vec![2],
+        ),
+        (
+            "proc g {} {}\nnamespace eval n {rename g h\nh}\ng\nh\n",
+            vec![3, 4],
+        ),
+        (
+            "proc h {} {}\nnamespace eval n {}\nrename h n::h\nh\n::n::h\n",
+            vec![3],
+        ),
+    ] {
+        assert_eq!(w123_lines(src), lines, "{src}");
+    }
+}
+
+/// tclsh 8.4.20 to 9.1.0: the alias survives a deletion that never runs, and
+/// a branch a literal selects does run.
+#[test]
+fn w123_reads_a_deletion_inside_a_branch_3100_3116() {
+    const ALIAS: &str = "proc target {} {}\ninterp alias {} a {} target\n";
+    for (test, lines) in [("0", vec![]), ("$c", vec![]), ("1", vec![3])] {
+        let src = format!("{ALIAS}if {{{test}}} {{interp alias {{}} a {{}}}}\n::a\n");
+        assert_eq!(w123_lines(&src), lines, "{src}");
+        let src = format!("{ALIAS}if {{{test}}} {{rename a {{}}}}\n::a\n");
+        assert_eq!(w123_lines(&src), lines, "{src}");
+    }
+}
+
+/// A rename in a substitution takes the old name away like any other, and a
+/// relative qualified call of it fails too (tclsh 8.4.20 to 9.1.0).
+#[test]
+fn w123_reads_a_rename_in_a_substitution_3111_3116() {
+    for (src, lines) in [
+        ("proc a {} {}\nset x [rename a b]\na\nb\n", vec![2]),
+        ("proc a {} {}\nputs [catch {rename a b}]\na\nb\n", vec![2]),
+        (
+            "proc a {} {}\nif {$c && [catch {rename a b}]} {}\na\nb\n",
+            vec![],
+        ),
+        (
+            "proc a {} {}\nset x [interp alias {} b {} a]\na\nb\n",
+            vec![],
+        ),
+        (
+            "namespace eval n {proc foo {} {}}\nrename n::foo n::bar\nn::bar\nn::foo\n::n::foo\n",
+            vec![3, 4],
+        ),
+        (
+            "namespace eval n {proc foo {} {}}\nrename n::foo n::bar\nproc n::foo {} {}\nn::foo\n",
+            vec![],
+        ),
+    ] {
+        assert_eq!(w123_lines(src), lines, "{src}");
+    }
+}
+
+/// The only `foo` here was never the global one, so `::foo` fails before and
+/// after its rename (tclsh 8.4.20 to 9.1.0).
+#[test]
+fn w123_a_global_name_is_not_a_renamed_namespace_command_3116() {
+    let nested = "namespace eval n {proc foo {} {return n}}\n";
+    let qualified = "proc ::n::foo {} {return n}\n";
+    for (define, change, lines) in [
+        (nested, "rename foo bar", vec![2]),
+        (nested, "rename foo {}", vec![2]),
+        (qualified, "rename foo bar", vec![2]),
+        (qualified, "rename foo {}", vec![2]),
+        (nested, "rename foo ::foo", vec![]),
+        (nested, "rename foo bar; proc ::foo {} {}", vec![]),
+    ] {
+        let src = format!("{define}namespace eval n {{{change}}}\n::foo\n");
+        assert_eq!(w123_lines(&src), lines, "{src}");
+    }
+}
+
+/// A command of the same name in a namespace the call never searches proves
+/// nothing: tclsh 8.4.20 to 9.1.0 raise `invalid command name` on each marked
+/// line.
+#[test]
+fn w123_ignores_a_command_the_call_cannot_reach_3117() {
+    for (src, lines) in [
+        (
+            "namespace eval lib {proc other {} {}}\nnamespace eval n {other}\n",
+            vec![1],
+        ),
+        (
+            "namespace eval lib {proc other {} {}}\n\
+             namespace eval n {puts \"S=[catch {other} v]|$v\"}\n",
+            vec![1],
+        ),
+        ("namespace eval lib {proc other {} {}}\nother\n", vec![1]),
+        ("proc other {} {}\nnamespace eval n {other}\n", vec![]),
+        (
+            "namespace eval lib {proc other {} {}\nproc go {} {other}}\n",
+            vec![],
+        ),
+        (
+            "namespace eval lib {namespace export other; proc other {} {}}\n\
+             namespace eval n {namespace import ::lib::other; other}\n",
+            vec![],
+        ),
+        (
+            "namespace eval lib {proc other {} {}}\n\
+             namespace eval n {namespace path ::lib; other}\n",
+            vec![],
+        ),
+    ] {
+        assert_eq!(w123_lines(src), lines, "{src}");
+    }
 }
 
 #[test]

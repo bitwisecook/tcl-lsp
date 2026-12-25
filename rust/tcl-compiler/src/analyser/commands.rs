@@ -805,7 +805,6 @@ impl Analyser {
             && (original_event_body || control_body_owners.is_some())
             && self.source.get(base_offset as usize..region_end) == Some(body_text);
         let enclosing = self.interpreter_execution;
-        let body_bindings = self.head_identities.begin_body();
         let total = body_commands.len();
         let mut cmd_idx: usize = 0;
         while cmd_idx < total {
@@ -890,7 +889,6 @@ impl Analyser {
             self.interpreter_execution = self.interpreter_execution.after_predecessor();
             cmd_idx += 1 + consumed;
         }
-        self.head_identities.end_body(body_bindings);
         self.interpreter_execution = enclosing;
         self.body_depth -= 1;
     }
@@ -2757,7 +2755,7 @@ impl Analyser {
             .any(|name| self.live_proc_binding(name, at))
     }
 
-    fn live_proc_binding(&self, name: &str, at: u32) -> bool {
+    pub(super) fn live_proc_binding(&self, name: &str, at: u32) -> bool {
         self.result.proc_declarations(name).any(|def| {
             let defined_at = def.name_span.start();
             super::indirection::in_effect(&self.result, defined_at, at)
@@ -3473,16 +3471,6 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         let arg_single = words.single;
-        // Current namespace for the imported-command fallback below: the
-        // *command-resolution* namespace, since that is the one whose imports
-        // an unqualified call actually consults — the lexical walk skips proc
-        // scopes and so missed a qualified-name proc's own namespace.
-        // Computed only when imports were recorded.
-        let cur_ns = if self.result.namespace_imports.is_empty() {
-            String::new()
-        } else {
-            self.command_resolution_namespace(scope_path)
-        };
         // Cloned `Arc` (not `as_deref`) so the §4c dynamic-eval widening —
         // a `&mut self` call below — can run while the registry is in hand.
         let Some(registry) = self.registry.clone() else {
@@ -3511,7 +3499,7 @@ impl Analyser {
         let mut body_cmd_owned: Option<String> = None;
         if body_indices.is_empty()
             && let Some((idxs, candidate)) =
-                self.imported_body_indices(cmd_name, &body_args, &cur_ns)
+                self.imported_body_indices(cmd_name, &body_args, scope_path)
         {
             body_indices = idxs;
             body_cmd_owned = Some(candidate);
@@ -3577,10 +3565,13 @@ impl Analyser {
             if let (Some(body_text), Some(body_tok)) = (args.get(idx), arg_tokens.get(idx).copied())
             {
                 let (conditional, control_flow) = body_depths(plan.as_ref(), idx, spec_traits);
+                let entry = execution.get(&idx).copied();
+                // A branch a literal condition always selects is straight-line.
+                let may_not_run = control_flow && entry != Some(InterpreterExecution::Definite);
                 if conditional {
                     self.conditional_depth += 1;
                 }
-                if control_flow {
+                if may_not_run {
                     self.control_flow_body_depth += 1;
                 }
                 let captures = control_flow && body_scope.is_none();
@@ -3589,7 +3580,7 @@ impl Analyser {
                 let owner = self.or_eval_owner(owner, cmd_tok, body_cmd, arg_single);
                 let previous_control_body = self.set_event_control_body(owner, body_tok);
                 let enclosing = self.interpreter_execution;
-                let entry = execution.get(&idx).copied().unwrap_or({
+                let entry = entry.unwrap_or({
                     if conditional || control_flow || entered_event {
                         InterpreterExecution::Possible
                     } else {
@@ -3610,7 +3601,7 @@ impl Analyser {
                 if conditional {
                     self.conditional_depth -= 1;
                 }
-                if control_flow {
+                if may_not_run {
                     self.control_flow_body_depth -= 1;
                 }
             }
@@ -4165,12 +4156,16 @@ impl Analyser {
         &self,
         cmd_name: &str,
         body_args: &[&str],
-        cur_ns: &str,
+        scope_path: &[usize],
     ) -> Option<(Vec<usize>, String)> {
         let registry = self.registry.as_deref()?;
-        if cmd_name.contains("::") {
+        if cmd_name.contains("::") || self.result.namespace_imports.is_empty() {
             return None;
         }
+        // The *command-resolution* namespace, since that is the one whose
+        // imports an unqualified call consults: the lexical walk skips proc
+        // scopes, so it misses a qualified-name proc's own namespace.
+        let cur_ns = self.command_resolution_namespace(scope_path);
         for imp in &self.result.namespace_imports {
             if imp.ns != cur_ns && imp.ns != "::" {
                 continue;
@@ -4914,7 +4909,15 @@ impl Analyser {
                 else {
                     continue;
                 };
-                self.record_invocations_from_word_token(*arg_tok, &arg_src, arg_start, scope_path);
+                let first = self.result.command_invocations.len();
+                for fragment in self.cmd_fragments(*arg_tok, self.lexer_config()) {
+                    if fragment.kind == TokenType::Cmd {
+                        self.record_invocations_from_cmd_token(fragment, scope_path, syntax);
+                    }
+                }
+                self.record_invocations_from_word_token(
+                    *arg_tok, &arg_src, arg_start, scope_path, first,
+                );
             }
         }
     }
@@ -5227,14 +5230,12 @@ impl Analyser {
             tcl_registry::arg_role::ArgRole::Body,
         );
         let mut owner = resolved.clone();
-        if body_indices.is_empty() && !self.result.namespace_imports.is_empty() {
-            let cur_ns = self.command_resolution_namespace(scope_path);
-            if let Some((indices, candidate)) =
-                self.imported_body_indices(cmd_name, &body_args, &cur_ns)
-            {
-                body_indices = indices;
-                owner = candidate;
-            }
+        if body_indices.is_empty()
+            && let Some((indices, candidate)) =
+                self.imported_body_indices(cmd_name, &body_args, scope_path)
+        {
+            body_indices = indices;
+            owner = candidate;
         }
         if script_concatenates(&registry, &owner, &body_indices, args.len()) {
             body_indices.truncate(1);
@@ -5662,6 +5663,9 @@ impl Analyser {
                     site.scope_path,
                 );
             }
+            Some(hook @ (Hook::Rename | Hook::InterpAlias)) => {
+                self.dispatch_nested_rebinding(site, hook);
+            }
             Some(Hook::InterpDelete) => {
                 self.record_interp_delete(
                     &resolved,
@@ -5676,6 +5680,40 @@ impl Analyser {
             }
             _ => {}
         }
+    }
+
+    /// A `rename` or `interp alias` written in a substitution changes the
+    /// command table as one written as a statement does. One that may not run
+    /// establishes its new name and retires nothing.
+    fn dispatch_nested_rebinding(
+        &mut self,
+        site: &DispatchSite<'_>,
+        hook: tcl_registry::hooks::AnalyserHookId,
+    ) {
+        let may_not_run = self.interpreter_execution == InterpreterExecution::Possible;
+        self.control_flow_body_depth += u32::from(may_not_run);
+        let offset = site.cmd_tok.span.start();
+        if hook == tcl_registry::hooks::AnalyserHookId::Rename {
+            self.result.has_dynamic_providers |= self.handle_rename(
+                site.args,
+                site.arg_tokens,
+                site.arg_single,
+                site.scope_path,
+                offset,
+            );
+        } else {
+            let words = WordFacts {
+                single: site.arg_single,
+                expanded: site.arg_expand_in.get(1..).unwrap_or(&[]),
+            };
+            self.handle_interp_alias_with_literal_arguments(
+                site.args,
+                site.scope_path,
+                offset,
+                words.are_literal(site.arg_tokens),
+            );
+        }
+        self.control_flow_body_depth -= u32::from(may_not_run);
     }
 
     /// The `[…]` substitution fragment tokens of a (possibly compound)
@@ -5853,13 +5891,21 @@ impl Analyser {
     /// ``content_offset`` first — otherwise the scanner sees the
     /// outer ``{`` and skips the entire braced region opaquely,
     /// missing every nested ``[cmd]`` inside braced expr args.
+    ///
+    /// A head recorded since `first` is left alone: the substitutions of the
+    /// word have been descended, and only one in an array index is still new.
     fn record_invocations_from_word_token(
         &mut self,
         arg_tok: Token,
         arg_src: &str,
         arg_start: u32,
         scope_path: &[usize],
+        first: usize,
     ) {
+        let descended: Vec<u32> = self.result.command_invocations[first..]
+            .iter()
+            .map(|invocation| invocation.range.start())
+            .collect();
         let (inner_src, inner_base) = if matches!(arg_tok.kind, TokenType::Str) {
             let inner_off = arg_tok.content_offset as usize;
             if inner_off <= arg_src.len() {
@@ -5877,6 +5923,9 @@ impl Analyser {
         };
         for (name, off) in scan_nested_command_heads(inner_src) {
             let abs_start = inner_base + off;
+            if descended.contains(&abs_start) {
+                continue;
+            }
             let abs_end = abs_start
                 + u32::try_from(name.len()).expect("token length fits in u32 for in-memory source");
             let resolved = self.resolve_command_qualified_name(&name, scope_path);
@@ -6261,7 +6310,7 @@ impl Analyser {
         // …`, `interp create NAME`).  Registry data only, so it is recorded
         // eagerly (like the factory binding below) and works inside an
         // isolated proc body too.
-        self.record_registry_defined_command(cmd_name, args);
+        self.record_registry_defined_command(cmd_name, args, creation_ns, site_offset);
         // Registry object-factories (`struct::graph g` naming form, `set g
         // [struct::graph …]` return form) resolve from the registry alone — no
         // `all_classes` — so bind them IMMEDIATELY, even inside an isolated proc
@@ -6353,9 +6402,8 @@ impl Analyser {
             // The class identity is unknown, so no
             // `instance_classes` entry (that would enable W308 method
             // validation we can't perform).
-            self.result
-                .created_instance_commands
-                .insert(name.to_owned());
+            let name = name.to_owned();
+            self.record_created_instance(&name, creation_ns, site_offset);
         }
     }
 
@@ -6391,7 +6439,7 @@ impl Analyser {
             {
                 let class = spec.object_class.map_or(cmd_name, |class| class.class_name);
                 self.bind_registry_instance_class(name.clone(), class.to_owned());
-                self.result.created_instance_commands.insert(name.clone());
+                self.record_created_instance(name, creation_ns, site_offset);
                 return true;
             }
             if let Some((word, arguments)) = args.split_first()
@@ -6567,7 +6615,13 @@ impl Analyser {
     /// still starts with `-` after the option-word skip is an undeclared or
     /// ambiguous flag, never a name — a missing name is auto-generated at run
     /// time and needs no recording.
-    fn record_registry_defined_command(&mut self, cmd_name: &str, args: &[String]) {
+    fn record_registry_defined_command(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        creation_ns: &str,
+        site_offset: u32,
+    ) {
         let Some(reg) = self.registry.as_deref() else {
             return;
         };
@@ -6628,7 +6682,17 @@ impl Analyser {
         if (!options_ended && name.starts_with('-')) || !is_plain_created_name(name) {
             return;
         }
-        self.result.created_instance_commands.insert(name.clone());
+        self.record_created_instance(name, creation_ns, site_offset);
+    }
+
+    /// Record a created command that has no user class.
+    fn record_created_instance(&mut self, name: &str, creation_ns: &str, site_offset: u32) {
+        self.result
+            .created_instance_commands
+            .insert(name.to_owned());
+        self.result
+            .created_command_sites
+            .insert((crate::naming::qualify(creation_ns, name), site_offset));
     }
 
     /// Collision-safe `instance_classes` insertion for the two *registry*
@@ -7306,6 +7370,9 @@ fn record_command_invocations(
     for tok in &seg.all_tokens {
         if tok.kind == TokenType::Cmd {
             collect_substitution_heads(sm, registry, *tok, config, collected, region);
+        } else if tok.kind == TokenType::ExprSugar {
+            collected.expr_tokens.push(*tok);
+            collect_expr_substitutions(sm, registry, *tok, config, collected);
         }
     }
     // Registry-resolved body arguments (`if` / `foreach` / `eval` / …
@@ -7413,7 +7480,7 @@ fn record_nested_command_prefixes(
 }
 
 /// Find the ``[…]`` command substitutions inside an expression argument
-/// (`if` / `while` / `expr` conditions) and descend each.
+/// (`if` / `while` / `expr` conditions) or Jim's `$(…)` and descend each.
 ///
 /// An expression's own operands (`$x`, `+`, literals) are not commands,
 /// so the braced expr is re-lexed as a script (which still tokenises a
@@ -7426,7 +7493,9 @@ fn collect_expr_substitutions(
     config: LexerConfig,
     collected: &mut NestedHeads<'_>,
 ) {
-    if expr_tok.kind != TokenType::Str || sm.token_text(expr_tok).is_empty() {
+    if !matches!(expr_tok.kind, TokenType::Str | TokenType::ExprSugar)
+        || sm.token_text(expr_tok).is_empty()
+    {
         return;
     }
     for seg in collected.syntax.segments(sm, expr_tok, config).iter() {
@@ -7440,6 +7509,9 @@ fn collect_expr_substitutions(
                     collected,
                     NestedCommandRegion::Expression,
                 );
+            } else if tok.kind == TokenType::ExprSugar {
+                collected.expr_tokens.push(*tok);
+                collect_expr_substitutions(sm, registry, *tok, config, collected);
             }
         }
     }
@@ -7486,6 +7558,10 @@ fn collect_nested_word_token(
     match token.kind {
         TokenType::Cmd => {
             collect_substitution_segments_at(walk, token, out, depth, region, execution);
+            execution.after_predecessor()
+        }
+        TokenType::ExprSugar => {
+            collect_nested_expression_segments(walk, token, out, depth, execution);
             execution.after_predecessor()
         }
         TokenType::Var => collect_array_index_commands(walk, token, out, depth, region, execution)
@@ -7798,7 +7874,7 @@ fn collect_nested_expression_segments(
     depth: u32,
     execution: InterpreterExecution,
 ) {
-    if expr.kind != TokenType::Str {
+    if !matches!(expr.kind, TokenType::Str | TokenType::ExprSugar) {
         return;
     }
     let source = walk.sm.token_text(expr);
@@ -8993,6 +9069,29 @@ mod tests {
             "settled candidates should include the mathfunc command: {:?}",
             inv.resolution_candidates,
         );
+    }
+
+    /// Jim's `$(…)` holds reads, calls and math functions, nested or not; C
+    /// Tcl reads the same text as an element of the array with no name.
+    #[test]
+    fn expression_substitution_records_its_reads_and_calls() {
+        let src = "proc h {} {return 1}\nproc p {} {set long 2; puts [list $([h] + abs($long))]; \
+                   return $([h] + $long)}\n";
+        let mut a = Analyser::new();
+        let r = a.analyse(src, "jim");
+        let reads: Vec<&str> = r.global_scope.children[1].variables["long"]
+            .references
+            .iter()
+            .map(|span| &src[span.start() as usize..span.end() as usize])
+            .collect();
+        assert_eq!(reads, ["$long", "$long"]);
+        let calls = |name: &str| {
+            r.command_invocations
+                .iter()
+                .filter(|inv| inv.name == name)
+                .count()
+        };
+        assert_eq!((calls("h"), calls("abs")), (2, 1));
     }
 
     /// A math function used before its introducing release is W002 (the

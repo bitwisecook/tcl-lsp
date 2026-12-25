@@ -153,7 +153,7 @@ feeds a rewrite or a diagnostic. "Migrated" names the policy it now passes.
 | `cfg_builder::CfgBuilder::{call_is_unseen, head_is_unseen, command_reaches_unseen, replay_embedded_bindings}` → `Statement::unseen_call_marker` | where unseen code runs, under the bindings in force there; marks a procedure body as the top level. A call to a document-declared stub is such code unless the stub is plain and states `-frame own` or `-frame none`; an `-extension` stub always is ([stubs](../../kcs/kcs-howto-annotate-commands-with-stubs.md)) | every consumer below, through the markers |
 | `cfg_builder::CfgBuilder::record_caller_frame_barrier` → `cfg::Function::caller_frame_barrier[_except_computed_heads]`, `caller_frame_unspelled_writes` | a known callee's opaque caller-frame effect; the part of its writes no spelled script accounts for | `dynamic_names`, `unwritten_instance_vars`; `UnseenEffects::build` |
 | `dynamic_names::dynamic_name_barrier` → `FunctionUnit::dynamic_names` | computed-name reads / writes / destroys in the function | `UnseenEffects` (by-name), SCCP trace input, `dynamic_barrier_blocks_value_motion` |
-| `ssa::SsaFunction::{unseen_call_versions, value_clobbers}`, `slot_allocation::unseen_call_live_names` | every marker reads and may overwrite every name live across it | SCCP `clobber_at_unseen_call`, type inference, taint, provenance, W211, W220, O109 / O126 |
+| `ssa::SsaFunction::{unseen_call_versions, value_clobbers}`, `slot_allocation::unseen_call_live_names` | every marker reads every version that reaches it, through phis too, and may overwrite every name live across it; the caller-frame-opaque marker (`p $name` to an `upvar` helper) reads the same way | SCCP `clobber_at_unseen_call`, type inference, taint, provenance, W211, W220, O109 / O126 |
 
 The SSA's per-marker model is already sound in both directions (every marker
 reaches every live local), so it stays where it is: it is the per-name,
@@ -228,6 +228,19 @@ Each was unsound before S12, as tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
 | `optimiser::store_observers::{ObservedNames, root_frame_peers}` (S17: replaces `elimination::store_observed_outside_ssa`, `store_is_seen_elsewhere`, `SsaFunction::root_frame_peers`) | #2852, #2869 | root-frame aliasing and alias-observed links, not unseen code; one owner with `StoreObservers` | O104, O109, O125, O126, O130, W211, W220, and `VarObservability`'s readers |
 | `FunctionUnit::dynamic_barrier_blocks_value_motion` | — | already one function-wide owner over `dynamic_names`; reads the same by-name fact | O102, O104, O119, O125, O130, IRULE3103 |
 | `same_frame_links` (`dynamic_names.destroys`), `irules_checks` (`dynamic_names.is_clear()`), `uri_split` (any marker), `unresolved` (marker spans), `interprocedural::collect_opaque_callee_name_args` (marker after a call) | — | whole-function abstentions or span lookups that already count every marker; no frame-reach policy to choose | W2xx link checks, IRULE checks, W123 |
+
+### A store in a branch ahead of an unseen call
+
+`if {$c} {set q 1}; other $c` may read `q` in `other`, through a merge of the
+store with the version before it. The two consumers ask different questions of
+the SSA form (#3516):
+
+- The optimiser asks `SsaFunction::is_observed_by_unseen_call`, which counts
+  every version the merge brings to the call, so the store stays.
+- W211, W214 and W220 ask `SsaFunction::is_apparently_read_by_unseen_call`. A
+  merge placed only for the call is no read there, so the store is reported,
+  unless the call names the variable (`other q`) or runs a procedure whose
+  `upvar` alias the call does not place.
 
 ## Related
 

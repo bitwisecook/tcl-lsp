@@ -585,7 +585,7 @@ fn build_word<'s>(
     // after them, where the first-error rule reaches it only if nothing
     // inside the word failed first.
     let unterminated_quote = kind == WordKind::Quoted
-        && tcl_lexer::word_parts::quoted_word_close(sm.source(), start).is_err();
+        && tcl_lexer::word_parts::quoted_word_close(sm.source(), start, config).is_err();
     let mut parts: Vec<WordPart> = Vec::new();
     for &t in toks {
         let bytes = token_content(sm, src, t);

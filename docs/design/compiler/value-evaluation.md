@@ -1736,6 +1736,14 @@ measured. `HookCall` carries `dialect` (the profile name, deliberately not
 derived from `version`) and `version` (the `TclVersion`, `None` when the
 profile names no release).
 
+A core that wrote its ancestor's commands again
+(`DialectProfile::reimplements_its_ancestor`: Jim) inherits what those
+commands read and write, because `DialectProfile::surface_query` asks at its
+own point and then the ancestor's, but not what they return: `concat abc {}`
+is `abc ` under jimsh 0.82 (#3420). `EvalRoute::Direct` and `ConstSubstCtx`
+decline for it. The expression route still answers, without a shift by 64 or
+more, whose count Jim takes modulo 64.
+
 ### The matrix
 
 *Supported* means the route answers under the named axis. *Declines* means

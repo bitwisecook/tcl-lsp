@@ -1094,6 +1094,10 @@ pub struct IssueReportArgs {
     /// requests again, and print the differences.
     #[arg(long, value_name = "REPORT")]
     pub replay: Option<PathBuf>,
+    /// Where the workspace stood when it was first reported on; `--replay`
+    /// passes it to the run it starts.
+    #[arg(long, value_name = "DIR", hide = true, conflicts_with = "replay")]
+    pub recorded_root: Option<PathBuf>,
     /// Output path ('-' or omitted for stdout).
     #[arg(long, short, value_name = "PATH")]
     pub output: Option<PathBuf>,

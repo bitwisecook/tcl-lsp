@@ -274,6 +274,8 @@ pub struct PendingUserCallArity {
     /// Widened end of the command-head word: the removal fix's deletion
     /// start when every positional argument is surplus (`max == 0`).
     pub head_end: u32,
+    /// Whether a word may be an option of a renamed or aliased builtin.
+    pub may_have_options: bool,
 }
 
 /// A queued class-constructor arity candidate, mirroring
@@ -2623,6 +2625,10 @@ pub struct AnalysisResult {
     /// deleted again keeps both offsets, so a call between a deletion and
     /// the later re-establishment still finds the name gone (#973).
     pub retired_commands: HashMap<String, Vec<u32>>,
+    /// Every namespace a load-level `namespace delete` destroyed, with the
+    /// offset it ran at. Its commands go with it, and so do the imports of
+    /// them in other namespaces.
+    pub deleted_namespaces: Vec<(String, u32)>,
     /// Namespace `export` records — see [`SignatureNamespaceExport`] for why
     /// they exist (gating wildcard-import bareword resolution).
     pub namespace_exports: Vec<SignatureNamespaceExport>,
@@ -2758,6 +2764,11 @@ pub struct AnalysisResult {
     /// creations by different classes at the same qualified name, which the
     /// rename safety gate treats as ambiguous.
     pub instance_command_bindings: Vec<InstanceCommandBinding>,
+    /// Qualified names and creation offsets of the commands that a registry
+    /// factory or an unknown class creates, which have no user class for
+    /// [`Self::instance_command_bindings`].
+    #[doc(hidden)]
+    pub created_command_sites: std::collections::BTreeSet<(String, u32)>,
     /// Positions of straight-line procedure or alias installations that can
     /// destroy a class command previously occupying the same slot.
     #[doc(hidden)]

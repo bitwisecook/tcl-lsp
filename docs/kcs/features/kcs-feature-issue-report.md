@@ -71,12 +71,13 @@ It prints `no differences` and exits 0, or prints a unified diff of the two bund
 
 ## Privacy
 
-The report holds the source of the named file and of the workspace files its load tree reads. It holds no other workspace file. Paths are made relative to the workspace, and your home directory becomes `~`. Environment variables and credentials are never included. Review the report before you post it.
+The report holds the source of the named file and of the workspace files its load tree reads. It holds no other workspace file. Paths are made relative to the workspace, and your home directory becomes `~`. A file outside both is named by a number and its file name, and a hover that would quote such a file is left out. Environment variables and credentials are never included. Review the report before you post it.
 
 ## Failure modes
 
 - Replay compares the analysis in a temporary workspace and uses a fresh cache directory. The original session's index observations are diagnosis evidence for the report reader.
 - A replay of a report that depends on files outside its load tree can differ in reference counts and code lenses, because those files are not carried.
+- A path that led out of the workspace may lead nowhere in a replay. The replay then says which word it did not compare.
 - A replay lists a binary the report named, but cannot reproduce its contents.
 - Editor settings are part of the report. A report from VS Code and one from the CLI match only when the settings in effect match.
 

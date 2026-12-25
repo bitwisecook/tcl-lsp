@@ -3003,6 +3003,165 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
     check_w210(&cases);
 }
 
+/// The words of a `foreach` header are evaluated once, before the body runs,
+/// so what the body does to the list variable does not change the elements.
+#[test]
+fn a_foreach_body_does_not_change_the_elements_3515() {
+    let program = |setup: &str, body: &str| {
+        format!(
+            "proc mk {{x}} {{return [$x a]}}\nproc q {{n}} {{\n    set l {{}}\n    {setup}\n    foreach p $l {{\n        puts [expr {{$p - 2}}]\n        {body}\n    }}\n}}\nq {{a b c}}\n"
+        )
+    };
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.1"] {
+        let s101 = |setup: &str, body: &str| {
+            diagnostics_at(&program(setup, body), dialect, &[])
+                .iter()
+                .any(|(_, _, code)| code == "S101")
+        };
+        for body in ["puts done", "mk 1", "lappend l x", "set l abc"] {
+            assert!(!s101("lappend l [llength $n]", body), "{dialect}: {body}");
+        }
+        assert!(s101("lappend l [list $n]", "mk 1"), "{dialect}");
+    }
+}
+
+/// Elements with a computed key share one array, but no value: one that holds
+/// a list and another that holds a string do not shimmer.
+#[test]
+fn elements_with_a_computed_key_do_not_shimmer() {
+    for body in [
+        "array unset c\n        for {set i 0} {$i < $n} {incr i} {lappend c($i) [list $i]}\n        \
+         for {set i 0} {$i < $n} {incr i} {set c($i) [string trim $c($i)]}",
+        "array unset c\n        for {set i 0} {$i < $n} {incr i} {lappend c($i) [list $i]}\n        \
+         for {set i 0} {$i < $n} {incr i} {set c($i) [other $c($i)]}",
+    ] {
+        let source = format!(
+            "proc p {{n}} {{\n    foreach pass {{1 2 3}} {{\n        {body}\n    }}\n    \
+             return [array get c]\n}}\n"
+        );
+        let found = diagnostics_at(&source, "tcl8.6", &[]);
+        assert!(
+            found.iter().all(|(_, _, code)| !code.starts_with("S10")),
+            "{source}: {found:?}"
+        );
+    }
+}
+
+/// #3516: `tcl opt` keeps a store that a call to unseen code may read. The store
+/// is still reported as unused where the call does not name the variable, and
+/// where no path leads from the store to the call.
+#[test]
+fn an_unused_store_is_reported_beside_an_unseen_call_3516() {
+    let unused = [
+        "proc p {r} {other $r; if {$r} {set q 1} else {set q 2}; return $r}\n",
+        "proc p {r} {if {$r} {other $r; set q 1}; return $r}\n",
+        "proc ::m::rf {a b} {return [list $a $b]}\n\
+         proc ::m::p {r} {if {$r} {set q [::m::rf $r 1]}; return $r}\n",
+        "proc p {a} {set q 1; catch {return x {*}$a}}\n",
+        "proc p {a} {if {$a} {set q 1}; catch {return -options $a x}}\n",
+        "proc p {r} {if {$r} {set q 1}; other $r}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; other $r; return $r}\n",
+        "proc p {r} {foreach i $r {other $i; if {$i} {set q 1}}; return $r}\n",
+        "proc p {r} {while {$r} {set q 1; incr r -1}; other $r}\n",
+        "proc p {r} {if {$r} {set q [other $r]}; return [other 2]}\n",
+        "oo::class create k {method f {h m} {\n\
+         if {$m} {if {$h} {tailcall my error 4}; set q 1}\n\
+         if {$h} {my varname p}}}\n",
+        "oo::class create k {method f {c m l} {\n\
+         if {$c} {foreach q $l {tailcall h}; set v [h]}\n\
+         my varname $m; return 1}}\n",
+        "oo::class create k {method f {c m l} {\n\
+         if {$c} {if {$l} {tailcall h}; set v 1}; catch {my foo $m}; return 1}}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; catch {other $r}; return $r}\n",
+    ];
+    let read = [
+        "proc p {r} {if {$r} {set q 1}; other q}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; other $r q; return $r}\n",
+        "proc show n {upvar 1 $n v; puts $v}\n\
+         proc p {r} {if {$r} {set q 1} else {set q 2}; foreach n q {show $n}}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; catch {eval $r}; return $r}\n",
+    ];
+    for (sources, reported) in [(&unused[..], true), (&read[..], false)] {
+        for source in sources {
+            let found = diagnostics_at(source, "tcl8.6", &[]);
+            let unused = found.iter().any(|(_, _, code)| code == "W211");
+            assert_eq!(unused, reported, "{source}: {found:?}");
+        }
+    }
+}
+
+/// A literal that a command builds on in place is parsed once, so neither
+/// the merge nor the loop converts the accumulator back and forth.
+#[test]
+fn a_literal_accumulator_does_not_shimmer_3155() {
+    let codes = |script: &str| {
+        let mut codes: Vec<_> = diagnostics_at(script, "tcl8.6", &[])
+            .into_iter()
+            .map(|(_, _, code)| code)
+            .filter(|code| matches!(code.as_str(), "S100" | "S101" | "S102"))
+            .collect();
+        codes.sort();
+        codes
+    };
+    let looped = |setup: &str, build: &str, read: &str| {
+        format!("{setup}\nforeach i {{1 2 3 4 5}} {{\n    if {{$i % 2}} {{{build}}}\n}}\n{read}\n")
+    };
+    let length = "puts [llength $ys]";
+    let mut clean: Vec<String> = [
+        "set ys {a b}",
+        "set ys {x}",
+        "set ys {0}",
+        "set ys abc",
+        "set ys \"a b\"",
+        "set e0 {}; set ys $e0",
+        "set e0 {a b}; set ys $e0",
+        "if {[llength $argv]} {set ys {}} else {set ys [list x]}",
+    ]
+    .iter()
+    .map(|setup| looped(setup, "lappend ys $i", length))
+    .collect();
+    for setup in ["set ys {}", "set ys \"\"", "set ys {a b}"] {
+        clean.push(looped(setup, "dict set ys $i 1", "puts [dict size $ys]"));
+        clean.push(looped(
+            setup,
+            "dict lappend ys $i 1",
+            "puts [dict size $ys]",
+        ));
+    }
+    let first = looped("set ys {}", "lappend ys $i", "");
+    clean.push(looped(&first, "lappend ys $i", length));
+    clean.push("set ys {a b}; if {[llength $argv]} {lappend ys c}; puts [llength $ys]\n".into());
+    clean.push(looped(
+        "array set a {x {}}",
+        "lappend a(x) $i",
+        "puts [llength $a(x)]",
+    ));
+    let swap = "lappend ys $i}; set t $ys; set ys $zs; set zs $t; if 0 {";
+    clean.push(looped("set ys {}; set zs {a b}", swap, length));
+    let by_copy = "set t $ys; lappend t $i; set ys $t";
+    clean.push(looped("set ys {}", by_copy, length));
+    for script in clean {
+        assert!(codes(&script).is_empty(), "{:?}\n{script}", codes(&script));
+    }
+    // The literal is parsed again on every pass, or is not a list.
+    for (script, code) in [
+        (
+            "set ys {}\nforeach i {1 2 3} {\n    lappend ys $i\n    set ys \"$ys,\"\n}\nputs $ys\n",
+            "S102",
+        ),
+        (
+            "if {[llength $argv]} {set ys abc} else {set ys [list a b]}\nputs [llength $ys]\n",
+            "S100",
+        ),
+    ] {
+        assert!(
+            codes(script).iter().any(|c| c == code),
+            "{:?}\n{script}",
+            codes(script)
+        );
+    }
+}
+
 /// #3373: a command that writes the variable it substitutes reads it first.
 /// Each program raises `can't read` exactly where it is reported.
 #[test]

@@ -366,10 +366,11 @@ Use braces: {{ \u{2026} }}"
         // replaces both delimiters when the expression is one quoted word.
         let (fix_span, fix_inner) = if text.starts_with('"') {
             let word = tcl_lexer::word_span_at(&self.source, span);
+            let config = self.lexer_config();
             self.source
                 .get(word.as_range())
                 .filter(|quoted| {
-                    tcl_lexer::close_quote_offset(quoted, 0) == quoted.len().checked_sub(1)
+                    tcl_lexer::close_quote_offset(quoted, 0, config) == quoted.len().checked_sub(1)
                 })
                 .and_then(|quoted| quoted.strip_prefix('"')?.strip_suffix('"'))
                 .map_or((span, text), |inner| (word, inner))

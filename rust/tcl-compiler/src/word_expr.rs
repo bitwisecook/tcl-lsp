@@ -235,7 +235,7 @@ fn build(
         }
         if tok.kind == TokenType::Esc && tok.content_offset == 1 && opener == Some(b'"') {
             flush_run(&mut regions, source, config, run_start.take(), start)?;
-            let close = quoted_word_close(source, start)?;
+            let close = quoted_word_close(source, start, config)?;
             decompose_region(&mut regions, source, config, start + 1, close)?;
             regions.quoted = true;
             let end = close + 1;
