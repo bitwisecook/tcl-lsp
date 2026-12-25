@@ -10,21 +10,25 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Lane | fails | check | unproven | passes | covered | total |
 | --- | --- | --- | --- | --- | --- | --- |
-| A | 0 | 2 | 0 | 126 | 52 | 180 |
-| B | 20 | 18 | 15 | 62 | 0 | 115 |
-| C | 1 | 1 | 5 | 13 | 1 | 21 |
-| D | 5 | 0 | 4 | 0 | 122 | 131 |
-| E | 9 | 3 | 12 | 4 | 58 | 86 |
-| F | 2 | 4 | 16 | 2 | 156 | 180 |
+| A | 0 | 2 | 0 | 130 | 52 | 184 |
+| B | 22 | 18 | 15 | 63 | 0 | 118 |
+| C | 2 | 1 | 5 | 13 | 1 | 22 |
+| D | 6 | 0 | 4 | 2 | 122 | 134 |
+| E | 11 | 3 | 12 | 6 | 58 | 90 |
+| F | 2 | 4 | 16 | 3 | 156 | 181 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
 | H | 0 | 1 | 12 | 3 | 0 | 16 |
 | J | 2 | 0 | 0 | 0 | 0 | 2 |
-| all | 39 | 29 | 82 | 211 | 389 | 750 |
+| all | 45 | 29 | 82 | 221 | 389 | 766 |
 
 ## Lane A
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3565](https://github.com/bitwisecook/tcl-lsp/issues/3565) Miscompile: a `catch` or `try` handler variable literally named `$i` or `${i}` is taken as `i` | open | passes | all six forms print `1` before and after `tcl opt` in tclsh 8.6. Needs a named test |
+| [#3566](https://github.com/bitwisecook/tcl-lsp/issues/3566) Miscompile: a store is deleted though a procedure reads it through `upvar` in a helper's `uplevel` script or in `apply` | open | passes | the store stays in all three forms, output 5 before and after. Needs a named test |
+| [#3570](https://github.com/bitwisecook/tcl-lsp/issues/3570) Miscompile: O101 rewrites `if ![info exists a] …` to `if 0] …`, a syntax error (2.2.8) | open | passes | `if ![info exists a]` folds to `if 0 {…}`, whole word replaced. Needs a named test |
+| [#3571](https://github.com/bitwisecook/tcl-lsp/issues/3571) Performance: deeply nested `namespace eval` bodies are lowered again at every level | open | passes | `tcl diag` on nested `namespace eval`: 0.2 s at one level, 0.7 s at 40, 1.2 s at 80. Needs a named test |
 | [#3531](https://github.com/bitwisecook/tcl-lsp/issues/3531) `tcl opt`: a line break in a pattern ends the comment of the rewrite summary, and the rest runs as code | open | covered | fixed in PR 3431, `tcl-cli` `optimiser_programs` |
 | [#3454](https://github.com/bitwisecook/tcl-lsp/issues/3454) `tcl opt` changes the spelling of a parenthesised number, `expr {(1.50)}` | open | covered | O103 leaves the call; `tclvm` has the same fault (lane D); PR 3431, `tcl-cli` `optimiser_programs` |
 | [#3436](https://github.com/bitwisecook/tcl-lsp/issues/3436) Miscompile: a global written through `upvar 0 ::name`, or through `upvar #0` in `if {[catch {f}]}`, keeps its old value | open | covered | the alias of a rooted name in the current frame is followed; PR 3431, `tcl-cli` `optimiser_programs` |
@@ -210,6 +214,9 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3559](https://github.com/bitwisecook/tcl-lsp/issues/3559) W210 false positive: a variable set in a `catch` body that also has an `if` or a loop | open | passes | no W210 with `if`, `while` or `foreach` in the `catch` body. Needs a named test |
+| [#3564](https://github.com/bitwisecook/tcl-lsp/issues/3564) W210 false negative: three `tcltest` constraints that do not prove a variable set still hide the read | open | fails | no W210 for any of the three constraints (`rust` misses them too) |
+| [#3568](https://github.com/bitwisecook/tcl-lsp/issues/3568) Lost W210, W211 and W220 in every file that has a computed procedure name (`proc $name …`) (2.2.8) | open | fails | W211 and W210 are lost with `proc $n`, `proc ::a::$n` and a helper that defines procedures; both are given without the computed name |
 | [#3476](https://github.com/bitwisecook/tcl-lsp/issues/3476) W211 is lost or on the wrong line for `eval [list …]` in a script passed to an `uplevel` helper | open | fails | no W211 for either `eval [list …]` call; plain `h {set unused 5}` gives W220 |
 | [#3471](https://github.com/bitwisecook/tcl-lsp/issues/3471) W210 false negatives: a read stays silent after a helper that unsets the variable, a constraint behind a constant variable, or a loop over `[list]` | open | fails | no W210 for the constraint behind a constant variable; the other two are reported |
 | [#3470](https://github.com/bitwisecook/tcl-lsp/issues/3470) W210 false negative: an `upvar` helper inside `catch` that always fails before it writes silences the read (since #3269) | open | fails | both repros give no W210 |
@@ -330,6 +337,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3563](https://github.com/bitwisecook/tcl-lsp/issues/3563) T100 false negative: tainted data stored in a global array element by one procedure and read by another | open | fails | no T100 on `$state(code)` |
 | [#3550](https://github.com/bitwisecook/tcl-lsp/issues/3550) `tcl diag` never finishes on a loop that swaps Tk widget commands with `rename` | open | passes | `tcl diag` finishes in 0.4 s on the example. Needs a named test |
 | [#3499](https://github.com/bitwisecook/tcl-lsp/issues/3499) iRule test harness: `~`, unary `-` and `+` before a word comparison are grouped differently from BIG-IP | open | covered | fixed in PR 3534; test `expr_grouping` runs the harness code in tclsh 8.4 to 9.1 |
 | [#3497](https://github.com/bitwisecook/tcl-lsp/issues/3497) Miscompile: in an iRule, `\x0a` before a hex letter is read with the Tcl 8.4 rule, but BIG-IP takes two digits (2.2.8) | open | passes | fixed in PR 3534 with a named test, except that the regular expression engine still reads every hex digit after `\x` (lane C) |
@@ -356,6 +364,9 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3560](https://github.com/bitwisecook/tcl-lsp/issues/3560) TclVM: an array trace fires again from its own callback when the element does not exist yet | open | passes | the trace fires once. Needs a named test |
+| [#3561](https://github.com/bitwisecook/tcl-lsp/issues/3561) Both runtimes: `glob` order, plain paths and `-types` differ from C Tcl | open | passes | the four `glob` rows match tclsh 8.6; the `file delete` message was not run. Needs a named test |
+| [#3562](https://github.com/bitwisecook/tcl-lsp/issues/3562) TclVM: `pid`, `info hostname` and `info nameofexecutable` are missing or empty, so `tcltest` files cannot run | open | fails | `pid` and `info hostname` do not exist and `tcl_platform(user)` is empty; `info nameofexecutable`, `info library` and `info body parray` are right (run before PR 3553) |
 | [#3542](https://github.com/bitwisecook/tcl-lsp/issues/3542) tclvm: `file copy`, `rename`, `attributes`, `stat` and ten more subcommands are missing | open | fails | `tclvm` on `63b75378f7` with PR 3534: `file copy` and twelve more report themselves as unknown; `file channels` works |
 | [#3536](https://github.com/bitwisecook/tcl-lsp/issues/3536) tclvm has no timerate command, and the standalone runtime defines it before 9.0 | open | fails | `tclvm --tcl-version 9.0` has no `timerate`; `runtime/rust/src/cmd_control.rs` registers it for every release |
 | [#3530](https://github.com/bitwisecook/tcl-lsp/issues/3530) Standalone runtime: coroutine error traces, `tailcall` in methods and recursive methods differ from C Tcl | open | fails | by reading `runtime/rust/src/cmd_oo/method_context.rs`: `self` outside a method gives the wrong message. The other rows were not run |
@@ -492,6 +503,10 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3555](https://github.com/bitwisecook/tcl-lsp/issues/3555) False W123 in the server for a command that a spec pack's definer creates in the same file | open | passes | no W123 on `q` in the server or `tcl diag`; with the pack command in the file, W123 is also quiet for a really unknown command. Needs a named test |
+| [#3556](https://github.com/bitwisecook/tcl-lsp/issues/3556) LSP server: an opened document misses diagnostics (I230) until its first edit | open | fails | neither I230 nor W211 or W220, on opening or after an edit |
+| [#3567](https://github.com/bitwisecook/tcl-lsp/issues/3567) Find References misses a call in a pack command's body right after both files are opened | open | passes | both files at 0, 0.2, 0.4 and 1.5 s, 12 of 12 runs. Needs a named test |
+| [#3569](https://github.com/bitwisecook/tcl-lsp/issues/3569) References and rename across files mix two procedures that had one name in turn | open | fails | References of the second `p` list `oldp` in `c.tcl`; renaming the first `p` changes all of `m.tcl` and `c.tcl`; from `c.tcl` references are empty and rename changes nothing |
 | [#3540](https://github.com/bitwisecook/tcl-lsp/issues/3540) Completion offers no subcommands after `;`, in one-line bodies, and in the bodies of `try`, `time`, `after`, `oo::define` and a bracketed `catch` | open | fails | run over JSON-RPC on `93a6e506fe`: nine of the ten places offer `length`; `if {1} {set c [expr {[string le` offers nothing |
 | [#3511](https://github.com/bitwisecook/tcl-lsp/issues/3511) Renaming a global procedure defined as `proc ::name` inside a namespace drops the `::` | open | covered | [PR 3545](https://github.com/bitwisecook/tcl-lsp/pull/3545): `tcl-lsp-server/tests/e2e/rename_advice.rs` |
 | [#3539](https://github.com/bitwisecook/tcl-lsp/issues/3539) Rename breaks the program: exported and imported names, a braced procedure name, a method called through `my` or an object, and a variable read in `namespace eval` | open | check | run over JSON-RPC on `93a6e506fe`: the braced name, `eval helper`, the method and the `namespace eval` variable are renamed and the programs still work. The `namespace export`/`import` program is refused, but the message does not name the use |
@@ -583,6 +598,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3557](https://github.com/bitwisecook/tcl-lsp/issues/3557) False E002 when a procedure is renamed and then wrapped: the renamed one is checked against the new definition's arguments | open | passes | no E002; `g 1 2` gives E003. Needs a named test |
 | [#3548](https://github.com/bitwisecook/tcl-lsp/issues/3548) Optimise and taint-check scripts inside tcltest tests | open | fails | a feature for after 2.2.8. `tcl opt` leaves the `expr` in the test body, and `tcl diag` gives T100 only in the procedure |
 | [#3551](https://github.com/bitwisecook/tcl-lsp/issues/3551) W140 is missing for an eval inside `if`, a loop or `catch` after a called procedure deletes the child | open | fails | `work` also warns when the deleting procedure is never called or is called later (139 false warnings in 291 programs checked against Tcl 8.6). Lane F has a replacement in progress |
 | [#3546](https://github.com/bitwisecook/tcl-lsp/issues/3546) vivado dialect doesn't appropriately handle set_property with -dict arg. | open | passes | reported by a user. No diagnostics for `set_property -dict {…}`, `-dict [list …]` or the plain form with `--dialect vivado`. Needs a named test |
@@ -813,7 +829,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 Speed of the analysis. Owner: the "Review newly opened tcl-lsp issues" thread.
 
-| [#3552](https://github.com/bitwisecook/tcl-lsp/issues/3552) Find References on a method takes seconds in a large class (regression from #3544) (2.2.8) | open | fails | Find References on a method takes about 15 s in a class of 401 methods (15 KB), on a busy machine |
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3552](https://github.com/bitwisecook/tcl-lsp/issues/3552) Find References on a method takes seconds in a large class (regression from #3544) (2.2.8) | open | fails | fixed on lane J's branch, pull request next: a class of 400 methods goes from 14.6 s to 3 to 4 s |
 | [#3462](https://github.com/bitwisecook/tcl-lsp/issues/3462) Analysis time grows quadratically with the number of `if` commands in one procedure (tcllib `filetypes.tcl` does not finish) | open | fails | PR 3554 (seven steps): 2,000 `if` commands 67 s to 40 s in a release build. Memory is about 1 MB for each `if`, so tcllib `filetypes.tcl` runs out of memory at 15 GB instead of finishing |
