@@ -4131,6 +4131,7 @@ mod widget_receiver_calls {
             "set e [ttk::entry .e]\nset $x 1",
             "set e [ttk::entry .e]\n$x",
             "set e [ttk::entry .e]\nupvar 0 e z\nset z $x",
+            "set e [ttk::entry .e]\nupvar 0 $x z\nset z foo",
             "set e [ttk::entry .e]\ntrace add variable e read $x",
             "set e [ttk::entry .e]\ncatch {set e $x; error a}",
             "set e [ttk::entry .e]\nswitch -glob $x {a* {set e foo} b* {puts b}}",

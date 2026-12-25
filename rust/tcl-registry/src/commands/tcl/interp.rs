@@ -89,6 +89,16 @@ const INTERP_POLICY_DYNAMIC_EFFECTS: StaticEffectFootprint = StaticEffectFootpri
     callback: CallbackEffect::NONE,
 };
 
+/// Creation also binds the child's command, by its `Define` fact.
+const INTERP_CREATE_EFFECT_COVERAGE: &[TransitionEffectCoverage] = &[
+    INTERP_POLICY_EFFECT_COVERAGE[0],
+    INTERP_POLICY_EFFECT_COVERAGE[1],
+    TransitionEffectCoverage {
+        source: WorldEffectWriteSource::LegacyCommandTable,
+        domains: &[WorldStateDomain::CommandBindings],
+    },
+];
+
 const INTERP_CREATE_TRANSITIONS: StateTransitionDescriptor = StateTransitionDescriptor {
     composition: StateTransitionComposition::Extend,
     resolver: Some(interp_create_state_transitions),
@@ -97,7 +107,7 @@ const INTERP_CREATE_TRANSITIONS: StateTransitionDescriptor = StateTransitionDesc
         operands: StateTransitionOperandLayout::EveryArgument,
         domains: INTERP_CREATE_TRANSITION_DOMAINS,
     }],
-    effect_coverage: INTERP_POLICY_EFFECT_COVERAGE,
+    effect_coverage: INTERP_CREATE_EFFECT_COVERAGE,
     commit: StateTransitionCommit::OnOkOnly,
 };
 
@@ -254,12 +264,26 @@ fn interp_create_state_transitions(arguments: InvocationArguments<'_>) -> StateT
         index += 1;
     }
     let mut transitions = StateTransitions::default();
+    // A one-element path is the child's command in this interpreter; a longer
+    // one names a command of another child.
+    let command = interpreter.clone().filter(|path| {
+        path.literal()
+            .is_some_and(|path| !path.is_empty() && !path.contains(char::is_whitespace))
+    });
     transitions.push(StateTransition::Interpreter(
         InterpreterTransition::Create {
             interpreter,
             safety,
         },
     ));
+    if let Some(name) = command {
+        transitions.push(StateTransition::CommandBinding(
+            CommandBindingTransition::Define {
+                name,
+                kind: CommandBindingDefinitionKind::Command,
+            },
+        ));
+    }
     transitions
 }
 
@@ -1048,6 +1072,20 @@ mod tests {
                 safety: ChildInterpreterSafety::Safe,
             }) if path == "child"
         ));
+    }
+
+    /// Only a one-element path names a command of the creating interpreter.
+    #[test]
+    fn create_binds_the_command_of_a_direct_child() {
+        for (path, binds) in [("child", true), ("child grandchild", false), ("", false)] {
+            let transitions =
+                INTERP_CREATE_TRANSITIONS.resolve(InvocationArguments::literals(&["create", path]));
+            assert_eq!(
+                transitions.command_bindings().next().is_some(),
+                binds,
+                "{path:?}"
+            );
+        }
     }
 
     /// The creation `Tcl_InterpObjCmd` performs for `interp create WORDS…`:

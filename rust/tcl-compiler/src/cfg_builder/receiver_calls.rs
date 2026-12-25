@@ -250,7 +250,9 @@ impl CfgBuilder<'_> {
                 })
             })
         });
-        if traces || (held.iter()).any(|&name| func.alias_observations.names.contains(name)) {
+        let aliased = func.alias_observations.has_opaque_scope_alias
+            || (held.iter()).any(|&name| func.alias_observations.names.contains(name));
+        if traces || aliased {
             return false;
         }
         if self.is_proc_body {
