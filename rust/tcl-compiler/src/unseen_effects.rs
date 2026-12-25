@@ -108,6 +108,9 @@ pub struct UnseenSite {
     pub index: usize,
     /// Why the code is unseen.
     pub kind: UnseenKind,
+    /// The text states what the call runs, and it stays in its own frame
+    /// ([`crate::cfg::Function::own_frame_calls`]).
+    pub(crate) stays: bool,
 }
 
 impl UnseenSite {
@@ -115,7 +118,7 @@ impl UnseenSite {
     /// `upvar`: a sourced file runs in it, and in the global frame any code
     /// names its variables.
     const fn reaches_directly(self, global_frame: bool) -> bool {
-        global_frame || matches!(self.kind, UnseenKind::SourcedFile)
+        !self.stays && (global_frame || matches!(self.kind, UnseenKind::SourcedFile))
     }
 }
 
@@ -231,6 +234,7 @@ impl UnseenEffects {
                         block: id,
                         index,
                         kind,
+                        stays: cfg.own_frame_calls.contains(&stmt.span()),
                     });
                 }
             }

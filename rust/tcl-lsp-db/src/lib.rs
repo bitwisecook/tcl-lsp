@@ -3512,10 +3512,8 @@ pub fn function_optimisations<'db>(
             tcl_lsp_core::environment_for_dialect(&dialect).grammar(),
         ),
     );
-    let mut cfg_procs = HashMap::new();
-    cfg_procs.insert(qname.clone(), fu.cfg.clone());
-    let mut fu_procs = HashMap::new();
-    fu_procs.insert(qname.clone(), (*fu).clone());
+    let cfg_procs = HashMap::from([(qname.clone(), fu.cfg.clone())]);
+    let fu_procs = HashMap::from([(qname.clone(), (*fu).clone())]);
     let cu = CompilationUnit {
         source: body_source,
         ir_module,

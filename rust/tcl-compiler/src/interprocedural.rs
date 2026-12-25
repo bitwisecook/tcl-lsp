@@ -518,10 +518,13 @@ pub fn collect_opaque_callee_name_args(
             if command.is_empty() || command.contains(['$', '[']) {
                 continue;
             }
-            let marked_unseen = block.statements[index + 1..]
-                .iter()
-                .take_while(|next| next.span() == stmt.span() && next.synthetic_marker().is_some())
-                .any(crate::ssa::is_unseen_call_marker);
+            let marked_unseen = !cfg.own_frame_calls.contains(&stmt.span())
+                && block.statements[index + 1..]
+                    .iter()
+                    .take_while(|next| {
+                        next.span() == stmt.span() && next.synthetic_marker().is_some()
+                    })
+                    .any(crate::ssa::is_unseen_call_marker);
             if resolvable(command) && !marked_unseen {
                 continue;
             }

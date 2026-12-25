@@ -188,7 +188,8 @@ it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
    A command of the body that never completes ends what it reaches, and a
    later `unset` there takes the name back. A handler of a nested `try` counts
    for certain only where it takes the completion code its body is known to
-   leave with.
+   leave with. A constant that the first commands of a caught body set is
+   there wherever the body stops (#3559).
 6. **Links and elements.** A link-only read reports only where the link
    fact is `Unbound`; a literal-element read only where the rung holds the
    element `Unbound` and no whole-array or computed write may define it; a
@@ -236,6 +237,22 @@ reads that argument, a read inside it does not happen and gives no W210
 (`only_in_unread_arguments`). `args`, `uplevel`, `info level` and any call the
 summary cannot follow count as looking at every argument. So does a call with
 the wrong number of words, which reports although the call fails first.
+
+## Procedures whose text states a computed command
+
+A procedure with a computed command may write any variable, so after a call of
+it every global read is silent. Two forms say more (`cfg_builder::
+stated_commands`, #3142):
+
+- `set c set; $c absent 1`: every `set` of `c` gives it the same bare word.
+- `proc run {args} {eval $args}` or `{*}$args`, called with bare words only.
+
+The body must be a straight line of registry commands. Where the commands so
+read write no variable of another frame, the call is listed in
+`cfg::Function::own_frame_calls` and the lenient view of unseen code leaves it
+out. `global`, `variable`, `upvar`, `uplevel`, a `::` name or a call of another
+procedure keeps the call unseen. The optimiser never uses this: a trace may
+change the variable first.
 
 ## Inputs the verdict does not compute
 

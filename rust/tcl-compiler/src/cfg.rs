@@ -474,6 +474,10 @@ pub struct Function {
     pub(crate) rebound_command_bindings: FxHashSet<Span>,
     /// Post-dispatch effects of literal calls for the read-before-set verdict.
     pub(crate) diagnostic_call_frames: FxHashMap<Span, DiagnosticCallFrame>,
+    /// The calls whose procedure computes a command that its text states, and
+    /// that stays in the procedure's own frame
+    /// ([`crate::cfg_builder::global_write_info::GlobalWriteInfo::stated`]).
+    pub(crate) own_frame_calls: rustc_hash::FxHashSet<Span>,
     /// The names of this frame that a procedure each statement reaches writes
     /// through `upvar`.
     pub(crate) callee_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
@@ -586,6 +590,7 @@ impl Function {
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
             diagnostic_call_frames: FxHashMap::default(),
+            own_frame_calls: rustc_hash::FxHashSet::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),

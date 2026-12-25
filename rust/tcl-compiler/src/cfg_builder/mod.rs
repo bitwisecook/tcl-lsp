@@ -45,6 +45,7 @@ use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 use self::global_write_info::GlobalWriteInfo;
 use self::rebound::{ReboundEffects, rebound_command};
+use self::stated_commands::StatedFrame;
 use self::upvar_info::{CallerFrameReach, FrameReach, UpvarInfo};
 
 /// Registry traits by which a command declares that it runs code, or raises a
@@ -234,6 +235,7 @@ pub(crate) mod called_bodies;
 mod cfg_lower;
 pub mod global_write_info;
 mod rebound;
+mod stated_commands;
 pub mod upvar_info;
 
 /// Mutable block used during construction, frozen into [`Block`] at the end.
@@ -263,6 +265,13 @@ struct ResolvedUpvarEffects {
     /// The names passed to a package's command whose registry entry does not
     /// describe them ([`crate::ir::SyntheticMarker::PassedNames`]).
     passed_names: BTreeSet<String>,
+}
+
+impl ResolvedUpvarEffects {
+    /// Whether a variable no script spells may be written in the caller.
+    fn writes_unspelled(&self) -> bool {
+        self.write_names == WriteNames::Unspelled || self.opaque_arguments
+    }
 }
 
 /// Whether a call's caller-frame writes name only variables a script spells
@@ -536,6 +545,8 @@ pub(crate) struct CfgBuilder<'a> {
     command_binding_sites: Vec<CommandBindingSite>,
     rebound_command_bindings: FxHashSet<Span>,
     diagnostic_call_frames: FxHashMap<Span, crate::cfg::DiagnosticCallFrame>,
+    /// [`crate::cfg::Function::own_frame_calls`].
+    own_frame_calls: rustc_hash::FxHashSet<Span>,
     callee_writes: FxHashMap<Span, BTreeSet<String>>,
     caught_steps: FxHashMap<Span, Vec<crate::cfg::CaughtStep>>,
     /// [`crate::cfg::Function::opaque_scripts`].
@@ -709,6 +720,7 @@ impl<'a> CfgBuilder<'a> {
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
             diagnostic_call_frames: FxHashMap::default(),
+            own_frame_calls: rustc_hash::FxHashSet::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             opaque_scripts: FxHashSet::default(),
@@ -1163,6 +1175,53 @@ impl<'a> CfgBuilder<'a> {
             .then_some(DiagnosticCallFrame::Global)
     }
 
+    /// Whether the text of the procedure that `stmt` calls, and that of the
+    /// call, show it to write no variable of another frame
+    /// ([`stated_commands`]).
+    fn stays_in_its_frame(&self, stmt: &Statement) -> bool {
+        let Statement::Call {
+            command, tokens, ..
+        } = stmt
+        else {
+            return false;
+        };
+        let stated = self
+            .direct_global_effects(stmt)
+            .map_or(StatedFrame::No, |summary| summary.stated);
+        if stated == StatedFrame::No || !statement_has_literal_head(stmt) {
+            return false;
+        }
+        let Some(namespace) = self.invocation_namespace.for_head(command) else {
+            return false;
+        };
+        let targets = self
+            .bindings_before_call(stmt.span())
+            .targets(command, namespace);
+        let is_the_procedure = |target: &ResolvedCommandTarget| {
+            !target.registry_backed
+                && target.prepended.is_empty()
+                && qualified_lookup_keys(&target.command).contains(command)
+        };
+        if targets.is_empty() || !targets.iter().all(is_the_procedure) {
+            return false;
+        }
+        if stated == StatedFrame::Own {
+            return true;
+        }
+        let (Some(tokens), Some(params)) = (tokens, self.proc_params.get(command)) else {
+            return false;
+        };
+        let words: Option<Vec<&str>> = tokens
+            .word_exprs
+            .iter()
+            .skip(params.len())
+            .map(|word| crate::registry_invocation::invocation_word(word).literal())
+            .collect();
+        words.is_some_and(|words| {
+            stated_commands::arguments_stay(&words, self.registry, &self.command_bindings, "::")
+        })
+    }
+
     /// Augment a statement's effective `defs` with caller-side
     /// variable names that any callee proc will modify via `upvar`.
     /// Returns a list of statements — the original (possibly with
@@ -1189,14 +1248,21 @@ impl<'a> CfgBuilder<'a> {
     /// depend on call-site arguments, so no params-based mapping is
     /// needed, just the literal name list.
     fn apply_upvar_invalidation(&mut self, stmt: Statement) -> Vec<Statement> {
-        if let Some(frame) = self.diagnostic_call_frame(&stmt) {
+        let stays = self.stays_in_its_frame(&stmt);
+        if stays {
+            self.own_frame_calls.insert(stmt.span());
+        } else if let Some(frame) = self.diagnostic_call_frame(&stmt) {
             self.diagnostic_call_frames.insert(stmt.span(), frame);
         }
         let embedded = self.substitutions_of(&stmt);
         let direct_effects = self.direct_upvar_effects(&stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
         let opaque_script = embedded.opaque.then(|| stmt.span());
+        let unspelled = self.caller_frame_unspelled_writes;
         self.record_caller_frame_barrier(&direct_effects, &embedded_effects, opaque_script);
+        if stays {
+            self.caller_frame_unspelled_writes = unspelled || embedded_effects.writes_unspelled();
+        }
         self.record_alias_observed(&stmt, &embedded, &direct_effects, &embedded_effects);
         // A word that certainly fails keeps the call from running (#3470).
         let runs = !embedded.commands.iter().any(|words| {
@@ -1559,7 +1625,14 @@ impl<'a> CfgBuilder<'a> {
     fn record_caught_steps(&mut self, stmt: &Statement) {
         let mut reached = false;
         let steps = match stmt {
-            Statement::Catch { body, .. } => self.caught_steps_of(body, &mut reached),
+            Statement::Catch { body, .. } => {
+                let mut steps = self.caught_steps_of(body, &mut reached);
+                if let Some(set) = leading_constants(body) {
+                    reached = true;
+                    steps.insert(0, set);
+                }
+                steps
+            }
             _ => self.caught_try_steps(stmt, &mut reached),
         };
         if reached {
@@ -2081,10 +2154,8 @@ impl<'a> CfgBuilder<'a> {
         if direct.opaque_arguments || embedded.opaque_arguments {
             self.caller_frame_barrier = self.caller_frame_barrier.union(opaque_write);
         }
-        self.caller_frame_unspelled_writes |= direct.write_names == WriteNames::Unspelled
-            || embedded.write_names == WriteNames::Unspelled
-            || direct.opaque_arguments
-            || embedded.opaque_arguments;
+        self.caller_frame_unspelled_writes |=
+            direct.writes_unspelled() || embedded.writes_unspelled();
         if direct.opaque_except_computed_heads || embedded.opaque_except_computed_heads {
             self.caller_frame_barrier_except_computed_heads = self
                 .caller_frame_barrier_except_computed_heads
@@ -3227,6 +3298,7 @@ impl<'a> CfgBuilder<'a> {
         func.command_binding_sites = std::mem::take(&mut self.command_binding_sites);
         func.rebound_command_bindings = std::mem::take(&mut self.rebound_command_bindings);
         func.diagnostic_call_frames = std::mem::take(&mut self.diagnostic_call_frames);
+        func.own_frame_calls = std::mem::take(&mut self.own_frame_calls);
         func.callee_writes = std::mem::take(&mut self.callee_writes);
         func.caught_steps = std::mem::take(&mut self.caught_steps);
         func.arm_unbinds = std::mem::take(&mut self.arm_unbinds);
@@ -4284,6 +4356,26 @@ impl<'a> CfgBuilder<'a> {
 
         self.lower_try(stmt, current)
     }
+}
+
+/// The step that sets the variables `script` gives a constant before any
+/// command that may fail: `catch {set p 1; if {$x} {…}}` leaves `p` set
+/// wherever it stops (#3559).
+fn leading_constants(script: &Script) -> Option<crate::cfg::CaughtStep> {
+    let names: BTreeSet<String> = script
+        .statements
+        .iter()
+        .map_while(|stmt| match stmt {
+            Statement::AssignConst {
+                name, name_braced, ..
+            } if !crate::ssa::is_dynamic_write_target(name, *name_braced) => {
+                Some(normalise_var_name(name).to_owned())
+            }
+            _ => None,
+        })
+        .collect();
+    let first = script.statements.first().filter(|_| !names.is_empty())?;
+    Some(crate::cfg::CaughtStep::Call(Box::new(first.clone()), names))
 }
 
 /// The variable `stmt`, an assignment of a carried script, writes. The words

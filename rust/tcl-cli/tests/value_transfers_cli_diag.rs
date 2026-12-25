@@ -113,6 +113,73 @@ fn w210_reads_after_a_write_through_a_link_3124() {
     check_w210(&cases);
 }
 
+/// A constant that the first commands of a caught script set is there wherever
+/// the script stops.
+#[test]
+fn w210_reads_after_a_catch_that_starts_with_a_set_3559() {
+    let caught = |body: &str| format!("proc q {{x}} {{\ncatch {{{body}}}\nreturn $p\n}}\nq 1\n");
+    let mut cases = Vec::new();
+    for body in [
+        "set p 1; if {$x} {puts a}",
+        "set k 2; set p 1; if {$x} {error a}",
+        "set p 1; while {$x} {error a}",
+        "set p 1; foreach i $x {error $i}",
+        "set p 1; switch $x {a {error a}}",
+        "set p 1; eval {if {$x} {error a}}",
+        "set p 1; if {$x} {set r 1}; set s 1",
+    ] {
+        cases.push((caught(body), Vec::new()));
+    }
+    for body in [
+        "set p [foo]; if {$x} {error a}",
+        "if {$x} {error a}; set p 1",
+        "error a; set p 1; if {$x} {puts a}",
+        "set p 1; if {$x} {unset p}",
+    ] {
+        cases.push((caught(body), vec![(3, 8)]));
+    }
+    check_w210(&cases);
+}
+
+/// A procedure that computes a command its text states writes its own locals
+/// only, so a global of that name is still unset.
+#[test]
+fn w210_reads_after_a_procedure_that_states_its_command_3142() {
+    let make = |body: &str| format!("proc Make {{}} {{{body}}}\nMake\nputs $absent\n");
+    let run =
+        |words: &str| format!("proc Run {{args}} {{eval $args}}\nRun {words}\nputs $absent\n");
+    let mut cases = Vec::new();
+    for source in [
+        make("set c set; $c absent 1"),
+        make("set c lappend; $c absent 1; return $absent"),
+        run("set absent 1"),
+        run("global absent"),
+        "proc Run {label args} {puts $label; eval $args}\nRun a set absent 1\nputs $absent\n"
+            .to_owned(),
+    ] {
+        cases.push((source, vec![(3, 6)]));
+    }
+    for source in [
+        make("set c set; $c ::absent 1"),
+        make("global absent; set c set; $c absent 1"),
+        make("set c global; $c absent; set absent 1"),
+        make("set c set; set c global; $c absent; set absent 1"),
+        make("set c set; upvar 0 c d; set d global; $c absent; set absent 1"),
+        run("set ::absent 1"),
+        run("variable absent 1"),
+        run("uplevel {set absent 1}"),
+        run("eval {set ::absent 1}"),
+        run("setter"),
+        "proc Run {args} {uplevel 1 $args}\nRun set absent 1\nputs $absent\n".to_owned(),
+        "proc Run {args} {set args {set ::absent 1}; eval $args}\nRun a\nputs $absent\n".to_owned(),
+        "proc set2 {} {set ::absent 1}\nproc Run {args} {eval $args}\nRun set2; puts $absent\n"
+            .to_owned(),
+    ] {
+        cases.push((source, Vec::new()));
+    }
+    check_w210(&cases);
+}
+
 fn w210_positions(source: &str, profile: &str) -> Vec<(u64, u64)> {
     diagnostics_at(source, profile, &["W210"])
         .into_iter()
