@@ -26,7 +26,7 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
-use tcl_lexer::{LexerConfig, LineIndex, Span, Token, TokenType};
+use tcl_lexer::{Lexer, LexerConfig, LineIndex, Span, Token, TokenType};
 use tcl_registry::hooks::AnalyserHookId;
 use tcl_registry::{ArgRole, Traits};
 
@@ -41,6 +41,30 @@ pub fn is_computed_word(source: &str, span: Span) -> bool {
     source
         .get(span.start() as usize..span.end() as usize)
         .is_some_and(tcl_syntax::naming::is_dynamic_word)
+}
+
+/// Whether the last name of the word at `span` is substituted at run time:
+/// `$n`, `$::n` and `a::$n`, but not `${n}::work`.
+#[must_use]
+pub fn has_computed_tail(source: &str, analysis: &AnalysisResult, span: Span) -> bool {
+    if !is_computed_word(source, span) {
+        return false;
+    }
+    let word = &source[span.start() as usize..span.end() as usize];
+    let config = LexerConfig::from_grammar(crate::profile_for_dialect(&analysis.dialect).grammar);
+    let tokens = Lexer::with_config(word, config).tokenise_all();
+    // A `::` in the literal text after the last substitution starts the tail.
+    tokens.is_ok_and(|tokens| {
+        tokens
+            .iter()
+            .rfind(|token| {
+                matches!(
+                    token.kind,
+                    TokenType::Var | TokenType::Cmd | TokenType::ExprSugar
+                )
+            })
+            .is_some_and(|last| !word[last.span.end() as usize..].contains("::"))
+    })
 }
 
 /// The literal list elements through which a `foreach` in this document
@@ -223,4 +247,31 @@ fn joins_a_longer_word(body: &str, var: &str) -> bool {
     reads_of(body, var).into_iter().any(|read| {
         body[..read.start].ends_with(is_name_char) || body[read.end..].starts_with(is_name_char)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_is_computed_to_its_tail_unless_a_literal_name_ends_it() {
+        let analysis = tcl_compiler::analyser::Analyser::new()
+            .analyse("", "tcl8.6")
+            .clone();
+        for (word, computed) in [
+            ("$n", true),
+            ("$::n", true),
+            ("${ns::n}", true),
+            ("a::$n", true),
+            ("a::${n}_x", true),
+            ("[name ::a]", true),
+            ("${n}::work", false),
+            ("$::n::${m}::work", false),
+            ("[name]::work", false),
+            ("a::work", false),
+        ] {
+            let span = Span::new(0, u32::try_from(word.len()).expect("short"));
+            assert_eq!(has_computed_tail(word, &analysis, span), computed, "{word}");
+        }
+    }
 }

@@ -68,6 +68,7 @@ use crate::expr_ast::ExprNode;
 use crate::ir::{Script, Statement, SwitchArm};
 use crate::sccp::BranchFactKind;
 use crate::tcl_expr_eval::{Env, EnvValue, FoldPolicy, leading_zero_is_octal};
+use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::ExactValue;
 
 use super::helpers::spans::full_rewrite_span;
@@ -89,19 +90,27 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     let registry = ctx
         .registry
         .unwrap_or_else(|| tcl_registry::default_registry());
-    let if_binding_trusted = registry
-        .command_names_for_semantic_operation(
-            tcl_registry::SemanticOperationId::StructuredLowering(
-                tcl_registry::hooks::LoweringHookId::If,
-            ),
-        )
-        .all(|name| cu.command_mutations.observed_binding_is_the_builtin(name));
+    let builtin: Vec<LoweringHookId> = [
+        LoweringHookId::If,
+        LoweringHookId::While,
+        LoweringHookId::For,
+        LoweringHookId::Switch,
+    ]
+    .into_iter()
+    .filter(|&hook| {
+        registry
+            .command_names_for_semantic_operation(
+                tcl_registry::SemanticOperationId::StructuredLowering(hook),
+            )
+            .all(|name| cu.command_mutations.observed_binding_is_the_builtin(name))
+    })
+    .collect();
     // Top-level script.
     let top_env = sccp_env_for(&cu.top_level);
     let top = Facts {
         env: &top_env,
         fu: &cu.top_level,
-        if_binding_trusted,
+        builtin: &builtin,
     };
     walk_script(ctx, &cu.ir_module.top_level, &top, true, 0);
 
@@ -114,7 +123,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         let facts = Facts {
             env: &env,
             fu,
-            if_binding_trusted,
+            builtin: &builtin,
         };
         // An iRule event's result goes nowhere.
         let result_read = !qname.starts_with("::when::");
@@ -128,7 +137,8 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 struct Facts<'a> {
     env: &'a Env,
     fu: &'a FunctionUnit,
-    if_binding_trusted: bool,
+    /// The compound commands that are the builtin, with no trace on them.
+    builtin: &'a [LoweringHookId],
 }
 
 /// Project a function's SCCP lattice into an [`Env`] keyed by
@@ -240,13 +250,20 @@ fn walk_statement(
     position: Position,
     depth: u32,
 ) {
+    let is_builtin = |hook| facts.builtin.contains(&hook);
     match stmt {
-        Statement::If { .. } if facts.if_binding_trusted => {
+        Statement::If { .. } if is_builtin(LoweringHookId::If) => {
             visit_if(ctx, stmt, facts, position, depth);
         }
-        Statement::While { .. } => visit_while(ctx, stmt, facts, position, depth),
-        Statement::For { .. } => visit_for(ctx, stmt, facts, position, depth),
-        Statement::Switch { .. } => visit_switch(ctx, stmt, facts, position, depth),
+        Statement::While { .. } if is_builtin(LoweringHookId::While) => {
+            visit_while(ctx, stmt, facts, position, depth);
+        }
+        Statement::For { .. } if is_builtin(LoweringHookId::For) => {
+            visit_for(ctx, stmt, facts, position, depth);
+        }
+        Statement::Switch { .. } if is_builtin(LoweringHookId::Switch) => {
+            visit_switch(ctx, stmt, facts, position, depth);
+        }
         Statement::Catch {
             body, result_var, ..
         } => walk_script(ctx, body, facts, result_var.is_some(), depth + 1),
