@@ -1280,3 +1280,39 @@ fn foreach_generated_ensemble_subcommands_navigate_and_outline_923_idx43() {
         "the outline must not show the unsubstituted placeholder: {symbols}",
     );
 }
+
+/// A call after a top-level `rename` took its command away names nothing:
+/// tclsh 8.4 to 9.1 answer `invalid command name "h"` to each last line. A
+/// rename that Tcl refuses, or that may not run, keeps the command (#3111,
+/// #3204).
+#[test]
+fn definition_after_a_rename_follows_the_command_table_3111_3204() {
+    let gone = [
+        "proc h {} {}\nrename h ::n::h\nh\n",
+        "proc h {} {}\nrename h n::h\nh\n",
+        "namespace eval ::p {proc h {} {}}\nrename ::p::h {}\nnamespace eval a {namespace path ::p; h}\n",
+        "interp alias {} h {} puts\nrename h h_moved\nh\n",
+        "oo::class create h {method m {} {}}\nrename h {}\nh new\n",
+    ];
+    let kept = [
+        "proc h {} {}\nrename h tclLog\nh\n",
+        "proc h {} {}\nrename h ::tcl::mathop::+\nh\n",
+        "proc h {} {}\nif {$argc} {rename h ::n::h}\nh\n",
+        "proc h {} {}\nrename h ::n::h; proc h {} {}\nh\n",
+    ];
+    for (src, found) in gone
+        .iter()
+        .map(|src| (src, false))
+        .chain(kept.iter().map(|src| (src, true)))
+    {
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, src);
+        let line = src.lines().nth(2).unwrap();
+        let column = u32::try_from(line.find("h}").or(line.find('h')).unwrap()).unwrap();
+        let locs = locations(&lsp.definition(&uri, 2, column));
+        assert_eq!(!locs.is_empty(), found, "{src}");
+        let uses = locations(&lsp.references(&uri, 2, column, false));
+        assert_eq!(!uses.is_empty(), found, "{src}: {uses:?}");
+    }
+}

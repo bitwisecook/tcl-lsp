@@ -125,8 +125,9 @@ pub fn taint_warning_report_for_cu(
     registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> TaintWarningReport {
-    let mut out =
-        taint_warning_report_for_cu_base_with_external_variable_seeds(cu, registry, dialect, None);
+    let mut out = taint_warning_report_for_cu_base_with_external_variable_seeds(
+        cu, registry, dialect, None, 0,
+    );
     let callback_warnings =
         taint_callback_substitution_report(cu, registry, dialect, &out.warnings);
     out.merge(callback_warnings);
@@ -161,6 +162,7 @@ pub(super) fn taint_warning_report_for_cu_base_with_external_variable_seeds(
     registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     external_variable_seeds: Option<&HashMap<String, TaintLattice>>,
+    script_depth: u32,
 ) -> TaintWarningReport {
     let mut out = TaintWarningReport::analysed(Vec::new(), Vec::new());
     // naming.source.retained-positioned-command-realm
@@ -205,7 +207,8 @@ pub(super) fn taint_warning_report_for_cu_base_with_external_variable_seeds(
             exec,
             registry,
             TaintSourceContext::for_unit_may(registry, cu, fu)
-                .with_procedure_summaries(Some(&solved.summaries)),
+                .with_procedure_summaries(Some(&solved.summaries))
+                .at_script_depth(script_depth),
             &shadowed,
             (module_traces, &identities, Some(&cu.ir_module)),
         ));

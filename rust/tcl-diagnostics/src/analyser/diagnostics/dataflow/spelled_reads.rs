@@ -57,6 +57,14 @@ fn authored_span(base: u32, start: usize, len: usize) -> Span {
     Span::new(offset(start), offset(start + len))
 }
 
+/// Word `word` of `command` as `script` spells it, up to the next one.
+fn raw_word<'s>(command: &SegmentedCommand, word: usize, script: &'s str) -> Option<&'s str> {
+    let start = command.argv.get(word)?.span.start() as usize;
+    let next = command.argv.get(word + 1);
+    let end = next.map_or(command.span.end(), |next| next.span.start()) as usize;
+    script.get(start..end.min(script.len()))
+}
+
 /// Whether a case command runs one of its arms whatever its subject is, or
 /// `None` where the call is no case command.
 pub(super) fn always_runs_an_arm(
@@ -665,11 +673,7 @@ impl<'a> SpelledReads<'a> {
             let token = command.argv.get(word)?;
             let text = command.texts.get(word)?;
             let start = token.span.start() as usize;
-            let end = command
-                .argv
-                .get(word + 1)
-                .map_or(command.span.end(), |next| next.span.start());
-            let raw = script.get(start..(end as usize).min(script.len()))?;
+            let raw = raw_word(command, word, script)?;
             let argument = word.checked_sub(1);
             let is = |roles: &[usize]| argument.is_some_and(|index| roles.contains(&index));
             let braced = token.kind == TokenType::Str;

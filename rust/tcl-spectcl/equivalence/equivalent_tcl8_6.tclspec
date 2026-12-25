@@ -39495,6 +39495,7 @@ if {[string first "World" $s] >= 0} {
         arity 1..2
         detail {Trim leading and trailing characters.}
         synopsis {string trim string ?chars?}
+        traits DEFAULT_WHITESPACE_TRIM
         return_type String
         # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
         #   spells it `native_compilation -native CONTRACT`, but a draft records
@@ -39540,6 +39541,7 @@ if {[string first "World" $s] >= 0} {
         arity 1..2
         detail {Trim leading characters.}
         synopsis {string trimleft string ?chars?}
+        traits DEFAULT_WHITESPACE_TRIM
         return_type String
         # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
         #   spells it `native_compilation -native CONTRACT`, but a draft records
@@ -39585,6 +39587,7 @@ if {[string first "World" $s] >= 0} {
         arity 1..2
         detail {Trim trailing characters.}
         synopsis {string trimright string ?chars?}
+        traits DEFAULT_WHITESPACE_TRIM
         return_type String
         # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
         #   spells it `native_compilation -native CONTRACT`, but a draft records

@@ -1105,3 +1105,352 @@ fn tcl_string_completes_where_the_command_is_still_the_builtin() {
         assert!(items.contains_key("length"), "{source:?}: {items:?}");
     }
 }
+
+fn string_subcommand_in_written_body(source: &str) -> Option<String> {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, source);
+    let needle = "string le";
+    let (line, text) = source
+        .lines()
+        .enumerate()
+        .find(|(_, line)| line.contains(needle))
+        .unwrap();
+    let column = text.find(needle).unwrap() + needle.len();
+    let items = by_label(
+        &mut lsp,
+        &uri,
+        u32::try_from(line).unwrap(),
+        u32::try_from(column).unwrap(),
+    );
+    items
+        .get("length")
+        .and_then(|item| item["detail"].as_str())
+        .map(str::to_owned)
+}
+
+#[test]
+fn completion_2733_inside_catch_body() {
+    let source = "catch {
+    puts [string le abc]
+} result
+";
+    assert_eq!(
+        string_subcommand_in_written_body(source).as_deref(),
+        Some("Return number of characters.")
+    );
+}
+
+#[test]
+fn completion_2733_inside_class_method() {
+    let source = "oo::class create Example {
+    method length {} {
+        return [string le abc]
+    }
+}
+set instance [Example new]
+puts [$instance length]
+";
+    assert_eq!(
+        string_subcommand_in_written_body(source).as_deref(),
+        Some("Return number of characters.")
+    );
+}
+
+#[test]
+fn completion_2733_inside_namespace_proc() {
+    let source = "namespace eval ns {
+    proc length {} {
+        set value [string le abc]
+        return $value
+    }
+}
+puts [ns::length]
+";
+    assert_eq!(
+        string_subcommand_in_written_body(source).as_deref(),
+        Some("Return number of characters.")
+    );
+}
+
+#[test]
+fn completion_2733_inside_switch_arm() {
+    let source = "switch -- a {
+    a {puts [string le abc]}
+    default {puts other}
+}
+";
+    assert_eq!(
+        string_subcommand_in_written_body(source).as_deref(),
+        Some("Return number of characters.")
+    );
+}
+
+#[test]
+fn completion_2733_keeps_namespace_shadowing() {
+    let source = "namespace eval ns {
+    proc string {subcommand argument} {return local}
+    proc length {} {return [string le abc]}
+}
+puts [ns::length]
+";
+    assert_ne!(
+        string_subcommand_in_written_body(source).as_deref(),
+        Some("Return number of characters.")
+    );
+}
+
+#[test]
+fn irule_array_index_inert_brackets_keep_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    for line in [r"    set c $a(\[clock s])", "    set c {$a([clock s])}"] {
+        let uri = unique_uri("irule");
+        let source = format!("when CLIENT_DATA {{\n{line}\n}}\n");
+        lsp.open_ready_lang(&uri, &source, "tcl-irule");
+        let items = by_label(&mut lsp, &uri, 1, 22);
+        assert!(!items.contains_key("seconds"), "{line:?}: {items:?}");
+        assert_ne!(
+            items.get("scan").and_then(|item| item["detail"].as_str()),
+            Some("Parse a date/time string."),
+            "{line:?}: {items:?}"
+        );
+    }
+}
+
+fn assert_irule_clock_subcommands(source: &str, line: u32, column: u32) {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, line, column);
+    assert_eq!(
+        by_label(&mut lsp, &uri, line, column),
+        items,
+        "{}",
+        lsp.stderr_text()
+    );
+    assert_eq!(
+        items.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["scan", "seconds"],
+        "{items:?}\n{}",
+        lsp.stderr_text()
+    );
+    assert_eq!(items["scan"]["detail"], "Parse a date/time string.");
+    assert_eq!(
+        items["seconds"]["detail"],
+        "Return current time in seconds."
+    );
+}
+
+#[test]
+fn irule_clock_completes_after_braced_bracket_data() {
+    let source = "when CLIENT_DATA {\n    set c [list {]} [clock s]]\n}\n";
+    assert_irule_clock_subcommands(source, 1, 28);
+}
+
+#[test]
+fn irule_clock_completes_at_command_level_2733() {
+    assert_irule_clock_subcommands("clock s", 0, 7);
+}
+
+#[test]
+fn irule_clock_completes_before_a_later_substitution_argument() {
+    let source =
+        "when CLIENT_DATA {\n    set timestamp 0\n    set c [clock s [set timestamp]]\n}\n";
+    assert_irule_clock_subcommands(source, 2, 18);
+}
+
+#[test]
+fn irule_clock_completes_before_missing_closers_2733() {
+    let source = "when CLIENT_DATA {
+    set c [clock s";
+    assert_irule_clock_subcommands(source, 1, 18);
+}
+
+const BRACKET_CONTROL_SUBSTITUTION: &str =
+    "when CLIENT_DATA {\n    set c [if {1} {set x [clock s]}]\n}\n";
+
+#[test]
+fn irule_clock_completes_inside_control_body_in_substitution() {
+    assert_irule_clock_subcommands(BRACKET_CONTROL_SUBSTITUTION, 1, 33);
+}
+
+#[test]
+fn irule_clock_completes_inside_control_body_substitution() {
+    let source = "when CLIENT_DATA {\n    if {1} {set c [clock s]}\n}\n";
+    assert_irule_clock_subcommands(source, 1, 26);
+}
+
+#[test]
+fn irule_clock_completes_inside_foreach_body_substitution() {
+    let source = "when CLIENT_DATA {\n    foreach x {1} {set c [clock s]}\n}\n";
+    assert_irule_clock_subcommands(source, 1, 33);
+}
+
+#[test]
+fn irule_clock_completes_inside_multiline_substitution_2733() {
+    let source = "when CLIENT_ACCEPTED {
+    set maxquery 2
+    set holdtime 10
+}
+
+when CLIENT_DATA {
+    set srcip [IP::client_addr]
+    set c [
+        clock s
+        ]
+}
+";
+    assert_irule_clock_subcommands(source, 8, 15);
+}
+
+#[test]
+fn irule_clock_completes_in_array_index() {
+    for (line, column) in [
+        ("    set c $a([clock s])", 21),
+        ("    set c \"$a([clock s])\"", 22),
+        ("    set c $a([list [clock s]])", 27),
+    ] {
+        let source = format!("when CLIENT_DATA {{\n{line}\n}}\n");
+        assert_irule_clock_subcommands(&source, 1, column);
+    }
+}
+
+const NESTED_CONTROL_SUBSTITUTION: &str =
+    "when CLIENT_DATA {\n    if {1} {while {1} {set c [list [clock s]]; break}}\n}\n";
+
+#[test]
+fn irule_clock_completes_inside_nested_control_bodies() {
+    assert_irule_clock_subcommands(NESTED_CONTROL_SUBSTITUTION, 1, 43);
+}
+
+#[test]
+fn irule_clock_completes_inside_nested_substitution() {
+    let source = "when CLIENT_DATA {\n    set c [list [clock s]]\n}\n";
+    assert_irule_clock_subcommands(source, 1, 24);
+}
+
+#[test]
+fn irule_clock_completes_inside_same_line_substitution_2733() {
+    let source = "when CLIENT_ACCEPTED {
+    set maxquery 2
+    set holdtime 10
+}
+
+when CLIENT_DATA {
+    set srcip [IP::client_addr]
+    set c [clock s]
+}
+";
+    assert_irule_clock_subcommands(source, 7, 18);
+}
+
+#[test]
+fn irule_clock_in_nested_body_with_rebound_outer_owner_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source = format!("proc if {{condition body}} {{return}}\n{NESTED_CONTROL_SUBSTITUTION}");
+    lsp.open_ready_lang(&uri, &source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 2, 43);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_ne!(
+        items.get("scan").and_then(|item| item["detail"].as_str()),
+        Some("Parse a date/time string."),
+        "{items:?}"
+    );
+}
+
+#[test]
+fn irule_clock_inside_substitution_with_rebound_body_owner_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source = format!("proc if {{condition body}} {{return}}\n{BRACKET_CONTROL_SUBSTITUTION}");
+    lsp.open_ready_lang(&uri, &source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 2, 33);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_ne!(
+        items.get("scan").and_then(|item| item["detail"].as_str()),
+        Some("Parse a date/time string."),
+        "{items:?}"
+    );
+}
+
+#[test]
+fn irule_clock_in_rebound_control_body_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source =
+        "proc if {condition body} {return}\nwhen CLIENT_DATA {\n    if {1} {set c [clock s]}\n}\n";
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 2, 26);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_ne!(
+        items.get("scan").and_then(|item| item["detail"].as_str()),
+        Some("Parse a date/time string."),
+        "{items:?}"
+    );
+}
+
+#[test]
+fn irule_clock_subcommands_are_absent_in_braced_data_2733() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("irule");
+    let source = "when CLIENT_DATA {\n    set c {[clock s]}\n}\n";
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let items = by_label(&mut lsp, &uri, 1, 19);
+    assert!(!items.contains_key("seconds"), "{items:?}");
+    assert_ne!(
+        items.get("scan").and_then(|item| item["detail"].as_str()),
+        Some("Parse a date/time string."),
+        "{items:?}"
+    );
+}
+
+#[test]
+fn irule_clock_substitution_preserves_utf16_caret_2733() {
+    let line = r#"    set c "😀 [clock s]""#;
+    let (before_close, _) = line.split_once(']').unwrap();
+    let column = u32::try_from(before_close.encode_utf16().count()).unwrap();
+    let source = format!("when CLIENT_DATA {{\n{line}\n}}\n");
+    assert_irule_clock_subcommands(&source, 1, column);
+}
+
+#[test]
+fn irule_pure_called_proc_preserves_subcommand_completion_2733() {
+    let source = "proc helper {} {return 42}\nwhen RULE_INIT {call helper}\nwhen CLIENT_DATA {\n    set c [clock s]\n}\n";
+    assert_irule_clock_subcommands(source, 3, 18);
+}
+
+#[test]
+fn tcl_array_index_inert_brackets_keep_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    for source in ["set c $a(\\[string le\\])\n", "set x {$a([string le])}\n"] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let items = by_label(&mut lsp, &uri, 0, 20);
+        assert!(!items.contains_key("length"), "{source:?}: {items:?}");
+    }
+}
+
+#[test]
+fn tcl_proc_control_body_with_later_rebound_owner_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("tcl");
+    let source = format!(
+        "{TCL_PROC_CONTROL_SUBSTITUTION}rename if {{}}\nproc if {{condition body}} {{return}}\n"
+    );
+    lsp.open_ready(&uri, &source);
+    let items = by_label(&mut lsp, &uri, 1, 28);
+    assert!(!items.contains_key("length"), "{items:?}");
+}
+
+#[test]
+fn tcl_rebound_substitution_head_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    for (head, column) in [("string", 16), ("{string}", 18)] {
+        let uri = unique_uri("tcl");
+        let source = format!("proc string args {{return}}\nset c [{head} le]\n");
+        lsp.open_ready(&uri, &source);
+        let items = by_label(&mut lsp, &uri, 1, column);
+        assert!(!items.contains_key("length"), "{source:?}: {items:?}");
+    }
+}

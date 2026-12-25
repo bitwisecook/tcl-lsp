@@ -28,6 +28,7 @@ pub(crate) fn capture(analyser: &Analyser) -> OriginalAnalyserSourceSettings {
         extra_commands: Arc::clone(&analyser.extra_commands),
         pack_overlay: analyser.pack_overlay,
         library_versions: analyser.library_versions.clone(),
+        irule_module: analyser.irule_module,
         declared_targets: analyser.declared_targets.clone(),
         package_provides: analyser.package_provides.clone(),
         deep_param_traits: analyser.deep_param_traits,
@@ -54,6 +55,7 @@ pub(crate) fn apply(settings: &OriginalAnalyserSourceSettings, analyser: &mut An
     analyser
         .library_versions
         .clone_from(&settings.library_versions);
+    analyser.irule_module = settings.irule_module;
     analyser
         .declared_targets
         .clone_from(&settings.declared_targets);

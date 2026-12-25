@@ -31,6 +31,24 @@ use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;
 use tcl_source::words::WordExpr;
 
+/// How deep a script may nest its braces and still be read again. Each reading
+/// covers every level inside, and code deeper than this is generated.
+const MAX_BRACE_DEPTH: usize = 32;
+
+fn nests_too_deep(tokens: &CommandTokens) -> bool {
+    tokens.argv_texts.iter().any(|word| {
+        let mut depth = 0_usize;
+        word.bytes().any(|byte| {
+            match byte {
+                b'{' => depth += 1,
+                b'}' => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+            depth > MAX_BRACE_DEPTH
+        })
+    })
+}
+
 /// One command, spelt so that its braced words can be traced to the document.
 pub(super) struct WithdrawnScript {
     pub(super) text: String,
@@ -59,7 +77,9 @@ impl WithdrawnScript {
                         Some(WordExpr::BracedLiteral { .. } | WordExpr::Literal { .. })
                     )
             })
-            .then(|| Self::spell(head, tokens))?
+            .then_some(tokens)
+            .filter(|tokens| !nests_too_deep(tokens))
+            .and_then(|tokens| Self::spell(head, tokens))
     }
 
     fn spell(head: &str, tokens: &CommandTokens) -> Option<Self> {

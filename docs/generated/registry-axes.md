@@ -14,7 +14,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 11 |
 | options | 12 |
 | special_vars | 2 |
-| irreducible | 46 |
+| irreducible | 47 |
 
 | Axis | Until | File | Sites | Waiver | Reason |
 |---|---|---|---|---|---|
@@ -48,6 +48,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-ide-tokens/src/semantic_tokens/object_dispatch.rs` | 1 | site | `props` (above) is derived entirely from the class's own declared properties, not from any registered `OptionSpec` row — a generated property accessor has no command-level "--" fact in the registry to read at all |
 | irreducible | never | `rust/tcl-ide-tokens/src/semantic_tokens/object_dispatch.rs` | 1 | site | generic across every object method's option set; only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `method_sub`'s own row here would stop recognising "--" for virtually every other method (`formatting/keywords.rs`'s `scan_options` has the same gap, for the same reason) |
 | irreducible | never | `rust/tcl-ide-tokens/src/semantic_tokens/object_dispatch.rs` | 1 | site | same reason as this loop's other "--" check above |
+| irreducible | never | `rust/tcl-ide-workspace/src/workspace_index/class_objects.rs` | 1 | site | TclOO's fallback method, a name the program declares |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs` | 1 | site | `set` and `return` are recognised as Tcl's own primitive syntax for this one-command-body shape, not as a pack-authorable command |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs` | 1 | site | same primitive-syntax reason |
 | irreducible | never | `rust/tcl-mcp/src/tools.rs` | 1 | site | help's explicit no-filter option |

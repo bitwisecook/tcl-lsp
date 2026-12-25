@@ -383,9 +383,11 @@ pub fn resolve_object_ref_args(
     matches
 }
 
+mod hostname_patterns;
 mod irules_cells;
 pub mod irules_checks;
 mod irules_event_checks;
+mod measured_failure;
 mod pattern_advice;
 mod rules;
 pub use rules::rules;

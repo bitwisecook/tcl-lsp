@@ -72,6 +72,9 @@ pub const PRIVACY_NOTICE: &str = "The report contains the source of the named fi
      workspace (your home directory becomes ~), and no environment variables or credentials \
      are included. Review it before posting.";
 
+/// What stands for a hover that quotes a file outside the workspace.
+const OUTSIDE_HOVER: &str = "[hover omitted: it is defined outside the workspace]";
+
 /// Keys of `getEffectiveConfig` the bundle leaves out: the URIs it was asked
 /// about, and what the environment section already says.
 const EFFECTIVE_CONFIG_OMITTED: &[&str] = &[
@@ -206,7 +209,8 @@ impl Backend {
             "outputs": outputs,
         });
         Redactor::new(&root, redact::home_dir().as_deref()).apply(&mut bundle);
-        let bundle = canonical(bundle);
+        let mut bundle = canonical(bundle);
+        redact::number_external_directories(&mut bundle);
         let markdown = markdown::render(&bundle);
         Ok(Some(
             json!({ "markdown": markdown, "bundle": bundle, "notice": PRIVACY_NOTICE }),
@@ -251,7 +255,7 @@ impl Backend {
             .walk(&request.uri, Arc::clone(&text), doc.dialect.clone())
             .await?;
         let outputs = self
-            .report_outputs(request, doc, reduced.is_some(), text)
+            .report_outputs(request, doc, reduced.is_some(), text, root)
             .await?;
         Ok((environment, load_tree, minimized, outputs))
     }
@@ -474,6 +478,7 @@ impl Backend {
         doc: &DocumentState,
         minimized: bool,
         text: Arc<str>,
+        root: &Path,
     ) -> jsonrpc::Result<Value> {
         let uri = &request.uri;
         let mut diagnostics = self
@@ -558,6 +563,15 @@ impl Backend {
         outputs["references"] = json!(references);
         outputs["definition"] = json!(definition);
         outputs["hover"] = json!(hover);
+        if !request.include_libraries
+            && hover.is_some()
+            && defined_outside(&outputs["definition"], root)
+        {
+            outputs["hover"]["contents"] = json!({
+                "kind": "plaintext",
+                "value": OUTSIDE_HOVER,
+            });
+        }
         Ok(outputs)
     }
 
@@ -598,6 +612,26 @@ impl Backend {
             }
             _ => Vec::new(),
         })
+    }
+}
+
+/// Whether a definition answer names a file outside `root`. A hover there may
+/// quote that file, and the report carries no text of it.
+fn defined_outside(definition: &Value, root: &Path) -> bool {
+    let outside = |location: &Value| {
+        location
+            .get("uri")
+            .or_else(|| location.get("targetUri"))
+            .and_then(Value::as_str)
+            .and_then(|uri| Uri::from_str(uri).ok())
+            .is_some_and(|uri| {
+                uri.document_path()
+                    .is_none_or(|path| !path.starts_with(root))
+            })
+    };
+    match definition {
+        Value::Array(locations) => locations.iter().any(outside),
+        single => outside(single),
     }
 }
 

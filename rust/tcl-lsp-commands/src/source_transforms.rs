@@ -23,7 +23,7 @@ use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy};
 use tcl_ide_diagnostics::diagnostic_report::admit_optimisations;
 use tcl_ide_edit::rename::TextEdit;
 use tcl_ide_format::minify::{self, MinifyOptions, MinifyTier};
-use tcl_optimiser::{Optimisation, optimise_source_multipass_admitting_with_analysis_input};
+use tcl_optimiser::{Optimisation, optimise_source_multipass_admitting_at};
 
 /// Minify the admitted source with its retained analysis and requested options.
 #[must_use]
@@ -54,14 +54,16 @@ pub fn minify_document(
 }
 
 /// Apply the optimisations admitted by the resolved policy and report their
-/// UTF-16 positions in the source supplied to the optimiser.
+/// UTF-16 positions in the source supplied to the optimiser. `file_path` finds
+/// the stub sidecar that declares the document's commands.
 #[must_use]
 pub fn optimise_document(
     source: &str,
+    file_path: Option<&str>,
     analysis: &AnalysisResult,
     policy: &Policy,
 ) -> serde_json::Value {
-    let (rewrite, opts) = optimise_document_source(source, analysis, policy);
+    let (rewrite, opts) = optimise_document_source(source, file_path, analysis, policy);
     let line_index = tcl_lexer::LineIndex::new_lsp(source);
     let items: Vec<serde_json::Value> = opts
         .iter()
@@ -118,6 +120,7 @@ pub fn unminify_error(args: &[serde_json::Value]) -> Option<serde_json::Value> {
 
 fn optimise_document_source(
     source: &str,
+    file_path: Option<&str>,
     analysis: &AnalysisResult,
     policy: &Policy,
 ) -> (String, Vec<Optimisation>) {
@@ -138,10 +141,10 @@ fn optimise_document_source(
         return (source.to_owned(), Vec::new());
     };
 
-    let (text, applied, _) = optimise_source_multipass_admitting_with_analysis_input(
+    let (text, applied, _) = optimise_source_multipass_admitting_at(
         source,
-        registry,
-        Some(input),
+        file_path,
+        (registry, Some(input)),
         policy.optimiser.profile.max_iterations(),
         |current, candidates| {
             let directives = if current == source {

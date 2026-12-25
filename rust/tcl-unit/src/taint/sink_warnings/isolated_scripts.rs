@@ -151,6 +151,7 @@ pub(super) fn replayed_warnings<H: std::hash::BuildHasher>(
         context.registry,
         context.dialect,
         Some(seeds),
+        context.source.script_depth() + 1,
     );
     if matches!(
         &nested_report.replays,

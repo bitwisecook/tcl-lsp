@@ -128,6 +128,21 @@ impl CommandRegistry {
             .then_some(ClassObjectReceiver::ClassOfObject { object_arg: 2 })
     }
 
+    /// The member vocabulary of `cmd` when it adds members to the class or
+    /// object its first argument names (`oo::define CLS …`,
+    /// `oo::objdefine OBJ …`).
+    #[must_use]
+    pub fn member_definition_grammar(
+        &self,
+        cmd: &str,
+    ) -> Option<&'static crate::definer::DefinitionBodyGrammar> {
+        use crate::hooks::AnalyserHookId::{OoDefine, OoObjdefine};
+        let spec = self.spec_for_this_registry(cmd)?;
+        matches!(spec.analyser_hook, Some(OoDefine | OoObjdefine))
+            .then_some(spec.definition_body)
+            .flatten()
+    }
+
     /// The member vocabulary of `cmd` when it defines members on one object
     /// (`oo::objdefine OBJ …`) rather than on a class.
     #[must_use]

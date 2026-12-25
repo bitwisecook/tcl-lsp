@@ -204,6 +204,15 @@ impl<'g> FactView<'g> {
         self.registry.class_object_receiver(cmd, args)
     }
 
+    /// [`crate::CommandRegistry::member_definition_grammar`] under this view.
+    #[must_use]
+    pub fn member_definition_grammar(
+        self,
+        cmd: &str,
+    ) -> Option<&'static crate::definer::DefinitionBodyGrammar> {
+        self.registry.member_definition_grammar(cmd)
+    }
+
     /// [`crate::CommandRegistry::object_definition_grammar`] under this view.
     #[must_use]
     pub fn object_definition_grammar(

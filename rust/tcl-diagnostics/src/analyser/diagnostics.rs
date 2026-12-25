@@ -124,6 +124,7 @@ pub(in crate::analyser) use validity::{
 // The W110 operator-anchor selector is consumed by the EXPR-argument
 // dispatch in `crate::analyser::commands`.
 pub(in crate::analyser) use proven::{CallWords, ProvenSite};
+pub use regex::host_pattern_diagnostics;
 pub(in crate::analyser) use usage::W110Anchor;
 
 mod const_dispatch;
@@ -589,10 +590,12 @@ impl Analyser {
             let source = crate::rules::UnitSource {
                 generation: &generation,
                 disabled: &self.disabled_diagnostics,
+                library_versions: &self.library_versions,
+                irule_module: self.irule_module,
                 assigned_name_span: &|span| self.narrow_to_assigned_name(span),
             };
             let found = rules.check_unit_with_source(&environment, cu, registry, &source);
-            let revisions = rules.revisions(&environment, cu, registry, &|code| {
+            let revisions = rules.revisions(&environment, cu, registry, &source, &|code| {
                 self.result.diagnostics.iter().any(|item| item.code == code)
             });
             for revision in revisions {

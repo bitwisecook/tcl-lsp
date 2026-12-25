@@ -106,6 +106,14 @@ pub fn single_header_read_name<'a>(
     }
 }
 
+/// Whether the call returns the `Host` value the client sent, which can hold a
+/// port.
+#[must_use]
+pub fn reads_request_host(spec: &CommandSpec, args: &[Option<&str>]) -> bool {
+    (spec.name == "HTTP::host" && args.is_empty())
+        || single_header_read_name(spec, args).is_some_and(|name| name.eq_ignore_ascii_case("host"))
+}
+
 fn header_name(name: &str) -> bool {
     !name.is_empty()
         && !name.starts_with('-')

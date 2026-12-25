@@ -151,20 +151,12 @@ impl Analyser {
                 continue;
             };
 
-            // Collect the variable names read by the return value (word
-            // substitutions + nested `[...]`) and any parsed expr. The
-            // return value is a single already-extracted word, not a
-            // script, so it scans in value-body mode.
-            // A **braced** value is literal — `return {$y}` returns the two
-            // characters `$y` and reads nothing — so it contributes no reads
-            // at all (`UseClass::Quoted`).
-            let mut reads: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-            if let Some(v) = value.as_ref().filter(|_| !*braced) {
-                reads.extend(scanner.scan_word(v, registry.facts()));
-            }
-            if let Some(e) = expr {
-                reads.extend(tcl_binding::var_refs::vars_in_expr(e, self.grammar()));
-            }
+            let reads = self.return_value_reads(
+                &mut scanner,
+                registry.facts(),
+                value.as_ref().filter(|_| !*braced),
+                expr.as_ref(),
+            );
 
             for name in reads {
                 if reported.contains(&name) {
@@ -211,6 +203,26 @@ impl Analyser {
                     ));
             }
         }
+    }
+
+    /// The variable names a `return` value's word and parsed expression read.
+    /// The value is one extracted word, not a script, so it scans in
+    /// value-body mode. A braced one is literal, so the caller leaves it out.
+    fn return_value_reads(
+        &self,
+        scanner: &mut tcl_binding::var_refs::VarReferenceScanner,
+        registry: tcl_registry::facts::FactView<'_>,
+        value: Option<&String>,
+        expr: Option<&tcl_expr::ast::ExprNode>,
+    ) -> std::collections::BTreeSet<String> {
+        let mut reads: std::collections::BTreeSet<String> = value
+            .into_iter()
+            .flat_map(|word| scanner.scan_word(word, registry))
+            .collect();
+        if let Some(expr) = expr {
+            reads.extend(tcl_binding::var_refs::vars_in_expr(expr, self.grammar()));
+        }
+        reads
     }
 
     /// Adds the plain names the SSA form gives no version, whose definition no

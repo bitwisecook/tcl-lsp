@@ -304,6 +304,14 @@ fn original_enclosing_scope(
             if command.is_partial {
                 return None;
             }
+            // The regions of a command lie inside it, so one elsewhere, such
+            // as a call of the procedure, need not be known.
+            if walk
+                .command_span_offsets(source, &command)
+                .is_some_and(|(start, end)| offset < start || end <= offset)
+            {
+                continue;
+            }
             let mut regions = walk.same_frame_regions(source, &command);
             regions.extend(walk.frame_shifted_regions(source, &command));
             if !walk.complete() {
@@ -345,7 +353,7 @@ fn reject_observable_motion(
 ) -> Result<(), String> {
     use tcl_binding::command_binding::trace_registrations;
     let mut traced = false;
-    let coverage = executable_regions::visit_checked_analysis_executable_commands(
+    let coverage = executable_regions::visit_checked_analysis_executable_commands_proving(
         source,
         analysis,
         &mut |command, _, _| {
@@ -354,6 +362,7 @@ fn reject_observable_motion(
                 .is_some_and(trace_registrations::traits_may_register_trace);
             false
         },
+        |command| crate::rename_safety::calls_document_procedure(source, analysis, command),
     );
     if traced {
         return Err(

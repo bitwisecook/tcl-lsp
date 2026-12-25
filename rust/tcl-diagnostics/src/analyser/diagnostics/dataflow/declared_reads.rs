@@ -224,6 +224,17 @@ impl Analyser {
         Some(reads)
     }
 
+    /// [`Self::is_a_loop_variable`] of the version `read` takes.
+    fn reads_a_loop_variable(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        read: tcl_lowering::ssa::SsaReadReference,
+        point: (tcl_binding::command_binding::cfg::BlockId, usize),
+    ) -> bool {
+        version_read(fu, read, point)
+            .is_some_and(|version| self.is_a_loop_variable(fu, (read.symbol, version)))
+    }
+
     /// Whether a `foreach` binds what is read. After the loop it is missing only
     /// if the list was empty; a loop that may run is taken to run.
     fn is_a_loop_variable(
@@ -609,15 +620,11 @@ impl Analyser {
                     if !killed
                         && (Self::may_be_supplied(fu, ctx, read_reference, &name, block, index)
                             || read_reference.is_some_and(|read| {
-                                written_on_success(fu, read, (block, index), registry.facts())
+                                let point = (block, index);
+                                written_on_success(fu, read, point, registry.facts())
+                                    || presence.may_be_defined()
+                                        && self.reads_a_loop_variable(fu, read, point)
                             })
-                            || presence.may_be_defined()
-                                && read_reference
-                                    .and_then(|read| {
-                                        let version = version_read(fu, read, (block, index))?;
-                                        Some((read.symbol, version))
-                                    })
-                                    .is_some_and(|read| self.is_a_loop_variable(fu, read))
                             || computed_writes.may_precede(
                                 &fu.cfg,
                                 block,

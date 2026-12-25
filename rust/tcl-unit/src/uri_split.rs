@@ -76,12 +76,14 @@ use crate::taint::{TaintWarning, is_irules_dialect};
 
 mod decoded_paths;
 mod expressions;
+mod hostnames;
 mod messages;
 mod path_queries;
 mod patterns;
 
 pub use decoded_paths::find_decoded_path_comparisons;
 use expressions::expression_findings;
+pub use hostnames::{HostPattern, HostTarget, HostValue, find_host_patterns};
 use messages::Use;
 use path_queries::{
     Evidence, Incoming, Marker, is_scalar_store, is_unmoved, nested_path_queries,
@@ -599,6 +601,17 @@ impl DiagnosticCall {
     /// The pattern's component and the subject's index, for a match that
     /// starts at the subject's first character.
     fn anchored_match(&self, ctx: TraceCtx<'_>) -> Option<(Component, usize)> {
+        let (index, flags) = self.pattern_from_start(ctx)?;
+        if self.words.len() != index + 2 {
+            return None;
+        }
+        let text = self.values[index].as_registry_word().literal()?;
+        Some((classify_anchored_regex(text, flags)?, index + 1))
+    }
+
+    /// The pattern's index and flags, for a match that starts at the subject's
+    /// first character and reports whether the pattern matched.
+    fn pattern_from_start(&self, ctx: TraceCtx<'_>) -> Option<(usize, RegexFlags)> {
         self.resolve(ctx, |resolved| {
             let effects = resolved.option_effects();
             if !effects.complete
@@ -612,7 +625,7 @@ impl DiagnosticCall {
                 .into_iter()
                 .find(|operand| operand.kind == PatternType::Regex)?;
             let index = usize::from(pattern.index);
-            if self.words.len() != index + 2 {
+            if self.words.len() < index + 2 {
                 return None;
             }
             // An option that takes a value can move the start of the search.
@@ -629,8 +642,7 @@ impl DiagnosticCall {
                 }
                 flags.apply_compile_option(name);
             }
-            let text = self.values[index].as_registry_word().literal()?;
-            Some((classify_anchored_regex(text, flags)?, index + 1))
+            Some((index, flags))
         })
         .flatten()
     }

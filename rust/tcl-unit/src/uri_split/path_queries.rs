@@ -185,6 +185,15 @@ impl<'a> Evidence<'a> {
                 .observed_names(ctx)
                 .is_some_and(|names| !names.contains(name))
     }
+
+    /// Whether nothing is known to reach `name` from outside its frame. For
+    /// advice that needs no proof.
+    pub(super) fn is_plain_local(&self, name: &str, ctx: TraceCtx<'_>) -> bool {
+        !name.contains([':', '('])
+            && self
+                .observed_names(ctx)
+                .is_none_or(|names| !names.contains(name))
+    }
 }
 
 /// Names and scripts the commands written in `fu` compute.
@@ -226,7 +235,7 @@ pub(super) fn is_unmoved(cu: &CompilationUnit, command: &str) -> bool {
                 .any(|procedure| key_segments(&procedure.qualified_name).ends_with(&written)))
 }
 
-fn scalar_name<'w>(word: &'w WordExpr, ctx: TraceCtx<'_>) -> Option<&'w str> {
+pub(super) fn scalar_name<'w>(word: &'w WordExpr, ctx: TraceCtx<'_>) -> Option<&'w str> {
     let WordExpr::Variable { spelling, .. } = word else {
         return None;
     };
@@ -235,10 +244,13 @@ fn scalar_name<'w>(word: &'w WordExpr, ctx: TraceCtx<'_>) -> Option<&'w str> {
 
 /// The one variable `name` can be in this frame. A condition does not always
 /// record the names it reads, but a private name means the same everywhere.
-fn private_symbol(name: &str, ctx: TraceCtx<'_>) -> Option<Symbol> {
-    if !ctx.evidence.is_private(name, ctx) {
-        return None;
-    }
+pub(super) fn private_symbol(name: &str, ctx: TraceCtx<'_>) -> Option<Symbol> {
+    let is_private = ctx.evidence.is_private(name, ctx);
+    is_private.then(|| named_symbol(name, ctx))?
+}
+
+/// The only variable of this frame with this name.
+pub(super) fn named_symbol(name: &str, ctx: TraceCtx<'_>) -> Option<Symbol> {
     let mut named = ctx
         .ssa
         .variable_symbols()
@@ -498,7 +510,7 @@ impl<'a> Incoming<'a> {
         }
     }
 
-    fn reads(self, versions: &HashMap<Symbol, Version>) -> HashMap<Symbol, Version> {
+    pub(super) fn reads(self, versions: &HashMap<Symbol, Version>) -> HashMap<Symbol, Version> {
         let mut versions = versions.clone();
         if let Some(marker) = self.effects {
             for &symbol in marker.statement().defs.keys() {
@@ -629,7 +641,7 @@ pub(super) fn ordered_reads(
 }
 
 /// A math function can run a procedure, and an unparsed expression anything.
-fn uses_only_operators(node: &ExprNode, depth: u32) -> bool {
+pub(super) fn uses_only_operators(node: &ExprNode, depth: u32) -> bool {
     if tcl_source::limits::MAX_EXPR_NODE_DEPTH.exceeded(depth) {
         return false;
     }
