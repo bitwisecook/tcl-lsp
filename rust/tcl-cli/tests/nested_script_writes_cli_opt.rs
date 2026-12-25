@@ -655,6 +655,33 @@ fn a_nested_write_that_may_not_happen_leaves_a_name_unset() {
     }
 }
 
+/// A builtin the file replaces says nothing of the others beside it: `pid`
+/// here is a procedure of its namespace.
+#[test]
+fn a_replaced_builtin_beside_a_write_leaves_the_write_known() {
+    let replaced = "namespace eval n {}\nproc n::pid {} {return 1}\nproc n::list args {return 1}\n";
+    for (body, expected) in [
+        (
+            "while {[catch {foreach q $c {puts [list [pid] $q]}} m]} {puts $m}",
+            0,
+        ),
+        ("if {[catch {pid} m]} {puts $m}", 0),
+        ("if {[catch {set x [pid]; list $x} m]} {puts $m}", 0),
+        (
+            "set r [if {$c} {pid; set a 1} else {pid; set a 2}]\nputs $a",
+            0,
+        ),
+        ("set r [if {$c} {pid; set a 1}]\nputs $a", 1),
+        ("set r [catch {pid; set a 1}]\nputs $a", 0),
+        ("set r [pid [set a 1]]\nputs $a", 0),
+    ] {
+        let source = format!("{replaced}proc n::p {{c}} {{\n{body}\n}}\n");
+        let found = diagnostics_at(&source, "tcl8.6", &[]);
+        let given = found.iter().filter(|(_, _, code)| code == "W210").count();
+        assert_eq!(given, expected, "{source}{found:?}");
+    }
+}
+
 /// The read of `b`'s source may fail before `a` is set.
 #[test]
 fn a_caught_script_that_may_stop_early_leaves_a_name_unset() {
