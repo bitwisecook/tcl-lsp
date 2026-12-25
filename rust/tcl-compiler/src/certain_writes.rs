@@ -76,18 +76,19 @@ fn both(one: Option<Names>, other: Option<Names>) -> Option<Names> {
     }
 }
 
-/// The names the scripts among `steps` write on every path on. A script that
-/// may name a replaced builtin is not taken to write anything.
+/// The names the scripts among `steps` write on every path on. A command that
+/// may be a replaced builtin is taken to write nothing.
 pub(crate) fn certain_writes(
     steps: &[WordStep],
     rebound: &ReboundBuiltins,
     registry: &CommandRegistry,
 ) -> BTreeSet<String> {
-    let replaced = scripts(steps).any(|text| rebound.may_be_named_in(text));
-    if replaced {
-        return BTreeSet::new();
-    }
-    let walk = Walk { registry, depth: 0 };
+    let walk = Walk {
+        registry,
+        rebound,
+        source: "",
+        depth: 0,
+    };
     with_arrays(walk.steps(steps).names)
 }
 
@@ -120,6 +121,9 @@ fn with_arrays(mut names: Names) -> Names {
 #[derive(Clone, Copy)]
 struct Walk<'a> {
     registry: &'a CommandRegistry,
+    rebound: &'a ReboundBuiltins,
+    /// The text the spans of the statements are of.
+    source: &'a str,
     depth: u32,
 }
 
@@ -146,7 +150,8 @@ impl Walk<'_> {
         let config = tcl_lexer::LexerConfig::for_profile(dialect);
         let module =
             crate::lowering::lower_to_ir_with_dialect(text, self.registry, config, dialect);
-        let inner = Self {
+        let inner = Walk {
+            source: text,
             depth: self.depth + 1,
             ..self
         };
@@ -172,7 +177,34 @@ impl Walk<'_> {
         )
     }
 
+    /// Whether the statement's first word names a replaced builtin.
+    fn is_replaced(self, statement: &Statement) -> bool {
+        let start = statement.span().start() as usize;
+        self.source
+            .get(start..)
+            .and_then(|text| text.split(|c: char| c.is_whitespace() || c == ';').next())
+            .is_some_and(|head| self.rebound.names(head))
+    }
+
+    /// What a command that is no known builtin does: its words are evaluated,
+    /// and a script or a condition in braces may not run.
+    fn unknown(self, statement: &Statement) -> Outcome {
+        match statement {
+            Statement::Call { .. }
+            | Statement::Barrier { .. }
+            | Statement::AssignValue { .. }
+            | Statement::Incr { .. }
+            | Statement::Return { .. } => {
+                self.steps(&statement_word_steps(statement, self.registry))
+            }
+            _ => Outcome::default(),
+        }
+    }
+
     fn statement(self, statement: &Statement) -> Outcome {
+        if self.is_replaced(statement) {
+            return self.unknown(statement);
+        }
         match statement {
             Statement::If {
                 clauses, else_body, ..
