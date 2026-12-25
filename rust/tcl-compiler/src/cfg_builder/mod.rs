@@ -2546,7 +2546,11 @@ impl<'a> CfgBuilder<'a> {
         span: Span,
         words: impl FnOnce(&CommandRegistry) -> Vec<crate::ir_helpers::WordStep>,
     ) {
-        if embedded.writes_in_body(self.registry) {
+        let reaches_a_writer = || {
+            let effects = self.upvar_effects_from_commands(embedded.all_commands());
+            !effects.reached_defs.is_empty()
+        };
+        if embedded.writes_in_body(self.registry) || reaches_a_writer() {
             self.script_words.insert(span, words(self.registry));
         }
     }

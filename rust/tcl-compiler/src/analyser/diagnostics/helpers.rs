@@ -832,44 +832,63 @@ fn add_nested_skipped_writes(
     block: BlockId,
     sblock: &crate::ssa::SsaBlock,
     index: usize,
-    registry: &tcl_registry::CommandRegistry,
+    caught: &CaughtWrites<'_>,
     may_defs: &mut MayDefMap,
 ) {
+    use crate::certain_writes::Skipped;
     use crate::ir::{Statement, SyntheticMarker, WordEffectsHost};
     use crate::ir_helpers::WordStep;
 
+    let registry = caught.registry;
     let s = &sblock.statements[index];
     if s.defs.is_empty() {
         return;
     }
+    let callees = crate::certain_writes::Callees {
+        module: caught.module,
+        function: caught.function,
+    };
     let recorded = || fu.cfg.script_words.get(&s.statement.span()).cloned();
     let steps = match s.statement.synthetic_marker() {
         Some(SyntheticMarker::WordEffects(WordEffectsHost::Statement)) => {
-            crate::ssa::word_effects_host(&sblock.statements, index)
-                .and_then(|host| nested_writer_steps(&sblock.statements[host].statement, registry))
-        }
-        Some(SyntheticMarker::WordEffects(WordEffectsHost::Dispatch)) => recorded(),
-        // What a condition's own commands do is known unless one is replaced.
-        Some(SyntheticMarker::Condition) => recorded().filter(|steps| {
-            steps.iter().any(|step| match step {
-                WordStep::Script { text, .. } => fu.cfg.rebound_builtins.may_be_named_in(text),
-                WordStep::Read(_) => false,
+            crate::ssa::word_effects_host(&sblock.statements, index).and_then(|host| {
+                nested_writer_steps(&sblock.statements[host].statement, callees, registry)
             })
-        }),
+        }
+        Some(
+            SyntheticMarker::WordEffects(WordEffectsHost::Dispatch) | SyntheticMarker::Condition,
+        ) => recorded(),
         None if matches!(s.statement, Statement::Call { .. }) => {
-            nested_writer_steps(&s.statement, registry)
+            nested_writer_steps(&s.statement, callees, registry)
         }
         _ => None,
     };
     let Some(steps) = steps else {
         return;
     };
+    let rebound = &fu.cfg.rebound_builtins;
     let own = named_targets(&s.statement, registry);
-    let certain = crate::certain_writes::certain_writes(&steps, &fu.cfg.rebound_builtins, registry);
-    let possible = crate::certain_writes::possible_writes(&steps, registry);
+    let skipped = crate::certain_writes::skipped_writes(&steps, rebound, callees, registry);
+    // What a condition's own commands may do is known to its branches, unless
+    // one is replaced.
+    let mut known = Vec::new();
+    if s.statement.synthetic_marker() == Some(SyntheticMarker::Condition) {
+        let scripts = || steps.iter().filter_map(WordStep::script);
+        if !scripts().any(|text| rebound.may_be_named_in(text)) {
+            known.extend(
+                scripts()
+                    .flat_map(|text| crate::ir_helpers::condition_script_out_vars(text, registry)),
+            );
+        }
+    }
     for (&symbol, &version) in &s.defs {
         let name = fu.ssa.var_name(symbol);
-        if possible.contains(name) && !certain.contains(name) && !own.contains(&name) {
+        let skips = match skipped.get(name) {
+            Some(Skipped::Possibly) => !known.iter().any(|known| known == name),
+            Some(Skipped::Certainly) => true,
+            None => false,
+        };
+        if skips && !own.contains(&name) {
             let prior = crate::sccp::prior_version(sblock, index, symbol);
             may_defs
                 .entry((name.to_owned(), version))
@@ -881,10 +900,15 @@ fn add_nested_skipped_writes(
 /// The scripts and reads of `host`'s words, where a body among them writes.
 fn nested_writer_steps(
     host: &crate::ir::Statement,
+    callees: crate::certain_writes::Callees<'_>,
     registry: &tcl_registry::CommandRegistry,
 ) -> Option<Vec<crate::ir_helpers::WordStep>> {
-    crate::ir_helpers::evaluated_command_substitutions(host, registry)
-        .writes_in_body(registry)
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(host, registry);
+    let called = || {
+        let mut commands = embedded.all_commands().enumerate();
+        commands.any(|(at, words)| embedded.is_in_body(at) && !callees.places(words).is_empty())
+    };
+    (embedded.writes_in_body(registry) || called())
         .then(|| crate::ir_helpers::statement_word_steps(host, registry))
 }
 
@@ -1177,7 +1201,7 @@ pub(super) fn build_phi_undef_index(
             // the unbind never runs, so it is undefined exactly when that one
             // is (#2263).
             add_nested_unbind_may_defs(fu, bn, &sblock.statements, index, registry, &mut may_defs);
-            add_nested_skipped_writes(fu, bn, sblock, index, commands, &mut may_defs);
+            add_nested_skipped_writes(fu, bn, sblock, index, &caught_writes, &mut may_defs);
             let Statement::Call {
                 command,
                 canonical_command,

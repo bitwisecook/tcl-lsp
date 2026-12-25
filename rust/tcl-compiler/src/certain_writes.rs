@@ -16,21 +16,25 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The names a script writes on every path that completes it.
+//! The names that a script may write and may also leave as they were.
 //!
 //! A `[…]` in a statement's words may hold an `if`, a `switch` or a loop, whose
-//! body need not run. [`certain_writes`] tells the writes that nothing can
-//! skip from those that may leave the name as it was.
+//! body need not run, or a command that writes on success alone.
+//! [`skipped_writes`] tells those writes from the ones that always happen.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use tcl_registry::{CommandRegistry, InterpreterScope, ScriptTiming};
+use tcl_registry::value_transfer::{BindingKind, Existence};
+use tcl_registry::{CommandRegistry, InterpreterScope, ScriptTiming, Traits};
 
 use crate::command_binding::ReboundBuiltins;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::expr_ast::ExprNode;
+use crate::interprocedural::{CallTransfer, ModuleProcedures};
 use crate::ir::{ForeachIterator, IfClause, Script, Statement, SwitchArm, SwitchMode};
-use crate::ir_helpers::{WordStep, expression_word_steps, statement_word_steps};
+use crate::ir_helpers::{CommandWord, WordStep, expression_word_steps, statement_word_steps};
+use crate::sccp::FoldTrust;
+use crate::value_transfer::ExistenceStep;
 
 type Names = BTreeSet<String>;
 
@@ -39,6 +43,8 @@ type Names = BTreeSet<String>;
 struct Outcome {
     /// Where it completes, or as far as it gets where it never does.
     names: Names,
+    /// The names that a path to there may unset.
+    unset: Names,
     /// Where it leaves early (`break`, `return`), when some path does.
     left: Option<Names>,
     /// It never completes normally.
@@ -53,7 +59,9 @@ impl Outcome {
             .left
             .map(|names| names.union(written).cloned().collect());
         self.left = both(self.left.take(), left);
+        self.names.retain(|name| !next.unset.contains(name));
         self.names.extend(next.names);
+        self.unset.extend(next.unset);
         self.stops = next.stops;
     }
 
@@ -76,38 +84,191 @@ fn both(one: Option<Names>, other: Option<Names>) -> Option<Names> {
     }
 }
 
-/// The names the scripts among `steps` write on every path on. A command that
-/// may be a replaced builtin is taken to write nothing.
-pub(crate) fn certain_writes(
-    steps: &[WordStep],
-    rebound: &ReboundBuiltins,
-    registry: &CommandRegistry,
-) -> BTreeSet<String> {
-    let walk = Walk {
-        registry,
-        rebound,
-        source: "",
-        depth: 0,
-    };
-    with_arrays(walk.steps(steps).names)
+/// The procedures that a function's scripts may call.
+#[derive(Clone, Copy)]
+pub(crate) struct Callees<'a> {
+    pub(crate) module: Option<&'a ModuleProcedures<'a>>,
+    /// The calling function, by qualified name.
+    pub(crate) function: &'a str,
 }
 
-/// The names the scripts among `steps` may write.
-pub(crate) fn possible_writes(steps: &[WordStep], registry: &CommandRegistry) -> BTreeSet<String> {
-    let names = scripts(steps).flat_map(|text| {
+impl Callees<'_> {
+    /// The variables that `words` name for a procedure with a summary.
+    pub(crate) fn places(self, words: &[CommandWord]) -> Vec<String> {
+        let Some((command, words)) = words.split_first() else {
+            return Vec::new();
+        };
+        let words: Vec<_> = words.iter().map(CommandWord::literal).collect();
+        let steps = command.literal().map(|command| self.steps(command, &words));
+        steps.into_iter().flatten().map(|(name, _)| name).collect()
+    }
+
+    /// What a call does to the variables that its arguments name, where it is
+    /// one of a procedure with a summary.
+    fn steps(self, command: &str, words: &[Option<&str>]) -> Vec<(String, ExistenceStep)> {
+        let transfer = self.module.and_then(|module| {
+            let callee = module.resolve(command, self.function, FoldTrust::ObservedBindings)?;
+            module.call_transfer(&callee, words)
+        });
+        match transfer {
+            Some(CallTransfer::Places(places)) => places,
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// How sure it is that a script leaves a name that it may write as it was.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Skipped {
+    Possibly,
+    Certainly,
+}
+
+/// The names that the scripts among `steps` may write and may also leave as
+/// they were. A command that may be a replaced builtin is taken to write
+/// nothing.
+pub(crate) fn skipped_writes(
+    steps: &[WordStep],
+    rebound: &ReboundBuiltins,
+    callees: Callees<'_>,
+    registry: &CommandRegistry,
+) -> BTreeMap<String, Skipped> {
+    let mut written = Names::new();
+    let mut called = Names::new();
+    for text in scripts(steps) {
         let script = format!("[{text}]");
         let embedded = crate::ir_helpers::text_command_substitutions(&script, registry);
         let commands = embedded.all_commands();
-        crate::ir_helpers::variable_write_effects_from_commands(commands, registry).names
+        written.extend(
+            crate::ir_helpers::variable_write_effects_from_commands(commands, registry).names,
+        );
+        called.extend(
+            embedded
+                .all_commands()
+                .flat_map(|words| callees.places(words)),
+        );
+    }
+    let written = with_arrays(written);
+    let walk = Walk {
+        registry,
+        rebound,
+        callees,
+        source: "",
+        depth: 0,
+    };
+    let walked = walk.steps(steps);
+    let certain = with_arrays(walked.names);
+    let mut skipped: BTreeMap<String, Skipped> = written
+        .union(&called)
+        .filter(|name| !certain.contains(*name))
+        .map(|name| (name.clone(), Skipped::Possibly))
+        .collect();
+    if !scripts(steps).any(|text| rebound.may_be_named_in(text)) {
+        for (name, fact) in solved_writes(steps, written.difference(&called), registry) {
+            match fact {
+                Existence::Bound(_) => {
+                    skipped.remove(&name);
+                }
+                Existence::Unbound => {
+                    skipped.insert(name, Skipped::Certainly);
+                }
+                // The scripts do not complete.
+                Existence::Pending if !walked.unset.contains(&name) => {
+                    skipped.remove(&name);
+                }
+                Existence::Pending | Existence::MayBound => {}
+            }
+        }
+    }
+    skipped
+}
+
+/// Whether each of `names` is set after the scripts of `steps`, where none was
+/// before: what the values in the scripts prove.
+fn solved_writes<'n>(
+    steps: &[WordStep],
+    names: impl Iterator<Item = &'n String>,
+    registry: &CommandRegistry,
+) -> HashMap<String, Existence> {
+    let mut places: HashMap<String, Existence> = names
+        .filter(|name| !name.contains(['{', '}', '\\', '(']))
+        .map(|name| (name.clone(), Existence::Unbound))
+        .collect();
+    for step in steps {
+        let WordStep::Script { text, may_skip } = step else {
+            continue;
+        };
+        let ended = places.values().any(|&fact| fact == Existence::Pending);
+        if places.is_empty() || ended {
+            break;
+        }
+        for (name, after) in solve(text, &places, registry) {
+            let after = match places.get(&name).copied() {
+                Some(before) if *may_skip && after == Existence::Pending => before,
+                Some(before) if *may_skip && after != before => Existence::MayBound,
+                _ => after,
+            };
+            places.insert(name, after);
+        }
+    }
+    places
+}
+
+/// What each of `places` is after `text`, from what it is before: `Pending`
+/// where `text` never completes.
+fn solve(
+    text: &str,
+    places: &HashMap<String, Existence>,
+    registry: &CommandRegistry,
+) -> Vec<(String, Existence)> {
+    let dialect = registry.profile();
+    let config = tcl_lexer::LexerConfig::for_profile(dialect);
+    let reads: Vec<String> = places.keys().map(|name| format!("${{{name}}}")).collect();
+    let source = format!("{text}\n\nlist {}", reads.join(" "));
+    let module = crate::lowering::lower_to_ir_with_dialect(&source, registry, config, dialect);
+    let cfg =
+        crate::cfg_builder::build_cfg_with_registry_and_config(&module, false, registry, config)
+            .top_level;
+    let each = |fact| {
+        let names = places.keys();
+        names.map(|name| (name.clone(), fact)).collect()
+    };
+    if crate::ssa::is_complexity_guarded(&cfg) {
+        return each(Existence::MayBound);
+    }
+    let ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, None);
+    let solved = crate::taint::solve_constants(
+        &module,
+        (&cfg, &ssa),
+        &(HashMap::new(), places.clone()),
+        registry,
+        config,
+    );
+    let end = u32::try_from(text.len() + 2).unwrap_or(u32::MAX);
+    let last = ssa.blocks.iter().find_map(|(&block, found)| {
+        let mut statements = found.statements.iter();
+        let at = statements.position(|at| at.statement.span().start() == end)?;
+        Some((block, at))
     });
-    with_arrays(names.collect())
+    let Some((block, at)) = last else {
+        return each(Existence::MayBound);
+    };
+    if !solved.executable_blocks.contains(&block) {
+        return each(Existence::Pending);
+    }
+    places
+        .keys()
+        .map(|name| {
+            let fact = ssa
+                .var_symbol(name)
+                .and_then(|symbol| solved.existence_before(block, at, symbol));
+            (name.clone(), fact.unwrap_or(Existence::MayBound))
+        })
+        .collect()
 }
 
 fn scripts(steps: &[WordStep]) -> impl Iterator<Item = &str> {
-    steps.iter().filter_map(|step| match step {
-        WordStep::Script { text, .. } => Some(text.as_str()),
-        WordStep::Read(_) => None,
-    })
+    steps.iter().filter_map(WordStep::script)
 }
 
 /// A write of an element is one of its array too.
@@ -122,6 +283,7 @@ fn with_arrays(mut names: Names) -> Names {
 struct Walk<'a> {
     registry: &'a CommandRegistry,
     rebound: &'a ReboundBuiltins,
+    callees: Callees<'a>,
     /// The text the spans of the statements are of.
     source: &'a str,
     depth: u32,
@@ -330,10 +492,79 @@ impl Walk<'_> {
         outcome
     }
 
+    /// What the command itself does to the names it writes.
+    fn own_writes(self, statement: &Statement) -> Outcome {
+        let mut names: Names = crate::ssa::defs_of_with_registry(statement, Some(self.registry))
+            .into_iter()
+            .collect();
+        let Statement::Call { args, tokens, .. } = statement else {
+            return Outcome {
+                names,
+                ..Outcome::default()
+            };
+        };
+        let command = statement.canonical_command_or_source();
+        let texts: Vec<&str> = args.iter().map(String::as_str).collect();
+        let traits =
+            self.registry
+                .invocation_traits(command, &texts, self.registry.own_surface_query());
+        if traits.contains(Traits::DESTROYS_VARIABLE) {
+            return Outcome {
+                unset: args.iter().cloned().collect(),
+                ..Outcome::default()
+            };
+        }
+        let mut unset = Names::new();
+        if traits.intersects(Traits::CONDITIONAL_VARIABLE_WRITE | Traits::READS_BEFORE_WRITE) {
+            let places = names.iter().map(|name| (name.clone(), Existence::Unbound));
+            let solved = solve(self.source_of(statement), &places.collect(), self.registry);
+            for (name, fact) in solved {
+                if !matches!(fact, Existence::Bound(_)) {
+                    names.remove(&name);
+                }
+                // The command fails where the name is not set.
+                if fact == Existence::Pending {
+                    unset.insert(name);
+                }
+            }
+        }
+        let config = tcl_lexer::LexerConfig::for_profile(self.registry.profile());
+        let words = crate::value_transfer::call_literal_words(
+            args,
+            tokens.as_ref(),
+            &config,
+            self.registry.profile(),
+        );
+        let words: Vec<Option<&str>> = words.iter().flatten().map(Option::as_deref).collect();
+        let either = Existence::Bound(BindingKind::Either);
+        for (name, step) in self.callees.steps(command, &words) {
+            if matches!(step.apply(Existence::Unbound), Existence::Bound(_)) {
+                names.insert(name.clone());
+            } else {
+                names.remove(&name);
+            }
+            if step.apply(either) != either {
+                unset.insert(name);
+            }
+        }
+        Outcome {
+            names,
+            unset,
+            ..Outcome::default()
+        }
+    }
+
+    fn source_of(&self, statement: &Statement) -> &str {
+        let span = statement.span();
+        let range = span.start() as usize..span.end() as usize;
+        self.source.get(range).unwrap_or_default()
+    }
+
     fn command(self, statement: &Statement) -> Outcome {
         let mut outcome = self.steps(&statement_word_steps(statement, self.registry));
-        let defs = crate::ssa::defs_of_with_registry(statement, Some(self.registry));
-        outcome.names.extend(defs);
+        let stops = outcome.stops;
+        outcome.then(self.own_writes(statement));
+        outcome.stops |= stops;
         let (Statement::Call { args, tokens, .. } | Statement::Barrier { args, tokens, .. }) =
             statement
         else {
@@ -390,7 +621,9 @@ fn any_of(arms: Vec<Outcome>) -> Outcome {
     let stops = arms.iter().all(|arm| arm.stops);
     let mut names = None;
     let mut left = None;
+    let mut unset = Names::new();
     for arm in arms {
+        unset.extend(arm.unset);
         if stops || !arm.stops {
             names = both(names, Some(arm.names));
         }
@@ -398,6 +631,7 @@ fn any_of(arms: Vec<Outcome>) -> Outcome {
     }
     Outcome {
         names: names.unwrap_or_default(),
+        unset,
         left,
         stops,
     }

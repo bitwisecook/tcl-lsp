@@ -688,6 +688,104 @@ fn a_caught_script_that_may_stop_early_leaves_a_name_unset() {
     assert_counts("puts [catch {set b $a; set a 1}]", &[("W210", 1)]);
 }
 
+/// A nested `scan`, `regexp` or `binary scan` that stores nothing leaves the
+/// name as it was. One whose literal words prove the store sets it.
+#[test]
+fn a_nested_command_that_stores_nothing_leaves_a_name_unset() {
+    let hosts = [
+        "set r [if 1 {@}]\nputs $a",
+        "set r [eval {@}]\nputs $a",
+        "puts [if {$c} {@} else {@}]\nputs $a",
+        "switch [if 1 {@}] {zz {}}\nputs $a",
+        "set r [catch {if 1 {@}}]\nputs $a",
+    ];
+    let skipped = [
+        "scan x %d a",
+        "scan $c %d a",
+        "scan 1 {%d %d} b a",
+        "regexp z y a",
+        "regexp -indices $c y a",
+        "binary scan {} c a",
+        "binary scan $c c a",
+        "if {[scan x %d a]} {}",
+        "list [regexp $c y a]",
+        "set b 1; scan $c %d a",
+    ];
+    let certain = [
+        "scan 5 %d a",
+        "regexp (.) y b a",
+        "binary scan ab c a",
+        "if {[scan 5 %d a]} {}",
+        "scan $c %d a; set a 1",
+        "regsub z $c x a",
+        "gets stdin a",
+        "append a x",
+        "lappend a x",
+        "catch {error x} a",
+    ];
+    for host in hosts {
+        assert_reads_unset(host, &skipped, true);
+        assert_reads_unset(host, &certain, false);
+    }
+    assert_reads_unset(
+        "set r [if 1 {@}]\nputs $a",
+        &["if {![regexp z y a]} {return}"],
+        false,
+    );
+}
+
+/// A condition's own command may leave the name, which its branches know. One
+/// deeper in the condition's script may leave it for good.
+#[test]
+fn a_script_in_a_condition_may_leave_a_name_unset() {
+    let host = "if {[@] ne {zz}} {list 1}\nputs $a";
+    let skipped = [
+        "if 1 {scan x %d a}",
+        "if 1 {list [regexp $c y a]}",
+        "if 1 {if {[scan $c %d a]} {}}",
+    ];
+    assert_reads_unset(host, &skipped, true);
+    let known = [
+        "scan $c %d a",
+        "if 1 {scan $c %d a}",
+        "catch {regexp $c y a}",
+    ];
+    assert_reads_unset(host, &known, false);
+    assert_reads_unset("if {[@]} {\nputs $a", &["regexp $c y a"], false);
+}
+
+/// A procedure that writes its caller's variable on some paths alone leaves
+/// the name as it was.
+#[test]
+fn a_nested_call_that_may_not_write_leaves_a_name_unset() {
+    let source = |script: &str| {
+        format!(
+            "proc maybe {{v c}} {{upvar 1 $v x; if {{$c}} {{set x 1}}}}\n\
+             proc always {{v}} {{upvar 1 $v x; set x 1}}\n\
+             proc p {{c}} {{\n{script}\nputs $a\n}}\np 0\n"
+        )
+    };
+    for (script, expected) in [
+        ("set r [if 1 {maybe a $c}]", 1),
+        ("set r [eval {maybe a 0}]", 1),
+        ("puts [if 1 {if {[maybe a $c] ne {}} {}}]", 1),
+        ("switch [if 1 {maybe a $c}] {zz {}}", 1),
+        ("if {[if 1 {maybe a $c}] ne {zz}} {}", 1),
+        ("set r [if 1 {maybe a $c; set a 1}]", 0),
+        ("set r [if 1 {always a}]", 0),
+        ("set r [if {$c} {maybe a 1; always a} else {always a}]", 0),
+        ("switch [if 1 {always a}] {zz {}}", 0),
+        ("if {[if 1 {always a}] ne {zz}} {}", 0),
+    ] {
+        let source = source(script);
+        for series in RELEASES {
+            let found = diagnostics_at(&source, &format!("tcl{series}"), &[]);
+            let given = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(given, expected, "tcl{series}: {source}{found:?}");
+        }
+    }
+}
+
 /// A script known only at run time may write any name from there on, and says
 /// nothing of a read that comes before it.
 #[test]
