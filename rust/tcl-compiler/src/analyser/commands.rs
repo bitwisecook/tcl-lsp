@@ -6344,7 +6344,7 @@ impl Analyser {
             // `instance_classes` entry (that would enable W308 method
             // validation we can't perform).
             let name = name.to_owned();
-            self.record_created_command(&name, creation_ns, site_offset);
+            self.record_created_instance(&name, creation_ns, site_offset);
         }
     }
 
@@ -6380,7 +6380,7 @@ impl Analyser {
             {
                 let class = spec.object_class.map_or(cmd_name, |class| class.class_name);
                 self.bind_registry_instance_class(name.clone(), class.to_owned());
-                self.record_created_command(name, creation_ns, site_offset);
+                self.record_created_instance(name, creation_ns, site_offset);
                 return true;
             }
             if let Some((word, arguments)) = args.split_first()
@@ -6623,11 +6623,11 @@ impl Analyser {
         if (!options_ended && name.starts_with('-')) || !is_plain_created_name(name) {
             return;
         }
-        self.record_created_command(name, creation_ns, site_offset);
+        self.record_created_instance(name, creation_ns, site_offset);
     }
 
     /// Record a created command that has no user class.
-    fn record_created_command(&mut self, name: &str, creation_ns: &str, site_offset: u32) {
+    fn record_created_instance(&mut self, name: &str, creation_ns: &str, site_offset: u32) {
         self.result
             .created_instance_commands
             .insert(name.to_owned());
