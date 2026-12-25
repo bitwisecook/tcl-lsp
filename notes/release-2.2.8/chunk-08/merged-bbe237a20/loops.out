@@ -1,0 +1,20 @@
+plain           right    'foreach n {fresh p2} {proc $n {} {return hit}}\nputs [fresh][p2]\n'
+plain-word      right    'foreach n {fresh p2} {proc $n {} {return hit}}\nputs [fresh][p2]\n'
+second          right    'foreach n {p1 fresh} {proc $n {} {return hit}}\nputs [p1][fresh]\n'
+abs             right    'foreach n {fresh p2} {proc ::$n {} {return hit}}\nputs [fresh][p2]\n'
+abs-words       right    'foreach n {::fresh ::p2} {proc $n {} {return hit}}\nputs [fresh][p2]\n'
+in-ns           right    'namespace eval N {foreach n {fresh p2} {proc $n {} {return hit}}}\nputs [N::fresh][N::p2]\n'
+ns-prefix       refused  cannot rename this from here: `/a.tcl` defines it through a computed name. Rename it in th
+ns-prefix-abs   refused  cannot rename this from here: `/a.tcl` defines it through a computed name. Rename it in th
+ns-prefix-decl  refused  cannot rename this from here: `/a.tcl` defines it through a computed name. Rename it in th
+ns-eval         WRONG    'foreach n {a b} {namespace eval $n {proc fresh {} {return hit}}}\nputs [a::fresh][b::work]\n'
+ns-eval-decl    WRONG    'foreach n {a b} {namespace eval $n {proc fresh {} {return hit}}}\nputs [a::fresh][b::work]\n'
+prefix          refused  cannot rename `::do_a`: the loop that takes the name from this list element also builds an
+suffix          refused  cannot rename `::a_do`: the loop that takes the name from this list element also builds an
+words-tail      right    'namespace eval a {}\nnamespace eval b {}\nforeach n {a::fresh b::work} {proc $n {} {return hit}}\nputs [a::fresh][b::work]\n'
+two-vars        no edits
+one             right    'foreach n {fresh} {proc $n {} {return hit}}\nputs [fresh]\n'
+set             refused  cannot rename `::p1`: its definition takes the name from a value computed at run time, so 
+alias           no edits
+body-calls      right    'foreach n {fresh p2} {proc $n {} {return hit}}\nproc q {} {fresh}\nputs [q][fresh][p2]\n'
+used-as-data    right    'foreach n {fresh p2} {proc $n {} {return hit}; puts [$n]}\nputs [fresh]\n'

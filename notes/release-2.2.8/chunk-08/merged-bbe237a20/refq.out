@@ -1,0 +1,12 @@
+pack ['a.tcl', 'b.tcl'] 0 {'a.tcl': 8}
+pack ['a.tcl', 'b.tcl'] 0.1 {'a.tcl': 8}
+pack ['a.tcl', 'b.tcl'] 0.2 {'a.tcl': 8}
+pack ['a.tcl', 'b.tcl'] 0.4 {'a.tcl': 8}
+pack ['b.tcl', 'a.tcl'] 0 {'a.tcl': 8}
+pack ['b.tcl', 'a.tcl'] 0.1 {'a.tcl': 8}
+pack ['b.tcl', 'a.tcl'] 0.2 {'a.tcl': 8}
+pack ['b.tcl', 'a.tcl'] 0.4 {'a.tcl': 8}
+pack ['a.tcl'] 0 {'a.tcl b.tcl': 8}
+pack ['a.tcl'] 0.1 {'a.tcl b.tcl': 8}
+pack ['a.tcl'] 0.2 {'a.tcl b.tcl': 8}
+pack ['a.tcl'] 0.4 {'a.tcl b.tcl': 8}

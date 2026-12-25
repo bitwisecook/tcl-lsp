@@ -1,0 +1,23 @@
+right 3511 from the definition 
+right 3511 from a call 
+right 3264 lib.tcl helper 
+right 3264 main.tcl ::x::helper 
+right 3264 main.tcl ::y::helper 
+right 3263 rename, 2 open 
+WRONG 3263 references, 2 open ['a.tcl']
+right 3263 rename, 1 open 
+right 3263 references, 1 open 
+right 3459 references at once, 1 open 
+right 3248 rename at once, 1 open 
+right 3459 references at once, 2 open 
+right 3248 rename at once, 2 open 
+right 3248 rename after an edit of the caller, 10 times 
+right 3227 ::fwk::test_step 
+right 3227 fwk::test_step 
+right 3170 inline apply {{} {info level}} 
+right 3170 extract apply {{} {info level}} 
+right 3170 inline namespace eval ::ns {info level} 
+right 3170 extract namespace eval ::ns {info level} 
+right 3170 inline string length abc 
+right 3170 extract string length abc 
+1 wrong

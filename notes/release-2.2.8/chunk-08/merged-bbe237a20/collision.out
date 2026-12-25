@@ -1,0 +1,8 @@
+decl in part, collides    refused: cannot rename `::b::helper` to `fresh`: `::b::fresh` already exists.
+call in main, collides    none
+local decl, collides      refused: cannot rename `::b::helper` to `fresh`: `::b::fresh` already exists.
+local decl, fresh in 4th  refused: cannot rename `::b::helper` to `fresh`: `::b::fresh` already exists.
+decl in part, fresh in 3rd refused: cannot rename `::b::helper` to `fresh`: `::b::fresh` already exists.
+no collision              {'local.tcl': 2, 'main.tcl': 2, 'part.tcl': 1}
+$::n   {'x.tcl': 2}
+${N::n} {'x.tcl': 2}

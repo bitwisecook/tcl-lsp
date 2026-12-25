@@ -1,0 +1,8 @@
+decl-upvar0 b.tcl both open {'refused: cannot rename `::mypkg::version`: this document names a variable through a ': 5}
+decl-upvar0 b.tcl peer on disk {'refused: cannot rename `::mypkg::version`: this document names a variable through a ': 5}
+decl-upvar0 a.tcl both open {'refused: cannot rename `::mypkg::version`: this document names a variable through a ': 5}
+decl-upvar0 a.tcl peer on disk {'refused: cannot rename `::mypkg::version`: this document names a variable through a ': 5}
+narrowing-flap b.tcl both open {'edits: a.tcl=1 b.tcl=1': 5}
+narrowing-flap b.tcl peer on disk {'edits: a.tcl=1 b.tcl=1': 5}
+narrowing-flap a.tcl both open {'edits: a.tcl=1 b.tcl=1': 5}
+narrowing-flap a.tcl peer on disk {'edits: a.tcl=1 b.tcl=1': 5}
