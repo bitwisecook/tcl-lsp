@@ -141,12 +141,10 @@ impl Analyser {
                 .as_ref()
                 .and_then(tcl_binding::command_binding::cfg::Terminator::span)
                 .map(|s| fu.abs_span(s))
+                .filter(|span| !span.is_empty())
             else {
                 continue;
             };
-            if span.is_empty() {
-                continue;
-            }
             let Some(ssa_block) = fu.ssa.blocks.get(&bn) else {
                 continue;
             };
