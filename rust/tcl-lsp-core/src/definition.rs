@@ -5089,22 +5089,22 @@ fn resolve_proc_name_at<'a>(
 }
 
 /// The `rename` or `interp alias` that made what `word` names from the
-/// namespace at `at`, unless a procedure of a nearer namespace has the name.
+/// namespace at `at`, unless a command that Tcl finds first takes the call.
 fn command_moved_onto(
     analysis: &AnalysisResult,
     word: &str,
     at: u32,
 ) -> Option<tcl_compiler::analyser::indirection::Indirection> {
     let ns = namespace_context_at(&analysis.global_scope, at, &analysis.namespace_overrides);
-    for name in tcl_syntax::naming::bareword_resolution_candidates(&ns, word) {
-        if let Some(hop) = command_indirection(analysis, &name, at) {
-            return Some(hop);
-        }
-        if analysis.all_procs.contains_key(&name) {
-            return None;
-        }
-    }
-    None
+    let path = analysis
+        .namespace_paths
+        .get(&ns)
+        .map_or(&[][..], Vec::as_slice);
+    let (hop, name) = tcl_syntax::naming::command_resolution_candidates(&ns, path, word)
+        .iter()
+        .map(|name| tcl_syntax::naming::normalise_qualified_name(name))
+        .find_map(|name| Some((command_indirection(analysis, &name, at)?, name)))?;
+    (!held_ahead_of(analysis, &ns, word, &name, at)).then_some(hop)
 }
 
 /// The class analogue of [`resolve_proc_target_at`]: the `(all_classes key,
