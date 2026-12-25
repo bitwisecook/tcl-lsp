@@ -95,6 +95,7 @@ impl Analyser {
         self.builtin_dialect = None;
         self.registry = None;
         self.possible_interp_creates.clear();
+        self.interp_events.clear();
         self.context = None;
         self.environment = None;
         self.command_trust = None;

@@ -45,8 +45,9 @@ pub(super) use syntax_recovery::segment_with_recovery;
 pub(crate) use walk_records::ReceiverKind;
 pub use walk_records::{CmdCommandSite, DispatchReceiver, VarCommandSite};
 pub(super) use walk_records::{
-    ConstDispatchSite, InterpFrame, InterpState, ObjdefineAbortCandidate,
-    PendingEnsembleSubcommand, PendingInstanceClassSite, PendingInstanceCreation, SafeInterpCtx,
+    ConstDispatchSite, InterpEvent, InterpEventKind, InterpFrame, InterpState,
+    ObjdefineAbortCandidate, PendingEnsembleSubcommand, PendingInstanceClassSite,
+    PendingInstanceCreation, SafeInterpCtx,
 };
 
 /// Tcl analysis state and the retained inputs for successive document walks.
@@ -576,6 +577,8 @@ pub struct Analyser {
     pub(super) dynamic_interp_ops: bool,
     /// Named children created by a procedure that may execute in another body.
     pub(super) possible_interp_creates: HashSet<String>,
+    /// What the document does to each named child, for W140.
+    pub(super) interp_events: Vec<InterpEvent>,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
     /// re-creation of the same path is a *fresh* domain — its evaluation

@@ -130,6 +130,7 @@ pub(in crate::analyser) use usage::W110Anchor;
 mod const_dispatch;
 mod dataflow;
 pub(in crate::analyser) mod helpers;
+mod missing_interpreters;
 mod original_roles;
 mod proven;
 mod recovered_tail;
@@ -655,6 +656,7 @@ impl Analyser {
         self.settle_cu_derived_facts(cu, registry);
         self.settle_w123_widening(cu);
         self.emit_retired_object_calls(cu);
+        self.emit_missing_interpreters(&cu.ir_module, registry);
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
 
         // **W128.** Flag calls to commands renamed or

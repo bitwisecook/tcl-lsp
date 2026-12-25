@@ -44,6 +44,8 @@ mod inspection_verbs;
 mod irules_findings;
 #[path = "cli/issue_regressions.rs"]
 mod issue_regressions;
+#[path = "cli/missing_interpreters.rs"]
+mod missing_interpreters;
 #[path = "cli/opt_folds.rs"]
 mod opt_folds;
 #[path = "cli/policy_layers.rs"]

@@ -20,9 +20,10 @@ Why does the analyser warn that an `interp eval` targets an interpreter that is 
 An interpreter path names a child interpreter that must exist before any
 `interp eval` into it — evaluating into a path that was never
 `interp create`d raises `could not find interpreter "name"` at run time
-(pinned against tclsh 9.0.4).  The analyser tracks each literal
-`interp create` / `interp delete` in the file, so an `interp eval` whose
-literal path matches no live creation is flagged.  When any `interp`
+(pinned against tclsh 9.0.4).  The analyser records each literal
+`interp create` / `interp delete` in the file and reads which of them surely
+run before the `interp eval`.  A procedure's body counts where the procedure
+is called.  When any `interp`
 operation in the file uses a dynamic path (`interp create $name`),
 interpreter existence becomes unknowable and the warning abstains
 entirely.
@@ -32,6 +33,8 @@ entirely.
 - A yellow squiggle under the interpreter path word of an `interp eval`, with
   the message "interpreter 'worker' is never created in this file — `interp
   eval` will raise `could not find interpreter`".
+- "is deleted before this call" or "is not created before this call" in place
+  of "is never created in this file", where the file does create it.
 
 ## Example that triggers it
 
@@ -50,6 +53,11 @@ interp eval worker { puts hi }
 
 ## When it does not fire
 
+- **A deletion that has not surely run.** An `interp delete` in a procedure
+  nothing has called yet, or under a condition that is not a constant, does not
+  count.
+- **Code that may create the child unseen.** Examples are a callback, a trace, a
+  redefined procedure, or a script built at run time.
 - **A dynamic path anywhere in the file.** One `interp create $name` makes
   interpreter existence unknowable, and the check abstains for the whole file.
 - **A grandchild reached by its full path.** Paths are relative to the current

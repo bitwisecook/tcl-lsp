@@ -70,6 +70,11 @@ rust/tcl-diagnostics/src/analyser/commands/site_diagnostics.rs	scripts	emit_w151
 rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/dead_stores.rs	elements	dead_store_has_visible_or_synthetic_effects:contains	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/dead_stores.rs	elements	def_is_element_write:contains	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/signed_scans.rs	scripts	comparisons:trim	-	2
+rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	scripts	clause:trim	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	scripts	mentions:trim_start	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	scripts	runs_unreadable_code:trim_start	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	scripts	starts_a_body:trim	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	scripts	starts_a_substituted_body:trim	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/usage/expression_rewrites.rs	scripts	w114_original_unwrap_fix:trim	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/usage/variable_arguments.rs	elements	build_w216_replacement:contains	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/validity/expr_operators.rs	scripts	emit_w003_dialect_invalid_expr_words:trim	-	1

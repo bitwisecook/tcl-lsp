@@ -1782,7 +1782,7 @@ fn strip_braces(s: &str) -> &str {
 
 /// `Some(true)` / `Some(false)` when `cond` is a constant-true /
 /// constant-false expression; `None` when dynamic.
-fn condition_constant(cond: &str) -> Option<bool> {
+pub(super) fn condition_constant(cond: &str) -> Option<bool> {
     let c = strip_braces(cond).to_ascii_lowercase();
     if TRUE_LITERALS.contains(&c.as_str()) {
         return Some(true);

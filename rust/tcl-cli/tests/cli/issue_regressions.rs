@@ -842,3 +842,35 @@ fn issue_2990_neighbouring_folds_keep_the_word() {
         );
     }
 }
+
+/// BIG-IP's REST service refuses `proc p {n}{...}`.
+#[test]
+fn issue_3498_minify_keeps_the_space_before_a_procedure_body() {
+    let source = "proc shorten {value} { return [string range $value 0 3] }\n\
+                  when HTTP_REQUEST { log local0. [call shorten [HTTP::host]] }\n";
+    for level in [&[][..], &["--compact"], &["--aggressive"]] {
+        let args = [
+            &["minify"],
+            level,
+            &["--dialect", "f5-irules", "--source", source],
+        ]
+        .concat();
+        let minified = String::from_utf8(run_tcl_allow_failure(&args)).expect("utf-8 output");
+        assert!(minified.contains("proc shorten {"), "{level:?}: {minified}");
+        assert!(!minified.contains("}{"), "{level:?}: {minified}");
+    }
+}
+
+/// Vivado's `set_property -dict` takes the names and values as one word.
+#[test]
+fn issue_3546_set_property_takes_a_dictionary() {
+    assert_silent(
+        "vivado",
+        "set_property -dict {PACKAGE_PIN A1 IOSTANDARD LVCMOS33} [get_ports clk]\n\
+         set_property -dict [list PACKAGE_PIN A1] [get_ports clk]\n\
+         set_property -quiet -dict {PACKAGE_PIN A1} [get_ports clk]\n\
+         set_property -quiet -verbose PACKAGE_PIN A1 [get_ports clk]\n",
+        &["E00", "W1"],
+    );
+    assert_reported("vivado", "set_property -dict\n", "E002", "set_property");
+}

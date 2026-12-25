@@ -123,6 +123,7 @@ impl Analyser {
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
             possible_interp_creates: HashSet::new(),
+            interp_events: Vec::new(),
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
             recovered_source: false,
