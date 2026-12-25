@@ -703,3 +703,27 @@ fn issue_2711_an_invalid_literal_pattern_is_reported() {
         &["E208"],
     );
 }
+
+/// A `foreach` over a list of unknown type gives its elements no known type.
+#[test]
+fn a_foreach_element_of_an_unknown_list_is_not_called_a_string() {
+    let loop_over = |setup: &str, rest: &str| {
+        format!(
+            "proc q {{n}} {{\n    {setup}\n    foreach p $l {{\n        \
+             puts [expr {{$p - 2}}]\n        {rest}\n    }}\n}}\n\
+             proc mk {{x}} {{return [$x a]}}\n"
+        )
+    };
+    for setup in [
+        "lappend l [llength $n]",
+        "set l {}\n    lappend l [llength $n]",
+    ] {
+        for rest in ["", "mk 1", "$n"] {
+            for dialect in ["tcl8.6", "tcl9.0"] {
+                assert_silent(dialect, &loop_over(setup, rest), &["S100", "S101"]);
+            }
+        }
+    }
+    let split = loop_over("set l [split $n ,]", "");
+    assert_reported("tcl8.6", &split, "S101", "'p'");
+}
