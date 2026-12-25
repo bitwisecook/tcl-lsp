@@ -540,6 +540,8 @@ pub(crate) struct CfgBuilder<'a> {
     diagnostic_call_frames: FxHashMap<Span, crate::cfg::DiagnosticCallFrame>,
     callee_writes: FxHashMap<Span, BTreeSet<String>>,
     caught_steps: FxHashMap<Span, Vec<crate::cfg::CaughtStep>>,
+    /// [`crate::cfg::Function::opaque_scripts`].
+    opaque_scripts: FxHashSet<Span>,
     /// [`crate::cfg::Function::arm_unbinds`].
     arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::script_words`].
@@ -712,6 +714,7 @@ impl<'a> CfgBuilder<'a> {
             diagnostic_call_frames: FxHashMap::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
+            opaque_scripts: FxHashSet::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
@@ -1048,12 +1051,45 @@ impl<'a> CfgBuilder<'a> {
                 || transitions.widens(tcl_registry::StateTransitionDomain::VariableCells);
     }
 
+    /// Record what `effects` may read of this function's locals. A computed
+    /// head in a statement is left to the unseen-code rule, which the
+    /// optimiser applies per site
+    /// ([`crate::optimiser::store_observers::StoreObservers`]).
     fn record_local_alias_observers(&mut self, effects: &ResolvedUpvarEffects) {
         self.alias_observations
             .names
             .extend(effects.alias_observations.names.iter().cloned());
+        self.alias_observations
+            .names
+            .extend(effects.defs.iter().cloned());
         self.alias_observations.has_opaque_scope_alias |=
-            effects.alias_observations.has_opaque_scope_alias;
+            effects.alias_observations.has_opaque_scope_alias
+                || effects.opaque_except_computed_heads
+                || effects.has_unresolvable_target;
+    }
+
+    /// Record the locals that the scripts `called` run in this frame hand to a
+    /// callee: the body of a command kept whole, and the command a prefix
+    /// names, are in no statement of the function
+    /// ([`called_bodies::with_called_bodies`]).
+    fn observe_called_scripts(&mut self, called: &[Statement]) {
+        for stmt in called {
+            if matches!(stmt, Statement::UpFrame { .. }) {
+                continue;
+            }
+            self.alias_observations.has_opaque_scope_alias |=
+                matches!(stmt, Statement::Call { .. } | Statement::Barrier { .. })
+                    && !statement_has_literal_head(stmt);
+            let direct = self.direct_upvar_effects(stmt);
+            self.record_local_alias_observers(&direct);
+            let embedded = self.substitutions_of(stmt);
+            let embedded = self.upvar_effects_from_commands(embedded.all_commands());
+            self.record_local_alias_observers(&embedded);
+            self.alias_observations.has_opaque_scope_alias |= embedded.opaque_arguments;
+            for body in crate::ir_helpers::nested_bodies(stmt) {
+                self.observe_called_scripts(&body.statements);
+            }
+        }
     }
 
     fn diagnostic_call_frame(&self, stmt: &Statement) -> Option<crate::cfg::DiagnosticCallFrame> {
@@ -1132,7 +1168,8 @@ impl<'a> CfgBuilder<'a> {
         let embedded = self.substitutions_of(&stmt);
         let direct_effects = self.direct_upvar_effects(&stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
-        self.record_caller_frame_barrier(&direct_effects, &embedded_effects, embedded.opaque);
+        let opaque_script = embedded.opaque.then(|| stmt.span());
+        self.record_caller_frame_barrier(&direct_effects, &embedded_effects, opaque_script);
         self.record_alias_observed(&stmt, &embedded, &direct_effects, &embedded_effects);
         let mut reached = direct_effects
             .reached_defs
@@ -1205,12 +1242,6 @@ impl<'a> CfgBuilder<'a> {
                 .collect();
             self.alias_observations.names.extend(observed);
         }
-        self.alias_observations
-            .names
-            .extend(direct_effects.defs.iter().cloned());
-        self.alias_observations
-            .names
-            .extend(embedded_effects.defs.iter().cloned());
     }
 
     /// Whether the call statement `stmt` itself runs code the module cannot
@@ -1895,8 +1926,10 @@ impl<'a> CfgBuilder<'a> {
         &mut self,
         direct: &ResolvedUpvarEffects,
         embedded: &ResolvedUpvarEffects,
-        embedded_opaque: bool,
+        opaque_script: Option<Span>,
     ) {
+        let embedded_opaque = opaque_script.is_some();
+        self.opaque_scripts.extend(opaque_script);
         if embedded_opaque {
             self.caller_frame_barrier = self
                 .caller_frame_barrier
@@ -1922,8 +1955,7 @@ impl<'a> CfgBuilder<'a> {
         if direct.opaque_arguments || embedded.opaque_arguments {
             self.caller_frame_barrier = self.caller_frame_barrier.union(opaque_write);
         }
-        self.caller_frame_unspelled_writes |= embedded_opaque
-            || direct.write_names == WriteNames::Unspelled
+        self.caller_frame_unspelled_writes |= direct.write_names == WriteNames::Unspelled
             || embedded.write_names == WriteNames::Unspelled
             || direct.opaque_arguments
             || embedded.opaque_arguments;
@@ -2520,15 +2552,12 @@ impl<'a> CfgBuilder<'a> {
             write_names: upvar.write_names,
             ..ResolvedUpvarEffects::default()
         };
-        self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &summarised, false);
-        self.record_local_alias_observers(&upvar);
-        let opaque_upvar = upvar.opaque_arguments;
+        self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &summarised, None);
         // A callee in the condition can read the cell it aliases before it
         // writes it, as one in a statement's words can
         // ([`Self::record_alias_observed`]), without a read before set.
-        self.alias_observations
-            .names
-            .extend(upvar.defs.iter().cloned());
+        self.record_local_alias_observers(&upvar);
+        let opaque_upvar = upvar.opaque_arguments;
         for name in upvar.defs {
             if !defs.contains(&name) {
                 defs.push(name);
@@ -2987,12 +3016,41 @@ impl<'a> CfgBuilder<'a> {
             .collect();
     }
 
+    /// `script` followed by the scripts its commands run in its frame, whose
+    /// callees and lambdas are recorded as observers of its locals.
+    fn with_observed_scripts<'s>(&mut self, script: &'s Script) -> std::borrow::Cow<'s, Script> {
+        let namespace = self.invocation_namespace.clone();
+        let with_called = match &namespace {
+            crate::ir::ExecutionNamespace::Exact(namespace) => called_bodies::with_called_bodies(
+                script,
+                self.registry,
+                &self.command_bindings,
+                namespace,
+            ),
+            crate::ir::ExecutionNamespace::RuntimeSelected => std::borrow::Cow::Borrowed(script),
+        };
+        self.observe_called_scripts(&with_called.statements[script.statements.len()..]);
+        self.alias_observations.has_opaque_scope_alias |=
+            global_write_info::applies_lambda_reaching_this_frame(
+                &with_called,
+                self.registry,
+                &self.command_bindings,
+                &namespace,
+                global_write_info::CallerLinks {
+                    upvar_procs: &self.upvar_procs,
+                    proc_params: &self.proc_params,
+                },
+            );
+        with_called
+    }
+
     fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
         self.is_proc_body = !top_level || self.top_level_is_proc_body;
+        let with_called = self.with_observed_scripts(script);
         self.linked_locals = (self.is_proc_body && self.global_observers)
             .then(|| {
                 global_write_info::linked_locals(
-                    script,
+                    &with_called,
                     self.registry,
                     &self.command_bindings,
                     &self.invocation_namespace,
@@ -3077,6 +3135,7 @@ impl<'a> CfgBuilder<'a> {
         func.caller_frame_barrier_except_computed_heads =
             self.caller_frame_barrier_except_computed_heads;
         func.caller_frame_unspelled_writes = self.caller_frame_unspelled_writes;
+        func.opaque_scripts = std::mem::take(&mut self.opaque_scripts);
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
         func.rebound_builtins = self.command_bindings.rebound_builtins();
         self.alias_observations
@@ -3442,7 +3501,8 @@ impl<'a> CfgBuilder<'a> {
         let current = &self.fork_jumps(current.to_owned(), jumps, stmt.span());
         let direct_effects = self.direct_upvar_effects(stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
-        self.record_caller_frame_barrier(&direct_effects, &embedded_effects, embedded.opaque);
+        let opaque_script = embedded.opaque.then(|| stmt.span());
+        self.record_caller_frame_barrier(&direct_effects, &embedded_effects, opaque_script);
         self.record_alias_observed(stmt, &embedded, &direct_effects, &embedded_effects);
         let EmbeddedSubstExtras {
             defs: extras,
@@ -4237,6 +4297,7 @@ fn collect_procedure_upvars(
         substitutions,
         alias_trace,
     );
+    info.script_params.clone_from(&body.script_params);
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
     let classes = CfgCommandClasses::from_registry(registry);
     let jumps = jumps::body_jumps(
@@ -4248,7 +4309,7 @@ fn collect_procedure_upvars(
         substitutions,
     );
     info.loop_jumps = jumps.own;
-    info.script_params = jumps.script_params;
+    info.jump_scripts = jumps.script_params;
     info.tail_calls = jumps.tail_calls;
     info.outer_jumps = jumps.beyond;
     // The appended scripts run before the exit, not after the body.

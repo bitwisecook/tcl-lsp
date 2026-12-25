@@ -348,7 +348,8 @@ pub struct AliasObservations {
     /// Dead-store passes preserve these names. A synthetic read at a call
     /// would raise a false W210 for a parameter the callee only writes.
     pub names: std::collections::BTreeSet<String>,
-    /// A computed alias operand can expose an unnameable cell of this frame.
+    /// A computed alias operand can expose an unnameable cell of this frame,
+    /// as can a callee given a computed name for its `upvar`.
     pub has_opaque_scope_alias: bool,
 }
 
@@ -525,6 +526,10 @@ pub struct Function {
     /// such a call may set another name only through code the module cannot
     /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
     pub caller_frame_unspelled_writes: bool,
+    /// The spans of the statements whose words run a script that is run-time
+    /// data (`puts [if 1 $script]`): it may write any name, from there on.
+    /// [`Self::caller_frame_unspelled_writes`] leaves these out.
+    pub(crate) opaque_scripts: rustc_hash::FxHashSet<Span>,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),
     /// as the module's command table holds them: the per-function
@@ -583,6 +588,7 @@ impl Function {
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
+            opaque_scripts: rustc_hash::FxHashSet::default(),
             declared_frame_effects: std::sync::Arc::default(),
             rebound_builtins: std::sync::Arc::default(),
             alias_observations: AliasObservations::default(),

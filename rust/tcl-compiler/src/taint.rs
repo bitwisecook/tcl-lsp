@@ -2931,8 +2931,8 @@ fn irule3002_name_position_safe(
 /// reference) — always clean, silently dropping any taint `x` carried
 /// *before* the trace was installed.
 ///
-/// Uses [`crate::ir::Module::traced_variables`] /
-/// [`crate::ir::Module::computed_variable_traces`] — the same
+/// Uses [`crate::ir::Module::stated_variable_traces`], the traces the
+/// module's own commands state — the same
 /// flow-insensitive, whole-module over-approximation (the same "traced
 /// anywhere ⇒ traced everywhere, for the module's lifetime" rule already
 /// applied to the optimiser's constant-fold trust gate via
@@ -2954,17 +2954,15 @@ fn irule3002_name_position_safe(
 pub fn apply_module_variable_traces(
     mut taints: HashMap<ValueKey, TaintLattice>,
     ssa: &SsaFunction,
-    traces: crate::compilation_unit::ModuleTraceFacts<'_>,
+    traces: &crate::ir::StatedVariableTraces,
 ) -> HashMap<ValueKey, TaintLattice> {
-    let is_traced =
-        |name: &str| traces.has_computed_variable_trace || traces.traced_variables.contains(name);
     for (key, lattice) in &mut taints {
-        if is_traced(ssa.var_name(key.0)) {
+        if traces.may_watch(ssa.var_name(key.0)) {
             *lattice = TaintLattice::tainted();
         }
     }
     for name in collect_global_reads(ssa) {
-        if is_traced(&name)
+        if traces.may_watch(&name)
             && let Some(sym) = ssa.var_symbol(&name)
         {
             taints
@@ -3046,7 +3044,7 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
         let taints = apply_module_variable_traces(
             solved.taints_for(identity, &fu.taints).clone(),
             &fu.ssa,
-            module_traces,
+            &cu.ir_module.stated_variable_traces,
         );
         let namespace = crate::optimiser::helpers::naming::namespace_from_qualified(&fu.name);
         let shadowed = shadowed_builtin_names(&namespace, proc_qnames.iter().copied(), registry);
@@ -5584,7 +5582,16 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
         };
         let lexer = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
         let mut uses: HashMap<Symbol, u32> = HashMap::new();
+        // The version at hand of a name the script writes is not what the
+        // command's words read.
+        let script = text
+            .strip_prefix('[')
+            .and_then(|text| text.strip_suffix(']'));
+        let written = nested::written_names(script.unwrap_or(&text), ctx.registry);
         for name in arg_var_names(&text, lexer) {
+            if written.contains(&name) {
+                continue;
+            }
             if let Some(sym) = ctx.ssa.var_symbol(&name) {
                 let ver = ctx.ssa_block.exit_versions.get(&sym).copied().unwrap_or(0);
                 uses.insert(sym, ver);
@@ -10080,6 +10087,24 @@ mod tests {
             );
         }
 
+        /// A trace in a script the module only spells stops rewrites, but it
+        /// taints nothing (#3294).
+        #[test]
+        fn trace_in_a_spelled_script_taints_nothing() {
+            for install in [
+                "uplevel 1 [list trace add variable $v read cb]",
+                "uplevel #0 [list trace add variable k read cb]",
+                "eval [list trace add variable $v write cb]",
+                "uplevel 1 [list trace remove variable $v read cb]",
+            ] {
+                let w = taint_warnings_for(&format!(
+                    "proc p {{n}} {{set k 5; append k $n; if {{$k}} {{puts a}}; puts $k}}\n\
+                     proc h {{v}} {{{install}}}"
+                ));
+                assert!(w.is_empty(), "{install}: {w:?}");
+            }
+        }
+
         /// TN control: an untraced variable behaves exactly as before — a
         /// clean literal stays clean.
         #[test]
@@ -10108,7 +10133,6 @@ mod tests {
     /// `variable_trace_taint` above.
     mod apply_module_variable_traces_tests {
         use super::*;
-        use crate::compilation_unit::ModuleTraceFacts;
 
         #[test]
         fn forces_existing_entries_for_a_traced_name() {
@@ -10118,10 +10142,13 @@ mod tests {
                 false,
             );
             assert!(cu.ir_module.traced_variables.contains("t"));
-            let traces = ModuleTraceFacts::of(&cu.ir_module);
 
             let fu = cu.function("::p").unwrap();
-            let patched = apply_module_variable_traces((*fu.taints).clone(), &fu.ssa, traces);
+            let patched = apply_module_variable_traces(
+                (*fu.taints).clone(),
+                &fu.ssa,
+                &cu.ir_module.stated_variable_traces,
+            );
             let sym = fu.ssa.var_symbol("t").expect("t interned");
             assert!(
                 patched.get(&(sym, 1)).is_some_and(|t| t.is_tainted()),
@@ -10139,9 +10166,12 @@ mod tests {
             );
             assert!(!cu.ir_module.traced_variables.contains("t"));
             assert!(!cu.ir_module.has_dynamic_variable_trace);
-            let traces = ModuleTraceFacts::of(&cu.ir_module);
             let fu = cu.function("::p").unwrap();
-            let patched = apply_module_variable_traces((*fu.taints).clone(), &fu.ssa, traces);
+            let patched = apply_module_variable_traces(
+                (*fu.taints).clone(),
+                &fu.ssa,
+                &cu.ir_module.stated_variable_traces,
+            );
             assert_eq!(
                 patched, *fu.taints,
                 "no trace in scope — map must be unchanged"

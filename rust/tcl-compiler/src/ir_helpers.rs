@@ -2348,35 +2348,21 @@ fn protected_scripts(registry: &CommandRegistry, lookup: &str, args: &[&str]) ->
     })
 }
 
-/// The arguments of a command that are bodies it runs in this frame while it
-/// runs. `literal` gives the fixed text of an argument.
-fn frame_bodies<'a>(
+/// Whether the command gives its script to another interpreter
+/// (`interp eval child {…}`), where `written` gives the word of an argument.
+fn runs_in_a_child<'w>(
     registry: &CommandRegistry,
-    lookup: &str,
-    args: &[&str],
-    literal: impl Fn(usize) -> Option<&'a str>,
-) -> Vec<usize> {
-    // `interp eval child` runs its script over another interpreter's variables.
-    let elsewhere = registry
-        .resolve_call(lookup, args, None)
-        .is_some_and(|call| {
-            let interpreter = call
-                .sub
-                .map_or(call.spec.body_interpreter, |sub| sub.body_interpreter)
-                .resolve_with(literal);
-            matches!(interpreter, tcl_registry::InterpreterScope::Named(_))
+    (command, args): (&str, &[&str]),
+    written: impl Fn(usize) -> Option<&'w CommandWord>,
+) -> bool {
+    let interpreter = registry
+        .body_interpreter(command, args)
+        .resolve_with(|index| {
+            let word = written(index)?;
+            word.literal()
+                .or_else(|| word.braced_literal.then_some(word.text.as_str()))
         });
-    if elsewhere {
-        return Vec::new();
-    }
-    let mut bodies = registry.plain_body_arg_indices(lookup, args);
-    // `namespace code` and `after` keep the script for later.
-    bodies.retain(|&index| {
-        registry
-            .script_timing(lookup, args, index, registry.own_surface_query())
-            .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
-    });
-    bodies
+    matches!(interpreter, tcl_registry::InterpreterScope::Named(_))
 }
 
 /// Descend the scripts a recovered command runs in this frame: a protected
@@ -2435,11 +2421,17 @@ fn walk_frame_scripts(
         holds_jumps: context.holds_jumps || takes_jumps,
         ..*context
     };
-    let mut bodies = if unresolved {
+    let mut bodies = if unresolved || runs_in_a_child(registry, (lookup, args), written) {
         Vec::new()
     } else {
-        frame_bodies(registry, lookup, args, |index| written(index)?.literal())
+        registry.plain_body_arg_indices(lookup, args)
     };
+    // `namespace code` and `after` keep the script for later.
+    bodies.retain(|&index| {
+        registry
+            .script_timing(lookup, args, index, registry.own_surface_query())
+            .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
+    });
     bodies.extend(&protected);
     // A clause list is recognised by its shape, so it is asked about the value
     // the word has; one that is not known is taken to be a well-formed list.
@@ -3574,6 +3566,8 @@ mod tests {
             "[switch a \"a \\{incr x\\}\"]",
             "[catch \"incr x\\n\"]",
             "[subst {<[incr x]>}]",
+            "[interp eval {} {incr x}]",
+            "[interp eval $child {incr x}]",
         ] {
             let embedded = recovered(script);
             assert_eq!(heads(&embedded.protected_commands), ["incr"], "{script}");
@@ -3595,6 +3589,15 @@ mod tests {
             "[namespace code {incr x}]",
             "[namespace code $script]",
             "[after 100 {incr x}]",
+            "[interp eval child {incr x}]",
+            "[interp eval {a b} {incr x}]",
+            "[console eval {incr x}]",
+            "[consoleinterp eval {incr x}]",
+            "[consoleinterp record {incr x}]",
+            "[itcl::body C::m {} {incr x}]",
+            "[itcl::configbody C::v {incr x}]",
+            "[generator define g {} {incr x}]",
+            "[snit::compile type ::t {incr x}]",
         ] {
             let embedded = recovered(other);
             assert!(

@@ -63,6 +63,7 @@ use crate::ir_helpers::{
     nested_execution_bodies,
 };
 use crate::naming::normalise_var_name;
+use crate::signature_scan::arity::is_variadic_formal_name;
 use crate::var_observability::{State, stmt_gen};
 
 // One cache per immutable body. Statement addresses distinguish statements
@@ -305,6 +306,7 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
             name: qname,
             procedure: proc,
             body,
+            ..
         } = procedure_body;
         let mut substitutions = BodySubstitutions::with_links(registry, links);
         let (mut info, calls, calls_opaque) = body_global_writes_and_calls(
@@ -459,7 +461,8 @@ fn registered_keys(qname: &str) -> Vec<String> {
 /// A callee's summary names an outer cell by the spelling its own body used
 /// (`variable n` gives `n`), so a caller's local of that spelling is the
 /// same cell only through a link of the caller's own. This is the same
-/// flow-insensitive scan the summary makes of the callee.
+/// flow-insensitive scan the summary makes of the callee, over a `body` that
+/// holds the scripts its commands run ([`with_called_bodies`]).
 pub(super) fn linked_locals(
     body: &Script,
     registry: &tcl_registry::CommandRegistry,
@@ -468,14 +471,8 @@ pub(super) fn linked_locals(
 ) -> Option<BTreeSet<String>> {
     let mut state = State::default();
     let mut renamed_aliases = OuterAliasProjection::default();
-    let body = match namespace {
-        ExecutionNamespace::Exact(namespace) => {
-            with_called_bodies(body, registry, aliases, namespace)
-        }
-        ExecutionNamespace::RuntimeSelected => std::borrow::Cow::Borrowed(body),
-    };
     accumulate_state(
-        &body,
+        body,
         &mut state,
         &mut renamed_aliases,
         &mut BodySubstitutions::new(registry),
@@ -494,6 +491,25 @@ pub(super) fn linked_locals(
             .chain(renamed_aliases.opaque_locals)
             .collect(),
     )
+}
+
+/// Whether `body` applies a lambda that is computed or that reaches the frame
+/// it is applied in, and so may read any local of `body`.
+pub(super) fn applies_lambda_reaching_this_frame(
+    body: &Script,
+    registry: &tcl_registry::CommandRegistry,
+    aliases: &ModuleCommandBindings,
+    namespace: &ExecutionNamespace,
+    links: CallerLinks<'_>,
+) -> bool {
+    let mut lambdas = AppliedLambdas::default();
+    lambdas.collect(
+        body,
+        &mut BodySubstitutions::with_links(registry, Some(links)),
+        aliases,
+        namespace,
+    );
+    lambdas.opaque
 }
 
 fn body_global_writes_and_calls(
@@ -559,14 +575,15 @@ impl AppliedLambdas {
         let registry = substitutions.registry;
         for stmt in &script.statements {
             if let Some(command_namespace) = statement_command_namespace(stmt, namespace) {
+                let links = substitutions.links;
                 aliases.for_each_resolved_invocation(stmt, command_namespace, |target, words| {
-                    self.invocation(target, words, registry);
+                    self.invocation(target, words, registry, links);
                 });
                 for words in substitutions.get(stmt).all_commands() {
                     aliases.for_each_resolved_command_words(
                         words,
                         command_namespace,
-                        |target, words| self.invocation(target, words, registry),
+                        |target, words| self.invocation(target, words, registry, links),
                     );
                 }
             }
@@ -581,11 +598,15 @@ impl AppliedLambdas {
         target: &crate::command_binding::ResolvedCommandTarget,
         words: tcl_registry::InvocationWords<'_>,
         registry: &tcl_registry::CommandRegistry,
+        links: Option<CallerLinks<'_>>,
     ) {
+        let arguments = words.arguments();
         if !target.registry_backed {
+            if let Some(links) = links {
+                self.scripts_run_by(&target.command, arguments, registry, links);
+            }
             return;
         }
-        let arguments = words.arguments();
         let spellings = spellings(arguments);
         let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
         for index in registry.arg_indices_for_role(
@@ -605,14 +626,64 @@ impl AppliedLambdas {
                     || "::".to_owned(),
                     |name| tcl_syntax::naming::qualify("::", name),
                 );
-                let body = lower_frame_body(&elements[1], registry).top_level;
-                self.opaque |= !super::upvar_info::collect_upvar_targets_with_registry(
-                    &body,
-                    &lambda_parameters(&elements[0]),
-                    registry,
-                )
+                let parameters = lambda_parameters(&elements[0]);
+                self.body(&elements[1], &parameters, namespace, registry);
+            }
+        }
+    }
+
+    fn body(
+        &mut self,
+        source: &str,
+        parameters: &[String],
+        namespace: String,
+        registry: &tcl_registry::CommandRegistry,
+    ) {
+        let body = lower_frame_body(source, registry).top_level;
+        self.opaque |=
+            !super::upvar_info::collect_upvar_targets_with_registry(&body, parameters, registry)
                 .is_empty();
-                self.bodies.insert((elements[1].to_string(), namespace));
+        self.bodies.insert((source.to_owned(), namespace));
+    }
+
+    /// The scripts a call hands to a procedure that runs them in its own
+    /// frame: `run {upvar 1 x v; puts $v}` with `proc run {s} {eval $s}`. A
+    /// computed one counts as reaching nothing here.
+    fn scripts_run_by(
+        &mut self,
+        command: &str,
+        arguments: tcl_registry::InvocationArguments<'_>,
+        registry: &tcl_registry::CommandRegistry,
+        links: CallerLinks<'_>,
+    ) {
+        let (Some(info), Some(params)) = (
+            links.upvar_procs.get(command),
+            links.proc_params.get(command),
+        ) else {
+            return;
+        };
+        for (index, param) in params.iter().enumerate() {
+            if !info.script_params.contains(param) {
+                continue;
+            }
+            let script = if is_variadic_formal_name(param) && index + 1 == params.len() {
+                (index..arguments.len())
+                    .map(|index| {
+                        arguments
+                            .literal_at(index)
+                            .map(tcl_syntax::list::list_element)
+                    })
+                    .collect::<Option<Vec<_>>>()
+                    .map(|words| words.join(" "))
+            } else {
+                arguments.literal_at(index).map(str::to_owned)
+            };
+            if let Some(script) = script {
+                let namespace = command
+                    .rsplit_once("::")
+                    .map_or("", |(namespace, _)| namespace);
+                let namespace = tcl_syntax::naming::qualify("::", namespace);
+                self.body(&script, params, namespace, registry);
             }
         }
     }
@@ -683,6 +754,9 @@ fn own_body_global_writes(
     {
         insert_outer_name(&mut info.observed, outer);
     }
+    // Nor does a link to a computed outer cell name what it reads (#3496).
+    info.opaque_global_frame |=
+        renamed_aliases.dynamic_local_opaque || !renamed_aliases.opaque_locals.is_empty();
     collect_qualified_reads(body, substitutions, &mut info.observed);
     collect_global_frame_effects(
         body,
@@ -1390,7 +1464,17 @@ fn own_write_targets(
             return;
         }
         let arguments = words.arguments();
-        let bindings = registry.case_action_bindings(&target.command, &spellings(arguments));
+        let texts = spellings(arguments);
+        let surface = registry.own_surface_query();
+        // `unset ::$nm` leaves no value, so it is not among the value writes.
+        computed_capture |= registry
+            .invocation_traits(&target.command, &texts, surface)
+            .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+            && registry
+                .arg_indices_for_role(&target.command, &texts, tcl_registry::ArgRole::VarWrite)
+                .into_iter()
+                .any(|index| arguments.literal_at(index).is_none());
+        let bindings = registry.case_action_bindings(&target.command, &texts);
         for index in bindings.into_iter().flatten() {
             match arguments.literal_at(index) {
                 Some(name) => out.push(name.to_owned()),

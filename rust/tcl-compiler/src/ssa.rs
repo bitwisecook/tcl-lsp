@@ -4135,7 +4135,7 @@ fn only_checks_its_array(stmt: &Statement, name: &str, registry: &CommandRegistr
 
 /// Whether `stmt` is a statement the CFG builder synthesised to carry an
 /// effect ([`crate::ir::SyntheticMarker`]).
-fn is_synthetic_statement(stmt: &Statement) -> bool {
+pub(crate) fn is_synthetic_statement(stmt: &Statement) -> bool {
     match stmt {
         Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. } => tokens
             .as_ref()

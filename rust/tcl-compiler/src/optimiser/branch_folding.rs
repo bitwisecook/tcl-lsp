@@ -567,7 +567,7 @@ mod tests {
                 has_dynamic_trace: false,
                 traced_variables: std::collections::BTreeSet::new(),
                 has_dynamic_variable_trace: false,
-                computed_variable_traces: 0,
+                stated_variable_traces: crate::ir::StatedVariableTraces::default(),
                 deferred_writes: crate::ir::DeferredWrites::default(),
                 reference_bodies: crate::ir::ReferenceBodies::default(),
                 declared_frame_effects: std::collections::BTreeMap::new(),

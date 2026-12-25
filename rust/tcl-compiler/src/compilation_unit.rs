@@ -483,7 +483,12 @@ fn frame_facts(
         cfg,
         registry,
         barrier,
-        own.writes || cfg.caller_frame_unspelled_writes,
+        crate::unseen_effects::UnspelledWrites {
+            anywhere: own.writes
+                || cfg.caller_frame_unspelled_writes
+                || !cfg.opaque_scripts.is_empty(),
+            elsewhere: own.writes || cfg.caller_frame_unspelled_writes,
+        },
     );
     (barrier, unseen)
 }
@@ -501,8 +506,6 @@ pub struct ModuleTraceFacts<'a> {
     pub traced_variables: &'a BTreeSet<String>,
     /// [`crate::ir::Module::has_dynamic_variable_trace`].
     pub has_dynamic_variable_trace: bool,
-    /// Whether [`crate::ir::Module::computed_variable_traces`] counts any.
-    pub has_computed_variable_trace: bool,
     /// [`crate::ir::Module::deferred_writes`]: the names the module's
     /// callback scripts write. The value lattices read it beside the traced
     /// names; the taint lattice does not, since a callback's write is no
@@ -632,7 +635,6 @@ impl<'a> ModuleTraceFacts<'a> {
         Self {
             traced_variables: &module.traced_variables,
             has_dynamic_variable_trace: module.has_dynamic_variable_trace,
-            has_computed_variable_trace: module.computed_variable_traces > 0,
             deferred_writes: &module.deferred_writes,
         }
     }
@@ -648,7 +650,6 @@ impl<'a> ModuleTraceFacts<'a> {
         Self {
             traced_variables: EMPTY.get_or_init(BTreeSet::new),
             has_dynamic_variable_trace: false,
-            has_computed_variable_trace: false,
             deferred_writes: &crate::ir::NO_DEFERRED_WRITES,
         }
     }

@@ -202,6 +202,16 @@ lookup (so `interp alias {} new` can introspect the redirect), whereas imports
 **are**. Chains (`a→b`, `b→expr`) are literal and resolved per call — never
 pre-flattened.
 
+### coroutine and interp create
+
+`coroutine NAME …` and `interp create NAME` bind NAME as `proc` does: a builtin
+or a procedure of that name is replaced (tclsh 8.6 to 9.1, and 8.4 on for
+`interp create`), and it does not come back when the coroutine ends. The
+registry states both as a `CommandBindingTransition::Define` of kind
+`Command`, so no call of NAME is trusted as what it was (#3262). A computed
+NAME may be any command, as for `rename $a b`. A child's path of several
+elements, `interp create {kid sub}`, names a command of `kid`.
+
 ### namespace import / export / forget
 `export` only *gates* what `import` may pull; it installs nothing. `import`
 installs a transparent `CMD_IMPORTED` redirect that lookups unwrap to the

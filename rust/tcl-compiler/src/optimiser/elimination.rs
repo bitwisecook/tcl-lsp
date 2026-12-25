@@ -1279,6 +1279,10 @@ fn emit_dead_stores_and_unused(
     if ctx.ir_module.is_some_and(|m| m.has_dynamic_variable_trace) {
         return HashSet::new();
     }
+    // An execution trace may watch the storing command itself (#3456).
+    if ctx.command_mutations.assignment_may_be_traced() {
+        return HashSet::new();
+    }
     let module_traced = ctx.ir_module.map(|m| &m.traced_variables);
     let unreachable = unreachable_blocks(&fu.cfg, &fu.sccp);
     let raise_proof = RaiseProof::new(ctx, fu, identity, execution_namespace);

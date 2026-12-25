@@ -257,13 +257,17 @@ pub struct UpvarInfo {
     pub loop_jumps: super::jumps::LoopJumps,
     /// The parameters it runs as a script, whose `return -code break` is the
     /// call's own completion.
-    pub script_params: super::jumps::ScriptParams,
+    pub jump_scripts: super::jumps::ScriptParams,
     /// The procedures this one leaves for by `tailcall`. Structural
     /// bookkeeping, as [`Self::plain_calls`] is.
     pub tail_calls: BTreeSet<String>,
     /// The jumps it makes further out than its own call (`return -level 2
     /// -code break`), until they are given to its callers.
     pub outer_jumps: super::jumps::LoopJumps,
+    /// Parameters whose value the proc runs as a script in its own frame
+    /// (`proc run {s} {eval $s}`). A script passed for one reaches its caller
+    /// one level up, as the body of a lambda applied there does.
+    pub script_params: BTreeSet<String>,
 }
 
 /// Whether a procedure runs a command whose name is computed
@@ -392,6 +396,7 @@ impl UpvarInfo {
             && self.uplevel_literal_writes.is_empty()
             && self.uplevel_param_writes.is_empty()
             && self.uplevel_forwarded_calls.is_empty()
+            && self.script_params.is_empty()
             // A flag-only summary still matters: an unresolvable caller
             // target means call sites must widen, so the info must not be
             // dropped by `detect_upvar_procs`'s emptiness filter.
@@ -400,7 +405,7 @@ impl UpvarInfo {
             && self.caller_frame_spelled_writes == SpelledCallerWrites::None
             && !self.caller_frame_opaque_reads
             && !self.loop_jumps.any()
-            && self.script_params.is_empty()
+            && self.jump_scripts.is_empty()
             && !self.runs_computed_command()
     }
 

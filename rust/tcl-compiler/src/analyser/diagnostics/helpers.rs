@@ -812,13 +812,8 @@ fn add_nested_unbind_may_defs(
         | Statement::AssignExpr { name, .. }
         | Statement::AssignValue { name, .. }
         | Statement::Incr { name, .. } => names.retain(|n| n != name),
-        Statement::Call { command, args, .. } => {
-            let texts: Vec<&str> = args.iter().map(String::as_str).collect();
-            let targets: Vec<&str> = registry
-                .arg_indices_for_role(command, &texts, tcl_registry::ArgRole::VarWrite)
-                .into_iter()
-                .filter_map(|index| texts.get(index).copied())
-                .collect();
+        Statement::Call { .. } => {
+            let targets = named_targets(host, registry);
             names.retain(|n| !targets.contains(&n.as_str()));
         }
         _ => {}
@@ -831,6 +826,86 @@ fn add_nested_unbind_may_defs(
             may_defs.entry((name, version)).or_insert((block, prior));
         }
     }
+}
+
+/// Record as may-definitions the places the scripts in a statement's words may
+/// write or leave alone, as where an `if` in one has no `else`
+/// (`puts [if {$c} {set x 1}]`).
+fn add_nested_skipped_writes(
+    fu: &crate::compilation_unit::FunctionUnit,
+    block: BlockId,
+    sblock: &crate::ssa::SsaBlock,
+    index: usize,
+    registry: &tcl_registry::CommandRegistry,
+    may_defs: &mut MayDefMap,
+) {
+    use crate::ir::{Statement, SyntheticMarker, WordEffectsHost};
+    use crate::ir_helpers::WordStep;
+
+    let s = &sblock.statements[index];
+    if s.defs.is_empty() {
+        return;
+    }
+    let recorded = || fu.cfg.script_words.get(&s.statement.span()).cloned();
+    let steps = match s.statement.synthetic_marker() {
+        Some(SyntheticMarker::WordEffects(WordEffectsHost::Statement)) => {
+            crate::ssa::word_effects_host(&sblock.statements, index)
+                .and_then(|host| nested_writer_steps(&sblock.statements[host].statement, registry))
+        }
+        Some(SyntheticMarker::WordEffects(WordEffectsHost::Dispatch)) => recorded(),
+        // What a condition's own commands do is known unless one is replaced.
+        Some(SyntheticMarker::Condition) => recorded().filter(|steps| {
+            steps.iter().any(|step| match step {
+                WordStep::Script { text, .. } => fu.cfg.rebound_builtins.may_be_named_in(text),
+                WordStep::Read(_) => false,
+            })
+        }),
+        None if matches!(s.statement, Statement::Call { .. }) => {
+            nested_writer_steps(&s.statement, registry)
+        }
+        _ => None,
+    };
+    let Some(steps) = steps else {
+        return;
+    };
+    let own = named_targets(&s.statement, registry);
+    let certain = crate::certain_writes::certain_writes(&steps, &fu.cfg.rebound_builtins, registry);
+    let possible = crate::certain_writes::possible_writes(&steps, registry);
+    for (&symbol, &version) in &s.defs {
+        let name = fu.ssa.var_name(symbol);
+        if possible.contains(name) && !certain.contains(name) && !own.contains(&name) {
+            let prior = crate::sccp::prior_version(sblock, index, symbol);
+            may_defs
+                .entry((name.to_owned(), version))
+                .or_insert((block, prior));
+        }
+    }
+}
+
+/// The scripts and reads of `host`'s words, where a body among them writes.
+fn nested_writer_steps(
+    host: &crate::ir::Statement,
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<Vec<crate::ir_helpers::WordStep>> {
+    crate::ir_helpers::evaluated_command_substitutions(host, registry)
+        .writes_in_body(registry)
+        .then(|| crate::ir_helpers::statement_word_steps(host, registry))
+}
+
+/// The arguments by which a call names the variables that it writes itself.
+fn named_targets<'a>(
+    statement: &'a crate::ir::Statement,
+    registry: &tcl_registry::CommandRegistry,
+) -> Vec<&'a str> {
+    let crate::ir::Statement::Call { command, args, .. } = statement else {
+        return Vec::new();
+    };
+    let texts: Vec<&str> = args.iter().map(String::as_str).collect();
+    registry
+        .arg_indices_for_role(command, &texts, tcl_registry::ArgRole::VarWrite)
+        .into_iter()
+        .filter_map(|index| texts.get(index).copied())
+        .collect()
 }
 
 /// Whether a call whose summary takes `step` certainly leaves a name that was
@@ -1106,6 +1181,7 @@ pub(super) fn build_phi_undef_index(
             // the unbind never runs, so it is undefined exactly when that one
             // is (#2263).
             add_nested_unbind_may_defs(fu, bn, &sblock.statements, index, registry, &mut may_defs);
+            add_nested_skipped_writes(fu, bn, sblock, index, commands, &mut may_defs);
             let Statement::Call {
                 command,
                 canonical_command,

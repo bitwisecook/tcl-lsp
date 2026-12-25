@@ -637,7 +637,7 @@ impl CfgBuilder<'_> {
         if !target.registry_backed {
             if calls == 0 {
                 if let Some(info) = self.upvar_procs.get(command) {
-                    if info.script_params.takes_computed(args) {
+                    if info.jump_scripts.takes_computed(args) {
                         return LoopJumps::EITHER;
                     }
                     jumps.add(info.loop_jumps);

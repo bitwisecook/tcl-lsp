@@ -30,6 +30,7 @@ mod rewrite;
 use common::{RELEASES, run_tclsh_file, tclshs_from};
 use reports::diagnostics_at;
 use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under};
+use std::fmt::Write as _;
 use std::path::Path;
 
 /// Run each program and its full rewrite under every release from `since`
@@ -569,4 +570,246 @@ fn a_nested_script_unbinds_no_file_level_name() {
             "tcl{series}: {found:?}"
         );
     }
+}
+
+/// Check how often each code of `codes` is given for `body` in a procedure.
+fn assert_counts(body: &str, codes: &[(&str, usize)]) {
+    for series in RELEASES {
+        let source = format!("proc p {{c}} {{\n{body}\n}}\n");
+        let found = diagnostics_at(&source, &format!("tcl{series}"), &[]);
+        for &(code, expected) in codes {
+            let given = found.iter().filter(|(_, _, found)| found == code).count();
+            assert_eq!(given, expected, "tcl{series} {code}: {source}{found:?}");
+        }
+    }
+}
+
+/// Check whether the read of `a` on the last line of `host` is a W210 with each script
+/// in place of `@`, each in a procedure of its own.
+fn assert_reads_unset(host: &str, scripts: &[&str], warned: bool) {
+    let mut source = String::new();
+    let mut reads = Vec::new();
+    for (index, script) in scripts.iter().enumerate() {
+        let body = host.replace('@', script);
+        writeln!(source, "proc p{index} {{c}} {{\n{body}\n}}").unwrap();
+        reads.push(source.lines().count() as u64 - 1);
+    }
+    let expected = if warned { reads } else { Vec::new() };
+    for series in RELEASES {
+        let found: Vec<u64> = diagnostics_at(&source, &format!("tcl{series}"), &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, _, _)| line)
+            .collect();
+        assert_eq!(found, expected, "tcl{series}:\n{source}");
+    }
+}
+
+/// A nested write that may not happen leaves the name as it was; one on every
+/// path sets it.
+#[test]
+fn a_nested_write_that_may_not_happen_leaves_a_name_unset() {
+    let skipped = [
+        "if {$c} {set a 1}",
+        "if 0 {set a 1}",
+        "if {$c} {set a 1} else {list 1}",
+        "if {$c} {incr a}",
+        "if {$c} {regexp x y a}",
+        "if {$c} {set a(1) 2}",
+        "if 1 {if {$c} {set a 1}}",
+        "switch $c {x {set a 1}}",
+        "foreach q $c {set a 1}",
+        "while {$c} {set a 1}",
+        "for {set i 0} {$i < $c} {incr i} {set a 1}",
+        "catch {if {$c} {set a 1}}",
+        "catch {if {$c} {list 1} else {set a 1}}",
+        "eval {if {$c} {set a 1}}",
+        "interp eval $c {set a 1}",
+        "interp eval other {set a 1}",
+    ];
+    let certain = [
+        "if {$c} {set a 1} else {set a 2}",
+        "if {$c} {return} else {set a 1}",
+        "if 1 {set a 1}",
+        "switch $c {x {set a 1} default {set a 2}}",
+        "switch x {x {set a 1}}",
+        "foreach q {1 2} {set a 1}",
+        "while 1 {set a 1; break}",
+        "for {set a 1} {$c} {} {}",
+        "catch {set a 1}",
+        "catch {if {$c} {set a 1} else {set a 2}}",
+        "time {set a 1}",
+        "interp eval {} {set a 1}",
+    ];
+    for host in [
+        "set r [@]\nputs $a",
+        "puts [@]\nputs $a",
+        "puts [string trim [@]]\nputs $a",
+        "set r [expr {[string length [@]] + 1}]\nputs $a",
+        "foreach v [@] {}\nputs $a",
+        "return [@]$a",
+    ] {
+        for (scripts, warned) in [(&skipped[..], true), (&certain[..], false)] {
+            assert_reads_unset(host, scripts, warned);
+        }
+    }
+}
+
+/// A builtin the file replaces says nothing of the others beside it: `pid`
+/// here is a procedure of its namespace.
+#[test]
+fn a_replaced_builtin_beside_a_write_leaves_the_write_known() {
+    let replaced = "namespace eval n {}\nproc n::pid {} {return 1}\nproc n::list args {return 1}\n";
+    for (body, expected) in [
+        (
+            "while {[catch {foreach q $c {puts [list [pid] $q]}} m]} {puts $m}",
+            0,
+        ),
+        ("if {[catch {pid} m]} {puts $m}", 0),
+        ("if {[catch {set x [pid]; list $x} m]} {puts $m}", 0),
+        (
+            "set r [if {$c} {pid; set a 1} else {pid; set a 2}]\nputs $a",
+            0,
+        ),
+        ("set r [if {$c} {pid; set a 1}]\nputs $a", 1),
+        ("set r [catch {pid; set a 1}]\nputs $a", 0),
+        ("set r [pid [set a 1]]\nputs $a", 0),
+    ] {
+        let source = format!("{replaced}proc n::p {{c}} {{\n{body}\n}}\n");
+        let found = diagnostics_at(&source, "tcl8.6", &[]);
+        let given = found.iter().filter(|(_, _, code)| code == "W210").count();
+        assert_eq!(given, expected, "{source}{found:?}");
+    }
+}
+
+/// The read of `b`'s source may fail before `a` is set.
+#[test]
+fn a_caught_script_that_may_stop_early_leaves_a_name_unset() {
+    assert_counts("puts [catch {set b $a; set a 1}]", &[("W210", 1)]);
+}
+
+/// A script known only at run time may write any name from there on, and says
+/// nothing of a read that comes before it.
+#[test]
+fn a_script_known_only_at_run_time_hides_no_earlier_read() {
+    let scripts = [
+        "if 1 $c",
+        "if {$c} {list 1} else $c",
+        "switch a a $c",
+        "switch a [list a $c]",
+        "foreach q {1 2} $c",
+        "while {$c} $c",
+        "for {set i 0} {$i < 2} {incr i} $c",
+        "lmap q {1 2} $c",
+        "time $c 5",
+        "catch {if 1 $c}",
+        "if 1 {time $c}",
+    ];
+    for host in [
+        "puts $a; puts [@]",
+        "puts $a; set r [@]",
+        "if {$a > 1} {puts x}; return [@]",
+        "puts $a; if {[@] ne {}} {puts 1}",
+        "puts $a; foreach w {1 2} {puts [@]}",
+        "puts $a[@]",
+        "if {$c} {puts $a} else {puts [@]}",
+    ] {
+        assert_reads_unset(host, &scripts, true);
+    }
+    assert_reads_unset("puts [@]; puts $a", &scripts, false);
+    assert_reads_unset("foreach w {1 2} {puts $a; puts [@]}", &scripts, false);
+    let body = "puts $a\nset t [time $c]\nreturn $t";
+    assert_counts(body, &[("W210", 1)]);
+}
+
+/// `interp eval child {…}` runs nothing in this interpreter.
+#[test]
+fn a_script_for_another_interpreter_writes_nothing_here() {
+    for script in [
+        "interp eval i {set a 1}",
+        "interp eval {i j} {set a 1}",
+        "console eval {set a 1}",
+    ] {
+        let body = format!("puts [expr {{[string length [{script}]] + 1}}]\nputs $a");
+        assert_counts(&body, &[("W210", 1), ("S100", 0)]);
+        let body = format!("gets stdin a\nputs [string length [{script}]]\nputs $a");
+        assert_counts(&body, &[("T101", 1)]);
+    }
+}
+
+/// A command given a script's result is judged by the script's last command.
+#[test]
+fn a_sink_is_judged_by_what_its_script_returns() {
+    assert_taints([
+        ("gets stdin a", "eval [if 1 {set a $a}]", vec!["T100"]),
+        (
+            "gets stdin a",
+            "eval [if 1 {set b $a; set a 1; set b}]",
+            vec!["T100"],
+        ),
+        (
+            "gets stdin a",
+            "eval [if {$c} {set a 1} else {set a $a}]",
+            vec!["T100"],
+        ),
+        (
+            "gets stdin a",
+            "eval [if 1 {if 1 {set a $a}}]",
+            vec!["T100"],
+        ),
+        (
+            "gets stdin a",
+            "eval [if 1 {eval [if 1 {set a $a}]}]",
+            vec!["T100"],
+        ),
+        ("gets stdin a", "puts [if 1 {set a $a}]", vec!["T101"]),
+        ("gets stdin a", "puts [if 1 {append a x}]", vec!["T101"]),
+        ("gets stdin a", "eval [if 1 {set b $a; set a 1}]", vec![]),
+        (
+            "gets stdin a",
+            "eval [if 1 {set a [string length $a]}]",
+            vec![],
+        ),
+        ("gets stdin a", "eval [foreach q 1 {set a $a}]", vec![]),
+        ("gets stdin a", "eval [time {set a $a}]", vec![]),
+        ("gets stdin a", "puts [if 1 {unset a}]", vec![]),
+        (
+            "gets stdin a",
+            "puts [string trim [if 1 {set b $a; set a 1}]]",
+            vec![],
+        ),
+        (
+            "gets stdin a",
+            "puts [interp eval {} {set b $a; set a 1}]",
+            vec![],
+        ),
+        ("gets stdin a", "if {[eval {set a $a}] ne \"\"} {}", vec![]),
+    ]);
+}
+
+/// A name keeps its taint where a script's writes do not show.
+#[test]
+fn a_write_that_does_not_show_keeps_the_taint() {
+    assert_taints([
+        (
+            "gets stdin a",
+            "puts [time {set a $a}]\nputs $a",
+            vec!["T101"],
+        ),
+        (
+            "gets stdin a",
+            "set r [interp eval $c {set a 1}]\nputs $a",
+            vec!["T101"],
+        ),
+        (
+            "gets stdin a",
+            "foreach v [time {set a $a}] {}\nputs $a",
+            vec!["T101"],
+        ),
+        (
+            "gets stdin a",
+            "if {[time {set a 1}] ne \"\"} {}\nputs $a",
+            vec![],
+        ),
+    ]);
 }

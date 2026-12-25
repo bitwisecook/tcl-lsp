@@ -33,7 +33,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::abbrev::{Keyword, KeywordTable, PrefixMatching};
 use crate::arg_role::{AppendedArity, ArgRole};
 use crate::arity::Arity;
-use crate::body_kind::BodyKind;
+use crate::body_kind::{BodyInterpreter, BodyKind};
 use crate::definer::DefinitionBodyGrammar;
 use crate::events::{
     DataCollectionAction, DataCollectionOperation, DataCollectionProtocol, EventHandlerPriority,
@@ -3893,6 +3893,16 @@ impl CommandRegistry {
             .collect()
     }
 
+    /// Every command with a subcommand whose traits include `t`.
+    #[must_use]
+    pub fn commands_with_subcommand_trait(&self, t: Traits) -> Vec<&CommandSpec> {
+        self.by_name
+            .values()
+            .filter_map(|specs| specs.last().copied())
+            .filter(|spec| spec.subcommands.iter().any(|sub| sub.traits.contains(t)))
+            .collect()
+    }
+
     /// Every instance method some registered metaclass **generates** from a
     /// class's declared `property` members — the union of
     /// [`DefinitionBodyGrammar::property_accessor_methods`] over the
@@ -6254,6 +6264,16 @@ impl CommandRegistry {
                     .map(|(_, role)| (position, *role))
             })
             .collect()
+    }
+
+    /// The interpreter that runs the scripts of this call.
+    #[must_use]
+    pub fn body_interpreter(&self, name: &str, args: &[&str]) -> BodyInterpreter {
+        self.get(name).map_or_default(|spec| {
+            args.first()
+                .and_then(|first| spec.resolve_subcommand(first))
+                .map_or(spec.body_interpreter, |sub| sub.body_interpreter)
+        })
     }
 
     /// [`Self::arg_indices_for_role`]`(name, args, `[`ArgRole::Body`]`)`,
