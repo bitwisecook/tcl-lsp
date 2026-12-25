@@ -400,6 +400,28 @@ fn in_tokens_inner(
     ))
 }
 
+/// The array of an existence query whose element name is computed
+/// (`info exists a($k)`), from the call's written arguments.
+#[must_use]
+pub fn computed_element_array_with_metadata_context<'a>(
+    tokens: &crate::command_binding::ir::CommandTokens,
+    args: &'a [String],
+    registry: tcl_registry::facts::FactView<'_>,
+    metadata: Option<crate::registry_invocation::InvocationMetadataContext<'_>>,
+) -> Option<&'a str> {
+    let metadata = metadata.filter(|context| context.matches_registry(registry))?;
+    let invocation = crate::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+        registry,
+        Some(metadata),
+        tokens,
+    )?;
+    let (_, argument) = operand(&invocation.facts)?;
+    if invocation.argument_literal(argument).is_some() {
+        return None;
+    }
+    computed_element_base(args.get(argument)?)
+}
+
 #[must_use]
 pub fn in_tokens_for_diagnostics_with_metadata_context(
     tokens: &crate::command_binding::ir::CommandTokens,

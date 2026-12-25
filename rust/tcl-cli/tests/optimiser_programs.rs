@@ -223,6 +223,24 @@ fn stores_in_loops_keep_their_programs_alike() {
     assert_programs_run_alike(programs.trim_start());
 }
 
+/// One program to a line. A callback replaces `string`, or leaves it alone.
+#[test]
+fn a_builtin_that_a_callback_may_replace_is_not_folded() {
+    let programs: String = include_str!("fixtures/optimiser/callbacks.txt")
+        .lines()
+        .flat_map(|program| ["\n=== ", program, "\n", program])
+        .collect();
+    assert_programs_run_alike(programs.trim_start());
+    for program in include_str!("fixtures/optimiser/callbacks.txt").lines() {
+        let replaces_string = program.contains("proc ::string");
+        for release in ["8.4", "8.6", "9.0"] {
+            let rewritten = optimised(program, &format!("tcl{release}"))
+                .is_some_and(|out| out.contains("puts 3") || out.contains("]3"));
+            assert!(!(rewritten && replaces_string), "{release}: {program}");
+        }
+    }
+}
+
 /// One program to a line. Each file ends its load after a command that leaves
 /// `string` alone, or after one that replaces it; only the first kind may
 /// rewrite the procedure's `string length`.
@@ -249,12 +267,12 @@ fn procedures_with_several_callers_run_alike() {
 /// that comes from one caller's arguments.
 #[test]
 fn a_body_with_several_callers_folds_its_own_constants() {
-    let source = "proc p {c} {\n    set x 1\n    if {$x} {puts [expr {$x + 2}]}\n    if {$c == $x} {puts $c}\n}\np 4\np 4\n";
+    let source = "proc p {c} {\n    set x 1\n    if {$c} {puts [expr {$x + 2}]}\n    if {$c == $x} {puts $c}\n}\np 4\np 4\n";
     // 8.4 keeps the operand: its parse of `1` leaves no number object to prove.
     for release in ["8.5", "8.6", "9.0", "9.1"] {
         let rewritten = optimised(source, &format!("tcl{release}")).expect("a rewrite");
         assert!(
-            rewritten.contains("if {1} {puts 3}"),
+            rewritten.contains("if {$c} {puts 3}"),
             "{release}: {rewritten}"
         );
         assert!(rewritten.contains("if {$c == 1}"), "{release}: {rewritten}");

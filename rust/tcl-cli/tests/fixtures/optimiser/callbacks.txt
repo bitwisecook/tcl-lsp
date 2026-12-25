@@ -1,0 +1,10 @@
+proc c {a b} {catch {rename ::string ::s2; proc ::string args {return X}}; return 0}; lsort -command c {b a}; puts [string length abc]
+proc c {a b} {proc ::string args {return X}; return 0}; lsort -command c {b a}; puts [string length abc]
+proc c {a b} {catch {rename ::string ::s2; proc ::string args {return X}}; return 0}; proc p {} {lsort -command c {b a}; puts [string length abc]}; p
+proc c {} {rename ::string ::s2; proc ::string args {return X}}; after 0 c; update; puts [string length abc]
+proc c {} {rename ::string ::s2; proc ::string args {return X}}; after 0 c; after 5 {set ::go 1}; vwait ::go; puts [string length abc]
+after 0 {rename ::string ::s2; proc ::string args {return X}}; update; puts [string length abc]
+proc c {a b} {proc ::string args {return X}; return 0}; puts [lsort -command c {b a}][string length abc]
+proc c {a b} {proc ::string args {return X}; return 0}; proc p {} {return [string length abc]}; lsort -command c {b a}; puts [p]
+proc c {a b} {return [string compare $a $b]}; puts [lsort -command c {b a}]; puts [string length abc]
+proc c {a b} {incr ::n; return 0}; set n 0; lsort -command c {b a}; puts [string length abc]$n

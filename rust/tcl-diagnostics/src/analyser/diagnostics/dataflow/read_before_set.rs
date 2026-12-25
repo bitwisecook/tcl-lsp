@@ -1018,11 +1018,31 @@ fn existence_query_cells(
             queries.push(query);
         }
     }
-    queries
+    let mut names = Vec::new();
+    for (query, context) in queries {
+        // Asking about an element does not read its array either.
+        if let Some((array, _)) = tcl_syntax::naming::split_element_ref(&query.var) {
+            names.push((array.to_owned(), std::sync::Arc::clone(&context)));
+        }
+        names.push((query.var, context));
+    }
+    if let tcl_binding::command_binding::ir::Statement::Call { args, .. } = stmt
+        && let Some(array) =
+            tcl_binding::existence_query::computed_element_array_with_metadata_context(
+                tokens, args, registry, metadata,
+            )
+        && let Some(binding) = tokens.source_binding()
+    {
+        names.push((
+            array.to_owned(),
+            std::sync::Arc::clone(&binding.variable_context),
+        ));
+    }
+    names
         .into_iter()
-        .filter_map(|(query, context)| {
+        .filter_map(|(name, context)| {
             let place = tcl_binding::var_resolve::resolve_literal_place(
-                &query.var, &context, false, registry,
+                &name, &context, false, registry,
             );
             tcl_binding::var_resolve::canonical_place_key(&place)
         })

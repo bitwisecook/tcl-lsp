@@ -447,6 +447,8 @@ fn select_native_frame(
                 ..
             }
     ) {
+        // The script runs in a frame this walk cannot name.
+        state.mark_opaque_binding_mutation();
         return Err(tcl_registry::completion_route::InvocationCompletionRoute::Unknown);
     }
     selection.frame = selection
