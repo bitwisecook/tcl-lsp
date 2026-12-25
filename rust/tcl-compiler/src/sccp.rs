@@ -2583,8 +2583,10 @@ fn existence_is_kept(
     }
     let mut holds = true;
     for statement in statements {
-        if marker(statement) == Some(SyntheticMarker::CallerFrameOpaque)
-            && !cfg.caller_frame_unspelled_writes
+        if matches!(
+            marker(statement),
+            Some(SyntheticMarker::CallerFrameOpaque | SyntheticMarker::GlobalFrameOpaque)
+        ) && !cfg.caller_frame_unspelled_writes
         {
             holds = false;
         } else if !statement_clobber(statement, ssa, cfg, reading.registry, reading.config)
