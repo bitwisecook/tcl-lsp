@@ -4829,6 +4829,9 @@ fn same_namespace(a: &str, b: &str) -> bool {
 /// same-named proc in an unrelated namespace (`HashMap` order) and rewrite the
 /// wrong definition while leaving the one under the cursor untouched.  The
 /// returned key equals `ProcDef::qualified_name` (the map is keyed by it).
+///
+/// A name that a `rename` freed for another procedure stands for two commands;
+/// the one it stands for at the cursor is returned.
 pub(crate) fn resolve_proc_target_at<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
@@ -4836,10 +4839,35 @@ pub(crate) fn resolve_proc_target_at<'a>(
     word: &str,
     ctx: CallResolution<'_>,
 ) -> Option<(&'a String, &'a tcl_compiler::analyser::ProcDef)> {
+    let called = resolve_proc_name_at(analysis, source, cursor_off, word, ctx)?;
+    let (qualified, last) = analysis.all_procs.get_key_value(&called.qualified_name)?;
+    let Some(lives) = crate::references::NameLives::of(analysis, qualified) else {
+        return Some((qualified, last));
+    };
+    // A name the procedure was moved to stands for what it was moved from.
+    let at = if called.name_span == last.name_span {
+        command_moved_onto(analysis, word, cursor_off)
+            .filter(|hop| hop.target == *qualified)
+            .map_or(cursor_off, |hop| hop.resolve_at)
+    } else {
+        called.name_span.start()
+    };
+    Some((qualified, lives.proc_at(at).unwrap_or(last)))
+}
+
+/// The definition of the name [`resolve_proc_target_at`] resolves: the one a
+/// call reaches where that is known, else the last.
+fn resolve_proc_name_at<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    cursor_off: u32,
+    word: &str,
+    ctx: CallResolution<'_>,
+) -> Option<&'a tcl_compiler::analyser::ProcDef> {
     if let Some(hit) = analysis
         .all_procs
-        .iter()
-        .find(|(_, p)| p.name_span.start() <= cursor_off && cursor_off < p.name_span.end())
+        .values()
+        .find(|p| p.name_span.start() <= cursor_off && cursor_off < p.name_span.end())
     {
         return Some(hit);
     }
@@ -4852,7 +4880,7 @@ pub(crate) fn resolve_proc_target_at<'a>(
         .proc_declaration_sites
         .iter()
         .find(|(_, span)| span.start() <= cursor_off && cursor_off < span.end())
-        && let Some(hit) = analysis.all_procs.get_key_value(qualified)
+        && let Some(hit) = analysis.all_procs.get(qualified)
     {
         return Some(hit);
     }
@@ -4866,15 +4894,15 @@ pub(crate) fn resolve_proc_target_at<'a>(
         return inv
             .resolved_qualified_name
             .as_deref()
-            .and_then(|resolved| analysis.all_procs.get_key_value(resolved));
+            .and_then(|resolved| analysis.all_procs.get(resolved));
     }
     // A word the command table has moved onto (a `rename` destination, an
     // `interp alias` name) targets the definition it really reaches, so
     // find-references / rename / call-hierarchy issued from either spelling
     // converge on one proc. Order-gated, so a
     // call written before the mutation still resolves the ordinary way.
-    if let Some(target) = command_indirection_target(analysis, word, cursor_off)
-        && let Some(hit) = analysis.all_procs.get_key_value(&target)
+    if let Some(hop) = command_moved_onto(analysis, word, cursor_off)
+        && let Some(hit) = analysis.all_procs.get(&hop.target)
     {
         return Some(hit);
     }
@@ -4883,8 +4911,26 @@ pub(crate) fn resolve_proc_target_at<'a>(
         cursor_off,
         &analysis.namespace_overrides,
     );
-    let proc_def = resolve_called_proc(analysis, source, &ns, word, cursor_off, ctx)?;
-    analysis.all_procs.get_key_value(&proc_def.qualified_name)
+    resolve_called_proc(analysis, source, &ns, word, cursor_off, ctx)
+}
+
+/// The `rename` or `interp alias` that made what `word` names from the
+/// namespace at `at`, unless a procedure of a nearer namespace has the name.
+fn command_moved_onto(
+    analysis: &AnalysisResult,
+    word: &str,
+    at: u32,
+) -> Option<tcl_compiler::analyser::indirection::Indirection> {
+    let ns = namespace_context_at(&analysis.global_scope, at, &analysis.namespace_overrides);
+    for name in tcl_syntax::naming::bareword_resolution_candidates(&ns, word) {
+        if let Some(hop) = command_indirection(analysis, &name, at) {
+            return Some(hop);
+        }
+        if analysis.all_procs.contains_key(&name) {
+            return None;
+        }
+    }
+    None
 }
 
 /// The class analogue of [`resolve_proc_target_at`]: the `(all_classes key,

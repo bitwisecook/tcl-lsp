@@ -1565,17 +1565,6 @@ fn rename_proc(
     }
     let namespace_prefix = namespace_prefix_of(&proc_def.qualified_name);
     let new_qualified = new_qualified_name(namespace_prefix, new_name);
-    // The declaration rewrite follows the *form the source wrote* — a proc
-    // declared short inside a `namespace eval` (`proc helper`) stays short
-    // (`assist`); one declared qualified (`proc ::ns::greet`) stays qualified.
-    let decl_was_qualified = source
-        .get(proc_def.name_span.start() as usize..proc_def.name_span.end() as usize)
-        .is_some_and(|t| t.contains("::"));
-    let new_decl_text = if decl_was_qualified {
-        new_qualified.clone()
-    } else {
-        new_name.to_owned()
-    };
     // Collision gate: renaming onto an existing proc of the same qualified
     // name would shadow it — refuse.  Compare names normalised to the
     // leading-`::` form.
@@ -1605,13 +1594,26 @@ fn rename_proc(
     ) {
         return Err(refusal);
     }
-    let mut edits = definition_edits(
-        source,
-        analysis,
-        line_index,
-        (&proc_def.qualified_name, proc_def.name_span),
-        (new_name, new_decl_text),
-    )?;
+    // Every declaration of the procedure keeps the *form the source wrote*: a
+    // short `proc helper` stays short, a qualified one stays qualified.
+    let mut edits = Vec::new();
+    for name_span in crate::references::declarations_of(analysis, proc_def) {
+        let qualified = source
+            .get(name_span.start() as usize..name_span.end() as usize)
+            .is_some_and(|written| written.contains("::"));
+        let new_decl_text = if qualified {
+            new_qualified.clone()
+        } else {
+            new_name.to_owned()
+        };
+        edits.extend(definition_edits(
+            source,
+            analysis,
+            line_index,
+            (&proc_def.qualified_name, name_span),
+            (new_name, new_decl_text),
+        )?);
+    }
     for inv in &analysis.command_invocations {
         // An indirect site's span does not carry the written name (a constant
         // `$cmd` head) — rewriting it would splice the new name over

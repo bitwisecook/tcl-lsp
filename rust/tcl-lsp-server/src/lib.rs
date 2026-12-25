@@ -40136,7 +40136,7 @@ mod tests {
     async fn an_unsettled_empty_completion_is_incomplete() {
         let backend = test_backend();
         let uri = Uri::from_str("file:///completion/unsettled.tcl").unwrap();
-        let source = "proc p {} {set c [string le]}\n";
+        let source = "proc p {} {set c [string zz]}\n";
         backend.documents.lock("test").await.insert(
             uri.clone(),
             DocumentState::with_version(source.to_owned(), "tcl8.6".to_owned(), 1),
@@ -40152,7 +40152,7 @@ mod tests {
             .await;
         let settled = backend.completion(params).await.unwrap().unwrap();
         assert!(
-            matches!(&settled, CompletionResponse::Array(items) if items.len() == 1),
+            matches!(&settled, CompletionResponse::Array(items) if items.is_empty()),
             "{settled:?}"
         );
     }

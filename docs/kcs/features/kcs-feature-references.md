@@ -65,6 +65,12 @@ ensemble, and a `namespace export -clear` in a proc nothing calls hides
 nothing. Rename rewrites `work` in those calls, unless the ensemble has a
 `-map`: a `-map` key is a name of its own and stays as it is.
 
+A name that a `rename` frees and a later `proc` takes stands for two
+procedures. After `proc p …; rename p old; proc p …`, the references of the
+second `p` leave out the first declaration, the calls before the `rename` and
+the calls of `old`, and those of the first leave out the second and its calls.
+Rename edits the same sets. Other files are not split this way yet (#3569).
+
 In the file that creates the ensembles, a call through an ensemble that is
 itself a subcommand (`a b work`) is followed too, and so is one that has its
 `-parameters` before the subcommand. In other files these calls are not found.

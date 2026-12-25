@@ -18,7 +18,8 @@
 
 //! #3196: references of an imported command when its slot is aliased twice,
 //! when its source is replaced by an import, through an alias of the import,
-//! for an imported class and after a redefinition. The outputs quoted are
+//! for an imported class, after a redefinition, and of two procedures that had
+//! one name in turn. The outputs quoted are
 //! those of tclsh 8.4.20 (8.6.18 for the class), 8.6.18, 9.0.5 and 9.1.0.
 
 use crate::common::helpers::locations;
@@ -105,4 +106,150 @@ puts [b::p]
 ";
     let lines = reference_lines(src, 2, 9);
     assert!(lines.contains(&0) && lines.contains(&2), "{lines:?}");
+}
+
+/// `(program, lines of the first procedure, lines of the second)`: the first
+/// `proc` is on line 1, and a `rename` frees its name for the one on line 4.
+const FREED_NAMES: [(&str, &[u64], &[u64]); 5] = [
+    (
+        "# plain
+proc p {} {return old}
+puts [p]
+rename p oldp
+proc p {} {return new}
+puts [p]
+puts [oldp]
+proc main {} {p}
+",
+        &[1, 2, 3, 6],
+        &[4, 5, 7],
+    ),
+    (
+        "# absolute
+proc ::p {} {return old}
+puts [::p]
+rename ::p ::oldp
+proc ::p {} {return new}
+puts [::p]
+puts [::oldp]
+proc main {} {::p}
+",
+        &[1, 2, 3, 6],
+        &[4, 5, 7],
+    ),
+    (
+        "namespace eval a {}
+proc ::a::p {} {return old}
+puts [a::p]
+rename a::p a::oldp
+proc ::a::p {} {return new}
+puts [a::p]
+puts [a::oldp]
+proc main {} {a::p}
+",
+        &[1, 2, 3, 6],
+        &[4, 5, 7],
+    ),
+    (
+        "namespace eval a {
+proc p {} {return old}
+puts [p]
+rename p oldp
+proc p {} {return new}
+puts [p]
+puts [oldp]
+}
+puts [a::p]
+puts [a::oldp]
+",
+        &[1, 2, 3, 6, 9],
+        &[4, 5, 8],
+    ),
+    (
+        "# deleted
+proc p {} {return old}
+puts [p]
+rename p {}
+proc p {} {return new}
+puts [p]
+proc main {} {p}
+",
+        &[1, 2, 3],
+        &[4, 5, 6],
+    ),
+];
+
+fn line_of(src: &str, line: u64) -> &str {
+    src.lines().nth(usize::try_from(line).unwrap()).unwrap()
+}
+
+/// The column of the procedure's tail on `line`, a call or a declaration.
+fn name_column(src: &str, line: u64) -> u32 {
+    let text = line_of(src, line);
+    let at = ["oldp]", "::p ", "::p]", "::p}", "p ", "p]", "p}"]
+        .iter()
+        .filter_map(|form| Some(text.find(form)? + form.len() - 2))
+        .min()
+        .unwrap();
+    u32::try_from(at).unwrap()
+}
+
+#[test]
+fn a_name_freed_by_a_rename_stands_for_two_procedures_3196() {
+    for (src, first, second) in FREED_NAMES {
+        for lines in [first, second] {
+            for &line in lines {
+                assert_eq!(
+                    reference_lines(src, u32::try_from(line).unwrap(), name_column(src, line)),
+                    lines,
+                    "from line {line} of {src}"
+                );
+            }
+        }
+    }
+}
+
+/// The lines a rename from `line` edits.
+fn renamed_lines(src: &str, line: u64) -> Vec<u64> {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    lsp.await_diagnostics(&uri);
+    let col = name_column(src, line);
+    let edit = lsp.rename(&uri, u32::try_from(line).unwrap(), col, "fresh");
+    let mut lines: Vec<u64> = edit["changes"][&uri]
+        .as_array()
+        .unwrap_or_else(|| panic!("no edits: {edit}"))
+        .iter()
+        .filter_map(|edit| edit["range"]["start"]["line"].as_u64())
+        .collect();
+    lines.sort_unstable();
+    lines
+}
+
+#[test]
+fn renaming_one_of_two_procedures_leaves_the_other_3196() {
+    for (src, first, second) in FREED_NAMES {
+        // `oldp` is the new name's own spelling, so its calls stay.
+        let first: Vec<u64> = first
+            .iter()
+            .copied()
+            .filter(|&line| !line_of(src, line).contains("oldp]"))
+            .collect();
+        assert_eq!(renamed_lines(src, 1), first, "{src}");
+        assert_eq!(renamed_lines(src, 4), second, "{src}");
+    }
+}
+
+#[test]
+fn renaming_a_redefined_procedure_renames_every_declaration_3196() {
+    let src = "# twice
+proc p {} {return old}
+puts [p]
+proc p {} {return new}
+puts [p]
+";
+    for line in 1..5 {
+        assert_eq!(renamed_lines(src, line), [1, 2, 3, 4], "from line {line}");
+    }
 }

@@ -601,7 +601,92 @@ pub(crate) fn invocation_references_proc(
         qname,
         &proc_def.name,
         &proc_def.qualified_name,
-    )
+    ) && NameLives::of(analysis, &proc_def.qualified_name)
+        .is_none_or(|lives| !lives.another_proc_at(proc_def, inv.range.start()))
+}
+
+/// The name word of every declaration of `def`'s procedure, `def`'s own first:
+/// calls before a redefinition run an earlier one.
+pub(crate) fn declarations_of(
+    analysis: &AnalysisResult,
+    def: &tcl_compiler::analyser::ProcDef,
+) -> Vec<tcl_lexer::Span> {
+    let lives = NameLives::of(analysis, &def.qualified_name);
+    let mut spans = vec![def.name_span];
+    for (name, span) in &analysis.proc_declaration_sites {
+        if *name == def.qualified_name
+            && !spans.contains(span)
+            && lives
+                .as_ref()
+                .is_none_or(|lives| lives.same(def.name_span.start(), span.start()))
+        {
+            spans.push(*span);
+        }
+    }
+    spans
+}
+
+/// The successive commands one name has stood for: a load-level `rename` that
+/// moves or deletes the command ends one, and a later `proc` starts another.
+pub(crate) struct NameLives<'a> {
+    analysis: &'a AnalysisResult,
+    qualified: &'a str,
+    /// Offsets just past each command that took the name away.
+    ends: Vec<u32>,
+}
+
+impl<'a> NameLives<'a> {
+    /// `None` when `qualified` stands for one command all along.
+    pub(crate) fn of(analysis: &'a AnalysisResult, qualified: &'a str) -> Option<Self> {
+        let retired = analysis.retired_commands.get(qualified)?;
+        if !analysis.superseded_procs.contains_key(qualified) {
+            return None;
+        }
+        let ends = retired
+            .iter()
+            .map(|&at| {
+                analysis
+                    .command_invocations
+                    .iter()
+                    .filter(|inv| inv.range.start() == at)
+                    .find_map(|inv| inv.command_end)
+                    .unwrap_or(at)
+            })
+            .collect();
+        Some(Self {
+            analysis,
+            qualified,
+            ends,
+        })
+    }
+
+    /// Which command the name stands for at `at`. A body runs once the file
+    /// has loaded.
+    fn index(&self, at: u32) -> usize {
+        if self.analysis.offset_is_inside_any_definition_body(at) {
+            return self.ends.len();
+        }
+        self.ends.iter().filter(|&&end| end <= at).count()
+    }
+
+    fn same(&self, one: u32, other: u32) -> bool {
+        self.index(one) == self.index(other)
+    }
+
+    /// The last declaration of the command the name stands for at `at`.
+    pub(crate) fn proc_at(&self, at: u32) -> Option<&'a tcl_compiler::analyser::ProcDef> {
+        let earlier = self.analysis.superseded_procs.get(self.qualified);
+        earlier
+            .into_iter()
+            .flatten()
+            .chain(self.analysis.all_procs.get(self.qualified))
+            .rfind(|def| self.same(def.name_span.start(), at))
+    }
+
+    /// Whether the name stands for a procedure other than `def`'s at `at`.
+    fn another_proc_at(&self, def: &tcl_compiler::analyser::ProcDef, at: u32) -> bool {
+        !self.same(def.name_span.start(), at) && self.proc_at(at).is_some()
+    }
 }
 
 /// [`invocation_references_named`] specialised for a [`ClassDef`](tcl_compiler::analyser::ClassDef).
@@ -1200,14 +1285,11 @@ fn proc_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
     )?;
     let mut out = Vec::new();
     if include_declaration {
-        out.push(span_to_range(source, line_index, proc_def.name_span));
-        // Calls before a redefinition run an earlier declaration, and they
-        // are listed too.
-        for (name, span) in &analysis.proc_declaration_sites {
-            if *name == proc_def.qualified_name {
-                out.push(span_to_range(source, line_index, *span));
-            }
-        }
+        out.extend(
+            declarations_of(analysis, proc_def)
+                .into_iter()
+                .map(|span| span_to_range(source, line_index, span)),
+        );
     }
     for span in proc_reference_spans(analysis, ctx.resolution, qname, proc_def) {
         out.push(span_to_range(source, line_index, span));

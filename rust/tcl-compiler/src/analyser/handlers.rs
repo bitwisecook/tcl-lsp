@@ -6474,6 +6474,34 @@ impl Analyser {
             && !tail.split("::").any(named_before)
     }
 
+    /// The commands a `rename OLD NEW` in this scope names: a relative `NEW`
+    /// is made in the current namespace, where a relative `OLD` is looked up
+    /// before the global one.
+    fn renamed_command_names(
+        &self,
+        old: &str,
+        new: &str,
+        scope_path: &[usize],
+    ) -> (String, String) {
+        let namespace = self.command_resolution_namespace(scope_path);
+        let absolute = |name: &str| crate::naming::normalise_qualified_name(name);
+        let local = |name: &str| absolute(&qualify(&namespace, name));
+        let relative = |name: &str| !name.is_empty() && !name.starts_with("::");
+        let old_local = relative(old).then(|| local(old)).filter(|name| {
+            self.result.all_procs.contains_key(name)
+                || self.result.all_classes.contains_key(name)
+                || self.result.renamed_commands.contains_key(name)
+        });
+        (
+            old_local.unwrap_or_else(|| absolute(old)),
+            if relative(new) {
+                local(new)
+            } else {
+                absolute(new)
+            },
+        )
+    }
+
     /// Handle `rename OLD NEW` — record a static rename so calls to
     /// `NEW` resolve to whatever `OLD` denoted (the same proc, unchanged
     /// signature — a rename is a pure name move, never an arity change).
@@ -6528,8 +6556,7 @@ impl Analyser {
         ) else {
             return true;
         };
-        let old = crate::naming::normalise_qualified_name(&old_resolved);
-        let new = crate::naming::normalise_qualified_name(&new_resolved);
+        let (old, new) = self.renamed_command_names(&old_resolved, &new_resolved, scope_path);
         if old.is_empty() {
             return false;
         }
@@ -16105,15 +16132,15 @@ mod tests {
 
     #[test]
     fn a_dynamic_ensemble_map_records_no_call_site_reference_923_idx85() {
-        // TN — deliberate abstention.  `-map [list …]` is not a literal
-        // list, so no `subcommand -> target` fact exists at all; the
+        // TN — deliberate abstention.  `-map $map` is not a literal list,
+        // so no `subcommand -> target` fact exists at all; the
         // dispatch site must stay unattributed rather than being guessed
         // at from the surrounding text.  Both walk strategies abstain.
-        let src = "proc ::app::widget::Setup {} {\n    \
-                   namespace ensemble create -map [list show ::app::widget::Show]\n\
+        let src = "proc ::app::widget::Setup {map} {\n    \
+                   namespace ensemble create -map $map\n\
                    }\n\
                    proc ::app::widget::Show {} {}\n\
-                   ::app::widget::Setup\n\
+                   ::app::widget::Setup [list show ::app::widget::Show]\n\
                    ::app::widget show\n";
         for r in [
             Analyser::new().analyse(src, "tcl8.6").clone(),
