@@ -2388,7 +2388,7 @@ pub(super) fn collect(
     let Some(registry) = analyser.registry.as_deref() else {
         return projected;
     };
-    if fu.tier != AnalysisTier::Deep || frame.unseen.may_write_by_name() {
+    if fu.tier != AnalysisTier::Deep {
         return projected;
     }
     let Ok(base) = u32::try_from(fu.base_offset) else {
@@ -2401,6 +2401,11 @@ pub(super) fn collect(
         .collect();
     let (mut calls, host_count) =
         projection_calls(analyser, registry, &declared_heads, fu, frame, base);
+    calls.retain(|call| {
+        !frame
+            .unseen
+            .may_write_by_name_before(call.block, call.index)
+    });
     calls.sort_unstable_by_key(|call| (call.block, call.index));
     // Other selected scripts may have installed a trace beyond this replay.
     let trace_possible = !frame.initial_global

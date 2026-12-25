@@ -532,6 +532,8 @@ pub(crate) struct CfgBuilder<'a> {
     diagnostic_call_frames: FxHashMap<Span, crate::cfg::DiagnosticCallFrame>,
     callee_writes: FxHashMap<Span, BTreeSet<String>>,
     caught_steps: FxHashMap<Span, Vec<crate::cfg::CaughtStep>>,
+    /// [`crate::cfg::Function::opaque_scripts`].
+    opaque_scripts: FxHashSet<Span>,
     /// [`crate::cfg::Function::arm_unbinds`].
     arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::script_words`].
@@ -702,6 +704,7 @@ impl<'a> CfgBuilder<'a> {
             diagnostic_call_frames: FxHashMap::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
+            opaque_scripts: FxHashSet::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
@@ -1122,7 +1125,8 @@ impl<'a> CfgBuilder<'a> {
         let embedded = self.substitutions_of(&stmt);
         let direct_effects = self.direct_upvar_effects(&stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
-        self.record_caller_frame_barrier(&direct_effects, &embedded_effects, embedded.opaque);
+        let opaque_script = embedded.opaque.then(|| stmt.span());
+        self.record_caller_frame_barrier(&direct_effects, &embedded_effects, opaque_script);
         self.record_alias_observed(&stmt, &embedded, &direct_effects, &embedded_effects);
         let mut reached = direct_effects
             .reached_defs
@@ -1885,8 +1889,10 @@ impl<'a> CfgBuilder<'a> {
         &mut self,
         direct: &ResolvedUpvarEffects,
         embedded: &ResolvedUpvarEffects,
-        embedded_opaque: bool,
+        opaque_script: Option<Span>,
     ) {
+        let embedded_opaque = opaque_script.is_some();
+        self.opaque_scripts.extend(opaque_script);
         if embedded_opaque {
             self.caller_frame_barrier = self
                 .caller_frame_barrier
@@ -1912,8 +1918,7 @@ impl<'a> CfgBuilder<'a> {
         if direct.opaque_arguments || embedded.opaque_arguments {
             self.caller_frame_barrier = self.caller_frame_barrier.union(opaque_write);
         }
-        self.caller_frame_unspelled_writes |= embedded_opaque
-            || direct.write_names == WriteNames::Unspelled
+        self.caller_frame_unspelled_writes |= direct.write_names == WriteNames::Unspelled
             || embedded.write_names == WriteNames::Unspelled
             || direct.opaque_arguments
             || embedded.opaque_arguments;
@@ -2507,7 +2512,7 @@ impl<'a> CfgBuilder<'a> {
             write_names: upvar.write_names,
             ..ResolvedUpvarEffects::default()
         };
-        self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &summarised, false);
+        self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &summarised, None);
         self.record_local_alias_observers(&upvar);
         let opaque_upvar = upvar.opaque_arguments;
         // A callee in the condition can read the cell it aliases before it
@@ -3040,7 +3045,10 @@ impl<'a> CfgBuilder<'a> {
         func.caller_frame_barrier = self.caller_frame_barrier;
         func.caller_frame_barrier_except_computed_heads =
             self.caller_frame_barrier_except_computed_heads;
-        func.caller_frame_unspelled_writes = self.caller_frame_unspelled_writes;
+        func.unspelled_writes_elsewhere = self.caller_frame_unspelled_writes;
+        func.opaque_scripts = std::mem::take(&mut self.opaque_scripts);
+        func.caller_frame_unspelled_writes =
+            func.unspelled_writes_elsewhere || !func.opaque_scripts.is_empty();
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
         func.rebound_builtins = self.command_bindings.rebound_builtins();
         self.alias_observations
@@ -3396,7 +3404,8 @@ impl<'a> CfgBuilder<'a> {
         let embedded = self.substitutions_of(stmt);
         let direct_effects = self.direct_upvar_effects(stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
-        self.record_caller_frame_barrier(&direct_effects, &embedded_effects, embedded.opaque);
+        let opaque_script = embedded.opaque.then(|| stmt.span());
+        self.record_caller_frame_barrier(&direct_effects, &embedded_effects, opaque_script);
         self.record_alias_observed(stmt, &embedded, &direct_effects, &embedded_effects);
         let EmbeddedSubstExtras {
             defs: extras,

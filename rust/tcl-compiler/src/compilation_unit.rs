@@ -483,7 +483,10 @@ fn frame_facts(
         cfg,
         registry,
         barrier,
-        own.writes || cfg.caller_frame_unspelled_writes,
+        crate::unseen_effects::UnspelledWrites {
+            anywhere: own.writes || cfg.caller_frame_unspelled_writes,
+            elsewhere: own.writes || cfg.unspelled_writes_elsewhere,
+        },
     );
     (barrier, unseen)
 }
