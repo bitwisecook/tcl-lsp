@@ -33,7 +33,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::abbrev::{Keyword, KeywordTable, PrefixMatching};
 use crate::arg_role::{AppendedArity, ArgRole};
 use crate::arity::Arity;
-use crate::body_kind::BodyKind;
+use crate::body_kind::{BodyInterpreter, BodyKind};
 use crate::definer::DefinitionBodyGrammar;
 use crate::events::{
     DataCollectionAction, DataCollectionOperation, DataCollectionProtocol, EventHandlerPriority,
@@ -6291,6 +6291,16 @@ impl CommandRegistry {
                     .map(|(_, role)| (position, *role))
             })
             .collect()
+    }
+
+    /// The interpreter that runs the scripts of this call.
+    #[must_use]
+    pub fn body_interpreter(&self, name: &str, args: &[&str]) -> BodyInterpreter {
+        self.get(name).map_or_default(|spec| {
+            args.first()
+                .and_then(|first| spec.resolve_subcommand(first))
+                .map_or(spec.body_interpreter, |sub| sub.body_interpreter)
+        })
     }
 
     /// [`Self::arg_indices_for_role`]`(name, args, `[`ArgRole::Body`]`)`,

@@ -282,6 +282,8 @@ pub struct SsaFunction {
     /// Reads of a cell another spelling of the same frame may have written
     /// ([`crate::cell_reads`]).
     pub(crate) cell_reads: crate::cell_reads::CellReads,
+    /// The scripts its statements' substitutions hold, for the taint solve.
+    pub(crate) nested: crate::taint::NestedCache,
 }
 
 /// Analysis value transitions: prior and fresh versions at each marker.
@@ -370,6 +372,7 @@ impl SsaFunction {
             apparent_call_versions: HashSet::new(),
             call_merges: HashSet::new(),
             cell_reads: HashMap::new(),
+            nested: crate::taint::NestedCache::default(),
         }
     }
 
@@ -4194,6 +4197,7 @@ fn build_ssa_inner(
         apparent_call_versions,
         call_merges,
         cell_reads: HashMap::new(),
+        nested: crate::taint::NestedCache::default(),
     }
 }
 
@@ -4380,7 +4384,7 @@ fn only_checks_its_array(stmt: &Statement, name: &str, registry: &CommandRegistr
 
 /// Whether `stmt` is a statement the CFG builder synthesised to carry an
 /// effect ([`crate::ir::SyntheticMarker`]).
-fn is_synthetic_statement(stmt: &Statement) -> bool {
+pub(crate) fn is_synthetic_statement(stmt: &Statement) -> bool {
     match stmt {
         Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. } => tokens
             .as_ref()
@@ -4542,6 +4546,7 @@ mod tests {
             apparent_call_versions: HashSet::new(),
             call_merges: HashSet::new(),
             cell_reads: HashMap::new(),
+            nested: crate::taint::NestedCache::default(),
         };
         assert_eq!(func.name, "::test");
     }
