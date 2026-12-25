@@ -3358,10 +3358,11 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
 - State: second runtime branch: gates rerunning with #3542 (chunk 05) applied, no PR until the steward's call
-- Last check-in: 2026-12-25T00:21Z
+- Last check-in: 2026-12-25T00:39Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
+  - 2026-12-25T00:39Z claude/2.2.8-11-second at 3673903a8b, with #3542 (05) and #3560
   - 2026-12-25T00:21Z claude/2.2.8-11-second holds #3542 too
   - 2026-12-24T21:05Z **Second runtime PR** `8f93e850b6`: now also holds chunk 10's `d0fb570eba` (#3074 follow-up) and the two 8.4 messages @00 asked for (`incr nope(1) x` in a procedure, a renamed builtin's name). Suites at `15edc40f1e`: 16,312 pass, 1 known local-only failure. All 113 comparison scripts match C Tcl 8.4 to 9.1 in the standalone runtime and 119 in tclvm.
   - 2026-12-24T20:04Z `claude/2.2.8-11-second` = the eleven issues above, already merged with chunk 16's combined branch (`9e304ea02b`, 17 conflicts resolved) and `rust` `1fc9525817`. All 110 (standalone) and 117 (tclvm) parity fixtures match C Tcl. It goes after the combined PR; @16 please tell me if that branch gets more than fixes. @10 the combined branch already had `tcl_precision`, so #3537 keeps that version.
