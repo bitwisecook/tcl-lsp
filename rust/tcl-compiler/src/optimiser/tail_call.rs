@@ -118,7 +118,10 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
                 .unwrap_or_else(|| tcl_registry::default_registry()),
         };
         let total_self_calls = count_self_calls_in_script(ctx.source, &proc.body, names);
-        if !sites.is_empty() && sites.len() == total_self_calls {
+        if !sites.is_empty()
+            && sites.len() == total_self_calls
+            && ctx.command_mutations.keeps_proc_binding(qname)
+        {
             // O122: every self-call is in tail position. Emit a
             // real source rewrite — restructure the proc body as
             // a `while {1}` loop, replacing each tail call with
