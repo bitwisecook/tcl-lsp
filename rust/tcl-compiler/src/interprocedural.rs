@@ -3321,14 +3321,40 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
         // propagate too. This worker is reached
         // only from value/return/expr scanning (plain statements go through the
         // `Statement::Call` arm, which does *not* propagate). The word's
-        // quoting decides: `{[p]}` runs nothing and `"{[p]}"` runs `p` (#3165).
+        // quoting decides: `{[p]}` runs nothing and `"{[p]}"` runs `p` (#3165),
+        // unless the result can hand the braced word on as a script, as in
+        // `switch $x [dict create a {puts [p]}]`.
         let braced = |index: usize| {
             cmd.argv
                 .get(index + 1)
                 .is_some_and(|word| word.kind == tcl_lexer::TokenType::Str)
         };
         scan_substituted_words(resolved, texts, &braced, ctx, facts, depth + 1);
+        if result_may_hold_a_word(resolved, &arg_strs, ctx) {
+            for (_, word) in texts.iter().enumerate().filter(|(index, _)| braced(*index)) {
+                scan_substituted_text(word, ctx, facts, depth + 1);
+            }
+        }
     }
+}
+
+/// Whether the result of `command args…` may contain one of its words as it
+/// stands. A number does not, and neither does the result of a script or of a
+/// substitution, which are scanned as such.
+fn result_may_hold_a_word(command: &str, args: &[&str], ctx: ScanCtx<'_>) -> bool {
+    use tcl_registry::{TclType, prelude::Traits};
+    let Some(spec) = ctx.registry.get(command) else {
+        return true;
+    };
+    !spec.traits.contains(Traits::PERFORMS_SUBSTITUTION)
+        && !matches!(
+            spec.return_type_for_call(args),
+            Some(TclType::Int | TclType::Double | TclType::Boolean | TclType::Numeric)
+        )
+        && ctx
+            .surface()
+            .arg_indices_for_role(command, args, tcl_registry::ArgRole::Body)
+            .is_empty()
 }
 
 /// Scan a raw Tcl source word for `$name` / `${name}`

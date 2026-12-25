@@ -440,6 +440,9 @@ struct LoadTimeCall {
     args: Vec<String>,
     control_path: Vec<ControlArm>,
     call_off: u32,
+    span: Span,
+    /// Whether a word is `{*}`-expanded, so `args` is not the argument list.
+    expands: bool,
 }
 
 enum StaticScriptOutcome {
@@ -7797,6 +7800,125 @@ impl Analyser {
         // so a reused analyser never carries one document's deferrals into
         // the next.
         self.replay_deferred_class_creations();
+        self.record_materialised_procs();
+    }
+
+    /// Record the procedures that load-time calls of a factory create
+    /// ([`AnalysisResult::materialised_procs`]): a factory is a procedure whose
+    /// body runs `proc` under a name its parameters compute.
+    ///
+    /// Only a call at the top level of the document counts, after the
+    /// factory's one declaration: if it does not run, nothing after it does.
+    fn record_materialised_procs(&mut self) {
+        self.result.materialised_procs.clear();
+        let factories = self.proc_factories();
+        if factories.is_empty() {
+            return;
+        }
+        let calls = self.load_time_call_arguments();
+        let mut made = Vec::new();
+        for (creation, params_word) in &factories {
+            let factory = &creation.proc_qname;
+            let Some(declared) = self.result.all_procs.get(factory).map(|def| def.body_span) else {
+                continue;
+            };
+            for call in calls.get(factory).into_iter().flatten() {
+                if !call.control_path.is_empty()
+                    || call.expands
+                    || call.call_off < declared.end()
+                    || !self.fact_live_for_call(factory, declared.start(), call.call_off)
+                {
+                    continue;
+                }
+                let Some(name) = self.resolve_parameterised_creation_name(creation, &call.args)
+                else {
+                    continue;
+                };
+                let qualified_name = crate::naming::qualify(caller_namespace(factory), &name);
+                made.push(ProcDef {
+                    name,
+                    qualified_name,
+                    params: params_word
+                        .as_deref()
+                        .map_or_default(|word| parse_param_list(word, self.word_rules())),
+                    params_computed: params_word.is_none(),
+                    name_span: call.span,
+                    body_span: call.span,
+                    jim_formals: false,
+                    doc: String::new(),
+                    param_traits: std::collections::HashMap::new(),
+                    caller_frame_params: std::collections::HashSet::new(),
+                    caller_frame_literals: std::collections::HashMap::new(),
+                });
+            }
+        }
+        made.sort_by_key(|def| def.name_span.start());
+        self.result.materialised_procs = made;
+    }
+
+    /// Every `proc` whose computed name the direct statements of a procedure
+    /// body write, with its parameter list when that is a literal word. A
+    /// procedure declared twice is no factory: which declaration a call runs is
+    /// not decided here.
+    fn proc_factories(&self) -> Vec<(ParameterisedCreation, Option<String>)> {
+        use tcl_registry::{ArgRole, Traits};
+
+        let Some(registry) = self.registry.as_deref() else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for (qname, factory) in &self.result.all_procs {
+            if factory.params_computed
+                || factory.params.is_empty()
+                || self.result.superseded_procs.contains_key(qname)
+            {
+                continue;
+            }
+            for seg in self
+                .direct_statements_in_span(factory.body_span)
+                .unwrap_or_default()
+            {
+                let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+                let head = crate::naming::qualify("", seg.name());
+                if seg.expand_word.is_some()
+                    || self.result.all_procs.contains_key(&head)
+                    || !registry
+                        .invocation_traits(seg.name(), &args, registry.own_surface_query())
+                        .contains(Traits::DEFINES_PROCEDURE)
+                {
+                    continue;
+                }
+                let word = |role| {
+                    registry
+                        .arg_indices_for_role(seg.name(), &args, role)
+                        .first()
+                        .copied()
+                };
+                let Some(name_word) = word(ArgRole::Name)
+                    .and_then(|index| seg.args().get(index))
+                    .filter(|word| tcl_syntax::naming::is_dynamic_word(word))
+                else {
+                    continue;
+                };
+                let params = word(ArgRole::ParamList).filter(|&index| {
+                    seg.arg_tokens()
+                        .get(index)
+                        .is_some_and(|token| matches!(token.kind, TokenType::Str | TokenType::Esc))
+                        && !tcl_syntax::naming::is_dynamic_word(&seg.args()[index])
+                });
+                out.push((
+                    ParameterisedCreation {
+                        proc_qname: qname.clone(),
+                        params: factory.params.clone(),
+                        name_word: name_word.clone(),
+                        call_off: seg.span.start(),
+                        control_path: Vec::new(),
+                    },
+                    params.map(|index| seg.args()[index].clone()),
+                ));
+            }
+        }
+        out
     }
 
     fn record_parameterised_class_definitions(&mut self) {
@@ -10695,6 +10817,8 @@ impl Analyser {
                         args: seg.args().to_vec(),
                         control_path: control_path.clone(),
                         call_off: seg.span.start(),
+                        span: seg.span,
+                        expands: seg.expand_word.is_some(),
                     });
                 }
             }

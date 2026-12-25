@@ -174,8 +174,11 @@ fn widening_hint(name: &str) -> String {
 }
 
 impl Analyser {
-    /// Retract the `W123` of a call to a proc the compiler *materialised*
-    /// (#2143): `specialise_factories` turns a literal `Configure port 8080`
+    /// Retract the `W123` of a call to a proc a factory call creates (#2143):
+    /// one the analyser records ([`AnalysisResult::materialised_procs`]) or one
+    /// the compiler *materialised*.
+    ///
+    /// The compiler's form: `specialise_factories` turns a literal `Configure port 8080`
     /// of a `proc $name {..} [subst -nocommands ..]` factory into the child
     /// `::port` in `cu.ir_module.procedures`, but the source walk that
     /// recorded the call (and emitted the W123) only knows the procs written
@@ -215,6 +218,15 @@ impl Analyser {
                 } else {
                     &invocation.resolution_candidates[..]
                 };
+                if candidates.iter().any(|qualified| {
+                    self.result
+                        .materialised_proc_at(qualified, site.start())
+                        .is_some_and(|made| {
+                            self.fact_live_for_call(qualified, made.name_span.start(), site.start())
+                        })
+                }) {
+                    return true;
+                }
                 candidates
                     .iter()
                     .filter(|qualified| !self.result.all_procs.contains_key(*qualified))

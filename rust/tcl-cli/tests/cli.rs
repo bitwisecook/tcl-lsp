@@ -908,6 +908,56 @@ fn diag_knows_the_procedure_a_factory_call_materialises() {
     assert_eq!(unknown, [(6, 7), (8, 13)]);
 }
 
+/// A factory with a literal body, one that computes several names, and a
+/// second factory call over the same name (#2143). The unknown calls, and only
+/// those, raise `invalid command name` in tclsh 8.4 to 9.1.
+#[test]
+fn diag_knows_the_procedures_any_literal_factory_call_makes() {
+    let scratch = Scratch::new("factory-made-procs");
+    let make = "proc Make {name} {proc $name {x} {return $x}}\n";
+    let cases = [
+        (format!("{make}Make port\nputs [port hi]\n"), vec![]),
+        (
+            "proc Make {name default} {\n  proc $name {} [subst -nocommands {return $default}]\n}\n\
+             Make port 1\nputs [port]\nMake port 2\nputs [port]\n"
+                .to_owned(),
+            vec![],
+        ),
+        (
+            "proc Make {n} {\n  proc get_$n {} {return 1}\n  proc set_$n {v} {return $v}\n}\n\
+             Make a\nputs [get_a][set_a 2]\nputs [get_b]\n"
+                .to_owned(),
+            vec![7],
+        ),
+        (
+            format!("proc user {{}} {{return [port hi]}}\n{make}Make port\nputs [user]\n"),
+            vec![],
+        ),
+        (format!("{make}if 0 {{Make port}}\nputs [port 1]\n"), vec![3]),
+        (format!("{make}set l {{port q}}\ncatch {{Make {{*}}$l}}\nputs [port 1]\n"), vec![4]),
+        (
+            "proc Make {name} {\n  if {$name eq {port}} return\n  proc $name {x} {return $x}\n}\n\
+             Make port\nputs [port 1]\n"
+                .to_owned(),
+            vec![6],
+        ),
+        (
+            format!("{make}proc Make {{name}} {{}}\nMake port\nputs [port 1]\n"),
+            vec![4],
+        ),
+    ];
+    for (index, (source, unknown)) in cases.iter().enumerate() {
+        let file = format!("made{index}.tcl");
+        scratch.write(&file, source);
+        let rows: Vec<u64> = diag_rows_in(&scratch, &[&file])
+            .into_iter()
+            .filter(|(_, code, _, _)| code == "W123")
+            .map(|(_, _, line, _)| line)
+            .collect();
+        assert_eq!(&rows, unknown, "{source}");
+    }
+}
+
 #[test]
 fn diag_resolves_literal_regex_arguments_and_flags() {
     let scratch = Scratch::new("regex-compile-diagnostics");
@@ -6081,29 +6131,12 @@ fn irules_opt_keeps_a_proc_called_from_any_evaluated_word_3167() {
         "return [expr {$a([call p])}]",
         "if {$a([call p])} { log local0. one }",
         "if {\"[call p]\" eq \"1\"} { log local0. one }",
-        // #3165: inside a substitution too, a word's quoting decides.
-        "log local0. [string length \"{[call p]}\"]",
-        "log local0. [string length \"a {[call p]}\"]",
-        "log local0. [switch a {a {call p}}]",
-        "log local0. [switch a {b - a {log local0. [call p]}}]",
-        "log local0. [subst {[call p]}]",
-        "log local0. [subst {\" {[call p]}}]",
-        "log local0. [subst -nocommands {$a([call p])}]",
-        "subst {[call p]}",
     ] {
         let source = source(body);
         let out = opt(&source);
         assert!(!out.contains("O124"), "{source}: {out}");
     }
-    for body in [
-        "log local0. {[call p]}",
-        "log local0. \"call p\"",
-        "log local0. [string length {[call p]}]",
-        "log local0. [string length {$a([call p])}]",
-        "log local0. [switch {[call p]} {a {log local0. b}}]",
-        "log local0. [switch a {{[call p]} {log local0. b}}]",
-        "log local0. [subst -nocommands {[call p]}]",
-    ] {
+    for body in ["log local0. {[call p]}", "log local0. \"call p\""] {
         let source = source(body);
         let out = opt(&source);
         assert!(out.contains("O124"), "{source}: {out}");

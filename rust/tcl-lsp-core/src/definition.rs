@@ -287,14 +287,14 @@ pub fn definition_with(
     };
     let line_index = LineIndex::new(source);
 
-    let decl_byte_offset = byte_offset_at(&line_index, source, line, character);
+    let cursor_offset = byte_offset_at(&line_index, source, line, character);
     // Steps 1a-1d are cursor-position decisions: a `$var` read, bareword
     // declaration, `expr` math-function call, and two pure-data positions.
     // `Some` is definitive (including `Some(vec![])`).
     if let Some(result) = position_definition(
         source,
         &line_index,
-        decl_byte_offset,
+        cursor_offset,
         DefCtx {
             line,
             character,
@@ -310,7 +310,7 @@ pub fn definition_with(
         return Vec::new();
     };
     if let Some(result) =
-        list_built_self_method_definition(source, &line_index, analysis, &word, decl_byte_offset)
+        list_built_self_method_definition(source, &line_index, analysis, &word, cursor_offset)
     {
         return result;
     }
@@ -332,10 +332,9 @@ pub fn definition_with(
     // workspace must never win.
     let config = dialect_config(analysis);
     if let Some((head, sub, false)) = instance_method_at_cursor(source, line, character, config) {
-        // The cursor offset here is `decl_byte_offset`, already computed above.
         let namespace = namespace_context_at(
             &analysis.global_scope,
-            decl_byte_offset,
+            cursor_offset,
             &analysis.namespace_overrides,
         );
         if let Some(target) = ensemble_subcommand_target(analysis, &namespace, &head, &sub)
@@ -344,7 +343,7 @@ pub fn definition_with(
                 source,
                 "::",
                 target,
-                decl_byte_offset,
+                cursor_offset,
                 view.with_registry(crate::registry_for_dialect(&analysis.dialect)),
             )
         {
@@ -366,7 +365,6 @@ pub fn definition_with(
     // later same-named `proc` displaced still resolves to itself instead of
     // silently jumping to its own successor — `all_procs` only ever keeps the
     // winner's span.
-    let cursor_offset = byte_offset_at(&line_index, source, line, character);
     if let Some((_, span)) = analysis
         .proc_declaration_sites
         .iter()
@@ -445,7 +443,8 @@ pub fn definition_with(
             .unwrap_or(proc_def);
         return vec![span_to_range(source, &line_index, in_effect.name_span)];
     }
-    if let Some(span) = class_declaration_at(analysis, &word, cursor_offset) {
+    let made = materialised_proc_called_at(analysis, cursor_offset).map(|made| made.name_span);
+    if let Some(span) = made.or_else(|| class_declaration_at(analysis, &word, cursor_offset)) {
         return vec![span_to_range(source, &line_index, span)];
     }
     // Class-member lookup — when the cursor sits inside a
@@ -457,6 +456,33 @@ pub fn definition_with(
         return vec![span_to_range(source, &line_index, span)];
     }
     Vec::new()
+}
+
+/// The factory-made procedure the call whose head covers `cursor_offset`
+/// reaches ([`AnalysisResult::materialised_procs`]). Its `name_span` is the
+/// factory call that makes it. Asked after every declared procedure.
+pub(crate) fn materialised_proc_called_at(
+    analysis: &AnalysisResult,
+    cursor_offset: u32,
+) -> Option<&tcl_compiler::analyser::ProcDef> {
+    if analysis.materialised_procs.is_empty() {
+        return None;
+    }
+    let invocation = invocation_head_at(analysis, cursor_offset)?;
+    if invocation.is_mathfunc_call {
+        return None;
+    }
+    invocation.resolution_candidates.iter().find_map(|name| {
+        let call_off = invocation.range.start();
+        let made = analysis.materialised_proc_at(name, call_off)?;
+        // `rename port {}` since then: the call reaches nothing.
+        let gone = analysis.retired_commands.get(name).is_some_and(|offsets| {
+            offsets.iter().any(|&at| {
+                at > made.name_span.start() && indirection::in_effect(analysis, at, call_off)
+            })
+        });
+        (!gone).then_some(made)
+    })
 }
 
 fn list_built_self_method_definition(
@@ -7388,6 +7414,31 @@ mod tests {
     }
 
     // scope-chain $var descent
+
+    /// #2143: a call of a procedure that a factory call created goes to the
+    /// factory call in effect there. tclsh 8.4 to 9.1 run each call but the
+    /// first and the last.
+    #[test]
+    fn a_factory_made_proc_goes_to_the_factory_call() {
+        let src = "proc Make {name v} {proc $name {} {return ok}}\n\
+                   catch {port}\n\
+                   Make port 1\n\
+                   port\n\
+                   Make port 2\n\
+                   port\n\
+                   rename port {}\n\
+                   catch {port}\n";
+        let analysis = analyse(src);
+        let target = |line, column| {
+            definition(src, line, column, &analysis)
+                .first()
+                .map(|range| range.start_line)
+        };
+        assert_eq!(target(1, 8), None, "before the factory call");
+        assert_eq!(target(3, 1), Some(2));
+        assert_eq!(target(5, 1), Some(4), "the later factory call");
+        assert_eq!(target(7, 8), None, "after the deletion");
+    }
 
     #[test]
     fn proc_local_var_jumps_to_proc_scope_definition() {

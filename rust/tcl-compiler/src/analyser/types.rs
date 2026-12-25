@@ -2425,6 +2425,14 @@ pub struct AnalysisResult {
     /// *spans* (enough to recognise a shadowed declaration's own name token)
     /// and so cannot answer what the displaced definition's parameters were.
     pub superseded_procs: HashMap<String, Vec<ProcDef>>,
+    /// The procedures that load-time calls of a factory create (#2143), in
+    /// source order: `proc Make {name} {proc $name {x} {return $x}}` and then
+    /// `Make port` create `::port`. Each [`ProcDef::name_span`] is the factory
+    /// call, since the name is written nowhere as a declaration.
+    ///
+    /// Kept out of [`Self::all_procs`]: a rename or an outline must not take
+    /// the call for a declaration it can edit.
+    pub materialised_procs: Vec<ProcDef>,
     /// Classes keyed by qualified name.
     pub all_classes: HashMap<String, ClassDef>,
     /// Every class-body span contributing member declarations to a
@@ -3236,6 +3244,18 @@ impl AnalysisResult {
             .rfind(|def| in_this_body(def) && def.name_span.start() < call_off)
             .or_else(|| declarations().rfind(|def| !in_this_body(def)))
             .or(Some(winner))
+    }
+
+    /// The factory-made procedure ([`Self::materialised_procs`]) that a call to
+    /// `qualified` at `call_off` reaches: at load time the last one made before
+    /// the call, in a procedure body the last one made.
+    #[must_use]
+    pub fn materialised_proc_at(&self, qualified: &str, call_off: u32) -> Option<&ProcDef> {
+        let deferred = self.offset_is_inside_any_definition_body(call_off);
+        self.materialised_procs
+            .iter()
+            .filter(|made| made.qualified_name == qualified)
+            .rfind(|made| deferred || made.name_span.end() <= call_off)
     }
 
     /// The body span of the *innermost* recorded proc or class definition

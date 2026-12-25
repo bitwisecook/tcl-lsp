@@ -288,6 +288,7 @@ pub fn describe_analysis_divergence(
     map_field!(parts, got, want, all_procs);
     vec_field!(parts, got, want, proc_declaration_sites);
     map_field!(parts, got, want, superseded_procs);
+    vec_field!(parts, got, want, materialised_procs);
     map_field!(parts, got, want, all_classes);
     vec_field!(parts, got, want, class_body_spans);
     map_field!(parts, got, want, all_variables);

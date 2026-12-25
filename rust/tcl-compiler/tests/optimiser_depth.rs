@@ -275,6 +275,39 @@ fn unused_procs_keeps_a_proc_called_inside_an_argument_substitution() {
     assert!(opt_fires(uncalled, IR, "O124"));
 }
 
+/// #3165: inside a command substitution too, a word's quoting decides whether
+/// the `[call p]` in it runs. O124 must keep `p` where it does, and may comment
+/// it out where it does not.
+#[test]
+fn unused_procs_reads_nested_words_by_their_quoting() {
+    let source =
+        |body: &str| format!("proc p {{}} {{ return 1 }}\nwhen HTTP_REQUEST {{\n    {body}\n}}\n");
+    for body in [
+        "log local0. \"{[call p]}\"",
+        "log local0. [string length \"{[call p]}\"]",
+        "log local0. [string length \"a {[call p]}\"]",
+        "log local0. [switch a {a {call p}}]",
+        "log local0. [switch a {b - a {log local0. [call p]}}]",
+        "log local0. [subst {[call p]}]",
+        "log local0. [subst {\" {[call p]}}]",
+        "log local0. [subst -nocommands {$a([call p])}]",
+        "subst {[call p]}",
+        "switch a [list a {log local0. [call p]}]",
+        "set body [list a {log local0. [call p]}]; switch a $body",
+    ] {
+        assert!(!opt_fires(&source(body), IR, "O124"), "{body}");
+    }
+    for body in [
+        "log local0. [string length {[call p]}]",
+        "log local0. [string length {$a([call p])}]",
+        "log local0. [switch {[call p]} {a {log local0. b}}]",
+        "log local0. [switch a {{[call p]} {log local0. b}}]",
+        "log local0. [subst -nocommands {[call p]}]",
+    ] {
+        assert!(opt_fires(&source(body), IR, "O124"), "{body}");
+    }
+}
+
 /// #2996: a read the SSA does not record (`$name` in a quoted `if` script) is
 /// kept alive by the textual harvest, which must end a bare name where the
 /// lexer does. tclsh 8.4.20-9.1.0 print `3` for each original. Before the fix
