@@ -88,16 +88,33 @@ foreach x $xs { set t [clock s] }   ;# offers scan, seconds
 set v $cache([string le])           ;# offers length
 ```
 
-That covers the top level, iRules `when` bodies, global procedure bodies,
-control-flow bodies (`if`, `while`, `for`, `foreach`) at the top level and
-inside those procedures, and array indices, including a quoted or nested
-index. Text Tcl never evaluates is not treated as a call: a braced value
-(`set s {set c [string le]}`), a braced index and an escaped `\[` never offer
-the subcommands.
+That covers:
 
-Namespaced procedures, `TclOO` method bodies, and bodies run by `switch`,
-`catch`, `apply`, `uplevel` or `namespace eval` do not offer the subcommands
-inside a substitution yet.
+- the top level, iRules `when` bodies, and procedure bodies, including a
+  procedure defined in a namespace or inside another procedure
+- control-flow, `catch`, `switch`, `namespace eval`, `apply`, `uplevel` and
+  `eval` bodies, and `TclOO` method bodies
+- braced expressions, such as an `if` condition or an `expr` argument
+- array indices, including a quoted or nested index and one you have not
+  closed yet (`$cache([string le`), inside an expression too. Until you close
+  it, only the line with the `$` counts.
+
+Text Tcl never evaluates is not treated as a call: a braced value
+(`set s {set c [string le]}`), a braced operand in an expression and an escaped
+`\[` never offer the subcommands.
+
+The subcommands are withheld where your own command may answer instead. If any
+namespace in the file defines a `string` procedure, `apply` and `uplevel`
+bodies do not offer the built-in `string` subcommands, because those bodies can
+run in another namespace.
+
+A command whose script or name is computed, such as `uplevel 1 $body`, does not
+withhold the subcommands elsewhere in the file.
+
+A procedure defined inside a method does not offer the subcommands inside a
+substitution. It runs in the namespace of whichever object called the method,
+which the source does not name. `eval` offers them only when its script is one
+braced word.
 
 ## Failure modes
 
