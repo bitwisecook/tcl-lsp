@@ -190,7 +190,9 @@ live and never read before set, because the script's own command may bind it
 (`dict with`). A name that only a script here may set, and that some path
 through it leaves alone, is still reported where it is read later: `set r
 [if {$c} {set a 1}]; puts $a` is a W210, and with an `else` that sets `a` it
-is not (#3404, `certain_writes.rs`). A script for a named child interpreter
+is not (#3404, `certain_writes.rs`). A script that is run-time data silences a read
+only where it may have run before (`unseen_effects.rs`): `puts $a; puts [if 1
+$script]` is a W210, and `puts [if 1 $script]; puts $a` is not. A script for a named child interpreter
 writes nothing here.
 
 In a file that redefines a builtin, a W210 or a T101 after such a script can be

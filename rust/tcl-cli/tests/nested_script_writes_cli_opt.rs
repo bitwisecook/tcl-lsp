@@ -584,7 +584,7 @@ fn assert_counts(body: &str, codes: &[(&str, usize)]) {
     }
 }
 
-/// Check whether the read of `a` that ends `host` is a W210 with each script
+/// Check whether the read of `a` on the last line of `host` is a W210 with each script
 /// in place of `@`, each in a procedure of its own.
 fn assert_reads_unset(host: &str, scripts: &[&str], warned: bool) {
     let mut source = String::new();
@@ -686,6 +686,40 @@ fn a_replaced_builtin_beside_a_write_leaves_the_write_known() {
 #[test]
 fn a_caught_script_that_may_stop_early_leaves_a_name_unset() {
     assert_counts("puts [catch {set b $a; set a 1}]", &[("W210", 1)]);
+}
+
+/// A script known only at run time may write any name from there on, and says
+/// nothing of a read that comes before it.
+#[test]
+fn a_script_known_only_at_run_time_hides_no_earlier_read() {
+    let scripts = [
+        "if 1 $c",
+        "if {$c} {list 1} else $c",
+        "switch a a $c",
+        "switch a [list a $c]",
+        "foreach q {1 2} $c",
+        "while {$c} $c",
+        "for {set i 0} {$i < 2} {incr i} $c",
+        "lmap q {1 2} $c",
+        "time $c 5",
+        "catch {if 1 $c}",
+        "if 1 {time $c}",
+    ];
+    for host in [
+        "puts $a; puts [@]",
+        "puts $a; set r [@]",
+        "if {$a > 1} {puts x}; return [@]",
+        "puts $a; if {[@] ne {}} {puts 1}",
+        "puts $a; foreach w {1 2} {puts [@]}",
+        "puts $a[@]",
+        "if {$c} {puts $a} else {puts [@]}",
+    ] {
+        assert_reads_unset(host, &scripts, true);
+    }
+    assert_reads_unset("puts [@]; puts $a", &scripts, false);
+    assert_reads_unset("foreach w {1 2} {puts $a; puts [@]}", &scripts, false);
+    let body = "puts $a\nset t [time $c]\nreturn $t";
+    assert_counts(body, &[("W210", 1)]);
 }
 
 /// `interp eval child {…}` runs nothing in this interpreter.

@@ -32,7 +32,7 @@
 //! `docs/design/compiler/unseen-effects.md`.
 
 use std::borrow::Cow;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use tcl_registry::{CommandRegistry, Traits};
 
@@ -141,18 +141,77 @@ pub struct UnseenEffects {
     /// in the caller's namespace
     /// ([`crate::cfg::Function::caller_frame_unspelled_writes`]).
     spelled_writes_only: bool,
+    /// Where a script that is run-time data is all that may write another
+    /// name; none where something else may.
+    scripts: Option<OpaqueScripts>,
+}
+
+/// Whether a function may write a name nothing spells.
+#[derive(Debug, Clone, Copy)]
+pub struct UnspelledWrites {
+    /// By any means.
+    pub anywhere: bool,
+    /// By other means than [`crate::cfg::Function::opaque_scripts`].
+    pub elsewhere: bool,
+}
+
+/// Where the statements of [`crate::cfg::Function::opaque_scripts`] stand.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct OpaqueScripts {
+    /// The last place in a block of each such span, its terminator being
+    /// `usize::MAX`: a marker of the statement stands before it.
+    sites: Vec<(BlockId, usize)>,
+    /// The blocks reached from one of them.
+    after: HashSet<BlockId>,
+}
+
+impl OpaqueScripts {
+    /// None where one of the scripts stands nowhere.
+    fn of(cfg: &CfgFunction) -> Option<Self> {
+        let mut found = HashSet::new();
+        let mut sites = Vec::new();
+        for (&id, block) in &cfg.blocks {
+            let mut last = HashMap::new();
+            let statements = block.statements.iter().map(Statement::span).enumerate();
+            let end = block.terminator.as_ref().and_then(Terminator::span);
+            for (index, span) in statements.chain(end.map(|span| (usize::MAX, span))) {
+                if cfg.opaque_scripts.contains(&span) {
+                    last.insert(span, index);
+                }
+            }
+            found.extend(last.keys().copied());
+            sites.extend(last.values().map(|&index| (id, index)));
+        }
+        sites.sort_unstable();
+        (found.len() == cfg.opaque_scripts.len()).then(|| Self {
+            after: reached_after(cfg, sites.iter().map(|&(block, _)| block)),
+            sites,
+        })
+    }
+
+    /// Whether one may have run before statement `index` of `block`, or
+    /// before its terminator (-1). A read in the words of the script's own
+    /// statement is taken to come first (`puts $b[if 1 $script]`).
+    fn may_precede(&self, block: BlockId, index: i32) -> bool {
+        let index = usize::try_from(index).unwrap_or(usize::MAX);
+        self.after.contains(&block)
+            || self
+                .sites
+                .iter()
+                .any(|&(site, last)| site == block && last < index)
+    }
 }
 
 impl UnseenEffects {
     /// The fact for `cfg`, whose computed-name accesses are `by_name`, of
-    /// which `unspelled_writes` says whether a write remains once a callee's
+    /// which `unspelled` says whether a write remains once a callee's
     /// caller-frame script is taken to write only the names it spells.
     #[must_use]
     pub fn build(
         cfg: &CfgFunction,
         registry: &CommandRegistry,
         by_name: DynamicNameBarrier,
-        unspelled_writes: bool,
+        unspelled: UnspelledWrites,
     ) -> Self {
         let mut ids: Vec<BlockId> = cfg.blocks.keys().copied().collect();
         ids.sort_unstable();
@@ -194,7 +253,10 @@ impl UnseenEffects {
             sites,
             diagnostic_call_sites,
             by_name,
-            spelled_writes_only: by_name.writes && !unspelled_writes,
+            spelled_writes_only: by_name.writes && !unspelled.anywhere,
+            scripts: (!unspelled.elsewhere)
+                .then(|| OpaqueScripts::of(cfg))
+                .flatten(),
         }
     }
 
@@ -408,6 +470,19 @@ impl<'a> UnseenView<'a> {
     pub const fn may_write_by_name(self) -> bool {
         self.effects.by_name.writes
             && (matches!(self.policy, Policy::Sound) || !self.effects.spelled_writes_only)
+    }
+
+    /// [`Self::may_write_by_name`] before statement `index` of `block`, or
+    /// before its terminator (-1).
+    #[must_use]
+    pub fn may_write_by_name_before(self, block: BlockId, index: i32) -> bool {
+        self.may_write_by_name()
+            && (matches!(self.policy, Policy::Sound)
+                || self
+                    .effects
+                    .scripts
+                    .as_ref()
+                    .is_none_or(|scripts| scripts.may_precede(block, index)))
     }
 }
 
