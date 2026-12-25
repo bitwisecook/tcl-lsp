@@ -279,6 +279,12 @@ pub fn run_opt(
             policy.optimiser.profile.max_iterations(),
             &policy,
         );
+        if tcl_compiler::optimiser::is_cut_short(&source) {
+            eprintln!(
+                "{}: the script ends inside a brace, bracket or quote; not optimised",
+                document.label
+            );
+        }
         total_rewrites += out.applied.len();
         per_file.push((
             document.label.clone(),

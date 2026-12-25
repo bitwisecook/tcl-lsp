@@ -1839,10 +1839,23 @@ fn walk_text(
                 out.protect_from(first);
             }
         }
+        let inner = source_map.token_text(*token);
+        if token.kind == TokenType::ExprSugar {
+            let reach = match reach {
+                Reach::Protected => Reach::Protected,
+                Reach::Statement | Reach::InFrame => Reach::InFrame,
+            };
+            FrameExpressionWalk {
+                context,
+                depth,
+                reach,
+            }
+            .walk(inner, out);
+            continue;
+        }
         if token.kind != TokenType::Cmd {
             continue;
         }
-        let inner = source_map.token_text(*token);
         for words in tokenise_command_words(inner, context.config) {
             walk_recovered_command(words, context, depth, reach, out);
         }

@@ -94,6 +94,7 @@ pub const fn spec() -> CommandSpec {
                 ..SideEffect::DEFAULT
             },
         ],
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

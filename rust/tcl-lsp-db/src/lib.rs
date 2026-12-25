@@ -2015,7 +2015,9 @@ pub struct ItemBodyKey<'db> {
     ///   Part of the key for the usual reason: a metaclass appearing or
     ///   changing shape elsewhere in the workspace must re-analyse the
     ///   bodies whose creation calls it decides.
-    /// - `.3` — the workspace pack overlay ([`AnalyserConfig::spec_pack_key`]),
+    /// - `.3` — the command identities the body sees, mirroring
+    ///   [`tcl_compiler::analyser::per_item::DeferredBody::identities`].
+    /// - `.4` — the workspace pack overlay ([`AnalyserConfig::spec_pack_key`]),
     ///   whose commands' argument roles say which words of the body are
     ///   scripts and variable names.
     #[returns(ref)]
@@ -2032,6 +2034,7 @@ pub struct ItemBodyKey<'db> {
         ),
         Option<(bool, Vec<String>, Vec<String>)>,
         Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+        Option<Arc<tcl_compiler::realm::BodyIdentities>>,
         u64,
     ),
     #[returns(ref)]
@@ -2110,6 +2113,7 @@ fn isolated_body_fragment(
         ensemble_targets: key.body_env(db).0.0.clone(),
         prefixless_ensembles: key.body_env(db).0.1.clone(),
         safe_interp_ctx: key.body_env(db).1.clone(),
+        identities: key.body_env(db).3.clone(),
     };
     let disabled: HashSet<String> = key.disabled(db).iter().cloned().collect();
     let no_declarations = tcl_registry::model::DeclaredSurface::new();
@@ -2120,7 +2124,7 @@ fn isolated_body_fragment(
         key.non_ascii(db),
         Some(no_declarations),
         key.body_env(db).2.clone(),
-        key.body_env(db).3,
+        key.body_env(db).4,
     ))
 }
 
@@ -4162,6 +4166,7 @@ pub fn file_analysis_incremental(
                 ),
                 body.safe_interp_ctx.clone(),
                 workspace_class_factories.clone(),
+                body.identities.clone(),
                 overlay,
             ),
             dialect.clone(),
@@ -5240,7 +5245,7 @@ mod tests {
                 false,
                 Vec::new(),
                 None,
-                ((Vec::new(), Vec::new()), None, None, 0),
+                ((Vec::new(), Vec::new()), None, None, None, 0),
                 "tcl8.6".to_owned(),
                 Vec::new(),
                 NonAsciiMode::Default,
@@ -5263,7 +5268,7 @@ mod tests {
             false,
             Vec::new(),
             None,
-            ((Vec::new(), Vec::new()), None, None, 0),
+            ((Vec::new(), Vec::new()), None, None, None, 0),
             "tcl8.6".to_owned(),
             Vec::new(),
             NonAsciiMode::Default,

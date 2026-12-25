@@ -72,6 +72,7 @@ pub const fn spec() -> CommandSpec {
         // method word past `-timeout ms` / `--` using the `options` table
         // above, so the timeout's value word is never taken for the method.
         remote_method: Some(&crate::remote_method::ILX_CALL_METHOD),
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

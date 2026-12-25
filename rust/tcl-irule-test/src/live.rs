@@ -372,6 +372,31 @@ mod tests {
                 other => panic!("{tight} negates a string, as TMM does: {other:?}"),
             }
         }
+        // BIG-IP 21.1.0.4 (#3499); an infix `-` is not a prefix.
+        for (expr, want) in [
+            ("~ 1 contains \"2\"", "1"),
+            ("~ (1 contains \"2\")", "-1"),
+            ("- 1 starts_with \"-\"", "1"),
+            ("- (1 starts_with \"-\")", "0"),
+            ("+ (\"abc\" contains \"a\")", "1"),
+            ("0 || - 1 starts_with \"-\"", "1"),
+            ("5 - (1 contains \"1\")", "4"),
+        ] {
+            assert_eq!(s.eval(&format!("expr {{{expr}}}")).unwrap(), want, "{expr}");
+        }
+        s.eval("expr {5 - 1 contains \"1\"}")
+            .expect("an infix `-` keeps its left operand");
+        for op in ["+", "-"] {
+            match s.eval(&format!("expr {{{op} \"abc\" contains \"a\"}}")) {
+                Err(SessionError::Eval(m)) => assert!(
+                    m.contains(&format!(
+                        "can't use non-numeric string as operand of \"{op}\""
+                    )),
+                    "{op}: {m}"
+                ),
+                other => panic!("{op} reads a string, as TMM does: {other:?}"),
+            }
+        }
         // The same grouping where the iRule source is rewritten at load.
         scenario(s);
         s.eval("::orch::add_pool api_pool {10.0.1.1:8080}").unwrap();

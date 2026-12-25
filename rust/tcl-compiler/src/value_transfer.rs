@@ -49,8 +49,8 @@ use tcl_registry::value_transfer::{
     DependencyEvidence, DomainFact, EvalAnswer, EvalRoute, EvaluationState, EvaluatorOwner,
     ExactValue, ExactValueOrUnavailable, Existence, ExistenceOutcome, ExitRule, FactBounds,
     FactDomain, FactView, InvocationLayout, InvocationOutcome, IterableKind, IterationPlan,
-    LanguageProfileId, LiftedAnswer, LoopStep, NestedPolicy, NumericValue, OperandId, OperandView,
-    ParameterDefault, PlaceKind, PlaceRef, PlanAnswer, RepresentationEvidence,
+    LanguageProfileId, LiftedAnswer, LoopStep, NativeEvalId, NestedPolicy, NumericValue, OperandId,
+    OperandView, ParameterDefault, PlaceKind, PlaceRef, PlanAnswer, RepresentationEvidence,
     ResolvedInvocationView, RouteIdentity, SelectionFact, StoreOutcome, TargetId, TargetSemantics,
     TransferAnswer, TypeFacts, ValueIdentity, ValueShape, WordPart, WordStructure, WrittenPlace,
     evaluate_lifted, validate_outcome, written_in,
@@ -2940,7 +2940,7 @@ impl<'a> LatticeDriver<'a> {
         let widen = || DefValues::PerDef(self.transferred(semantics, defs, inputs, widened(defs)));
         let route = semantics.route();
         match route {
-            EvalRoute::Direct { id } if id.owner() == EvaluatorOwner::Registry => {
+            EvalRoute::Direct { id } if self.may_evaluate(id) => {
                 self.enter_direct();
             }
             // A declared implementation is registry-owned too: the
@@ -4457,6 +4457,17 @@ impl<'a> LatticeDriver<'a> {
         })
     }
 
+    /// Whether the registry's own evaluator `id` answers for the target. It
+    /// computes Tcl's result, and a core that wrote the commands again (Jim)
+    /// can give another.
+    fn may_evaluate(&self, id: NativeEvalId) -> bool {
+        id.owner() == EvaluatorOwner::Registry
+            && !self
+                .policy
+                .dialect
+                .is_some_and(tcl_dialect::DialectProfile::reimplements_its_ancestor)
+    }
+
     /// The answer of `semantics`'s declared route over `inputs`, lifted
     /// over one finite input: a registry-owned evaluator, the expression
     /// engine over the analysis services, or a declared implementation.
@@ -4469,6 +4480,9 @@ impl<'a> LatticeDriver<'a> {
         (binding, nested): (&BindingIdentity, NestedPolicy),
     ) -> LiftedAnswer {
         match semantics.route() {
+            EvalRoute::Direct { id } if !self.may_evaluate(id) => {
+                LiftedAnswer::Declined(DeclineReason::Unsupported)
+            }
             EvalRoute::Direct { id } => {
                 self.enter_direct();
                 match id.owner() {
@@ -5311,12 +5325,22 @@ impl HostSubstitutions {
         )
     }
 
+    /// The substitutions that have run before a word starting at `start`.
+    pub(crate) fn calls_before(
+        &self,
+        start: u32,
+    ) -> impl Iterator<Item = &crate::word_subst::LiftedCall> {
+        self.calls
+            .iter()
+            .filter(move |call| call.span.end() <= start)
+    }
+
     /// The versions a word of the host starting at `start` reads: the
     /// host's, without the names it writes once one of its substitutions
     /// has run before `start` (or `start` is unknown).
     pub(crate) fn versions_at(&self, start: Option<u32>) -> Cow<'_, HashMap<Symbol, Version>> {
         let ran = !self.writes.is_empty()
-            && start.is_none_or(|start| self.calls.iter().any(|call| call.span.end() <= start));
+            && start.is_none_or(|start| self.calls_before(start).next().is_some());
         if ran {
             Cow::Owned(
                 self.versions
@@ -5328,6 +5352,25 @@ impl HostSubstitutions {
         } else {
             Cow::Borrowed(&self.versions)
         }
+    }
+
+    /// Whether a substitution that runs before the word `text` at `start`
+    /// may write a variable the word reads ([`LiftedCall::spells`]).
+    ///
+    /// [`LiftedCall::spells`]: crate::word_subst::LiftedCall::spells
+    pub(crate) fn may_be_written_before(
+        &self,
+        ssa: &crate::ssa::SsaFunction,
+        text: &str,
+        start: u32,
+    ) -> bool {
+        text.contains('$')
+            && self.calls_before(start).any(|call| {
+                self.versions
+                    .keys()
+                    .map(|&symbol| ssa.var_name(symbol))
+                    .any(|name| text.contains(name) && call.spells(name))
+            })
     }
 
     /// Word `word` of `calls[call]` as the command receives it
@@ -7734,7 +7777,7 @@ impl StateInputs<'_> {
         };
         let mut budget = self.driver.budget();
         let answer = match semantics.route() {
-            EvalRoute::Direct { id } if id.owner() == EvaluatorOwner::Registry => {
+            EvalRoute::Direct { id } if self.driver.may_evaluate(id) => {
                 semantics.evaluate(&inputs, &mut budget)
             }
             // A pack's arity or option row can switch the declared route
@@ -7841,7 +7884,7 @@ impl LatticeDriver<'_> {
             .semantics()
             .ok_or(DeclineReason::NoSemantics)?;
         match semantics.route() {
-            EvalRoute::Direct { id } if id.owner() == EvaluatorOwner::Registry => {}
+            EvalRoute::Direct { id } if self.may_evaluate(id) => {}
             EvalRoute::None { reason } => return Err(DeclineReason::NoRoute(reason)),
             _ => return Err(DeclineReason::Unsupported),
         }

@@ -21,7 +21,7 @@
 
 mod common;
 
-use common::{run_tcl, run_tclsh_file, tclshs_from};
+use common::{run_tcl, run_tclsh_file, tcl, tclshs_from};
 use std::path::Path;
 
 /// Under every release from `since`, `source` prints `expected` and its
@@ -984,6 +984,196 @@ fn an_irule_reads_two_hex_digits() {
     assert!(folded.contains("n=3"), "{folded}");
     let kept = opt(r#"set n [regexp {^\x61b$} ab]; log local0. "n=$n""#);
     assert!(kept.contains("regexp"), "{kept}");
+}
+
+/// `** 1` returns its base as it is spelled; every other identity computes.
+#[test]
+fn a_power_of_one_keeps_the_spelling_of_its_base() {
+    assert_rewrites(
+        "8.5",
+        &[
+            ("puts [expr {0x10 ** 1}]", "0x10\n", "** 1"),
+            (
+                "proc p {} {set x 0x10; set y [expr {$x ** 1}]; return $y}; puts [p]",
+                "0x10\n",
+                "",
+            ),
+            (
+                "proc p {c} {if {$c} {set x 0x10} else {set x 0x20}; set y [expr {$x ** 1}]; puts $y}; p 1; p 0",
+                "0x10\n0x20\n",
+                "",
+            ),
+            ("puts [expr {0x10 ** 2}]", "256\n", "puts 256"),
+        ],
+    );
+}
+
+/// #3454: compiled, a number alone in parentheses keeps its spelling too.
+#[test]
+fn a_number_in_parentheses_keeps_its_spelling() {
+    assert_rewrites(
+        "8.5",
+        &[
+            (
+                "proc p {} {return [expr {(1.50)}]}; proc q {} {set y [expr {((0x10))}]; return $y}; puts [p],[q]\n",
+                "1.50,0x10\n",
+                "",
+            ),
+            ("puts [expr {(1.50)}],[expr {(0x10)}]\n", "1.5,16\n", ""),
+            (
+                "proc p {} {return [expr {(1.50) + 0}]}; proc q {} {return [expr {(16)}]}; puts [p],[q]\n",
+                "1.5,16\n",
+                "return [expr {1.50}]",
+            ),
+        ],
+    );
+}
+
+/// The permissive dialect names no octal rule, so `010` is no value to it.
+#[test]
+fn an_identity_keeps_expr_around_a_literal_it_respells() {
+    for source in [
+        "set v [expr {0 + 010}]; puts $v",
+        "set v [expr {1 * 010}]; puts $v",
+        "proc p {} {return [expr {010 + 0}]}; puts [p]",
+    ] {
+        let optimised = run_tcl(&[
+            "opt",
+            "--source",
+            source,
+            "--profile",
+            "full",
+            "--dialect",
+            "tcl",
+        ]);
+        for (series, tclsh) in tclshs_from("8.5") {
+            let tclsh = Path::new(&tclsh);
+            assert_eq!(
+                run_tclsh_file(tclsh, &optimised).expect("run rewrite"),
+                run_tclsh_file(tclsh, source).expect("run original"),
+                "tclsh{series}:\n{source}\n=>\n{optimised}"
+            );
+        }
+    }
+}
+
+/// `source`'s rewrite for Jim, without the report appended to it. The Jim
+/// programs below ran under jimsh 0.82.
+fn optimised_for_jim(source: &str) -> String {
+    let output = run_tcl(&[
+        "opt",
+        "--source",
+        source,
+        "--profile",
+        "full",
+        "--dialect",
+        "jim",
+    ]);
+    output
+        .split("\n# ---")
+        .next()
+        .unwrap_or_default()
+        .trim_end()
+        .to_owned()
+}
+
+/// Jim reimplements Tcl's `set`, `lassign`, `append` and the rest, so a write
+/// one makes from inside another command ends the value held before it.
+#[test]
+fn a_write_by_an_inherited_builtin_reaches_the_next_read() {
+    for (write, var) in [
+        ("puts [set x 7]", "x"),
+        ("puts [incr x]", "x"),
+        ("puts [append x 5]", "x"),
+        ("puts [lappend x 5]", "x"),
+        ("puts $([set x 7] + 1)", "x"),
+        ("lassign {8 9} x y", "x"),
+        ("puts [lassign {8 9} x]", "x"),
+        ("puts [regexp {b} abc x]", "x"),
+        ("puts [catch {error e} x]", "x"),
+    ] {
+        let source = format!("set {var} 1; {write}; puts ${var}");
+        let rewritten = optimised_for_jim(&source);
+        assert!(!rewritten.ends_with("puts 1"), "{source}\n=>\n{rewritten}");
+    }
+}
+
+#[test]
+fn a_fold_replaces_the_whole_expression_substitution() {
+    assert_eq!(
+        optimised_for_jim("proc p {} {set a 2; set d $($a*3); return x$d}; puts [p]")
+            .matches(')')
+            .count(),
+        0
+    );
+}
+
+#[test]
+fn a_literal_jim_respells_keeps_its_expression() {
+    for source in [
+        "set v [expr {0 + 010}]; puts $v",
+        "proc p {} {return [expr {1 * 010}]}; puts [p]",
+    ] {
+        let rewritten = optimised_for_jim(source);
+        assert!(
+            rewritten.contains("[expr {010}]") || rewritten.contains("puts 10"),
+            "{source}\n=>\n{rewritten}"
+        );
+    }
+}
+
+/// jimsh prints `<abc >`: Jim joins the empty word too.
+#[test]
+fn a_result_of_an_inherited_builtin_is_left_to_jim() {
+    for source in [
+        "puts <[concat abc {}]>",
+        "set v [string match *b abc]; puts $v",
+        "proc p {} {return [lindex {a b} 1]}; puts [p]",
+        // jimsh prints 4 for both; Tcl prints 3 and 2.
+        "proc p {} {for {set i 0} {$i < [string length [concat abc {}]]} {incr i} {}; return $i}; puts [p]",
+        "proc p {} {set n 0; foreach x {a b} {set v [concat $x {}]; incr n [string length $v]}; return $n}; puts [p]",
+    ] {
+        assert_eq!(optimised_for_jim(source), source);
+    }
+}
+
+/// jimsh prints `1` and `3`; Tcl prints `0` for both.
+#[test]
+fn a_shift_past_the_word_is_left_to_jim() {
+    for shift in ["1 >> 64", "7 >> 65", "1 << 64"] {
+        let source = format!("puts [expr {{{shift}}}]");
+        assert_eq!(optimised_for_jim(&source), source);
+    }
+    assert_eq!(optimised_for_jim("puts [expr {256 >> 4}]"), "puts 16");
+}
+
+#[test]
+fn an_expression_substitution_runs_its_commands() {
+    assert_eq!(
+        run_tcl(&[
+            "minify",
+            "--aggressive",
+            "--dialect",
+            "jim",
+            "--source",
+            "set x 1\nputs $([set x 7]+1)\nputs $x",
+        ])
+        .trim_end(),
+        "puts $([set x 7]+1);puts $x"
+    );
+    let output = tcl()
+        .args([
+            "diag",
+            "--dialect",
+            "jim",
+            "--source",
+            "proc p {} {puts $([set long 7] + 1); return $long}\nputs $([string length])\n",
+        ])
+        .output()
+        .expect("run tcl diag");
+    let report = String::from_utf8_lossy(&output.stdout);
+    assert!(report.contains("E002"), "{report}");
+    assert!(!report.contains("W210"), "{report}");
 }
 
 /// #3425: the last store of a `try` body is the value a handler's variable

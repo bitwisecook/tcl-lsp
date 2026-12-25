@@ -95,7 +95,9 @@ fn scope_to_value(
         return json!({ "kind": scope.kind.as_str(), "name": scope.name });
     }
     let mut procs: Vec<&ProcDef> = scope.procs.values().collect();
-    procs.sort_by_key(|p| p.name_span.start());
+    procs.sort_by(|a, b| {
+        (a.name_span.start(), &a.qualified_name).cmp(&(b.name_span.start(), &b.qualified_name))
+    });
     let proc_values: Vec<Value> = procs
         .iter()
         .map(|proc| {
@@ -256,7 +258,9 @@ pub fn symbol_graph(source: &str, dialect: &'static tcl_dialect::DialectProfile)
 
     // proc_references: every proc's deduped call sites, source-ordered keys.
     let mut all_procs: Vec<&ProcDef> = result.all_procs.values().collect();
-    all_procs.sort_by_key(|p| p.name_span.start());
+    all_procs.sort_by(|a, b| {
+        (a.name_span.start(), &a.qualified_name).cmp(&(b.name_span.start(), &b.qualified_name))
+    });
     let mut proc_references = serde_json::Map::new();
     for proc in all_procs {
         let sites = find_proc_call_sites(&proc.name, &proc.qualified_name, &result);

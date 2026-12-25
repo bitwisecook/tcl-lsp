@@ -336,11 +336,18 @@ fn entry_reads(fu: &FunctionUnit) -> HashSet<String> {
 }
 
 /// Whether the event may read a variable no list of its reads names: through a
-/// computed name, a script in a callee, or code the module cannot see.
+/// computed name, a script or an unplaced `upvar` in a callee, or code the
+/// module cannot see.
 fn reads_unlisted_names(fu: &FunctionUnit) -> bool {
     fu.dynamic_names.reads
         || fu.cfg.alias_observations.has_opaque_scope_alias
         || !fu.unseen_effects.sites().is_empty()
+        || fu
+            .cfg
+            .blocks
+            .values()
+            .flat_map(|block| &block.statements)
+            .any(crate::ssa::may_read_any_name)
 }
 
 fn returns_braced_word(fu: &FunctionUnit, block: &str) -> bool {

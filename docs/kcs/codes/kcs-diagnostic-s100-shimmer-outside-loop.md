@@ -65,6 +65,16 @@ at runtime).
 This is why the example above needs two reads. The first read of a literal
 commits the type for free; only the second, as a different type, is a shimmer.
 
+The same holds for an accumulator that starts as a literal and is extended in
+place on some paths only. `lappend` parses the literal once, and nothing turns
+the list back into a string:
+
+```tcl
+set names {a b}
+if {$more} { lappend names c }     ;# no S100 where the paths meet
+puts [llength $names]
+```
+
 ### A variable filled by a destructuring command
 
 A variable filled by a *destructuring* command — `lassign`, `scan`, `regexp`,

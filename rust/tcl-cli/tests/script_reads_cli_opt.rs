@@ -263,7 +263,7 @@ fn a_method_called_through_my_reads_its_callers_locals() {
     behave_alike("8.6", &programs);
 }
 
-/// #3393: the iRules `call` runs a procedure that may read a local, in the same
+/// #3393, #3516: the iRules `call` runs a procedure that may read a local, in the same
 /// event or a later one.
 #[test]
 fn a_procedure_run_by_call_reads_its_callers_locals() {
@@ -283,6 +283,16 @@ fn a_procedure_run_by_call_reads_its_callers_locals() {
         (
             "p {n} {upvar 1 $n x; log local0. $x}",
             "set p p; call $p d",
+            true,
+        ),
+        (
+            "p {n} {upvar 1 $n x; log local0. $x}",
+            "set nm d; call p $nm",
+            true,
+        ),
+        (
+            "p {n} {upvar 1 $n x; log local0. $x}",
+            "foreach nm {d} {call p $nm}",
             true,
         ),
         ("p {n} {log local0. $n}", "call lib::p d", true),
@@ -503,4 +513,95 @@ fn a_name_that_needs_quoting_is_kept_as_written_3400() {
     let source = "proc p {} {set {a b} 4; puts ${a b}}\nproc q {} {set c 6; puts $c}\n";
     let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
     assert!(optimised.contains("puts 6"), "{optimised}");
+}
+
+/// Scripts that set `name` in branches on `$n`, some after a first store.
+fn branch_stores(name: &str) -> [String; 4] {
+    [
+        format!("if {{$n}} {{set {name} 7}} else {{set {name} 8}}"),
+        format!("set {name} 6; if {{$n}} {{set {name} 7}}"),
+        format!("switch -- $n {{0 {{set {name} 7}} 1 {{set {name} 8}} default {{set {name} 9}}}}"),
+        format!(
+            "if {{$n > 1}} {{set {name} 7}} elseif {{$n}} {{set {name} 8}} else {{set {name} 9}}"
+        ),
+    ]
+}
+
+/// #3517: a store in a branch is read by a method, or by a computed
+/// `uplevel`, after the branches meet.
+#[test]
+fn a_store_in_a_branch_is_read_past_the_merge_3517() {
+    let method: Vec<String> = branch_stores("k")
+        .iter()
+        .flat_map(|setup| {
+            ["my show k", "[self] show k"].map(|call| {
+                format!(
+                    "oo::class create A {{\n    method show {{v}} {{upvar 1 $v z; puts $z}}\n    \
+                     method f {{n}} {{{setup}; {call}; return x}}\n}}\n\
+                     puts [catch {{[A new] f 1}} m]$m\nputs [catch {{[A new] f 0}} m]$m\n"
+                )
+            })
+        })
+        .collect();
+    behave_alike("8.6", &method);
+    let computed: Vec<String> = branch_stores("k")
+        .iter()
+        .flat_map(|setup| {
+            [
+                "set c uplevel; $c 1 {puts $k}",
+                "set c upvar; $c 1 k z; puts $z",
+            ]
+            .map(|body| {
+                format!(
+                    "proc g {{}} {{{body}}}\nproc f {{n}} {{{setup}; g; return x}}\n\
+                     puts [catch {{f 1}} m]$m\nputs [catch {{f 0}} m]$m\n"
+                )
+            })
+        })
+        .collect();
+    behave_alike("8.4", &computed);
+}
+
+/// #3516: the name an `upvar` helper aliases reaches it through a variable.
+#[test]
+fn a_helper_reads_the_variable_a_variable_names_3516() {
+    let mut programs = vec![
+        "proc p {n} {upvar 1 $n x; puts $x}\n\
+         proc f {a} {set d $a; set e $a; foreach nm {d e} {p $nm}; return x}\n\
+         puts [catch {f 7} m]$m\n"
+            .to_owned(),
+        "proc p {args} {foreach n $args {upvar 1 $n x; puts $x}}\n\
+         proc f {a} {set d $a; set e $a; foreach nm {d e} {p $nm}; return x}\n\
+         puts [catch {f 7} m]$m\n"
+            .to_owned(),
+    ];
+    programs.extend(branch_stores("d").iter().map(|setup| {
+        format!(
+            "proc p {{n}} {{upvar 1 $n x; puts $x}}\n\
+             proc f {{n}} {{{setup}; set nm d; p $nm; return x}}\n\
+             puts [catch {{f 1}} m]$m\nputs [catch {{f 0}} m]$m\n"
+        )
+    }));
+    // The level is computed too, or the words are expanded.
+    for alias in [
+        "proc bump {nm {l 1}} {upvar $l $nm v; incr v}",
+        "proc bump {nm} {upvar #[expr {[info level]-1}] $nm v; incr v}",
+    ] {
+        for call in ["bump $n", "outer $n", "bump x"] {
+            programs.push(format!(
+                "{alias}\nproc outer {{m}} {{set y 1; bump y; return $y}}\n\
+                 proc p {{}} {{set x 9; set n x; puts [{call}]; return ok}}\nputs [p]\n"
+            ));
+        }
+    }
+    behave_alike("8.4", &programs);
+    behave_alike(
+        "8.5",
+        &["set n x; puts [bump $n]", "puts [bump x]"].map(|body| {
+            format!(
+                "proc bump {{nm}} {{upvar 1 {{*}}[list $nm v]; incr v}}\n\
+                 proc p {{}} {{set x 9; {body}}}\np\n"
+            )
+        }),
+    );
 }

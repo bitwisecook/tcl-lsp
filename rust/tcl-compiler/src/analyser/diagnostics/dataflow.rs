@@ -561,7 +561,7 @@ file; this call falls through to the 'unknown' handler."
         // name-level SSA mis-folds but that a read actually observes.
         let place_suppressed = self.place_suppressed_dead_stores(fu);
         for chain in fu.def_use.chains.values() {
-            if !chain.is_dead() || chain.definition.kind != DefKind::Statement {
+            if !is_unread(fu, chain) || chain.definition.kind != DefKind::Statement {
                 continue;
             }
             let (var, version) = &chain.key;
@@ -594,7 +594,7 @@ file; this call falls through to the 'unknown' handler."
             }
             // A call to a command the module cannot see may read the name the
             // store leaves, as it may read a `::`-qualified one.
-            if fu.ssa.name_is_observed_by_unseen_call(var, *version) {
+            if fu.ssa.is_apparently_read_by_unseen_call(var, *version) {
                 continue;
             }
             // The *direct* base def of a dynamic-key element write
@@ -874,7 +874,7 @@ file; this call falls through to the 'unknown' handler."
             std::collections::HashMap::new();
         let observed_by_unseen_calls = names_observed_by_unseen_calls(fu);
         for chain in fu.def_use.chains.values() {
-            if !chain.is_dead() || chain.definition.kind != DefKind::Statement {
+            if !is_unread(fu, chain) || chain.definition.kind != DefKind::Statement {
                 continue;
             }
             let (var, version) = &chain.key;
@@ -909,7 +909,7 @@ file; this call falls through to the 'unknown' handler."
                 .def_use
                 .chains
                 .iter()
-                .any(|(k, c)| k.0 == *var && k.1 != *version && !c.is_dead());
+                .any(|(k, c)| k.0 == *var && k.1 != *version && !is_unread(fu, c));
             if any_other_live {
                 continue;
             }
@@ -1010,7 +1010,7 @@ file; this call falls through to the 'unknown' handler."
         // chain in def_use, bucket by block.
         let mut dead_idx: FxHashMap<&str, FxHashSet<usize>> = FxHashMap::default();
         for chain in fu.def_use.chains.values() {
-            if !chain.is_dead() || chain.definition.kind != DefKind::Statement {
+            if !is_unread(fu, chain) || chain.definition.kind != DefKind::Statement {
                 continue;
             }
             let Ok(idx) = usize::try_from(chain.definition.statement_index) else {
@@ -1200,7 +1200,7 @@ file; this call falls through to the 'unknown' handler."
                 .def_use
                 .chains
                 .iter()
-                .any(|(k, c)| k.0 == *param && !c.is_dead());
+                .any(|(k, c)| k.0 == *param && !is_unread(fu, c));
             if any_live {
                 continue;
             }
@@ -2186,6 +2186,9 @@ file; this call falls through to the 'unknown' handler."
         } else {
             fu.sccp.executable_blocks.iter().copied().collect()
         };
+        let Some(registry) = self.registry.clone() else {
+            return;
+        };
         let findings = crate::interval_bounds::find_interval_bounds_with(
             &fu.cfg,
             &fu.ssa,
@@ -2195,7 +2198,7 @@ file; this call falls through to the 'unknown' handler."
             // append boundary — dialect-derived facts, threaded rather than
             // ambient.
             self.bounds_release(),
-            self.grammar(),
+            (self.grammar(), &registry),
         );
         for f in findings {
             if f.span.is_empty() {
@@ -2569,6 +2572,18 @@ fn match_ipv6_candidate(bytes: &[u8], start: usize) -> Option<usize> {
     best
 }
 
+/// Whether nothing the source shows reads the definition: it has no use, or
+/// only merges that a call to unseen code needs.
+fn is_unread(
+    fu: &crate::compilation_unit::FunctionUnit,
+    chain: &crate::def_use::DefUseChain,
+) -> bool {
+    chain.uses.iter().all(|site| {
+        site.kind == crate::def_use::UseKind::PhiIncoming
+            && fu.ssa.is_call_merge(&site.variable, site.phi_version)
+    })
+}
+
 /// The names some version of which a call to a command the module cannot see
 /// holds where it runs: that code may read the name at any version it holds
 /// there, so such a name is never unused.
@@ -2576,7 +2591,7 @@ fn names_observed_by_unseen_calls(fu: &crate::compilation_unit::FunctionUnit) ->
     fu.def_use
         .chains
         .keys()
-        .filter(|(name, held)| fu.ssa.name_is_observed_by_unseen_call(name, *held))
+        .filter(|(name, held)| fu.ssa.is_apparently_read_by_unseen_call(name, *held))
         .map(|(name, _)| name.as_str())
         .collect()
 }

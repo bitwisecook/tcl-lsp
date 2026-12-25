@@ -63,6 +63,7 @@ fn terminated(sm: &SourceMap<'_>, token: Token) -> bool {
     let closer = match token.kind {
         TokenType::Str => b'}',
         TokenType::Cmd => b']',
+        TokenType::ExprSugar => b')',
         _ => return false,
     };
     let idx =
@@ -119,7 +120,10 @@ impl Descended {
 #[must_use]
 pub fn descend_token(sm: &SourceMap<'_>, token: Token, config: LexerConfig) -> Descended {
     let (start, _end) = sm.range_positions(token.span);
-    let (b_off, b_line, b_col, term) = if matches!(token.kind, TokenType::Str | TokenType::Cmd) {
+    let (b_off, b_line, b_col, term) = if matches!(
+        token.kind,
+        TokenType::Str | TokenType::Cmd | TokenType::ExprSugar
+    ) {
         (
             start.offset + u32::from(token.content_offset),
             start.line,

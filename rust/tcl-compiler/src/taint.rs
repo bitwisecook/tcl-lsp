@@ -1302,6 +1302,37 @@ fn interproc_call_taints_global(command: &str, defined_name: &str, ctx: TaintCtx
         .is_some_and(|writes| writes.contains(defined_name))
 }
 
+/// Whether `name` is an array element and the call names only other elements of
+/// that array, each by a constant key, as what it writes: `append a(k) $x`
+/// leaves `a(j)` as it was.
+fn writes_other_elements(
+    registry: &CommandRegistry,
+    command: &str,
+    args: &[&str],
+    name: &str,
+) -> bool {
+    use tcl_syntax::naming::{ElementKey, source_element_key};
+    let Some(ElementKey::Literal { array, .. }) = source_element_key(name) else {
+        return false;
+    };
+    let mut others = false;
+    for index in registry.arg_indices_for_role(command, args, ArgRole::VarWrite) {
+        let Some(&word) = args.get(index) else {
+            return false;
+        };
+        match source_element_key(word) {
+            Some(ElementKey::Literal { array: written, .. }) => {
+                if word == name {
+                    return false;
+                }
+                others |= written == array;
+            }
+            _ => return false,
+        }
+    }
+    others
+}
+
 /// The taint of the variable a word spells. In a nested script an element
 /// (`$x(1)`) has its own: the script enters with its array's taint too, which
 /// another element may have given it.
@@ -1515,6 +1546,11 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
             if interproc_call_taints_global(command, defined_name, ctx) {
                 return TaintLattice::tainted();
             }
+            if writes_other_elements(ctx.registry, command, &arg_refs, defined_name)
+                && call_own_taint((command, args, &arg_refs), uses, taints, ctx).is_none()
+            {
+                return var_taint(defined_name, uses, taints, ssa);
+            }
             let stored = *shared.get_or_insert_with(|| {
                 call_result_taint((command, args, &arg_refs), uses, taints, ctx)
             });
@@ -1551,8 +1587,23 @@ fn call_result_taint<S: std::hash::BuildHasher>(
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
 ) -> TaintLattice {
+    call_own_taint((command, args, arg_refs), uses, taints, ctx).unwrap_or_else(|| {
+        args.iter().fold(TaintLattice::clean(), |t, arg| {
+            t.join(word_taint(arg, uses, taints, ctx))
+        })
+    })
+}
+
+/// The taint a sanitiser, a source or a summarised procedure gives its result,
+/// whatever its arguments hold.
+fn call_own_taint<S: std::hash::BuildHasher>(
+    (command, args, arg_refs): (&str, &[String], &[&str]),
+    uses: &HashMap<Symbol, u32>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+    ctx: TaintCtx<'_>,
+) -> Option<TaintLattice> {
     if is_sanitiser(ctx.registry, command, arg_refs) {
-        return TaintLattice::clean();
+        return Some(TaintLattice::clean());
     }
     source_colour(
         ctx.registry,
@@ -1563,11 +1614,6 @@ fn call_result_taint<S: std::hash::BuildHasher>(
         ctx.source_position,
     )
     .or_else(|| interproc_call_taint(command, args, uses, taints, ctx))
-    .unwrap_or_else(|| {
-        args.iter().fold(TaintLattice::clean(), |t, arg| {
-            t.join(word_taint(arg, uses, taints, ctx))
-        })
-    })
 }
 
 /// Apply rendered-property-derived colours to a taint lattice.
@@ -5179,6 +5225,9 @@ fn emit_regexp_pattern_warnings<S: std::hash::BuildHasher>(
 /// hazard (see [`collect_coercion_operands`]).
 struct CoercionOperand {
     name: String,
+    /// The variable whose taint the operand has: `a(k)` for a constant key,
+    /// the array for a computed one.
+    place: String,
     /// Offset of this occurrence relative to the expr's own source text,
     /// when known. `None` for a var recovered from an unparsed
     /// [`ExprNode::Raw`] fallback, which carries no per-occurrence
@@ -5289,11 +5338,15 @@ fn collect_coercion_operands(
     }
     match expr {
         ExprNode::Var {
-            name, start, end, ..
+            text,
+            name,
+            start,
+            end,
         } => {
             if in_context && !name.is_empty() {
                 out.push(CoercionOperand {
                     name: name.clone(),
+                    place: crate::naming::element_var_name(text).to_owned(),
                     rel_span: Some((*start, *end)),
                 });
             }
@@ -5325,7 +5378,7 @@ fn collect_coercion_operands(
             }
         }
         ExprNode::Raw { text } => {
-            let names = (ExprNode::Raw { text: text.clone() }).vars_with_grammar(grammar);
+            let names = expr.vars_element_qualified_with_grammar(grammar);
             if !in_context
                 && holds_one_whole_var_ref(
                     text,
@@ -5335,9 +5388,10 @@ fn collect_coercion_operands(
             {
                 return;
             }
-            for name in names {
+            for place in names {
                 out.push(CoercionOperand {
-                    name,
+                    name: crate::naming::normalise_var_name(&place).to_owned(),
+                    place,
                     rel_span: None,
                 });
             }
@@ -5367,12 +5421,12 @@ fn emit_expr_coercion_warnings<S: std::hash::BuildHasher>(
 ) {
     let mut hits = Vec::new();
     collect_coercion_operands(expr, true, &mut hits, 0, grammar);
-    let mut emitted: FxHashSet<Symbol> = FxHashSet::default();
+    let mut emitted: FxHashSet<String> = FxHashSet::default();
     for hit in hits {
-        let Some((sym, ver)) = resolve(&hit.name) else {
+        let Some((sym, ver)) = resolve(&hit.place) else {
             continue;
         };
-        if is_seeded_global_v0(&hit.name, ver) || !emitted.insert(sym) {
+        if is_seeded_global_v0(&hit.name, ver) || emitted.contains(&hit.name) {
             continue;
         }
         let t = taints
@@ -5382,6 +5436,7 @@ fn emit_expr_coercion_warnings<S: std::hash::BuildHasher>(
         if !t.is_tainted() {
             continue;
         }
+        emitted.insert(hit.name.clone());
         let span = match (hit.rel_span, base_offset) {
             (Some((s, e)), Some(base)) => Span::new(base + s, base + e),
             _ => fallback_span,
@@ -7952,9 +8007,9 @@ mod tests {
     }
 
     #[test]
-    fn classify_irules_sink_prefix_abbreviation() {
-        // `HTTP::cookie ins` is a legal abbreviation of `insert`
-        // and must still classify as the IRULE3002 output sink.
+    fn classify_irules_sink_takes_no_abbreviation() {
+        // BIG-IP reads a short word as the name of a cookie, never as
+        // `insert` (#3490).
         let reg = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let hit = classify_sink(
             reg,
@@ -7962,9 +8017,7 @@ mod tests {
             &["ins".to_owned(), "sid".to_owned(), "val".to_owned()],
             Some(tcl_dialect::DialectProfile::irules()),
         );
-        assert_eq!(hit.as_ref().map(|(c, _)| *c), Some(DiagCode::Irule3002));
-        // The label reports the canonical subcommand name.
-        assert_eq!(hit.as_ref().unwrap().1, "HTTP::cookie insert");
+        assert_eq!(hit, None);
     }
 
     #[test]
@@ -9321,6 +9374,75 @@ mod tests {
         ] {
             let hits = switch_integer_t100s(release, call);
             assert!(hits.is_empty(), "{release} `{call}`: {hits:?}");
+        }
+    }
+
+    #[test]
+    fn t100_reads_the_element_a_condition_names() {
+        use crate::compilation_unit::CompilationUnit;
+        let registry = CommandRegistry::build_default();
+        let lines = |body: &str| -> Vec<usize> {
+            let source = format!("proc f {{k n}} {{\n{body}\n}}\n");
+            let cu = CompilationUnit::build_for(&source, &registry, false)
+                .with_interprocedural(&registry, None);
+            find_taint_warnings_for_cu(&cu, &registry, None)
+                .iter()
+                .filter(|w| w.code == DiagCode::T100)
+                .map(|w| source[..w.span.start() as usize].matches('\n').count())
+                .collect()
+        };
+        for (body, expected) in [
+            (
+                "global c\nset c(m) [gets stdin]\nif {$c(p)} {puts 1}",
+                vec![],
+            ),
+            (
+                "global c\nif {$n} {set c(m) [gets stdin]}\nif {$c(p)} {foo $c(p,x)}\nif {$c(q)} {puts 2}",
+                vec![],
+            ),
+            (
+                "set c(p) 1\nset c(m) [gets stdin]\nset x [expr {$c(p) + 1}]",
+                vec![],
+            ),
+            (
+                "global c\nset c(m) [gets stdin]\nif {$c(m)} {puts 1}",
+                vec![3],
+            ),
+            (
+                "global c\nif {$n} {set c(m) [gets stdin]}\nif {$c(m)} {puts 1}",
+                vec![3],
+            ),
+            (
+                "global c\nset c($k) [gets stdin]\nif {$c(m)} {puts 1}",
+                vec![3],
+            ),
+            (
+                "global c\nset c(m) [gets stdin]\nif {$c($k)} {puts 1}",
+                vec![3],
+            ),
+            (
+                "set c(p) 1\nset c(m) [gets stdin]\nset x [expr {$c(p) + $c(m)}]",
+                vec![3],
+            ),
+            ("array set c [gets stdin]\nif {$c(m)} {puts 1}", vec![2]),
+            (
+                "global c\nappend c(m) [gets stdin]\nset x [expr {$c(p) + 1}]",
+                vec![],
+            ),
+            (
+                "global c\nappend c(m) [gets stdin]\nset x [expr {$c(m) + 1}]",
+                vec![3],
+            ),
+            (
+                "global c\nappend c($k) [gets stdin]\nset x [expr {$c(p) + 1}]",
+                vec![3],
+            ),
+            (
+                "global c\nset c(p) [gets stdin]\nappend c(m) 1\nset x [expr {$c(p) + 1}]",
+                vec![4],
+            ),
+        ] {
+            assert_eq!(lines(body), expected, "{body}");
         }
     }
 

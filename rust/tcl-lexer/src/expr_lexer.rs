@@ -333,19 +333,12 @@ struct Inner<'s> {
     /// The release's number grammar, forwarded intact to the shared
     /// expression-numeral boundary scanner.
     numbers: tcl_dialect::NumberSyntax,
-    /// The release's `${…}` close rule, forwarded intact to the shared owner
-    /// [`crate::ranges::braced_var_name_end`]. `expr` bodies are ordinary Tcl
-    /// words, so `expr {${a{b}c} + 1}` must resolve the reference exactly as
-    /// `if {${a{b}c} > 3}` does; re-deriving it here with a first-`}` scan made
-    /// the VM answer one expression grammar two ways depending on the carrying
-    /// command (issue #1601).
-    braced_var: tcl_dialect::BracedVarStyle,
-    /// The release's source-level array-index grammar. Kept with the other
-    /// profile grammar facts so `expr` cannot accept an index the containing
-    /// script lexer rejects (issue #1732).
-    array_index: tcl_dialect::ArrayIndexSyntax,
-    /// The release's bare variable-name rule.
-    var_syntax: tcl_dialect::VarSyntax,
+    /// The release's word grammar, for the shared owners that read a
+    /// reference, an array index or a quoted operand. `expr` bodies are
+    /// ordinary Tcl words, so `expr {${a{b}c} + 1}` must resolve the reference
+    /// exactly as `if {${a{b}c} > 3}` does (#1601), and cannot accept an index
+    /// the containing script lexer rejects (#1732).
+    words: crate::LexerConfig,
     /// The release whose `expr` lexeme table this dialect uses, for the
     /// word-shaped operators (`eq`, `in`, `lt`, …) — the profile's
     /// `expr_grammar_base`, resolved through
@@ -391,9 +384,7 @@ impl<'s> Inner<'s> {
             f5_word_grammar,
             expr_comments: grammar.expr_comments.comments(),
             numbers: grammar.numbers,
-            braced_var: grammar.braced_var,
-            array_index: grammar.array_index,
-            var_syntax: grammar.var_syntax,
+            words: crate::LexerConfig::from_grammar(*grammar),
             expr_grammar_base,
             numeric_suffix_probe: false,
             first_error: None,
@@ -559,7 +550,7 @@ impl<'s> Inner<'s> {
         self.i += 1;
         if self.i < self.b.len() && self.b[self.i] == b'{' {
             // The name starts just past the `${`.
-            match crate::ranges::braced_var_name_end(self.b, self.i + 1, self.braced_var) {
+            match crate::ranges::braced_var_name_end(self.b, self.i + 1, self.words.braced_var) {
                 crate::ranges::BracedVarEnd::Closed(end) => self.i = end + 1,
                 crate::ranges::BracedVarEnd::Unterminated => {
                     // Preserve a recovery token for editor callers, but a
@@ -573,15 +564,15 @@ impl<'s> Inner<'s> {
             // The bare name and its index end where every other surface ends
             // them: a lone `:` ends the name, so `expr {$x>0?$y:$z}` keeps its
             // ternary separator, and a colon run after `::` is consumed.
-            self.i = crate::ranges::bare_var_name_end(self.b, self.i, self.var_syntax);
+            self.i = crate::ranges::bare_var_name_end(self.b, self.i, self.words.var_syntax);
             if self.i < self.b.len() && self.b[self.i] == b'(' {
                 let open = self.i;
                 let scan = crate::ranges::scan_array_index_observed(
                     self.b,
                     open,
-                    self.array_index,
-                    self.braced_var,
-                    self.var_syntax,
+                    self.words.array_index,
+                    self.words.braced_var,
+                    self.words.var_syntax,
                     |_, _| {},
                 );
                 self.i = scan.resume;
@@ -617,7 +608,7 @@ impl<'s> Inner<'s> {
 
     fn quoted(&mut self) -> ExprToken {
         let start = self.i;
-        if let Some(close) = close_quote_offset(self.s, start) {
+        if let Some(close) = close_quote_offset(self.s, start, self.words) {
             self.i = close + 1;
         } else {
             // As with an unterminated command substitution, retain the
