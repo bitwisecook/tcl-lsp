@@ -4364,8 +4364,17 @@ fn readable_script_argument(
             let crate::ir_helpers::ExecutionNamespace::Exact(namespace) = namespace else {
                 return None;
             };
-            constructed_script_words_with(source, registry, bindings, namespace, trust)
-                .map(tcl_syntax::list::join_list)
+            constructed_script_words_with(source, registry, bindings, namespace, trust).map(
+                |words| {
+                    let word = |word: Option<String>| {
+                        word.map_or_else(
+                            || UNKNOWN_VALUE_WORD.to_owned(),
+                            |value| tcl_syntax::list::join_list([value]),
+                        )
+                    };
+                    words.into_iter().map(word).collect::<Vec<_>>().join(" ")
+                },
+            )
         })
 }
 
@@ -4404,8 +4413,15 @@ pub(crate) fn constructed_script_words(
     bindings: &ModuleCommandBindings,
     namespace: &str,
 ) -> Option<Vec<String>> {
-    constructed_script_words_with(word, registry, bindings, namespace, ConstructorTrust::Sound)
+    constructed_script_words_with(word, registry, bindings, namespace, ConstructorTrust::Sound)?
+        .into_iter()
+        .collect()
 }
+
+/// How a script spells a word of a constructed list whose value the source
+/// does not state. The constructor quotes the value, so the script reads it as
+/// one word, whatever it holds.
+const UNKNOWN_VALUE_WORD: &str = "$value";
 
 /// Which rebinding of a list constructor a constructed-body read rules out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -4418,17 +4434,20 @@ pub(crate) enum ConstructorTrust {
     /// Those of the code the module holds: the constructor's own spelling
     /// resolves only to the registry's constructor. A module-wide effect
     /// nothing can bound is code the module cannot see, which this trust
-    /// takes not to rebind it.
+    /// takes not to rebind it. A word whose value is computed is read as one
+    /// unknown value.
     SeenCode,
 }
 
+/// The words the constructor returns, `None` for one whose value the source
+/// does not state, which only [`ConstructorTrust::SeenCode`] admits.
 fn constructed_script_words_with(
     word: &str,
     registry: &CommandRegistry,
     bindings: &ModuleCommandBindings,
     namespace: &str,
     trust: ConstructorTrust,
-) -> Option<Vec<String>> {
+) -> Option<Vec<Option<String>>> {
     let inner = word
         .strip_prefix('[')
         .and_then(|word| word.strip_suffix(']'))?;
@@ -4446,7 +4465,7 @@ fn constructed_script_words_with(
     }
     let source_map = tcl_lexer::SourceMap::new(inner);
     let tokens = crate::ir::CommandTokens::from_segmented(&source_map, config, command);
-    let words: Vec<String> = tokens
+    let words: Vec<Option<String>> = tokens
         .words()
         .iter()
         .map(|word| {
@@ -4455,14 +4474,19 @@ fn constructed_script_words_with(
                 &config,
                 tcl_syntax::word_rules::WordValueRules::from_config(&config),
             ) {
-                crate::registry_invocation::EffectiveInvocationWord::Literal(value) => Some(value),
-                crate::registry_invocation::EffectiveInvocationWord::Dynamic
-                | crate::registry_invocation::EffectiveInvocationWord::Expanded
+                crate::registry_invocation::EffectiveInvocationWord::Literal(value) => {
+                    Some(Some(value))
+                }
+                crate::registry_invocation::EffectiveInvocationWord::Dynamic => {
+                    (trust == ConstructorTrust::SeenCode).then_some(None)
+                }
+                crate::registry_invocation::EffectiveInvocationWord::Expanded
                 | crate::registry_invocation::EffectiveInvocationWord::Opaque => None,
             }
         })
         .collect::<Option<_>>()?;
     let (builder, operands) = words.split_first()?;
+    let builder = builder.as_deref()?;
     // A dynamic mutation may have replaced the constructor even when its
     // literal spelling has no individually enumerable transition. Requiring
     // whole-module provenance keeps runtime replay and static effect summaries
@@ -4484,9 +4508,12 @@ fn constructed_script_words_with(
         if !target.registry_backed {
             return None;
         }
-        let mut arguments = target.prepended;
+        let mut arguments: Vec<Option<String>> = target.prepended.into_iter().map(Some).collect();
         arguments.extend(operands.iter().cloned());
-        let argument_refs: Vec<&str> = arguments.iter().map(String::as_str).collect();
+        let argument_refs: Vec<&str> = arguments
+            .iter()
+            .map(|word| word.as_deref().unwrap_or(UNKNOWN_VALUE_WORD))
+            .collect();
         let invocation = registry.resolve_invocation(
             &target.command,
             &argument_refs,
@@ -4498,7 +4525,11 @@ fn constructed_script_words_with(
             return None;
         };
         let projected = arguments.get(usize::from(from)..)?.to_vec();
-        if projected.first().is_none_or(String::is_empty) {
+        if projected
+            .first()
+            .and_then(Option::as_deref)
+            .is_none_or(str::is_empty)
+        {
             return None;
         }
         projections.insert(projected);
