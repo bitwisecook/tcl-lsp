@@ -10,16 +10,16 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Lane | fails | check | unproven | passes | covered | total |
 | --- | --- | --- | --- | --- | --- | --- |
-| A | 0 | 2 | 0 | 126 | 52 | 180 |
-| B | 17 | 18 | 29 | 51 | 0 | 115 |
-| C | 1 | 1 | 5 | 13 | 1 | 21 |
-| D | 5 | 0 | 4 | 0 | 122 | 131 |
-| E | 9 | 3 | 12 | 4 | 58 | 86 |
-| F | 2 | 4 | 16 | 2 | 156 | 180 |
-| G | 0 | 0 | 18 | 1 | 0 | 19 |
-| H | 0 | 1 | 12 | 3 | 0 | 16 |
-| J | 2 | 0 | 0 | 0 | 0 | 2 |
-| all | 36 | 29 | 96 | 200 | 389 | 750 |
+| A | 0 | 2 | 0 | 178 | 180 |
+| B | 20 | 18 | 15 | 62 | 115 |
+| C | 1 | 1 | 5 | 14 | 21 |
+| D | 5 | 0 | 4 | 122 | 131 |
+| E | 9 | 3 | 12 | 62 | 86 |
+| F | 2 | 4 | 16 | 158 | 180 |
+| G | 0 | 0 | 18 | 1 | 19 |
+| H | 0 | 1 | 12 | 3 | 16 |
+| J | 2 | 0 | 0 | 0 | 2 |
+| all | 39 | 29 | 82 | 600 | 750 |
 
 ## Lane A
 
@@ -250,34 +250,34 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2335](https://github.com/bitwisecook/tcl-lsp/issues/2335) W210 false positive: a read inside a loop after a call the module cannot see is reported as read before set | closed | check | W210 still reported |
 | [#2247](https://github.com/bitwisecook/tcl-lsp/issues/2247) `::tcl::dict::with` draws W002 and W211 under `tcl8.6` where `dict with` draws neither | closed | check | same diagnostics as `rust` |
 | [#3373](https://github.com/bitwisecook/tcl-lsp/issues/3373) W210 false negative: `regsub b $n X n` and `lassign $n n` read an unset variable | open | unproven | no Tcl example |
-| [#3284](https://github.com/bitwisecook/tcl-lsp/issues/3284) Lost W210 when a rebound `regexp` does not match, a rebound `unset` removes the variable, or the rename is conditional | open | unproven | not judged |
+| [#3284](https://github.com/bitwisecook/tcl-lsp/issues/3284) Lost W210 when a rebound `regexp` does not match, a rebound `unset` removes the variable, or the rename is conditional | open | fails | cases 1 and 3 are right; no W210 after `rename unset via; via -nocomplain n`; next lane B pull request |
 | [#3280](https://github.com/bitwisecook/tcl-lsp/issues/3280) W210 inside `catch`: a `for` init that returns, and `finally` after a handler that returns | open | unproven | no Tcl example |
 | [#3274](https://github.com/bitwisecook/tcl-lsp/issues/3274) False W210: `info exists` under another name counts as a read before set (`rename info add; add exists x`) | open | unproven | not judged |
 | [#3177](https://github.com/bitwisecook/tcl-lsp/issues/3177) False W210 on a method parameter when the class definition is inside catch | open | unproven | not judged |
-| [#3125](https://github.com/bitwisecook/tcl-lsp/issues/3125) W210: rebound builtin setters are not resolved inside procs | open | unproven | not judged |
-| [#3124](https://github.com/bitwisecook/tcl-lsp/issues/3124) W210: the #3096 same-command alias recovery covers only the exact proc-first shape | open | unproven | not judged |
-| [#3106](https://github.com/bitwisecook/tcl-lsp/issues/3106) W210 treats a user-defined or unimported `test` command as tcltest | open | unproven | not judged |
+| [#3125](https://github.com/bitwisecook/tcl-lsp/issues/3125) W210: rebound builtin setters are not resolved inside procs | open | passes | behaves as tclsh does on 24 December; needs a named test |
+| [#3124](https://github.com/bitwisecook/tcl-lsp/issues/3124) W210: the #3096 same-command alias recovery covers only the exact proc-first shape | open | passes | behaves as tclsh does on 24 December; needs a named test |
+| [#3106](https://github.com/bitwisecook/tcl-lsp/issues/3106) W210 treats a user-defined or unimported `test` command as tcltest | open | passes | behaves as tclsh does on 24 December; needs a named test |
 | [#3105](https://github.com/bitwisecook/tcl-lsp/issues/3105) W210 missed: a top-level write after a tcltest `test` hides an undefined read in its script (#3066 regression) | closed | passes | covered by `tcl-cli/tests/value_transfers_cli`, PR [3449](https://github.com/bitwisecook/tcl-lsp/pull/3449) |
 | [#2959](https://github.com/bitwisecook/tcl-lsp/issues/2959) [audit C16] Preserve ordered variable reads in both tcltest command spellings | closed | unproven | no Tcl example |
 | [#2954](https://github.com/bitwisecook/tcl-lsp/issues/2954) [audit C213/C220/C222] Use ordered variable reads and resolved command roles for W210 | closed | passes | covered by `tcl-cli/tests/value_transfers_cli`, PR [3449](https://github.com/bitwisecook/tcl-lsp/pull/3449); role tests still to port |
-| [#2915](https://github.com/bitwisecook/tcl-lsp/issues/2915) W210 never checks scripts of a qualified `::tcltest::test` | closed | unproven | not judged |
-| [#2914](https://github.com/bitwisecook/tcl-lsp/issues/2914) A proc defined after `namespace import` is an unseen call, masking W210 | closed | unproven | not judged |
-| [#2913](https://github.com/bitwisecook/tcl-lsp/issues/2913) W210 only checks the first imported tcltest `test` in a file | closed | unproven | not judged |
-| [#2912](https://github.com/bitwisecook/tcl-lsp/issues/2912) W210 in a tcltest script is anchored on `test`, not the read | closed | unproven | not judged |
+| [#2915](https://github.com/bitwisecook/tcl-lsp/issues/2915) W210 never checks scripts of a qualified `::tcltest::test` | closed | passes | behaves as tclsh does on 24 December; needs a named test |
+| [#2914](https://github.com/bitwisecook/tcl-lsp/issues/2914) A proc defined after `namespace import` is an unseen call, masking W210 | closed | passes | behaves as tclsh does on 24 December; needs a named test |
+| [#2913](https://github.com/bitwisecook/tcl-lsp/issues/2913) W210 only checks the first imported tcltest `test` in a file | closed | passes | behaves as tclsh does on 24 December; needs a named test |
+| [#2912](https://github.com/bitwisecook/tcl-lsp/issues/2912) W210 in a tcltest script is anchored on `test`, not the read | closed | passes | behaves as tclsh does on 24 December; needs a named test |
 | [#2742](https://github.com/bitwisecook/tcl-lsp/issues/2742) Model Tcl 9.0.5 bundled packages and tcltest 2.6 options | open | unproven | no Tcl example |
-| [#2684](https://github.com/bitwisecook/tcl-lsp/issues/2684) False W210/W220 for variables set by `uplevel 0 script` (runs in the current frame, like eval) | closed | unproven | not judged |
+| [#2684](https://github.com/bitwisecook/tcl-lsp/issues/2684) False W210/W220 for variables set by `uplevel 0 script` (runs in the current frame, like eval) | closed | fails | `uplevel 0` is right with PR [3449](https://github.com/bitwisecook/tcl-lsp/pull/3449); `uplevel 1 {set z 1}; return $z` gives no W210; next lane B pull request |
 | [#2662](https://github.com/bitwisecook/tcl-lsp/issues/2662) W210 and W213 overstate the exception path before a literal store | closed | unproven | not judged |
 | [#2654](https://github.com/bitwisecook/tcl-lsp/issues/2654) W210 visits a short-circuited expr operand | closed | unproven | not judged |
 | [#2651](https://github.com/bitwisecook/tcl-lsp/issues/2651) W230 applies built-in bounds to a shadowing procedure | closed | unproven | not judged |
 | [#2640](https://github.com/bitwisecook/tcl-lsp/issues/2640) W231 uses a stale list length across an intervening script write | closed | unproven | not judged |
-| [#2607](https://github.com/bitwisecook/tcl-lsp/issues/2607) No read-before-set warning (W210) for variables read in TclOO method bodies | closed | unproven | not judged |
+| [#2607](https://github.com/bitwisecook/tcl-lsp/issues/2607) No read-before-set warning (W210) for variables read in TclOO method bodies | closed | fails | no W210 for `return $count` or `puts $count` in a method body; next lane B pull request |
 | [#2579](https://github.com/bitwisecook/tcl-lsp/issues/2579) W214 anchored at 1:1 for an unterminated proc body | closed | unproven | not judged |
-| [#2501](https://github.com/bitwisecook/tcl-lsp/issues/2501) False positive W210 diagnostic for variables assigned through lassign command | closed | unproven | not judged |
+| [#2501](https://github.com/bitwisecook/tcl-lsp/issues/2501) False positive W210 diagnostic for variables assigned through lassign command | closed | passes | behaves as tclsh does on 24 December; needs a named test |
 | [#2387](https://github.com/bitwisecook/tcl-lsp/issues/2387) W230 does not read a `lindex` nested in a quoted word, and an `lrange` past the end draws nothing | closed | unproven | not judged |
-| [#2372](https://github.com/bitwisecook/tcl-lsp/issues/2372) The W210 KCS note promises `info vars` and `catch {set _ $X}` idiom narrowing that the analyser does not do | closed | unproven | not judged |
+| [#2372](https://github.com/bitwisecook/tcl-lsp/issues/2372) The W210 KCS note promises `info vars` and `catch {set _ $X}` idiom narrowing that the analyser does not do | closed | passes | behaves as tclsh does on 24 December; needs a named test |
 | [#2290](https://github.com/bitwisecook/tcl-lsp/issues/2290) Another W210 false positive | open | unproven | no Tcl example |
-| [#2286](https://github.com/bitwisecook/tcl-lsp/issues/2286) W210 false triggering | closed | unproven | not judged |
-| [#2246](https://github.com/bitwisecook/tcl-lsp/issues/2246) The W210 `dict with` harvest's same-block literal fallback reads through an intervening `dict unset` | closed | unproven | not judged |
+| [#2286](https://github.com/bitwisecook/tcl-lsp/issues/2286) W210 false triggering | closed | passes | behaves as tclsh does on 24 December; needs a named test |
+| [#2246](https://github.com/bitwisecook/tcl-lsp/issues/2246) The W210 `dict with` harvest's same-block literal fallback reads through an intervening `dict unset` | closed | passes | behaves as tclsh does on 24 December; needs a named test |
 | [#2143](https://github.com/bitwisecook/tcl-lsp/issues/2143) A proc materialised from a `subst -nocommands` factory has no span: its W214 is anchored at line 1, column 1 | open | unproven | not judged |
 | [#2117](https://github.com/bitwisecook/tcl-lsp/issues/2117) W210 variable read before set reports wrongly | closed | unproven | no Tcl example |
 | [#3290](https://github.com/bitwisecook/tcl-lsp/issues/3290) W210 false positive: a tcltest body loses an `info exists` guard on an element, or one joined with && or \|\| | open | passes | W210 not reported |
