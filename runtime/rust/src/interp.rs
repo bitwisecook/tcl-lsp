@@ -11887,14 +11887,8 @@ impl Interp {
         ns: NsId,
         call_args: &[*mut TclObj],
         usage_called: &[u8],
-        meta: CallMeta,
+        mut meta: CallMeta,
     ) -> Code {
-        let has_args = params.last().is_some_and(|p| p.name == b"args");
-        let positional = if has_args {
-            &params[..params.len() - 1]
-        } else {
-            params
-        };
         // A release that compiles a body whole as its procedure is called
         // refuses it before binding a word or running a command
         // (`TclProcCompileProc`).
@@ -11906,149 +11900,11 @@ impl Interp {
                 return code;
             }
         }
-        // The `wrong # args` command prefix (an OO method passes the invoking
-        // `obj method`; everything else uses the invoked name).
-        let usage = meta.usage_prefix.as_deref().unwrap_or(usage_called);
-        // Arity (defaults assumed trailing — the common shape): supplied must
-        // cover the no-default params, and not exceed the positionals unless an
-        // `args` catch-all soaks up the rest.
-        let supplied = call_args.len();
-        let required = positional.iter().filter(|p| p.default.is_none()).count();
-        if supplied < required || (!has_args && supplied > positional.len()) {
-            return self.procedure_wrong_args(usage, params, &meta.usage_words);
-        }
-        // Recursion bound (catchable, not a stack overflow).
-        if self.recursion_depth.get() >= self.recursion_limit.get() {
-            return self.error(b"too many nested evaluations (infinite loop?)");
-        }
-        self.recursion_depth.set(self.recursion_depth.get() + 1);
-
-        self.enter_namespace_activation(ns);
-        if meta.same_level {
-            self.frames.borrow_mut().push_same_level(ns);
-        } else {
-            self.frames.borrow_mut().push(ns);
-        }
-        // Record the invocation words for `info level N`: an OO constructor
-        // supplies the `create`/`new` invocation words verbatim; otherwise the
-        // invoked name plus the supplied arguments.
-        let words = meta.level_words.unwrap_or_else(|| {
-            let mut w = Vec::with_capacity(call_args.len() + 1);
-            w.push(Owned::fresh(new_string(usage_called)));
-            w.extend(call_args.iter().map(|&a| Owned::share(a)));
-            w
-        });
-        self.frames.borrow_mut().set_words(words.into());
-        if tcl_registry::release_compilation::compile_procedures_modelled(self.runtime_version()) {
-            let unit = crate::compiled_locals::ProcUnit::new(
-                body,
-                params.iter().map(|param| param.name.clone()).collect(),
-            );
-            self.frames.borrow_mut().set_unit(Rc::new(unit));
-        }
-        let saved_ns = self.current_ns.get();
-        self.current_ns.set(ns);
-
-        // Pre-link a TclOO method's declared instance variables: each name in
-        // the frame becomes a link to the object's namespace variable (`ns`), so
-        // the method sees instance state without an explicit `variable`.
-        for (local, target) in meta.link_vars {
-            self.make_tcloo_variable_mapped(ns, local, target);
-        }
-
-        // Bind positionals left-to-right: the supplied arg, else the default.
-        // Binding is purely positional — a defaulted parameter does *not* yield
-        // its slot to a later one, so a required parameter reached with no
-        // supplied arg (a non-trailing default, e.g. `proc p {a {b 2} c}` called
-        // with 2 args) is a `wrong # args` error, matching tclsh 9.0.
-        for (i, p) in positional.iter().enumerate() {
-            let stored = if i < call_args.len() {
-                self.var_set(&p.name, call_args[i])
-            } else if let Some(def) = &p.default {
-                // A fresh rc-0 default; `var_set` retains it, so on the error
-                // path it must be dropped.
-                let o = new_string(def);
-                match self.var_set(&p.name, o) {
-                    Ok(()) => Ok(()),
-                    Err(e) => {
-                        drop_fresh(o);
-                        Err(e)
-                    }
-                }
-            } else {
-                let popped = self.frames.borrow_mut().pop();
-                self.current_ns.set(saved_ns);
-                self.leave_namespace_activation(popped);
-                self.recursion_depth.set(self.recursion_depth.get() - 1);
-                return self.procedure_wrong_args(usage, params, &meta.usage_words);
-            };
-            if stored.is_err() {
-                let popped = self.frames.borrow_mut().pop();
-                self.current_ns.set(saved_ns);
-                self.leave_namespace_activation(popped);
-                self.recursion_depth.set(self.recursion_depth.get() - 1);
-                return self.error(b"proc parameter binding failed");
-            }
-        }
-        // The `args` catch-all: a list of the remaining args. Clamp the split
-        // point — when trailing positionals took their defaults, fewer args were
-        // supplied than there are positionals, so `args` is simply empty.
-        if has_args {
-            let rest = &call_args[positional.len().min(call_args.len())..];
-            let list = crate::list::new_list_obj(rest); // rc 0; var_set retains
-            if self.var_set(b"args", list).is_err() {
-                drop_fresh(list);
-            }
-        }
-
-        // The proc body runs as its own `info frame` level: `type proc` (or
-        // `source` if defined in a sourced file), the proc FQN, and the new call
-        // level (set after `frames.push`, so `current_level` is the proc's).
-        // A TclOO method body carries its method context for `info frame`
-        // (`method`/`class`|`object`), which displaces the `proc` key.
-        let oo = match &meta.err {
-            ProcFrame::Method {
-                kind,
-                declarer,
-                what,
-                ..
-            } => {
-                let method = match what {
-                    MethodFrameWhat::Named(n) => n.to_vec(),
-                    MethodFrameWhat::Constructor => b"<constructor>".to_vec(),
-                    MethodFrameWhat::Destructor => b"<destructor>".to_vec(),
-                };
-                Some((method, kind.to_vec(), *declarer))
-            }
-            _ => None,
+        let saved_ns = match self.enter_proc(params, body, ns, call_args, usage_called, &mut meta) {
+            Ok(saved_ns) => saved_ns,
+            Err(code) => return code,
         };
-        // An `apply` lambda reports `lambda <expr>` (not `proc`) in `info frame`.
-        let lambda = match &meta.err {
-            ProcFrame::Lambda(expr) => Some(expr.to_vec()),
-            _ => None,
-        };
-        let (proc_lvl, proc_idx) = {
-            let f = self.frames.borrow();
-            (f.current_level(), f.current_frame_index())
-        };
-        let proc_frame = CmdFrame {
-            kind: if meta.source.is_some() {
-                FrameKind::Source
-            } else {
-                FrameKind::Proc
-            },
-            file: meta.source,
-            proc: meta.identity.cloned(),
-            level: proc_lvl,
-            omit_level: false,
-            frame_index: proc_idx,
-            line_base: meta.body_line_base,
-            proc_line_base: meta.body_line_base,
-            cmd: Vec::new(),
-            line: 1,
-            oo,
-            lambda,
-        };
+        let proc_frame = self.proc_cmd_frame(&mut meta);
         // Run the compiled body when there is one, else the source body. The
         // two are interchangeable here precisely because everything a body can
         // observe about its call — the variable frame, its namespace, `info
@@ -12142,6 +11998,177 @@ impl Interp {
             *self.ready_tailcall.borrow_mut() = tailcall;
         }
         settled
+    }
+
+    /// Push `run_proc`'s call frame and bind the parameters in it, or raise
+    /// why the call cannot start. Gives the namespace to go back to.
+    ///
+    /// Out of line, as is `proc_cmd_frame`, so that what they need is not on
+    /// the native stack for as long as the body runs.
+    #[inline(never)]
+    fn enter_proc(
+        &mut self,
+        params: &[Param],
+        body: &[u8],
+        ns: NsId,
+        call_args: &[*mut TclObj],
+        usage_called: &[u8],
+        meta: &mut CallMeta,
+    ) -> Result<NsId, Code> {
+        let has_args = params.last().is_some_and(|p| p.name == b"args");
+        let positional = if has_args {
+            &params[..params.len() - 1]
+        } else {
+            params
+        };
+        // The `wrong # args` command prefix (an OO method passes the invoking
+        // `obj method`; everything else uses the invoked name).
+        let usage = meta.usage_prefix.as_deref().unwrap_or(usage_called);
+        // Arity (defaults assumed trailing — the common shape): supplied must
+        // cover the no-default params, and not exceed the positionals unless an
+        // `args` catch-all soaks up the rest.
+        let supplied = call_args.len();
+        let required = positional.iter().filter(|p| p.default.is_none()).count();
+        if supplied < required || (!has_args && supplied > positional.len()) {
+            return Err(self.procedure_wrong_args(usage, params, &meta.usage_words));
+        }
+        // Recursion bound (catchable, not a stack overflow).
+        if self.recursion_depth.get() >= self.recursion_limit.get() {
+            return Err(self.error(b"too many nested evaluations (infinite loop?)"));
+        }
+        self.recursion_depth.set(self.recursion_depth.get() + 1);
+
+        self.enter_namespace_activation(ns);
+        if meta.same_level {
+            self.frames.borrow_mut().push_same_level(ns);
+        } else {
+            self.frames.borrow_mut().push(ns);
+        }
+        // Record the invocation words for `info level N`: an OO constructor
+        // supplies the `create`/`new` invocation words verbatim; otherwise the
+        // invoked name plus the supplied arguments.
+        let words = meta.level_words.take().unwrap_or_else(|| {
+            let mut w = Vec::with_capacity(call_args.len() + 1);
+            w.push(Owned::fresh(new_string(usage_called)));
+            w.extend(call_args.iter().map(|&a| Owned::share(a)));
+            w
+        });
+        self.frames.borrow_mut().set_words(words.into());
+        if tcl_registry::release_compilation::compile_procedures_modelled(self.runtime_version()) {
+            let unit = crate::compiled_locals::ProcUnit::new(
+                body,
+                params.iter().map(|param| param.name.clone()).collect(),
+            );
+            self.frames.borrow_mut().set_unit(Rc::new(unit));
+        }
+        let saved_ns = self.current_ns.get();
+        self.current_ns.set(ns);
+
+        // Pre-link a TclOO method's declared instance variables: each name in
+        // the frame becomes a link to the object's namespace variable (`ns`), so
+        // the method sees instance state without an explicit `variable`.
+        for (local, target) in meta.link_vars {
+            self.make_tcloo_variable_mapped(ns, local, target);
+        }
+
+        // Bind positionals left-to-right: the supplied arg, else the default.
+        // Binding is purely positional — a defaulted parameter does *not* yield
+        // its slot to a later one, so a required parameter reached with no
+        // supplied arg (a non-trailing default, e.g. `proc p {a {b 2} c}` called
+        // with 2 args) is a `wrong # args` error, matching tclsh 9.0.
+        for (i, p) in positional.iter().enumerate() {
+            let stored = if i < call_args.len() {
+                self.var_set(&p.name, call_args[i])
+            } else if let Some(def) = &p.default {
+                // A fresh rc-0 default; `var_set` retains it, so on the error
+                // path it must be dropped.
+                let o = new_string(def);
+                match self.var_set(&p.name, o) {
+                    Ok(()) => Ok(()),
+                    Err(e) => {
+                        drop_fresh(o);
+                        Err(e)
+                    }
+                }
+            } else {
+                let popped = self.frames.borrow_mut().pop();
+                self.current_ns.set(saved_ns);
+                self.leave_namespace_activation(popped);
+                self.recursion_depth.set(self.recursion_depth.get() - 1);
+                return Err(self.procedure_wrong_args(usage, params, &meta.usage_words));
+            };
+            if stored.is_err() {
+                let popped = self.frames.borrow_mut().pop();
+                self.current_ns.set(saved_ns);
+                self.leave_namespace_activation(popped);
+                self.recursion_depth.set(self.recursion_depth.get() - 1);
+                return Err(self.error(b"proc parameter binding failed"));
+            }
+        }
+        // The `args` catch-all: a list of the remaining args. Clamp the split
+        // point — when trailing positionals took their defaults, fewer args were
+        // supplied than there are positionals, so `args` is simply empty.
+        if has_args {
+            let rest = &call_args[positional.len().min(call_args.len())..];
+            let list = crate::list::new_list_obj(rest); // rc 0; var_set retains
+            if self.var_set(b"args", list).is_err() {
+                drop_fresh(list);
+            }
+        }
+        Ok(saved_ns)
+    }
+
+    /// The `info frame` entry of the body `run_proc` is about to run.
+    #[inline(never)]
+    fn proc_cmd_frame(&self, meta: &mut CallMeta) -> CmdFrame {
+        // The proc body runs as its own `info frame` level: `type proc` (or
+        // `source` if defined in a sourced file), the proc FQN, and the new call
+        // level (set after `frames.push`, so `current_level` is the proc's).
+        // A TclOO method body carries its method context for `info frame`
+        // (`method`/`class`|`object`), which displaces the `proc` key.
+        let oo = match &meta.err {
+            ProcFrame::Method {
+                kind,
+                declarer,
+                what,
+                ..
+            } => {
+                let method = match what {
+                    MethodFrameWhat::Named(n) => n.to_vec(),
+                    MethodFrameWhat::Constructor => b"<constructor>".to_vec(),
+                    MethodFrameWhat::Destructor => b"<destructor>".to_vec(),
+                };
+                Some((method, kind.to_vec(), *declarer))
+            }
+            _ => None,
+        };
+        // An `apply` lambda reports `lambda <expr>` (not `proc`) in `info frame`.
+        let lambda = match &meta.err {
+            ProcFrame::Lambda(expr) => Some(expr.to_vec()),
+            _ => None,
+        };
+        let (proc_lvl, proc_idx) = {
+            let f = self.frames.borrow();
+            (f.current_level(), f.current_frame_index())
+        };
+        CmdFrame {
+            kind: if meta.source.is_some() {
+                FrameKind::Source
+            } else {
+                FrameKind::Proc
+            },
+            file: meta.source.take(),
+            proc: meta.identity.cloned(),
+            level: proc_lvl,
+            omit_level: false,
+            frame_index: proc_idx,
+            line_base: meta.body_line_base,
+            proc_line_base: meta.body_line_base,
+            cmd: Vec::new(),
+            line: 1,
+            oo,
+            lambda,
+        }
     }
 
     /// Run a proc's **compiled** body in the call frame
