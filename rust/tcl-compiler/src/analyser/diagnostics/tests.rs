@@ -4794,6 +4794,27 @@ fn a_renamed_command_keeps_the_arity_it_had_at_the_rename_3116() {
     ]);
 }
 
+/// A dispatch on the own object in a method that can replace itself reads no
+/// local that the call does not name, so the unused store is reported.
+#[test]
+fn an_unused_store_beside_an_own_object_dispatch_is_reported_3568() {
+    for call in ["my varname p", "my varname $m", "my foo $m", "next $m"] {
+        for body in [
+            format!("if {{$c}} {{if {{$l}} {{tailcall my error 4}}; set v [h]}}\n{call}"),
+            format!("if {{$c}} {{foreach q $l {{tailcall h}}; set v [h]}}\n{call}"),
+            format!("if {{$l}} {{tailcall h}}\n{call}\nset v 1"),
+        ] {
+            let source = format!("oo::class create k {{method f {{c m l}} {{\n{body}\n}}}}\n");
+            let unused = Analyser::new()
+                .analyse(&source, "tcl8.6")
+                .diagnostics
+                .iter()
+                .any(|d| d.code == DiagCode::W211 && d.message.contains("'v'"));
+            assert!(unused, "{source}");
+        }
+    }
+}
+
 /// Which command a procedure renames depends on when it is called: its only
 /// call, as the file loads, settles it.
 #[test]

@@ -1034,8 +1034,8 @@ impl<'a> CfgBuilder<'a> {
     }
 
     /// Record what `effects` may read of this function's locals. A computed
-    /// head in a statement is left to the unseen-code rule, which the
-    /// optimiser applies per site
+    /// head in a statement and a dispatch on the own object are left to the
+    /// unseen-code rule, which the optimiser applies per site
     /// ([`crate::optimiser::store_observers::StoreObservers`]).
     fn record_local_alias_observers(&mut self, effects: &ResolvedUpvarEffects) {
         self.alias_observations
@@ -1047,7 +1047,7 @@ impl<'a> CfgBuilder<'a> {
         self.alias_observations.has_opaque_scope_alias |=
             effects.alias_observations.has_opaque_scope_alias
                 || effects.opaque_except_computed_heads
-                || effects.unplaced_target != UnplacedTarget::None;
+                || effects.unplaced_target == UnplacedTarget::Alias;
     }
 
     /// Record the locals that the scripts `called` run in this frame hand to a
