@@ -97,6 +97,39 @@ struct State {
     any: BTreeSet<usize>,
 }
 
+impl State {
+    /// The state of a block no taken edge reaches.
+    fn empty(model: &Model) -> Self {
+        Self {
+            names: vec![BTreeSet::new(); model.home.len()],
+            cells: vec![BTreeMap::new(); model.cell_count],
+            same: vec![BTreeSet::new(); model.home.len()],
+            any: BTreeSet::new(),
+        }
+    }
+
+    /// Join the state another edge brings.
+    fn join(&mut self, other: &Self) {
+        for (names, from) in self.names.iter_mut().zip(&other.names) {
+            names.extend(from);
+        }
+        self.any.extend(&other.any);
+        for (partners, from) in self.same.iter_mut().zip(&other.same) {
+            partners.retain(|partner| from.contains(partner));
+        }
+        for (cell, from) in self.cells.iter_mut().zip(&other.cells) {
+            for (source, hidden) in from {
+                match cell.get_mut(source) {
+                    Some(joined) => joined.retain(|spelling| hidden.contains(spelling)),
+                    None => {
+                        cell.insert(*source, hidden.clone());
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// What a link points its local at: the cells a spelling of this frame names
 /// when the link runs, or a cell no spelling of this frame names.
 #[derive(Clone, Copy)]
@@ -202,17 +235,20 @@ fn compute_on(
     let preds = func.predecessors_fx();
     let blocks = rpo(func);
     let mut out: FxHashMap<BlockId, State> = FxHashMap::default();
-    let mut changed = true;
-    while changed {
-        changed = false;
+    let mut stale: HashSet<BlockId> = blocks.iter().copied().collect();
+    while !stale.is_empty() {
         for &block in &blocks {
+            if !stale.remove(&block) {
+                continue;
+            }
             let mut state = block_entry(&model, block, func.entry, &preds, &out, executable);
             transfer_block(ssa, &model, block, &mut state, None);
             if out.get(&block) != Some(&state) {
                 out.insert(block, state);
-                changed = true;
+                stale.extend(func.block_successors(block));
             }
         }
+        stale.retain(|block| out.contains_key(block));
     }
     let mut next_view = max_version(ssa);
     let mut reads = CellReads::new();
@@ -308,64 +344,35 @@ fn block_entry(
     out: &FxHashMap<BlockId, State>,
     executable: Option<&HashSet<(BlockId, BlockId)>>,
 ) -> State {
-    let mut state = State {
-        names: vec![BTreeSet::new(); model.home.len()],
-        cells: vec![BTreeMap::new(); model.cell_count],
-        same: vec![BTreeSet::new(); model.home.len()],
-        any: BTreeSet::new(),
-    };
-    let mut same: Option<Vec<BTreeSet<usize>>> = None;
-    if block == entry {
-        for (names, &home) in state.names.iter_mut().zip(&model.home) {
-            names.insert(home);
+    let mut taken = preds
+        .get(&block)
+        .into_iter()
+        .flatten()
+        .filter(|pred| executable.is_none_or(|edges| edges.contains(&(**pred, block))))
+        .filter_map(|pred| out.get(pred));
+    if block != entry {
+        let Some(mut state) = taken.next().cloned() else {
+            return State::empty(model);
+        };
+        for pred_out in taken {
+            state.join(pred_out);
         }
-        for cell in &mut state.cells {
-            cell.insert(Source::Entry, BTreeSet::new());
-        }
-        same = Some(
-            model
-                .home
-                .iter()
-                .enumerate()
-                .map(|(spelling, home)| {
-                    (0..model.home.len())
-                        .filter(|&other| other != spelling && model.home[other] == *home)
-                        .collect()
-                })
-                .collect(),
+        return state;
+    }
+    let mut state = State::empty(model);
+    for (names, &home) in state.names.iter_mut().zip(&model.home) {
+        names.insert(home);
+    }
+    for cell in &mut state.cells {
+        cell.insert(Source::Entry, BTreeSet::new());
+    }
+    for (spelling, (same, home)) in state.same.iter_mut().zip(&model.home).enumerate() {
+        same.extend(
+            (0..model.home.len()).filter(|&other| other != spelling && model.home[other] == *home),
         );
     }
-    for pred in preds.get(&block).into_iter().flatten() {
-        if executable.is_some_and(|edges| !edges.contains(&(*pred, block))) {
-            continue;
-        }
-        if let Some(pred_out) = out.get(pred) {
-            for (names, from) in state.names.iter_mut().zip(&pred_out.names) {
-                names.extend(from);
-            }
-            state.any.extend(&pred_out.any);
-            match &mut same {
-                Some(same) => {
-                    for (partners, from) in same.iter_mut().zip(&pred_out.same) {
-                        partners.retain(|partner| from.contains(partner));
-                    }
-                }
-                None => same = Some(pred_out.same.clone()),
-            }
-            for (cell, from) in state.cells.iter_mut().zip(&pred_out.cells) {
-                for (source, hidden) in from {
-                    match cell.get_mut(source) {
-                        Some(joined) => joined.retain(|spelling| hidden.contains(spelling)),
-                        None => {
-                            cell.insert(*source, hidden.clone());
-                        }
-                    }
-                }
-            }
-        }
-    }
-    if let Some(same) = same {
-        state.same = same;
+    for pred_out in taken {
+        state.join(pred_out);
     }
     state
 }
