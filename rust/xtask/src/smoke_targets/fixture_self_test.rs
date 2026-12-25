@@ -27,7 +27,7 @@ use super::execution::{
     reject_ineligible_collisions, run_harness, target_groups,
 };
 use super::manifest::target_identity;
-use super::source_scan::scan_target_smoke_sources;
+use super::source_scan::{SourceFiles, scan_target_smoke_sources};
 use super::test_artifacts::{
     cargo_profile_dir, cargo_profile_library_paths, cargo_test_artifacts, cargo_test_executables,
     dynamic_library_variable, rust_runtime_library,
@@ -73,7 +73,12 @@ fn verify_fixture_metadata(fixture: &Fixture, targets: &[Target]) -> Result<()> 
         bail!("Cargo library-kind canonicalisation self-test failed");
     }
     let mut inventory = SmokeInventory::default();
-    scan_target_smoke_sources(&fixture.root, build_smoke, &mut inventory)?;
+    scan_target_smoke_sources(
+        &fixture.root,
+        build_smoke,
+        &mut SourceFiles::default(),
+        &mut inventory,
+    )?;
     let build_source = "a/src/build.rs".to_owned();
     if !inventory.sources.contains(&build_source)
         || !inventory

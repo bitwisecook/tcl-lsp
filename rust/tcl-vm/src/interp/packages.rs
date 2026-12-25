@@ -347,15 +347,15 @@ impl Vm {
         self.selected_package_state_mut()
             .version_objects
             .remove(name.as_ref());
-        self.selected_package_state_mut()
-            .package_ifneeded
-            .remove(name.as_ref());
+        let state = self.selected_package_state_mut();
+        if let Some((key, loaders)) = state.package_ifneeded.remove_entry(name.as_ref()) {
+            for (version, _) in loaders {
+                state.package_loader_origins.remove(&(key.clone(), version));
+            }
+        }
         self.selected_package_state_mut()
             .package_files
             .remove(name.as_ref());
-        self.selected_package_state_mut()
-            .package_loader_origins
-            .retain(|(key, _), _| key.as_bytes() != name.as_ref());
         for marker in &mut self.selected_package_state_mut().package_loading {
             if marker.name.as_bytes() == name.as_ref() {
                 marker.forgotten = true;

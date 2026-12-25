@@ -20,7 +20,7 @@
 
 use super::super::commands::CommandSidecarKey;
 use super::super::{
-    CmdTraceEntry, CommandSidecarHandle, Vm, command_cleanup, err, native_name_consumers, ok,
+    CmdTraceEntry, CommandSidecarHandle, Vm, command_cleanup, native_name_consumers, ok,
 };
 use super::is_step_capable;
 use crate::value::Value;
@@ -33,12 +33,11 @@ impl Vm {
     fn command_trace_key(&mut self, name: &[u8]) -> Result<String, Completion<Value>> {
         match self.resolve_command_bytes_checked(self.current_ns_id(), name, true) {
             Ok(Some(key)) => Ok(key),
-            Ok(None) => Err(err([
-                b"unknown command \"".as_slice(),
-                tcl_core_types::c_string_extent(name),
-                b"\"",
-            ]
-            .concat())),
+            Ok(None) => {
+                let name = tcl_core_types::c_string_extent(name);
+                let message = [b"unknown command \"".as_slice(), name, b"\""].concat();
+                Err(self.cmd_error(tcl_cmd_core::CmdError::lookup(message, "COMMAND", name)))
+            }
             Err(error) => Err(self.refuse_host_command(format!(
                 "command trace name lookup is unavailable: {error:?}"
             ))),
@@ -304,7 +303,13 @@ impl Vm {
             let source = Value::from_native_string_bytes(
                 protocol.command_callback_source(interp_trace_in_progress, &script),
             );
-            let res = self.eval_value_at_level(self.current_level(), &source);
+            let res = self
+                .eval_original_script_value(
+                    &source,
+                    tcl_native_model::native_eval_object::EvalObjectPurpose::TraceCallback,
+                    None,
+                )
+                .unwrap_or_else(|error| crate::command::completion_from_tcl_error(self, error));
             if let Ok(state) = original_cleanup.state_mut(self) {
                 state.trace_in_progress.set(saved);
             }

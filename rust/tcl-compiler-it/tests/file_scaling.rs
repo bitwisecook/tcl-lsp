@@ -34,6 +34,18 @@ fn conditions(count: usize) -> String {
     src + "}\n"
 }
 
+fn command_conditions(count: usize) -> String {
+    let mut src = String::from("proc p {} {\n");
+    for i in 0..count {
+        writeln!(
+            src,
+            "    if {{[test {i} 0 a]}} {{\n        emit x{i}\n    }}"
+        )
+        .expect("a string takes writes");
+    }
+    src + "}\n"
+}
+
 fn procedures(count: usize) -> String {
     let mut src = String::new();
     for i in 0..count {
@@ -76,8 +88,9 @@ fn reading_time(source: &str) -> Duration {
 fn a_longer_file_takes_time_in_proportion() {
     tcl_catalogue::install().expect("the shipped surface set installs");
     reading_time(&conditions(1));
-    let shapes: [(&str, Shape, usize); 3] = [
+    let shapes: [(&str, Shape, usize); 4] = [
         ("conditions", conditions, 40),
+        ("command conditions", command_conditions, 40),
         ("procedures", procedures, 20),
         ("subclasses", subclasses, 20),
     ];

@@ -18,8 +18,9 @@
 
 //! Original compiled private names, ordered operands and late ordinary lookup.
 
+use super::super::ArgLoc;
 use super::{
-    line_of, obj, unavailable, BodyExecution, BodyListArguments, BodyListFrame, Builder, Code,
+    obj, unavailable, BodyExecution, BodyListArguments, BodyListFrame, Builder, Code,
     CommandInstruction, HashMap, Interp, NamespaceOperand, NativeBodyArtifact, NativeCompilerWords,
     ValueError, WordInstruction,
 };
@@ -185,13 +186,13 @@ impl Interp {
                             .borrow()
                             .last()
                             .map_or(0, |frame| frame.line_base)
-                            + line_of(
-                                artifact.image.bytes(),
-                                word.original.span().start() as usize,
-                            );
-                        self.arg_locs
-                            .borrow_mut()
-                            .push((value.as_ptr(), file.clone(), line));
+                            + artifact.line_at(word.original.span().start());
+                        self.arg_locs.borrow_mut().push(ArgLoc {
+                            object: value.as_ptr(),
+                            file: file.clone(),
+                            line,
+                            direct: false,
+                        });
                         added += 1;
                     }
                 }

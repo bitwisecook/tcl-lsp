@@ -930,7 +930,7 @@ impl Value {
                 "native Unicode constructor",
             ))?;
         tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(version)
-            .encode_units(&unicode)
+            .encode_string(&unicode)
             .ok_or(ValueError::CommandProtocolUnavailable(
                 "native Unicode unit width",
             ))?;

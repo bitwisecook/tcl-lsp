@@ -25,8 +25,9 @@ use super::definition::definition_wrong_args;
 use super::destruction::oo_destroy;
 use super::method_resolution::{invocation_method_chain, is_exported_builtin, unknown_method};
 use super::{
-    DeclaredVariable, OoFrame, Step, StepRole, method_preparation, native_method_cache,
-    native_properties, object_message, original_name_operands, variable_mapping,
+    DeclaredVariable, OoFrame, Step, StepRole, display_oo_bytes, method_preparation,
+    native_method_cache, native_properties, object_message, original_name_operands,
+    variable_mapping,
 };
 use crate::command::ProcDef;
 use crate::interp::{Vm, err, ok};
@@ -34,7 +35,7 @@ use crate::value::Value;
 use std::rc::Rc;
 use tcl_core_types::NameBytes;
 use tcl_native_model::native_tcloo_method_definition::NativeTclooMethodReportRole;
-use tcl_runtime_api::{Completion, OoId};
+use tcl_runtime_api::{Code, Completion, OoId};
 
 /// Invoke `method` on object `obj_key`. `external` is a public `$obj m` call
 /// (export-enforced); `false` is a `my m` internal call.
@@ -107,23 +108,30 @@ pub(super) fn oo_invoke_value_with_head(
             b"\"",
         ));
     }
-    // Object built-in methods (available internally, or when exported).
-    if matches!(method, "variable" | "varname" | "eval")
-        && (!external || is_exported_builtin(vm, obj_key, method))
-    {
-        return builtin_method(
-            vm,
-            obj_key,
-            method,
-            args,
-            invoked,
-            original_method,
-            external,
-        );
-    }
-
+    // `oo::object`'s built-ins end any chain of the same name. With no other
+    // implementation they are reached internally, or once exported.
+    let builtin = is_object_builtin(method)
+        .then(|| object_builtin_step(vm))
+        .flatten();
     let chain = match invocation_method_chain(vm, obj_key, method, original_method, external) {
-        Ok(Some(chain)) => with_filters(vm, obj_key, chain),
+        Ok(Some(chain)) => {
+            let chain = match builtin {
+                Some(step) => chain
+                    .iter()
+                    .cloned()
+                    .chain([step])
+                    .collect::<Vec<_>>()
+                    .into(),
+                None => chain,
+            };
+            with_filters(vm, obj_key, chain)
+        }
+        Ok(None)
+            if let Some(step) =
+                builtin.filter(|_| !external || is_exported_builtin(vm, obj_key, method)) =>
+        {
+            with_filters(vm, obj_key, vec![step].into())
+        }
         Ok(None) if method == "unknown" && !external && !has_unknown_handler(vm, obj_key) => {
             // `my unknown …` with no handler runs `oo::object`'s built-in,
             // which reports its own first argument as the missed method.
@@ -145,7 +153,7 @@ pub(super) fn oo_invoke_value_with_head(
         }
         Err(completion) => return completion,
     };
-    let usage = vec![invoked.clone(), original_method.clone()];
+    let usage = [invoked.clone(), original_method.clone()];
     let original_head = if let Some(head) = private_head {
         head.native_lifetime_lease().into_value()
     } else if external {
@@ -167,7 +175,7 @@ pub(super) fn oo_invoke_value_with_head(
         args,
         external,
         invoked.clone(),
-        usage,
+        &usage,
         call_identity,
     );
     drop(chain);
@@ -176,6 +184,21 @@ pub(super) fn oo_invoke_value_with_head(
         return crate::command::completion_from_cmd_error(vm, error);
     }
     result
+}
+
+/// Whether `method` names a built-in of `oo::object` that has no method record.
+pub(super) fn is_object_builtin(method: &str) -> bool {
+    matches!(method, "variable" | "varname" | "eval")
+}
+
+/// The chain step that runs a built-in of `oo::object`.
+fn object_builtin_step(vm: &Vm) -> Option<Step> {
+    Some(Step {
+        method_owner: None,
+        provider: vm.oo.object_root?,
+        is_object: false,
+        role: StepRole::Method,
+    })
 }
 
 /// Prepend the object's active filters to `chain`, unless a filter is already
@@ -244,7 +267,7 @@ pub(super) fn oo_invoke_unknown(
         uargs,
         external,
         invoked.clone(),
-        vec![head],
+        &[head],
         call_identity,
     )
 }
@@ -268,7 +291,7 @@ fn filter_handling(vm: &Vm, obj_key: OoId) -> bool {
     if fr.chain.get(fr.index).is_some_and(|s| s.filter().is_some()) {
         return true;
     }
-    if fr.chain.report_role() != NativeTclooMethodReportRole::Named || fr.method == "eval" {
+    if fr.chain.report_role() != NativeTclooMethodReportRole::Named {
         return false;
     }
     !fr.chain.iter().any(|s| s.filter().is_some())
@@ -298,7 +321,7 @@ pub(super) fn run_step(
     args: &[Value],
     external: bool,
     invoked: Value,
-    usage_prefix: Vec<Value>,
+    usage_prefix: &[Value],
     call_identity: Vec<Value>,
 ) -> Completion<Value> {
     let cleanup = crate::interp::oo_cleanup::OriginalOoCleanup::enter(vm);
@@ -351,9 +374,23 @@ fn run_step_inner(
     args: &[Value],
     external: bool,
     invoked: Value,
-    usage_prefix: Vec<Value>,
+    usage_prefix: &[Value],
     call_identity: Vec<Value>,
 ) -> Completion<Value> {
+    let step = &chain[index];
+    if step.method_owner.is_none() && step.role == StepRole::Method && is_object_builtin(&method) {
+        return builtin_method(
+            vm,
+            obj_key,
+            chain,
+            index,
+            &method,
+            args,
+            external,
+            &invoked,
+            &call_identity,
+        );
+    }
     // A procedure-bodied method recurses natively through this frame (see
     // `interp::OO_DISPATCH_DEPTH_LIMIT`), so all the work that finishes before
     // its body runs is kept in `prepare_method_step`'s frame, not this one.
@@ -366,7 +403,7 @@ fn run_step_inner(
         args,
         external,
         &invoked,
-        &usage_prefix,
+        usage_prefix,
         call_identity,
     ) {
         MethodStep::Finished(completion) => return completion,
@@ -382,7 +419,6 @@ fn run_step_inner(
         method,
         external,
         invoked,
-        usage_prefix,
     };
     vm.oo_run_method(proc, args, &link_vars, frame)
 }
@@ -405,7 +441,7 @@ fn prepare_method_step(
     call_identity: Vec<Value>,
 ) -> MethodStep {
     let step = chain[index].clone();
-    let filter_name = step.filter().map(str::to_owned);
+    let filter_name = step.filter().map(|filter| filter.name.clone());
     let method = filter_name.as_deref().unwrap_or(method);
     // Only the originally entered record can supply this implementation.
     // An ownerless descriptive context cannot acquire a mutable table record.
@@ -426,7 +462,6 @@ fn prepare_method_step(
             obj_key,
             intrinsic,
             args,
-            invoked,
             usage_prefix,
         ));
     }
@@ -441,22 +476,12 @@ fn prepare_method_step(
             args,
             external,
             invoked,
-            usage_prefix,
             &call_identity,
         ));
     }
     if let Some(prefix) = &m.forward {
         return MethodStep::Finished(run_forward_method(
-            vm,
-            obj_key,
-            chain,
-            index,
-            method,
-            prefix,
-            args,
-            external,
-            invoked,
-            usage_prefix,
+            vm, obj_key, chain, index, method, prefix, args, external, invoked,
         ));
     }
 
@@ -543,6 +568,7 @@ fn prepare_method_step(
         statics: None,
         body,
         body_src: m.body_src.clone(),
+        body_location: m.body_location.clone(),
         usage_name: Some(usage_prefix.to_vec()),
         call_identity: Some(call_identity),
         lambda_term: None,
@@ -597,7 +623,6 @@ fn run_intrinsic_method(
     obj_key: OoId,
     intrinsic: tcl_runtime_api::native_oo::NativeOoIntrinsicMethod,
     args: &[Value],
-    invoked: &Value,
     usage_prefix: &[Value],
 ) -> Completion<Value> {
     use tcl_runtime_api::native_oo::NativeOoIntrinsicMethod;
@@ -612,21 +637,13 @@ fn run_intrinsic_method(
             }
             oo_destroy(vm, obj_key)
         }
-        NativeOoIntrinsicMethod::Create | NativeOoIntrinsicMethod::New => {
-            let Some(original_method) = usage_prefix.get(1) else {
-                return vm.refuse_host_command(
-                    "original factory method invocation is unavailable".into(),
-                );
-            };
-            factory(
-                vm,
-                obj_key,
-                invoked,
-                original_method,
-                intrinsic == NativeOoIntrinsicMethod::New,
-                args,
-            )
-        }
+        NativeOoIntrinsicMethod::Create | NativeOoIntrinsicMethod::New => factory(
+            vm,
+            obj_key,
+            usage_prefix,
+            intrinsic == NativeOoIntrinsicMethod::New,
+            args,
+        ),
         NativeOoIntrinsicMethod::Configure => configure_method(vm, obj_key, args),
         NativeOoIntrinsicMethod::ClassConstructor
         | NativeOoIntrinsicMethod::ConfigurableConstructor => {
@@ -654,7 +671,6 @@ fn run_property_method(
     args: &[Value],
     external: bool,
     invoked: &Value,
-    usage_prefix: &[Value],
     call_identity: &[Value],
 ) -> Completion<Value> {
     let mut active = crate::interp::oo_cleanup::OriginalOoActivation::enter(vm);
@@ -668,7 +684,6 @@ fn run_property_method(
         method: method.to_owned(),
         external,
         invoked: invoked.clone(),
-        usage_prefix: usage_prefix.to_vec(),
     };
     if let Err(error) = active.push_method(vm, frame) {
         return crate::command::completion_from_cmd_error(vm, error);
@@ -695,7 +710,6 @@ fn run_forward_method(
     args: &[Value],
     external: bool,
     invoked: &Value,
-    usage_prefix: &[Value],
 ) -> Completion<Value> {
     let mut active = crate::interp::oo_cleanup::OriginalOoActivation::enter(vm);
     let mut words: Vec<Value> = prefix.to_vec();
@@ -711,7 +725,6 @@ fn run_forward_method(
         method: method.to_owned(),
         external,
         invoked: invoked.clone(),
-        usage_prefix: usage_prefix.to_vec(),
     };
     if let Err(error) = active.push_method(vm, frame) {
         return crate::command::completion_from_cmd_error(vm, error);
@@ -738,15 +751,20 @@ fn run_forward_method(
 }
 
 /// The object built-in methods `variable name…`, `varname name`, `eval script`.
-pub(super) fn builtin_method(
+#[allow(clippy::too_many_arguments)] // A method activation genuinely carries this context.
+#[inline(never)]
+fn builtin_method(
     vm: &mut Vm,
     obj_key: OoId,
+    chain: &native_method_cache::ReachedMethodChain,
+    index: usize,
     method: &str,
     args: &[Value],
-    invoked: &Value,
-    original_method: &Value,
     external: bool,
+    invoked: &Value,
+    call_identity: &[Value],
 ) -> Completion<Value> {
+    let usage = &call_identity[..call_identity.len() - args.len()];
     original_name_operands::run(vm, Some((false, obj_key)), |vm, original_names| {
         let ns = match vm.oo.objects.get(&obj_key) {
             Some(o) => o.ns.clone(),
@@ -761,10 +779,10 @@ pub(super) fn builtin_method(
         };
         match method {
             "variable" => builtin_variable(vm, obj_key, args),
-            "varname" => builtin_varname(vm, obj_key, args, original_names),
+            "varname" => builtin_varname(vm, obj_key, usage, args, original_names),
             "eval" => {
                 if args.is_empty() {
-                    return crate::command::native_wrong_args(vm, "my eval arg ?arg ...?");
+                    return builtin_wrong_args(vm, usage, b" arg ?arg ...?");
                 }
                 let script = if let [original] = args {
                     original.clone()
@@ -775,8 +793,7 @@ pub(super) fn builtin_method(
                     }
                 };
                 let namespace = vm.definition_namespace_token(&ns);
-                let invocation =
-                    original_call_words([invoked, original_method].into_iter().chain(args.iter()));
+                let invocation = original_call_words(call_identity.iter());
                 let mut active = crate::interp::oo_cleanup::OriginalOoActivation::enter(vm);
                 vm.push_ns_eval_token_frame(namespace, invocation);
                 if let Err(error) = active.capture_call_and_namespace(vm) {
@@ -791,17 +808,11 @@ pub(super) fn builtin_method(
                     name_owner: Rc::clone(&vm.oo.objects[&obj_key].cached_name),
                     activation: Some(vm.native_oo_variable_activation()),
                     object: obj_key,
-                    chain: native_method_cache::ReachedMethodChain::from(vec![Step {
-                        method_owner: None,
-                        provider: vm.oo.object_root.expect("native object eval provider"),
-                        is_object: false,
-                        role: StepRole::Method,
-                    }]),
-                    index: 0,
+                    chain: chain.clone(),
+                    index,
                     method: "eval".into(),
                     external,
                     invoked: invoked.clone(),
-                    usage_prefix: original_call_words([invoked, original_method]),
                 };
                 if let Err(error) = active.push_method(vm, frame) {
                     crate::interp::oo_cleanup::retain_error(vm, &error);
@@ -810,16 +821,34 @@ pub(super) fn builtin_method(
                     let result = crate::command::completion_from_cmd_error(vm, error);
                     return active.finish(vm, result);
                 }
-                let res = match vm.eval_original_script_value(
-                    &script,
-                    tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
-                    args.first()
-                        .filter(|_| args.len() == 1)
-                        .and_then(Value::source_location),
-                ) {
+                let location = args
+                    .first()
+                    .filter(|_| args.len() == 1)
+                    .and_then(Value::source_location);
+                let frame = match args {
+                    [body] => vm.literal_body_location(body),
+                    _ => None,
+                };
+                let res = match vm.evaluating_at(frame.into(), |vm| {
+                    vm.eval_original_script_value(
+                        &script,
+                        tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
+                        location,
+                    )
+                }) {
                     Ok(c) => c,
                     Err(e) => crate::command::completion_from_tcl_error(vm, e),
                 };
+                if res.code == Code::Error {
+                    let caller = if external {
+                        display_oo_bytes(vm, obj_key)
+                    } else {
+                        b"my".to_vec()
+                    };
+                    let caller = String::from_utf8_lossy(&caller);
+                    let line = vm.error_line();
+                    vm.append_frame_text(&format!("in \"{caller} eval\" script line {line}"));
+                }
                 active.retire_method(vm);
                 active.retire_call(vm, false);
                 active.retire_namespace(vm, false);
@@ -830,14 +859,25 @@ pub(super) fn builtin_method(
     })
 }
 
+/// The wrong-argument error of a built-in called as `usage`.
+fn builtin_wrong_args(vm: &mut Vm, usage: &[Value], formals: &[u8]) -> Completion<Value> {
+    let mut header = match vm.native_argument_usage_header(usage) {
+        Ok(header) => header,
+        Err(completion) => return completion,
+    };
+    header.extend_from_slice(formals);
+    crate::command::native_wrong_args_bytes(vm, &header)
+}
+
 fn builtin_varname(
     vm: &mut Vm,
     obj_key: OoId,
+    usage: &[Value],
     args: &[Value],
     original_names: &mut original_name_operands::OriginalOoNameScope,
 ) -> Completion<Value> {
     if args.len() != 1 {
-        return crate::command::native_wrong_args(vm, "my varname varName");
+        return builtin_wrong_args(vm, usage, b" varName");
     }
     if let Err(error) = original_names.select_declaring_provider(vm) {
         return crate::command::completion_from_cmd_error(vm, error);

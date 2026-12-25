@@ -59,7 +59,12 @@ impl Vm {
                         .st_of(parent)
                         .and_then(|state| state.children.get(element.as_bytes()).copied());
                     let Some(next) = next.filter(|next| self.interp_alive(*next)) else {
-                        return self.interpreter_path_missing(path);
+                        // C names the parent it looked for, not the new child.
+                        let parent = elements[..elements.len() - 1]
+                            .iter()
+                            .map(|element| Value::new_native_string_bytes(element.as_bytes()))
+                            .collect();
+                        return self.interpreter_path_missing(&Value::list(parent));
                     };
                     parent = next;
                 }

@@ -459,7 +459,19 @@ impl SourceCommandBindings {
                 self.declaration_layouts.len()
             );
         }
-        for (site, rows) in &self.declaration_layouts {
+        let sites =
+            self.incomplete_header_sites
+                .get(&self.declaration_layouts, origin, |layouts| {
+                    incomplete_header_sites(layouts, origin, config)
+                });
+        let candidates: Vec<_> = match &sites {
+            Some(sites) => sites
+                .iter()
+                .filter_map(|site| self.declaration_layouts.get_key_value(site))
+                .collect(),
+            None => self.declaration_layouts.iter().collect(),
+        };
+        for (site, rows) in candidates {
             if &site.source != origin || site.offset >= offset {
                 continue;
             }
@@ -531,6 +543,37 @@ impl SourceCommandBindings {
         }
         result
     }
+}
+
+/// The sites whose original declaration has an incomplete header, or an extent
+/// the query must refuse; a complete file has none.
+fn incomplete_header_sites(
+    layouts: &super::declaration_layout::DeclarationLayouts,
+    origin: &Arc<tcl_names::origin::SourceOriginId>,
+    config: LexerConfig,
+) -> Vec<CommandAllocationSite> {
+    let incomplete =
+        |site: &CommandAllocationSite,
+         row: &super::declaration_layout::DeclarationLayoutObservation| {
+            let source = row.entry.source();
+            u32::try_from(source.text.len())
+                .ok()
+                .and_then(|length| source.base().checked_add(length))
+                .is_none_or(|end| {
+                    header(origin.source_image(), Span::new(site.offset, end), config).is_some()
+                })
+        };
+    layouts
+        .iter()
+        .filter(|(site, rows)| {
+            &site.source == origin
+                && original_declaration_layouts(rows)
+                    .into_iter()
+                    .flatten()
+                    .any(|row| incomplete(site, row))
+        })
+        .map(|(site, _)| site.clone())
+        .collect()
 }
 
 fn incomplete_child_layout_advice(

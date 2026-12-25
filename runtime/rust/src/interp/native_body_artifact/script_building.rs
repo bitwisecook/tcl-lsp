@@ -363,7 +363,7 @@ impl Builder<'_> {
         };
         let fatal = plan
             .fatal_tail
-            .map(|cut| self.syntax_instruction(cut))
+            .map(|cut| self.syntax_instruction(cut, region))
             .transpose()?;
         self.scripts.insert(
             region,

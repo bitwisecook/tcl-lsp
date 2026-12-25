@@ -192,9 +192,23 @@ impl Interp {
         if self.return_level.get() == 0 {
             let c = self.return_code.get();
             self.return_code.set(Code::Ok);
+            self.settle_return_error(c);
             c
         } else {
             Code::Return
+        }
+    }
+
+    /// C exposes a returned error's `-errorinfo` and `-errorcode` in the global
+    /// variables only once its level is spent.
+    pub(crate) fn settle_return_error(&mut self, code: Code) {
+        if code != Code::Error {
+            return;
+        }
+        if self.uses_c84_global_error_info() {
+            self.publish_c84_return_error();
+        } else {
+            self.exc.borrow_mut().native.legacy_copy = true;
         }
     }
 
@@ -221,6 +235,7 @@ impl Interp {
                 if matches!(route, Route::Return(_)) {
                     self.return_level.set(0);
                     self.return_code.set(Code::Ok);
+                    self.settle_return_error(code);
                 }
                 code
             }

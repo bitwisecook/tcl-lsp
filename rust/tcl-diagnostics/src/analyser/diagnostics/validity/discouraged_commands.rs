@@ -123,6 +123,28 @@ impl Analyser {
         Some(replacement)
     }
 
+    /// Whether `original` calls an ensemble worker by its own name, such as
+    /// `::tcl::chan::eof $c`. Its words are then read as those of the public
+    /// `chan`, without the member the name already selects.
+    pub(super) fn calls_private_ensemble_worker(
+        &self,
+        original: &crate::analyser::diagnostic_registry::OriginalDiagnosticInvocation,
+    ) -> bool {
+        let Some(input) = self.result.resolved_input.as_ref() else {
+            return false;
+        };
+        let context = input.context_registry();
+        tcl_syntax::word_rules::original_static_word_unicode_value(original.head())
+            .and_then(|value| {
+                tcl_registry::private_tcl_namespaces::classify_private_tcl_namespace_call(
+                    std::str::from_utf8(&value).ok()?,
+                    context.commands(),
+                    Some(context.context().authoring_query()),
+                )
+            })
+            .is_some_and(|call| call.public_command == original.command())
+    }
+
     /// Whether the written head itself spells a private namespace. A bare
     /// `exists` written inside `::tcl::dict` reaches `::tcl::dict::exists` by
     /// ordinary lookup; it names no private namespace and has no public rewrite.
@@ -185,7 +207,9 @@ impl Analyser {
         // An existing selected descriptor owns registered spelling/aliases.
         // Without one this remains the separate literal-head namespace policy,
         // required for unregistered Whole-namespace implementation helpers.
+        // A worker read as its public ensemble is named by the written head.
         let classified_name = selected
+            .filter(|selected| !self.calls_private_ensemble_worker(selected))
             .map_or(literal_head, |selected| selected.command())
             .to_owned();
         let context = input.context_registry();

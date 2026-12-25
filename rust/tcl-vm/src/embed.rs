@@ -758,6 +758,7 @@ impl Vm {
                 statics: None,
                 body: None,
                 body_src: Value::new_native_string_bytes(body.as_bytes()),
+                body_location: None,
                 usage_name: None,
                 call_identity: None,
                 lambda_term: None,
@@ -1057,19 +1058,29 @@ impl Vm {
             let options = self
                 .completion_options_snapshot(completion)
                 .map_err(|error| crate::command::completion_from_tcl_error(self, error))?;
-            let original = opt_get_checked(self, &options, b"-errorinfo")
-                .map_err(|error| crate::command::completion_from_tcl_error(self, error))?
-                .unwrap_or_else(|| completion.result.clone());
-            let info = tcl_syntax::value::ValueOps::native_string_bytes(self, &original)
-                .map_err(|error| crate::command::completion_from_tcl_error(self, error.into()))?;
-            let code = opt_get_checked(self, &options, b"-errorcode")
-                .map_err(|error| crate::command::completion_from_tcl_error(self, error))?
-                .unwrap_or_else(|| Value::from_string_bytes(b"NONE".as_slice()));
-            let _ = self.take_error_info();
-            self.publish_error(&info, &code);
-            Ok(())
+            self.publish_error_options(completion, &options)
         })();
         self.finish_embedding_result(result)
+    }
+
+    /// End the error `completion` in this interpreter, leaving its `errorInfo`
+    /// and `errorCode` to read.
+    pub(crate) fn publish_error_options(
+        &mut self,
+        completion: &Completion<Value>,
+        options: &Value,
+    ) -> Result<(), Completion<Value>> {
+        let original = opt_get_checked(self, options, b"-errorinfo")
+            .map_err(|error| crate::command::completion_from_tcl_error(self, error))?
+            .unwrap_or_else(|| completion.result.clone());
+        let info = tcl_syntax::value::ValueOps::native_string_bytes(self, &original)
+            .map_err(|error| crate::command::completion_from_tcl_error(self, error.into()))?;
+        let code = opt_get_checked(self, options, b"-errorcode")
+            .map_err(|error| crate::command::completion_from_tcl_error(self, error))?
+            .unwrap_or_else(|| Value::from_string_bytes(b"NONE".as_slice()));
+        let _ = self.take_error_info();
+        self.publish_error(&info, &code);
+        Ok(())
     }
 
     /// The options of a `return` completion as a host command hands them on:

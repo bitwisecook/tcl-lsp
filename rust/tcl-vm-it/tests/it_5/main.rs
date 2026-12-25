@@ -50,6 +50,7 @@ mod exec;
 mod expr;
 mod expr_surface_e2e;
 mod fixture;
+mod growth;
 mod interp;
 mod library_bootstrap_presence;
 mod native_byte_literals;

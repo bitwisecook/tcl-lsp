@@ -260,11 +260,14 @@ impl ScanCtx<'_> {
         Some(project(&resolution.resolved()?))
     }
 
-    pub(super) fn original_callback_prefix(
+    /// Every callback prefix among the operands of `command`, in written order.
+    pub(super) fn original_callback_prefixes(
         &self,
         command: &tcl_source::segment::SegmentedCommand,
-        written: usize,
-    ) -> Option<crate::command_binding::OriginalCallbackPrefix> {
+    ) -> Option<Vec<crate::command_binding::OriginalCallbackPrefix>> {
+        use crate::registry_invocation::{
+            original_callback_invocation, original_callback_invocation_with_metadata_context,
+        };
         let registry = self.registry?;
         if let Some(bindings) = self.original_bindings {
             let binding = bindings.invocation_at_source("", command.span.start());
@@ -278,22 +281,39 @@ impl ScanCtx<'_> {
             // A replaced/deleted installer never borrows a header's callback role.
             let owner = bindings.source_metadata_owner();
             owner.metadata_context_for_source(registry, self.config, self.authoring_profile())?;
-            return match owner {
+            let context = match &owner {
                 crate::registry_invocation::OwnedInvocationMetadataContext::Supplied(context) => {
-                    binding.original_callback_prefix_in_context(&tokens, written, context)
+                    Some(&**context)
                 }
                 crate::registry_invocation::OwnedInvocationMetadataContext::SuppliedSource(
                     input,
-                ) => binding.original_callback_prefix_in_context(
-                    &tokens,
-                    written,
-                    input.borrowed_context_registry(),
-                ),
-                crate::registry_invocation::OwnedInvocationMetadataContext::Standalone => {
-                    binding.original_callback_prefix(&tokens, written, registry)
+                ) => Some(input.borrowed_context_registry()),
+                crate::registry_invocation::OwnedInvocationMetadataContext::Standalone => None,
+                crate::registry_invocation::OwnedInvocationMetadataContext::Unavailable => {
+                    return None;
                 }
-                crate::registry_invocation::OwnedInvocationMetadataContext::Unavailable => None,
             };
+            // One selection of the whole command names the few operands that can
+            // hold a callback, so the others are not each resolved again.
+            let selected = match context {
+                Some(context) => original_callback_invocation_with_metadata_context(
+                    context.commands().facts(),
+                    context.into(),
+                    &tokens,
+                ),
+                None => original_callback_invocation(registry, &tokens),
+            }?;
+            return Some(
+                written_script_operands(&selected)
+                    .into_iter()
+                    .filter_map(|written| match context {
+                        Some(context) => {
+                            binding.original_callback_prefix_in_context(&tokens, written, context)
+                        }
+                        None => binding.original_callback_prefix(&tokens, written, registry),
+                    })
+                    .collect(),
+            );
         }
         // Without a matching site issuer, only a readonly static operand can
         // survive. Registry metadata chooses its evaluator; lookup stays absent.
@@ -330,11 +350,21 @@ impl ScanCtx<'_> {
             registry.own_surface_query(),
         );
         let facts = resolution.resolved()?.facts();
-        crate::command_binding::OriginalCallbackPrefix::from_original_static_operand(
-            self.original_words.get(written)?,
-            &facts,
-            written.checked_sub(1)?,
-            dialect,
+        Some(
+            self.original_words
+                .iter()
+                .take(command.argv.len())
+                .enumerate()
+                .skip(1)
+                .filter_map(|(written, word)| {
+                    crate::command_binding::OriginalCallbackPrefix::from_original_static_operand(
+                        word,
+                        &facts,
+                        written - 1,
+                        dialect,
+                    )
+                })
+                .collect(),
         )
     }
 
@@ -681,6 +711,28 @@ pub(super) fn authored_publication_key(
 /// unions these with the registry-stamped heads for factory exclusion.
 pub(super) const FACTORY_SKIP_NONCOMMAND_HEADS: &[&str] =
     &["method", "classmethod", "itcl::class", "::itcl::class"];
+
+/// The written operands of `selected` whose value is looked up as a script.
+fn written_script_operands(
+    selected: &crate::registry_invocation::ResolvedStatementInvocation,
+) -> std::collections::BTreeSet<usize> {
+    selected
+        .effective
+        .origins
+        .iter()
+        .enumerate()
+        .skip(1)
+        .filter_map(|(index, origin)| match origin {
+            crate::registry_invocation::InvocationWordOrigin::Written(written) if *written > 0 => {
+                selected
+                    .facts
+                    .script_lookup_scope(index - 1)
+                    .map(|_| *written)
+            }
+            _ => None,
+        })
+        .collect()
+}
 
 #[cfg(test)]
 mod tests {

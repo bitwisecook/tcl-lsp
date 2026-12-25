@@ -46,6 +46,7 @@ mod tests {
     use tcl_binding::command_binding::SourceAnalysisOptions;
     use tcl_binding::command_binding::declared_surface_package_loader;
     use tcl_binding::command_binding::ir::Statement;
+    use tcl_binding::command_binding::stock_body_provider_loader;
     use tcl_lowering::lowering::lower_to_ir_with;
     use tcl_registry::CommandRegistry;
 

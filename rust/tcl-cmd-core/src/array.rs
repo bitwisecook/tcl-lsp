@@ -44,6 +44,7 @@ use tcl_syntax::glob::string_match_bytes;
 use tcl_syntax::value::{ValueError, ValueOps};
 
 use crate::error::CmdError;
+use crate::regex::{self, NativeRegexObjects, RegexEngine, RegexError, RegexFlags};
 
 /// Optional match-mode grammar of the original array-name enumeration worker.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,37 +90,6 @@ fn confined_store_error(operation: &[u8], name: &[u8]) -> CmdError {
     CmdError::with_error_code_bytes(message, code.to_vec())
 }
 
-/// Dispatch an `array` subcommand handled by the shared core. `rest` is the
-/// arguments after the subcommand (`rest[0]` is the array name). Returns `None`
-/// for `set`/`default`/`for` and any unknown subcommand, letting the adapter
-/// handle them. Handled commands return [`ArrayCommandResult`] rather than the
-/// bare value so callers cannot silently discard retained read metadata.
-///
-/// ```compile_fail
-/// # use tcl_runtime_api::{Frames, VarStore};
-/// # use tcl_syntax::value::ValueOps;
-/// fn lossy<O, V>(ops: &mut O, sub: &str, rest: &[V]) -> V
-/// where
-///     O: ValueOps<Value = V> + VarStore<Value = V> + Frames,
-///     V: Clone,
-/// {
-///     tcl_cmd_core::array::dispatch(ops, sub, rest)
-///         .expect("handled")
-///         .expect("success")
-/// }
-/// ```
-pub fn dispatch<O, V>(
-    ops: &mut O,
-    sub: &str,
-    rest: &[V],
-) -> Option<Result<ArrayCommandResult<V>, CmdError>>
-where
-    O: ValueOps<Value = V> + VarStore<Value = V> + Frames,
-    V: Clone,
-{
-    dispatch_at(ops, sub, rest, None)
-}
-
 /// A shared `array` result plus any options retained by swallowed element
 /// reads. Most subcommands carry no options; keeping the exceptional metadata
 /// here lets both runtime adapters construct their native completion without
@@ -141,33 +111,53 @@ impl<V> ArrayCommandResult<V> {
     }
 }
 
-/// [`dispatch`] with an array target located before the operation trace fired.
-/// Tcl retains that cell for existence/key enumeration, while value reads and
-/// whole-array mutation deliberately continue through the live spelling.
-pub fn dispatch_at<O, V>(
-    ops: &mut O,
-    sub: &str,
-    rest: &[V],
-    located: Option<&ArrayTarget>,
-) -> Option<Result<ArrayCommandResult<V>, CmdError>>
-where
-    O: ValueOps<Value = V> + VarStore<Value = V> + Frames,
-    V: Clone,
-{
-    dispatch_bytes_at(ops, sub.as_bytes(), rest, located)
+/// `array set NAME(ELEMENT) …`: the error carries the whole operand, from
+/// `TclArraySet`'s own check rather than the failed lookup's.
+#[must_use]
+pub fn element_target_error(name: &[u8]) -> CmdError {
+    let name = tcl_core_types::c_string_extent(name);
+    let mut message = b"can't set \"".to_vec();
+    message.extend_from_slice(name);
+    message.extend_from_slice(b"\": variable isn't array");
+    CmdError::lookup(message, "VARNAME", name)
 }
 
-/// Dispatch an already selected subcommand without projecting its native
-/// bytes through a Unicode display. The adapter owns selection and admission;
-/// this owner applies the shared array operation to the selected spelling.
-pub fn dispatch_bytes_at<O, V>(
+/// Dispatch an `array` subcommand handled by the shared core. `rest` is the
+/// arguments after the subcommand (`rest[0]` is the array name). Returns `None`
+/// for `set`/`default`/`for` and any unknown subcommand, letting the adapter
+/// handle them. Handled commands return [`ArrayCommandResult`] rather than the
+/// bare value so callers cannot silently discard retained read metadata.
+///
+/// The subcommand is already selected and keeps its native bytes; the adapter
+/// owns selection and admission. `located` is the array found before the
+/// operation trace fired: Tcl keeps that cell for existence and key
+/// enumeration, while value reads and whole-array mutation continue through
+/// the live spelling. `E` compiles the `array names -regexp` pattern.
+///
+/// ```compile_fail
+/// # use tcl_cmd_core::regex::{NativeRegexObjects, RegexEngine};
+/// # use tcl_runtime_api::{Frames, VarStore};
+/// # use tcl_syntax::value::ValueOps;
+/// fn lossy<O, E, V>(ops: &mut O, sub: &[u8], rest: &[V]) -> V
+/// where
+///     O: ValueOps<Value = V> + VarStore<Value = V> + Frames + NativeRegexObjects<E>,
+///     E: RegexEngine,
+///     V: Clone,
+/// {
+///     tcl_cmd_core::array::dispatch_bytes_at::<O, E, V>(ops, sub, rest, None)
+///         .expect("handled")
+///         .expect("success")
+/// }
+/// ```
+pub fn dispatch_bytes_at<O, E, V>(
     ops: &mut O,
     sub: &[u8],
     rest: &[V],
     located: Option<&ArrayTarget>,
 ) -> Option<Result<ArrayCommandResult<V>, CmdError>>
 where
-    O: ValueOps<Value = V> + VarStore<Value = V> + Frames,
+    O: ValueOps<Value = V> + VarStore<Value = V> + Frames + NativeRegexObjects<E>,
+    E: RegexEngine,
     V: Clone,
 {
     match sub {
@@ -213,9 +203,13 @@ where
         }),
         b"statistics" => Some(match rest {
             [n] => statistics(ops, n, located).map(ArrayCommandResult::plain),
+            // C counts no arguments here before its ensemble.
+            [n, ..] if crate::string::units::release(ops) < tcl_dialect::TclVersion::V8_6 => {
+                statistics(ops, n, located).map(ArrayCommandResult::plain)
+            }
             _ => Err(CmdError::wrong_args("array statistics arrayName")),
         }),
-        b"names" => Some(names(ops, rest, located).map(ArrayCommandResult::plain)),
+        b"names" => Some(names::<O, E, V>(ops, rest, located).map(ArrayCommandResult::plain)),
         b"get" => Some(match rest {
             [n] => get(ops, n, None, located),
             [n, p] => get(ops, n, Some(p), located),
@@ -420,9 +414,10 @@ where
 }
 
 /// `array names` retains original mode lookup and the selected name matcher.
-fn names<O, V>(ops: &mut O, rest: &[V], located: Option<&ArrayTarget>) -> Result<V, CmdError>
+fn names<O, E, V>(ops: &mut O, rest: &[V], located: Option<&ArrayTarget>) -> Result<V, CmdError>
 where
-    O: ValueOps<Value = V> + VarStore<Value = V> + Frames,
+    O: ValueOps<Value = V> + VarStore<Value = V> + Frames + NativeRegexObjects<E>,
+    E: RegexEngine,
 {
     use tcl_syntax::native_glob::{NativeGlobProtocol, NativeNameGlobPurpose};
 
@@ -474,11 +469,11 @@ where
             )));
         }
     };
-    if mode == 2 && !keys.is_empty() {
-        return Err(ValueError::CommandProtocolUnavailable(
-            "array names original regular-expression worker",
-        )
-        .into());
+    if let [_, _, original] = rest
+        && mode == 2
+        && !keys.is_empty()
+    {
+        return names_matching_regexp::<O, E>(ops, policy, original, &keys);
     }
     let matcher = NativeGlobProtocol::from_name_policy(policy);
     let mut items = Vec::new();
@@ -496,6 +491,40 @@ where
         };
         if selected {
             items.push(ops.new_bytes(&key));
+        }
+    }
+    Ok(ops.new_list(items))
+}
+
+/// Every key the regular expression matches, as `Tcl_RegExpMatchObj` tests
+/// each one without captures.
+fn names_matching_regexp<O, E>(
+    ops: &mut O,
+    policy: tcl_syntax::naming::NamePolicyProtocol,
+    pattern: &O::Value,
+    keys: &[Vec<u8>],
+) -> Result<O::Value, CmdError>
+where
+    O: NativeRegexObjects<E>,
+    E: RegexEngine,
+{
+    let tcl_syntax::naming::NativeNameProtocol::C(version) = policy.recipe() else {
+        return Err(ValueError::CommandProtocolUnavailable("array names -regexp release").into());
+    };
+    let mut compiled = regex::prepare_search_pattern_original::<O, E>(
+        ops,
+        pattern,
+        RegexFlags::default(),
+        version,
+    )
+    .map_err(RegexError::into_cmd_error)?;
+    let mut items = Vec::new();
+    for key in keys {
+        let key = ops.new_bytes(key);
+        if regex::match_pattern_original::<O, E>(ops, &mut compiled, &key)
+            .map_err(RegexError::into_cmd_error)?
+        {
+            items.push(key);
         }
     }
     Ok(ops.new_list(items))

@@ -90,9 +90,9 @@ fn issue_3158_an_element_written_through_an_array_alias_is_followed() {
 
 #[test]
 fn issue_3094_a_later_write_in_the_loop_reaches_the_next_pass() {
-    check(
+    check_line(
         "proc p {} {\n set x {puts clean}\n foreach i {1 2} {\n  eval $x\n  set x [gets stdin]\n }\n}\np\n",
-        &["4:8"],
+        "4",
     );
 }
 

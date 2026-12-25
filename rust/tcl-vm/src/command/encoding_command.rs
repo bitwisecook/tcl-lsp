@@ -28,8 +28,9 @@ use tcl_runtime_api::Completion;
 /// unit conversion and proper binary-result owner; other targets and
 /// `convertfrom` convert through `tcl_cmd_core::encoding` for the encodings
 /// `names` lists. `system` reports the typed host locale, and `dirs` has no
-/// encoding-file search. Other codepages (cp1252, shiftjis, …) are not
-/// implemented on either side.
+/// encoding-file search. C Tcl's
+/// multi-byte and escape tables (shiftjis, iso2022-jp, …) are not implemented
+/// on either side.
 /// `encoding`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
 /// 9.0's table also carries `profiles` and `user`, which need the encoding
 /// machinery this engine does not model; like its other ensembles it names
@@ -205,14 +206,17 @@ fn cmd_encoding_in_scope(
         }
     };
     match canon {
-        "dirs" => ok(Value::empty()),
+        "dirs" if args.len() <= 2 => ok(Value::empty()),
+        "dirs" => err_wrong_args(vm, "encoding dirs ?dirList?"),
         "system" => match args {
             [_] => ok(Value::string(vm.system_encoding().as_str())),
             [_, value] => native_encoding_source::set_system(vm, value),
             _ => err_wrong_args(vm, "encoding system ?encoding?"),
         },
         "names" => match args {
-            [_] => ok(Value::string("utf-8 unicode ascii iso8859-1")),
+            [_] => ok(Value::string(tcl_cmd_core::encoding::names(
+                vm.runtime_version(),
+            ))),
             _ => err_wrong_args(vm, "encoding names"),
         },
         // TIP 656's profiles, as `EncodingProfilesObjCmd` lists them.

@@ -1,0 +1,670 @@
+==== 8.4 file ====
+package require -exact provided 1.2+x: 1 expected version number but got "1.2+x"
+package present -exact provided 1.2+x: 1 expected version number but got "1.2+x"
+package present provided 1.2+x: 1 expected version number but got "1.2+x"
+package vsatisfies 1.3 1.2+x: 1 expected version number but got "1.2+x"
+package vcompare 1.3 1.2+x: 1 expected version number but got "1.2+x"
+package require -exact provided 1.3+x: 1 expected version number but got "1.3+x"
+package present -exact provided 1.3+x: 1 expected version number but got "1.3+x"
+package present provided 1.3+x: 1 expected version number but got "1.3+x"
+package vsatisfies 1.3 1.3+x: 1 expected version number but got "1.3+x"
+package vcompare 1.3 1.3+x: 1 expected version number but got "1.3+x"
+package require -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present provided 1.3-x: 1 expected version number but got "1.3-x"
+package vsatisfies 1.3 1.3-x: 1 expected version number but got "1.3-x"
+package vcompare 1.3 1.3-x: 1 expected version number but got "1.3-x"
+package require -exact provided 1.3: 0 1.3
+package present -exact provided 1.3: 0 1.3
+package present provided 1.3: 0 1.3
+package vsatisfies 1.3 1.3: 0 1
+package vcompare 1.3 1.3: 0 0
+package require -exact provided 1.3+: 1 expected version number but got "1.3+"
+package present -exact provided 1.3+: 1 expected version number but got "1.3+"
+package present provided 1.3+: 1 expected version number but got "1.3+"
+package vsatisfies 1.3 1.3+: 1 expected version number but got "1.3+"
+package vcompare 1.3 1.3+: 1 expected version number but got "1.3+"
+package require -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present provided 1.3-: 1 expected version number but got "1.3-"
+package vsatisfies 1.3 1.3-: 1 expected version number but got "1.3-"
+package vcompare 1.3 1.3-: 1 expected version number but got "1.3-"
+package require -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present provided 1.3-2: 1 expected version number but got "1.3-2"
+package vsatisfies 1.3 1.3-2: 1 expected version number but got "1.3-2"
+package vcompare 1.3 1.3-2: 1 expected version number but got "1.3-2"
+package require -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package vsatisfies 1.3 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package vcompare 1.3 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package require -exact provided 1.3+1: 1 expected version number but got "1.3+1"
+package present -exact provided 1.3+1: 1 expected version number but got "1.3+1"
+package present provided 1.3+1: 1 expected version number but got "1.3+1"
+package vsatisfies 1.3 1.3+1: 1 expected version number but got "1.3+1"
+package vcompare 1.3 1.3+1: 1 expected version number but got "1.3+1"
+package require -exact provided +1.3: 1 expected version number but got "+1.3"
+package present -exact provided +1.3: 1 expected version number but got "+1.3"
+package present provided +1.3: 1 expected version number but got "+1.3"
+package vsatisfies 1.3 +1.3: 1 expected version number but got "+1.3"
+package vcompare 1.3 +1.3: 1 expected version number but got "+1.3"
+package require -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present provided 1.3x: 1 expected version number but got "1.3x"
+package vsatisfies 1.3 1.3x: 1 expected version number but got "1.3x"
+package vcompare 1.3 1.3x: 1 expected version number but got "1.3x"
+package require -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present provided {1.3 }: 1 expected version number but got "1.3 "
+package vsatisfies 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package vcompare 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package require -exact provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package present -exact provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package present provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package vsatisfies 1.3 1.3+-2: 1 expected version number but got "1.3+-2"
+package vcompare 1.3 1.3+-2: 1 expected version number but got "1.3+-2"
+package require -exact available 1.2+x: 1 expected version number but got "1.2+x"
+package require -exact available 1.3+x: 1 expected version number but got "1.3+x"
+package require -exact available 1.3-x: 1 expected version number but got "1.3-x"
+==== 8.4 stdin ====
+package require -exact provided 1.2+x: 1 expected version number but got "1.2+x"
+package present -exact provided 1.2+x: 1 expected version number but got "1.2+x"
+package present provided 1.2+x: 1 expected version number but got "1.2+x"
+package vsatisfies 1.3 1.2+x: 1 expected version number but got "1.2+x"
+package vcompare 1.3 1.2+x: 1 expected version number but got "1.2+x"
+package require -exact provided 1.3+x: 1 expected version number but got "1.3+x"
+package present -exact provided 1.3+x: 1 expected version number but got "1.3+x"
+package present provided 1.3+x: 1 expected version number but got "1.3+x"
+package vsatisfies 1.3 1.3+x: 1 expected version number but got "1.3+x"
+package vcompare 1.3 1.3+x: 1 expected version number but got "1.3+x"
+package require -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present provided 1.3-x: 1 expected version number but got "1.3-x"
+package vsatisfies 1.3 1.3-x: 1 expected version number but got "1.3-x"
+package vcompare 1.3 1.3-x: 1 expected version number but got "1.3-x"
+package require -exact provided 1.3: 0 1.3
+package present -exact provided 1.3: 0 1.3
+package present provided 1.3: 0 1.3
+package vsatisfies 1.3 1.3: 0 1
+package vcompare 1.3 1.3: 0 0
+package require -exact provided 1.3+: 1 expected version number but got "1.3+"
+package present -exact provided 1.3+: 1 expected version number but got "1.3+"
+package present provided 1.3+: 1 expected version number but got "1.3+"
+package vsatisfies 1.3 1.3+: 1 expected version number but got "1.3+"
+package vcompare 1.3 1.3+: 1 expected version number but got "1.3+"
+package require -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present provided 1.3-: 1 expected version number but got "1.3-"
+package vsatisfies 1.3 1.3-: 1 expected version number but got "1.3-"
+package vcompare 1.3 1.3-: 1 expected version number but got "1.3-"
+package require -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present provided 1.3-2: 1 expected version number but got "1.3-2"
+package vsatisfies 1.3 1.3-2: 1 expected version number but got "1.3-2"
+package vcompare 1.3 1.3-2: 1 expected version number but got "1.3-2"
+package require -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package vsatisfies 1.3 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package vcompare 1.3 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package require -exact provided 1.3+1: 1 expected version number but got "1.3+1"
+package present -exact provided 1.3+1: 1 expected version number but got "1.3+1"
+package present provided 1.3+1: 1 expected version number but got "1.3+1"
+package vsatisfies 1.3 1.3+1: 1 expected version number but got "1.3+1"
+package vcompare 1.3 1.3+1: 1 expected version number but got "1.3+1"
+package require -exact provided +1.3: 1 expected version number but got "+1.3"
+package present -exact provided +1.3: 1 expected version number but got "+1.3"
+package present provided +1.3: 1 expected version number but got "+1.3"
+package vsatisfies 1.3 +1.3: 1 expected version number but got "+1.3"
+package vcompare 1.3 +1.3: 1 expected version number but got "+1.3"
+package require -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present provided 1.3x: 1 expected version number but got "1.3x"
+package vsatisfies 1.3 1.3x: 1 expected version number but got "1.3x"
+package vcompare 1.3 1.3x: 1 expected version number but got "1.3x"
+package require -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present provided {1.3 }: 1 expected version number but got "1.3 "
+package vsatisfies 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package vcompare 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package require -exact provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package present -exact provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package present provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package vsatisfies 1.3 1.3+-2: 1 expected version number but got "1.3+-2"
+package vcompare 1.3 1.3+-2: 1 expected version number but got "1.3+-2"
+package require -exact available 1.2+x: 1 expected version number but got "1.2+x"
+package require -exact available 1.3+x: 1 expected version number but got "1.3+x"
+package require -exact available 1.3-x: 1 expected version number but got "1.3-x"
+==== 8.5 file ====
+package require -exact provided 1.2+x: 1 expected version number but got "1.2+x"
+package present -exact provided 1.2+x: 1 expected version number but got "1.2+x"
+package present provided 1.2+x: 1 expected version number but got "1.2+x"
+package vsatisfies 1.3 1.2+x: 1 expected version number but got "1.2+x"
+package vcompare 1.3 1.2+x: 1 expected version number but got "1.2+x"
+package require -exact provided 1.3+x: 1 expected version number but got "1.3+x"
+package present -exact provided 1.3+x: 1 expected version number but got "1.3+x"
+package present provided 1.3+x: 1 expected version number but got "1.3+x"
+package vsatisfies 1.3 1.3+x: 1 expected version number but got "1.3+x"
+package vcompare 1.3 1.3+x: 1 expected version number but got "1.3+x"
+package require -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present provided 1.3-x: 1 expected version number but got "x"
+package vsatisfies 1.3 1.3-x: 1 expected version number but got "x"
+package vcompare 1.3 1.3-x: 1 expected version number but got "1.3-x"
+package require -exact provided 1.3: 0 1.3
+package present -exact provided 1.3: 0 1.3
+package present provided 1.3: 0 1.3
+package vsatisfies 1.3 1.3: 0 1
+package vcompare 1.3 1.3: 0 0
+package require -exact provided 1.3+: 1 expected version number but got "1.3+"
+package present -exact provided 1.3+: 1 expected version number but got "1.3+"
+package present provided 1.3+: 1 expected version number but got "1.3+"
+package vsatisfies 1.3 1.3+: 1 expected version number but got "1.3+"
+package vcompare 1.3 1.3+: 1 expected version number but got "1.3+"
+package require -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present provided 1.3-: 0 1.3
+package vsatisfies 1.3 1.3-: 0 1
+package vcompare 1.3 1.3-: 1 expected version number but got "1.3-"
+package require -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present provided 1.3-2: 0 1.3
+package vsatisfies 1.3 1.3-2: 0 1
+package vcompare 1.3 1.3-2: 1 expected version number but got "1.3-2"
+package require -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present provided 1.2-1.4: 0 1.3
+package vsatisfies 1.3 1.2-1.4: 0 1
+package vcompare 1.3 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package require -exact provided 1.3+1: 1 expected version number but got "1.3+1"
+package present -exact provided 1.3+1: 1 expected version number but got "1.3+1"
+package present provided 1.3+1: 1 expected version number but got "1.3+1"
+package vsatisfies 1.3 1.3+1: 1 expected version number but got "1.3+1"
+package vcompare 1.3 1.3+1: 1 expected version number but got "1.3+1"
+package require -exact provided +1.3: 1 expected version number but got "+1.3"
+package present -exact provided +1.3: 1 expected version number but got "+1.3"
+package present provided +1.3: 1 expected version number but got "+1.3"
+package vsatisfies 1.3 +1.3: 1 expected version number but got "+1.3"
+package vcompare 1.3 +1.3: 1 expected version number but got "+1.3"
+package require -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present provided 1.3x: 1 expected version number but got "1.3x"
+package vsatisfies 1.3 1.3x: 1 expected version number but got "1.3x"
+package vcompare 1.3 1.3x: 1 expected version number but got "1.3x"
+package require -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present provided {1.3 }: 1 expected version number but got "1.3 "
+package vsatisfies 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package vcompare 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package require -exact provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package present -exact provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package present provided 1.3+-2: 1 expected version number but got "1.3+"
+package vsatisfies 1.3 1.3+-2: 1 expected version number but got "1.3+"
+package vcompare 1.3 1.3+-2: 1 expected version number but got "1.3+-2"
+package require -exact available 1.2+x: 1 expected version number but got "1.2+x"
+package require -exact available 1.3+x: 1 expected version number but got "1.3+x"
+package require -exact available 1.3-x: 1 expected version number but got "1.3-x"
+==== 8.5 stdin ====
+package require -exact provided 1.2+x: 1 expected version number but got "1.2+x"
+package present -exact provided 1.2+x: 1 expected version number but got "1.2+x"
+package present provided 1.2+x: 1 expected version number but got "1.2+x"
+package vsatisfies 1.3 1.2+x: 1 expected version number but got "1.2+x"
+package vcompare 1.3 1.2+x: 1 expected version number but got "1.2+x"
+package require -exact provided 1.3+x: 1 expected version number but got "1.3+x"
+package present -exact provided 1.3+x: 1 expected version number but got "1.3+x"
+package present provided 1.3+x: 1 expected version number but got "1.3+x"
+package vsatisfies 1.3 1.3+x: 1 expected version number but got "1.3+x"
+package vcompare 1.3 1.3+x: 1 expected version number but got "1.3+x"
+package require -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present provided 1.3-x: 1 expected version number but got "x"
+package vsatisfies 1.3 1.3-x: 1 expected version number but got "x"
+package vcompare 1.3 1.3-x: 1 expected version number but got "1.3-x"
+package require -exact provided 1.3: 0 1.3
+package present -exact provided 1.3: 0 1.3
+package present provided 1.3: 0 1.3
+package vsatisfies 1.3 1.3: 0 1
+package vcompare 1.3 1.3: 0 0
+package require -exact provided 1.3+: 1 expected version number but got "1.3+"
+package present -exact provided 1.3+: 1 expected version number but got "1.3+"
+package present provided 1.3+: 1 expected version number but got "1.3+"
+package vsatisfies 1.3 1.3+: 1 expected version number but got "1.3+"
+package vcompare 1.3 1.3+: 1 expected version number but got "1.3+"
+package require -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present provided 1.3-: 0 1.3
+package vsatisfies 1.3 1.3-: 0 1
+package vcompare 1.3 1.3-: 1 expected version number but got "1.3-"
+package require -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present provided 1.3-2: 0 1.3
+package vsatisfies 1.3 1.3-2: 0 1
+package vcompare 1.3 1.3-2: 1 expected version number but got "1.3-2"
+package require -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present provided 1.2-1.4: 0 1.3
+package vsatisfies 1.3 1.2-1.4: 0 1
+package vcompare 1.3 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package require -exact provided 1.3+1: 1 expected version number but got "1.3+1"
+package present -exact provided 1.3+1: 1 expected version number but got "1.3+1"
+package present provided 1.3+1: 1 expected version number but got "1.3+1"
+package vsatisfies 1.3 1.3+1: 1 expected version number but got "1.3+1"
+package vcompare 1.3 1.3+1: 1 expected version number but got "1.3+1"
+package require -exact provided +1.3: 1 expected version number but got "+1.3"
+package present -exact provided +1.3: 1 expected version number but got "+1.3"
+package present provided +1.3: 1 expected version number but got "+1.3"
+package vsatisfies 1.3 +1.3: 1 expected version number but got "+1.3"
+package vcompare 1.3 +1.3: 1 expected version number but got "+1.3"
+package require -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present provided 1.3x: 1 expected version number but got "1.3x"
+package vsatisfies 1.3 1.3x: 1 expected version number but got "1.3x"
+package vcompare 1.3 1.3x: 1 expected version number but got "1.3x"
+package require -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present provided {1.3 }: 1 expected version number but got "1.3 "
+package vsatisfies 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package vcompare 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package require -exact provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package present -exact provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package present provided 1.3+-2: 1 expected version number but got "1.3+"
+package vsatisfies 1.3 1.3+-2: 1 expected version number but got "1.3+"
+package vcompare 1.3 1.3+-2: 1 expected version number but got "1.3+-2"
+package require -exact available 1.2+x: 1 expected version number but got "1.2+x"
+package require -exact available 1.3+x: 1 expected version number but got "1.3+x"
+package require -exact available 1.3-x: 1 expected version number but got "1.3-x"
+==== 8.6 file ====
+package require -exact provided 1.2+x: 1 expected version number but got "1.2+x"
+package present -exact provided 1.2+x: 1 expected version number but got "1.2+x"
+package present provided 1.2+x: 1 expected version number but got "1.2+x"
+package vsatisfies 1.3 1.2+x: 1 expected version number but got "1.2+x"
+package vcompare 1.3 1.2+x: 1 expected version number but got "1.2+x"
+package require -exact provided 1.3+x: 1 expected version number but got "1.3+x"
+package present -exact provided 1.3+x: 1 expected version number but got "1.3+x"
+package present provided 1.3+x: 1 expected version number but got "1.3+x"
+package vsatisfies 1.3 1.3+x: 1 expected version number but got "1.3+x"
+package vcompare 1.3 1.3+x: 1 expected version number but got "1.3+x"
+package require -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present provided 1.3-x: 1 expected version number but got "x"
+package vsatisfies 1.3 1.3-x: 1 expected version number but got "x"
+package vcompare 1.3 1.3-x: 1 expected version number but got "1.3-x"
+package require -exact provided 1.3: 0 1.3
+package present -exact provided 1.3: 0 1.3
+package present provided 1.3: 0 1.3
+package vsatisfies 1.3 1.3: 0 1
+package vcompare 1.3 1.3: 0 0
+package require -exact provided 1.3+: 1 expected version number but got "1.3+"
+package present -exact provided 1.3+: 1 expected version number but got "1.3+"
+package present provided 1.3+: 1 expected version number but got "1.3+"
+package vsatisfies 1.3 1.3+: 1 expected version number but got "1.3+"
+package vcompare 1.3 1.3+: 1 expected version number but got "1.3+"
+package require -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present provided 1.3-: 0 1.3
+package vsatisfies 1.3 1.3-: 0 1
+package vcompare 1.3 1.3-: 1 expected version number but got "1.3-"
+package require -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present provided 1.3-2: 0 1.3
+package vsatisfies 1.3 1.3-2: 0 1
+package vcompare 1.3 1.3-2: 1 expected version number but got "1.3-2"
+package require -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present provided 1.2-1.4: 0 1.3
+package vsatisfies 1.3 1.2-1.4: 0 1
+package vcompare 1.3 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package require -exact provided 1.3+1: 1 expected version number but got "1.3+1"
+package present -exact provided 1.3+1: 1 expected version number but got "1.3+1"
+package present provided 1.3+1: 1 expected version number but got "1.3+1"
+package vsatisfies 1.3 1.3+1: 1 expected version number but got "1.3+1"
+package vcompare 1.3 1.3+1: 1 expected version number but got "1.3+1"
+package require -exact provided +1.3: 1 expected version number but got "+1.3"
+package present -exact provided +1.3: 1 expected version number but got "+1.3"
+package present provided +1.3: 1 expected version number but got "+1.3"
+package vsatisfies 1.3 +1.3: 1 expected version number but got "+1.3"
+package vcompare 1.3 +1.3: 1 expected version number but got "+1.3"
+package require -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present provided 1.3x: 1 expected version number but got "1.3x"
+package vsatisfies 1.3 1.3x: 1 expected version number but got "1.3x"
+package vcompare 1.3 1.3x: 1 expected version number but got "1.3x"
+package require -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present provided {1.3 }: 1 expected version number but got "1.3 "
+package vsatisfies 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package vcompare 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package require -exact provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package present -exact provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package present provided 1.3+-2: 1 expected version number but got "1.3+"
+package vsatisfies 1.3 1.3+-2: 1 expected version number but got "1.3+"
+package vcompare 1.3 1.3+-2: 1 expected version number but got "1.3+-2"
+package require -exact available 1.2+x: 1 expected version number but got "1.2+x"
+package require -exact available 1.3+x: 1 expected version number but got "1.3+x"
+package require -exact available 1.3-x: 1 expected version number but got "1.3-x"
+==== 8.6 stdin ====
+package require -exact provided 1.2+x: 1 expected version number but got "1.2+x"
+package present -exact provided 1.2+x: 1 expected version number but got "1.2+x"
+package present provided 1.2+x: 1 expected version number but got "1.2+x"
+package vsatisfies 1.3 1.2+x: 1 expected version number but got "1.2+x"
+package vcompare 1.3 1.2+x: 1 expected version number but got "1.2+x"
+package require -exact provided 1.3+x: 1 expected version number but got "1.3+x"
+package present -exact provided 1.3+x: 1 expected version number but got "1.3+x"
+package present provided 1.3+x: 1 expected version number but got "1.3+x"
+package vsatisfies 1.3 1.3+x: 1 expected version number but got "1.3+x"
+package vcompare 1.3 1.3+x: 1 expected version number but got "1.3+x"
+package require -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present provided 1.3-x: 1 expected version number but got "x"
+package vsatisfies 1.3 1.3-x: 1 expected version number but got "x"
+package vcompare 1.3 1.3-x: 1 expected version number but got "1.3-x"
+package require -exact provided 1.3: 0 1.3
+package present -exact provided 1.3: 0 1.3
+package present provided 1.3: 0 1.3
+package vsatisfies 1.3 1.3: 0 1
+package vcompare 1.3 1.3: 0 0
+package require -exact provided 1.3+: 1 expected version number but got "1.3+"
+package present -exact provided 1.3+: 1 expected version number but got "1.3+"
+package present provided 1.3+: 1 expected version number but got "1.3+"
+package vsatisfies 1.3 1.3+: 1 expected version number but got "1.3+"
+package vcompare 1.3 1.3+: 1 expected version number but got "1.3+"
+package require -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present provided 1.3-: 0 1.3
+package vsatisfies 1.3 1.3-: 0 1
+package vcompare 1.3 1.3-: 1 expected version number but got "1.3-"
+package require -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present provided 1.3-2: 0 1.3
+package vsatisfies 1.3 1.3-2: 0 1
+package vcompare 1.3 1.3-2: 1 expected version number but got "1.3-2"
+package require -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present provided 1.2-1.4: 0 1.3
+package vsatisfies 1.3 1.2-1.4: 0 1
+package vcompare 1.3 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package require -exact provided 1.3+1: 1 expected version number but got "1.3+1"
+package present -exact provided 1.3+1: 1 expected version number but got "1.3+1"
+package present provided 1.3+1: 1 expected version number but got "1.3+1"
+package vsatisfies 1.3 1.3+1: 1 expected version number but got "1.3+1"
+package vcompare 1.3 1.3+1: 1 expected version number but got "1.3+1"
+package require -exact provided +1.3: 1 expected version number but got "+1.3"
+package present -exact provided +1.3: 1 expected version number but got "+1.3"
+package present provided +1.3: 1 expected version number but got "+1.3"
+package vsatisfies 1.3 +1.3: 1 expected version number but got "+1.3"
+package vcompare 1.3 +1.3: 1 expected version number but got "+1.3"
+package require -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present provided 1.3x: 1 expected version number but got "1.3x"
+package vsatisfies 1.3 1.3x: 1 expected version number but got "1.3x"
+package vcompare 1.3 1.3x: 1 expected version number but got "1.3x"
+package require -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present provided {1.3 }: 1 expected version number but got "1.3 "
+package vsatisfies 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package vcompare 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package require -exact provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package present -exact provided 1.3+-2: 1 expected version number but got "1.3+-2"
+package present provided 1.3+-2: 1 expected version number but got "1.3+"
+package vsatisfies 1.3 1.3+-2: 1 expected version number but got "1.3+"
+package vcompare 1.3 1.3+-2: 1 expected version number but got "1.3+-2"
+package require -exact available 1.2+x: 1 expected version number but got "1.2+x"
+package require -exact available 1.3+x: 1 expected version number but got "1.3+x"
+package require -exact available 1.3-x: 1 expected version number but got "1.3-x"
+==== 9.0 file ====
+package require -exact provided 1.2+x: 1 version conflict for package "provided": have 1.3, need exactly 1.2+x
+package present -exact provided 1.2+x: 1 version conflict for package "provided": have 1.3, need exactly 1.2+x
+package present provided 1.2+x: 0 1.3
+package vsatisfies 1.3 1.2+x: 0 1
+package vcompare 1.3 1.2+x: 0 1
+package require -exact provided 1.3+x: 0 1.3
+package present -exact provided 1.3+x: 0 1.3
+package present provided 1.3+x: 0 1.3
+package vsatisfies 1.3 1.3+x: 0 1
+package vcompare 1.3 1.3+x: 0 0
+package require -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present provided 1.3-x: 1 expected version number but got "x"
+package vsatisfies 1.3 1.3-x: 1 expected version number but got "x"
+package vcompare 1.3 1.3-x: 1 expected version number but got "1.3-x"
+package require -exact provided 1.3: 0 1.3
+package present -exact provided 1.3: 0 1.3
+package present provided 1.3: 0 1.3
+package vsatisfies 1.3 1.3: 0 1
+package vcompare 1.3 1.3: 0 0
+package require -exact provided 1.3+: 0 1.3
+package present -exact provided 1.3+: 0 1.3
+package present provided 1.3+: 0 1.3
+package vsatisfies 1.3 1.3+: 0 1
+package vcompare 1.3 1.3+: 0 0
+package require -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present provided 1.3-: 0 1.3
+package vsatisfies 1.3 1.3-: 0 1
+package vcompare 1.3 1.3-: 1 expected version number but got "1.3-"
+package require -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present provided 1.3-2: 0 1.3
+package vsatisfies 1.3 1.3-2: 0 1
+package vcompare 1.3 1.3-2: 1 expected version number but got "1.3-2"
+package require -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present provided 1.2-1.4: 0 1.3
+package vsatisfies 1.3 1.2-1.4: 0 1
+package vcompare 1.3 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package require -exact provided 1.3+1: 0 1.3
+package present -exact provided 1.3+1: 0 1.3
+package present provided 1.3+1: 0 1.3
+package vsatisfies 1.3 1.3+1: 0 1
+package vcompare 1.3 1.3+1: 0 0
+package require -exact provided +1.3: 1 expected version number but got "+1.3"
+package present -exact provided +1.3: 1 expected version number but got "+1.3"
+package present provided +1.3: 1 expected version number but got "+1.3"
+package vsatisfies 1.3 +1.3: 1 expected version number but got "+1.3"
+package vcompare 1.3 +1.3: 1 expected version number but got "+1.3"
+package require -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present provided 1.3x: 1 expected version number but got "1.3x"
+package vsatisfies 1.3 1.3x: 1 expected version number but got "1.3x"
+package vcompare 1.3 1.3x: 1 expected version number but got "1.3x"
+package require -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present provided {1.3 }: 1 expected version number but got "1.3 "
+package vsatisfies 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package vcompare 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package require -exact available 1.2+x: 1 can't find package available exactly 1.2+x
+package require -exact available 1.3+x: 0 1.3
+package require -exact available 1.3-x: 1 expected version number but got "1.3-x"
+==== 9.0 stdin ====
+package require -exact provided 1.2+x: 1 version conflict for package "provided": have 1.3, need exactly 1.2+x
+package present -exact provided 1.2+x: 1 version conflict for package "provided": have 1.3, need exactly 1.2+x
+package present provided 1.2+x: 0 1.3
+package vsatisfies 1.3 1.2+x: 0 1
+package vcompare 1.3 1.2+x: 0 1
+package require -exact provided 1.3+x: 0 1.3
+package present -exact provided 1.3+x: 0 1.3
+package present provided 1.3+x: 0 1.3
+package vsatisfies 1.3 1.3+x: 0 1
+package vcompare 1.3 1.3+x: 0 0
+package require -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present provided 1.3-x: 1 expected version number but got "x"
+package vsatisfies 1.3 1.3-x: 1 expected version number but got "x"
+package vcompare 1.3 1.3-x: 1 expected version number but got "1.3-x"
+package require -exact provided 1.3: 0 1.3
+package present -exact provided 1.3: 0 1.3
+package present provided 1.3: 0 1.3
+package vsatisfies 1.3 1.3: 0 1
+package vcompare 1.3 1.3: 0 0
+package require -exact provided 1.3+: 0 1.3
+package present -exact provided 1.3+: 0 1.3
+package present provided 1.3+: 0 1.3
+package vsatisfies 1.3 1.3+: 0 1
+package vcompare 1.3 1.3+: 0 0
+package require -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present provided 1.3-: 0 1.3
+package vsatisfies 1.3 1.3-: 0 1
+package vcompare 1.3 1.3-: 1 expected version number but got "1.3-"
+package require -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present provided 1.3-2: 0 1.3
+package vsatisfies 1.3 1.3-2: 0 1
+package vcompare 1.3 1.3-2: 1 expected version number but got "1.3-2"
+package require -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present provided 1.2-1.4: 0 1.3
+package vsatisfies 1.3 1.2-1.4: 0 1
+package vcompare 1.3 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package require -exact provided 1.3+1: 0 1.3
+package present -exact provided 1.3+1: 0 1.3
+package present provided 1.3+1: 0 1.3
+package vsatisfies 1.3 1.3+1: 0 1
+package vcompare 1.3 1.3+1: 0 0
+package require -exact provided +1.3: 1 expected version number but got "+1.3"
+package present -exact provided +1.3: 1 expected version number but got "+1.3"
+package present provided +1.3: 1 expected version number but got "+1.3"
+package vsatisfies 1.3 +1.3: 1 expected version number but got "+1.3"
+package vcompare 1.3 +1.3: 1 expected version number but got "+1.3"
+package require -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present provided 1.3x: 1 expected version number but got "1.3x"
+package vsatisfies 1.3 1.3x: 1 expected version number but got "1.3x"
+package vcompare 1.3 1.3x: 1 expected version number but got "1.3x"
+package require -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present provided {1.3 }: 1 expected version number but got "1.3 "
+package vsatisfies 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package vcompare 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package require -exact available 1.2+x: 1 can't find package available exactly 1.2+x
+package require -exact available 1.3+x: 0 1.3
+package require -exact available 1.3-x: 1 expected version number but got "1.3-x"
+==== 9.1 file ====
+package require -exact provided 1.2+x: 1 version conflict for package "provided": have 1.3, need exactly 1.2+x
+package present -exact provided 1.2+x: 1 version conflict for package "provided": have 1.3, need exactly 1.2+x
+package present provided 1.2+x: 0 1.3
+package vsatisfies 1.3 1.2+x: 0 1
+package vcompare 1.3 1.2+x: 0 1
+package require -exact provided 1.3+x: 0 1.3
+package present -exact provided 1.3+x: 0 1.3
+package present provided 1.3+x: 0 1.3
+package vsatisfies 1.3 1.3+x: 0 1
+package vcompare 1.3 1.3+x: 0 0
+package require -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present provided 1.3-x: 1 expected version number but got "x"
+package vsatisfies 1.3 1.3-x: 1 expected version number but got "x"
+package vcompare 1.3 1.3-x: 1 expected version number but got "1.3-x"
+package require -exact provided 1.3: 0 1.3
+package present -exact provided 1.3: 0 1.3
+package present provided 1.3: 0 1.3
+package vsatisfies 1.3 1.3: 0 1
+package vcompare 1.3 1.3: 0 0
+package require -exact provided 1.3+: 0 1.3
+package present -exact provided 1.3+: 0 1.3
+package present provided 1.3+: 0 1.3
+package vsatisfies 1.3 1.3+: 0 1
+package vcompare 1.3 1.3+: 0 0
+package require -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present provided 1.3-: 0 1.3
+package vsatisfies 1.3 1.3-: 0 1
+package vcompare 1.3 1.3-: 1 expected version number but got "1.3-"
+package require -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present provided 1.3-2: 0 1.3
+package vsatisfies 1.3 1.3-2: 0 1
+package vcompare 1.3 1.3-2: 1 expected version number but got "1.3-2"
+package require -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present provided 1.2-1.4: 0 1.3
+package vsatisfies 1.3 1.2-1.4: 0 1
+package vcompare 1.3 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package require -exact provided 1.3+1: 0 1.3
+package present -exact provided 1.3+1: 0 1.3
+package present provided 1.3+1: 0 1.3
+package vsatisfies 1.3 1.3+1: 0 1
+package vcompare 1.3 1.3+1: 0 0
+package require -exact provided +1.3: 1 expected version number but got "+1.3"
+package present -exact provided +1.3: 1 expected version number but got "+1.3"
+package present provided +1.3: 1 expected version number but got "+1.3"
+package vsatisfies 1.3 +1.3: 1 expected version number but got "+1.3"
+package vcompare 1.3 +1.3: 1 expected version number but got "+1.3"
+package require -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present provided 1.3x: 1 expected version number but got "1.3x"
+package vsatisfies 1.3 1.3x: 1 expected version number but got "1.3x"
+package vcompare 1.3 1.3x: 1 expected version number but got "1.3x"
+package require -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present provided {1.3 }: 1 expected version number but got "1.3 "
+package vsatisfies 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package vcompare 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package require -exact available 1.2+x: 1 can't find package available exactly 1.2+x
+package require -exact available 1.3+x: 0 1.3
+package require -exact available 1.3-x: 1 expected version number but got "1.3-x"
+==== 9.1 stdin ====
+package require -exact provided 1.2+x: 1 version conflict for package "provided": have 1.3, need exactly 1.2+x
+package present -exact provided 1.2+x: 1 version conflict for package "provided": have 1.3, need exactly 1.2+x
+package present provided 1.2+x: 0 1.3
+package vsatisfies 1.3 1.2+x: 0 1
+package vcompare 1.3 1.2+x: 0 1
+package require -exact provided 1.3+x: 0 1.3
+package present -exact provided 1.3+x: 0 1.3
+package present provided 1.3+x: 0 1.3
+package vsatisfies 1.3 1.3+x: 0 1
+package vcompare 1.3 1.3+x: 0 0
+package require -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present -exact provided 1.3-x: 1 expected version number but got "1.3-x"
+package present provided 1.3-x: 1 expected version number but got "x"
+package vsatisfies 1.3 1.3-x: 1 expected version number but got "x"
+package vcompare 1.3 1.3-x: 1 expected version number but got "1.3-x"
+package require -exact provided 1.3: 0 1.3
+package present -exact provided 1.3: 0 1.3
+package present provided 1.3: 0 1.3
+package vsatisfies 1.3 1.3: 0 1
+package vcompare 1.3 1.3: 0 0
+package require -exact provided 1.3+: 0 1.3
+package present -exact provided 1.3+: 0 1.3
+package present provided 1.3+: 0 1.3
+package vsatisfies 1.3 1.3+: 0 1
+package vcompare 1.3 1.3+: 0 0
+package require -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present -exact provided 1.3-: 1 expected version number but got "1.3-"
+package present provided 1.3-: 0 1.3
+package vsatisfies 1.3 1.3-: 0 1
+package vcompare 1.3 1.3-: 1 expected version number but got "1.3-"
+package require -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present -exact provided 1.3-2: 1 expected version number but got "1.3-2"
+package present provided 1.3-2: 0 1.3
+package vsatisfies 1.3 1.3-2: 0 1
+package vcompare 1.3 1.3-2: 1 expected version number but got "1.3-2"
+package require -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present -exact provided 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package present provided 1.2-1.4: 0 1.3
+package vsatisfies 1.3 1.2-1.4: 0 1
+package vcompare 1.3 1.2-1.4: 1 expected version number but got "1.2-1.4"
+package require -exact provided 1.3+1: 0 1.3
+package present -exact provided 1.3+1: 0 1.3
+package present provided 1.3+1: 0 1.3
+package vsatisfies 1.3 1.3+1: 0 1
+package vcompare 1.3 1.3+1: 0 0
+package require -exact provided +1.3: 1 expected version number but got "+1.3"
+package present -exact provided +1.3: 1 expected version number but got "+1.3"
+package present provided +1.3: 1 expected version number but got "+1.3"
+package vsatisfies 1.3 +1.3: 1 expected version number but got "+1.3"
+package vcompare 1.3 +1.3: 1 expected version number but got "+1.3"
+package require -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present -exact provided 1.3x: 1 expected version number but got "1.3x"
+package present provided 1.3x: 1 expected version number but got "1.3x"
+package vsatisfies 1.3 1.3x: 1 expected version number but got "1.3x"
+package vcompare 1.3 1.3x: 1 expected version number but got "1.3x"
+package require -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present -exact provided {1.3 }: 1 expected version number but got "1.3 "
+package present provided {1.3 }: 1 expected version number but got "1.3 "
+package vsatisfies 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package vcompare 1.3 {1.3 }: 1 expected version number but got "1.3 "
+package require -exact available 1.2+x: 1 can't find package available exactly 1.2+x
+package require -exact available 1.3+x: 0 1.3
+package require -exact available 1.3-x: 1 expected version number but got "1.3-x"

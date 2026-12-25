@@ -64,6 +64,18 @@ struct UnsetReport {
     combined: bool,
 }
 
+impl UnsetReport {
+    /// Where a failed element lookup reports from: an indexed local has no
+    /// name object.
+    fn lookup_site(&self) -> Site {
+        if self.original.is_none() && self.element.is_some() {
+            Site::IndexedNameLookup
+        } else {
+            Site::NameLookup
+        }
+    }
+}
+
 impl Interp {
     pub(crate) fn unset_original_c_variable(
         &mut self,
@@ -342,15 +354,30 @@ impl Interp {
             } else {
                 Reason::NoSuchVariable
             };
-            let (existed, old) = match receiver.publish_unset() {
+            let ends_searches = capture.element.is_some()
+                || self
+                    .native_c_variable_name_protocol()
+                    .is_none_or(|protocol| protocol.version().unset_alias_ends_array_searches());
+            let (existed, old) = match receiver.publish_unset(ends_searches) {
                 Ok(selected) => selected,
                 Err(error) => return Ok(Verdict::Receiver(error)),
             };
+            // An element the array does not hold runs no traces. One that only
+            // its own traces keep there is still held.
+            let held = existed
+                || capture.element.as_deref().is_none_or(|element| {
+                    let cell = self.variable_trace_scope(&capture.home, Some(element));
+                    self.traces
+                        .borrow()
+                        .traces
+                        .iter()
+                        .any(|trace| cell.owns_registration(trace))
+                });
             // Tcl's dummy Var keeps the actual transferred old owner through
             // its unset callbacks. This carrier adds no native reference.
             let traced = (|| -> Result<(), Code> {
                 current(self).map_err(|first| self.refuse_native_execution(first))?;
-                if observes {
+                if observes && held {
                     self.fire_selected_unset_callbacks(
                         &capture.home,
                         &capture.root,
@@ -435,12 +462,12 @@ impl Interp {
                 element: report.element.as_deref(),
             }
         };
-        Err(self.original_c_variable_receiver_error(
-            input,
-            unset_purpose(true),
-            error,
-            Some(Site::NameLookup),
-        ))
+        let site = if error == crate::frame::VarError::IsScalar {
+            report.lookup_site()
+        } else {
+            Site::NameLookup
+        };
+        Err(self.original_c_variable_receiver_error(input, unset_purpose(true), error, Some(site)))
     }
 
     fn finish_original_unset_failure(
@@ -453,6 +480,11 @@ impl Interp {
         if !complain {
             return Ok(());
         }
+        let site = if site == Site::NameLookup && reason != Reason::NoSuchElement {
+            report.lookup_site()
+        } else {
+            site
+        };
         let bytes = match report.original {
             Some(original) => self
                 .native_string_bytes(&original)

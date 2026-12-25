@@ -228,7 +228,7 @@ pub fn append_unicode_units_checked<O: NativeAppendObjects>(
             checked_append_stage(ops, check, || ops.string(receiver, strings))?.to_vec();
         bytes.extend_from_slice(
             &NativeTclUtf::for_version(strings.tcl_version().expect("C append"))
-                .encode_units(units)
+                .encode_string(units)
                 .ok_or(ValueError::CommandProtocolUnavailable(
                     "native Unicode append unit width",
                 ))?,

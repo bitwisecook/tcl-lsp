@@ -114,7 +114,6 @@ fn original_limit_tick_unarmed_stays_query_free_in_each_backend_configuration() 
     }
     assert_eq!(clock.reads.get(), reads);
     assert_eq!(clock.numeric_queries.get(), numeric);
-    assert_eq!(interpreter.limit_tick.get(), 0);
     assert_eq!(interpreter.limit_exceeded(), None);
     scope.currency().ensure_current_or_refuse().unwrap();
 }
@@ -155,7 +154,10 @@ fn original_limit_tick_keeps_native_time_throttle_separate_from_engine_budget() 
     let scope = native_operation_currency::NativeOperationScope::enter(&interpreter).unwrap();
     let numeric = clock.numeric_queries.get();
     let reads = clock.reads.get();
-    interpreter.limits.borrow_mut().time_value = Some((0, 999));
+    interpreter
+        .limits
+        .borrow_mut()
+        .set_deadline_millis(Some(999));
     for _ in 0..4095 {
         assert_eq!(interpreter.limit_check_tick(), None);
     }
@@ -164,7 +166,6 @@ fn original_limit_tick_keeps_native_time_throttle_separate_from_engine_budget() 
     assert_eq!(clock.reads.get(), reads + 1);
     assert_eq!(interpreter.result_bytes(), b"time limit exceeded");
     assert_eq!(interpreter.limit_exceeded(), None);
-    assert_eq!(interpreter.limit_tick.get(), 4096);
     assert_eq!(clock.numeric_queries.get(), numeric);
     scope.currency().ensure_current_or_refuse().unwrap();
 }

@@ -22,7 +22,6 @@ use super::super::{CommandSlot, InterpState, NamespacePath, RetainedNamespace, V
 use super::{CommandSidecarKey, NativeCommandLookupUnavailable};
 use crate::command::Command;
 use tcl_core_types::NameBytes;
-use tcl_runtime_api::guard::GuardDomain;
 use tcl_runtime_api::{NsId, ROOT_NS};
 
 impl Vm {
@@ -289,10 +288,9 @@ impl InterpState {
     /// ([`Vm::attested_identities`]), so replacing, deleting, renaming, hiding,
     /// or aliasing one command invalidates that command's guards and no other's.
     pub(crate) fn invalidate_lookup_guards(&self) {
-        let mut guards = self.guards.borrow_mut();
-        guards.invalidate(GuardDomain::CommandEnvironment);
-        guards.invalidate(GuardDomain::Namespace);
-        guards.invalidate(GuardDomain::UnknownHandling);
+        self.guards
+            .borrow_mut()
+            .on_namespace_event(tcl_runtime_api::guard::NamespaceEvent::LookupPolicyChanged);
     }
 
     /// Namespace creation and deletion, exports, imports and unknown
@@ -300,9 +298,9 @@ impl InterpState {
     /// lookup policy: they move `Namespace` and `UnknownHandling`, as the
     /// runtime's lookup-environment revision does.
     pub(crate) fn invalidate_namespace_structure_guards(&self) {
-        let mut guards = self.guards.borrow_mut();
-        guards.invalidate(GuardDomain::Namespace);
-        guards.invalidate(GuardDomain::UnknownHandling);
+        self.guards
+            .borrow_mut()
+            .on_namespace_event(tcl_runtime_api::guard::NamespaceEvent::StructureChanged);
     }
 
     /// Resolve `name` from namespace `cxt` to its command's canonical key

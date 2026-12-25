@@ -577,6 +577,9 @@ impl Vm {
         let Some(key) = element else {
             return Some(base_id);
         };
+        if self.var_arena.refuses_elements(base_id) {
+            return None;
+        }
         match self.var_arena.get(base_id).map(crate::vars::VarCell::state) {
             Some(Local::Undefined) => {
                 if !self

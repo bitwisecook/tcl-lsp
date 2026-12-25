@@ -18,7 +18,7 @@
 
 //! Evaluating the words of a body: regions, arenas, substitution targets, syntax objects and concatenation.
 
-use super::super::{line_of, obj, Code, Interp, Rc};
+use super::super::{obj, Code, Interp, Rc};
 use super::{
     native_list_conversion, unavailable, ArenaInstruction, BodyExecution, CommandInstruction,
     EvaluatedTarget, NamespaceOperand, NativeArenaFrame, NativeBodyArtifact, WordInstruction,
@@ -57,17 +57,20 @@ impl Interp {
                 return Code::Error;
             }
             if let Some(frame) = self.cmd_frames.borrow_mut().last_mut() {
-                frame.line = frame.line_base
-                    + line_of(
-                        artifact.image.bytes(),
-                        command.source_extent.start() as usize,
-                    );
+                frame.line = frame.line_base + artifact.line_at(command.source_extent.start());
                 frame.cmd = artifact.image.bytes()[command.source_extent.as_range()].to_vec();
                 frame.original_command = None;
             }
             // An embedder's limits hold for a command this body runs without
             // a dispatch, as C counts a compiled command where it starts.
-            if let Some(code) = self.charge_tick() {
+            if let Some(code) = self.limit_check_tick() {
+                self.log_evaluated_command_bytes(
+                    artifact.line_at(command.source_extent.start()),
+                    &artifact.image.bytes()[command.source_extent.as_range()],
+                );
+                return code;
+            }
+            if let Some(code) = self.poll_cancellation() {
                 return code;
             }
             let counted = self.cmd_count.get();
@@ -87,13 +90,11 @@ impl Interp {
             if execution.done {
                 return code;
             }
+            let code = self.settle_cancellation(code);
             if code != Code::Ok || self.host_refusal_pending() {
                 if code == Code::Error && !self.host_refusal_pending() {
                     self.log_evaluated_command_bytes(
-                        line_of(
-                            artifact.image.bytes(),
-                            command.source_extent.start() as usize,
-                        ),
+                        artifact.line_at(command.source_extent.start()),
                         &artifact.image.bytes()[command.source_extent.as_range()],
                     );
                 }
@@ -134,8 +135,9 @@ impl Interp {
                 if let Err(error) = original.check(self) {
                     return self.report_cmd_error(error);
                 }
-                self.clear_error_logged();
                 if code == Code::Error {
+                    self.error_line
+                        .set(artifact.line_at(fatal.cut.command_start));
                     if let Err(first) = self.capture_original_return_instruction_context(
                         tcl_native_model::native_return_options::NativeReturnOptionsApplication::Syntax,
                         self.result.get(),
@@ -144,13 +146,6 @@ impl Interp {
                         return self.refuse_native_execution(first);
                     }
                 }
-            }
-            if code == Code::Error {
-                self.log_command_bytes(
-                    line_of(artifact.image.bytes(), fatal.cut.command_start as usize),
-                    &artifact.image.bytes()
-                        [fatal.cut.command_start as usize..region.end() as usize],
-                );
             }
             return code;
         }

@@ -170,8 +170,11 @@ pub use declaration_assistance::{
 
 mod declaration_flow;
 pub use declaration_flow::DeclarationInvocationFlow;
-pub use declaration_flow::declaration_dictionary_scope_advice;
 pub use declaration_flow::declaration_invocation_flow;
+pub use declaration_flow::{
+    DeclarationDictionaryScopeAdvice, declaration_dictionary_scope_advice,
+    spelled_dictionary_scope_advice,
+};
 pub(crate) use declaration_flow::{
     DeclarationLifecycleInvocation, DeclarationSchemaOrigin, declaration_invocation_flow_in_frame,
     declaration_lifecycle_invocation, declaration_original_words_flow,

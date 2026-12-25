@@ -40,6 +40,8 @@
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
 
+use tcl_syntax::naming::{qualifier_segments, without_leading_colons};
+
 use crate::error::CmdError;
 use crate::prefix::{OptionTable, Resolution};
 
@@ -598,6 +600,32 @@ pub fn unknown_subcommand_message<T: AsRef<[u8]>>(
     m
 }
 
+/// Resolve the subcommand of a command that dispatches its own ensemble.
+///
+/// # Errors
+/// The command has no subcommand, or its subcommand is unknown or ambiguous.
+pub fn select_subcommand(
+    command: &str,
+    subcommands: &[&'static str],
+    word: Option<&str>,
+) -> Result<&'static str, CmdError> {
+    let word =
+        word.ok_or_else(|| CmdError::wrong_args(&format!("{command} subcommand ?arg ...?")))?;
+    resolve_subcommand(subcommands, word.as_bytes(), true)
+        .map(|index| subcommands[index])
+        .ok_or_else(|| {
+            CmdError::with_error_code(
+                String::from_utf8_lossy(&unknown_subcommand_message(
+                    subcommands,
+                    word.as_bytes(),
+                    true,
+                    b"",
+                )),
+                tcl_syntax::list::join_list(["TCL", "LOOKUP", "SUBCOMMAND", word]),
+            )
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -731,12 +759,103 @@ mod tests {
 pub struct ArgumentUsageRewrite<W = String> {
     /// Original invocation words replaced by the mapped implementation prefix.
     pub original_prefix: Vec<W>,
+    /// The subcommand word as the call wrote it, where `original_prefix` ends
+    /// with the full name of an abbreviation: usage names the full name, a
+    /// call frame the written word.
+    pub written_member: Option<W>,
     /// Number of implementation words removed from an actual usage header.
     pub removed_words: usize,
 }
 
+/// An argument-count message apart from the words it names its command by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BuiltinUsage<'m> {
+    /// The subcommand the message names after the command.
+    pub member: Option<&'m [u8]>,
+    /// The operands it asks for, after the space before them; a message with
+    /// that space and no operand keeps it.
+    pub operands: &'m [u8],
+}
+
+impl<'m> BuiltinUsage<'m> {
+    /// Take apart `message`, raised by the builtin registered as `identity`,
+    /// where it names that builtin by its registered name. A command
+    /// `tcl::NAME::MEMBER` behind an ensemble raises the message of `NAME
+    /// MEMBER`. `None` where it already names `called`, the first word of the
+    /// call.
+    #[must_use]
+    pub fn of(
+        message: &'m [u8],
+        identity: &str,
+        called: &[u8],
+        is_member: impl Fn(&str) -> bool,
+    ) -> Option<Self> {
+        let usage = message
+            .strip_prefix(b"wrong # args: should be \"")?
+            .strip_suffix(b"\"")?;
+        let identity = without_leading_colons(identity);
+        if called != identity.as_bytes()
+            && let Some(rest) = after_word(usage, called)
+            && let Some(member) = rest.split(|&byte| byte == b' ').nth(1)
+            && std::str::from_utf8(member).is_ok_and(&is_member)
+        {
+            return None;
+        }
+        if let Some(usage) = after_word(usage, identity.as_bytes()) {
+            let member = usage
+                .split(|&byte| byte == b' ')
+                .nth(1)
+                .filter(|word| std::str::from_utf8(word).is_ok_and(&is_member));
+            return Some(Self {
+                member,
+                operands: member.map_or(usage, |member| &usage[1 + member.len()..]),
+            });
+        }
+        let [b"tcl", command, member] = qualifier_segments(identity.as_bytes())[..] else {
+            return None;
+        };
+        let usage = after_word(usage, command)?.strip_prefix(b" ")?;
+        Some(Self {
+            member: None,
+            operands: after_word(usage, member)?,
+        })
+    }
+
+    /// The message with `header`, the rendered words of the call, in front of
+    /// the operands.
+    #[must_use]
+    pub fn respell(&self, header: &[u8]) -> Vec<u8> {
+        let mut message = b"wrong # args: should be \"".to_vec();
+        message.extend_from_slice(header);
+        message.extend_from_slice(self.operands);
+        message.push(b'"');
+        message
+    }
+}
+
+/// What follows the whole word `word` at the start of `text`, from the space
+/// that ends it.
+fn after_word<'t>(text: &'t [u8], word: &[u8]) -> Option<&'t [u8]> {
+    let rest = text.strip_prefix(word)?;
+    matches!(rest, [] | [b' ', ..]).then_some(rest)
+}
+
+impl<W: Clone> ArgumentUsageRewrite<W> {
+    /// The replaced words as the call wrote them.
+    #[must_use]
+    pub fn as_written(mut self) -> Self {
+        if let (Some(written), Some(last)) =
+            (self.written_member.take(), self.original_prefix.last_mut())
+        {
+            *last = written;
+        }
+        self
+    }
+}
+
 /// Reconstruct a native usage header through retained outer-to-inner rewrites.
-/// A usage that omits a removed implementation parameter cannot be rewritten.
+/// A usage that omits a removed implementation parameter cannot be rewritten,
+/// so it names the implementation's own words.
 #[must_use]
 pub fn rewrite_argument_usage<W: Clone>(
     header: &[W],
@@ -745,7 +864,7 @@ pub fn rewrite_argument_usage<W: Clone>(
     let mut words = header.to_vec();
     for rewrite in rewrites.iter().rev() {
         if words.len() < rewrite.removed_words {
-            break;
+            return header.to_vec();
         }
         let mut next = rewrite.original_prefix.clone();
         next.extend_from_slice(&words[rewrite.removed_words..]);
@@ -756,13 +875,47 @@ pub fn rewrite_argument_usage<W: Clone>(
 
 #[cfg(test)]
 mod usage_tests {
-    use super::{ArgumentUsageRewrite, rewrite_argument_usage};
+    use super::{ArgumentUsageRewrite, BuiltinUsage, rewrite_argument_usage};
+
+    #[test]
+    fn a_builtin_usage_is_respelt_only_where_it_names_the_registered_command() {
+        let is_member = |word: &str| matches!(word, "length" | "format");
+        for (message, identity, header, expected) in [
+            ("llength list", "llength", "ll2", Some("ll2 list")),
+            ("string length string", "string", "sl", Some("sl string")),
+            (
+                "string length string",
+                "::tcl::string::length",
+                "l",
+                Some("l string"),
+            ),
+            ("pwd", "pwd", "::pwd", Some("::pwd")),
+            ("ll2 list", "llength", "ll2", None),
+            (
+                "binary format string",
+                "binary",
+                "binary format",
+                Some("binary format string"),
+            ),
+            ("sets list", "set", "s", None),
+        ] {
+            let message = format!("wrong # args: should be \"{message}\"");
+            let called = header.split(' ').next().unwrap_or_default();
+            let respelt =
+                BuiltinUsage::of(message.as_bytes(), identity, called.as_bytes(), is_member)
+                    .map(|usage| usage.respell(header.as_bytes()));
+            let expected =
+                expected.map(|usage| format!("wrong # args: should be \"{usage}\"").into_bytes());
+            assert_eq!(respelt, expected, "{message}");
+        }
+    }
 
     #[test]
     fn retained_rewrites_preserve_non_unicode_argument_values() {
         let header = vec![b"private".to_vec(), b"worker".to_vec(), vec![0xff, b' ']];
         let rewrites = [ArgumentUsageRewrite {
             original_prefix: vec![vec![0xfe, b' '], b"selected".to_vec()],
+            written_member: Some(b"sel".to_vec()),
             removed_words: 2,
         }];
         assert_eq!(
@@ -770,5 +923,10 @@ mod usage_tests {
             vec![vec![0xfe, b' '], b"selected".to_vec(), vec![0xff, b' ']]
         );
         assert_eq!(rewrite_argument_usage(&header[..1], &rewrites), header[..1]);
+        let written = rewrites.map(ArgumentUsageRewrite::as_written);
+        assert_eq!(
+            rewrite_argument_usage(&header, &written),
+            vec![vec![0xfe, b' '], b"sel".to_vec(), vec![0xff, b' ']]
+        );
     }
 }

@@ -121,11 +121,11 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
             units: crate::ClockUnits::Tcl9,
             format: crate::ClockFormatGrammar::Tcl85,
             option_noun: crate::ClockOptionNoun::Option,
-            free_scan: crate::ClockFreeScan::Tcl9,
+            free_scan: crate::ClockFreeScan::Tcl905,
             monotonic: false,
         },
         binary: crate::BinaryGrammar {
-            formats: crate::BinaryFormats::Tcl85,
+            formats: crate::BinaryFormats::Tcl90,
         },
     },
     ReleasePolicyFacts {
@@ -157,7 +157,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
             monotonic: true,
         },
         binary: crate::BinaryGrammar {
-            formats: crate::BinaryFormats::Tcl85,
+            formats: crate::BinaryFormats::Tcl90,
         },
     },
 ];

@@ -134,6 +134,21 @@ impl Backend {
         .await
     }
 
+    /// Every one of `documents`, or `None` when any cannot be captured.
+    pub(super) async fn capture_readonly_reference_documents<T>(
+        &self,
+        documents: Vec<(String, Arc<str>, T)>,
+    ) -> DocumentSourceResult<Option<Vec<OriginalReadonlyReferenceDocument>>> {
+        let captures = documents
+            .into_iter()
+            .map(|(owner, source, _)| async move {
+                self.capture_readonly_reference_document(&owner, source)
+                    .await
+            })
+            .collect();
+        crate::document_batches::capture_all(captures).await
+    }
+
     async fn capture_readonly_reference_document_diagnostic(
         &self,
         owner: &str,
@@ -147,6 +162,7 @@ impl Backend {
             diagnostic.record("metadata.no_source_owner", &[]);
             return Ok(None);
         };
+        let seed = self.readonly_document_seed(&retained).await?;
         let ReadonlySourceDocument {
             uri,
             source,
@@ -159,27 +175,6 @@ impl Backend {
             publication,
             database_revision,
         } = retained;
-        // Reissue this report's metadata from the genuine retained provider;
-        // a later equal-path publication cannot relabel an old analysis.
-        let driver = self
-            .fresh_analysis_driver(admission.clone())
-            .await
-            .with_resolved_input(input.as_ref().clone());
-        let producer_source = source.clone();
-        let dialect = publication.document.dialect.clone();
-        let original_uri = uri.clone();
-        let producer_input = Arc::clone(&input);
-        let producer_evidence = external_call_sites.clone();
-        let seed = crate::rt::spawn_blocking(move || {
-            driver.analyse_readonly_document(
-                &producer_source,
-                &dialect,
-                &producer_input,
-                producer_evidence.as_deref(),
-            )
-        })
-        .await
-        .map_err(|_| super::super::DocumentSourceUnavailable::Worker { uri: original_uri })??;
         if seed.path_admission.as_ref() != admission.as_ref() {
             diagnostic.record("metadata.path_admission_changed", &[]);
             return Ok(None);
@@ -221,6 +216,69 @@ impl Backend {
             );
         }
         Ok(accepted.then_some(current))
+    }
+
+    /// The analysis of one retained document, kept between requests.
+    async fn readonly_document_seed(
+        &self,
+        document: &ReadonlySourceDocument,
+    ) -> DocumentSourceResult<tcl_lsp_documents::fresh_analysis::FreshAnalysisSeed> {
+        // Reissue this report's metadata from the genuine retained provider;
+        // a later equal-path publication cannot relabel an old analysis.
+        let sidecar_revision = self.session.sidecar_revision();
+        let driver = self
+            .fresh_analysis_driver(document.admission.clone())
+            .await
+            .with_resolved_input(document.input.as_ref().clone());
+        // Every code action, lens and reference request reads this analysis;
+        // only a document whose inputs changed is analysed again.
+        let key = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisKey {
+            text: Arc::clone(&document.source),
+            dialect: document.publication.document.dialect.clone(),
+            path_admission: Arc::clone(driver.path_admission()),
+            analyser_inputs_epoch: driver.analyser_inputs_epoch(),
+            class_factory_generation: driver.class_factory_generation(),
+            inputs: driver.inputs().clone(),
+            resolved_input: Some(document.input.as_ref().clone()),
+        };
+        let cached = self
+            .session
+            .fresh_analysis_cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_readonly(&document.uri, &key, document.external_call_sites.as_ref());
+        if let Some(seed) = cached {
+            document
+                .admission
+                .check_current(self.session.store.as_ref())?;
+            return Ok(seed);
+        }
+        let source = Arc::clone(&document.source);
+        let dialect = document.publication.document.dialect.clone();
+        let input = Arc::clone(&document.input);
+        let evidence = document.external_call_sites.clone();
+        let seed = crate::rt::spawn_blocking(move || {
+            driver.analyse_readonly_document(&source, &dialect, &input, evidence.as_deref())
+        })
+        .await
+        .map_err(|_| super::super::DocumentSourceUnavailable::Worker {
+            uri: document.uri.clone(),
+        })??;
+        let mut cache = self
+            .session
+            .fresh_analysis_cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if cache.is_current(&sidecar_revision) {
+            cache.insert_readonly(
+                &document.uri,
+                key,
+                document.external_call_sites.clone(),
+                seed.clone(),
+            );
+        }
+        drop(cache);
+        Ok(seed)
     }
 
     /// Preserve the source snapshot's own semantic input. Published database

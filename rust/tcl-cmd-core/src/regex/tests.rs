@@ -407,11 +407,11 @@ fn a_stopped_search_is_raised_at_run_time_and_typed_in_analysis() {
     let raised = b"error while matching regular expression: the search exceeded its work budget";
     let mut ops = ListOps;
     assert!(matches!(
-        regexp::<ListOps, StoppingEngine>(&mut ops, &[b"abc", b"xabcx"], TclVersion::V9_0),
+        regexp::<ListOps, StoppingEngine>(&mut ops, &[b"ab+c", b"xabcx"], TclVersion::V9_0),
         Err(error) if error.message_bytes() == raised
     ));
     assert!(matches!(
-        regsub::<StoppingEngine>(&[b"abc", b"xabcx", b"-"]),
+        regsub::<StoppingEngine>(&[b"ab+c", b"xabcx", b"-"]),
         Err(error) if error.message_bytes() == raised
     ));
     let mut charge = |_: u64| true;
@@ -423,7 +423,7 @@ fn a_stopped_search_is_raised_at_run_time_and_typed_in_analysis() {
     assert!(matches!(
         regexp_analysis::<ListOps, StoppingEngine>(
             &mut ops,
-            &[b"abc", b"xabcx"],
+            &[b"ab+c", b"xabcx"],
             TclVersion::V9_0,
             &mut analysis
         ),
@@ -433,7 +433,7 @@ fn a_stopped_search_is_raised_at_run_time_and_typed_in_analysis() {
     ));
     assert!(matches!(
         regsub_analysis::<StoppingEngine>(
-            &[b"abc", b"xabcx", b"-"],
+            &[b"ab+c", b"xabcx", b"-"],
             TclVersion::V9_0,
             &mut analysis
         ),

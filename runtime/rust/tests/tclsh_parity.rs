@@ -33,6 +33,7 @@ use std::cell::RefCell;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use tcl_dialect::TclVersion;
 use tcl_host_native::NativeHost;
@@ -71,6 +72,11 @@ impl Host for CaptureHost {
         self.native.env()
     }
 
+    /// The vectors are UTF-8, whatever locale the test runs in.
+    fn system_encoding(&self) -> tcl_platform::SystemEncoding {
+        tcl_platform::SystemEncoding::Utf8
+    }
+
     fn numeric_environment(&self) -> Option<&dyn tcl_platform::NumericEnvironment> {
         self.native.numeric_environment()
     }
@@ -81,10 +87,6 @@ impl Host for CaptureHost {
         self.native.native_list_sorting_environment()
     }
 
-    fn system_encoding(&self) -> tcl_platform::SystemEncoding {
-        self.native.system_encoding()
-    }
-
     fn filesystem(&self) -> Option<&dyn Filesystem> {
         self.native.filesystem()
     }
@@ -93,6 +95,9 @@ impl Host for CaptureHost {
         self.native.process()
     }
 }
+
+/// The stack of a worker thread, which recursive vectors need.
+const WORKER_STACK: usize = 32 << 20;
 
 const RELEASES: [TclVersion; 5] = [
     TclVersion::V8_4,
@@ -127,9 +132,10 @@ fn expected(name: &str, release: TclVersion, entry: Entry) -> String {
         .expect("expectation file");
     let header = format!("==== {} {} ====\n", release.version_string(), entry.name());
     let start = text.find(&header).expect("section") + header.len();
-    let end = text[start..]
+    // An empty section is followed at once by the next header.
+    let end = text[start - 1..]
         .find("\n==== ")
-        .map_or(text.len(), |at| start + at + 1);
+        .map_or(text.len(), |at| start + at);
     text[start..end].to_owned()
 }
 
@@ -170,11 +176,21 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
         native: NativeHost::new(),
         stdout: RefCell::new(Vec::new()),
     });
-    let mut interp = Interp::with_host(host.clone());
-    interp.set_runtime_version(release);
+    let profile =
+        tcl_registry::model::resolve_environment(release.dialect_profile_name()).unit_profile();
+    let mut interp = Interp::with_native_core(
+        host.clone(),
+        profile,
+        tcl_registry::special_vars::NativeBootstrapInputs::default(),
+    )
+    .expect("native core");
     let tail = match entry {
         Entry::File => match interp.eval_script_file_completion(script.as_bytes(), b"parity.tcl") {
-            Ok(completion) if completion.code == CompletionCode::Ok => String::new(),
+            Ok(completion)
+                if completion.code == CompletionCode::Ok || interp.take_exit().is_some() =>
+            {
+                String::new()
+            }
             Ok(completion) => format!("{}\n", error_info(&completion.options)),
             Err(refusal) => format!("--- host refusal\n{refusal:?}\n"),
         },
@@ -199,28 +215,62 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
     format!("{}{tail}", String::from_utf8(stdout).expect("utf-8"))
 }
 
-/// `runtime.skip` lists what the runtime does not answer as C does yet: a
-/// vector by name, or by name, release and entry when only that run differs.
+/// Every vector, release and entry is compared, on every processor; the
+/// failure lists each mismatch. `runtime.skip` lists what the runtime does not
+/// answer as C does: a vector by name, or by name, release and entry when only
+/// that run differs.
 #[test]
 fn the_runtime_reads_each_script_as_each_tclsh_does() {
     let skip = std::fs::read_to_string(data_dir().join("runtime.skip")).expect("skip list");
-    let mut differences = Vec::new();
-    for (name, script) in vectors() {
-        for release in RELEASES {
-            for entry in [Entry::File, Entry::Stdin] {
-                let run = format!("{name} {} {}", release.version_string(), entry.name());
-                if skip.lines().any(|line| line == name || line == run) {
-                    continue;
-                }
-                let observed = runtime_output(&script, release, entry);
-                let expected = expected(&name, release, entry);
-                if observed != expected {
-                    differences.push(format!("{run}\n{observed}\n--- tclsh\n{expected}"));
+    let vectors = vectors();
+    let next = AtomicUsize::new(0);
+    let compare = || {
+        let mut found = Vec::new();
+        while let Some((name, script)) = vectors.get(next.fetch_add(1, Ordering::Relaxed)) {
+            for release in RELEASES {
+                for entry in [Entry::File, Entry::Stdin] {
+                    let run = format!("{name} {} {}", release.version_string(), entry.name());
+                    if skip.lines().any(|line| line == name || line == run) {
+                        continue;
+                    }
+                    // A thread of its own per script, as a script may set
+                    // `tcl_precision`, which C keeps per thread.
+                    let actual = std::thread::scope(|scope| {
+                        std::thread::Builder::new()
+                            .stack_size(WORKER_STACK)
+                            .spawn_scoped(scope, || runtime_output(script, release, entry))
+                            .expect("script thread")
+                            .join()
+                            .unwrap_or_else(|_| "panicked\n".to_owned())
+                    });
+                    let expected = expected(name, release, entry);
+                    if actual != expected {
+                        eprintln!(
+                            "MISMATCH {run}\n--- expected\n{expected}--- actual\n{actual}--- end"
+                        );
+                        found.push(run);
+                    }
                 }
             }
         }
-    }
-    assert!(differences.is_empty(), "{}", differences.join("\n\n"));
+        found
+    };
+    let workers = std::thread::available_parallelism().map_or(1, usize::from);
+    let found: Vec<String> = std::thread::scope(|scope| {
+        let running: Vec<_> = (0..workers)
+            .map(|_| {
+                std::thread::Builder::new()
+                    .stack_size(WORKER_STACK)
+                    .spawn_scoped(scope, compare)
+                    .expect("worker")
+            })
+            .collect();
+        running
+            .into_iter()
+            .flat_map(|worker| worker.join().expect("comparison"))
+            .collect()
+    });
+    assert!(found.is_empty(), "mismatches: {found:#?}");
 }
 
 #[test]

@@ -594,33 +594,21 @@ fn info_dispatch_and_abbreviation() {
     assert_eq!(run("set x 1; info ex x").1, "1"); // exists
 }
 
-/// Subcommands the VM does not implement (no entry in its dispatch) error with
-/// "unknown or ambiguous subcommand". In real tclsh these all WORK:
-///   info cmdcount   -> an integer
-///   info hostname   -> the host name
-///   info frame      -> a frame count / dict
-/// UNIMPLEMENTED in the VM (coverage limit, not a correctness bug on supported
-/// input): asserting the VM's actual error so the gap is pinned and visible.
-/// The list is exactly the `info` subcommands the VM's dispatch table lacks;
-/// every other subcommand this suite exercises is implemented and covered
-/// above.
-///
-/// The miss is composed by `tcl_cmd_core::ensemble`, so it carries
-/// tclsh9.0.4's full `must be` clause — the name itself still appears there,
-/// because the word *resolved* against the ensemble table and only then found
-/// no implementation.
+/// `info cmdcount` and `info frame` count, and `info hostname` names the host.
 #[test]
-fn info_unimplemented_subcommands_error() {
+fn info_counts_and_hostname() {
     crate::install_surfaces();
-    for sub in ["cmdcount", "hostname", "frame"] {
-        let (ok, msg, _) = run(&format!("info {sub}"));
-        assert!(!ok, "VM unexpectedly implemented `info {sub}`: {msg}");
-        assert_eq!(
-            msg,
-            format!("unknown or ambiguous subcommand \"{sub}\": {INFO_MUST}"),
-            "`info {sub}` should report the VM's unknown-subcommand error",
+    for script in ["info cmdcount", "info frame"] {
+        let (ok, result, _) = run(script);
+        assert!(ok, "{script}: {result}");
+        assert!(
+            result.parse::<u64>().is_ok_and(|n| n > 0),
+            "{script}: {result}"
         );
     }
+    let (ok, result, _) = run("info hostname");
+    assert!(ok, "{result}");
+    assert_ne!(result, "");
 }
 
 // namespace  (cmd_namespace.rs)
@@ -653,7 +641,7 @@ fn namespace_eval_wrong_args() {
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace eval name arg ?arg ...?""#
+        r#"wrong # args: should be "namespace eval name arg ?arg...?""#
     );
 }
 
@@ -797,7 +785,7 @@ fn namespace_inscope() {
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace inscope namespace arg ?arg ...?""#
+        r#"wrong # args: should be "namespace inscope name arg ?arg...?""#
     );
 }
 
@@ -1615,9 +1603,6 @@ fn namespace_import_force() {
 }
 
 /// `namespace path` set-path errors: a malformed list, and the wrong arg count.
-/// (The VM's wrong-args message uses `?nsList?`; tclsh9.0 uses `?pathList?` —
-/// a wording divergence, so this asserts only the malformed-list path against
-/// tclsh and pins the VM's arg-count message separately.)
 #[test]
 fn namespace_path_set_errors() {
     crate::install_surfaces();
@@ -1625,10 +1610,12 @@ fn namespace_path_set_errors() {
     let (ok, msg, _) = run("namespace eval foo {namespace path \"\\{\"}");
     assert!(!ok);
     assert_eq!(msg, "unmatched open brace in list");
-    // VM arg-count message (note: tclsh9.0 says `?pathList?`, VM says `?nsList?`).
     let (ok, msg, _) = run("namespace path a b");
     assert!(!ok);
-    assert_eq!(msg, r#"wrong # args: should be "namespace path ?nsList?""#);
+    assert_eq!(
+        msg,
+        r#"wrong # args: should be "namespace path ?pathList?""#
+    );
 }
 
 // Wrong-arg-count arms & error-propagation paths (close the last gaps)
@@ -1717,13 +1704,7 @@ fn namespace_eval_global_and_body_parse_error() {
     assert_eq!(msg, "extra characters after close-quote");
 }
 
-/// `namespace inscope` / `eval` bare (missing the script/body args). The VM's
-/// usage wording diverges slightly from tclsh9.0 — it reads `namespace`/`name`
-/// plus `?arg ...?` where tclsh reads `name` plus `?arg...?`. Asserting the
-/// VM's actual message and recording the divergence (error text only), e.g.
-/// `namespace inscope foo`:
-///   tclsh9.0: `wrong # args: should be "namespace inscope name arg ?arg...?"`
-///   VM:       `wrong # args: should be "namespace inscope namespace arg ?arg ...?"`
+/// `namespace inscope` and `namespace eval` without their script.
 #[test]
 fn namespace_inscope_eval_bare_wrong_args() {
     crate::install_surfaces();
@@ -1731,13 +1712,13 @@ fn namespace_inscope_eval_bare_wrong_args() {
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace inscope namespace arg ?arg ...?""#
+        r#"wrong # args: should be "namespace inscope name arg ?arg...?""#
     );
     let (ok, msg, _) = run("namespace eval");
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace eval name arg ?arg ...?""#
+        r#"wrong # args: should be "namespace eval name arg ?arg...?""#
     );
 }
 
@@ -1771,9 +1752,7 @@ fn namespace_code_at_global_scope() {
     );
 }
 
-/// Bare `namespace inscope` (zero args) hits the `split_first` empty arm. (Same
-/// VM-vs-tclsh wording divergence as the other inscope/eval usages — `namespace`
-/// + `?arg ...?` rather than tclsh9.0's `name` + `?arg...?`.)
+/// Bare `namespace inscope`.
 #[test]
 fn namespace_inscope_zero_args() {
     crate::install_surfaces();
@@ -1781,6 +1760,6 @@ fn namespace_inscope_zero_args() {
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace inscope namespace arg ?arg ...?""#
+        r#"wrong # args: should be "namespace inscope name arg ?arg...?""#
     );
 }

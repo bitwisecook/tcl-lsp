@@ -86,7 +86,7 @@ fn original_index_and_range_project_exact_measured_public_predicates() {
             );
             assert_eq!(
                 ops.index_operand_bytes(&result).unwrap().as_ref(),
-                unhex(row.output),
+                super::held_bytes(row.dialect, unhex(row.output)),
                 "{label:?}"
             );
         } else {
@@ -94,9 +94,14 @@ fn original_index_and_range_project_exact_measured_public_predicates() {
             assert!(error.native_execution_refusal().is_none(), "{label:?}");
             assert_eq!(error.message_bytes(), unhex(row.output), "{label:?}");
         }
+        // Only a subject built from units is spelled here; text keeps its bytes.
+        let subject_output = match row.producer {
+            2 => super::held_bytes(row.dialect, unhex(row.subject_output)),
+            _ => unhex(row.subject_output),
+        };
         assert_eq!(
             ops.index_operand_bytes(&subject).unwrap().as_ref(),
-            unhex(row.subject_output),
+            subject_output,
             "{label:?}"
         );
         drop(extra);

@@ -1,0 +1,174 @@
+==== 8.4 file ====
+1:invalid command name "chan"
+1:invalid command name "chan"
+1:invalid command name "chan"
+1:invalid command name "chan"
+1:invalid command name "chan"
+1:invalid command name "chan":invalid command name "chan"
+    while executing
+"chan eof"
+    (procedure "ended" line 1)
+    invoked from within
+"ended"
+1:invalid command name "chan"
+1:invalid command name "chan"
+0
+==== 8.4 stdin ====
+1:invalid command name "chan"
+1:invalid command name "chan"
+1:invalid command name "chan"
+1:invalid command name "chan"
+1:invalid command name "chan"
+1:invalid command name "chan":invalid command name "chan"
+    while executing
+"chan eof"
+    (procedure "ended" line 1)
+    invoked from within
+"ended"
+1:invalid command name "chan"
+1:invalid command name "chan"
+0
+==== 8.5 file ====
+::fconfigure
+::file channels
+::tcl::chan::blocked ::tcl::chan::close ::tcl::chan::copy ::tcl::chan::create ::tcl::chan::eof ::tcl::chan::event ::tcl::chan::flush ::tcl::chan::gets ::tcl::chan::pending ::tcl::chan::postevent ::tcl::chan::puts ::tcl::chan::read ::tcl::chan::seek ::tcl::chan::tell ::tcl::chan::truncate
+0:1
+1:wrong # args: should be "chan configure channelId ?optionName? ?value? ?optionName value?..."
+1:wrong # args: should be "chan names ?pattern?"
+0:stdout
+1:wrong # args: should be "chan close channelId"
+1:wrong # args: should be "chan eof channelId":wrong # args: should be "chan eof channelId"
+    while executing
+"chan eof"
+    (procedure "ended" line 1)
+    invoked from within
+"ended"
+0:replaced:stdout -blocking
+0:replaced:stdout -blocking
+0
+==== 8.5 stdin ====
+::fconfigure
+::file channels
+::tcl::chan::blocked ::tcl::chan::close ::tcl::chan::copy ::tcl::chan::create ::tcl::chan::eof ::tcl::chan::event ::tcl::chan::flush ::tcl::chan::gets ::tcl::chan::pending ::tcl::chan::postevent ::tcl::chan::puts ::tcl::chan::read ::tcl::chan::seek ::tcl::chan::tell ::tcl::chan::truncate
+0:1
+1:wrong # args: should be "chan configure channelId ?optionName? ?value? ?optionName value?..."
+1:wrong # args: should be "chan names ?pattern?"
+0:stdout
+1:wrong # args: should be "chan close channelId"
+1:wrong # args: should be "chan eof channelId":wrong # args: should be "chan eof channelId"
+    while executing
+"chan eof"
+    (procedure "ended" line 1)
+    invoked from within
+"ended"
+0:replaced:stdout -blocking
+0:replaced:stdout -blocking
+0
+==== 8.6 file ====
+::fconfigure
+::tcl::chan::names
+::tcl::chan::blocked ::tcl::chan::close ::tcl::chan::copy ::tcl::chan::create ::tcl::chan::eof ::tcl::chan::event ::tcl::chan::flush ::tcl::chan::gets ::tcl::chan::names ::tcl::chan::pending ::tcl::chan::pipe ::tcl::chan::pop ::tcl::chan::postevent ::tcl::chan::push ::tcl::chan::puts ::tcl::chan::read ::tcl::chan::seek ::tcl::chan::tell ::tcl::chan::truncate
+0:1
+1:wrong # args: should be "chan configure channelId ?-option value ...?"
+1:wrong # args: should be "chan names ?pattern?"
+0:stdout
+1:wrong # args: should be "chan close channelId ?direction?"
+1:wrong # args: should be "chan eof channelId":wrong # args: should be "chan eof channelId"
+    while executing
+"chan eof"
+    (procedure "ended" line 1)
+    invoked from within
+"ended"
+0:replaced:stdout -blocking
+0:replaced:stdout -blocking
+1
+==== 8.6 stdin ====
+::fconfigure
+::tcl::chan::names
+::tcl::chan::blocked ::tcl::chan::close ::tcl::chan::copy ::tcl::chan::create ::tcl::chan::eof ::tcl::chan::event ::tcl::chan::flush ::tcl::chan::gets ::tcl::chan::names ::tcl::chan::pending ::tcl::chan::pipe ::tcl::chan::pop ::tcl::chan::postevent ::tcl::chan::push ::tcl::chan::puts ::tcl::chan::read ::tcl::chan::seek ::tcl::chan::tell ::tcl::chan::truncate
+0:1
+1:wrong # args: should be "chan configure channelId ?-option value ...?"
+1:wrong # args: should be "chan names ?pattern?"
+0:stdout
+1:wrong # args: should be "chan close channelId ?direction?"
+1:wrong # args: should be "chan eof channelId":wrong # args: should be "chan eof channelId"
+    while executing
+"chan eof"
+    (procedure "ended" line 1)
+    invoked from within
+"ended"
+0:replaced:stdout -blocking
+0:replaced:stdout -blocking
+1
+==== 9.0 file ====
+::fconfigure
+::tcl::chan::names
+::tcl::chan::blocked ::tcl::chan::close ::tcl::chan::copy ::tcl::chan::create ::tcl::chan::eof ::tcl::chan::event ::tcl::chan::flush ::tcl::chan::gets ::tcl::chan::isbinary ::tcl::chan::names ::tcl::chan::pending ::tcl::chan::pipe ::tcl::chan::pop ::tcl::chan::postevent ::tcl::chan::push ::tcl::chan::puts ::tcl::chan::read ::tcl::chan::seek ::tcl::chan::tell ::tcl::chan::truncate
+0:1
+1:wrong # args: should be "chan configure channel ?-option value ...?"
+1:wrong # args: should be "chan names ?pattern?"
+0:stdout
+1:wrong # args: should be "chan close channel ?direction?"
+1:wrong # args: should be "chan eof channel":wrong # args: should be "chan eof channel"
+    while executing
+"chan eof"
+    (procedure "ended" line 1)
+    invoked from within
+"ended"
+0:replaced:stdout -blocking
+0:replaced:stdout -blocking
+1
+==== 9.0 stdin ====
+::fconfigure
+::tcl::chan::names
+::tcl::chan::blocked ::tcl::chan::close ::tcl::chan::copy ::tcl::chan::create ::tcl::chan::eof ::tcl::chan::event ::tcl::chan::flush ::tcl::chan::gets ::tcl::chan::isbinary ::tcl::chan::names ::tcl::chan::pending ::tcl::chan::pipe ::tcl::chan::pop ::tcl::chan::postevent ::tcl::chan::push ::tcl::chan::puts ::tcl::chan::read ::tcl::chan::seek ::tcl::chan::tell ::tcl::chan::truncate
+0:1
+1:wrong # args: should be "chan configure channel ?-option value ...?"
+1:wrong # args: should be "chan names ?pattern?"
+0:stdout
+1:wrong # args: should be "chan close channel ?direction?"
+1:wrong # args: should be "chan eof channel":wrong # args: should be "chan eof channel"
+    while executing
+"chan eof"
+    (procedure "ended" line 1)
+    invoked from within
+"ended"
+0:replaced:stdout -blocking
+0:replaced:stdout -blocking
+1
+==== 9.1 file ====
+::fconfigure
+::tcl::chan::names
+::tcl::chan::blocked ::tcl::chan::close ::tcl::chan::copy ::tcl::chan::create ::tcl::chan::eof ::tcl::chan::event ::tcl::chan::flush ::tcl::chan::gets ::tcl::chan::isbinary ::tcl::chan::names ::tcl::chan::pending ::tcl::chan::pipe ::tcl::chan::pop ::tcl::chan::postevent ::tcl::chan::push ::tcl::chan::puts ::tcl::chan::read ::tcl::chan::seek ::tcl::chan::tell ::tcl::chan::truncate
+0:1
+1:wrong # args: should be "chan configure channel ?-option value ...?"
+1:wrong # args: should be "chan names ?pattern?"
+0:stdout
+1:wrong # args: should be "chan close channel ?direction?"
+1:wrong # args: should be "chan eof channel":wrong # args: should be "chan eof channel"
+    while executing
+"chan eof"
+    (procedure "ended" line 1)
+    invoked from within
+"ended"
+0:replaced:stdout -blocking
+0:replaced:stdout -blocking
+1
+==== 9.1 stdin ====
+::fconfigure
+::tcl::chan::names
+::tcl::chan::blocked ::tcl::chan::close ::tcl::chan::copy ::tcl::chan::create ::tcl::chan::eof ::tcl::chan::event ::tcl::chan::flush ::tcl::chan::gets ::tcl::chan::isbinary ::tcl::chan::names ::tcl::chan::pending ::tcl::chan::pipe ::tcl::chan::pop ::tcl::chan::postevent ::tcl::chan::push ::tcl::chan::puts ::tcl::chan::read ::tcl::chan::seek ::tcl::chan::tell ::tcl::chan::truncate
+0:1
+1:wrong # args: should be "chan configure channel ?-option value ...?"
+1:wrong # args: should be "chan names ?pattern?"
+0:stdout
+1:wrong # args: should be "chan close channel ?direction?"
+1:wrong # args: should be "chan eof channel":wrong # args: should be "chan eof channel"
+    while executing
+"chan eof"
+    (procedure "ended" line 1)
+    invoked from within
+"ended"
+0:replaced:stdout -blocking
+0:replaced:stdout -blocking
+1

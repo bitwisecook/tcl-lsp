@@ -35,11 +35,13 @@ use crate::defs::{
     Chr, DUPINF, DUPMAX, Err, REG_ADVANCED, REG_ADVF, REG_EXPANDED, REG_EXTENDED, REG_ICASE,
     REG_LONGHEX, REG_NEWLINE, REG_NLANCH, REG_NLSTOP, REG_NOSUB, REG_QUOTE, REG_UBACKREF, REG_UBBS,
     REG_UBOUNDS, REG_UBRACES, REG_UBSALNUM, REG_ULOCALE, REG_ULOOKAHEAD, REG_UNONPOSIX,
-    REG_UPBOTCH, REG_UUNPORT, REG_UUNSPEC, REG_ZANCHOR,
+    REG_UPBOTCH, REG_UUNPORT, REG_UUNSPEC, REG_ZANCHOR, unicode_release,
 };
 use crate::inspect::{
     AtomKind, BracketLiteralMember, EditorComponent, EditorComponentKind, Inspection, LocatedAtom,
 };
+use tcl_dialect::CharacterClass;
+
 use crate::{CompileError, Span, SyntaxFeature, SyntaxFeatureKind};
 
 /// Lexical token kinds, mirroring the C `nexttype` codes.
@@ -364,11 +366,7 @@ fn simple_set_word(set: &crate::ast::CharSet) -> Option<bool> {
     if lo != hi {
         return None;
     }
-    Some(is_word_char(lo))
-}
-
-fn is_word_char(c: Chr) -> bool {
-    char::from_u32(c).is_some_and(|c| c.is_alphanumeric() || c == '_')
+    Some(set.release.regex_character_in(CharacterClass::Word, lo))
 }
 
 impl Parser<'_> {
@@ -1549,6 +1547,7 @@ impl Parser<'_> {
                 atom = Node::Set(CharSet::one(
                     self.nextvalue as Chr,
                     self.cflags & REG_ICASE != 0,
+                    unicode_release(self.cflags),
                 ));
                 self.next();
             }
@@ -1562,6 +1561,7 @@ impl Parser<'_> {
                 atom = Node::Set(CharSet::one(
                     self.nextvalue as Chr,
                     self.cflags & REG_ICASE != 0,
+                    unicode_release(self.cflags),
                 ));
                 self.next();
             }
@@ -1604,7 +1604,10 @@ impl Parser<'_> {
                 self.mark_editor(EditorComponentKind::Wildcard, operand);
                 self.mark_feature(SyntaxFeatureKind::Wildcard, operand);
                 self.mark_atom(AtomKind::Wildcard, operand);
-                atom = Node::Set(CharSet::any(self.cflags & REG_NLSTOP != 0));
+                atom = Node::Set(CharSet::any(
+                    self.cflags & REG_NLSTOP != 0,
+                    unicode_release(self.cflags),
+                ));
                 self.next();
             }
             Tok::OpenParen => {

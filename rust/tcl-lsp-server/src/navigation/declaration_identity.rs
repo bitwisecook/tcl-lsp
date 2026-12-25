@@ -31,6 +31,13 @@ use crate::{Backend, DocumentState};
 use tcl_lsp_session::document_path::DocumentPath as _;
 use tcl_lsp_session::positions::lift_lsp_range;
 
+/// A document's address, text and analysis.
+type OriginalDeclarationSource = (
+    String,
+    Arc<str>,
+    Arc<tcl_diagnostics::analyser::AnalysisResult>,
+);
+
 impl Backend {
     pub(in super::super) async fn retain_original_declaration_data(
         &self,
@@ -95,13 +102,7 @@ impl Backend {
     pub(in super::super) async fn original_declaration_documents(
         &self,
         selected: &Uri,
-    ) -> DocumentSourceResult<
-        Vec<(
-            String,
-            Arc<str>,
-            Arc<tcl_diagnostics::analyser::AnalysisResult>,
-        )>,
-    > {
+    ) -> DocumentSourceResult<Vec<OriginalDeclarationSource>> {
         let mut uris = {
             let index = self.session.workspace.workspace_index.read().await;
             let mut owners = index.document_uris();
@@ -128,34 +129,42 @@ impl Backend {
         uris.push(selected.as_str().to_owned());
         uris.sort();
         uris.dedup();
-        let mut documents = Vec::new();
-        for owner in uris {
-            let Ok(uri) = owner.parse::<Uri>() else {
-                return Ok(Vec::new());
-            };
-            let Some(doc) = self.read_document(&uri).await? else {
-                return Ok(Vec::new());
-            };
-            match Self::original_declaration_document_participates(&uri, &doc) {
-                Some(true) => {}
-                Some(false) => continue,
-                None => return Ok(Vec::new()),
-            }
-            let analysis = self
-                .analysis_for(&uri, doc.text.clone(), doc.dialect)
-                .await?;
-            let config = analysis.body_lexer_config;
-            if !config.is_some_and(|config| {
-                analysis.matches_original_source_image(
-                    &tcl_lexer::SourceImage::document(&doc.text),
-                    config,
-                )
-            }) {
-                return Ok(Vec::new());
-            }
-            documents.push((owner, doc.text, analysis));
+        let captures = uris
+            .into_iter()
+            .map(|owner| self.original_declaration_document(owner))
+            .collect();
+        Ok(crate::document_batches::capture_all(captures)
+            .await?
+            .map_or_else(Vec::new, |documents| {
+                documents.into_iter().flatten().collect()
+            }))
+    }
+
+    /// One document of [`Self::original_declaration_documents`]: `None` when
+    /// its declarations cannot be known, `Some(None)` when it has no part.
+    async fn original_declaration_document(
+        &self,
+        owner: String,
+    ) -> DocumentSourceResult<Option<Option<OriginalDeclarationSource>>> {
+        let Ok(uri) = owner.parse::<Uri>() else {
+            return Ok(None);
+        };
+        let Some(doc) = self.read_document(&uri).await? else {
+            return Ok(None);
+        };
+        match Self::original_declaration_document_participates(&uri, &doc) {
+            Some(true) => {}
+            Some(false) => return Ok(Some(None)),
+            None => return Ok(None),
         }
-        Ok(documents)
+        let analysis = self
+            .analysis_for(&uri, doc.text.clone(), doc.dialect)
+            .await?;
+        let is_current = analysis.body_lexer_config.is_some_and(|config| {
+            analysis
+                .matches_original_source_image(&tcl_lexer::SourceImage::document(&doc.text), config)
+        });
+        Ok(is_current.then_some(Some((owner, doc.text, analysis))))
     }
 
     pub(in super::super) async fn lift_original_call_item(

@@ -33,6 +33,8 @@ use crate::frame::VarError;
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::{self, TclObj};
 use crate::parse;
+use tcl_cmd_core::dict::PairVariable;
+use tcl_dialect::TclVersion;
 
 /// Register the `dict` ensemble.
 pub fn install(interp: &mut Interp) {
@@ -230,6 +232,12 @@ fn dict_cmd_entered(
             Ok(header) => header,
             Err(code) => return code,
         };
+        let version = interp.runtime_version();
+        if let Some(error) =
+            tcl_cmd_core::dict::filter_arity_error(interp, version, sub_str, &argv[2..])
+        {
+            return interp.report_cmd_error(error);
+        }
         if let Some(result) =
             tcl_cmd_core::dict::dispatch_canon(interp, &header, sub_str, &argv[2..])
         {
@@ -481,7 +489,8 @@ fn copy_dict(interp: &mut Interp, src: *mut TclObj) -> Option<*mut TclObj> {
             return None;
         }
     };
-    let acc = dict::new_dict_obj(&[]);
+    // Through the interpreter, which gives the value the string form it has.
+    let acc = tcl_syntax::value::ValueOps::new_dict(interp, Vec::new());
     unsafe { obj::incr_ref_count(acc) };
     for (k, v) in pairs {
         let _ = dict::dict_set(acc, k, v);
@@ -522,8 +531,12 @@ fn filter(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let mut kept: Vec<(*mut TclObj, *mut TclObj)> = Vec::new();
     for (k, v) in pairs {
-        if interp.var_set(&vars[0], k).is_err() || interp.var_set(&vars[1], v).is_err() {
-            return interp.set_error(b"couldn't set dict filter variable");
+        let names = [&*vars[0], &*vars[1]];
+        if let Err(variable) = store_pair_variables(interp, names, [k, v], false) {
+            if !interp.host_refusal_pending() && interp.runtime_version() >= TclVersion::V8_6 {
+                interp.append_frame_noline(variable.filter_frame().as_bytes());
+            }
+            return Code::Error;
         }
         // The body's completion code drives the loop (C's `DictFilterCmd` script
         // case): OK ⇒ keep iff its result is true; CONTINUE ⇒ skip; BREAK ⇒ stop,
@@ -544,6 +557,10 @@ fn filter(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
             Code::Continue => {}
             Code::Break => break,
+            Code::Error => {
+                interp.append_script_frame("dict filter");
+                return Code::Error;
+            }
             other => return other,
         }
     }
@@ -1169,11 +1186,8 @@ fn for_(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if let Err(first) = interp.begin_control_options_checked(policy) {
             return interp.refuse_native_execution(first);
         }
-        if interp.var_set(&kvar, k).is_err() {
-            return cant_set(interp, &kvar);
-        }
-        if interp.var_set(&vvar, v).is_err() {
-            return cant_set(interp, &vvar);
+        if store_pair_variables(interp, [&kvar, &vvar], [k, v], compiled).is_err() {
+            return Code::Error;
         }
         match interp.eval_compiled_control_body(argv[4], compiled) {
             Code::Ok | Code::Continue => {}
@@ -1235,9 +1249,9 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             let _ = interp.check_entered_native_operation();
             return interp.refuse_native_execution(first);
         }
-        if interp.var_set(&vars[0], k).is_err() || interp.var_set(&vars[1], v).is_err() {
+        if store_pair_variables(interp, [&vars[0], &vars[1]], [k, v], compiled).is_err() {
             unsafe { obj::decr_ref_count(acc) };
-            return cant_set(interp, &vars[0]);
+            return Code::Error;
         }
         match interp.eval_compiled_control_body(argv[4], compiled) {
             Code::Ok => {
@@ -1400,7 +1414,11 @@ fn update(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
     }
 
-    let code = interp.eval_control_body(body_obj);
+    let compiled = interp.release_compiles_control(argv);
+    let code = interp.eval_compiled_control_body(body_obj, compiled);
+    if code == Code::Error && !compiled {
+        interp.append_frame_noline(b"body of \"dict update\"");
+    }
     let route = scope_route(interp, code);
     if !plan.writeback_routes(route).captured {
         return code;
@@ -1516,7 +1534,11 @@ fn with(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
     }
 
-    let code = interp.eval_control_body(body_obj);
+    let compiled = interp.release_compiles_control(argv);
+    let code = interp.eval_compiled_control_body(body_obj, compiled);
+    if code == Code::Error && !compiled {
+        interp.append_frame_noline(b"body of \"dict with\"");
+    }
     let route = scope_route(interp, code);
     if !plan.writeback_routes(route).captured {
         return code;
@@ -1637,6 +1659,29 @@ fn key_not_known(interp: &mut Interp, key: &[u8]) -> Code {
     m.extend_from_slice(b"\" not known in dictionary");
     let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"DICT", key]);
     interp.error_with_code(&m, &code)
+}
+
+/// Assign one pair of a `dict for`, `dict map` or `dict filter script` to its
+/// variables. A loop the release compiled reports the variable's own error.
+fn store_pair_variables(
+    interp: &mut Interp,
+    names: [&[u8]; 2],
+    pair: [*mut TclObj; 2],
+    compiled: bool,
+) -> Result<(), PairVariable> {
+    let variables = [PairVariable::Key, PairVariable::Value];
+    for ((variable, name), value) in variables.into_iter().zip(names).zip(pair) {
+        if let Err(error) = interp.var_set(name, value) {
+            crate::builtins::var_error(interp, name, error);
+            if !interp.host_refusal_pending() && !compiled {
+                if let Some(error) = variable.unset_error(name, interp.runtime_version()) {
+                    interp.report_cmd_error(error);
+                }
+            }
+            return Err(variable);
+        }
+    }
+    Ok(())
 }
 
 fn cant_set(interp: &mut Interp, name: &[u8]) -> Code {

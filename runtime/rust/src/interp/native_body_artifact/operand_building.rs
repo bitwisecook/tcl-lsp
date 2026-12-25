@@ -77,6 +77,13 @@ impl Builder<'_> {
             return self.interp.refuse_native_execution(first);
         }
         if let Some(RejectedCompilation { failure, commands }) = self.compilation_failure.take() {
+            // The shared compile also names the clauses the command is in.
+            if let Some(failure) = name.is_none().then_some(()).and_then(|()| {
+                self.interp
+                    .compile_failure_84(self.image.bytes(), false, self.stamp.namespace)
+            }) {
+                return self.interp.raise_compile_failure(&failure, None);
+            }
             if !commands.is_empty()
                 && failure.error_info.is_none()
                 && failure
@@ -84,7 +91,7 @@ impl Builder<'_> {
                     .as_deref()
                     .is_none_or(|code| code == "NONE")
             {
-                if let (Some(name), Some(message)) = (name, failure.message.as_deref()) {
+                if let Some(message) = failure.message.as_deref() {
                     return self.interp.publish_body_compilation_failure(
                         self.stamp.namespace,
                         name,
@@ -135,8 +142,10 @@ impl Builder<'_> {
     pub(super) fn syntax_instruction(
         &mut self,
         cut: tcl_lexer::NativeScriptWordCut,
+        region: Span,
     ) -> Result<SyntaxInstruction, tcl_cmd_core::CmdError> {
-        let (message, options) = self.syntax_literal_objects(cut.cut.message.as_bytes())?;
+        let (message, options) =
+            self.syntax_literal_objects(cut.cut.message.as_bytes(), Some((cut, region)))?;
         Ok(SyntaxInstruction {
             cut,
             message,
@@ -147,6 +156,7 @@ impl Builder<'_> {
     fn syntax_literal_objects(
         &mut self,
         message_bytes: &[u8],
+        failed: Option<(tcl_lexer::NativeScriptWordCut, Span)>,
     ) -> Result<(usize, usize), tcl_cmd_core::CmdError> {
         use tcl_native_model::native_return_options::{
             NativeReturnOptionsApplication::Syntax, NativeSyntaxMessageAllocation,
@@ -158,6 +168,26 @@ impl Builder<'_> {
             .ok_or_else(|| unavailable("native syntax instruction producer"))?;
         self.interp.error(message_bytes);
         self.interp.check_entered_native_operation()?;
+        // `TclCompileSyntaxError` logs the command through the byte its parse
+        // stopped at, so the instruction's options already hold that frame.
+        if let Some((cut, region)) = failed {
+            let image = self.image.clone();
+            let text = tcl_syntax::native_parse_context::parse_failure_extent(
+                self.interp.runtime_version(),
+                &image.bytes()[..region.end() as usize],
+                cut.command_start as usize,
+                cut.cut.term as usize,
+            )
+            .unwrap_or_default();
+            self.interp.log_command_bytes(
+                line_of(
+                    &image.bytes()[region.as_range()],
+                    (cut.command_start - region.start()) as usize,
+                ),
+                text,
+            );
+            self.interp.check_entered_native_operation()?;
+        }
         let message = match protocol
             .syntax_message_allocation()
             .ok_or_else(|| unavailable("native syntax message allocation"))?
@@ -430,7 +460,7 @@ impl Builder<'_> {
                     }
                     syntax.insert(
                         component.span,
-                        self.syntax_literal_objects(message.as_bytes())?,
+                        self.syntax_literal_objects(message.as_bytes(), None)?,
                     );
                 }
             }
@@ -491,25 +521,14 @@ impl Interp {
     fn publish_body_compilation_failure(
         &mut self,
         namespace: NsId,
-        name: &[u8],
+        name: Option<&[u8]>,
         message: &[u8],
         source: &[u8],
         commands: &[CompilationCommand],
     ) -> Code {
-        let scope = match NativeOperationScope::enter(self) {
-            Ok(scope) => scope,
-            Err(first) => return self.refuse_native_execution(first),
-        };
-        let currency = scope.currency();
-        let caller = self.current_ns.replace(namespace);
-        self.enter_namespace_activation(namespace);
-        self.frames.borrow_mut().push_namespace(namespace);
-        let reached = (|| {
-            self.set_result_bytes(message);
-            currency.ensure_current_or_refuse()?;
-            self.set_error_state(b"NONE");
-            currency.ensure_current_or_refuse()?;
-            for command in commands {
+        let frames: Vec<_> = commands
+            .iter()
+            .map(|command| {
                 let (text, ellipsis) = NativeTclUtf::for_version(TclVersion::V8_4)
                     .command_log_excerpt(
                         &source[command.source.start() as usize..],
@@ -522,15 +541,70 @@ impl Interp {
                     frame.extend_from_slice(b"...");
                 }
                 frame.push(b'"');
-                self.error_line.set(command.line);
-                self.append_compiler_error_frame(currency, &frame)?;
+                (command.line, frame)
+            })
+            .collect();
+        self.publish_compiler_frames(Some(namespace), name, message, &frames)
+    }
+
+    /// Publish the refusal of a script compiled whole. `procedure` names the
+    /// procedure whose body it is and the namespace it compiles in.
+    pub(in super::super) fn publish_compile_failure(
+        &mut self,
+        failure: &tcl_runtime_api::CompileFailure,
+        procedure: Option<(&[u8], NsId)>,
+    ) -> Code {
+        let frames: Vec<_> = failure
+            .frames
+            .iter()
+            .map(|frame| (failure.line, frame.as_bytes().to_vec()))
+            .collect();
+        let (name, namespace) = procedure.unzip();
+        let code =
+            self.publish_compiler_frames(namespace, name, failure.message.as_bytes(), &frames);
+        self.exc.borrow_mut().already_logged = true;
+        code
+    }
+
+    /// Publish `message` and then each compiler frame, as C8.4 adds them to
+    /// the global `errorInfo` one at a time.
+    fn publish_compiler_frames(
+        &mut self,
+        namespace: Option<NsId>,
+        name: Option<&[u8]>,
+        message: &[u8],
+        frames: &[(u32, Vec<u8>)],
+    ) -> Code {
+        let scope = match NativeOperationScope::enter(self) {
+            Ok(scope) => scope,
+            Err(first) => return self.refuse_native_execution(first),
+        };
+        let currency = scope.currency();
+        let caller = namespace.map(|namespace| {
+            self.enter_namespace_activation(namespace);
+            self.frames.borrow_mut().push_namespace(namespace);
+            self.current_ns.replace(namespace)
+        });
+        let reached = (|| {
+            self.set_result_bytes(message);
+            currency.ensure_current_or_refuse()?;
+            self.set_error_state(b"NONE");
+            currency.ensure_current_or_refuse()?;
+            for (line, frame) in frames {
+                self.error_line.set(*line);
+                self.append_compiler_error_frame(currency, frame)?;
             }
             Ok(())
         })();
-        let popped = self.pop_native_call_frame();
-        self.current_ns.set(caller);
-        self.leave_namespace_activation(popped);
+        if let Some(caller) = caller {
+            let popped = self.pop_native_call_frame();
+            self.current_ns.set(caller);
+            self.leave_namespace_activation(popped);
+        }
         let completed = reached.and_then(|()| {
+            let Some(name) = name else {
+                return Ok(());
+            };
             let footer = compiling_body_frame(name, self.error_line.get());
             self.append_compiler_error_frame(currency, &footer)
         });

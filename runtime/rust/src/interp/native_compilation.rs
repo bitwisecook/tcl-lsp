@@ -269,6 +269,7 @@ struct NativeBuiltinActivation {
     identity: Option<Vec<u8>>,
     // Actual dispatch selection only; a direct compiled helper has no token.
     generation: Option<u64>,
+    arguments: *const [*mut TclObj],
 }
 
 #[derive(Clone)]
@@ -655,8 +656,17 @@ impl Interp {
     pub(super) fn enter_native_script(
         &self,
         source: &[u8],
+        evaluation: super::CommandEvaluation,
     ) -> Result<(), NativeCompilerAdmissionFailure> {
         let mut activation = self.native_script_entry(source);
+        if evaluation == super::CommandEvaluation::Direct
+            && self
+                .native_invocation_dialect()
+                .tcl_version
+                .is_some_and(|version| version <= tcl_dialect::TclVersion::V8_5)
+        {
+            activation = direct_activation();
+        }
         if self.native_invocation_dialect().tcl_version == Some(tcl_dialect::TclVersion::V8_4)
             && activation.context.mode == NativeCompilationMode::BytecodeObject
             && !activation
@@ -739,6 +749,7 @@ impl Interp {
             .push(NativeBuiltinActivation {
                 identity,
                 generation,
+                arguments: std::ptr::from_ref(argv),
             });
         let selected =
             generation.and_then(|generation| self.runtime_native_invocation(generation, argv));
@@ -775,6 +786,19 @@ impl Interp {
             .builtin_activations
             .last()
             .and_then(|activation| activation.identity.clone())
+    }
+
+    /// The words the running builtin was called with.
+    pub(super) fn active_native_builtin_arguments(&self) -> Vec<*mut TclObj> {
+        self.native_compilation
+            .borrow()
+            .builtin_activations
+            .last()
+            .map_or_else(Vec::new, |activation| {
+                // SAFETY: the activation is popped before the call that lent
+                // it these words returns.
+                unsafe { &*activation.arguments }.to_vec()
+            })
     }
 
     /// Actual selected builtin registration generation, independent of argv/report.
@@ -872,6 +896,7 @@ impl Interp {
             .push(NativeBuiltinActivation {
                 identity: Some(selected.identity.clone()),
                 generation: None,
+                arguments: std::ptr::from_ref(argv),
             });
         self.native_compilation
             .borrow_mut()

@@ -71,7 +71,7 @@ fn pid_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             interp.set_result_bytes(b"");
             Code::Ok
         }
-        _ => interp.wrong_args(b"pid ?channelId?"),
+        _ => interp.wrong_args(b"pid ?channel?"),
     }
 }
 
@@ -220,13 +220,12 @@ fn encoding_in_scope(
                     Ok(bytes) => bytes,
                     Err(error) => return interp.report_cmd_error(error),
                 };
-                let default = interp.default_system_encoding();
                 let encoding = crate::interp::native_encoding_source::lookup(
                     interp,
                     arguments,
                     2,
                     protocol,
-                    tcl_cmd_core::encoding::NativeEncodingNamePurpose::System(default),
+                    tcl_cmd_core::encoding::NativeEncodingNamePurpose::System,
                     &bytes,
                 )
                 .and_then(|encoding| {
@@ -248,8 +247,10 @@ fn encoding_in_scope(
             }
             _ => interp.wrong_args(b"encoding system ?encoding?"),
         },
+        b"names" if argv.len() != 2 => interp.wrong_args(b"encoding names"),
         b"names" => {
-            interp.set_result_bytes(b"utf-8 unicode ascii iso8859-1");
+            let names = tcl_cmd_core::encoding::names(interp.runtime_version());
+            interp.set_result_bytes(names.as_bytes());
             Code::Ok
         }
         // TIP 656's profiles, as `EncodingProfilesObjCmd` lists them.
@@ -423,7 +424,9 @@ mod tests {
         );
         // A unique prefix resolves.
         assert_eq!(i.eval_str(b"encoding na"), Code::Ok);
-        assert_eq!(i.result_bytes(), b"utf-8 unicode ascii iso8859-1");
+        assert!(i
+            .result_bytes()
+            .starts_with(b"utf-8 unicode ascii iso8859-1 "));
     }
 
     /// `encoding profiles` and `encoding user` exist from 9.0 only.

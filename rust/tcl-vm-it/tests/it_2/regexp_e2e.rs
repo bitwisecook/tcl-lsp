@@ -306,12 +306,8 @@ fn regsub_command_is_a_9_0_option() {
 ///
 /// tclsh builds the subject with `encoding convertfrom utf-8` on its four
 /// bytes, which every release reads alike under any system encoding
-/// (measured with `LANG=C.UTF-8` and unset); the VM gets it as a literal,
-/// which every release of tclsh reads the same way under a UTF-8 locale.
-/// 8.6's output puts a replacement between the surrogate halves, which a
-/// Rust string cannot hold apart, so on 8.6 only the counts are compared
-/// and our points are the documented boundary (both replacements before the
-/// pair).
+/// (measured with `LANG=C.UTF-8` and unset). 8.6 puts a replacement between
+/// the surrogate halves.
 #[test]
 fn regsub_literal_empty_pattern_walks_the_releases_characters() {
     const OBSERVE: &str =
@@ -326,7 +322,7 @@ set answer [list $counts $points]
 ";
     const TCL8: &str = "{4 8 6 12} {{88 240 88 157 88 132 88 158} \
                         {88 97 88 240 88 157 88 132 88 158 88 98}}";
-    const TCL86: &str = "{2 4 4 8} {{88 88 119070} {88 97 88 88 119070 88 98}}";
+    const TCL86: &str = "{2 4 4 8} {{88 55348 88 56606} {88 97 88 55348 88 56606 88 98}}";
     const TCL9: &str = "{1 2 3 6} {{88 119070} {88 97 88 119070 88 98}}";
     use tcl_dialect::TclVersion;
     crate::install_surfaces();
@@ -337,25 +333,19 @@ set answer [list $counts $points]
         (TclVersion::V9_0, TCL9),
         (TclVersion::V9_1, TCL9),
     ] {
-        let (ok, ours) = run_for_version(&format!("set g \"\u{1D11E}\"\n{OBSERVE}"), version);
+        let clef = "set g [encoding convertfrom utf-8 \"\\xf0\\x9d\\x84\\x9e\"]\n";
+        let (ok, ours) = run_for_version(&format!("{clef}{OBSERVE}"), version);
         assert!(ok, "{version:?}: {ours}");
         assert_eq!(ours, want, "{version:?}");
         let Some(tclsh) = tcl_test_support::witness_tclsh(version) else {
             continue;
         };
-        let script = format!(
-            "set g [encoding convertfrom utf-8 \"\\xf0\\x9d\\x84\\x9e\"]\n{OBSERVE}puts $answer\n"
-        );
+        let script = format!("{clef}{OBSERVE}puts $answer\n");
         let theirs = tcl_test_support::run_script(&tclsh.path, script.as_bytes())
             .expect("tclsh runs")
             .strict_text()
             .expect("tclsh answers");
-        if version == TclVersion::V8_6 {
-            let counts = |answer: &str| answer.split('}').next().map(str::to_owned);
-            assert_eq!(counts(&ours), counts(&theirs), "{version:?} counts");
-        } else {
-            assert_eq!(ours, theirs, "{version:?} against tclsh");
-        }
+        assert_eq!(ours, theirs, "{version:?} against tclsh");
     }
 }
 

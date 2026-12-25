@@ -41,6 +41,7 @@ use crate::interp::native_operation_currency::{NativeOperationCurrency, NativeOp
 use tcl_bytecode::{FunctionAsm, ModuleAsm, Op};
 use tcl_runtime_api::{Code, Completion, FatalTail};
 
+use crate::cmd_frames::{CommandFrame, ScriptFrame};
 use crate::command::Command;
 use crate::interp::{CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, Vm, err};
 use crate::value::Value;
@@ -162,6 +163,17 @@ enum ActivationErrorLog {
     InvokingCommand,
 }
 
+/// The bytecode unit of the emulated release that an activation runs.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ActivationUnit {
+    Script,
+    /// A procedure body. It owns a `Vm` call-frame that must be popped, and its
+    /// boundary absorbs `Return`.
+    Procedure,
+    /// A body the release compiles into the procedure that holds it.
+    WithinProcedure,
+}
+
 /// One activation record owned by the interpreter or a parked coroutine.
 pub(crate) struct Frame {
     jim_script_entry: Option<crate::native_jim_script::NativeJimScriptEntry>,
@@ -172,6 +184,8 @@ pub(crate) struct Frame {
     direct_source_operands: Option<Box<crate::literal_pool::PlainSourceOperands>>,
     jim_evaluation: crate::interp::OriginalJimEvaluationFrame,
     source_location: Option<tcl_runtime_api::script_source_location::ScriptSourceLocation>,
+    location: ScriptFrame,
+    command_location: Option<Rc<CommandFrame>>,
     /// Canonical unrooted namespace whose command bindings this bytecode was
     /// specialised against.
     source_namespace: crate::compiled::CompiledUnitNamespace,
@@ -259,9 +273,7 @@ pub(crate) struct Frame {
     /// `last_result` makes compiled catch ranges and transparent child
     /// activations observe the same completion as native command dispatch.
     last_options: Value,
-    /// Whether this activation owns a `Vm` call-frame (a proc body) that must be
-    /// popped, and whose boundary absorbs `Return`.
-    is_proc: bool,
+    unit: ActivationUnit,
     /// Authentic OO procedure exit keeps readonly original cleanup observations.
     oo_call_exit: Option<crate::interp::oo_cleanup::OriginalOoCallExit>,
     /// Original physical target and weak plain-procedure cleanup births.
@@ -443,7 +455,31 @@ pub(crate) struct CatchCtx {
     optvar: Option<Value>,
     ignored_codes: u64,
     fatal_tail: Option<FatalTail>,
-    evaluates_word: bool,
+    release: ScriptCompilation,
+}
+
+/// How the emulated release compiles a `catch` or `try`.
+#[derive(Clone, Copy)]
+pub(crate) struct ScriptCompilation {
+    /// The command is compiled into the code that holds it.
+    pub(crate) compiled: bool,
+    /// Its script is a word that code evaluates (C's `INST_EVAL_STK`), a unit
+    /// of its own inside the exception range.
+    pub(crate) evaluates_word: bool,
+}
+
+impl ScriptCompilation {
+    pub(crate) fn of(compiled: Option<tcl_bytecode::ReleaseCompiled>) -> Self {
+        Self {
+            compiled: compiled.is_some(),
+            evaluates_word: compiled.is_some_and(|compiled| compiled.script_word.is_some()),
+        }
+    }
+
+    /// Whether the script belongs to the bytecode unit holding the command.
+    pub(crate) fn is_inlined(self) -> bool {
+        self.compiled && !self.evaluates_word
+    }
 }
 
 /// Actual prepared procedure and argv, without a script/list projection.
@@ -479,14 +515,22 @@ pub(crate) struct EvalReq {
 /// variable names to bind once it completes. Mirrors [`EvalReq`], but
 /// its completion is absorbed (see [`Frame::catch`]).
 pub(crate) struct CatchReq {
-    pub(crate) script: crate::compiled::CompiledUnit,
+    pub(crate) body: CatchBody,
     pub(crate) resvar: Option<Value>,
     pub(crate) optvar: Option<Value>,
     pub(crate) ignored_codes: u64,
     pub(crate) fatal_tail: Option<FatalTail>,
-    /// The release compiles this `catch` and evaluates its script word inside
-    /// the catch range of the code that holds it (C's `INST_EVAL_STK`).
-    pub(crate) evaluates_word: bool,
+    pub(crate) release: ScriptCompilation,
+}
+
+/// What a `catch` runs.
+pub(crate) enum CatchBody {
+    Script(crate::compiled::CompiledUnit),
+    /// The command a canonical list holds, evaluated without compiling it.
+    Command {
+        state: Box<crate::cmd_control::ControlState>,
+        placeholder: crate::compiled::CompiledUnit,
+    },
 }
 
 /// What [`Vm::settle_native_invoke`] runs for a natively settled invocation.
@@ -514,9 +558,32 @@ pub(crate) struct ExpressionReq {
     pub(crate) awaiting_array: Option<Vec<u8>>,
     pub(crate) state: tcl_syntax::expr::ExprEvalState<Value, Vec<u8>>,
     pub(crate) normalize: bool,
+    /// The value may be an operand of `**`, kept as it was written.
+    pub(crate) first_power: bool,
+    /// The value is not an operator's result, so the command converts it.
+    pub(crate) converts: bool,
     pub(crate) jim_objects:
         Option<Rc<tcl_syntax::expr::native_objects::JimExpressionObjects<Value>>>,
     pub(crate) restore_primary: Option<Box<dyn FnOnce()>>,
+}
+
+impl ExpressionReq {
+    /// Evaluate `node`, the parse of `source`, from its start.
+    pub(crate) fn new(
+        source: &Value,
+        node: tcl_syntax::expr::NativeExprNode,
+        normalize: bool,
+    ) -> Self {
+        Self {
+            first_power: node.returns_first_power(),
+            converts: node.needs_numeric_result_conversion(),
+            state: tcl_syntax::expr::ExprEvalState::new(node),
+            awaiting_array: None,
+            normalize,
+            jim_objects: source.native_jim_expression_objects(),
+            restore_primary: source.retain_expression_primary(),
+        }
+    }
 }
 
 impl Drop for ExpressionReq {
@@ -580,6 +647,8 @@ struct EachLoopState {
     request: EachLoopReq,
     body_owner: Option<Value>,
     collected: Vec<Value>,
+    /// The first value the current iteration of an `lfilter` assigned.
+    first_value: Option<Value>,
 }
 
 /// The outcome of folding an each-loop body child's completion into its loop
@@ -629,7 +698,13 @@ struct EnteredCommand {
 
 /// The interpreter's reference to a traced command's result, given up
 /// without releasing an object the completion still carries unowned.
-struct HeldResult(Option<Value>);
+pub(crate) struct HeldResult(Option<Value>);
+
+impl HeldResult {
+    pub(crate) fn new(result: Option<Value>) -> Self {
+        Self(result.map(Value::into_native_reference))
+    }
+}
 
 impl Drop for HeldResult {
     fn drop(&mut self) {
@@ -899,9 +974,9 @@ mod instructions;
 mod splice;
 
 pub(crate) use completion::LoggedCommand;
-use instructions::pop;
 #[cfg(test)]
-use instructions::{char_find, imm_index};
+use instructions::imm_index;
+use instructions::pop;
 
 /// The dict decode/rebuild helpers behind the `dict*` opcodes.
 ///
@@ -1118,6 +1193,10 @@ impl Vm {
                 "compiled artifact identity or pack claims are no longer available".into(),
             );
         }
+        let unit = match self.pending.script_frame.take() {
+            Some(frame) => unit.with_frame(frame),
+            None => unit,
+        };
         self.run_activation(Box::new(Frame::new(unit, false)))
     }
 
@@ -1127,6 +1206,7 @@ impl Vm {
         original: Value,
         words: crate::NativeListItems,
     ) -> Completion<Value> {
+        self.pending.script_frame = None;
         let state = crate::cmd_control::ControlState::object_body_eval(original, words);
         let placeholder = self.current_placeholder_unit();
         self.run_activation(Box::new(Frame::new_control(state, placeholder)))

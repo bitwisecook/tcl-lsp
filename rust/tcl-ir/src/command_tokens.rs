@@ -319,7 +319,7 @@ impl<F: Facts> CommandTokens<F> {
                 .words()
                 .iter()
                 .zip(&self.argv_texts)
-                .all(|(word, text)| word.legacy_text() == *text)
+                .all(|(word, text)| word.legacy_text_is(text))
     }
 
     /// Whether **argument** `idx` (0-based, so `argv[idx + 1]`) is a

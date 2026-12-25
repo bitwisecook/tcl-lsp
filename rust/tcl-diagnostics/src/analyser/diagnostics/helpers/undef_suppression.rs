@@ -23,8 +23,8 @@ use super::hidden_writes::{
     collect_expr_cmd_sub_writes, collect_script_concat_writes, collect_unseen_call_sites,
 };
 use super::phi_undef::{
-    CallStepMap, PhiUndefCtx, PhiUndefMemo, UndefIndexMaps, build_phi_undef_index, call_steps,
-    phi_can_undef,
+    CallStepMap, PhiUndefCtx, PhiUndefMemo, SinglePass, UndefIndexMaps, build_phi_undef_index,
+    call_steps, phi_can_undef,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
@@ -41,6 +41,9 @@ pub(in super::super) struct UndefSuppression {
     has_dict_with: bool,
     /// At least one dict-with target's value shape is statically unknown.
     dict_with_any_unknown: bool,
+    /// Whether a `dict with` whose lookup is not settled opens a dictionary
+    /// of unknown shape. Only a read with no proof of its own rests on it.
+    unsettled_dict_with: bool,
     /// Keys provably unpacked by some known-literal dict-with target.
     pub(super) dict_with_known_keys: HashSet<String>,
     /// The dict-with target variable names themselves.
@@ -60,7 +63,13 @@ pub(in super::super) struct UndefSuppression {
     /// marker for it ([`tcl_lowering::ssa::is_unseen_call_marker`]). A name nothing in
     /// the function assigns may be one that code set, so a read of it that
     /// follows a marker is no read before it is set. Suppress-only.
-    unseen_call_sites: Vec<(BlockId, usize)>,
+    unseen_call_sites: Vec<(BlockId, usize, bool)>,
+    /// Merges of the entry binding with values written since: what such a
+    /// merge lacks, code the module cannot see may have supplied.
+    entry_merges: FxHashSet<(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    )>,
     /// Names written by a `Traits::SCRIPT_CONCATENATES_ARGS` call whose
     /// script the lowering left as an opaque barrier — `eval set l2 hello`
     /// really does set `l2` in the caller's own frame, but its words reach
@@ -87,6 +96,14 @@ pub(in super::super) struct UndefSuppression {
         tcl_names::variable::VariableCellKey,
         tcl_lowering::ssa::Version,
     )>,
+    /// Versions undefined only where captured scripts repeat, or where ones a
+    /// constraint governs ran ([`SinglePass`]).
+    pub(in super::super) repeat_only_undef: FxHashSet<(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    )>,
+    /// The extents of captured scripts an implementation may repeat.
+    pub(in super::super) repeated_scripts: Vec<tcl_lexer::Span>,
     /// Loop-header phi versions whose *only* undef source is the loop's entry
     /// (zero-trip) edge — the loop body assigns the variable on every back
     /// edge, so the value is defined whenever the loop ran ≥1 time. Maps each
@@ -119,6 +136,12 @@ impl UndefSuppression {
         self.suppresses_strict(name) || self.dict_with_blanket(name)
     }
 
+    /// [`Self::suppresses`] for a read the SSA form gives no version, which
+    /// has no proof of its own.
+    pub(in super::super) fn suppresses_unplaced(&self, name: &str) -> bool {
+        self.suppresses(name) || self.unsettled_dict_with && !self.explicitly_defined.contains(name)
+    }
+
     /// [`Self::suppresses`] for a read of the version `key`. A version in
     /// [`Self::preserved_undef`] was written by no substitution, so the
     /// condition-write suppression does not speak for it; every other one
@@ -131,6 +154,9 @@ impl UndefSuppression {
             tcl_lowering::ssa::Version,
         ),
     ) -> bool {
+        if self.unsettled_dict_with && !self.explicitly_defined.contains(name) {
+            return true;
+        }
         if self.preserved_undef.contains(key) {
             return self.suppresses_unsubstituted(name) || self.dict_with_blanket(name);
         }
@@ -191,24 +217,49 @@ impl UndefSuppression {
         })
     }
 
+    /// Whether the binding `key` is the one the function was entered with, or
+    /// a merge of it with nothing but values.
+    pub(in super::super) fn rests_on_entry(
+        &self,
+        key: &(
+            tcl_names::variable::VariableCellKey,
+            tcl_lowering::ssa::Version,
+        ),
+        ssa: &tcl_lowering::ssa::SsaFunction,
+    ) -> bool {
+        if self.killed.contains(key) {
+            return false;
+        }
+        let version = ssa
+            .cell_symbol(&key.0)
+            .map_or(key.1, |symbol| ssa.binding_version(symbol, key.1));
+        version == 0 || self.entry_merges.contains(&(key.0.clone(), version))
+    }
+
     /// Whether code the module cannot see runs before the read at `index` of
     /// `block` — earlier in the block, or in a block that dominates it; `index`
     /// -1 is the block's terminator. A read in the statement a marker stands
     /// ahead of is after it, as the marker for a substitution's command stands
-    /// ahead of its host.
+    /// ahead of its host. Out of sight, a procedure's callee makes an `element`
+    /// of an array it is told of in more ways than it makes a variable.
     pub(in super::super) fn unseen_call_before(
         &self,
         ssa: &tcl_lowering::ssa::SsaFunction,
         block: BlockId,
         index: i32,
+        element: bool,
     ) -> bool {
-        self.unseen_call_sites.iter().any(|&(site, at)| {
-            if site == block {
-                usize::try_from(index).map_or(true, |index| at < index)
-            } else {
-                tcl_lowering::loops::dominates(ssa, site, block)
-            }
-        })
+        self.unseen_call_sites
+            .iter()
+            .any(|&(site, at, every_name)| {
+                if !every_name && !element {
+                    false
+                } else if site == block {
+                    usize::try_from(index).map_or(true, |index| at < index)
+                } else {
+                    tcl_lowering::loops::dominates(ssa, site, block)
+                }
+            })
     }
 
     /// The name-level suppressions, none of them a substitution's write.
@@ -238,6 +289,9 @@ pub(super) fn harvest_dict_with_suppression(
     rules: tcl_syntax::word_rules::WordValueRules,
     registry: tcl_registry::facts::FactView<'_>,
 ) {
+    let dialect = fu
+        .source_metadata_input()
+        .map(tcl_binding::command_binding::source_input_dialect);
     for &bn in considered {
         let Some(block) = fu.cfg.blocks.get(&bn) else {
             continue;
@@ -246,74 +300,77 @@ pub(super) fn harvest_dict_with_suppression(
             let Some(tokens) = stmt.tokens() else {
                 continue;
             };
-            let Some(advice) =
-                tcl_binding::registry_invocation::declaration_dictionary_scope_advice(
-                    registry, tokens,
+            let settled = tcl_binding::registry_invocation::declaration_dictionary_scope_advice(
+                registry, tokens,
+            );
+            let is_settled = settled.is_some();
+            let Some(advice) = settled.or_else(|| {
+                tcl_binding::registry_invocation::spelled_dictionary_scope_advice(
+                    registry, tokens, dialect?,
                 )
-            else {
+            }) else {
                 continue;
             };
-            let args = &advice.arguments;
             s.has_dict_with = true;
-            let Some(dict_var) = args
-                .get(advice.plan.dictionary_argument)
-                .and_then(Option::as_deref)
-            else {
-                s.dict_with_any_unknown = true;
-                continue;
-            };
-            let dvar = tcl_syntax::naming::split_array_name_braced(dict_var, true)
-                .0
-                .to_string();
-            if dvar.is_empty() {
-                s.dict_with_any_unknown = true;
-                continue;
-            }
-            s.dict_vars.insert(dvar.clone());
-            let literal = dictionary_suppression_literal(fu, bn, idx, &dvar, tokens, registry);
-            match literal {
-                Some(v) => {
-                    let elems = tcl_values::expr::split_tcl_list(&v, rules);
-                    match &advice.plan.bindings {
-                        tcl_registry::dictionary_scope::DictionaryScopeBindings::Pairs(pairs) => {
-                            let present: HashSet<&str> =
-                                elems.iter().step_by(2).map(String::as_str).collect();
-                            for &(key, variable) in pairs {
-                                if args
-                                    .get(key)
-                                    .and_then(Option::as_deref)
-                                    .is_some_and(|key| present.contains(key))
-                                    && let Some(variable) =
-                                        args.get(variable).and_then(Option::as_deref)
-                                {
-                                    let variable =
-                                        tcl_syntax::naming::split_array_name_braced(variable, true)
-                                            .0
-                                            .to_string();
-                                    if !variable.is_empty() {
-                                        s.dict_with_known_keys.insert(variable);
-                                    }
-                                }
-                            }
-                        }
-                        tcl_registry::dictionary_scope::DictionaryScopeBindings::AllKeys(path)
-                            if path.is_empty() =>
-                        {
-                            for (i, key) in elems.into_iter().enumerate() {
-                                if i % 2 == 0 {
-                                    s.dict_with_known_keys.insert(key);
-                                }
-                            }
-                        }
-                        tcl_registry::dictionary_scope::DictionaryScopeBindings::AllKeys(_) => {
-                            s.dict_with_any_unknown = true;
-                        }
-                    }
+            if !harvest_dictionary_keys(fu, (bn, idx), tokens, &advice, s, rules, registry) {
+                if is_settled {
+                    s.dict_with_any_unknown = true;
+                } else {
+                    s.unsettled_dict_with = true;
                 }
-                None => s.dict_with_any_unknown = true,
             }
         }
     }
+}
+
+/// Record the names the dictionary command at `at` binds; whether its
+/// dictionary's shape is known.
+fn harvest_dictionary_keys(
+    fu: &tcl_unit::api::FunctionUnit,
+    (bn, idx): (BlockId, usize),
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    advice: &tcl_binding::registry_invocation::DeclarationDictionaryScopeAdvice,
+    s: &mut UndefSuppression,
+    rules: tcl_syntax::word_rules::WordValueRules,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> bool {
+    use tcl_registry::dictionary_scope::DictionaryScopeBindings;
+    let args = &advice.arguments;
+    let word = |index: usize| args.get(index).and_then(Option::as_deref);
+    let base = |name: &str| {
+        tcl_syntax::naming::split_array_name_braced(name, true)
+            .0
+            .to_string()
+    };
+    let Some(dvar) = word(advice.plan.dictionary_argument)
+        .map(base)
+        .filter(|name| !name.is_empty())
+    else {
+        return false;
+    };
+    s.dict_vars.insert(dvar.clone());
+    let Some(literal) = dictionary_suppression_literal(fu, bn, idx, &dvar, tokens, registry) else {
+        return false;
+    };
+    let elems = tcl_values::expr::split_tcl_list(&literal, rules);
+    match &advice.plan.bindings {
+        DictionaryScopeBindings::Pairs(pairs) => {
+            let present: HashSet<&str> = elems.iter().step_by(2).map(String::as_str).collect();
+            for &(key, variable) in pairs {
+                if word(key).is_some_and(|key| present.contains(key))
+                    && let Some(variable) = word(variable).map(base)
+                    && !variable.is_empty()
+                {
+                    s.dict_with_known_keys.insert(variable);
+                }
+            }
+        }
+        DictionaryScopeBindings::AllKeys(path) if path.is_empty() => {
+            s.dict_with_known_keys.extend(elems.into_iter().step_by(2));
+        }
+        DictionaryScopeBindings::AllKeys(_) => return false,
+    }
+    true
 }
 
 /// Resolve only the dictionary value read by this original invocation.
@@ -447,6 +504,67 @@ fn collect_explicit_definitions(
     }
 }
 
+type VersionSet = FxHashSet<(
+    tcl_names::variable::VariableCellKey,
+    tcl_lowering::ssa::Version,
+)>;
+
+/// Merges fed only by the entry binding, by definitions this index does not
+/// record, or by each other: no `unset` or possible write is among them.
+fn entry_merges(
+    fu: &tcl_unit::api::FunctionUnit,
+    phi_def: &super::phi_undef::PhiDefMap,
+    killed: &VersionSet,
+    may_defs: &super::phi_undef::MayDefMap,
+) -> VersionSet {
+    let mut entry_merges: VersionSet = phi_def.keys().cloned().collect();
+    loop {
+        let kept = entry_merges
+            .iter()
+            .filter(|key| {
+                phi_def.get(key).is_some_and(|phi| {
+                    phi.incoming.values().all(|version| {
+                        let origin = (key.0.clone(), fu.ssa.binding_version(phi.name, *version));
+                        !killed.contains(&origin)
+                            && !may_defs.contains_key(&origin)
+                            && (!phi_def.contains_key(&origin) || entry_merges.contains(&origin))
+                    })
+                })
+            })
+            .cloned()
+            .collect::<VersionSet>();
+        if kept.len() == entry_merges.len() {
+            break;
+        }
+        entry_merges = kept;
+    }
+    entry_merges
+}
+
+/// Takes out of `can_undef` the versions one pass over each captured script
+/// leaves defined.
+fn take_repeat_only(
+    can_undef: &mut VersionSet,
+    passes: &SinglePass,
+    ctx: &PhiUndefCtx<'_>,
+) -> VersionSet {
+    if passes.is_empty() {
+        return VersionSet::default();
+    }
+    let ctx = PhiUndefCtx {
+        single_pass: Some(passes),
+        ..*ctx
+    };
+    let mut memo = PhiUndefMemo::default();
+    let taken: VersionSet = can_undef
+        .iter()
+        .filter(|(name, version)| !phi_can_undef(name, *version, &ctx, &mut memo))
+        .cloned()
+        .collect();
+    can_undef.retain(|key| !taken.contains(key));
+    taken
+}
+
 pub(in super::super) fn build_undef_suppression(
     fu: &tcl_unit::api::FunctionUnit,
     considered: &HashSet<BlockId>,
@@ -474,6 +592,7 @@ pub(in super::super) fn build_undef_suppression(
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
     // guard + suppression set still apply in the emitter loop.
+    let lifecycles = super::phi_undef::unconstrained_lifecycles(&fu.cfg);
     let undef_ctx = PhiUndefCtx {
         registry: commands.facts(),
         phi_def: &phi_def,
@@ -488,6 +607,8 @@ pub(in super::super) fn build_undef_suppression(
         dialect,
         ssa: &fu.ssa,
         preserved: &fu.sccp.preserved,
+        lifecycles: &lifecycles,
+        single_pass: None,
     };
     let mut can_undef: FxHashSet<(
         tcl_names::variable::VariableCellKey,
@@ -535,16 +656,22 @@ pub(in super::super) fn build_undef_suppression(
             }
         }
     }
+    let passes = SinglePass::of(&fu.cfg);
+    let repeat_only_undef = take_repeat_only(&mut can_undef, &passes, &undef_ctx);
+    let entry_merges = entry_merges(fu, &phi_def, &killed, &may_defs);
     let loop_entry_only_undef =
         build_loop_entry_only_undef(fu, &can_undef, &undef_ctx, rules, &mut memo);
     let mut s = UndefSuppression {
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, semantics),
         script_concat_writes: collect_script_concat_writes(fu, considered, semantics),
         unseen_call_sites: collect_unseen_call_sites(fu, considered, initial_global, semantics),
+        entry_merges,
         killed,
         call_steps,
         can_undef,
         preserved_undef,
+        repeat_only_undef,
+        repeated_scripts: passes.repeated,
         loop_entry_only_undef,
         ..Default::default()
     };
@@ -686,7 +813,7 @@ fn build_loop_entry_only_undef(
 /// loop header records each iterator list's text in `args`; an argument splits
 /// to zero elements only for an empty literal (a `$`/`[` substitution splits
 /// to a single opaque element, a non-empty literal to ≥1 element).
-fn foreach_header_provably_empty(
+pub(in super::super) fn foreach_header_provably_empty(
     fu: &tcl_unit::api::FunctionUnit,
     header_id: BlockId,
     rules: tcl_syntax::word_rules::WordValueRules,

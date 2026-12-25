@@ -164,6 +164,7 @@ mod commands;
 mod configuration;
 mod diagnostics;
 mod dialects;
+mod document_batches;
 mod document_features;
 mod documents;
 pub mod issue_report;
@@ -437,6 +438,8 @@ pub struct BackendState {
     /// default set; `Some(list)` replaces it (an empty list disables the check).
     /// Mirrored onto the salsa `AnalyserConfig`.
     generic_variable_patterns: Mutex<Option<Vec<String>>>,
+    /// Compiler findings behind the lightbulb, kept while the analysis stands.
+    code_action_checks: Arc<code_actions::RecentCompilerChecks>,
     /// Optimiser master switch (`tclLsp.optimiser.enabled`).  When
     /// `false`, the `tcl-lsp.optimiseDocument` command yields no
     /// rewrites.  Default on.
@@ -633,6 +636,7 @@ impl Backend {
             bigip_version: Mutex::new(None),
             declared_targets: Mutex::new(Vec::new()),
             generic_variable_patterns: Mutex::new(None),
+            code_action_checks: Arc::default(),
             optimiser_enabled: Mutex::new(true),
             diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),

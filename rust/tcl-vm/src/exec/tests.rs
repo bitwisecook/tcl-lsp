@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::{char_find, imm_index};
+use super::imm_index;
 use tcl_bytecode::INDEX_END;
 
 #[test]
@@ -29,25 +29,4 @@ fn imm_index_decodes_literal_and_end_relative() {
     assert_eq!(imm_index(INDEX_END - 1, 10), 8);
     // `end` of an empty list is -1 (one before the first slot).
     assert_eq!(imm_index(INDEX_END, 0), -1);
-}
-
-#[test]
-fn char_find_returns_character_indices_not_byte_offsets() {
-    // ASCII: first vs last occurrence, and a miss.
-    assert_eq!(char_find("hello", "l", false), 2);
-    assert_eq!(char_find("hello", "l", true), 3);
-    assert_eq!(char_find("hello", "z", false), -1);
-    // Multi-byte: `é` is two UTF-8 bytes, but the result is a *character*
-    // index — `string first`/`last` operate on characters, not bytes.
-    assert_eq!(char_find("héllo", "é", false), 1);
-    assert_eq!(char_find("héllo", "llo", false), 2);
-    assert_eq!(char_find("héllo", "l", true), 3);
-    // An empty needle is a *miss*, not a match at 0 / at the end: C's
-    // `TclStringFirst`/`TclStringLast` special-case `ln == 0` and leave the
-    // result at -1 ("We don't find empty substrings.  Bizarre!",
-    // `tclStringObj.c:3853-3858`, `:3948-3956`), where Rust's
-    // `str::find`/`rfind` would answer 0 and 5.
-    assert_eq!(char_find("hello", "", false), -1);
-    assert_eq!(char_find("hello", "", true), -1);
-    assert_eq!(char_find("", "", false), -1);
 }

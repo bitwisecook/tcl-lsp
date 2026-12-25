@@ -614,7 +614,7 @@ fn uncertain_logical_parent_keeps_possible_body_syntax_without_caller_or_handler
     let OriginalRegistrySource::SourceTransitions(advice) = words.source() else {
         panic!("original conditional source advice")
     };
-    assert_ne!(advice.uncertain_operations(), []);
+    assert!(!advice.uncertain_operations().is_empty());
     assert_eq!(
         advice.logical_source_input(),
         analysis.resolved_input.as_ref()

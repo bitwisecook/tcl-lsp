@@ -33,7 +33,7 @@ use tcl_runtime_api::{Code, Completion, OoId};
 /// descendants) down.
 pub(super) fn oo_destroy(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
     let owner = crate::interp::oo_cleanup::OriginalOoCleanup::enter(vm);
-    let entered = oo_destroy_entered(vm, obj_key, &owner);
+    let entered = oo_destroy_entered(vm, obj_key, &owner, Teardown::Explicit);
     if let Err(error) = owner.check_cleanup(vm) {
         drop(entered);
         let final_error = owner.check_cleanup(vm).err().unwrap_or(error);
@@ -42,10 +42,78 @@ pub(super) fn oo_destroy(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
     entered
 }
 
+/// Who asked for an object to go: `destroy` answers with the destructor's own
+/// completion, everything else hands a failure to the background-error handler.
+#[derive(Clone, Copy)]
+enum Teardown {
+    Explicit,
+    Implicit,
+}
+
+fn run_destructor(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
+    let Some(class) = vm.oo.objects.get(&obj_key).map(|object| object.class) else {
+        return ok(Value::empty());
+    };
+    let chain: Vec<Step> = vm
+        .oo
+        .class_linear_of(class)
+        .into_iter()
+        .filter(|step| {
+            vm.oo
+                .classes
+                .get(&step.provider)
+                .is_some_and(|class| class.destructor.is_some())
+        })
+        .collect();
+    let chain: native_method_cache::ReachedMethodChain = native_method_cache::retain_owners(
+        &vm.oo,
+        chain,
+        "<destructor>",
+        NativeTclooMethodReportRole::Destructor,
+    )
+    .into();
+    let chain = chain.with_report_role(NativeTclooMethodReportRole::Destructor);
+    if chain.is_empty() {
+        return ok(Value::empty());
+    }
+    let name = Value::from_native_string_bytes(display_oo_bytes(vm, obj_key));
+    let reached = run_step(
+        vm,
+        obj_key,
+        &chain,
+        0,
+        "<destructor>".to_owned(),
+        &[],
+        false,
+        name.clone(),
+        &[name, Value::string("destroy")],
+        Vec::new(),
+    );
+    if reached.code == Code::Return {
+        return ok(Value::empty());
+    }
+    reached
+}
+
+/// Run a destructor nobody waits for, leaving the interpreter's result and
+/// error state as they were.
+fn run_destructor_in_background(vm: &mut Vm, obj_key: OoId) {
+    let saved = vm.saved_error_state();
+    let reached = run_destructor(vm, obj_key);
+    if vm.refused_completion().is_some() {
+        return;
+    }
+    if !reached.code.is_ok() {
+        crate::cmd_event::queue_background_error(vm, reached, None);
+    }
+    vm.restore_error_state(saved);
+}
+
 fn oo_destroy_entered(
     vm: &mut Vm,
     obj_key: OoId,
     owner: &crate::interp::oo_cleanup::OriginalOoCleanup,
+    caller: Teardown,
 ) -> Completion<Value> {
     let state = match owner.oo_mut(vm) {
         Ok(state) => state,
@@ -75,54 +143,19 @@ fn oo_destroy_entered(
     };
     // Descendant record cleanup is mandatory, including after the first cause.
     for descendant in derived {
-        let reached = oo_destroy_entered(vm, descendant, owner);
+        let reached = oo_destroy_entered(vm, descendant, owner, Teardown::Implicit);
         drop(reached);
         let _ = owner.check_cleanup(vm);
     }
     let mut result = ok(Value::empty());
     if owner.check(vm).is_ok() {
-        let class = vm.oo.objects.get(&obj_key).map(|object| object.class);
-        if let Some(class) = class {
-            let chain: Vec<Step> = vm
-                .oo
-                .class_linear_of(class)
-                .into_iter()
-                .filter(|step| {
-                    vm.oo
-                        .classes
-                        .get(&step.provider)
-                        .is_some_and(|class| class.destructor.is_some())
-                })
-                .collect();
-            let chain: native_method_cache::ReachedMethodChain =
-                native_method_cache::retain_owners(
-                    &vm.oo,
-                    chain,
-                    "<destructor>",
-                    NativeTclooMethodReportRole::Destructor,
-                )
-                .into();
-            let chain = chain.with_report_role(NativeTclooMethodReportRole::Destructor);
-            if !chain.is_empty() {
-                let name = Value::from_native_string_bytes(display_oo_bytes(vm, obj_key));
-                let reached = run_step(
-                    vm,
-                    obj_key,
-                    &chain,
-                    0,
-                    "<destructor>".to_owned(),
-                    &[],
-                    false,
-                    name.clone(),
-                    vec![name, Value::string("destroy")],
-                    Vec::new(),
-                );
-                drop(chain);
-                if !reached.code.is_ok() && reached.code != Code::Return {
-                    result = reached;
-                }
+        result = match caller {
+            Teardown::Explicit => run_destructor(vm, obj_key),
+            Teardown::Implicit => {
+                run_destructor_in_background(vm, obj_key);
+                ok(Value::empty())
             }
-        }
+        };
     }
     let cleanup = teardown_original(vm, obj_key, owner);
     if let Err(error) = cleanup {
@@ -153,8 +186,10 @@ pub(super) fn finish_failed_constructor(
     object: OoId,
     original_record: &OriginalConstructedRecord,
     owner: &crate::interp::oo_cleanup::OriginalOoCleanup,
-    result: Completion<Value>,
+    mut result: Completion<Value>,
 ) -> Completion<Value> {
+    // The destructor replaces the interpreter's result while this one waits.
+    result.result = result.result.into_native_reference();
     if let Err(error) = owner.check(vm) {
         crate::interp::oo_cleanup::retain_error(vm, &error);
     }
@@ -165,7 +200,17 @@ pub(super) fn finish_failed_constructor(
         })
     });
     let retired = match same_record {
-        Ok(true) => teardown_original(vm, object, owner),
+        Ok(true) => {
+            let waiting = vm
+                .oo
+                .objects
+                .get_mut(&object)
+                .is_some_and(|record| !std::mem::replace(&mut record.destroyed, true));
+            if waiting && owner.check(vm).is_ok() {
+                run_destructor_in_background(vm, object);
+            }
+            teardown_original(vm, object, owner)
+        }
         Ok(false) => {
             let error = tcl_cmd_core::CmdError::from(
                 tcl_syntax::value::ValueError::CommandProtocolUnavailable(
@@ -317,7 +362,7 @@ pub(crate) fn oo_command_deleted(vm: &mut Vm, object: OoId) {
     if let Ok(state) = owner.oo_mut(vm) {
         state.command_keys.remove(&object);
     }
-    let reached = oo_destroy_entered(vm, object, &owner);
+    let reached = oo_destroy_entered(vm, object, &owner, Teardown::Implicit);
     drop(reached);
     if let Err(error) = owner.check_cleanup(vm) {
         crate::interp::oo_cleanup::retain_error(vm, &error);
@@ -335,7 +380,7 @@ pub(crate) fn oo_command_replaced(vm: &mut Vm, object: OoId) {
     if let Ok(state) = owner.oo_mut(vm) {
         state.command_keys.remove(&object);
     }
-    let reached = oo_destroy_entered(vm, object, &owner);
+    let reached = oo_destroy_entered(vm, object, &owner, Teardown::Implicit);
     drop(reached);
     if let Err(error) = owner.check_cleanup(vm) {
         crate::interp::oo_cleanup::retain_error(vm, &error);

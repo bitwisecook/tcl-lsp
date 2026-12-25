@@ -103,7 +103,7 @@ mod tests {
                 .expect_err("Tcl 8 has no profile option")
                 .message()
                 .unwrap(),
-            "bad option \"-prof\": must be -blocking, -buffering, -buffersize, -encoding, -eofchar, or -translation"
+            "bad option \"-prof\": should be one of -blocking, -buffering, -buffersize, -encoding, -eofchar, or -translation"
         );
     }
 }

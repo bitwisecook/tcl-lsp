@@ -217,9 +217,7 @@ pub(crate) fn process(
         if let Err(error) = error {
             return crate::command::completion_from_tcl_error(vm, error);
         }
-        if level == 0 {
-            vm.mark_native_error_copy();
-        }
+        vm.set_native_error_copy(level == 0);
     }
     vm.set_native_c_return_state(code, level);
     let transport = options.native_lifetime_lease().into_value();

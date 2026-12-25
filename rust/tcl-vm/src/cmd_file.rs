@@ -27,8 +27,8 @@
 
 use std::borrow::Cow;
 
-use tcl_cmd_core::CmdError;
 use tcl_cmd_core::path::{self, PathReading};
+use tcl_cmd_core::{CmdError, file_change};
 use tcl_platform::{Filesystem, HostError, Metadata};
 use tcl_runtime_api::Completion;
 
@@ -157,7 +157,13 @@ fn cmd_exec(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
-fn cmd_pwd(vm: &mut Vm, _args: &[Value]) -> Completion<Value> {
+fn cmd_pwd(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    if !args.is_empty() {
+        return crate::command::native_wrong_arguments_message(
+            vm,
+            "wrong # args: should be \"pwd\"",
+        );
+    }
     match vm.host().env().cwd() {
         Ok(p) => ok(Value::string(p)),
         Err(e) => host_error(vm, "error getting working directory name", &e),
@@ -265,6 +271,8 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
     let release = vm.runtime_version();
     let reading = PathReading::of_release(release);
     Some(match canon {
+        "join" if rest.is_empty() => file_usage_error(vm, canon),
+        "separator" if rest.len() > 1 => file_usage_error(vm, canon),
         "join" => {
             let names: Vec<String> = rest.iter().map(|name| name.to_str().to_string()).collect();
             path_str(&path::join(&names, reading))
@@ -279,24 +287,15 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
                     Err(error) => vm.cmd_error(error),
                 }
             }
-            _ => crate::command::native_wrong_arguments_message(
-                vm,
-                format!("wrong # args: should be \"file {canon} name\""),
-            ),
+            _ => file_usage_error(vm, canon),
         },
         "extension" => match rest {
             [p] => path_str(path::extension(p.to_str().as_bytes())),
-            _ => crate::command::native_wrong_arguments_message(
-                vm,
-                "wrong # args: should be \"file extension name\"",
-            ),
+            _ => file_usage_error(vm, "extension"),
         },
         "rootname" => match rest {
             [p] => path_str(path::rootname(p.to_str().as_bytes())),
-            _ => crate::command::native_wrong_arguments_message(
-                vm,
-                "wrong # args: should be \"file rootname name\"",
-            ),
+            _ => file_usage_error(vm, "rootname"),
         },
         "split" => match rest {
             [p] => ok(Value::list(
@@ -305,10 +304,7 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
                     .map(|element| Value::string(std::str::from_utf8(element).unwrap_or("")))
                     .collect(),
             )),
-            _ => crate::command::native_wrong_arguments_message(
-                vm,
-                "wrong # args: should be \"file split name\"",
-            ),
+            _ => file_usage_error(vm, "split"),
         },
         "normalize" | "nativename" => match rest {
             [p] => {
@@ -324,19 +320,13 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
                     Err(error) => vm.cmd_error(error),
                 }
             }
-            _ => crate::command::native_wrong_arguments_message(
-                vm,
-                format!("wrong # args: should be \"file {canon} name\""),
-            ),
+            _ => file_usage_error(vm, canon),
         },
         "pathtype" => match rest {
             [p] => ok(Value::string(
                 path::path_type(p.to_str().as_bytes(), reading).name(),
             )),
-            _ => crate::command::native_wrong_arguments_message(
-                vm,
-                "wrong # args: should be \"file pathtype name\"",
-            ),
+            _ => file_usage_error(vm, "pathtype"),
         },
         "home" | "tildeexpand" => {
             let host = vm.host_rc();
@@ -349,8 +339,7 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
                     path::tilde_expand(p.to_str().as_bytes(), release, host.env())
                         .map(Cow::into_owned)
                 }
-                ("home", _) => return Some(err("wrong # args: should be \"file home ?user?\"")),
-                _ => return Some(err("wrong # args: should be \"file tildeexpand path\"")),
+                _ => return Some(file_usage_error(vm, canon)),
             };
             match built {
                 Ok(built) => path_str(&built),
@@ -362,7 +351,7 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
     })
 }
 
-fn file_channels(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+pub(crate) fn file_channels(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let pattern = match rest {
         [] => None,
         [pattern] => match vm.native_name_operand_bytes_checked(pattern) {
@@ -370,10 +359,7 @@ fn file_channels(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             Err(error) => return crate::command::completion_from_cmd_error(vm, error),
         },
         _ => {
-            return crate::command::native_wrong_arguments_message(
-                vm,
-                "wrong # args: should be \"file channels ?pattern?\"",
-            );
+            return file_usage_error(vm, "channels");
         }
     };
     ok(Value::list(
@@ -392,7 +378,11 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
         return crate::command::native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"file subcommand ?arg ...?\"",
+            if vm.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+                "wrong # args: should be \"file option ?arg ...?\""
+            } else {
+                "wrong # args: should be \"file subcommand ?arg ...?\""
+            },
         );
     };
     let s = |v: &Value| v.to_str().to_string();
@@ -415,6 +405,9 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     // Pure path-text subcommands (no filesystem access) are handled first; the
     // rest fall through to the filesystem-backed ops below.
+    if rest.is_empty() && !tcl_cmd_core::file_usage::admits_no_paths(canon, vm.runtime_version()) {
+        return file_usage_error(vm, canon);
+    }
     if let Some(c) = file_path_op(vm, canon, rest) {
         return c;
     }
@@ -424,61 +417,52 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // `readable`/`writable`/`executable` only check existence (good enough
         // for the test host where files are owned by the runner).
         "exists" | "readable" | "writable" | "executable" => {
-            bool_query(vm, rest, |fs, p| fs.exists(p))
+            bool_query(vm, canon, rest, |fs, p| fs.exists(p))
         }
-        "isdirectory" | "isdir" => {
-            bool_query(vm, rest, |fs, p| fs.metadata(p).is_ok_and(|m| m.is_dir))
-        }
-        "isfile" => bool_query(vm, rest, |fs, p| fs.metadata(p).is_ok_and(|m| m.is_file)),
+        "isdirectory" | "isdir" => bool_query(vm, canon, rest, |fs, p| {
+            fs.metadata(p).is_ok_and(|m| m.is_dir)
+        }),
+        "isfile" => bool_query(vm, canon, rest, |fs, p| {
+            fs.metadata(p).is_ok_and(|m| m.is_file)
+        }),
         "size" => match rest {
             [p] => match file_metadata(vm, &s(p)) {
                 Ok(m) => ok(Value::int(i64::try_from(m.len).unwrap_or(i64::MAX))),
                 Err(e) => e,
             },
-            _ => crate::command::native_wrong_arguments_message(
-                vm,
-                "wrong # args: should be \"file size name\"",
-            ),
+            _ => file_usage_error(vm, "size"),
         },
         "mtime" => match rest {
             [p] => match file_metadata(vm, &s(p)) {
                 Ok(m) => ok(Value::int(m.mtime_secs)),
                 Err(e) => e,
             },
-            _ => crate::command::native_wrong_arguments_message(
-                vm,
-                "wrong # args: should be \"file mtime name ?time?\"",
-            ),
+            _ => file_usage_error(vm, "mtime"),
         },
         // Filesystem mutation.
         "mkdir" => {
             let Some(fs) = vm.host().filesystem() else {
                 return err("can't create directory: filesystem not available");
             };
-            for p in rest {
-                if let Err(e) = fs.create_dir_all(&s(p)) {
-                    return host_error(vm, &format!("can't create directory \"{}\"", s(p)), &e);
-                }
-            }
-            ok(Value::empty())
+            let names: Vec<_> = rest.iter().map(s).collect();
+            let made = file_change::make_directories(
+                fs,
+                &names.iter().map(String::as_str).collect::<Vec<_>>(),
+                vm.runtime_version(),
+            );
+            file_changed(vm, made)
         }
         "delete" => {
-            // `file delete ?-force? ?--? name ...`
-            let mut paths = rest;
-            while let Some(first) = paths.first() {
-                match &*first.to_str() {
-                    "-force" | "--" => paths = &paths[1..],
-                    _ => break,
-                }
-            }
-            if let Some(fs) = vm.host().filesystem() {
-                for p in paths {
-                    // Removes a file or a directory (recursively); a missing
-                    // target is ignored, matching `file delete`.
-                    let _ = fs.remove(&s(p), true);
-                }
-            }
-            ok(Value::empty())
+            let Some(fs) = vm.host().filesystem() else {
+                return ok(Value::empty());
+            };
+            let names: Vec<_> = rest.iter().map(s).collect();
+            let deleted = file_change::delete(
+                fs,
+                &names.iter().map(String::as_str).collect::<Vec<_>>(),
+                vm.runtime_version(),
+            );
+            file_changed(vm, deleted)
         }
         // Reached by a word that matched nothing, prefixed several entries, or
         // resolved to a subcommand this engine does not implement.
@@ -494,10 +478,25 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+/// The empty result of a `file` subcommand that changes the filesystem.
+fn file_changed(vm: &mut Vm, result: Result<(), CmdError>) -> Completion<Value> {
+    match result {
+        Ok(()) => ok(Value::empty()),
+        Err(error) => vm.cmd_error(error),
+    }
+}
+
+/// The argument-count error of the `file` subcommand `member`.
+fn file_usage_error(vm: &mut Vm, member: &str) -> Completion<Value> {
+    let usage = tcl_cmd_core::file_usage::usage(member, vm.runtime_version()).unwrap_or_default();
+    crate::command::native_wrong_args(vm, &usage)
+}
+
 /// A boolean `file` query through the host filesystem. A host without a
 /// filesystem (`None`) answers `false` — nothing exists where there is no fs.
 fn bool_query(
     vm: &mut Vm,
+    member: &str,
     rest: &[Value],
     pred: impl Fn(&dyn Filesystem, &str) -> bool,
 ) -> Completion<Value> {
@@ -505,12 +504,10 @@ fn bool_query(
         [p] => ok(Value::bool(
             vm.host()
                 .filesystem()
-                .is_some_and(|fs| pred(fs, &p.to_str())),
+                .zip(p.try_to_str().ok())
+                .is_some_and(|(fs, path)| pred(fs, &path)),
         )),
-        _ => crate::command::native_wrong_arguments_message(
-            vm,
-            "wrong # args: should be \"file <op> name\"",
-        ),
+        _ => file_usage_error(vm, member),
     }
 }
 

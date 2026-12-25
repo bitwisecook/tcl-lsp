@@ -74,9 +74,7 @@ impl NativeRegexpRecipe {
         left.len() == right.len()
             && left.iter().zip(right).all(|(&left, &right)| {
                 left == right
-                    || (nocase
-                        && crate::native_tcl_case::lower(self.version, left)
-                            == crate::native_tcl_case::lower(self.version, right))
+                    || (nocase && self.version.lower_case(left) == self.version.lower_case(right))
             })
     }
     /// Exact `TclReToGlob` conversion retained by the compiled C85+ artifact.

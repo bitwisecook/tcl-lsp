@@ -471,6 +471,22 @@ impl VarStore for Interp {
         })
     }
 
+    fn array_hash_statistics_at(
+        &self,
+        target: &ArrayTarget,
+        unguarded_empty_average: bool,
+    ) -> Result<Option<String>, tcl_syntax::value::ValueError> {
+        if self.observed_name_policy_selected()
+            || self.variable_container_model()
+                == tcl_dialect::VariableContainerModel::DictionaryValue
+        {
+            return Err(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
+                "native array hash table",
+            ));
+        }
+        Ok(self.array_statistics_at_target(target, unguarded_empty_average))
+    }
+
     fn array_search_key_bytes_at(
         &self,
         target: &ArrayTarget,

@@ -26,7 +26,7 @@ use crate::interp::{CallMeta, Code, Interp, MethodFrameWhat, ProcFrame};
 use crate::obj::TclObj;
 use tcl_core_types::OoId;
 use tcl_native_model::native_tcloo_method_definition::{
-    NativeTclooMethodPayloadType, NativeTclooMethodReportRole,
+    NativeTclooCoreMethod, NativeTclooMethodPayloadType, NativeTclooMethodReportRole,
 };
 use tcl_syntax::value::ValueOps;
 
@@ -158,7 +158,11 @@ impl Interp {
 
         // A native method runs without a Tcl call frame (the OO context frame is
         // already pushed by the caller for `self`/`my`).
-        if let Method::Builtin { handler, .. } = m {
+        if let Method::Builtin {
+            handler,
+            report_type,
+        } = m
+        {
             let name_owner = self.oo_name_owner(obj);
             self.oo.borrow_mut().call_stack.push(OoFrame {
                 name_owner,
@@ -169,7 +173,19 @@ impl Interp {
                 target: target.to_vec(),
                 external,
             });
-            let code = handler(self, obj, args);
+            // `unknown` without a method name reports the words that reached it.
+            let code = match &original_argv {
+                Some(words)
+                    if args.is_empty()
+                        && report_type
+                            == NativeTclooMethodPayloadType::Core(
+                                NativeTclooCoreMethod::Unknown,
+                            ) =>
+                {
+                    self.wrong_args_for_prefix(words, words.len(), b"method ?arg ...?")
+                }
+                _ => handler(self, obj, args),
+            };
             self.retire_oo_call_frame(currency);
             return code;
         }
@@ -380,7 +396,7 @@ impl Interp {
             MethodFrameWhat::Named(&method)
         };
         let name_owner = self.oo_name_owner(obj);
-        let is_filter_step = chain[index].is_filter;
+        let is_filter_step = chain[index].filter.is_some();
         self.oo.borrow_mut().call_stack.push(OoFrame {
             name_owner,
             activation: None,
@@ -402,6 +418,9 @@ impl Interp {
             None
         } else if let Some(u) = forwarded_usage {
             Some(u)
+        } else if original_argv.is_some() {
+            // The words the caller wrote, rendered only if the arity is wrong.
+            None
         } else {
             let mut p = if external {
                 oo_display(self, obj)
@@ -434,10 +453,10 @@ impl Interp {
                 original_argv: original_argv.as_deref(),
                 err: ProcFrame::Method {
                     kind,
+                    declarer: prov,
                     owner: &self.oo_name(prov),
                     what,
                 },
-                fqn: None,
                 source,
                 body_line_base,
                 link_vars: &vars,

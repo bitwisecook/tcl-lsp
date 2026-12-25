@@ -168,8 +168,7 @@ fn info_cmdcount_prefix_is_unique_before_tcl9() {
 ///
 /// tclsh8.6.16:  chan isbinary stdin -> unknown or ambiguous subcommand
 ///                                      "isbinary": must be blocked, close, …
-/// UNIMPLEMENTED: under 9.0 this engine resolves the name and then declines it
-/// — the release gate is what this test pins, not the missing feature.
+/// tclsh9.0.5:   chan isbinary stdout -> 0, and 1 with `-translation binary`
 #[test]
 fn chan_isbinary_is_unknown_before_tcl9() {
     let mut old = at(TclVersion::V8_6);
@@ -183,12 +182,14 @@ fn chan_isbinary_is_unknown_before_tcl9() {
     );
 
     let mut new = at(TclVersion::V9_0);
-    let (code, message) = run(&mut new, "chan isbinary stdin");
-    assert_eq!(code, Code::Error);
-    assert_eq!(
-        message,
-        "chan isbinary is not supported under the WASM runtime"
+    let answer = run(
+        &mut new,
+        "chan configure stdout -encoding utf-8
+         set text [chan isbinary stdout]
+         chan configure stdout -translation binary
+         list $text [chan isbinary stdout]",
     );
+    assert_eq!(answer, (Code::Ok, "0 1".to_owned()));
 }
 
 /// `array default`/`for` are Tcl 9.

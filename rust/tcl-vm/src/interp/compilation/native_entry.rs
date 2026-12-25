@@ -202,8 +202,8 @@ impl Vm {
             self.native_compiler_pass_owner
                 .capture_with_ordinary_entry_observation(
                     self.interps.get(self.cur.0)?.is_root(),
-                    self.limits.cmd_value.is_some(),
-                    self.limits.time_value.is_some(),
+                    self.limits.interp.commands().is_some(),
+                    self.limits.interp.has_deadline(),
                     procedure,
                     tcl_runtime_api::native_compiler_pass::NativeOrdinaryEntryObservers::from(
                         self.exec_traces.values().all(Vec::is_empty)

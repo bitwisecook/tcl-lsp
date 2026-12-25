@@ -310,7 +310,7 @@ fn event_host_cause_stops_later_callbacks_and_guest_stores() {
     );
     assert!(crate::test_storage::global_scalar(&interp, b"later").is_none());
     assert!(crate::test_storage::global_scalar(&interp, b"after").is_none());
-    interp.process_bg_errors();
+    interp.eval_str(b"update idletasks");
     assert_eq!(interp.native_execution_refusal(), Some(cause));
     assert!(crate::test_storage::global_scalar(&interp, b"later").is_none());
 }

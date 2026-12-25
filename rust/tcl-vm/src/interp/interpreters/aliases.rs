@@ -28,7 +28,7 @@ use crate::value::Value;
 use std::rc::Rc;
 use tcl_core_types::NameBytes;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
-use tcl_runtime_api::{Code, Completion, ROOT_NS};
+use tcl_runtime_api::{Completion, ROOT_NS};
 
 impl Vm {
     /// Record a just-registered cross-interp alias for the target-death sweep.
@@ -723,6 +723,7 @@ impl Vm {
         if self.native_invocation_dialect().argument_usage_rewriting() == Some(true) {
             usage.push(crate::command::NativeArgumentUsageRewrite {
                 original_prefix: vec![original.clone()],
+                written_member: None,
                 removed_words: prefix_words,
             });
         }
@@ -758,30 +759,15 @@ impl Vm {
                 tcl_registry::command_lookup::CommandLookupOrigin::AliasInvocation,
             )
         } else {
-            // C's `TclTransferResult` carries the target's return options,
-            // `-errorcode` and `-errorinfo` among them, back to the caller.
-            let completion = self.in_interp(target_interp, |vm| {
-                let mut completion = vm.invoke_command_value_internal_at(
+            self.call_in_child(target_interp, |vm| {
+                vm.invoke_command_value_internal_at(
                     ROOT_NS,
                     head,
                     tail,
                     usage,
                     tcl_registry::command_lookup::CommandLookupOrigin::AliasInvocation,
-                );
-                if completion.code == Code::Error {
-                    completion.options = match vm.completion_options_snapshot(&completion) {
-                        Ok(options) => options,
-                        Err(error) => return crate::command::completion_from_tcl_error(vm, error),
-                    };
-                }
-                completion
-            });
-            if completion.code == Code::Error
-                && let Err(error) = self.restore_completion_error_state(&completion)
-            {
-                return crate::command::completion_from_tcl_error(self, error);
-            }
-            completion
+                )
+            })
         };
         settle_control_options(self, completion, ControlOptionPolicy::FRESH_FORWARDED)
     }

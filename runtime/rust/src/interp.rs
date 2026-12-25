@@ -57,6 +57,7 @@ mod byte_store_retirement_tests;
 #[cfg(test)]
 mod c_api_error_tests;
 mod cached_increment;
+mod cancellation;
 mod captured_rmw;
 mod codegen_depth_diagnostic;
 #[cfg(test)]
@@ -252,16 +253,12 @@ pub(crate) struct CmdFrame {
     /// The file this script came from (`source`d / a proc defined in one) — the
     /// `file` key (present for `source` frames).
     file: Option<Rc<[u8]>>,
-    /// The proc FQN this frame runs in (a proc call; `eval`/`uplevel` bodies
-    /// inherit the enclosing proc) — the `proc` key. `None` at the global level.
-    proc: Option<Vec<u8>>,
+    /// The procedure, lambda, or method this frame runs in (`eval`/`uplevel`
+    /// bodies inherit the enclosing one). `None` at the global level.
+    owner: Option<FrameOwner>,
     /// The proc (call) level this frame runs in; the `level` key is the distance
     /// from the current level (`current_level - this`).
     level: usize,
-    /// Omit the `level` key — C drops it when the frame's CallFrame is not on the
-    /// current var-scope chain, which is the `uplevel` case (its body runs in a
-    /// redirected scope).
-    omit_level: bool,
     /// The **stack index** (identity, not logical level) of the CallFrame this
     /// cmd-frame runs in — C's `framePtr->framePtr`. `level` alone can't identify
     /// the frame (an `uplevel`-invoked proc shares its caller's level), so the
@@ -287,19 +284,34 @@ pub(crate) struct CmdFrame {
     cmd: Vec<u8>,
     original_command: Option<obj::Owned>,
     line: u32,
-    /// TclOO method context for `info frame`: `(method-name, declarer-kind,
-    /// declarer-name)` where kind is `class`/`object`. Present for a method
-    /// body, where C reports `method`/`class`|`object` instead of `proc`.
-    /// `method-name` is empty for a constructor/destructor.
-    oo: Option<(Vec<u8>, Vec<u8>, Vec<u8>)>,
-    /// The lambda expression for an `apply` body's `info frame` (`lambda <expr>`
-    /// in place of `proc`, C's `TclInfoFrame`). `None` for a normal proc/method.
-    lambda: Option<Vec<u8>>,
 }
 
-/// A TIP 280 literal-argument location: `(objPtr, file, line)` (C's `lineLABCPtr`
-/// entry) — see [`Interp::arg_locs`].
-type ArgLoc = (*mut TclObj, Option<Rc<[u8]>>, u32);
+/// What a frame's body belongs to. A command is held by identity, so that
+/// `info frame` reports the name it has when asked, or none once it is gone.
+#[derive(Clone)]
+enum FrameOwner {
+    /// The `proc` key.
+    Procedure(std::rc::Weak<ProcDef>),
+    /// The `lambda` key: the whole lambda expression.
+    Lambda(Rc<[u8]>),
+    /// The `method` key, with the `class` or `object` that declares it.
+    Method {
+        name: Rc<[u8]>,
+        kind: Rc<[u8]>,
+        declarer: tcl_core_types::OoId,
+    },
+}
+
+/// A TIP 280 literal-argument location (C's `lineLABCPtr` entry) — see
+/// [`Interp::arg_locs`].
+struct ArgLoc {
+    object: *mut TclObj,
+    file: Option<Rc<[u8]>>,
+    line: u32,
+    /// The command holding the argument is evaluated directly rather than
+    /// compiled, so `uplevel` finds the location too.
+    direct: bool,
+}
 
 /// One variable-trace callback collected during namespace teardown: the
 /// variable's reported name (including any `(element)`), the trace's command
@@ -335,17 +347,14 @@ impl CmdFrame {
         CmdFrame {
             kind: FrameKind::Eval,
             file: None,
-            proc: None,
+            owner: None,
             level: 0,
-            omit_level: false,
             frame_index: 0,
             line_base: 0,
             proc_line_base: 0,
             cmd: Vec::new(),
             original_command: None,
             line: 1,
-            oo: None,
-            lambda: None,
         }
     }
 }
@@ -481,6 +490,7 @@ pub(crate) struct CoroContext {
     return_options: NativeReturnOptions,
     array_operation_targets: Vec<ArrayOperationTarget>,
     active_var_trace_scopes: Vec<crate::cmd_trace::VarTraceScope>,
+    handler_usage_adapters: Vec<stock_ensembles::HandlerUsageAdapter>,
     native_compilation: native_compilation::CompilationExecution,
     exc: ExceptionState,
     error_stack: NativeErrorStack,
@@ -511,6 +521,7 @@ impl CoroContext {
             return_options: NativeReturnOptions::default(),
             array_operation_targets: Vec::new(),
             active_var_trace_scopes: Vec::new(),
+            handler_usage_adapters: Vec::new(),
             native_compilation: native_compilation::CompilationExecution::default(),
             exc: ExceptionState::default(),
             error_stack: NativeErrorStack::default(),
@@ -731,10 +742,12 @@ pub(crate) use commands::CommandVisibilityOutcome;
 pub(crate) use commands::{CommandVisibilityOp, OoCommandRole};
 pub(crate) use dispatch::{CallMeta, MethodFrameWhat, ProcFrame};
 use evaluation::line_of;
+#[cfg(have_tommath)]
+pub(crate) use evaluation::{EnteredSubstitutionFrame, SubstitutionFrame};
 #[cfg(debug_assertions)]
 use limits::trace_native_depth_refusal;
+pub(crate) use limits::LimitSet;
 use limits::NATIVE_EVAL_DEPTH_LIMIT;
-pub(crate) use limits::{LimitSet, LIMIT_TYPES};
 #[cfg(test)]
 pub(crate) use setup::default_host;
 
@@ -879,6 +892,12 @@ pub(crate) struct WeakInterp(Weak<InterpState>);
 impl WeakInterp {
     pub(crate) fn upgrade(&self) -> Option<Interp> {
         self.0.upgrade().map(Interp)
+    }
+}
+
+impl PartialEq for WeakInterp {
+    fn eq(&self, other: &Self) -> bool {
+        Weak::ptr_eq(&self.0, &other.0)
     }
 }
 
@@ -1043,14 +1062,9 @@ pub struct InterpState {
     /// invocable via `interp invokehidden`. A safe interp hides the dangerous
     /// commands here.
     hidden: RefCell<std::collections::BTreeMap<Vec<u8>, CommandBinding>>,
-    /// While this interp runs as a child (`$parent eval`/`$child eval`), a `Weak`
+    /// For a child, a `Weak`
     /// handle to its parent — for cross-interp aliases that delegate to a parent
-    /// command. `Weak` (not `Rc`) so the parent→child ownership has no cycle;
-    /// upgraded for the call's duration. Set on entry to a child eval
-    /// ([`eval_in_child`]/[`with_child`]) and restored after.
-    ///
-    /// [`eval_in_child`]: Interp::eval_in_child
-    /// [`with_child`]: Interp::with_child
+    /// command. `Weak` (not `Rc`) so the parent→child ownership has no cycle.
     parent: RefCell<Weak<InterpState>>,
     /// Actual child creation remains independent of the temporary reentrant parent handle.
     native_child_interpreter: Cell<bool>,
@@ -1138,6 +1152,16 @@ pub struct InterpState {
     /// globals; nested evals (proc bodies, `[cmd]` subst, control bodies) just
     /// accumulate.
     eval_depth: Cell<u32>,
+    /// The pending `interp cancel` of this interpreter.
+    cancellation: RefCell<tcl_cmd_core::interp::Cancellation>,
+    /// The frame whose inline exception range consumes an ordinary cancellation.
+    cancellation_handler_frame: Cell<Option<usize>>,
+    /// A canceled exception range also skips the handlers compiled into the
+    /// same bytecode unit, even if it consumed the ordinary cancellation.
+    skip_inline_handlers: Cell<bool>,
+    /// The argv of the command running under traces, which the release
+    /// invokes instead of compiling.
+    traced_argv: Cell<Option<usize>>,
     /// The variable-trace generation: bumped every time the set of variable
     /// traces changes, through the one `GuardDomain::VariableTrace`
     /// invalidation chokepoint every add / remove / frame teardown / unset
@@ -1170,11 +1194,12 @@ pub struct InterpState {
     /// default. A background error (e.g. a destructor failing during implicit
     /// teardown) is reported to it: `{*}$handler $message $options`.
     bgerror: RefCell<Option<obj::Owned>>,
-    /// Queued background errors `(message, options)`, drained by `update` (Tcl
-    /// defers them to the event loop rather than firing at the error site).
-    bg_queue: RefCell<Vec<(obj::Owned, obj::Owned)>>,
-    /// The event loop's pending timer + idle events (`after`/`vwait`/`update`).
-    events: RefCell<crate::cmd_event::EventQueue>,
+    /// Failures of this interpreter's callbacks and destructors that the
+    /// background-error handler has yet to see.
+    background_errors: RefCell<crate::cmd_event::BackgroundErrors>,
+    /// The pending timer and idle events (`after`/`vwait`/`update`), one queue
+    /// for an interpreter and its descendants.
+    events: std::cell::OnceCell<Rc<RefCell<crate::cmd_event::EventQueue>>>,
     /// Live coroutines (`coroutine`/`yield`), keyed by command name. Each holds
     /// the coroutine's saved execution context (swapped in/out on resume/yield)
     /// and the handoff channels to its worker thread (`cmd_coro`).
@@ -1237,9 +1262,6 @@ pub struct InterpState {
     /// Whether every store must land in the running procedure's own frame
     /// ([`Interp::confine_stores`]).
     stores_confined: Cell<bool>,
-    /// Free-running counter that throttles wall-clock polling for the `time`
-    /// limit (see [`Interp::limit_check_tick`]).
-    limit_tick: Cell<u32>,
     /// `interp debug -frame` — the TIP 280 frame-debug switch. A one-way latch
     /// (once on, stays on), seeded from `env(TCL_INTERP_DEBUG_FRAME)` at create.
     debug_frame: Cell<bool>,
@@ -1347,6 +1369,9 @@ pub(crate) struct EnsembleRewrite {
     /// The original command words as the user wrote them (e.g. `foo test 1 2 3`),
     /// with the subcommand spell-fixed to its resolved name.
     pub source: Vec<EnsembleRewriteWord>,
+    /// The position in `source` and the written word of an abbreviated
+    /// subcommand, which a call frame keeps.
+    written: Option<(usize, EnsembleRewriteWord)>,
     /// How many leading `source` words to print (C's `numRemovedObjs`).
     pub removed: usize,
     /// How many leading words of the rewritten call the inserted prefix occupies
@@ -1455,7 +1480,21 @@ impl Interp {
     /// `update`, in `cmd_event`). Callers must drop the borrow before evaluating
     /// an event script.
     pub(crate) fn events_mut(&self) -> std::cell::RefMut<'_, crate::cmd_event::EventQueue> {
-        self.events.borrow_mut()
+        self.shared_events().borrow_mut()
+    }
+
+    fn shared_events(&self) -> &Rc<RefCell<crate::cmd_event::EventQueue>> {
+        self.events.get_or_init(Rc::default)
+    }
+
+    pub(crate) fn background_errors_mut(
+        &self,
+    ) -> std::cell::RefMut<'_, crate::cmd_event::BackgroundErrors> {
+        self.background_errors.borrow_mut()
+    }
+
+    pub(crate) fn is_deleted(&self) -> bool {
+        self.pending_delete.get()
     }
 
     /// A second owning handle to the same interpreter state (an `Rc` clone) —

@@ -28,11 +28,47 @@
 //!
 //! [`ValueOps`]: tcl_syntax::value::ValueOps
 
+use tcl_dialect::TclVersion;
 use tcl_syntax::glob::string_match_bytes;
 use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
 use crate::namespace::TclStringHashOrder;
+
+/// The variable that a `dict for`, `dict map` or `dict filter script` pair is
+/// assigned to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PairVariable {
+    Key,
+    Value,
+}
+
+impl PairVariable {
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Key => "key",
+            Self::Value => "value",
+        }
+    }
+
+    /// 8.5's own error for a variable it cannot set. Later releases report the
+    /// variable's error, so this is `None` there.
+    #[must_use]
+    pub fn unset_error(self, name: &[u8], version: TclVersion) -> Option<CmdError> {
+        (version < TclVersion::V8_6).then(|| {
+            let mut message = format!("couldn't set {} variable: \"", self.name()).into_bytes();
+            message.extend_from_slice(name);
+            message.push(b'"');
+            CmdError::new_bytes(message)
+        })
+    }
+
+    /// The frame `dict filter script` adds to the variable's error.
+    #[must_use]
+    pub fn filter_frame(self) -> String {
+        format!("\"dict filter\" filter script {} variable", self.name())
+    }
+}
 
 /// Render the selected lookup stage's error without changing dictionary key
 /// equality or rebuilding an original key object.
@@ -496,6 +532,25 @@ pub fn getdef_using<O, V: Clone, P>(
         }
     }
     Ok(cur)
+}
+
+/// The error for a `dict filter dictionary key|value` that Tcl 8.5 does not
+/// take: it wants exactly one pattern, and later releases any number.
+pub fn filter_arity_error<O: ValueOps>(
+    ops: &mut O,
+    version: tcl_dialect::TclVersion,
+    sub: &str,
+    rest: &[O::Value],
+) -> Option<CmdError> {
+    let [_, kind, patterns @ ..] = rest else {
+        return None;
+    };
+    if sub != "filter" || version > tcl_dialect::TclVersion::V8_5 || patterns.len() == 1 {
+        return None;
+    }
+    let kind = FILTER_TYPE_NAMES[FILTER_TYPES.index_of_original(ops, kind).ok()?];
+    (kind != "script")
+        .then(|| CmdError::wrong_args(&format!("dict filter dictionary {kind} globPattern")))
 }
 
 /// `dict filter`'s type word, in C table order (`filters[]`, `tclDictObj.c`):

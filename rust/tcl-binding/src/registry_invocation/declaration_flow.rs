@@ -190,6 +190,8 @@ pub struct DeclarationLifecycleInvocation {
     pub(crate) arguments: Vec<Option<String>>,
     pub(crate) argument_offset: usize,
     pub(crate) dialect: tcl_native_model::InvocationDialect,
+    /// The argument that constrains the phases, counted as `arguments` is.
+    constraint: Option<usize>,
 }
 
 /// Exact original declaration layout under its selected provider semantics.
@@ -205,6 +207,13 @@ pub(crate) fn declaration_lifecycle_invocation(
 }
 
 impl DeclarationLifecycleInvocation {
+    /// The written word of `tokens` that constrains the phases.
+    #[must_use]
+    pub fn constraint_word(&self, tokens: &CommandTokens) -> Option<tcl_lexer::Span> {
+        let written = self.effective.written_argument(self.constraint?)?;
+        Some(tokens.words().get(written + 1)?.source().span)
+    }
+
     pub(crate) fn for_layout(
         registry: FactView<'_>,
         tokens: &CommandTokens,
@@ -261,6 +270,9 @@ impl DeclarationLifecycleInvocation {
                     .collect(),
                 argument_offset: facts.argument_offset,
                 dialect,
+                constraint: contract
+                    .constraint_argument(arguments)
+                    .map(|argument| argument + facts.argument_offset),
             };
             if agreed.as_ref().is_some_and(|old| old != &selected) {
                 return None;
@@ -650,6 +662,36 @@ pub fn declaration_dictionary_scope_advice(
     Some(DeclarationDictionaryScopeAdvice { plan, arguments })
 }
 
+/// [`declaration_dictionary_scope_advice`] for a call the declaration's own
+/// lookup does not settle, as its words spell it.
+#[must_use]
+pub fn spelled_dictionary_scope_advice(
+    registry: FactView<'_>,
+    tokens: &CommandTokens,
+    dialect: tcl_native_model::InvocationDialect,
+) -> Option<DeclarationDictionaryScopeAdvice> {
+    let (head, args) = tokens.argv_texts.split_first()?;
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let facts = registry
+        .resolve_invocation(head, &words, registry.own_surface_query())?
+        .facts();
+    let ScriptBodyFlow::DictionaryScope(
+        tcl_registry::dictionary_scope::DictionaryScopeSelection::Selected(plan),
+    ) = tcl_registry::case_bodies::script_body_flow_in_registry(
+        registry,
+        &facts,
+        tcl_registry::InvocationArguments::literals(&words).with_dialect(dialect),
+    )
+    else {
+        return None;
+    };
+    let arguments = args
+        .iter()
+        .map(|word| (!word.contains(['$', '['])).then(|| word.clone()))
+        .collect();
+    Some(DeclarationDictionaryScopeAdvice { plan, arguments })
+}
+
 fn declared_lookup_stable(facts: &tcl_registry::InvocationFacts) -> bool {
     use tcl_registry::world_effect::CallbackKinds;
     #[cfg(debug_assertions)]
@@ -1012,6 +1054,11 @@ fn retain_declared_variable_roles(
             role,
             ArgRole::VarWrite | ArgRole::VarRead | ArgRole::LoopVarList
         ) {
+            continue;
+        }
+        // A case command's outputs are written as it enters an arm.
+        if matches!(&selected.flow, ScriptBodyFlow::CaseBodies(case) if case.outputs.contains(&argument))
+        {
             continue;
         }
         let Some(EffectiveInvocationWord::Literal(name)) = values.get(argument + 1) else {

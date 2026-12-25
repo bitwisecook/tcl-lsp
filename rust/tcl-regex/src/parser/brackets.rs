@@ -19,7 +19,7 @@
 
 use super::{
     BracketLiteralMember, CharSet, Chr, ClassKind, Err, Node, Parser, REG_ICASE, REG_NLSTOP,
-    REG_ULOCALE, REG_UUNPORT, Span, Tok, collating_element,
+    REG_ULOCALE, REG_UUNPORT, Span, Tok, collating_element, unicode_release,
 };
 
 impl Parser<'_> {
@@ -28,7 +28,7 @@ impl Parser<'_> {
         let nocase = self.cflags & REG_ICASE != 0;
         let mut set = CharSet {
             nocase,
-            ..CharSet::default()
+            ..CharSet::empty(unicode_release(self.cflags))
         };
         match u8::try_from(letter).ok() {
             Some(b'd') => set.classes.push(ClassKind::Digit),
@@ -42,12 +42,10 @@ impl Parser<'_> {
                 set.negated = true;
             }
             Some(b'w') => {
-                set.classes.push(ClassKind::Alnum);
-                set.ranges.push((u32::from(b'_'), u32::from(b'_')));
+                set.classes.push(ClassKind::Word);
             }
             Some(b'W') => {
-                set.classes.push(ClassKind::Alnum);
-                set.ranges.push((u32::from(b'_'), u32::from(b'_')));
+                set.classes.push(ClassKind::Word);
                 set.negated = true;
             }
             _ => {}
@@ -67,7 +65,7 @@ impl Parser<'_> {
             negated,
             nocase,
             exclude_newline: negated && (self.cflags & REG_NLSTOP != 0),
-            ..CharSet::default()
+            ..CharSet::empty(unicode_release(self.cflags))
         };
         self.next(); // consume '['
         while !self.see(Tok::CloseBrack) && !self.see(Tok::Eos) {
@@ -120,12 +118,10 @@ impl Parser<'_> {
                 }
                 match ClassKind::from_name(&name) {
                     Some(mut k) => {
-                        // Under -nocase, C Tcl's `cclass()` remaps CC_UPPER /
-                        // CC_LOWER to CC_ALPHA — *letters*, not alnum. Folding to
-                        // `Alnum` instead would wrongly match digits under
-                        // `-nocase`, diverging from tclsh.
+                        // `cclass()` turns CC_UPPER and CC_LOWER into CC_ALNUM
+                        // under -nocase, so they match digits too.
                         if set.nocase && matches!(k, ClassKind::Lower | ClassKind::Upper) {
-                            k = ClassKind::Alpha;
+                            k = ClassKind::Alnum;
                         }
                         set.classes.push(k);
                     }
@@ -215,8 +211,7 @@ impl Parser<'_> {
             Some(b'd') => set.classes.push(ClassKind::Digit),
             Some(b's') => set.classes.push(ClassKind::Space),
             Some(b'w') => {
-                set.classes.push(ClassKind::Alnum);
-                set.ranges.push((u32::from(b'_'), u32::from(b'_')));
+                set.classes.push(ClassKind::Word);
             }
             _ => {}
         }

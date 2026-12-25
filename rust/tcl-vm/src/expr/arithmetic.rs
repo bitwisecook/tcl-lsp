@@ -497,6 +497,10 @@ pub(super) fn arith_numbers(
     x: &Num,
     y: &Num,
 ) -> Result<Value, TclError> {
+    // `INST_EXPON` leaves its integer operand in place: `0x10 ** 1` is `0x10`.
+    if op == BinOp::Pow && matches!(y, Num::Int(1)) && !matches!(x, Num::Dbl(_)) {
+        return Ok(a.clone());
+    }
     // Fast integer path: both operands fit `i128` (promotes to bignum on overflow).
     if let (Some(xi), Some(yi)) = (num_i128(x), num_i128(y)) {
         return int_arith(op, xi, yi);

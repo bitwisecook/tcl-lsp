@@ -225,10 +225,29 @@ fn binary_operand(
         };
         return illegal_binary(operation, value, side, op, stage, false);
     };
-    if integer_required && matches!(number, Number::Double(_) | Number::Nan { .. }) {
-        return illegal_binary(operation, value, side, op, Stage::Integer, true);
+    let nan = is_nan(&number);
+    if integer_required && (nan || matches!(number, Number::Double(_))) {
+        return illegal_binary(operation, value, side, op, Stage::Integer, !nan);
+    }
+    if nan && refuses_nan_operands(operation.dialect()) {
+        return illegal_binary(operation, value, side, op, Stage::FloatingPoint, false);
     }
     Ok((integer, number))
+}
+
+fn is_nan(number: &Number) -> bool {
+    match number {
+        Number::Double(value) => value.is_nan(),
+        Number::Nan { .. } => true,
+        Number::Int(_) | Number::Big { .. } => false,
+    }
+}
+
+/// Whether an operator refuses a NaN operand; 8.4 computes with one and
+/// checks the result, as Jim does without the check.
+fn refuses_nan_operands(dialect: tcl_native_model::InvocationDialect) -> bool {
+    dialect.expression_operand_error_presentation().is_none()
+        && !tcl_syntax::expr::errors::ambient_release().raises_float_range_errors()
 }
 
 fn binary_kernel(op: BinOp, left: &Owned, right: &Owned) -> Result<Owned, ExprError> {
@@ -288,6 +307,14 @@ pub(super) fn binary(
             operation.check()?;
             return super::native_integer_result(dialect, integer, &[left.ptr(), right.ptr()]);
         }
+        // `INST_EXPON` leaves its integer operand in place: `0x10 ** 1` is `0x10`.
+        if op == BinOp::Pow
+            && matches!(right_number, Number::Int(1))
+            && matches!(left_number, Number::Int(_) | Number::Big { .. })
+        {
+            operation.check()?;
+            return Ok(left.clone());
+        }
         let left_kernel = kernel_operand(left_number)?;
         let right_kernel = kernel_operand(right_number)?;
         operation.check()?;
@@ -329,9 +356,16 @@ pub(super) fn unary(ctx: &mut dyn ExprCtx, op: UnaryOp, value: Owned) -> Result<
                 operation.currency(),
             ));
         };
-        if op == UnaryOp::BitNot && matches!(number, Number::Double(_) | Number::Nan { .. }) {
+        let nan = is_nan(&number);
+        if (op == UnaryOp::BitNot && matches!(number, Number::Double(_)))
+            || (nan && (op == UnaryOp::BitNot || refuses_nan_operands(dialect)))
+        {
             return Err(super::selected_unary_error(
-                crate::bignum::ArithError::NonInteger,
+                if nan {
+                    crate::bignum::ArithError::NonNumeric
+                } else {
+                    crate::bignum::ArithError::NonInteger
+                },
                 op,
                 value.ptr(),
                 dialect,
@@ -343,6 +377,11 @@ pub(super) fn unary(ctx: &mut dyn ExprCtx, op: UnaryOp, value: Owned) -> Result<
         operation.check()?;
         let result = match op {
             UnaryOp::Pos => {
+                if nan {
+                    return Ok(Some(kernel));
+                }
+                // The conversion drops the spelling: `+1.50` is `1.5`.
+                let spelt = obj::has_string_rep(value.ptr());
                 if !matches!(
                     crate::bignum::compare(kernel.ptr(), kernel.ptr()),
                     Some(tcl_syntax::expr::NumericCompare::Ordered(_))
@@ -356,8 +395,9 @@ pub(super) fn unary(ctx: &mut dyn ExprCtx, op: UnaryOp, value: Owned) -> Result<
                         operation.currency(),
                     ));
                 }
-                return Ok(None);
+                return Ok(spelt.then_some(kernel));
             }
+            UnaryOp::Neg if nan => Ok(obj::new_double_obj(-obj::double_of(kernel.ptr()))),
             UnaryOp::Neg => crate::bignum::neg(kernel.ptr()),
             UnaryOp::BitNot => crate::bignum::bnot(kernel.ptr()),
             _ => return Err(ExprError::msg(b"unsupported operator")),

@@ -1,0 +1,20 @@
+{file delete $d/full} 1 {error deleting "full": directory not empty} {POSIX EEXIST {file exists}}
+{file exists $d/full/sub/file} 0 1 NONE
+{file delete -x $d/full} 1 {bad option "-x": must be -force or --} {TCL LOOKUP INDEX option -x}
+{file delete -f $d/one} 1 {bad option "-f": must be -force or --} {TCL LOOKUP INDEX option -f}
+{file delete -- -no-such-file} 0 {} NONE
+{file delete $d/missing} 0 {} NONE
+{file delete $d/one $d/full $d/two} 1 {error deleting "full": directory not empty} {POSIX EEXIST {file exists}}
+{list [file exists $d/one] [file exists $d/two]} 0 {0 1} NONE
+{file delete $d/link $d/dangling $d/empty} 0 {} NONE
+{list [file exists $d/full/sub/file] [file exists $d/link] [file exists $d/empty]} 0 {1 0 0} NONE
+{file delete $d/two/x} 1 {error deleting "two/x": not a directory} {POSIX ENOTDIR {not a directory}}
+{file mkdir $d/two} 1 {can't create directory "two": file exists} {POSIX EEXIST {file exists}}
+{file mkdir $d/two/x/y} 1 {can't create directory "two": file exists} {POSIX EEXIST {file exists}}
+{file mkdir $d/a/b/c $d/a} 0 {} NONE
+{file mkdir} 0 {} NONE
+{file delete} 0 {} NONE
+{file delete -force} 0 {} NONE
+{file delete --} 0 {} NONE
+{file delete -force -force -- $d/full} 0 {} NONE
+{file exists $d/full} 0 0 NONE

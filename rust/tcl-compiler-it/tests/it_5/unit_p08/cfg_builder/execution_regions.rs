@@ -147,7 +147,7 @@ mod tests {
         let profile = registry
             .profile()
             .expect("selected lifecycle fixture profile");
-        let provider = tcl_lowering::lowering::stock_body_provider_loader(
+        let provider = tcl_binding::command_binding::stock_body_provider_loader(
             tcl_registry::body_execution::TCLTEST_STOCK_PROVIDER,
             Some("2.5.11"),
         )

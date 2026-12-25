@@ -87,12 +87,19 @@ impl BodyWalk<'_, '_> {
         native: &[NativeWord],
         depth: usize,
     ) -> Option<()> {
+        // A run of unknown operands is one uncertainty of the whole command.
+        let mut recorded = false;
         for effect in original_operand_effects(native) {
             match effect {
                 OriginalOperandEffect::Command(body) => {
                     self.script(graph, body, depth.checked_add(1)?)?;
+                    recorded = false;
                 }
-                OriginalOperandEffect::Unknown => graph.record_uncertainty(native),
+                OriginalOperandEffect::Unknown if recorded => {}
+                OriginalOperandEffect::Unknown => {
+                    graph.record_uncertainty(native);
+                    recorded = true;
+                }
             }
         }
         Some(())

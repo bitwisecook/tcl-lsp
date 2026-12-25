@@ -222,32 +222,11 @@ pub fn registered_index_instruction<O: NativeIndexOps>(
         let Some(&unit) = units.get(index) else {
             return Ok(ops.empty());
         };
-        let selected = if version == TclVersion::V8_6 {
-            // TclGetUCS4 suppresses the trailing half and selects both units
-            // of a reached pair; TclUCS4ToUtf writes their native C8 encoding.
-            if (0xdc00..=0xdfff).contains(&unit)
-                && index > 0
-                && (0xd800..=0xdbff).contains(&units[index - 1])
-            {
-                return Ok(ops.empty());
-            }
-            if (0xd800..=0xdbff).contains(&unit)
-                && units
-                    .get(index + 1)
-                    .is_some_and(|next| (0xdc00..=0xdfff).contains(next))
-            {
-                &units[index..index + 2]
-            } else {
-                &units[index..=index]
-            }
-        } else {
-            if version >= TclVersion::V9_0 && unit == u32::MAX {
-                return Ok(ops.empty());
-            }
-            &units[index..=index]
-        };
+        if version >= TclVersion::V9_0 && unit == u32::MAX {
+            return Ok(ops.empty());
+        }
         let bytes = tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(version)
-            .encode_units(selected)
+            .encode_units(&[unit])
             .ok_or(ValueError::CommandProtocolUnavailable(
                 "compiled index native unit width",
             ))?;

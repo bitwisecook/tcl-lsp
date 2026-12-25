@@ -521,14 +521,36 @@ pub fn try_dispatch_for_release<B: tcl_numeric::number_tower::BigIntOps>(
     if checks && matches!(args, [NumValue::Float(x)] if integer_conversion_overflows_84(name, *x)) {
         return Err(MathFuncError::IntegerOverflow);
     }
-    let result =
-        try_dispatch_with_backend_int_width(name, args, IntWidth::for_tcl_version(release))?;
+    let width = IntWidth::for_tcl_version(release);
+    let result = match try_dispatch_with_backend_int_width(name, args, width) {
+        Err(MathFuncError::NotANumber) if checks => nan_operand_result_84(name, args)?,
+        result => result?,
+    };
     match result {
         NumValue::Float(value) if checks => {
             let operands: Vec<f64> = args.iter().map(NumValue::as_f64).collect();
             float_function_error(name, &operands, value).map_or(Ok(result), Err)
         }
         _ => Ok(result),
+    }
+}
+
+/// What 8.4 makes of a function with a NaN operand. It computes with one, so
+/// the NaN that comes back is a domain error, but `pow` can absorb it and
+/// `round` converts without a check.
+fn nan_operand_result_84<B: tcl_numeric::number_tower::BigIntOps>(
+    name: &str,
+    args: &[NumValue<B>],
+) -> Result<NumValue<B>, MathFuncError> {
+    let value = match (name, args) {
+        ("round", _) => return Ok(NumValue::Int(i64::MIN)),
+        ("pow", [x, y]) => x.as_f64().powf(y.as_f64()),
+        _ => f64::NAN,
+    };
+    if value.is_nan() {
+        Err(MathFuncError::Domain)
+    } else {
+        Ok(NumValue::Float(value))
     }
 }
 

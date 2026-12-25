@@ -1,22 +1,17 @@
-kernel_grammars
-# exec: the WASM runtime registers it as unsupported (no subprocesses).
+detached_element_traces
 exec_child_failure
-# TclOO: the WASM runtime lacks `self filter` and `next` into the built-in `destroy`.
-tcloo_unknown_filter
-audit_integer_string_reads
+kernel_grammars 8.6 file
+kernel_grammars 8.6 stdin
+# The error stack names a command by its text here, and by its instruction in C.
 audit_sourced_errorstack
-audit_fold_failure
+audit_fold_failure 8.6 file
+audit_fold_failure 8.6 stdin
+audit_fold_failure 9.0 file
+audit_fold_failure 9.0 stdin
+audit_fold_failure 9.1 file
+audit_fold_failure 9.1 stdin
 audit_nested_rebinding 8.4 stdin
 audit_nested_value_rebinding 8.4 stdin
 audit_sourced_return 8.6 stdin
 audit_sourced_return 9.0 stdin
 audit_sourced_return 9.1 stdin
-# Variable errors: the WASM runtime sets no C errorCode for a failed variable lookup or access, and words an unset of a missing element as a missing variable (#2342).
-variable_error_codes
-# Interpreter paths: the WASM runtime sets no TCL LOOKUP INTERP code and does not resolve every subcommand's path (#2342).
-interp_lookup_error_codes
-# Traced reads: the WASM runtime sets no C errorCode for a read its traces leave without a value (#2342).
-traced_read_miss
-# tcl_precision: the WASM runtime prints every double at the release's default
-# precision, and its foreach reads the list's string without converting it.
-double_string_reread_precision

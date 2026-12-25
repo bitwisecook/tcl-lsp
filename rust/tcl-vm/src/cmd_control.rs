@@ -32,6 +32,7 @@
 //! frame via [`Vm::eval_source`], and conditions as Tcl expressions via
 //! [`Vm::eval_expr`]. Semantics pinned against tclsh 9.0.
 
+use tcl_runtime_api::native_each_loop::NativeEachLoopKind;
 use tcl_runtime_api::{Code, Completion};
 
 use crate::interp::{Vm, err, ok};
@@ -43,6 +44,7 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register_stock_builtin("for", cmd_for);
     vm.register_stock_builtin("foreach", cmd_foreach);
     vm.register_stock_builtin("lmap", cmd_lmap);
+    vm.register_stock_builtin("lfilter", cmd_lfilter);
 }
 
 /// `wrong # args: no script following "<token>" argument` (C's `missingScript`).
@@ -69,7 +71,11 @@ fn no_script_following(token: &str) -> Completion<Value> {
 /// `if expr1 ?then? body1 elseif expr2 ?then? body2 ... ?else? ?bodyN?`.
 fn cmd_if(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take();
-    vm.pending.control = Some(ControlState::if_command(args.to_vec()).compiled_as(compiled));
+    let called = vm
+        .invoked_name_value()
+        .unwrap_or_else(|| Value::string("if"));
+    vm.pending.control =
+        Some(ControlState::if_command(called, args.to_vec()).compiled_as(compiled));
     ok(Value::empty())
 }
 
@@ -108,22 +114,27 @@ fn cmd_for(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 
 /// `foreach varList list ?varList list ...? body`.
 fn cmd_foreach(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    each_loop(vm, args, false)
+    each_loop(vm, args, NativeEachLoopKind::Foreach)
 }
 
 /// `lmap varList list ?varList list ...? body` — `foreach` that collects each
 /// (non-`continue`) body result into a list and returns it.
 fn cmd_lmap(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    each_loop(vm, args, true)
+    each_loop(vm, args, NativeEachLoopKind::Lmap)
+}
+
+/// `lfilter varList list ?varList list ...? body` keeps the first value of
+/// each iteration whose body result is true.
+fn cmd_lfilter(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    each_loop(vm, args, NativeEachLoopKind::Lfilter)
 }
 
 fn each_empty_result(
     vm: &mut Vm,
     live_iterators: bool,
-    kind: tcl_runtime_api::native_each_loop::NativeEachLoopKind,
+    kind: NativeEachLoopKind,
 ) -> Result<Option<crate::exec::EachLoopRoot>, Completion<Value>> {
     use crate::exec::EachLoopRoot;
-    use tcl_runtime_api::native_each_loop::NativeEachLoopKind;
     let original = if live_iterators {
         match vm.native_jim_object_context() {
             Ok(context) => Some(if kind == NativeEachLoopKind::Lmap {
@@ -146,7 +157,7 @@ fn prepare_each_loop_group(
     pair: &[Value; 2],
     recipe: tcl_runtime_api::native_each_loop::NativeEachLoopRecipe,
     strings: tcl_syntax::native_string::NativeStringProtocol,
-    kind: tcl_runtime_api::native_each_loop::NativeEachLoopKind,
+    kind: NativeEachLoopKind,
     empty_variables: &mut bool,
 ) -> Result<crate::exec::EachLoopGroup, Completion<Value>> {
     use crate::exec::{EachLoopGroup, EachLoopRoot};
@@ -195,13 +206,7 @@ fn prepare_each_loop_group(
 
 /// Generic loops retain actual argument objects and prepare the body only after
 /// the selected native setter sequence reaches an iteration.
-fn each_loop(vm: &mut Vm, args: &[Value], collect: bool) -> Completion<Value> {
-    use tcl_runtime_api::native_each_loop::NativeEachLoopKind;
-    let kind = if collect {
-        NativeEachLoopKind::Lmap
-    } else {
-        NativeEachLoopKind::Foreach
-    };
+fn each_loop(vm: &mut Vm, args: &[Value], kind: NativeEachLoopKind) -> Completion<Value> {
     if args.len() < 3 || args.len() % 2 != 1 {
         return crate::command::native_wrong_arguments_message(
             vm,
@@ -304,7 +309,8 @@ enum ControlKind {
     If {
         arguments: Vec<Value>,
         cursor: usize,
-        clause: &'static str,
+        /// The word an expression is expected after.
+        clause: Value,
         tail: bool,
         chosen: Option<Value>,
         condition_body: Option<Value>,
@@ -403,6 +409,19 @@ impl ControlState {
         state
     }
 
+    /// Where `info frame` places the command this state runs itself.
+    pub(crate) fn frame_location(&self) -> crate::cmd_frames::ScriptFrame {
+        match &self.kind {
+            ControlKind::ObjectEval {
+                original, label, ..
+            } => crate::cmd_frames::ScriptFrame::List {
+                command: original.clone(),
+                uplevel: *label == "uplevel",
+            },
+            _ => crate::cmd_frames::ScriptFrame::Transparent,
+        }
+    }
+
     pub(crate) fn original_object_invocation(&self) -> Option<&[Value]> {
         match &self.kind {
             ControlKind::ObjectEval { words, .. } => Some(words),
@@ -430,12 +449,12 @@ impl ControlState {
         }
     }
 
-    fn if_command(arguments: Vec<Value>) -> Self {
+    fn if_command(called: Value, arguments: Vec<Value>) -> Self {
         Self {
             kind: ControlKind::If {
                 arguments,
                 cursor: 0,
-                clause: "if",
+                clause: called,
                 tail: false,
                 chosen: None,
                 condition_body: None,
@@ -686,7 +705,7 @@ impl ControlState {
                 }
                 if &*arguments[*cursor].to_str() == "elseif" {
                     *cursor += 1;
-                    *clause = "elseif";
+                    *clause = Value::string("elseif");
                     *tail = false;
                     continue;
                 }
@@ -707,6 +726,7 @@ impl ControlState {
                 break;
             }
             if *cursor >= arguments.len() {
+                let clause = clause.to_str();
                 return ControlStep::Complete(wrong_arguments(format!(
                     "wrong # args: no expression after \"{clause}\" argument"
                 )));

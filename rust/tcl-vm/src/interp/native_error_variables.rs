@@ -530,7 +530,7 @@ impl Vm {
         }
     }
 
-    pub(super) fn native_default_error_code(&self, bytes: &[u8]) -> Value {
+    pub(crate) fn native_default_error_code(&self, bytes: &[u8]) -> Value {
         let dialect = self.native_invocation_dialect();
         if dialect.native_error_variable_protocol().is_none() {
             return Value::from_string_bytes(bytes);
@@ -753,6 +753,14 @@ impl Vm {
         let logged = self.native_errors.error_logged;
         if !suffix.is_empty() {
             let source = Value::new_native_string_bytes(suffix);
+            // C's interpreter holds a reference to its result, so appending
+            // to an errorInfo that shares it copies the object first.
+            let _held = crate::exec::HeldResult::new(
+                self.native_errors
+                    .native_error_result
+                    .as_ref()
+                    .and_then(crate::value::WeakNativeObject::upgrade),
+            );
             // TCL_APPEND_VALUE reaches the original variable receiver and its
             // actual getter/write traces; guest setter failures are ignored.
             if let Err(error) = self.append_c84_execution_error_value(source) {
@@ -816,17 +824,51 @@ impl Vm {
         }
     }
 
-    pub(crate) fn mark_native_error_copy(&mut self) {
+    /// Whether the next result reset copies the private error state to the
+    /// global variables (C's `ERR_LEGACY_COPY`).
+    pub(crate) fn set_native_error_copy(&mut self, copies: bool) {
         if self
             .native_invocation_dialect()
             .native_error_variable_protocol()
             .is_some()
         {
-            self.native_errors.native_error_legacy_copy = true;
+            self.native_errors.native_error_legacy_copy = copies;
         }
     }
 
+    /// C exposes a returned error in the global variables only once its level
+    /// is spent. C8.4's `TclUpdateReturnInfo` stores the `-errorcode`, and the
+    /// `-errorinfo` when there is one; an error without one starts `errorInfo`
+    /// from its message at the first command logged.
+    pub(crate) fn settle_return_error(
+        &mut self,
+        completion: &tcl_core_types::Completion<Value>,
+    ) -> Result<(), crate::TclError> {
+        if !self.uses_c84_global_error_info() {
+            self.set_native_error_copy(true);
+            return Ok(());
+        }
+        let info = crate::command::opt_get_checked(self, &completion.options, b"-errorinfo")?;
+        let code = crate::command::opt_get_checked(self, &completion.options, b"-errorcode")?;
+        self.native_errors.error_info = None;
+        self.native_errors.native_error_info_len = 0;
+        self.native_errors.native_error_legacy_copy = false;
+        self.native_errors.c84_global_code_set = false;
+        self.restore_guest_error_code(code.unwrap_or_else(|| Value::string("NONE")));
+        if let Some(info) = info {
+            let bytes = self.native_string_bytes(&info)?.to_vec();
+            if !bytes.is_empty() {
+                self.native_errors.native_error_result = Some(info.downgrade_native_object());
+                self.seed_error_info_original(&info, &bytes);
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) fn seed_error_info_original(&mut self, original: &Value, bytes: &[u8]) {
+        if self.uses_c84_global_error_info() {
+            self.seed_c84_global_error_info(bytes);
+        }
         self.seed_error_info(bytes);
         if self
             .native_invocation_dialect()

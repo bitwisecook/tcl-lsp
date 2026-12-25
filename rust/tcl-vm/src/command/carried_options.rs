@@ -432,6 +432,11 @@ impl Vm {
         for (key, value) in completion_option_rows_checked(self, &comp.options)? {
             let bytes = tcl_syntax::value::ValueOps::native_string_bytes(self, &key)
                 .map_err(|error| completion_option_failure(self, error))?;
+            // The completion's own code and level, which no dictionary of the
+            // program's holds.
+            if matches!(bytes.as_ref(), b"-code" | b"-level") {
+                continue;
+            }
             carried.push((bytes.to_vec(), value));
         }
         let jim_quote = self.native_invocation_dialect().expression_quote_control()
@@ -554,8 +559,11 @@ impl Vm {
                 error_code,
                 error_info,
                 error_stack,
-                error_line: (active_error && !self.uses_jim_error_stack())
-                    .then(|| i64::from(self.error_line())),
+                // The line goes with the trace, also one a `return` sets.
+                error_line: ((active_error
+                    || opt_get_checked(self, &comp.options, b"-errorinfo")?.is_some())
+                    && !self.uses_jim_error_stack())
+                .then(|| i64::from(self.error_line())),
                 // TIP 329 chaining (`try` handler/finally/bind failures) is a
                 // completion option whatever the dictionary's provenance.
                 during: opt_get_checked(self, &comp.options, b"-during")?,

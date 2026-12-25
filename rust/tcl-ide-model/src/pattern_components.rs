@@ -73,7 +73,7 @@ pub fn components(
                     &TclVersion::ALL[..]
                 };
                 for &version in versions {
-                    options = options.with_release_escapes(version);
+                    let options = options.at_release(version);
                     agree(&mut common, c_components(text, version, options)?);
                 }
             }

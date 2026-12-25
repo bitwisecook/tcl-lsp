@@ -41,6 +41,7 @@ mod lexical_keywords;
 mod lexical_metadata;
 mod name_compaction;
 mod original;
+mod revisions;
 mod static_folding;
 mod symbol_map;
 mod unminify;
@@ -55,6 +56,7 @@ use name_compaction::compact_names;
 pub use original::{
     MinifyOptions, MinifyRefusal, MinifyTier, minify_with_analysis, minify_with_input,
 };
+use revisions::Revisions;
 use static_folding::fold_original_static_substrings;
 pub use symbol_map::{ScopedSymbolMapLabel, SymbolMap, SymbolMapReportError};
 pub use unminify::{remap_line_references, unminify_error};
@@ -156,6 +158,7 @@ impl MinifyResult {
 /// planning never enters this path.
 fn lexical_aggressive(
     source: &str,
+    analysis: &AnalysisResult,
     input: &ResolvedAnalysisInput,
     isolated: bool,
     abbreviations: bool,
@@ -165,6 +168,7 @@ fn lexical_aggressive(
     let context = input.context_registry();
     let registry = context.commands().as_ref();
     let original_length = source.len();
+    let revisions = Revisions::new(source, analysis, input, host);
 
     // Apply the optimiser's semantic-preserving rewrites.
     let mut opt_edits = host.optimisation_edits(source, registry.facts(), dialect);
@@ -176,37 +180,39 @@ fn lexical_aggressive(
 
     // Fold static substrings (SCCP-proven constants).
     let (folded, fold_count, static_folds) =
-        fold_original_static_substrings(&optimised, input, host);
+        fold_original_static_substrings(&optimised, input, &revisions);
 
     // Compact names.
-    let (renamed, mut symbol_map) = compact_names(&folded, input, isolated, host);
+    let (renamed, mut symbol_map) = compact_names(&folded, input, isolated, &revisions);
     symbol_map.static_folds = static_folds;
 
     // Keep observed collision candidates separate from the source/body gaps
     // that remain unresolved. This preserves the existing aggressive
     // authoring policy; it is not a completeness or absence certificate.
-    let live_names = collect_live_names(&renamed, input, host);
+    let live_names = collect_live_names(&renamed, input, &revisions);
     let _unresolved_collision_debt = &live_names.gaps;
     let mut claimed_names = collect_symbol_shorts(&symbol_map);
     claimed_names.extend(live_names.names.iter().cloned());
-    let (renamed, cmd_aliases) = alias_repeated_commands(&renamed, input, &mut claimed_names, host);
+    let (renamed, cmd_aliases) =
+        alias_repeated_commands(&renamed, input, &mut claimed_names, &revisions);
     symbol_map.command_aliases = cmd_aliases;
     let (renamed, arg_aliases) =
-        alias_repeated_arguments(&renamed, input, &mut claimed_names, host);
+        alias_repeated_arguments(&renamed, input, &mut claimed_names, &revisions);
     symbol_map.argument_aliases = arg_aliases;
-    let (renamed, str_aliases) = alias_string_literals(&renamed, input, &mut claimed_names, host);
+    let (renamed, str_aliases) =
+        alias_string_literals(&renamed, input, &mut claimed_names, &revisions);
     symbol_map.string_aliases = str_aliases;
 
     // Emit unique-prefix keyword abbreviations.
     let (renamed, abbrev_count) = if abbreviations {
-        abbreviate_keywords(&renamed, input, host)
+        abbreviate_keywords(&renamed, input, &revisions)
     } else {
         (renamed, 0)
     };
 
     // Rewritten source retains the same full editing input before any further
     // script/body selection; no reporting label rebuilds its context.
-    let current = host.analyse(&renamed, input);
+    let current = revisions.analyse(&renamed);
     let minified = lexical_default(&renamed, &current)?;
 
     Ok(MinifyResult {
@@ -220,14 +226,16 @@ fn lexical_aggressive(
 
 fn lexical_compact(
     source: &str,
+    analysis: &AnalysisResult,
     input: &ResolvedAnalysisInput,
     isolated: bool,
     host: &dyn MinifyHost,
 ) -> Result<(String, SymbolMap), MinifyRefusal> {
     // Implementation contract: naming.minifier.lexical-authoring-passes
     // docs/design/analysis/name-resolution-proofs/minifier-lexical-authoring-passes.md
-    let (renamed, symbol_map) = compact_names(source, input, isolated, host);
-    let current = host.analyse(&renamed, input);
+    let revisions = Revisions::new(source, analysis, input, host);
+    let (renamed, symbol_map) = compact_names(source, input, isolated, &revisions);
+    let current = revisions.analyse(&renamed);
     let minified = lexical_default(&renamed, &current)?;
     Ok((minified, symbol_map))
 }

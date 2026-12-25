@@ -207,9 +207,8 @@ impl Interp {
     /// token preserves its guard; replacing, deleting, hiding or resolving a
     /// different token refuses it without invalidating unrelated commands.
     pub(in super::super) fn invalidate_command_environment(&self) {
-        let mut guards = self.guards.borrow_mut();
-        guards.invalidate(GuardDomain::CommandEnvironment);
-        guards.invalidate(GuardDomain::Namespace);
-        guards.invalidate(GuardDomain::UnknownHandling);
+        self.guards
+            .borrow_mut()
+            .on_namespace_event(tcl_runtime_api::guard::NamespaceEvent::LookupPolicyChanged);
     }
 }

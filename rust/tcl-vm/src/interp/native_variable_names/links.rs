@@ -346,8 +346,7 @@ impl Vm {
             if resolved.elem.is_some()
                 && resolved
                     .base_id
-                    .and_then(|id| self.var_arena.get(id))
-                    .is_some_and(|cell| matches!(cell.state(), super::super::Local::Scalar(_)))
+                    .is_some_and(|id| self.var_arena.refuses_elements(id))
             {
                 let bytes = original_names
                     .read(self, original)

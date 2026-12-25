@@ -333,10 +333,10 @@ impl NativeElementAliasEntry {
             && contents.element_ids.get(key.as_slice()) == Some(&self.entry.id)
             && !contents.element_operation_refs.contains_key(key.as_slice())
             && matches!(contents.var.as_ref(), Some(Var::Array(values)) if !values.contains_key(key.as_slice()))
+            && contents.rmw_member_shells.remove(key.as_slice())
         {
             contents.member_order.remove(key);
             contents.element_ids.remove(key.as_slice());
-            contents.rmw_member_shells.remove(key.as_slice());
             retired.key(contents.native_member_keys.take_key(key));
         }
         retired
@@ -479,6 +479,9 @@ impl super::RetainedArrayCell {
             || !matches!(contents.var.as_ref(), Some(Var::Array(_)))
         {
             return None;
+        }
+        if !contents.member_order.contains_key(key) {
+            contents.rmw_member_shells.insert(key.to_vec());
         }
         contents.insert_member_entry(key);
         let id = *contents.element_ids.get(key)?;

@@ -730,7 +730,7 @@ impl Interp {
         .flatten()
     }
 
-    pub(in super::super) fn no_such_variable(&mut self, name: &[u8], index: Option<&[u8]>) -> Code {
+    pub(crate) fn no_such_variable(&mut self, name: &[u8], index: Option<&[u8]>) -> Code {
         self.no_such_variable_using(name, index, None)
     }
 
@@ -747,8 +747,16 @@ impl Interp {
         if self.host_refusal_pending() {
             return Code::Error;
         }
-        let msg = self.read_miss_msg(name, index);
-        self.error_using(&msg, stage)
+        match self.read_miss_error(name, index) {
+            (message, Some(code)) => self.error_with_code_using(&message, &code, stage),
+            (message, None) => self.error_using(&message, stage),
+        }
+    }
+
+    /// Whether `name` holds a value of either form now, which a trace that ran
+    /// after its receiver was captured may have changed.
+    pub(crate) fn variable_is_defined(&self, name: &[u8]) -> bool {
+        self.var_is_array(name) || self.var_get(name).is_some()
     }
 
     /// Build the C-faithful `can't read "NAME": …` message for a failed variable
@@ -756,7 +764,11 @@ impl Interp {
     /// an array (`variable is array`), a missing element of an *existing* array
     /// (`no such element in array`), and a wholly missing variable (`no such
     /// variable`). `base`/`index` are the split reference (`base(index)`).
-    pub(crate) fn read_miss_msg(&self, original: &[u8], index: Option<&[u8]>) -> Vec<u8> {
+    pub(crate) fn read_miss_error(
+        &self,
+        original: &[u8],
+        index: Option<&[u8]>,
+    ) -> (Vec<u8>, Option<Vec<u8>>) {
         use tcl_syntax::naming::{
             NativeVariableDiagnosticOperation as Operation,
             NativeVariableDiagnosticReason as Reason, NativeVariableFailureSite as Site,
@@ -767,7 +779,7 @@ impl Interp {
             None => self.combined_variable_input(original),
         };
         let Ok(input) = input else {
-            return Vec::new();
+            return (Vec::new(), None);
         };
         let root = input.root().selected();
         let element = input.element().map(|element| element.selected());
@@ -794,7 +806,7 @@ impl Interp {
             protocol,
             Operation::Read,
             reason,
-            if reason == Reason::IsArray {
+            if matches!(reason, Reason::IsArray | Reason::NoSuchElement) {
                 Site::ValueRead
             } else {
                 Site::NameLookup
@@ -807,12 +819,51 @@ impl Interp {
                     "variable read diagnostic",
                 ),
             );
-            return Vec::new();
+            return (Vec::new(), None);
         };
         let mut message = b"can't read \"".to_vec();
         message.extend_from_slice(&diagnostic.name);
         message.extend_from_slice(b"\": ");
         message.extend_from_slice(diagnostic.reason.message().as_bytes());
-        message
+        (message, diagnostic.error_code.map(error_code_words))
     }
+
+    /// The `-errorcode` a C variable write that failed with `error` sets.
+    pub(crate) fn variable_write_error_code(
+        &self,
+        name: &[u8],
+        error: VarError,
+    ) -> Option<Vec<u8>> {
+        use tcl_syntax::naming::{
+            NativeVariableDiagnosticOperation as Operation,
+            NativeVariableDiagnosticReason as Reason, NativeVariableFailureSite as Site,
+        };
+        let protocol = self.native_c_variable_name_protocol()?;
+        let (reason, site) = match error {
+            VarError::IsArray => (Reason::IsArray, Site::ValueWrite),
+            VarError::IsScalar => (Reason::NotArray, Site::NameLookup),
+            VarError::NoSuchNamespace => (Reason::MissingParentNamespace, Site::NameLookup),
+            VarError::DeletedNamespace => (Reason::RetiredNamespace, Site::ValueWrite),
+            VarError::DeletedArray => (Reason::DetachedElement, Site::ValueWrite),
+            VarError::IsConstant => (Reason::Constant, Site::ValueWrite),
+            VarError::NameProtocolUnavailable | VarError::TraceError | VarError::Confined => {
+                return None
+            }
+        };
+        tcl_syntax::naming::report_native_variable_diagnostic_at(
+            tcl_syntax::naming::NativeNameProtocol::C(protocol.version()),
+            Operation::Write,
+            reason,
+            site,
+            tcl_syntax::naming::NativeVariableInputForm::Combined(name),
+        )
+        .ok()?
+        .error_code
+        .map(error_code_words)
+    }
+}
+
+fn error_code_words(words: Vec<Vec<u8>>) -> Vec<u8> {
+    let words = words.iter().map(Vec::as_slice).collect::<Vec<_>>();
+    super::super::error_code_list(&words)
 }

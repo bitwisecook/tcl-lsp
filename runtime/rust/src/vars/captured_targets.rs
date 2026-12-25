@@ -131,6 +131,9 @@ pub(crate) fn capture_original_indexed_receiver(
     create: bool,
 ) -> Result<Option<(crate::frame::VariableReceiver, TraceHome)>, VarError> {
     if let Some(link) = frames.original_compiled_link(index) {
+        if link.elem.is_some() && element.is_some() {
+            return Err(VarError::IsScalar);
+        }
         if link
             .native_element_entry
             .as_ref()
@@ -141,9 +144,6 @@ pub(crate) fn capture_original_indexed_receiver(
         if matches!(link.home, VarHome::Namespace(namespace) if ns.namespace_variables_are_deleted(namespace))
         {
             return Err(VarError::DeletedNamespace);
-        }
-        if link.elem.is_some() && element.is_some() {
-            return Err(VarError::IsScalar);
         }
         let selected_element = element.or_else(|| link.elem.clone());
         let receiver = if let Some(array) = &link.array_cell {
@@ -341,6 +341,17 @@ pub(crate) fn array_search_target_current(
 /// Physical search rows belong to the captured array incarnation, not its name.
 pub(crate) fn array_search_keys_at_target(target: &ArrayCellTarget) -> Option<Vec<Vec<u8>>> {
     target.array_cell.as_ref()?.search_keys()
+}
+
+/// `Tcl_HashStats` over the captured array's element table.
+pub(crate) fn array_statistics_at_target(
+    target: &ArrayCellTarget,
+    unguarded_empty_average: bool,
+) -> Option<String> {
+    target
+        .array_cell
+        .as_ref()?
+        .statistics(unguarded_empty_average)
 }
 
 /// Inspect one candidate in the same captured incarnation without callbacks.

@@ -360,10 +360,12 @@ fn uses_in_barrier(
     if let Some(tcl_binding::registry_invocation::RegistryInvocationResolution::Resolved(facts)) =
         resolution
     {
-        if !facts
-            .traits
-            .contains(tcl_registry::Traits::CREATES_SCOPE_ALIAS)
-        {
+        // `switch -matchvar v` stores only where an arm runs, so the value
+        // before it stays live, as for a conditional writer that is a call.
+        if !facts.traits.intersects(
+            tcl_registry::Traits::CREATES_SCOPE_ALIAS
+                | tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE,
+        ) {
             return;
         }
         let Some(effective) = tokens

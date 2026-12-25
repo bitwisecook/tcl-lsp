@@ -37,9 +37,10 @@ pub(in crate::analyser) mod phi_undef;
 mod undef_suppression;
 
 pub(super) use existence_guards::{
-    ExistenceGuard, block_dominated_by, collect_condition_writes, collect_existence_guards,
-    original_condition_read_is_guarded,
+    ExistenceGuard, block_dominated_by, bound_atoms, collect_condition_writes,
+    collect_existence_guards, original_condition_read_is_guarded,
 };
+pub(super) use hidden_writes::ShippedCommands;
 pub(super) use original_cells::{
     DiagnosticCellFacts, collect_defined_vars, definition_has_cell_fact, globals_read_by_procs,
     globals_written_by_procs, original_argument_use_has_no_read,
@@ -51,10 +52,11 @@ pub(super) use original_cells::{
 pub(super) use phi_undef::has_global_startup_binding;
 pub(super) use phi_undef::{
     MayDefMap, PhiBlockMap, PhiDefMap, PhiUndefCtx, PhiUndefMemo, UndefIndexMaps,
-    build_phi_undef_index, phi_can_undef, startup_cell_binding,
+    build_phi_undef_index, phi_can_undef, startup_cell_binding, unconstrained_lifecycles,
 };
 pub(super) use undef_suppression::{
     UndefSuppression, UndefSuppressionSemantics, build_undef_suppression,
+    foreach_header_provably_empty,
 };
 
 /// Find a case-insensitive match for `variable` in `defined_vars`.
@@ -69,6 +71,19 @@ pub(super) fn source_slice(source: &str, span: tcl_lexer::Span) -> Option<String
     } else {
         None
     }
+}
+
+/// The script a body word spells. `span` may cover the opening brace, both
+/// braces, or neither.
+pub(super) fn body_slice(source: &str, span: tcl_lexer::Span) -> Option<String> {
+    let mut text = source_slice(source, span)?;
+    if text.starts_with('{') {
+        text.remove(0);
+    }
+    if text.ends_with('}') && text.matches('}').count() > text.matches('{').count() {
+        text.pop();
+    }
+    Some(text)
 }
 
 /// A `\w` byte: ASCII alphanumeric or underscore (word boundary basis).

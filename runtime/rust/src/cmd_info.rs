@@ -724,7 +724,7 @@ fn hostname(
     let host = interp.host();
     let filesystem = host.filesystem();
     arguments.check()?;
-    for path in ["/proc/sys/kernel/hostname", "/etc/hostname"] {
+    for path in tcl_cmd_core::info::HOSTNAME_FILES {
         let reached = filesystem.map(|filesystem| filesystem.read(path));
         arguments.check()?;
         if let Some(Ok(bytes)) = reached {
@@ -762,12 +762,7 @@ fn info_cmdtype_original(
             interp.set_result_bytes(t);
             Code::Ok
         }
-        None => {
-            let mut m = b"unknown command \"".to_vec();
-            m.extend_from_slice(&name);
-            m.push(b'"');
-            interp.set_error(&m)
-        }
+        None => interp.unknown_command(&name),
     }
 }
 

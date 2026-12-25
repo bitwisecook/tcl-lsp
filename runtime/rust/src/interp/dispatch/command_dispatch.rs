@@ -220,10 +220,16 @@ impl Interp {
         if self.check_entered_native_operation().is_err() {
             return Code::Error;
         }
+        if let Some(code) = self.poll_cancellation() {
+            return code;
+        }
         self.cmd_count.set(self.cmd_count.get() + 1);
         // An embedder's limits are charged here, where every command passes:
         // past one, the command fails instead of running.
-        if let Some(code) = self.charge_dispatch() {
+        if let Some(code) = self
+            .charge_dispatch()
+            .or_else(|| self.charge_script_limits())
+        {
             return code;
         }
         // Fast path: nothing is registered, so nothing can fire. Being inside a
@@ -271,6 +277,7 @@ impl Interp {
         } else {
             self.dispatch_traced(argv, prebound, ordinary, source)
         };
+        let code = self.settle_cancellation(code);
         self.charge_result(code)
     }
 

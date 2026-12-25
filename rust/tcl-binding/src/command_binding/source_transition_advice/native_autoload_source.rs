@@ -101,7 +101,7 @@ pub(super) struct NativeAutoloadHorizon {
     possible_occupants: BTreeSet<ByteCommandSlot>,
     namespace_paths: BTreeMap<ByteNamespacePath, Vec<ByteNamespacePath>>,
     unknown_paths: imbl::OrdSet<ByteNamespacePath>,
-    uncertain_operations: Vec<Arc<[NativeWord]>>,
+    uncertain_operations: super::UncertainOperations,
     arity_debts: Vec<Arc<OriginalSourceCommandTransitionAdvice>>,
     prefixes: Vec<NativeAutoloadPrefix>,
     body: Arc<crate::registry_invocation::OriginalSourceScriptBody>,
@@ -339,7 +339,7 @@ impl NativeAutoloadHorizon {
         body: &crate::registry_invocation::OriginalSourceScriptBody,
     ) -> Option<Vec<NativeAutoloadPrefix>> {
         let mut prefixes = Vec::new();
-        for operation in &graph.uncertain_operations {
+        for operation in graph.uncertain_operations.iter() {
             let at = operation.first()?.span().start();
             let prior = tape.native_deferred_autoload_prefixes.get(&at)?.as_ref()?;
             if prior.original.as_ref() != operation.as_ref() || prior.body.as_ref() != body {
@@ -475,7 +475,7 @@ impl OriginalNativeDeferredAutoloadAdvice {
 
     /// Every prior uncertain original operation remains attached to this recipe.
     #[must_use]
-    pub fn uncertain_operations(&self) -> &[Arc<[NativeWord]>] {
+    pub fn uncertain_operations(&self) -> &super::UncertainOperations {
         &self.horizon.uncertain_operations
     }
 

@@ -45,6 +45,8 @@
 8.6	8.6	unknown	::oo::Helpers::link
 9.0	9.1	ok	::oo::Helpers::link
 9.0	9.1	unavailable	package require tcltest\ntcltest::bytestring x
+8.4	8.6	arity	package require tcltest\ntcltest::bytestring a b c
+8.4	8.6	ok	package require tcltest\ntcltest::bytestring x
 8.6	9.1	subcommand	oo::class new
 8.6	9.1	subcommand	oo::class createWithNamespace C ::Private
 9.0	9.1	subcommand	oo::abstract createWithNamespace C ::Private

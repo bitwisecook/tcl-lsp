@@ -358,7 +358,15 @@ impl SourceCommandBindings {
         }
         let mut occurrences: Vec<OriginalMathFunctionOccurrence> = Vec::new();
         for (site, retained) in &self.declaration_layouts {
-            if site.offset >= region.end() || site.source.source_image() != image {
+            // The cheapest test first: most commands end before the region.
+            if site.offset >= region.end()
+                || retained.iter().all(|row| {
+                    row.words
+                        .last()
+                        .is_none_or(|word| word.source().span.end() <= region.start())
+                })
+                || site.source.source_image() != image
+            {
                 continue;
             }
             let Some(rows) = original_declaration_layouts(retained) else {

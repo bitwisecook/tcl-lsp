@@ -262,7 +262,7 @@ pub struct FatalTail {
     /// The `while compiling` frames of a script the release refused to
     /// compile whole ([`CompileFailure`]), which run nothing at all and
     /// replace the `while executing` frame `command_text` would log.
-    pub compile_info: Option<String>,
+    pub compile_info: Option<Vec<u8>>,
     /// The `-errorcode` the error carries, where it carries one.
     pub error_code: Option<String>,
 }
@@ -285,8 +285,8 @@ pub enum CompileUnit {
 pub struct CompileFailure {
     /// The error message.
     pub message: String,
-    /// The `-errorinfo` text that follows the message.
-    pub error_info: String,
+    /// The `-errorinfo` texts that follow the message, in the order C adds them.
+    pub frames: Vec<String>,
     /// One-based line of the outermost failing command (C's
     /// `iPtr->errorLine`).
     pub line: u32,
@@ -320,7 +320,7 @@ impl FatalTail {
             command_text: Vec::new(),
             compilation_command_text: None,
             line: failure.line,
-            compile_info: Some(failure.error_info),
+            compile_info: Some(failure.frames.concat().into_bytes()),
             error_code: failure.error_code,
         }
     }

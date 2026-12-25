@@ -1072,7 +1072,8 @@ fn resume_require(
 }
 
 /// The callback may provide the package directly or register a suitable
-/// ifneeded script. Re-check both forms, in that order, before failing.
+/// ifneeded script. Re-check both forms, in the release's order, before
+/// failing.
 fn after_package_unknown(
     vm: &mut OriginalPackage<'_>,
     require: PackageRequire,
@@ -1086,6 +1087,11 @@ fn after_package_unknown(
     } = require;
     let reqs = requested.clone();
     let name = name.clone();
+    if release.loads_package_after_unknown_provides()
+        && let Some(loader) = selected_loader(vm, &name, &reqs, exact, release)
+    {
+        return evaluate_loader(vm, require, loader);
+    }
     match provided_status(vm, &name, &reqs, exact, release) {
         ProvidedStatus::Satisfies => {
             return ok(vm.package_version_object(&name));

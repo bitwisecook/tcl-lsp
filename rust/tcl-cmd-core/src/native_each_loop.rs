@@ -119,6 +119,8 @@ pub enum EachLoopAction {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BodyDecision {
     Collect,
+    /// Keep the iteration's first value where the body's result is true.
+    Filter,
     Continue,
     Finish,
     Propagate,
@@ -287,6 +289,7 @@ impl EachLoopState {
     pub fn body_completion(&mut self, code: Code) -> BodyDecision {
         match code {
             Code::Ok if self.kind == NativeEachLoopKind::Lmap => BodyDecision::Collect,
+            Code::Ok if self.kind == NativeEachLoopKind::Lfilter => BodyDecision::Filter,
             Code::Ok | Code::Continue => BodyDecision::Continue,
             Code::Break => {
                 self.progress.finish();

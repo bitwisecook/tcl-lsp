@@ -224,6 +224,14 @@ impl Interp {
                 if !admitted.contains(&member) {
                     continue;
                 }
+                if let Some(command) = self
+                    .native_invocation_dialect()
+                    .ensemble_member_command(family, member)
+                {
+                    let words = command.iter().map(|word| word.as_bytes().to_vec());
+                    map.push((member.to_vec(), words.collect()));
+                    continue;
+                }
                 let nested = (family == EnsembleImplementationFamily::Info)
                     .then(|| std::str::from_utf8(member).ok())
                     .flatten()
@@ -810,6 +818,7 @@ impl Interp {
                 EnsembleImplementationFamily::Binary => crate::cmd_binary::install(self),
                 EnsembleImplementationFamily::String => crate::cmd_string::install_ensemble(self),
                 EnsembleImplementationFamily::Dict => crate::cmd_dict::install(self),
+                EnsembleImplementationFamily::Chan => crate::cmd_chan::install_chan(self),
                 EnsembleImplementationFamily::Encoding => crate::cmd_misc::install_encoding(self),
                 EnsembleImplementationFamily::Prefix => crate::cmd_string::install_prefix(self),
             }
@@ -1416,7 +1425,10 @@ impl Interp {
                 previous_len,
                 currency: originals.currency().clone(),
             };
-            callback(self, &view)
+            let forwarded = self.forward_compiled_words(arguments, 1, &view, prefix.len());
+            let code = callback(self, &view);
+            self.drop_forwarded_words(forwarded);
+            code
         };
         originals.finish(code)
     }

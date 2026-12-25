@@ -26,7 +26,7 @@
 //! - [`build_cfg`] — build CFGs for a whole module (top-level + procs).
 //! - [`build_cfg_function`] — build a CFG for a single script body.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
@@ -118,6 +118,9 @@ struct ResolvedUpvarEffects {
     opaque_arguments: bool,
     has_unresolvable_target: bool,
     frame_barrier: tcl_binding::dynamic_names::DynamicNameBarrier,
+    /// Whether the calls, read as they are spelled, write names in this frame
+    /// that no analysis can enumerate.
+    authored_writes: bool,
 }
 
 /// The variable effects a loop or branch condition's `[…]` substitutions
@@ -247,8 +250,8 @@ pub(crate) struct CfgBuilder<'a> {
     /// enclosing loops, so `break` / `continue` in a body lower to a CFG
     /// edge.  Without this a `while 1 { … break }` exit block is
     /// unreachable and O107 false-fires on the code after the loop.
-    /// The continue target is `None` in a `for` step, where `continue`
-    /// leaves the loop with its own completion code, as outside a loop.
+    /// The continue target is `None` in the step of a `for` with no loop
+    /// around it, where `continue` leaves with its own completion code.
     loop_stack: Vec<(String, Option<String>)>,
     /// `try` body→handler exception edges (analysis builds only).
     exception_edges: Vec<(String, String)>,
@@ -363,6 +366,9 @@ pub(crate) struct CfgBuilder<'a> {
     /// into ([`Self::barrier_block`]); the remainder no block owns.
     caller_frame_barriers: HashMap<String, tcl_binding::dynamic_names::DynamicNameBarrier>,
     caller_frame_barrier_unplaced: tcl_binding::dynamic_names::DynamicNameBarrier,
+    /// The calls that write unenumerable names as spelled, each by its block
+    /// and where its text ends.
+    authored_frame_writes: HashSet<(String, u32)>,
     /// The block the statements now being invalidated are pushed into.
     barrier_block: Option<String>,
     /// Caller-frame names a callee may touch through an `upvar` alias or
@@ -543,6 +549,7 @@ impl<'a> CfgBuilder<'a> {
             body_scripts: Vec::new(),
             caller_frame_barrier: tcl_binding::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_barriers: HashMap::new(),
+            authored_frame_writes: HashSet::new(),
             caller_frame_barrier_unplaced: tcl_binding::dynamic_names::DynamicNameBarrier::default(
             ),
             barrier_block: None,
@@ -731,6 +738,14 @@ impl<'a> CfgBuilder<'a> {
                     func.facts.caller_frame_barrier_unplaced =
                         func.facts.caller_frame_barrier_unplaced.union(barrier);
                 }
+            }
+        }
+        for (block, end) in std::mem::take(&mut self.authored_frame_writes) {
+            match self.block_ids.get(&block) {
+                Some(id) => {
+                    func.facts.authored_frame_writes.insert((*id, end));
+                }
+                None => func.facts.authored_frame_writes_unplaced = true,
             }
         }
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();

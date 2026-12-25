@@ -18,6 +18,7 @@
 
 //! Dispatching commands: invoking instructions, word-list dispatch, execution traces, command invocation from the host and from commands, and `tailcall`.
 
+use super::ActivationUnit;
 use super::completion::{invoke_inner_context, logged_command};
 use super::instructions::{imm_at, imm0, pop, take_words};
 use super::{EnteredCommand, ExecLeaveCtx, Frame, OriginalExecutionOwner, Tick};
@@ -137,6 +138,7 @@ impl Vm {
                 }
                 let usage = vec![crate::command::NativeArgumentUsageRewrite {
                     original_prefix: words[..opnd.min(words.len())].to_vec(),
+                    written_member: None,
                     removed_words: 1,
                 }];
                 let rewritten = crate::NativeListItems::invocation_view(Rc::new(rewritten));
@@ -186,12 +188,13 @@ impl Vm {
             f.stack.split_off(f.stack.len() - argc),
         ));
         let entered = f.take_entered_command();
+        let in_procedure = f.unit != ActivationUnit::Script;
         // How the release compiles this command where the VM runs it
         // (C's compiled `catch`/`try`/`for`/`switch`/`dict`): only in
         // a procedure body where its form requires one, and only where
         // the words it binds name the frame's compiled locals.
         let release_compiled = instr.release_compiled.filter(|compiled| {
-            (f.is_proc || !compiled.in_procedure_only)
+            (in_procedure || !compiled.in_procedure_only)
                 && self.frame_compiled_locals_named(compiled.frame_local_words, &words)
         });
         self.pending.release_compiled = release_compiled;
@@ -205,8 +208,10 @@ impl Vm {
         let dispatched = self.dispatch_words_with_entered(f, &words, entered.as_ref());
         self.pending.top_level_invocation = false;
         self.pending.release_compiled = None;
+        self.pending.procedure_body = false;
         match dispatched {
             Ok(Some(call)) => {
+                self.pending.procedure_body = in_procedure && release_compiled.is_some();
                 f.record_invoked_words(&words);
                 return call;
             }

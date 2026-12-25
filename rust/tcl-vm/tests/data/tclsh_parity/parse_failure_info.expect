@@ -1,0 +1,3260 @@
+==== 8.4 file ====
+puts [list{a}{b}| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts [list{a}{b}"
+P| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts [list{a}{b}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}{b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}{b"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}{b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}{b"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while compiling
+"puts [list "a""
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while compiling
+"puts [list "a""
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}b]| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}b]"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}b]"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts "[list {a}b"| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts "[list {a}b""
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts "[list {a}b""
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+set x a[list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while compiling
+"set x a[list "a""
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while compiling
+"set x a[list "a""
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}b; list| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}b; list"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}b; list"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list a "b| 1 missing " | missing "
+    while compiling
+"puts [list a "b"
+P| 1 missing " | missing "
+    while compiling
+"puts [list a "b"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list a [list {c}d| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list a [list {c}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list a [list {c}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list a {b}| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts [list a {b}"
+P| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts [list a {b}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+expr {[list {a}b}| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"expr {[list {a}b}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"expr {[list {a}b}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a} $x(b| 1 missing ) | missing )
+    while compiling
+"puts [list {a} $x(b"
+P| 1 missing ) | missing )
+    while compiling
+"puts [list {a} $x(b"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts ${a} ${a| 1 missing close-brace for variable name | missing close-brace for variable name
+    while compiling
+"puts ${a} ${a"
+P| 1 missing close-brace for variable name | missing close-brace for variable name
+    while compiling
+"puts ${a} ${a"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list a;list {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list a;list {a}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list a;list {a}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts "
+P| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts "
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts [list {a}"
+P| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts [list {a}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}b } ]| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}b } ]"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}b } ]"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}
+list {b| 1 missing close-brace | missing close-brace
+    while compiling
+"puts [list {a}
+list {b"
+P| 1 missing close-brace | missing close-brace
+    while compiling
+"puts [list {a}
+list {b"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+expr {1+[}| 1 missing close-bracket | missing close-bracket
+    while compiling
+"expr {1+[}"
+P| 1 missing close-bracket | missing close-bracket
+    while compiling
+"expr {1+[}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+ifx {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"ifx {a}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"ifx {a}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {*}{a| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {*}{a"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {*}{a"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {*}{a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {*}{a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {*}{a}b"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+time $b => missing "
+    while compiling
+"puts "a"
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while compiling
+"puts "a"
+    invoked from within
+"time $d"
+p => missing "
+    while compiling
+"puts "a"
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+catch $b m => 1| missing "
+    while compiling
+"puts "a"
+eval $b => missing "| missing "
+    while executing
+"puts "a"
+    ("eval" body line 1)
+    invoked from within
+"eval $b"
+uplevel #0 $b => missing "| missing "
+    while executing
+"puts "a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $b"
+uplevel 1 $b => bad level "1"| bad level "1"
+    while executing
+"uplevel 1 $b"
+if 1 $b => missing "| missing "
+    while compiling
+"puts "a"
+    invoked from within
+"if 1 $b"
+proc p {} $::b; p => missing "| missing "
+    while compiling
+"puts "a"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+namespace eval x $b => missing "| missing "
+    while compiling
+"puts "a"
+    (in namespace eval "::x" script line 1)
+    invoked from within
+"namespace eval x $b"
+foreach x 1 $b => missing "| missing "
+    while compiling
+"puts "a"
+    ("foreach" body line 1)
+    invoked from within
+"foreach x 1 $b"
+hi
+eval puts hi\; $b => missing "| missing "
+    while executing
+"puts "a"
+    ("eval" body line 1)
+    invoked from within
+"eval puts hi\; $b"
+eval list "\{a\}b" => extra characters after close-brace| extra characters after close-brace
+    while executing
+"list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval list "\{a\}b""
+==== 8.4 stdin ====
+puts [list{a}{b}| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts [list{a}{b}"
+P| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts [list{a}{b}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}{b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}{b"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}{b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}{b"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while compiling
+"puts [list "a""
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while compiling
+"puts [list "a""
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}b]| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}b]"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}b]"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts "[list {a}b"| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts "[list {a}b""
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts "[list {a}b""
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+set x a[list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while compiling
+"set x a[list "a""
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while compiling
+"set x a[list "a""
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}b; list| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}b; list"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}b; list"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list a "b| 1 missing " | missing "
+    while compiling
+"puts [list a "b"
+P| 1 missing " | missing "
+    while compiling
+"puts [list a "b"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list a [list {c}d| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list a [list {c}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list a [list {c}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list a {b}| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts [list a {b}"
+P| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts [list a {b}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+expr {[list {a}b}| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"expr {[list {a}b}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"expr {[list {a}b}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a} $x(b| 1 missing ) | missing )
+    while compiling
+"puts [list {a} $x(b"
+P| 1 missing ) | missing )
+    while compiling
+"puts [list {a} $x(b"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts ${a} ${a| 1 missing close-brace for variable name | missing close-brace for variable name
+    while compiling
+"puts ${a} ${a"
+P| 1 missing close-brace for variable name | missing close-brace for variable name
+    while compiling
+"puts ${a} ${a"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list a;list {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list a;list {a}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list a;list {a}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts "
+P| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts "
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts [list {a}"
+P| 1 missing close-bracket | missing close-bracket
+    while compiling
+"puts [list {a}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}b } ]| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}b } ]"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {a}b } ]"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {a}
+list {b| 1 missing close-brace | missing close-brace
+    while compiling
+"puts [list {a}
+list {b"
+P| 1 missing close-brace | missing close-brace
+    while compiling
+"puts [list {a}
+list {b"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+expr {1+[}| 1 missing close-bracket | missing close-bracket
+    while compiling
+"expr {1+[}"
+P| 1 missing close-bracket | missing close-bracket
+    while compiling
+"expr {1+[}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+ifx {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"ifx {a}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"ifx {a}"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {*}{a| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {*}{a"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {*}{a"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+puts [list {*}{a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {*}{a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while compiling
+"puts [list {*}{a}b"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+time $b => missing "
+    while compiling
+"puts "a"
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while compiling
+"puts "a"
+    invoked from within
+"time $d"
+p => missing "
+    while compiling
+"puts "a"
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+catch $b m => 1| missing "
+    while compiling
+"puts "a"
+eval $b => missing "| missing "
+    while executing
+"puts "a"
+    ("eval" body line 1)
+    invoked from within
+"eval $b"
+uplevel #0 $b => missing "| missing "
+    while executing
+"puts "a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $b"
+uplevel 1 $b => bad level "1"| bad level "1"
+    while executing
+"uplevel 1 $b"
+if 1 $b => missing "| missing "
+    while compiling
+"puts "a"
+    invoked from within
+"if 1 $b"
+proc p {} $::b; p => missing "| missing "
+    while compiling
+"puts "a"
+    (compiling body of proc "p", line 1)
+    invoked from within
+"p"
+namespace eval x $b => missing "| missing "
+    while compiling
+"puts "a"
+    (in namespace eval "::x" script line 1)
+    invoked from within
+"namespace eval x $b"
+foreach x 1 $b => missing "| missing "
+    while compiling
+"puts "a"
+    ("foreach" body line 1)
+    invoked from within
+"foreach x 1 $b"
+hi
+eval puts hi\; $b => missing "| missing "
+    while executing
+"puts "a"
+    ("eval" body line 1)
+    invoked from within
+"eval puts hi\; $b"
+eval list "\{a\}b" => extra characters after close-brace| extra characters after close-brace
+    while executing
+"list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval list "\{a\}b""
+==== 8.5 file ====
+puts [list{a}{b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts [list{a}{b}"
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts [list{a}{b}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a""
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b]"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b]"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts "[list {a}b"| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b""
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+set x a[list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a""
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b; list| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b; list"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b; list"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a "b| 1 missing " | missing "
+    while executing
+"puts [list a "b"
+P| 1 missing " | missing "
+    while executing
+"puts [list a "b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing "
+puts [list a [list {c}d| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a {b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts [list a {b}"
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts [list a {b}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+expr {[list {a}b}| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+P| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a} $x(b| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x(b"
+P| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x(b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing )
+puts ${a} ${a| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${a"
+P| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${a"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 can't read "a": no such variable
+puts [list a;list {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts "
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts "
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts [list {a}"
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts [list {a}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}b } ]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b } ]"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b } ]"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}
+list {b| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {b"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+expr {1+[}| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+P| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+ifx {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 0 ifx {a}b
+puts [list {*}{a| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{a"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{a"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+puts [list {*}{a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+time $b => missing "
+    while executing
+"puts "a"
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts "a"
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts "a"
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+catch $b m => 1| missing "
+    while executing
+"puts "a"
+eval $b => missing "| missing "
+    while executing
+"puts "a"
+    ("eval" body line 1)
+    invoked from within
+"eval $b"
+uplevel #0 $b => missing "| missing "
+    while executing
+"puts "a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $b"
+uplevel 1 $b => bad level "1"| bad level "1"
+    while executing
+"uplevel 1 $b"
+if 1 $b => missing "| missing "
+    while executing
+"puts "a"
+    invoked from within
+"if 1 $b"
+proc p {} $::b; p => missing "| missing "
+    while executing
+"puts "a"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+namespace eval x $b => missing "| missing "
+    while executing
+"puts "a"
+    (in namespace eval "::x" script line 1)
+    invoked from within
+"namespace eval x $b"
+foreach x 1 $b => missing "| missing "
+    while executing
+"puts "a"
+    ("foreach" body line 1)
+    invoked from within
+"foreach x 1 $b"
+hi
+eval puts hi\; $b => missing "| missing "
+    while executing
+"puts "a"
+    ("eval" body line 1)
+    invoked from within
+"eval puts hi\; $b"
+eval list "\{a\}b" => extra characters after close-brace| extra characters after close-brace
+    while executing
+"list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval list "\{a\}b""
+==== 8.5 stdin ====
+puts [list{a}{b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts [list{a}{b}"
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts [list{a}{b}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a""
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b]"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b]"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts "[list {a}b"| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b""
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+set x a[list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a""
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b; list| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b; list"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b; list"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a "b| 1 missing " | missing "
+    while executing
+"puts [list a "b"
+P| 1 missing " | missing "
+    while executing
+"puts [list a "b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing "
+puts [list a [list {c}d| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a {b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts [list a {b}"
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts [list a {b}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+expr {[list {a}b}| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+P| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a} $x(b| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x(b"
+P| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x(b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing )
+puts ${a} ${a| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${a"
+P| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${a"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 can't read "a": no such variable
+puts [list a;list {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts "
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts "
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts [list {a}"
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts [list {a}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}b } ]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b } ]"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b } ]"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}
+list {b| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {b"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+expr {1+[}| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+P| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+ifx {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 0 ifx {a}b
+puts [list {*}{a| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{a"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{a"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+puts [list {*}{a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+time $b => missing "
+    while executing
+"puts "a"
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts "a"
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts "a"
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+catch $b m => 1| missing "
+    while executing
+"puts "a"
+eval $b => missing "| missing "
+    while executing
+"puts "a"
+    ("eval" body line 1)
+    invoked from within
+"eval $b"
+uplevel #0 $b => missing "| missing "
+    while executing
+"puts "a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $b"
+uplevel 1 $b => bad level "1"| bad level "1"
+    while executing
+"uplevel 1 $b"
+if 1 $b => missing "| missing "
+    while executing
+"puts "a"
+    invoked from within
+"if 1 $b"
+proc p {} $::b; p => missing "| missing "
+    while executing
+"puts "a"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+namespace eval x $b => missing "| missing "
+    while executing
+"puts "a"
+    (in namespace eval "::x" script line 1)
+    invoked from within
+"namespace eval x $b"
+foreach x 1 $b => missing "| missing "
+    while executing
+"puts "a"
+    ("foreach" body line 1)
+    invoked from within
+"foreach x 1 $b"
+hi
+eval puts hi\; $b => missing "| missing "
+    while executing
+"puts "a"
+    ("eval" body line 1)
+    invoked from within
+"eval puts hi\; $b"
+eval list "\{a\}b" => extra characters after close-brace| extra characters after close-brace
+    while executing
+"list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval list "\{a\}b""
+==== 8.6 file ====
+puts [list{a}{b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a"b"
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts "[list {a}b"| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+set x a[list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a"b"
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a"b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b; list| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a "b| 1 missing " | missing "
+    while executing
+"puts [list a ""
+P| 1 missing " | missing "
+    while executing
+"puts [list a ""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing "
+puts [list a [list {c}d| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}d"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}d"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a {b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+expr {[list {a}b}| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+P| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a} $x(b| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x("
+P| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x("
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing )
+puts ${a} ${a| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${"
+P| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 can't read "a": no such variable
+puts [list a;list {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}b } ]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}
+list {b| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+expr {1+[}| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+P| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+ifx {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 0 ifx {a}b
+puts [list {*}{a| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+puts [list {*}{a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+time $b => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+catch $b m => 1| missing "
+    while executing
+"puts ""
+eval $b => missing "| missing "
+    while executing
+"puts ""
+    ("eval" body line 1)
+    invoked from within
+"eval $b"
+uplevel #0 $b => missing "| missing "
+    while executing
+"puts ""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $b"
+uplevel 1 $b => bad level "1"| bad level "1"
+    while executing
+"uplevel 1 $b"
+if 1 $b => missing "| missing "
+    while executing
+"puts ""
+    invoked from within
+"if 1 $b"
+proc p {} $::b; p => missing "| missing "
+    while executing
+"puts ""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+namespace eval x $b => missing "| missing "
+    while executing
+"puts ""
+    (in namespace eval "::x" script line 1)
+    invoked from within
+"namespace eval x $b"
+foreach x 1 $b => missing "| missing "
+    while executing
+"puts ""
+    ("foreach" body line 1)
+    invoked from within
+"foreach x 1 $b"
+hi
+eval puts hi\; $b => missing "| missing "
+    while executing
+"puts ""
+    ("eval" body line 1)
+    invoked from within
+"eval puts hi\; $b"
+eval list "\{a\}b" => extra characters after close-brace| extra characters after close-brace
+    while executing
+"list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval list "\{a\}b""
+==== 8.6 stdin ====
+puts [list{a}{b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a"b"
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts "[list {a}b"| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+set x a[list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a"b"
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a"b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b; list| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a "b| 1 missing " | missing "
+    while executing
+"puts [list a ""
+P| 1 missing " | missing "
+    while executing
+"puts [list a ""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing "
+puts [list a [list {c}d| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}d"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}d"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a {b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+expr {[list {a}b}| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+P| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a} $x(b| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x("
+P| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x("
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing )
+puts ${a} ${a| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${"
+P| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 can't read "a": no such variable
+puts [list a;list {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}b } ]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}
+list {b| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+expr {1+[}| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+P| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+ifx {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 0 ifx {a}b
+puts [list {*}{a| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+puts [list {*}{a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+time $b => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+catch $b m => 1| missing "
+    while executing
+"puts ""
+eval $b => missing "| missing "
+    while executing
+"puts ""
+    ("eval" body line 1)
+    invoked from within
+"eval $b"
+uplevel #0 $b => missing "| missing "
+    while executing
+"puts ""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $b"
+uplevel 1 $b => bad level "1"| bad level "1"
+    while executing
+"uplevel 1 $b"
+if 1 $b => missing "| missing "
+    while executing
+"puts ""
+    invoked from within
+"if 1 $b"
+proc p {} $::b; p => missing "| missing "
+    while executing
+"puts ""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+namespace eval x $b => missing "| missing "
+    while executing
+"puts ""
+    (in namespace eval "::x" script line 1)
+    invoked from within
+"namespace eval x $b"
+foreach x 1 $b => missing "| missing "
+    while executing
+"puts ""
+    ("foreach" body line 1)
+    invoked from within
+"foreach x 1 $b"
+hi
+eval puts hi\; $b => missing "| missing "
+    while executing
+"puts ""
+    ("eval" body line 1)
+    invoked from within
+"eval puts hi\; $b"
+eval list "\{a\}b" => extra characters after close-brace| extra characters after close-brace
+    while executing
+"list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval list "\{a\}b""
+==== 9.0 file ====
+puts [list{a}{b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a"b"
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts "[list {a}b"| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+set x a[list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a"b"
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a"b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b; list| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a "b| 1 missing " | missing "
+    while executing
+"puts [list a ""
+P| 1 missing " | missing "
+    while executing
+"puts [list a ""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing "
+puts [list a [list {c}d| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}d"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}d"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a {b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+expr {[list {a}b}| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+P| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a} $x(b| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x("
+P| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x("
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing )
+puts ${a} ${a| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${"
+P| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 can't read "a": no such variable
+puts [list a;list {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}b } ]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}
+list {b| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+expr {1+[}| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+P| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+ifx {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 0 ifx {a}b
+puts [list {*}{a| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+puts [list {*}{a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+time $b => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+catch $b m => 1| missing "
+    while executing
+"puts ""
+eval $b => missing "| missing "
+    while executing
+"puts ""
+    ("eval" body line 1)
+    invoked from within
+"eval $b"
+uplevel #0 $b => missing "| missing "
+    while executing
+"puts ""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $b"
+uplevel 1 $b => bad level "1"| bad level "1"
+    while executing
+"uplevel 1 $b"
+if 1 $b => missing "| missing "
+    while executing
+"puts ""
+    invoked from within
+"if 1 $b"
+proc p {} $::b; p => missing "| missing "
+    while executing
+"puts ""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+namespace eval x $b => missing "| missing "
+    while executing
+"puts ""
+    (in namespace eval "::x" script line 1)
+    invoked from within
+"namespace eval x $b"
+foreach x 1 $b => missing "| missing "
+    while executing
+"puts ""
+    ("foreach" body line 1)
+    invoked from within
+"foreach x 1 $b"
+hi
+eval puts hi\; $b => missing "| missing "
+    while executing
+"puts ""
+    ("eval" body line 1)
+    invoked from within
+"eval puts hi\; $b"
+eval list "\{a\}b" => extra characters after close-brace| extra characters after close-brace
+    while executing
+"list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval list "\{a\}b""
+==== 9.0 stdin ====
+puts [list{a}{b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a"b"
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts "[list {a}b"| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+set x a[list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a"b"
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a"b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b; list| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a "b| 1 missing " | missing "
+    while executing
+"puts [list a ""
+P| 1 missing " | missing "
+    while executing
+"puts [list a ""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing "
+puts [list a [list {c}d| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}d"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}d"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a {b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+expr {[list {a}b}| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+P| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a} $x(b| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x("
+P| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x("
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing )
+puts ${a} ${a| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${"
+P| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 can't read "a": no such variable
+puts [list a;list {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}b } ]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}
+list {b| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+expr {1+[}| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+P| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+ifx {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 0 ifx {a}b
+puts [list {*}{a| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+puts [list {*}{a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+time $b => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+catch $b m => 1| missing "
+    while executing
+"puts ""
+eval $b => missing "| missing "
+    while executing
+"puts ""
+    ("eval" body line 1)
+    invoked from within
+"eval $b"
+uplevel #0 $b => missing "| missing "
+    while executing
+"puts ""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $b"
+uplevel 1 $b => bad level "1"| bad level "1"
+    while executing
+"uplevel 1 $b"
+if 1 $b => missing "| missing "
+    while executing
+"puts ""
+    invoked from within
+"if 1 $b"
+proc p {} $::b; p => missing "| missing "
+    while executing
+"puts ""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+namespace eval x $b => missing "| missing "
+    while executing
+"puts ""
+    (in namespace eval "::x" script line 1)
+    invoked from within
+"namespace eval x $b"
+foreach x 1 $b => missing "| missing "
+    while executing
+"puts ""
+    ("foreach" body line 1)
+    invoked from within
+"foreach x 1 $b"
+hi
+eval puts hi\; $b => missing "| missing "
+    while executing
+"puts ""
+    ("eval" body line 1)
+    invoked from within
+"eval puts hi\; $b"
+eval list "\{a\}b" => extra characters after close-brace| extra characters after close-brace
+    while executing
+"list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval list "\{a\}b""
+==== 9.1 file ====
+puts [list{a}{b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a"b"
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts "[list {a}b"| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+set x a[list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a"b"
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a"b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b; list| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a "b| 1 missing " | missing "
+    while executing
+"puts [list a ""
+P| 1 missing " | missing "
+    while executing
+"puts [list a ""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing "
+puts [list a [list {c}d| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}d"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}d"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a {b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+expr {[list {a}b}| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+P| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a} $x(b| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x("
+P| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x("
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing )
+puts ${a} ${a| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${"
+P| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 can't read "a": no such variable
+puts [list a;list {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}b } ]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}
+list {b| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+expr {1+[}| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+P| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+ifx {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 0 ifx {a}b
+puts [list {*}{a| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+puts [list {*}{a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+time $b => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+catch $b m => 1| missing "
+    while executing
+"puts ""
+eval $b => missing "| missing "
+    while executing
+"puts ""
+    ("eval" body line 1)
+    invoked from within
+"eval $b"
+uplevel #0 $b => missing "| missing "
+    while executing
+"puts ""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $b"
+uplevel 1 $b => bad level "1"| bad level "1"
+    while executing
+"uplevel 1 $b"
+if 1 $b => missing "| missing "
+    while executing
+"puts ""
+    invoked from within
+"if 1 $b"
+proc p {} $::b; p => missing "| missing "
+    while executing
+"puts ""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+namespace eval x $b => missing "| missing "
+    while executing
+"puts ""
+    (in namespace eval "::x" script line 1)
+    invoked from within
+"namespace eval x $b"
+foreach x 1 $b => missing "| missing "
+    while executing
+"puts ""
+    ("foreach" body line 1)
+    invoked from within
+"foreach x 1 $b"
+hi
+eval puts hi\; $b => missing "| missing "
+    while executing
+"puts ""
+    ("eval" body line 1)
+    invoked from within
+"eval puts hi\; $b"
+eval list "\{a\}b" => extra characters after close-brace| extra characters after close-brace
+    while executing
+"list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval list "\{a\}b""
+==== 9.1 stdin ====
+puts [list{a}{b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}{b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a"b"
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts "[list {a}b"| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+set x a[list "a"b| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a"b"
+P| 1 extra characters after close-quote | extra characters after close-quote
+    while executing
+"set x a[list "a"b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-quote
+puts [list {a}b; list| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a "b| 1 missing " | missing "
+    while executing
+"puts [list a ""
+P| 1 missing " | missing "
+    while executing
+"puts [list a ""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing "
+puts [list a [list {c}d| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}d"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a [list {c}d"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list a {b}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+expr {[list {a}b}| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+P| 1 extra characters after close-brace
+in expression "[list {a}b" | extra characters after close-brace
+in expression "[list {a}b"
+    (parsing expression "[list {a}b")
+    invoked from within
+"expr {[list {a}b}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a} $x(b| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x("
+P| 1 missing ) | missing )
+    while executing
+"puts [list {a} $x("
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing )
+puts ${a} ${a| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${"
+P| 1 missing close-brace for variable name | missing close-brace for variable name
+    while executing
+"puts ${a} ${"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 can't read "a": no such variable
+puts [list a;list {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list a;list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+P| 1 missing close-bracket | missing close-bracket
+    while executing
+"puts ["
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+puts [list {a}b } ]| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+puts [list {a}
+list {b| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {a}
+list {"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+expr {1+[}| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+P| 1 missing close-bracket
+in expression "1+[" | missing close-bracket
+in expression "1+["
+    (parsing expression "1+[")
+    invoked from within
+"expr {1+[}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-bracket
+ifx {a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"ifx {a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 0 ifx {a}b
+puts [list {*}{a| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{"
+P| 1 missing close-brace | missing close-brace
+    while executing
+"puts [list {*}{"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 missing close-brace
+puts [list {*}{a}b| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}b"
+P| 1 extra characters after close-brace | extra characters after close-brace
+    while executing
+"puts [list {*}{a}b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+S| 1 extra characters after close-brace
+time $b => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+time $c => x
+    while executing
+"error x"
+    invoked from within
+"time $c"
+time {error x} => x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+time $d => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $d"
+p => missing "
+    while executing
+"puts ""
+    invoked from within
+"time $b"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+time {error x} 2 => x
+    while executing
+"error x"
+    invoked from within
+"time {error x} 2"
+catch $b m => 1| missing "
+    while executing
+"puts ""
+eval $b => missing "| missing "
+    while executing
+"puts ""
+    ("eval" body line 1)
+    invoked from within
+"eval $b"
+uplevel #0 $b => missing "| missing "
+    while executing
+"puts ""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $b"
+uplevel 1 $b => bad level "1"| bad level "1"
+    while executing
+"uplevel 1 $b"
+if 1 $b => missing "| missing "
+    while executing
+"puts ""
+    invoked from within
+"if 1 $b"
+proc p {} $::b; p => missing "| missing "
+    while executing
+"puts ""
+    (procedure "p" line 1)
+    invoked from within
+"p"
+namespace eval x $b => missing "| missing "
+    while executing
+"puts ""
+    (in namespace eval "::x" script line 1)
+    invoked from within
+"namespace eval x $b"
+foreach x 1 $b => missing "| missing "
+    while executing
+"puts ""
+    ("foreach" body line 1)
+    invoked from within
+"foreach x 1 $b"
+hi
+eval puts hi\; $b => missing "| missing "
+    while executing
+"puts ""
+    ("eval" body line 1)
+    invoked from within
+"eval puts hi\; $b"
+eval list "\{a\}b" => extra characters after close-brace| extra characters after close-brace
+    while executing
+"list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval list "\{a\}b""

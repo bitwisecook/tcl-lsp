@@ -183,12 +183,15 @@ fn registered_string_index_refuses_a_foreign_release() {
 }
 
 #[test]
-fn registered_string_index_keeps_c86_reached_surrogate_pair_instruction_behavior() {
+fn registered_string_index_takes_one_c86_unit_of_a_surrogate_pair() {
     crate::install_surfaces();
     let mut vm = crate::fixture::core(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let source = b"\xed\xa0\xbd\xed\xb8\x80";
     let subject = Value::new_native_string_bytes(source.as_slice());
-    for (index, expected) in [(b"0".as_slice(), source.as_slice()), (b"1", b"".as_slice())] {
+    for (index, expected) in [
+        (b"0".as_slice(), b"\xed\xa0\xbd".as_slice()),
+        (b"1", b"\xed\xb8\x80"),
+    ] {
         let index = Value::new_native_string_bytes(index);
         let result = tcl_cmd_core::string::registered_index_instruction(
             &mut vm,

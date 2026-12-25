@@ -18,9 +18,9 @@
 
 //! Destroying objects and classes: the destructor chain, background teardown and a class's descendants.
 
-use super::super::slots::build_list;
-use super::super::{native_method_cache, CallStep, MethodInvocation};
+use super::super::{native_method_cache, wrong_args, CallStep, MethodInvocation};
 use crate::interp::{Code, Interp};
+use crate::obj::TclObj;
 use tcl_core_types::OoId;
 use tcl_native_model::native_tcloo_method_definition::NativeTclooMethodReportRole;
 
@@ -35,40 +35,37 @@ impl Interp {
             return;
         }
         let outcome = self.with_preserved_result_checked(|interp| {
-            if interp.oo_destroy(obj) == Code::Error {
-                let msg = match interp.completion_result_bytes_checked() {
-                    Ok(message) => message,
-                    Err(_) => return,
-                };
-                let ec = match interp.error_code_bytes_checked() {
-                    Ok(code) => code,
-                    Err(_) => return,
-                };
-                let options = match build_list(
-                    interp,
-                    &[
-                        b"-code".to_vec(),
-                        b"1".to_vec(),
-                        b"-level".to_vec(),
-                        b"0".to_vec(),
-                        b"-errorcode".to_vec(),
-                        ec,
-                        b"-errorinfo".to_vec(),
-                        msg.clone(),
-                    ],
-                ) {
-                    Ok(options) => options,
-                    Err(error) => {
-                        interp.report_cmd_error(error);
-                        return;
-                    }
-                };
-                interp.report_bg_error(&msg, &options);
+            let code = interp.oo_destroy(obj);
+            if code != Code::Ok && !interp.host_refusal_pending() {
+                interp.queue_background_error(code, None);
             }
         });
         if let Err(first) = outcome {
             self.refuse_native_execution(first);
         }
+    }
+
+    /// The `destroy` method every object has, which takes no arguments.
+    pub(in super::super) fn oo_builtin_destroy(
+        &mut self,
+        obj: OoId,
+        args: &[*mut TclObj],
+        original_argv: Option<&[*mut TclObj]>,
+    ) -> Code {
+        if !args.is_empty() {
+            return match original_argv {
+                Some(words) => {
+                    self.wrong_args_for_prefix(words, words.len().saturating_sub(args.len()), b"")
+                }
+                None => wrong_args(self, b"my destroy"),
+            };
+        }
+        if self.oo.borrow().classes.contains_key(&obj) {
+            self.oo_destroy_class(obj);
+            self.set_result_bytes(b"");
+            return Code::Ok;
+        }
+        self.oo_destroy(obj)
     }
 
     /// Destroy an object. Returns the destructor's result `Code`: explicit
@@ -192,7 +189,7 @@ impl Interp {
             .map(|c| CallStep {
                 method_owner: None,
                 is_object: false,
-                is_filter: false,
+                filter: None,
                 synthetic_type: None,
                 declaring_facet: None,
                 provider: c,

@@ -18,11 +18,9 @@
 
 //! `interp` and `alias`: child interpreters, limits, hidden commands and aliases.
 
-use super::error_completion::{
-    completion_from_cmd_error, completion_from_tcl_error, err_with_code,
-};
+use super::error_completion::{completion_from_cmd_error, err_with_code};
 use super::{Command, native_wrong_arguments_message};
-use crate::interp::{Vm, err, ok};
+use crate::interp::{Vm, ok};
 use crate::value::Value;
 use tcl_runtime_api::Completion;
 
@@ -90,41 +88,45 @@ fn interp_recursionlimit_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         Ok(id) => id,
         Err(error) => return error,
     };
-    // C answers a new limit with the word it was given.
-    match vm.in_interp(id, |target| target.recursion_limit_apply(newlimit)) {
-        Ok(limit) => ok(newlimit.cloned().unwrap_or_else(|| Value::int(limit))),
-        Err(error) => completion_from_tcl_error(vm, error),
-    }
+    vm.set_recursion_limit_of(id, newlimit)
 }
 
 /// `interp limit path limitType ?-option value ...?` — query/configure the
-/// `commands` or `time` limit on a child interp (stored, not enforced).
+/// `commands` or `time` limit on a child interp.
 fn interp_limit_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
-    let (path, ltype, opts) = match rest {
-        [path, ltype, opts @ ..] => (path, ltype.to_str(), opts),
-        _ => {
-            return native_wrong_arguments_message(
-                vm,
-                "wrong # args: should be \"interp limit path limitType ?-option value ...?\"",
-            );
-        }
+    let version = vm.runtime_version();
+    let [path, kind, opts @ ..] = rest else {
+        let mut usage = b"interp limit path ".to_vec();
+        usage.extend_from_slice(tcl_cmd_core::interp_limit::type_usage(version));
+        return crate::command::native_wrong_args_bytes(vm, &usage);
     };
     // Validate the limit type before the current-interp guard so that a bad
     // type is reported ahead of the inaccessibility error (interp-35.3 vs .23).
-    if let Err(e) = crate::interp::LIMIT_TYPES.index_of_str(&ltype) {
-        return crate::command::completion_from_cmd_error(vm, e);
-    }
+    let limit = match tcl_cmd_core::interp_limit::LimitType::from_word(&kind.string_bytes()) {
+        Ok(limit) => limit,
+        Err(error) => return completion_from_cmd_error(vm, error),
+    };
     let id = match vm.resolve_interp_path_original(path) {
         Ok(id) => id,
         Err(c) => return c,
     };
-    if id == vm.cur_interp() {
-        return err("limits on current interpreter inaccessible");
-    }
-    let ltype = ltype.to_string();
-    let opts = opts.to_vec();
-    match vm.in_interp(id, |vm| vm.limit_apply(&ltype, &opts)) {
-        Ok(v) => ok(v),
+    match vm.limit_apply(id, limit, opts) {
+        Ok(Some(value)) => ok(value),
+        Ok(None) => {
+            let words = [
+                Value::string("interp"),
+                Value::string("limit"),
+                path.clone(),
+                kind.clone(),
+            ];
+            let mut usage = match vm.native_argument_usage_header(&words) {
+                Ok(usage) => usage,
+                Err(completion) => return completion,
+            };
+            usage.push(b' ');
+            usage.extend_from_slice(tcl_cmd_core::interp_limit::option_usage(version));
+            crate::command::native_wrong_args_bytes(vm, &usage)
+        }
         Err(error) => completion_from_cmd_error(vm, error),
     }
 }
@@ -151,6 +153,31 @@ fn interp_eval_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     }
 }
 
+/// `interp cancel ?-unwind? ?--? ?path? ?result?` — cancel the script the
+/// named interpreter, and every descendant of it, is evaluating.
+fn interp_cancel_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+    let mut words = Vec::with_capacity(rest.len());
+    for word in rest {
+        match vm.native_name_operand_bytes_checked(word) {
+            Ok(bytes) => words.push(bytes.to_vec()),
+            Err(error) => return completion_from_cmd_error(vm, error),
+        }
+    }
+    let (unwind, operands) = match tcl_cmd_core::interp::cancel_arguments(&words, Vec::as_slice) {
+        Ok(parsed) => parsed,
+        Err(error) => return completion_from_cmd_error(vm, error),
+    };
+    let id = match rest.get(rest.len() - operands.len()) {
+        Some(path) => match vm.resolve_interp_path_original(path) {
+            Ok(id) => id,
+            Err(error) => return error,
+        },
+        None => vm.cur_interp(),
+    };
+    let message = operands.get(1).cloned().unwrap_or_default();
+    vm.cancel_interpreter(id, unwind, message)
+}
+
 /// `interp delete ?path ...?` — destroy each named interpreter.
 fn interp_delete_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     for path in rest {
@@ -158,6 +185,9 @@ fn interp_delete_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             Ok(id) => id,
             Err(error) => return error,
         };
+        if id == vm.cur_interp() {
+            return completion_from_cmd_error(vm, tcl_cmd_core::interp::delete_self_error());
+        }
         if !vm.delete_interp(id) {
             return vm.interpreter_path_missing(path);
         }
@@ -168,7 +198,7 @@ fn interp_delete_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 /// `interp bgerror path ?cmdPrefix?` — get/set the background-error handler.
 /// `interp children ?path?` — children of the current interp, or (one level
 /// down) of the named child.
-fn interp_children_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+fn interp_children_cmd(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
     let id = match rest {
         [] => vm.cur_interp(),
         [path] => match vm.resolve_interp_path_original(path) {
@@ -178,7 +208,7 @@ fn interp_children_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         _ => {
             return native_wrong_arguments_message(
                 vm,
-                "wrong # args: should be \"interp children ?path?\"",
+                format!("wrong # args: should be \"interp {sub} ?path?\""),
             );
         }
     };
@@ -271,9 +301,12 @@ fn interp_hidectl_cmd(vm: &mut Vm, hide: bool, rest: &[Value]) -> Completion<Val
     };
     if vm.is_safe() {
         let verb = if hide { "hide" } else { "expose" };
-        return err(format!(
-            "permission denied: safe interpreter cannot {verb} commands"
-        ));
+        return completion_from_cmd_error(
+            vm,
+            tcl_cmd_core::interp::unsafe_operation(&format!(
+                "permission denied: safe interpreter cannot {verb} commands"
+            )),
+        );
     }
     let id = match vm.resolve_interp_path_original(path) {
         Ok(id) => id,
@@ -287,16 +320,7 @@ fn interp_hidectl_cmd(vm: &mut Vm, hide: bool, rest: &[Value]) -> Completion<Val
         Ok(bytes) => bytes,
         Err(error) => return completion_from_cmd_error(vm, error),
     };
-    match vm.in_interp(id, |target| {
-        if hide {
-            target.hide_command_bytes(&command, &token)
-        } else {
-            target.expose_own_command_bytes(&command, &token)
-        }
-    }) {
-        Ok(()) => ok(Value::empty()),
-        Err(problem) => problem.into_completion(),
-    }
+    vm.move_command_in_child(id, &command, &token, hide)
 }
 
 pub(crate) struct HiddenInvocationOptions {
@@ -376,7 +400,12 @@ fn interp_invokehidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         return native_wrong_arguments_message(vm, usage);
     }
     if vm.is_safe() {
-        return err("not allowed to invoke hidden commands from safe interpreter");
+        return completion_from_cmd_error(
+            vm,
+            tcl_cmd_core::interp::unsafe_operation(
+                "not allowed to invoke hidden commands from safe interpreter",
+            ),
+        );
     }
     let selected = match hidden_invocation_options(vm, tail) {
         Ok(selected) => selected,
@@ -493,7 +522,7 @@ fn interp_alias_command(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         }
         _ => native_wrong_arguments_message(
             vm,
-            "wrong # args: should be \"interp alias srcPath srcCmd ?targetPath targetCmd ?arg ...??\"",
+            "wrong # args: should be \"interp alias childPath childCmd ?parentPath parentCmd? ?arg ...?\"",
         ),
     }
 }
@@ -507,6 +536,33 @@ fn interp_exists(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             Err(_) => ok(Value::bool(false)),
         },
         _ => native_wrong_arguments_message(vm, "wrong # args: should be \"interp exists ?path?\""),
+    }
+}
+
+/// `interp share|transfer srcPath channelId destPath`. Every interpreter has
+/// the standard channels already. File channels belong to one interpreter in
+/// this model, so for those this checks its operands and moves nothing.
+fn interp_channel_cmd(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
+    let [source, channel, target] = rest else {
+        return native_wrong_arguments_message(
+            vm,
+            format!("wrong # args: should be \"interp {sub} srcPath channel destPath\""),
+        );
+    };
+    let source = match vm.resolve_interp_path_original(source) {
+        Ok(id) => id,
+        Err(error) => return error,
+    };
+    let channel = channel.to_str().to_string();
+    if !vm.in_interp(source, |vm| crate::cmd_chan::has_channel(vm, &channel)) {
+        return completion_from_cmd_error(
+            vm,
+            tcl_cmd_core::channel::missing_channel_error(channel.as_bytes()),
+        );
+    }
+    match vm.resolve_interp_path_original(target) {
+        Ok(_) => ok(Value::empty()),
+        Err(error) => error,
     }
 }
 
@@ -533,6 +589,7 @@ fn interp_command(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
         // interp eval path arg ?arg ...? — empty path is the current interp
         // (evaluate like `eval`); a named path routes into that child.
         "eval" => interp_eval_cmd(vm, rest),
+        "cancel" => interp_cancel_cmd(vm, rest),
         // interp delete ?path ...?
         "delete" => interp_delete_cmd(vm, rest),
         "issafe" => match rest {
@@ -546,7 +603,7 @@ fn interp_command(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
                 "wrong # args: should be \"interp issafe ?path?\"",
             ),
         },
-        "slaves" | "children" => interp_children_cmd(vm, rest),
+        "slaves" | "children" => interp_children_cmd(vm, sub, rest),
         "recursionlimit" => interp_recursionlimit_cmd(vm, rest),
         // interp hide path cmd / interp expose path cmd
         "hide" | "expose" => interp_hidectl_cmd(vm, sub == "hide", rest),
@@ -560,7 +617,12 @@ fn interp_command(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
         "marktrusted" => match rest {
             [path] => {
                 if vm.is_safe() {
-                    return err("permission denied: safe interpreter cannot mark trusted");
+                    return completion_from_cmd_error(
+                        vm,
+                        tcl_cmd_core::interp::unsafe_operation(
+                            "permission denied: safe interpreter cannot mark trusted",
+                        ),
+                    );
                 }
                 let id = match vm.resolve_interp_path_original(path) {
                     Ok(id) => id,
@@ -574,11 +636,19 @@ fn interp_command(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
                 "wrong # args: should be \"interp marktrusted path\"",
             ),
         },
-        // Channel sharing/transfer between interps. Channels are per-interp in
-        // this model; accept the operation so a script that wires up shared
-        // channels at top level runs to completion (the dependent reads are
-        // covered by the per-interp channel table, not a global one).
-        "share" | "transfer" => ok(Value::empty()),
+        "share" | "transfer" => interp_channel_cmd(vm, sub, rest),
+        "set" => match rest {
+            [path, variable @ ..] if matches!(variable.len(), 1 | 2) => {
+                match vm.resolve_interp_path_original(path) {
+                    Ok(id) => vm.set_in_interp(id, variable),
+                    Err(error) => error,
+                }
+            }
+            _ => native_wrong_arguments_message(
+                vm,
+                "wrong # args: should be \"interp set path varName ?value?\"",
+            ),
+        },
         _ => vm.refuse_host_command("native interpreter worker unavailable".to_owned()),
     }
 }

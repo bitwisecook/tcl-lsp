@@ -25,13 +25,16 @@
 //!
 //! [`ValueOps`]: tcl_syntax::value::ValueOps
 
+use std::fmt::Write as _;
+
 use tcl_syntax::format::{
     FmtFlags, ParseSpecError, SizeModifier, Spec, parse_spec_with_limit_diagnostic,
 };
 use tcl_syntax::number::Radix;
-use tcl_syntax::value::{IntegerMagnitude, ValueOps};
+use tcl_syntax::value::{IntegerMagnitude, ValueError, ValueOps};
 
 use crate::error::CmdError;
+use crate::string::units;
 use crate::value_size;
 
 /// Whether `verb` belongs to the format conversion grammar consumed by the
@@ -68,6 +71,7 @@ pub fn format_cmd_with_syntax<O: ValueOps>(
         FormatRules {
             syntax,
             garbles_wide_min: false,
+            misplaces_hex_prefix: false,
             has_binary_verb: true,
         },
     )
@@ -78,6 +82,7 @@ pub fn format_cmd_with_syntax<O: ValueOps>(
 struct FormatRules {
     syntax: tcl_dialect::NumberSyntax,
     garbles_wide_min: bool,
+    misplaces_hex_prefix: bool,
     /// `%b`, from Tcl 8.6.
     has_binary_verb: bool,
 }
@@ -90,9 +95,14 @@ fn format_cmd_rendering<O: ValueOps>(
     let Some((fmt, rest)) = args.split_first() else {
         return Err(CmdError::wrong_args("format formatString ?arg ...?"));
     };
-    let fmt = ops.try_as_str(fmt)?.to_string();
+    let fmt = ops.native_string_bytes(fmt)?;
     let rendered = render(ops, &fmt, rest, rules)?;
-    Ok(ops.new_string(rendered))
+    if rendered.is_ascii() {
+        return Ok(ops.new_bytes(&rendered));
+    }
+    let release = units::release(ops);
+    let characters = units::decode(&rendered, release);
+    Ok(units::value(ops, &characters, release))
 }
 
 const MAX_RUNTIME_FIELD: usize = i32::MAX as usize;
@@ -118,6 +128,7 @@ pub fn format_cmd_for_release<O: ValueOps>(
         FormatRules {
             syntax: release.number_syntax(),
             garbles_wide_min: release.format_garbles_wide_min(),
+            misplaces_hex_prefix: release.format_misplaces_hex_prefix(),
             has_binary_verb: release >= tcl_dialect::TclVersion::V8_6,
         },
     )
@@ -143,24 +154,21 @@ fn value_too_large() -> CmdError {
 /// Render `fmt` against `args`, consuming arguments left-to-right.
 fn render<O: ValueOps>(
     ops: &mut O,
-    fmt: &str,
+    bytes: &[u8],
     args: &[O::Value],
     rules: FormatRules,
-) -> Result<String, CmdError> {
-    let bytes = fmt.as_bytes();
-    let mut out = String::new();
+) -> Result<Vec<u8>, CmdError> {
+    let mut out = Vec::new();
     let mut i = 0;
     let mut arg_state = FormatArgState::default();
     while i < bytes.len() {
         if bytes[i] != b'%' {
-            // Copy a whole UTF-8 char, not a single byte.
-            let ch_len = utf8_len(bytes[i]);
-            out.push_str(&fmt[i..(i + ch_len).min(bytes.len())]);
-            i += ch_len;
+            out.push(bytes[i]);
+            i += 1;
             continue;
         }
         if bytes.get(i + 1) == Some(&b'%') {
-            out.push('%');
+            out.push(b'%');
             i += 2;
             continue;
         }
@@ -232,7 +240,13 @@ fn render<O: ValueOps>(
                 .max(precision as u64);
             (out.len() as u64).saturating_add(field)
         })?;
-        out.push_str(&render_spec(ops, &spec, arg, rules)?);
+        match spec.verb {
+            b's' | b'c' => out.extend(render_text(ops, &spec, arg, rules.syntax)?),
+            _ => {
+                let number = render_spec(ops, &spec, arg, rules)?;
+                out.extend_from_slice(number.as_bytes());
+            }
+        }
         i = j;
     }
     Ok(out)
@@ -368,15 +382,6 @@ fn consume_conversion_args<'a, O: ValueOps>(
     Ok(arg)
 }
 
-fn utf8_len(b: u8) -> usize {
-    match b {
-        0x00..=0x7f => 1,
-        0xc0..=0xdf => 2,
-        0xe0..=0xef => 3,
-        _ => 4,
-    }
-}
-
 /// Coerce a fixed-width integer conversion through Tcl 8.5+/9's bignum
 /// magnitude seam. Tcl's `TclFormatInt` family first reduces arbitrary integer
 /// objects modulo 2^64, then applies the conversion's selected width. Tcl 8.4
@@ -393,11 +398,16 @@ pub(crate) fn fixed_integer_value<O: ValueOps>(
     ) {
         return Ok(ops.as_int(value)?);
     }
-    Ok(fixed_integer_magnitude(ops.integer_magnitude(
-        value,
-        Radix::Dec,
-        syntax,
-    )?))
+    match ops.integer_magnitude(value, Radix::Dec, syntax) {
+        Ok(magnitude) => Ok(fixed_integer_magnitude(magnitude)),
+        Err(ValueError::NotInteger(text)) if syntax == tcl_dialect::NumberSyntax::Tcl90 => {
+            Err(crate::binary::int_value_error(text.as_bytes()))
+        }
+        Err(ValueError::NotIntegerBytes(text)) if syntax == tcl_dialect::NumberSyntax::Tcl90 => {
+            Err(crate::binary::int_value_error(&text))
+        }
+        Err(error) => Err(error.into()),
+    }
 }
 
 /// Reduce an already obtained magnitude through the same fixed-width owner.
@@ -444,14 +454,18 @@ fn render_spec<O: ValueOps>(
     let FormatRules {
         syntax,
         garbles_wide_min,
+        misplaces_hex_prefix,
         has_binary_verb,
     } = rules;
     let verb = spec.verb;
     if let Some(size) = spec.size {
         reject_unknown_modifier(size, syntax)?;
     }
-    if verb == b'p' && syntax != tcl_dialect::NumberSyntax::Tcl90 {
-        return Err(format_error("bad field specifier \"p\"", "BADTYPE"));
+    if matches!(verb, b'a' | b'A' | b'p') && syntax != tcl_dialect::NumberSyntax::Tcl90 {
+        return Err(format_error(
+            format!("bad field specifier \"{}\"", char::from(verb)),
+            "BADTYPE",
+        ));
     }
     if verb == b'b' && !has_binary_verb {
         return Err(format_error("bad field specifier \"b\"", "BADTYPE"));
@@ -468,7 +482,7 @@ fn render_spec<O: ValueOps>(
     if spec.size.is_some_and(SizeModifier::is_big)
         && matches!(verb, b'd' | b'i' | b'u' | b'x' | b'X' | b'o' | b'b')
     {
-        return render_bignum_spec(ops, spec, arg, syntax, garbles_wide_min);
+        return render_bignum_spec(ops, spec, arg, rules);
     }
     match verb {
         b'd' | b'i' => {
@@ -513,42 +527,19 @@ fn render_spec<O: ValueOps>(
                 .unsigned(fixed_integer_value(ops, arg, syntax)?);
             Ok(pad_unsigned_number(&based_digits(u, spec, syntax), spec))
         }
-        b'c' => {
-            let n = ops.as_c_int(arg)?;
-            // TCL_UTF_MAX 3 releases cannot hold a scalar past the BMP.
-            let limit = match ops.string_character_model() {
-                Some(
-                    tcl_dialect::StringCharacterModel::BmpCharsElseUtf8Bytes
-                    | tcl_dialect::StringCharacterModel::Utf16CodeUnits,
-                ) => 0xFFFF,
-                _ => u32::MAX,
-            };
-            let ch = u32::try_from(n)
-                .ok()
-                .filter(|n| *n <= limit)
-                .and_then(char::from_u32)
-                .map_or_else(|| '\u{fffd}'.to_string(), |c| c.to_string());
-            Ok(justify(&ch, spec))
-        }
-        b'f' | b'e' | b'E' | b'g' | b'G' => {
+        b'a' | b'A' | b'f' | b'e' | b'E' | b'g' | b'G' => {
             let x = ops.as_double(arg)?;
             // C renders through `snprintf`, whose `int` count cannot reach a
             // precision of `INT_MAX` digits.
             if spec.precision.is_some_and(|p| p >= MAX_RUNTIME_FIELD) {
                 return Err(value_too_large());
             }
-            Ok(pad_number(
-                &float_digits(x, spec),
-                x.is_sign_negative(),
-                spec,
-            ))
-        }
-        b's' => {
-            let mut s = ops.try_as_str(arg)?.to_string();
-            if let Some(p) = spec.precision {
-                s = s.chars().take(p).collect();
-            }
-            Ok(justify(&s, spec))
+            let field = pad_number(&float_digits(x, spec), x.is_sign_negative(), spec);
+            Ok(if verb == b'A' && misplaces_hex_prefix {
+                misplaced_hex_prefix(&field)
+            } else {
+                field
+            })
         }
         other => Err(format_error(
             format!("bad field specifier \"{}\"", char::from(other)),
@@ -557,14 +548,62 @@ fn render_spec<O: ValueOps>(
     }
 }
 
+/// Render `%s` and `%c`, whose width and precision count characters.
+fn render_text<O: ValueOps>(
+    ops: &mut O,
+    spec: &Spec,
+    arg: &O::Value,
+    syntax: tcl_dialect::NumberSyntax,
+) -> Result<Vec<u8>, CmdError> {
+    if let Some(size) = spec.size {
+        reject_unknown_modifier(size, syntax)?;
+    }
+    let release = units::release(ops);
+    let mut text = if spec.verb == b'c' {
+        // A release that holds a character in at most three bytes has none
+        // past the BMP.
+        let limit = if release < tcl_dialect::TclVersion::V9_0 {
+            0xffff
+        } else {
+            0x10_ffff
+        };
+        let point = u32::try_from(ops.as_c_int(arg)?)
+            .ok()
+            .filter(|point| *point <= limit)
+            .unwrap_or(0xfffd);
+        vec![point]
+    } else {
+        let bytes = ops.native_string_bytes(arg)?;
+        if spec.width.is_none() && spec.precision.is_none() {
+            return Ok(bytes.to_vec());
+        }
+        let mut text = units::decode(&bytes, release);
+        text.truncate(spec.precision.unwrap_or(usize::MAX));
+        text
+    };
+    let padding = spec.width.unwrap_or(0).saturating_sub(text.len());
+    let pad = if spec.flags.contains(FmtFlags::ZERO) {
+        u32::from(b'0')
+    } else {
+        u32::from(b' ')
+    };
+    let at = if spec.flags.contains(FmtFlags::MINUS) {
+        text.len()
+    } else {
+        0
+    };
+    text.splice(at..at, std::iter::repeat_n(pad, padding));
+    Ok(units::encode(&text, release))
+}
+
 /// Render Tcl's `ll`/`L` bignum conversion without narrowing through `i64`.
 fn render_bignum_spec<O: ValueOps>(
     ops: &mut O,
     spec: &Spec,
     arg: &O::Value,
-    syntax: tcl_dialect::NumberSyntax,
-    garbles_wide_min: bool,
+    rules: FormatRules,
 ) -> Result<String, CmdError> {
+    let syntax = rules.syntax;
     let radix = match spec.verb {
         b'd' | b'i' | b'u' => Radix::Dec,
         b'o' => Radix::Oct,
@@ -586,7 +625,7 @@ fn render_bignum_spec<O: ValueOps>(
         digits.make_ascii_uppercase();
     }
     // An integer of -2^63 is a wide value, spelled by the release's updater.
-    if garbles_wide_min
+    if rules.garbles_wide_min
         && negative
         && radix == Radix::Dec
         && digits == i64::MIN.unsigned_abs().to_string()
@@ -707,7 +746,7 @@ fn pointer_digits(u: u64, spec: &Spec) -> String {
 
 /// Floating-point conversion verbs; Tcl does not accept C's `%F`.
 fn is_float_verb(verb: u8) -> bool {
-    matches!(verb, b'e' | b'E' | b'f' | b'g' | b'G')
+    matches!(verb, b'a' | b'A' | b'e' | b'E' | b'f' | b'g' | b'G')
 }
 
 /// Re-render a Rust exponent (`1.5e4` / `1.5e-4`) in C/Tcl style with an
@@ -749,13 +788,14 @@ fn float_digits(x: f64, spec: &Spec) -> String {
     let prec = spec.precision.unwrap_or(6);
     let m = x.abs();
     if x.is_infinite() {
-        return if matches!(spec.verb, b'E' | b'G') {
+        return if spec.verb.is_ascii_uppercase() {
             "INF".to_owned()
         } else {
             "inf".to_owned()
         };
     }
     match spec.verb {
+        b'a' | b'A' => hex_float_digits(m, spec),
         b'f' | b'F' => {
             let mut out = format!("{m:.prec$}");
             if x.is_finite() && spec.flags.contains(FmtFlags::HASH) && !out.contains('.') {
@@ -791,6 +831,66 @@ fn float_digits(x: f64, spec: &Spec) -> String {
             spec.verb == b'G',
         ),
     }
+}
+
+/// `field` as [`tcl_dialect::TclVersion::format_misplaces_hex_prefix`] has
+/// it: C's `0X…P` spelling with an `x` over its second character and the first
+/// `P` in lower case, wherever a sign or padding has moved the prefix.
+fn misplaced_hex_prefix(field: &str) -> String {
+    let mut field = field.to_ascii_uppercase();
+    field.replace_range(1..2, "x");
+    field.replacen('P', "p", 1)
+}
+
+/// C's hexadecimal float spelling uses the binary exponent and exact
+/// fraction bits. Round a shorter requested fraction to nearest, ties to
+/// even, retaining a leading 2 if rounding carries out of the fraction.
+fn hex_float_digits(magnitude: f64, spec: &Spec) -> String {
+    const FRACTION_BITS: usize = 52;
+    const FRACTION_DIGITS: usize = FRACTION_BITS / 4;
+    let bits = magnitude.to_bits();
+    let biased = i32::try_from(bits >> FRACTION_BITS).expect("nonnegative binary64 exponent");
+    let mut significand = bits & ((1 << FRACTION_BITS) - 1);
+    let exponent = if biased != 0 {
+        significand |= 1 << FRACTION_BITS;
+        biased - 1023
+    } else if significand == 0 {
+        0
+    } else {
+        -1022
+    };
+    let precision = spec.precision.unwrap_or(FRACTION_DIGITS);
+    let fraction_digits = precision.min(FRACTION_DIGITS);
+    let discarded_bits = 4 * (FRACTION_DIGITS - fraction_digits);
+    if discarded_bits != 0 {
+        let halfway = 1 << (discarded_bits - 1);
+        let discarded = significand & ((halfway << 1) - 1);
+        significand >>= discarded_bits;
+        if discarded > halfway || (discarded == halfway && significand & 1 == 1) {
+            significand += 1;
+        }
+    }
+    let width = fraction_digits + 1;
+    let digits = if spec.verb == b'A' {
+        format!("{significand:0width$X}")
+    } else {
+        format!("{significand:0width$x}")
+    };
+    let (lead, fraction) = digits.split_at(1);
+    let fraction = if spec.precision.is_none() {
+        fraction.trim_end_matches('0')
+    } else {
+        fraction
+    };
+    let extra_zeros = precision - fraction_digits;
+    let mut result = format!("0x{lead}");
+    if !fraction.is_empty() || extra_zeros != 0 || spec.flags.contains(FmtFlags::HASH) {
+        result.push('.');
+        result.push_str(fraction);
+        result.extend(std::iter::repeat_n('0', extra_zeros));
+    }
+    write!(result, "p{exponent:+}").expect("writing to a String cannot fail");
+    result
 }
 
 /// Left-pad `mag` with `0` up to `.precision` digits. Tcl 8.5+ and Tcl 9
@@ -846,8 +946,9 @@ fn pad_number(body: &str, negative: bool, spec: &Spec) -> String {
     } else if zero && (spec.precision.is_none() || float) {
         // C ignores the `0` flag with an explicit precision for *integer*
         // conversions, but a float's precision is its fraction width, so `0`
-        // still pads (`%08.2f 3.14` → `00003.14`).
-        format!("{sign}{}{body}", "0".repeat(pad))
+        // still pads (`%08.2f 3.14` → `00003.14`), after `%a`'s radix prefix.
+        let (prefix, rest) = numeric_prefix(body);
+        format!("{sign}{prefix}{}{rest}", "0".repeat(pad))
     } else {
         format!("{}{sign}{body}", " ".repeat(pad))
     }
@@ -862,28 +963,6 @@ fn pad_unsigned_number(body: &str, spec: &Spec) -> String {
     let mut unsigned_spec = *spec;
     unsigned_spec.flags.remove(FmtFlags::PLUS | FmtFlags::SPACE);
     pad_number(body, false, &unsigned_spec)
-}
-
-/// Apply width / left-justify to a string conversion.
-fn justify(s: &str, spec: &Spec) -> String {
-    let Some(width) = spec.width else {
-        return s.to_string();
-    };
-    let len = s.chars().count();
-    if len >= width {
-        return s.to_string();
-    }
-    let pad_char = if spec.flags.contains(FmtFlags::ZERO) {
-        '0'
-    } else {
-        ' '
-    };
-    let pad = pad_char.to_string().repeat(width - len);
-    if spec.flags.contains(FmtFlags::MINUS) {
-        format!("{s}{pad}")
-    } else {
-        format!("{pad}{s}")
-    }
 }
 
 /// Split a numeric body's radix prefix from its digits so zero padding lands

@@ -61,7 +61,7 @@ pub fn are_flags(flags: RegexFlags) -> i32 {
     if flags.empty_star {
         cflags |= defs::REG_EMPTYSTAR;
     }
-    cflags
+    cflags | defs::unicode_flag(flags.characters)
 }
 
 /// Bundled Jim options for the same engine-neutral command configuration.

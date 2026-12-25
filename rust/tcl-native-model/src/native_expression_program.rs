@@ -404,6 +404,26 @@ pub fn native_expression_boolean_word84(bytes: &[u8]) -> bool {
 }
 
 impl NativeExpressionProgram {
+    /// Whether a compiled `expr` command converts this program's value to a
+    /// number (`INST_TRY_CVT_TO_NUMERIC` at the root of the tree).
+    #[must_use]
+    pub fn converts_command_result(&self) -> bool {
+        matches!(&self.tree, NativeExpressionTree::Parsed(tree)
+            if tree.needs_numeric_result_conversion())
+            && !self.keeps_constant_spelling()
+    }
+
+    /// Whether the program is a constant in parentheses, which the compiler
+    /// folds to its value as written.
+    #[must_use]
+    pub fn keeps_constant_spelling(&self) -> bool {
+        use tcl_syntax::expr::parser::NativeExprSyntax;
+        matches!(self.context.native_syntax, NativeExprSyntax::Tcl(version)
+            if version > tcl_dialect::TclVersion::V8_4)
+            && matches!(&self.tree, NativeExpressionTree::Parsed(tree)
+                if tree.is_parenthesised_constant(&self.source))
+    }
+
     /// Tcl eager arithmetic compiler scripts from this exact retained byte tree.
     /// This source-visit correspondence requires the caller's original Inline
     /// Expr preparation and per-version Native emission policy; it grants no

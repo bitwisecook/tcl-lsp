@@ -63,7 +63,7 @@ impl Vm {
 
     /// Build the generation-bearing empty unit used by scanner activations at
     /// the moment their native command hands control to the trampoline.
-    pub(in super::super) fn current_placeholder_unit(&mut self) -> crate::compiled::CompiledUnit {
+    pub(crate) fn current_placeholder_unit(&mut self) -> crate::compiled::CompiledUnit {
         if self.actual_native_string_protocol()
             == Some(tcl_syntax::native_string::NativeStringProtocol::Jim084)
         {
@@ -420,6 +420,9 @@ impl Vm {
         dispatch: NativeWordDispatch<'_>,
     ) -> Result<Option<Tick>, Completion<Value>> {
         let original = &words[0];
+        // The target runs as a fresh evaluation, which keeps no options of the
+        // commands before it.
+        f.last_options = Value::empty();
         match command {
             Command::CallerAlias(original_prefix) => {
                 let target = original_prefix

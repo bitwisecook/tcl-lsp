@@ -23,9 +23,7 @@ use super::native_literal_pool::{
 };
 #[cfg(all(test, debug_assertions))]
 use super::CmdFrame;
-use super::{
-    drop_fresh, line_of, new_string, obj, Cell, Code, Command, Interp, NsId, ProcDef, Rc, TclObj,
-};
+use super::{drop_fresh, new_string, obj, Cell, Code, Command, Interp, NsId, ProcDef, Rc, TclObj};
 mod native_dictionary;
 mod native_dictionary_mutation;
 mod native_dictionary_scope;
@@ -84,12 +82,15 @@ use native_unset::UnsetOperation;
 use native_upvar::UpvarOperation;
 mod native_control_preparation;
 use native_control_preparation::PreparedControlOperands;
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::rc::Weak;
 use tcl_bytecode_tables::{
     LiteralTable, LocalVarTable, NativeLiteralAction, NativeLiteralAllocation,
 };
-use tcl_lexer::{ExecutablePart, ExecutablePartArena, NativeWord, PartListId, SourceImage, Span};
+use tcl_lexer::{
+    ExecutablePart, ExecutablePartArena, LineIndex, NativeWord, PartListId, SourceImage, Span,
+};
 use tcl_native_model::native_compilation::{
     NativeCompilationContext as Context, NativeCompilationFrame, NativeCompilationMode,
 };
@@ -137,6 +138,7 @@ pub(super) struct NativeBodyArtifact {
     stamp: CacheStamp,
     owner: BodyContext,
     image: SourceImage,
+    lines: OnceCell<LineIndex>,
     region: Span,
     scripts: HashMap<Span, Script>,
     literals: Rc<NativeRuntimeLiteralArray>,
@@ -280,6 +282,8 @@ struct SwitchOperation {
 #[derive(Default)]
 struct BodyExecution {
     done: bool,
+    /// A `continue` left a `for` step in 8.4: it ends every loop around it.
+    leaves_loops: bool,
     #[cfg(have_tommath)]
     native_i64_add: Option<Box<native_i64_add::EnteredI64AddPlan>>,
     #[cfg(have_tommath)]
@@ -403,6 +407,15 @@ fn unavailable(purpose: &'static str) -> ValueError {
 }
 
 impl NativeBodyArtifact {
+    /// The 1-based line of `offset` in the original image. A body asks once
+    /// for each command it runs, on every pass of a loop.
+    fn line_at(&self, offset: u32) -> u32 {
+        self.lines
+            .get_or_init(|| LineIndex::from_bytes(self.image.bytes()))
+            .line_at(offset)
+            + 1
+    }
+
     pub(super) fn compiled_local_layout(&self) -> Option<&NativeCompiledLocalLayout> {
         self.locals.as_ref()
     }

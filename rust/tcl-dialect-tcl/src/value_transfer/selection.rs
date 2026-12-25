@@ -330,8 +330,8 @@ impl SwitchSemantics {
             let member = ConstValue::from_exact(member);
             ops.admissible_text(&member)?;
             argv[at] = member.clone();
-            let options =
-                parse_options(&mut ops, &argv, version).map_err(|error| ops.decline(&error))?;
+            let options = parse_options(&mut ops, &argv, version, false)
+                .map_err(|error| ops.decline(&error))?;
             // The core must read the layout the plan read: the same
             // subject, mode and case folding. Before 8.5 every leading word
             // that starts with `-` is scanned, so a subject spelled that

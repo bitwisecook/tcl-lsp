@@ -1,0 +1,404 @@
+==== 8.4 file ====
+array names a -exact k: 0
+k
+N
+array names a -ex k: 0
+k
+N
+array names a -glob k*: 0
+k kk
+N
+array names a -regexp ^k$: 0
+k
+N
+array names a -regexp k: 0
+{[k]} k kk
+N
+array names a -bad k: 1
+NONE
+array names a {} k: 1
+NONE
+array names a -exact: 0
+
+N
+array names nosuch -bad k: 0
+
+N
+array names a -regexp (: 1
+() balanced compile couldn't expression not parentheses pattern: regular
+REGEXP REG_EPAREN {parentheses () not balanced}
+array names a -regexp k x: 1
+# args: {array names arrayName ?mode? ?pattern?} be should wrong
+NONE
+array names: 1
+# args: {array option arrayName ?arg ...?} be should wrong
+NONE
+array names nosuch -regexp k: 0
+
+N
+array names nosuch -regexp (: 0
+
+N
+==== 8.4 stdin ====
+array names a -exact k: 0
+k
+N
+array names a -ex k: 0
+k
+N
+array names a -glob k*: 0
+k kk
+N
+array names a -regexp ^k$: 0
+k
+N
+array names a -regexp k: 0
+{[k]} k kk
+N
+array names a -bad k: 1
+NONE
+array names a {} k: 1
+NONE
+array names a -exact: 0
+
+N
+array names nosuch -bad k: 0
+
+N
+array names a -regexp (: 1
+() balanced compile couldn't expression not parentheses pattern: regular
+REGEXP REG_EPAREN {parentheses () not balanced}
+array names a -regexp k x: 1
+# args: {array names arrayName ?mode? ?pattern?} be should wrong
+NONE
+array names: 1
+# args: {array option arrayName ?arg ...?} be should wrong
+NONE
+array names nosuch -regexp k: 0
+
+N
+array names nosuch -regexp (: 0
+
+N
+==== 8.5 file ====
+array names a -exact k: 0
+k
+N
+array names a -ex k: 0
+k
+N
+array names a -glob k*: 0
+k kk
+N
+array names a -regexp ^k$: 0
+k
+N
+array names a -regexp k: 0
+{[k]} k kk
+N
+array names a -bad k: 1
+NONE
+array names a {} k: 1
+NONE
+array names a -exact: 0
+
+N
+array names nosuch -bad k: 0
+
+N
+array names a -regexp (: 1
+() balanced compile couldn't expression not parentheses pattern: regular
+REGEXP REG_EPAREN {parentheses () not balanced}
+array names a -regexp k x: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+NONE
+array names: 1
+{#} args: {array option arrayName ?arg ...?} be should wrong
+NONE
+array names nosuch -regexp k: 0
+
+N
+array names nosuch -regexp (: 0
+
+N
+==== 8.5 stdin ====
+array names a -exact k: 0
+k
+N
+array names a -ex k: 0
+k
+N
+array names a -glob k*: 0
+k kk
+N
+array names a -regexp ^k$: 0
+k
+N
+array names a -regexp k: 0
+{[k]} k kk
+N
+array names a -bad k: 1
+NONE
+array names a {} k: 1
+NONE
+array names a -exact: 0
+
+N
+array names nosuch -bad k: 0
+
+N
+array names a -regexp (: 1
+() balanced compile couldn't expression not parentheses pattern: regular
+REGEXP REG_EPAREN {parentheses () not balanced}
+array names a -regexp k x: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+NONE
+array names: 1
+{#} args: {array option arrayName ?arg ...?} be should wrong
+NONE
+array names nosuch -regexp k: 0
+
+N
+array names nosuch -regexp (: 0
+
+N
+==== 8.6 file ====
+array names a -exact k: 0
+k
+N
+array names a -ex k: 0
+k
+N
+array names a -glob k*: 0
+k kk
+N
+array names a -regexp ^k$: 0
+k
+N
+array names a -regexp k: 0
+{[k]} k kk
+N
+array names a -bad k: 1
+TCL VALUE LIST JUNK
+array names a {} k: 1
+TCL VALUE LIST JUNK
+array names a -exact: 0
+
+N
+array names nosuch -bad k: 1
+TCL VALUE LIST JUNK
+array names a -regexp (: 1
+() balanced compile couldn't expression not parentheses pattern: regular
+REGEXP REG_EPAREN {parentheses () not balanced}
+array names a -regexp k x: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+TCL WRONGARGS
+array names: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+TCL WRONGARGS
+array names nosuch -regexp k: 0
+
+N
+array names nosuch -regexp (: 0
+
+N
+==== 8.6 stdin ====
+array names a -exact k: 0
+k
+N
+array names a -ex k: 0
+k
+N
+array names a -glob k*: 0
+k kk
+N
+array names a -regexp ^k$: 0
+k
+N
+array names a -regexp k: 0
+{[k]} k kk
+N
+array names a -bad k: 1
+TCL VALUE LIST JUNK
+array names a {} k: 1
+TCL VALUE LIST JUNK
+array names a -exact: 0
+
+N
+array names nosuch -bad k: 1
+TCL VALUE LIST JUNK
+array names a -regexp (: 1
+() balanced compile couldn't expression not parentheses pattern: regular
+REGEXP REG_EPAREN {parentheses () not balanced}
+array names a -regexp k x: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+TCL WRONGARGS
+array names: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+TCL WRONGARGS
+array names nosuch -regexp k: 0
+
+N
+array names nosuch -regexp (: 0
+
+N
+==== 9.0 file ====
+array names a -exact k: 0
+k
+N
+array names a -ex k: 0
+k
+N
+array names a -glob k*: 0
+k kk
+N
+array names a -regexp ^k$: 0
+k
+N
+array names a -regexp k: 0
+{[k]} k kk
+N
+array names a -bad k: 1
+TCL VALUE LIST JUNK
+array names a {} k: 1
+TCL VALUE LIST JUNK
+array names a -exact: 0
+
+N
+array names nosuch -bad k: 1
+TCL VALUE LIST JUNK
+array names a -regexp (: 1
+() balanced cannot compile expression not parentheses pattern: regular
+REGEXP REG_EPAREN {parentheses () not balanced}
+array names a -regexp k x: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+TCL WRONGARGS
+array names: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+TCL WRONGARGS
+array names nosuch -regexp k: 0
+
+N
+array names nosuch -regexp (: 0
+
+N
+==== 9.0 stdin ====
+array names a -exact k: 0
+k
+N
+array names a -ex k: 0
+k
+N
+array names a -glob k*: 0
+k kk
+N
+array names a -regexp ^k$: 0
+k
+N
+array names a -regexp k: 0
+{[k]} k kk
+N
+array names a -bad k: 1
+TCL VALUE LIST JUNK
+array names a {} k: 1
+TCL VALUE LIST JUNK
+array names a -exact: 0
+
+N
+array names nosuch -bad k: 1
+TCL VALUE LIST JUNK
+array names a -regexp (: 1
+() balanced cannot compile expression not parentheses pattern: regular
+REGEXP REG_EPAREN {parentheses () not balanced}
+array names a -regexp k x: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+TCL WRONGARGS
+array names: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+TCL WRONGARGS
+array names nosuch -regexp k: 0
+
+N
+array names nosuch -regexp (: 0
+
+N
+==== 9.1 file ====
+array names a -exact k: 0
+k
+N
+array names a -ex k: 0
+k
+N
+array names a -glob k*: 0
+k kk
+N
+array names a -regexp ^k$: 0
+k
+N
+array names a -regexp k: 0
+{[k]} k kk
+N
+array names a -bad k: 1
+TCL VALUE LIST JUNK
+array names a {} k: 1
+TCL VALUE LIST JUNK
+array names a -exact: 0
+
+N
+array names nosuch -bad k: 1
+TCL VALUE LIST JUNK
+array names a -regexp (: 1
+() balanced cannot compile expression not parentheses pattern: regular
+REGEXP REG_EPAREN {parentheses () not balanced}
+array names a -regexp k x: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+TCL WRONGARGS
+array names: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+TCL WRONGARGS
+array names nosuch -regexp k: 0
+
+N
+array names nosuch -regexp (: 0
+
+N
+==== 9.1 stdin ====
+array names a -exact k: 0
+k
+N
+array names a -ex k: 0
+k
+N
+array names a -glob k*: 0
+k kk
+N
+array names a -regexp ^k$: 0
+k
+N
+array names a -regexp k: 0
+{[k]} k kk
+N
+array names a -bad k: 1
+TCL VALUE LIST JUNK
+array names a {} k: 1
+TCL VALUE LIST JUNK
+array names a -exact: 0
+
+N
+array names nosuch -bad k: 1
+TCL VALUE LIST JUNK
+array names a -regexp (: 1
+() balanced cannot compile expression not parentheses pattern: regular
+REGEXP REG_EPAREN {parentheses () not balanced}
+array names a -regexp k x: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+TCL WRONGARGS
+array names: 1
+{#} args: {array names arrayName ?mode? ?pattern?} be should wrong
+TCL WRONGARGS
+array names nosuch -regexp k: 0
+
+N
+array names nosuch -regexp (: 0
+
+N

@@ -23,7 +23,7 @@
 //! matching engine in `tcl_cmd_core::scan` (a pure code-point parser). This
 //! module is the VM's thin adapter onto each.
 
-use tcl_cmd_core::scan::{Scanned, scan_match_in};
+use tcl_cmd_core::scan::{ScanText, Scanned, scan_match_in};
 use tcl_runtime_api::Completion;
 
 use crate::interp::{Vm, ok};
@@ -40,17 +40,14 @@ pub(crate) fn register(vm: &mut Vm) {
 /// conversions as a list. The matching engine is shared (`tcl_cmd_core::scan`),
 /// so the VM and `runtime/rust` accept the same conversions.
 fn cmd_scan(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let (input, fmt, vars) = match args {
-        [s, f, vars @ ..] => (s.to_str(), f.to_str(), vars),
-        _ => {
-            return crate::command::native_wrong_arguments_message(
-                vm,
-                "wrong # args: should be \"scan string format ?varName ...?\"",
-            );
-        }
+    let [input, fmt, vars @ ..] = args else {
+        return crate::command::native_wrong_arguments_message(
+            vm,
+            "wrong # args: should be \"scan string format ?varName ...?\"",
+        );
     };
-    let inp: Vec<char> = input.chars().collect();
-    let fch: Vec<char> = fmt.chars().collect();
+    let version = vm.runtime_version();
+    let fch = ScanText::native(&fmt.string_bytes(), version);
     let grammar = vm
         .kernel_release_policy()
         .map_or_else(tcl_dialect::ScanGrammar::default, |policy| policy.scan);
@@ -58,6 +55,7 @@ fn cmd_scan(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if let Err(error) = tcl_cmd_core::scan::validate_format_in(&fch, vars.len(), grammar) {
         return vm.cmd_error(error);
     }
+    let inp = ScanText::native(&input.string_bytes(), version);
     let outcome = scan_match_in(&inp, &fch, grammar);
     if let Some(error) = outcome.error {
         return vm.cmd_error(error);
@@ -85,15 +83,29 @@ fn cmd_scan(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if outcome.nconv == 0 && outcome.eof_before_conv {
         return ok(Value::int(-1));
     }
+    // A store that fails does not stop the later ones.
     let mut count = 0;
+    let mut first = None;
+    let mut failed = Vec::new();
     for (v, var) in outcome.values.iter().zip(vars.iter()) {
         let Some(value) = v else { break };
-        if let Err(c) = vm.set_var(&var.to_str(), scanned_value(value, dialect)) {
-            return c;
+        let name = var.string_bytes();
+        if let Err(error) = vm.set_var_bytes(&name, scanned_value(value, dialect)) {
+            if let Some(refused) = vm.refused_completion() {
+                return refused;
+            }
+            first.get_or_insert(error);
+            failed.push(name.to_vec());
         }
         count += 1;
     }
-    ok(Value::int(count))
+    match first {
+        Some(_) if version < tcl_dialect::TclVersion::V8_6 => {
+            vm.cmd_error(tcl_cmd_core::scan::failed_stores_error(&failed))
+        }
+        Some(error) => error,
+        None => ok(Value::int(count)),
+    }
 }
 
 /// Build the VM value for a scanned conversion (`%d`/`%x`/`%c`→int,
@@ -107,7 +119,7 @@ fn scanned_value(v: &Scanned, dialect: tcl_native_model::InvocationDialect) -> V
                 .as_str(),
         ),
         Scanned::Double(d) => Value::native_double(*d, dialect),
-        Scanned::Str(s) => Value::string(s.as_str()),
+        Scanned::Str(s) => Value::from_native_string_bytes(s.clone()),
     }
 }
 

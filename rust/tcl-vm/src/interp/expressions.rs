@@ -221,7 +221,7 @@ impl Vm {
         let node = self.prepare_expression(src)?;
         let mut ops = ExprEval::new(self);
         let value = eval(&node, &mut ops)?;
-        ops.finish_expression_result(&value)
+        ops.finish_expression_result(node.needs_numeric_result_conversion(), value)
     }
 
     fn check_jim_expression_context(
@@ -841,7 +841,7 @@ impl Vm {
         match self.prepare_expression_bytes(source).and_then(|node| {
             let mut ops = ExprEval::new(self);
             let value = eval(&node, &mut ops)?;
-            ops.finish_expression_result(&value)
+            ops.finish_expression_result(node.needs_numeric_result_conversion(), value)
         }) {
             Ok(completion) => completion,
             Err(error) => crate::command::completion_from_tcl_error(self, error),

@@ -20,6 +20,7 @@
 
 use num_bigint::BigInt;
 use num_traits::Signed;
+use tcl_cmd_core::list_math::Command as ListMath;
 use tcl_runtime_api::Completion;
 use tcl_syntax::expr::mathfunc::{
     IntWidth, NativeMathProtocol, NumValue, try_dispatch_with_backend_protocol,
@@ -72,13 +73,7 @@ fn cmd_fpclassify(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let reached = crate::expr::with_original_numeric_context(vm, |context| {
         let number = num_or_nan_using(value, Some(context))?;
-        Ok(Value::string(match number.classify() {
-            std::num::FpCategory::Nan => "nan",
-            std::num::FpCategory::Infinite => "infinite",
-            std::num::FpCategory::Zero => "zero",
-            std::num::FpCategory::Subnormal => "subnormal",
-            std::num::FpCategory::Normal => "normal",
-        }))
+        Ok(Value::string(tcl_cmd_core::list_math::classify(number)))
     });
     match reached {
         Ok(value) => ok(value),
@@ -128,6 +123,15 @@ fn math_func_err(e: tcl_syntax::expr::mathfunc::MathFuncError) -> Completion<Val
     err_with_code(message, e.error_code())
 }
 
+/// A NaN operand: 8.4 computes with one and refuses the result.
+fn nan_err() -> Completion<Value> {
+    use tcl_syntax::expr::errors;
+    errors::float_result_error(f64::NAN, errors::ambient_release()).map_or_else(
+        || num_err(errors::NAN_MESSAGE.to_owned()),
+        |(message, code)| err_with_code(message, code),
+    )
+}
+
 /// A [`num_or_nan_using`] failure as a completion, with C's `-errorcode`. A
 /// message-only completion would have the right text for a NaN and an
 /// infinity but leave `errorCode` as `NONE`.
@@ -141,6 +145,61 @@ fn num_err(message: String) -> Completion<Value> {
         release_err_with_code(message, VALUE_NUMBER_CODE)
     } else {
         err(message)
+    }
+}
+
+/// `value` as `Tcl_GetNumberFromObj` reads it, a NaN included; `None` for
+/// text that is no number.
+fn read_number_using(
+    value: &Value,
+    original: Stages<'_>,
+    release: Option<tcl_dialect::TclVersion>,
+) -> Result<Option<NumValue<BigInt>>, TclError> {
+    if let Some(number) = value.double_representation() {
+        return Ok(Some(NumValue::Float(number)));
+    }
+    if let Some(integer) = quiet_guest(value.as_int_with_stages(original))? {
+        return Ok(Some(NumValue::Int(integer)));
+    }
+    if let Some(integer) = crate::expr::value_as_bigint_with_stages(value, original)? {
+        return Ok(Some(NumValue::Big(integer)));
+    }
+    if release == Some(tcl_dialect::TclVersion::V8_4) && refused_range_84(value, original)? {
+        return Err(TclError::Guest(non_numeric_84()));
+    }
+    if let Some(number) = quiet_guest(value.as_double_with_stages(original))? {
+        return Ok(Some(NumValue::Float(number)));
+    }
+    let text = math_text(value, original)?;
+    Ok(matches!(
+        Value::numeric_conversion_parse(text.trim(), original),
+        Some(Number::Nan { .. })
+    )
+    .then_some(NumValue::Float(f64::NAN)))
+}
+
+/// 9.1's `divmod`, `frexp`, `modf` and `remquo`.
+fn cmd_list_math(vm: &mut Vm, args: &[Value], command: ListMath) -> Completion<Value> {
+    let read = crate::expr::with_original_numeric_context(vm, |context| {
+        args.iter()
+            .map(|value| read_number_using(value, Some(context), None))
+            .collect::<Result<Vec<_>, _>>()
+    });
+    let operands: Vec<_> = match read {
+        Ok(numbers) => numbers.into_iter().zip(args).collect(),
+        Err(error) => return crate::command::completion_from_tcl_error(vm, error),
+    };
+    match command.eval(
+        &operands,
+        |(number, _)| number.clone(),
+        |(_, value)| value.to_str().to_string(),
+    ) {
+        Ok(pair) => ok(Value::list(Vec::from(pair.map(|number| match number {
+            NumValue::Int(integer) => Value::int(integer),
+            NumValue::Big(integer) => crate::expr::big_value(&integer),
+            NumValue::Float(number) => Value::double(number),
+        })))),
+        Err(error) => crate::command::completion_from_cmd_error(vm, error),
     }
 }
 
@@ -174,40 +233,10 @@ fn shared_math_using(
             if protocol == NativeMathProtocol::Jim084 {
                 return jim_math_operand_using(value, numbers, original);
             }
-            if let Some(number) = value.double_representation() {
-                return Ok(NumValue::Float(number));
-            }
-            if let Some(integer) = quiet_guest(value.as_int_with_stages(original))? {
-                return Ok(NumValue::Int(integer));
-            }
-            if let Some(integer) = crate::expr::value_as_bigint_with_stages(value, original)? {
-                return Ok(NumValue::Big(integer));
-            }
-            // 8.4's `Tcl_GetDoubleFromObj` refuses a string `strtod` reads
-            // only with `ERANGE`.
-            if release == Some(tcl_dialect::TclVersion::V8_4)
-                && number::is_out_of_range_double(
-                    &math_text(value, original)?,
-                    tcl_dialect::NumberSyntax::Tcl84,
-                )
-            {
-                let (message, code) = tcl_syntax::expr::mathfunc::non_numeric_argument_error(
-                    name,
-                    "",
-                    tcl_dialect::TclVersion::V8_4,
-                );
-                return Err(TclError::Guest(err_with_code(message, code)));
-            }
-            if let Some(number) = quiet_guest(value.as_double_with_stages(original))? {
-                return Ok(NumValue::Float(number));
+            if let Some(number) = read_number_using(value, original, release)? {
+                return Ok(number);
             }
             let text = math_text(value, original)?;
-            if matches!(
-                Value::numeric_conversion_parse(text.trim(), original),
-                Some(Number::Nan { .. })
-            ) {
-                return Ok(NumValue::Float(f64::NAN));
-            }
             // 8.4 has one message and no code; from 8.5 the reader's own
             // words with `TCL VALUE NUMBER`.
             let (message, code) = tcl_syntax::expr::mathfunc::non_numeric_argument_error(
@@ -537,6 +566,14 @@ pub(crate) fn register(vm: &mut Vm, native: tcl_registry::special_vars::NativeBo
     }
     // `fpclassify` is a top-level command, not a math function.
     vm.register_stock_builtin("fpclassify", cmd_fpclassify);
+    vm.register_stock_builtin("divmod", |vm, args| {
+        cmd_list_math(vm, args, ListMath::Divmod)
+    });
+    vm.register_stock_builtin("frexp", |vm, args| cmd_list_math(vm, args, ListMath::Frexp));
+    vm.register_stock_builtin("modf", |vm, args| cmd_list_math(vm, args, ListMath::Modf));
+    vm.register_stock_builtin("remquo", |vm, args| {
+        cmd_list_math(vm, args, ListMath::Remquo)
+    });
 }
 
 fn one<'a>(args: &'a [Value], name: &str) -> Result<&'a Value, Completion<Value>> {
@@ -609,9 +646,14 @@ fn m_abs_using(
                 .map_err(Into::into);
         }
     }
+    if dialect.tcl_version == Some(tcl_dialect::TclVersion::V8_4)
+        && refused_range_84(value, original)?
+    {
+        return Ok(non_numeric_84());
+    }
     if let Some(number) = value.double_representation() {
         return Ok(if number.is_nan() {
-            num_err(tcl_syntax::expr::errors::NAN_MESSAGE.to_string())
+            nan_err()
         } else {
             ok(Value::double(number.abs()))
         });
@@ -628,9 +670,7 @@ fn m_abs_using(
         return Ok(ok(crate::expr::big_value(&integer.abs())));
     }
     match num_or_nan_using(value, original) {
-        Ok(number) if number.is_nan() => {
-            Ok(num_err(tcl_syntax::expr::errors::NAN_MESSAGE.to_string()))
-        }
+        Ok(number) if number.is_nan() => Ok(nan_err()),
         Ok(number) => Ok(ok(Value::double(number.abs()))),
         Err(error @ TclError::Host(_)) => Err(error),
         Err(TclError::Guest(_)) => non_numeric_operand("abs", value, original),
@@ -662,15 +702,29 @@ fn non_numeric_84() -> Completion<Value> {
     err_with_code(message, code)
 }
 
+/// Whether 8.4's `Tcl_GetDoubleFromObj` refuses `value`: a string `strtod`
+/// reads only with `ERANGE`. A double kept as a number has no string to read.
+fn refused_range_84(value: &Value, original: Stages<'_>) -> Result<bool, TclError> {
+    Ok(value.double_representation().is_none()
+        && value.integer_representation().is_none()
+        && number::is_out_of_range_double(
+            &math_text(value, original)?,
+            tcl_dialect::NumberSyntax::Tcl84,
+        ))
+}
+
 fn m_double_using(args: &[Value], original: Stages<'_>) -> Result<Completion<Value>, TclError> {
     let value = match one(args, "double") {
         Ok(value) => value,
         Err(guest) => return Ok(guest),
     };
+    if tcl_syntax::expr::errors::ambient_release() == tcl_dialect::TclVersion::V8_4
+        && refused_range_84(value, original)?
+    {
+        return Ok(non_numeric_84());
+    }
     match value.as_double_with_stages(original) {
-        Ok(number) if number.is_nan() => {
-            Ok(num_err(tcl_syntax::expr::errors::NAN_MESSAGE.to_string()))
-        }
+        Ok(number) if number.is_nan() => Ok(nan_err()),
         Ok(number) => Ok(ok(Value::double(number))),
         Err(error @ TclError::Host(_)) => Err(error),
         Err(error @ TclError::Guest(_)) => {
@@ -683,7 +737,7 @@ fn m_double_using(args: &[Value], original: Stages<'_>) -> Result<Completion<Val
                     Some(Number::Nan { .. })
                 )
             {
-                return Ok(num_err(tcl_syntax::expr::errors::NAN_MESSAGE.to_string()));
+                return Ok(nan_err());
             }
             match error {
                 TclError::Guest(_) => non_numeric_operand("double", value, original),
@@ -772,7 +826,11 @@ fn srand_seed_failure(
         return Err(error);
     }
     let text = math_text(value, original)?;
-    let floating = quiet_guest(value.as_double_with_stages(original))?.is_some();
+    let floating = quiet_guest(value.as_double_with_stages(original))?.is_some()
+        || matches!(
+            Value::numeric_conversion_parse(text.trim(), original),
+            Some(Number::Nan { .. })
+        );
     if !floating && tcl_syntax::expr::errors::ambient_release() == tcl_dialect::TclVersion::V8_4 {
         return Err(TclError::Guest(non_numeric_84()));
     }

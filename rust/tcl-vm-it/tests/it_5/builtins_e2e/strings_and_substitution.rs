@@ -120,20 +120,11 @@ fn regexp_shared_features() {
         msg.starts_with("bad option \"-bogus\": must be -all, -about"),
         "got: {msg}"
     );
-    // Options are exact-only (C's TCL_EXACT): even a unique prefix is a bad
-    // option. tclsh: `regexp -no a A x` errors identically; only tclsh's
-    // compiled no-match-var fast path (`regexp -no a A`) abbreviates
-    // `-nocase`, and the VM implements the runtime semantics everywhere
-    // (`TclCompileRegexpCmd`).
+    // Tcl 9.0.5's `regexp` takes any unique prefix of an option; its `regsub`
+    // takes only whole ones.
     let (ok, msg, _) = run("regexp -no {a} A x");
-    assert!(!ok);
-    assert_eq!(
-        msg,
-        "bad option \"-no\": must be -all, -about, -indices, -inline, \
-         -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --"
-    );
-    // regsub is exact-only in every context (tclsh compiles only a literal
-    // `-all`); the enumeration is tclsh9.0's table (which has `-command`).
+    assert!(ok, "got: {msg}");
+    assert_eq!(msg, "1");
     let (ok, msg, _) = run("regsub -no {a} A b");
     assert!(!ok);
     assert_eq!(

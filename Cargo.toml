@@ -388,6 +388,7 @@ members = [
 ]
 exclude = [
     "editors/zed",
+    "rust/vendor/unicode-segmentation",
     # Pinned companion checkouts, each its own workspace.
     "rust/.deps/bigip-archive-rs",
     "rust/.deps/bigip-conf-rs",

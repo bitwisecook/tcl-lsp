@@ -79,6 +79,73 @@ fn run_at(version: TclVersion, src: &str) -> (bool, String) {
     (c.code.is_ok(), out)
 }
 
+/// #3027: `interp cancel` from 8.6, refused before it.
+#[test]
+fn interp_cancel_is_release_gated_and_consumed_once() {
+    let src = "interp create child\n\
+        set canceled [catch {interp cancel child} result]\n\
+        puts [list $canceled [string match {bad option \"cancel\":*} $result]]\n\
+        puts [list [catch {interp eval child {list ready}} result] $result]\n\
+        puts [child eval {list again}]";
+    for version in [TclVersion::V8_4, TclVersion::V8_5] {
+        assert_eq!(run_at(version, src), (true, "1 1\n0 ready\nagain".into()));
+    }
+    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+        assert_eq!(
+            run_at(version, src),
+            (true, "0 0\n1 {eval canceled}\nagain".into()),
+            "{version:?}"
+        );
+    }
+}
+
+/// #3027, #3073: an idle `-unwind` stays in force, and one raised while a
+/// script runs unwinds only that interpreter.
+#[test]
+fn interp_cancel_unwinds_the_target_and_leaves_the_caller_running() {
+    let src = "interp create -- -child\n\
+        interp create -- {-child nested}\n\
+        interp can -u -- {-child nested} {stop now}\n\
+        set status [catch {interp eval {-child nested} {list unreachable}} result options]\n\
+        puts [list $status $result [dict get $options -errorcode]]\n\
+        set status [catch {-child eval {catch {interp cancel -unwind}; list unreachable}} result options]\n\
+        puts [list $status $result [dict get $options -errorcode]]\n\
+        puts [-child eval {list recovered}]";
+    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+        assert_eq!(
+            run_at(version, src),
+            (
+                true,
+                "1 {stop now} {TCL CANCEL IUNWIND {stop now}}\n\
+                 1 {eval unwound} {TCL CANCEL IUNWIND {eval unwound}}\nrecovered"
+                    .into()
+            ),
+            "{version:?}"
+        );
+    }
+}
+
+/// The options of an error a child raises replace those of an error its parent
+/// raised while the child ran.
+#[test]
+fn a_child_error_keeps_its_chain_after_the_parent_failed() {
+    let src = "proc fail {} {error original}\n\
+        interp create child\n\
+        interp alias child fail {} fail\n\
+        catch {child eval {try {fail} on error {} {set missing}}} result options\n\
+        puts [list $result [dict get [dict get $options -during] -errorcode]]";
+    for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+        assert_eq!(
+            run_at(version, src),
+            (
+                true,
+                "{can't read \"missing\": no such variable} NONE".into()
+            ),
+            "{version:?}"
+        );
+    }
+}
+
 #[test]
 fn child_and_safe_platform_schemas_come_from_the_shared_owner() {
     crate::install_surfaces();

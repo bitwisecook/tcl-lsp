@@ -216,7 +216,7 @@ fn msgcat_requires_from_each_releases_own_library() {
     let guarded = write(&dir.join("guarded.tcl"), &GUARDED.replace("PKG", "msgcat"));
     for (version, release, msgcat) in [
         (TclVersion::V8_6, "8.6", "1.6.1"),
-        (TclVersion::V9_0, "9.0", "1.7.1"),
+        (TclVersion::V9_0, "9.0", "1.7.2"),
         (TclVersion::V9_1, "9.1", "1.7.1"),
     ] {
         let Some(tree) = locate_source_tree(&repo_root, version, None).expect("source tree lookup")
@@ -233,6 +233,34 @@ fn msgcat_requires_from_each_releases_own_library() {
         assert_eq!(
             run(release, Some(&library), &guarded, &["x"]),
             (format!("after <{msgcat}>\n"), String::new(), 0),
+            "{release}"
+        );
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// #3483: 9.0 and 9.1 load `foreachLine`, `readFile` and `writeFile` from
+/// their own library.
+#[test]
+fn the_file_commands_load_from_the_tcl_9_libraries() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = scratch("file-commands");
+    let script = write(
+        &dir.join("files.tcl"),
+        "set name [file join [file dirname [info script]] z.txt]\n\
+         writeFile $name hi\n\
+         puts [readFile $name]\n\
+         foreachLine line $name {puts $line}\n",
+    );
+    for (version, release) in [(TclVersion::V9_0, "9.0"), (TclVersion::V9_1, "9.1")] {
+        let Some(tree) = locate_source_tree(&repo_root, version, None).expect("source tree lookup")
+        else {
+            eprintln!("skipping {release}: no Tcl {release} source tree available");
+            continue;
+        };
+        assert_eq!(
+            run(release, Some(&tree.library_dir()), &script, &[]),
+            ("hi\nhi\n".to_owned(), String::new(), 0),
             "{release}"
         );
     }
@@ -274,6 +302,41 @@ fn an_expanding_word_inside_a_compiled_body_runs_as_tclsh_runs_it() {
                 "{release} {name}"
             );
         }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A child interpreter is initialised again from `env(TCL_LIBRARY)`, and from
+/// its parent's library where the variable names none. Pinned on tclsh 8.4.20
+/// to 9.0.5.
+#[test]
+fn a_child_reads_the_library_named_when_it_is_created() {
+    let dir = scratch("child");
+    let first = write(&dir.join("first/init.tcl"), "set ::which first\n");
+    let second = write(&dir.join("second/init.tcl"), "set ::which second\n");
+    let script = write(
+        &dir.join("child.tcl"),
+        &format!(
+            "proc probe {{}} {{\n\
+                 interp create c\n\
+                 puts [c eval {{set ::which}}]\n\
+                 interp delete c\n\
+             }}\n\
+             probe\n\
+             set env(TCL_LIBRARY) {{{}}}\n\
+             probe\n\
+             set env(TCL_LIBRARY) {{{}}}\n\
+             probe\n",
+            second.parent().expect("a parent").display(),
+            dir.join("missing").display(),
+        ),
+    );
+    for release in ["8.4", "8.5", "8.6", "9.0"] {
+        assert_eq!(
+            run(release, first.parent(), &script, &[]),
+            ("first\nsecond\nfirst\n".to_owned(), String::new(), 0),
+            "{release}"
+        );
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

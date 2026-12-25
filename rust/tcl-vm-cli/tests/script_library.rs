@@ -217,11 +217,11 @@ fn the_pinned_tcl_9_library_provides_its_msgcat() {
 
     assert_eq!(
         outcome(&tclvm(Some(&library), &caught, &[])),
-        ("0\n<1.7.1>\n<1.7.1>\n".into(), String::new(), Some(0))
+        ("0\n<1.7.2>\n<1.7.2>\n".into(), String::new(), Some(0))
     );
     assert_eq!(
         outcome(&tclvm(Some(&library), &argv, &["x"])),
-        ("after <1.7.1>\n".into(), String::new(), Some(0))
+        ("after <1.7.2>\n".into(), String::new(), Some(0))
     );
 }
 

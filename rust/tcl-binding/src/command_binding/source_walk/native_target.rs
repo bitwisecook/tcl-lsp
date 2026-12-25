@@ -177,21 +177,28 @@ fn unmodelled_native_reentry(
     use tcl_registry::resolved_invocation::SourceCallbackRetention;
     use tcl_registry::side_effects::SideEffectTarget;
     use tcl_registry::world_effect::WorldStateDomain;
-    if state.stock_tclsh_stdout && is_implicit_stock_stdout_write(native, facts) {
-        return NativeReentry::None;
+    let release = native
+        .invocation
+        .arguments()
+        .dialect()
+        .and_then(|dialect| dialect.tcl_version);
+    if is_implicit_stock_stdout_write(native, facts) {
+        return if state.stock_tclsh_stdout {
+            NativeReentry::None
+        } else if release.is_some() {
+            NativeReentry::ChannelHandler
+        } else {
+            // Only C Tcl's channel handlers are known to come from commands
+            // the walk sees.
+            NativeReentry::Unwalked
+        };
     }
     if state.stock_tclsh_stdout && delegates_stock_script_effects(native, facts, incoming, context)
     {
         // This fallback did not walk the script's potential callbacks.
         return NativeReentry::Unwalked;
     }
-    if native
-        .invocation
-        .arguments()
-        .dialect()
-        .and_then(|dialect| dialect.tcl_version)
-        .is_none_or(|version| version < tcl_dialect::TclVersion::V9_0)
-    {
+    if release.is_none_or(|version| version < tcl_dialect::TclVersion::V9_0) {
         return NativeReentry::None;
     }
     if facts

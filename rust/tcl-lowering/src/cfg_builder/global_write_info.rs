@@ -280,6 +280,7 @@ impl<'a> GlobalWriteSemantics<'a> {
             let effects = info.caller_side_effects(
                 tcl_registry::InvocationArguments::structured(&arguments),
                 &procedure.params,
+                tcl_syntax::word_rules::WordValueRules::from_config(&self.config),
             );
             opaque |= effects.opaque;
             names.extend(effects.defs);

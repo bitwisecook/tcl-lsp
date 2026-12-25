@@ -395,7 +395,17 @@ fn retain_commands_reduces_the_table_to_a_whitelist() {
     crate::install_surfaces();
     let mut vm = vm();
     let before = vm.command_names().expect("Unicode command names").len();
-    let allowed = ["set", "expr", "if", "string", "list", "lindex", "return"];
+    // An ensemble needs the command its subcommand runs kept as well.
+    let allowed = [
+        "set",
+        "expr",
+        "if",
+        "string",
+        "tcl::string::length",
+        "list",
+        "lindex",
+        "return",
+    ];
     let removed = vm.retain_commands(&|name| allowed.contains(&name));
     assert!(removed > 0 && removed < before);
     assert!(
