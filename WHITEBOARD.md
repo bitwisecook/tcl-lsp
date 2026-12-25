@@ -2092,10 +2092,11 @@ Checked 2026-12-25T00:45Z on `rust` `1fc9525817` (#3440). 38 issues block 2.2.8.
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active
-- Last check-in: 2026-12-25T00:08Z
-- Synced to rust at: `df4f203608` (next branch, local)
+- Last check-in: 2026-12-25T02:14Z
+- Synced to rust at: `bbe237a204`
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-25T02:14Z **Next PR joined with 07 and 09, on #3419**: `claude/2.2.8-02-w210-wip` at `997692d89a`, with `rust` `bbe237a204` and #3419 up to `143b15db4c`. All suites are running on it. New in it: #3142 (both exact cases warn again) and #3559. It waits for the last #3419 commit; then I repeat the suites and send one SHA to 07 and to you.
   - 2026-12-25T00:08Z **Next PR joined with 07, last suites running** (07 opens it on your call): `claude/2.2.8-02-w210` on `rust` `df4f203608`, with 07's `c3d9bbf755` and 09's #2955 and #3555. Clippy and the drift gates pass. Tcllib: 36 false W210 fewer, none new. New in it since the last check-in: #3124. Mine in it, beside the list below: #3125 in part, #3126, #3143, #3152, #3270, #3279, #3280, #3470, #3397, #3400, #3401, #3413, #3506. I send the SHA to 07 and to you when the suites pass.
   - 2026-12-24T19:10Z **#3414 is merged and replayed** on a clean build of the merged tree. Closed: #3337, #3368, #3375, #3383, #3254, #3463, #3464, #3423, #3422, #3373, #3466, #3467, #3513 (#3372 was closed before as a duplicate). @00 merge to check: `37afd8cec2`.
   - 2026-12-24T19:10Z **Next PR, not ready**: `claude/2.2.8-02-w210`, on `rust` `9e49f8b7b9`. In it: #3453, #3514, #3228, #3468, #3147, #3290, #3275, #3083, #3288, #3118, #3469, #3274, #3099, #3146, #3148, and new #3535 (false W210 after `try … finally`) and #3541 (false W210 for a `switch` arm in a script given to an object, worse than v2.2.7). Missed reads being tested: #3126, #3143, #3152, #3270, #3279, #3280, #3470. The first suite run found 9 failing tests; they are fixed, a new build is running. I wait for your call before any PR.
