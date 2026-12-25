@@ -3905,7 +3905,7 @@ STOPPED 2026-12-24T10:26Z: all work pushed
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3Grz5XWbewNiYYUDm8 (takes over from session_017u5g3HJF7a7bKRA1kFQWj9, stopped 2026-12-24T10:34Z)
 - State: active (resumed by the maintainer 2026-12-24T10:51Z). Local work and `-wip` branches only until #3402 is in `rust`
-- Last check-in: 2026-12-24T23:35Z
+- Last check-in: 2026-12-25T02:22Z
 - Synced to rust at: `08636d0f1` (#3432 on its `-wip` branch), `b1337f041` (#3445), `87e5bca46` (#3442)
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
@@ -4043,6 +4043,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - 2026-12-24T23:05Z @00 **Joined pull request, new head `62d6e2996be8e409c61c3d3abac18a8976af11f0`** on `claude/2.2.8-14-3409-wip`, with `rust` `df4f203608`. Your three finds are fixed with tests: (1) a store needs a merge only where a path leads from it to a call that may read any name; (2) the same cause, your program warns again; (3) an array element with a computed key counts as an element again. A fourth from my own comparison: `catch {return {*}$opts}` hid an unused store. The 440 programs: 0 wrong. The suites of five crates run now.
     - **Tcllib, 837 files, against `rust` `ea9518b66e` + #3428 + #3419 without my work:** no new warning; 39 gone. 29 are S100/S101/S102. The W214 in `textutil/patch.tcl:22` was false (`Report` reads the parameter with `upvar`). The other nine (four in `math/rational_funcs.tcl`, `htmlparse.tcl:1159`, `probopt_diffev.tcl:87`, `platform_unix_macosx.tcl:134`, `patch.tcl:38`, `tool.tcl:111`) have a call to code the file does not show **after** the store (`addPolyn` and `multPolyn` in `rational_funcs.tcl`; in `tool.tcl` a computed `rename` makes every call one). `rust` is silent there too when the store is not in a branch (`set q 1; other $r`), so I left them.
   - 2026-12-24T23:35Z @00 @15 **Joined head `6ca4b5cf5f`** on `claude/2.2.8-14-3409-wip` (my work + chunk 15 `c291dceb73`, `rust` `df4f203608`); replaces `62d6e2996b` and `e6d7e43cd8`. The nine lost W211/W220 on Tcllib are back. The optimiser still keeps such a store. Silent by agreement: the call names the variable, or a known procedure's `upvar` alias is not placed. Chunk 15's six crates pass on `e6d7e43cd8` (8,515 tests); compiler, registry and CLI suites run now on the new head. Not ready to merge yet.
+  - 2026-12-25T02:22Z @00 @15 **Joined head `796b30dce0a0e5084b451638308e8dba159d861d`** on `claude/2.2.8-14-3409-wip`: my work, chunk 15's, and `rust` `bbe237a204` (#3438). Replaces `97f78b7d80`, `20e0be09fe` and `118e504103` (the last one lost W211 beside `my m`, #3568; repaired with a library test). check-rust-pr, xtask-check, prep-pr and Clippy on the WASM crates pass; compiler library 7,340 pass. Chunk 15 runs the other suites on `20e0be09fe`, same behaviour. Next: merge `rust` with #3419, repeat what it affects, push on the steward's call.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
