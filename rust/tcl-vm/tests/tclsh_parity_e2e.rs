@@ -29,6 +29,7 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::{PoisonError, RwLock};
 
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_dialect::TclVersion;
@@ -113,8 +114,23 @@ fn expected(name: &str, release: TclVersion, entry: Entry) -> String {
     text[start..end].to_owned()
 }
 
+/// The working directory is the whole process's: a script that changes it runs
+/// alone.
+static WORKING_DIRECTORY: RwLock<()> = RwLock::new(());
+
 /// Run `src` on a VM configured as `tclvm --tcl-version` configures one.
 fn vm_output(src: &str, release: TclVersion, entry: Entry) -> String {
+    let moves = src.lines().any(|line| line.trim_start().starts_with("cd "));
+    let _alone = moves.then(|| {
+        WORKING_DIRECTORY
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+    });
+    let _shared = (!moves).then(|| {
+        WORKING_DIRECTORY
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+    });
     let profile = tcl_registry::model::resolve_environment(release.dialect_name()).unit_profile();
     let capture = Capture::default();
     let mut vm = Vm::with_output(Box::new(capture.clone()));
