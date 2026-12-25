@@ -1418,6 +1418,13 @@ fn w210_reads_across_a_caller_frame_script_keep_existence_proofs_2290() {
     };
     check_w210(&[
         (chain("puts reading"), Vec::new()),
+        (
+            format!(
+                "proc Put {{v}} {{uplevel 1 [list set x $v]}}; {}",
+                chain("Put 1")
+            ),
+            Vec::new(),
+        ),
         (chain("unset -nocomplain max"), vec![(7, 8)]),
         (chain("if {$low} {unset min}"), vec![(7, 8)]),
         (measure(stores, "$data"), Vec::new()),

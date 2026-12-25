@@ -544,7 +544,8 @@ impl PhiUndefIndex {
             // edge.
             let this_block = ctx.phi_block.get(key).copied();
             for (&pred, &incoming) in &phi.incoming {
-                if !ctx.considered.contains(&pred) {
+                if !ctx.considered.contains(&pred) || ctx.sccp.needs_an_unseen_unset(ctx.ssa, pred)
+                {
                     continue;
                 }
                 // A phi has one operand per predecessor *edge*; an operand

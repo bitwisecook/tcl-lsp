@@ -6670,6 +6670,7 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),

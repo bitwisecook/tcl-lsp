@@ -383,6 +383,10 @@ pub struct SccpResult {
     /// `![info exists x]`'s false one) and the block the edge enters,
     /// whether or not the rung refines the place.
     pub existence_guards: Vec<(String, BlockId, BlockId)>,
+    /// Each block entered only where the last test of a chain finds unset the
+    /// one name an enclosing `||` of tests leaves, so only where code the
+    /// module cannot see unset it between them. W210 takes it not to run.
+    pub unseen_unset_arms: Vec<BlockId>,
     /// Each loop the solver ran to its exit over the exact state it starts
     /// from (`docs/design/compiler/value-transfers.md` § *Bounded-loop
     /// enumeration*), in the order of the blocks they leave to.
@@ -549,6 +553,13 @@ impl SccpResult {
         self.existence_guards.iter().any(|(place, _, entered)| {
             place == name && crate::loops::dominates(ssa, *entered, block)
         })
+    }
+
+    /// Whether `block` runs only where code the module cannot see unset a
+    /// variable ([`Self::unseen_unset_arms`]).
+    #[must_use]
+    pub fn needs_an_unseen_unset(&self, ssa: &SsaFunction, block: BlockId) -> bool {
+        (self.unseen_unset_arms.iter()).any(|&arm| crate::loops::dominates(ssa, arm, block))
     }
 
     /// The blocks whose `info exists` test enters a guard of `name` that
@@ -1329,6 +1340,7 @@ fn settled_result(
         value_entries,
         query_places: rung.query_places,
         existence_guards: rung.guards,
+        unseen_unset_arms: rung.unseen_unset_arms,
         ..facts
     }
 }
@@ -1927,6 +1939,8 @@ struct ExistenceRun {
     /// Each existence guard of the function: a place a guarded edge proves
     /// bound, and the block the edge enters ([`SccpResult::existence_guards`]).
     guards: Vec<(String, BlockId, BlockId)>,
+    /// [`SccpResult::unseen_unset_arms`].
+    unseen_unset_arms: Vec<BlockId>,
     /// Each executable block's entry state.
     entry_states: HashMap<BlockId, Vec<Existence>>,
 }
@@ -1950,6 +1964,8 @@ struct RungResults {
     /// the dataflow diagnostics must collect them itself
     /// (`existence_guards`) or lose every `info exists` guard.
     guards: Vec<(String, BlockId, BlockId)>,
+    /// [`SccpResult::unseen_unset_arms`].
+    unseen_unset_arms: Vec<BlockId>,
 }
 
 /// Join `incoming` into `state`, place by place.
@@ -2086,6 +2102,7 @@ impl ExistenceRun {
             refinements,
             by_edge,
             guards,
+            unseen_unset_arms: facts.iter().filter_map(|branch| branch.dead_arm).collect(),
             entry_states: HashMap::new(),
         }
     }
@@ -2099,6 +2116,7 @@ impl ExistenceRun {
             reads: self.reads,
             exits: self.exits,
             guards: self.guards,
+            unseen_unset_arms: self.unseen_unset_arms,
         }
     }
 
@@ -2287,9 +2305,10 @@ struct BranchFact {
     edge: (BlockId, BlockId),
     /// What the edge proves.
     fact: crate::tcl_expr_eval::PlaceFact,
-    /// Whether it holds whatever code the module cannot see does. Another is
-    /// W210's alone ([`SccpResult::existence_guards`]) and refines no place.
-    refines: bool,
+    /// Set where the fact holds only while no code the module cannot see
+    /// unsets the place: the arm that then does not run
+    /// ([`SccpResult::unseen_unset_arms`]). Such a fact refines no place.
+    dead_arm: Option<BlockId>,
 }
 
 /// What every branch edge of the function proves: the true and the false
@@ -2354,7 +2373,7 @@ fn branch_facts(
             out.extend(facts.into_iter().map(|fact| BranchFact {
                 edge: (block_id, target),
                 fact,
-                refines: true,
+                dead_arm: None,
             }));
         }
     }
@@ -2454,7 +2473,7 @@ fn last_remaining_existence_test(
             .then(|| incoming.iter().next().copied())
             .flatten()
     };
-    let (test, _, _) = branch(block_id)?;
+    let (test, _, otherwise) = branch(block_id)?;
     let name = local_existence_test(test, reading)?;
     let pred = sole_predecessor(block_id)?;
     let mut below = vec![block_id];
@@ -2477,7 +2496,10 @@ fn last_remaining_existence_test(
             {
                 return None;
             }
-            let refines = existence_is_kept((cfg, ssa), (parent, &below), &alternatives, reading)?;
+            let proven = existence_is_kept((cfg, ssa), (parent, &below), &alternatives, reading)?;
+            if !proven && sole_predecessor(otherwise) != Some(block_id) {
+                return None;
+            }
             return crate::tcl_expr_eval::condition_edge_facts(test, reading)
                 .on_true
                 .into_iter()
@@ -2485,7 +2507,7 @@ fn last_remaining_existence_test(
                 .map(|fact| BranchFact {
                     edge: (pred, block_id),
                     fact,
-                    refines,
+                    dead_arm: (!proven).then_some(otherwise),
                 });
         } else {
             return None;
@@ -2601,10 +2623,10 @@ fn existence_refinements(
     for BranchFact {
         edge,
         fact,
-        refines,
+        dead_arm,
     } in facts
     {
-        if fact.domain != FactDomain::Existence || !refines {
+        if fact.domain != FactDomain::Existence || dead_arm.is_some() {
             continue;
         }
         let Some(symbol) = ssa
@@ -2635,6 +2657,7 @@ fn existence_refinements(
 fn existence_guards(facts: &[BranchFact]) -> Vec<(String, BlockId, BlockId)> {
     facts
         .iter()
+        .filter(|branch| branch.dead_arm.is_none())
         .filter(|branch| {
             matches!(
                 branch.fact.fact,
