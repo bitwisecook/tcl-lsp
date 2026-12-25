@@ -4874,6 +4874,7 @@ fn spawn_diagnostics_worker(slots: Arc<Mutex<HashMap<Uri, DiagSlot>>>, uri: Uri)
                 }
                 return;
             };
+            let config = job.config;
             let settled = run_diagnostics_core(inputs, &uri, job).await;
             if !settled {
                 // Cancelled mid-flight — re-mark dirty so we retry the latest
@@ -4911,7 +4912,7 @@ fn spawn_diagnostics_worker(slots: Arc<Mutex<HashMap<Uri, DiagSlot>>>, uri: Uri)
             // publish-then-enrich shape the semantic-token tiers use. Salsa
             // memoisation makes the second pass cheap apart from what the
             // evidence genuinely invalidated.
-            refresh_cross_file_evidence(&evidence_handles, &slots, &uri).await;
+            refresh_cross_file_evidence(&evidence_handles, &slots, &uri, config).await;
         }
     });
 }
@@ -4922,6 +4923,7 @@ async fn refresh_cross_file_evidence(
     handles: &EvidenceHandles,
     slots: &Arc<Mutex<HashMap<Uri, DiagSlot>>>,
     uri: &Uri,
+    config: tcl_lsp_db::AnalyserConfig,
 ) {
     // Call-site evidence first, class factories second — deliberately, and
     // *not* in dependency order.  `file_call_site_evidence` does read the
@@ -4948,7 +4950,7 @@ async fn refresh_cross_file_evidence(
     // quarantine is no verdict on the answers already published, and a
     // pass on another worker would only run the crashing body again.
     sync_evaluator_epoch(&handles.db).await;
-    let evidence_changes = sync_cross_file_evidence(handles).await;
+    let evidence_changes = settle_cross_file_evidence(handles, slots, uri, config).await;
     let evidence_requires_self_refresh = evidence_changes.requires_self_refresh.contains(uri);
     let mut changed = evidence_changes.changed;
     let wake = RoundReschedule {
@@ -4989,9 +4991,9 @@ async fn refresh_cross_file_evidence(
     // Re-analyse *this* document only when the refresh can change its result:
     // a non-empty table retracts a fold, while losing a previously-covered
     // `source` boundary must withdraw a fold the just-finished run could have
-    // made from stale evidence. Going from no view to an empty view can only
-    // add a hint, so leaving that until the next edit avoids a byte-identical
-    // duplicate publish in the common case. Any class-factory move can alter
+    // made from stale evidence. Going from no view to an empty view changes
+    // the result only when it seeds a procedure, which the sync reports;
+    // otherwise a second publish would be byte-identical. Any class-factory move can alter
     // the document that drove the round, including removal of the last one.
     if changed.contains(uri)
         && (evidence_requires_self_refresh
@@ -5342,12 +5344,12 @@ async fn apply_cross_file_evidence_if_current(
     handles: &EvidenceHandles,
     revision: salsa::Revision,
     pending: Vec<CrossFileEvidenceUpdate>,
-) -> CrossFileEvidenceChanges {
+) -> Option<CrossFileEvidenceChanges> {
     use salsa::Setter as _;
 
     let mut db = handles.db.lock().await;
     if tcl_lsp_db::database_revision(&db) != revision {
-        return CrossFileEvidenceChanges::default();
+        return None;
     }
     let mut changes = CrossFileEvidenceChanges {
         changed: Vec::with_capacity(pending.len()),
@@ -5375,7 +5377,38 @@ async fn apply_cross_file_evidence_if_current(
         }
         changes.changed.push(update.uri);
     }
-    changes
+    Some(changes)
+}
+
+/// How many times [`settle_cross_file_evidence`] reads the project again
+/// before it leaves the evidence to the next refresh.
+const EVIDENCE_SYNC_ROUNDS: usize = 16;
+
+/// Run [`sync_cross_file_evidence`] until a pass is not overtaken by another
+/// database write.
+///
+/// The overtaking write need not be an edit: a configuration pull, a pack
+/// reload or a peer worker's own refresh moves the revision too, and none of
+/// those schedules `uri` again. Dropping the pass there would leave `uri`
+/// published without its evidence until someone types in it.
+///
+/// An edit of `uri` itself ends the loop, because its slot is dirty and the
+/// worker analyses the new text and refreshes after that.
+async fn settle_cross_file_evidence(
+    handles: &EvidenceHandles,
+    slots: &Arc<Mutex<HashMap<Uri, DiagSlot>>>,
+    uri: &Uri,
+    config: tcl_lsp_db::AnalyserConfig,
+) -> CrossFileEvidenceChanges {
+    for _ in 0..EVIDENCE_SYNC_ROUNDS {
+        if let Some(changes) = sync_cross_file_evidence(handles, Some((uri, config))).await {
+            return changes;
+        }
+        if slots.lock().await.get(uri).is_none_or(|slot| slot.dirty) {
+            break;
+        }
+    }
+    CrossFileEvidenceChanges::default()
 }
 
 /// Refresh every project file's [`tcl_lsp_db::SourceFile::external_call_sites`]
@@ -5397,8 +5430,8 @@ async fn apply_cross_file_evidence_if_current(
 /// so the caller must reschedule them or `lib.tcl` keeps showing a diagnostic
 /// the project no longer supports.
 ///
-/// Salsa cancellation is caught and reported as "nothing changed": the edit
-/// that cancelled this pass drives its own refresh.
+/// `None` when another write cancelled the read or moved the database before
+/// the result could be applied; [`settle_cross_file_evidence`] runs it again.
 ///
 /// **The project-wide read runs on a cloned salsa snapshot inside
 /// `spawn_blocking`**, so the `db` mutex — which every feature read path and
@@ -5422,7 +5455,15 @@ async fn apply_cross_file_evidence_if_current(
 /// `caller_in_a_sourcing_file_with_a_differing_literal_clears_i230` in the e2e
 /// suite runs with `crossFileResolution` at its default (off) and fails
 /// immediately if this is gated on it.
-async fn sync_cross_file_evidence(handles: &EvidenceHandles) -> CrossFileEvidenceChanges {
+///
+/// `published` names the document whose pass just published, with the
+/// configuration it ran under. That pass had no project view the first time,
+/// so it seeded no procedure from its callers; when the first view lets it
+/// seed one, the document is reported as needing another pass (#3556).
+async fn sync_cross_file_evidence(
+    handles: &EvidenceHandles,
+    published: Option<(&Uri, tcl_lsp_db::AnalyserConfig)>,
+) -> Option<CrossFileEvidenceChanges> {
     // A removal changes membership and the Salsa project under the rehoming
     // transaction; a live orphan edit does so under live publication. Exclude
     // both until one matching Salsa snapshot has captured them. Coverage then
@@ -5438,7 +5479,7 @@ async fn sync_cross_file_evidence(handles: &EvidenceHandles) -> CrossFileEvidenc
         let _rehoming = handles.rehoming_gate.lock().await;
         let _live_publication = handles.live_publication_gate.lock().await;
         let Some(captured) = capture_cross_file_evidence_snapshot(handles).await else {
-            return CrossFileEvidenceChanges::default();
+            return Some(CrossFileEvidenceChanges::default());
         };
         captured
     };
@@ -5446,6 +5487,7 @@ async fn sync_cross_file_evidence(handles: &EvidenceHandles) -> CrossFileEvidenc
     // cancellation unwind discards the whole `pending` list without applying
     // anything, so no torn state can be observed afterwards.
     let store = Arc::clone(&handles.store);
+    let published = published.map(|(uri, config)| (uri.clone(), config));
     let pending = crate::rt::spawn_blocking(move || {
         salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
             let covered = files_with_covered_load_targets(&snapshot, &files, &members);
@@ -5462,8 +5504,18 @@ async fn sync_cross_file_evidence(handles: &EvidenceHandles) -> CrossFileEvidenc
                         .then(|| wanted_source_bindings(&snapshot, file, project, store.as_ref()))
                         .flatten();
                     let have = file.external_call_sites(&*snapshot).as_ref();
-                    let requires_self_refresh =
-                        is_member && !covered.contains(&uri) && have.is_some();
+                    let requires_self_refresh = is_member
+                        && match (have, &call_sites) {
+                            (Some(_), None) => !covered.contains(&uri),
+                            (None, Some(_)) => published.as_ref().is_some_and(|(ran, config)| {
+                                *ran == uri
+                                    && tcl_lsp_db::document_compilation_unit_for(
+                                        &*snapshot, file, *config,
+                                    )
+                                    .is_some_and(|unit| unit.host_view_would_seed())
+                            }),
+                            _ => false,
+                        };
                     let bindings_changed =
                         file.source_binding_snapshot(&*snapshot) != &source_bindings;
                     (bindings_changed || !call_site_evidence_matches(have, call_sites.as_ref()))
@@ -5481,7 +5533,7 @@ async fn sync_cross_file_evidence(handles: &EvidenceHandles) -> CrossFileEvidenc
     })
     .await;
     let Ok(Some(pending)) = pending else {
-        return CrossFileEvidenceChanges::default();
+        return None;
     };
     // Short write section. Any intervening Salsa write invalidates the whole
     // result: applying one file at a time after a source retirement or newer
@@ -40830,14 +40882,18 @@ mod tests {
             store: Arc::clone(&backend.store),
         };
 
-        let first = sync_cross_file_evidence(&handles).await;
+        let first = sync_cross_file_evidence(&handles, None)
+            .await
+            .expect("nothing else writes");
         assert_eq!(
             first.changed.len(),
             2,
             "the cold pass gives both covered files a view: {:?}",
             first.changed,
         );
-        let second = sync_cross_file_evidence(&handles).await;
+        let second = sync_cross_file_evidence(&handles, None)
+            .await
+            .expect("nothing else writes");
         assert!(
             second.changed.is_empty(),
             "an unchanged project must write no input: {:?}",
@@ -40950,7 +41006,9 @@ mod tests {
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
             store: Arc::clone(&backend.store),
         };
-        let initial = sync_cross_file_evidence(&handles).await;
+        let initial = sync_cross_file_evidence(&handles, None)
+            .await
+            .expect("nothing else writes");
         assert!(initial.changed.contains(&main));
         {
             let mut db = backend.db.lock().await;
@@ -40965,12 +41023,101 @@ mod tests {
             DiagSlot::default(),
         )])));
 
-        refresh_cross_file_evidence(&handles, &slots, &main).await;
+        let config = *backend.db_config.lock().await;
+        refresh_cross_file_evidence(&handles, &slots, &main, config).await;
 
         assert!(
             slots.lock().await[&main].dirty,
             "coverage loss must schedule the driving document's soundness pass",
         );
+    }
+
+    /// A configuration write that lands while the evidence is being read
+    /// schedules nothing, so the refresh itself has to read again: the
+    /// document would otherwise keep the diagnostics it published without it.
+    #[tokio::test]
+    async fn a_config_write_during_the_refresh_does_not_lose_the_evidence_3556() {
+        let backend = test_backend();
+        let main = Uri::from_str("file:///w/overtaken-evidence.tcl").unwrap();
+        backend
+            .db_set_source(
+                &main,
+                "proc helper {mode} { return $mode }\nhelper prod\n",
+                "tcl8.6".to_owned(),
+            )
+            .await;
+        let handles = EvidenceHandles {
+            db: Arc::clone(&backend.db),
+            db_files: Arc::clone(&backend.db_files),
+            db_project_members: Arc::clone(&backend.db_project_members),
+            db_project: Arc::clone(&backend.db_project),
+            workspace_index: Arc::clone(&backend.workspace_index),
+            documents: Arc::clone(&backend.documents),
+            rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            live_publication_gate: Arc::clone(&backend.live_publication_gate),
+            class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
+        };
+        let slots = Arc::new(Mutex::new(HashMap::from([(
+            main.clone(),
+            DiagSlot::default(),
+        )])));
+
+        let config = *backend.db_config.lock().await;
+        // One thread, polled in this order: the refresh takes its snapshot and
+        // waits for the read, and the write moves the revision before the
+        // refresh can apply the result.
+        tokio::join!(
+            biased;
+            refresh_cross_file_evidence(&handles, &slots, &main, config),
+            backend.sync_db_config(),
+        );
+
+        let db = backend.db.lock().await;
+        let files = backend.db_files.lock().await;
+        assert!(
+            files[&main].external_call_sites(&*db).is_some(),
+            "the refresh must read again after the write overtook it",
+        );
+    }
+
+    /// A document's first pass has no project view, so it seeds no procedure
+    /// from its callers. The first view has to schedule another pass when it
+    /// lets one be seeded, and must not when the result would be the same.
+    #[tokio::test]
+    async fn the_first_project_view_reanalyses_only_a_document_it_seeds_3556() {
+        for (call, reanalysed) in [("helper prod", true), ("helper [gets stdin]", false)] {
+            let backend = test_backend();
+            let main = Uri::from_str("file:///w/first-view-3556.tcl").unwrap();
+            backend
+                .db_set_source(
+                    &main,
+                    &format!("proc helper {{mode}} {{ return $mode }}\n{call}\n"),
+                    "tcl8.6".to_owned(),
+                )
+                .await;
+            let handles = EvidenceHandles {
+                db: Arc::clone(&backend.db),
+                db_files: Arc::clone(&backend.db_files),
+                db_project_members: Arc::clone(&backend.db_project_members),
+                db_project: Arc::clone(&backend.db_project),
+                workspace_index: Arc::clone(&backend.workspace_index),
+                documents: Arc::clone(&backend.documents),
+                rehoming_gate: Arc::clone(&backend.rehoming_gate),
+                live_publication_gate: Arc::clone(&backend.live_publication_gate),
+                class_factory_generation: Arc::clone(&backend.class_factory_generation),
+                store: Arc::clone(&backend.store),
+            };
+            let slots = Arc::new(Mutex::new(HashMap::from([(
+                main.clone(),
+                DiagSlot::default(),
+            )])));
+            let config = *backend.db_config.lock().await;
+
+            refresh_cross_file_evidence(&handles, &slots, &main, config).await;
+
+            assert_eq!(slots.lock().await[&main].dirty, reanalysed, "{call}");
+        }
     }
 
     /// The evaluator epoch reaches the query database after a diagnostics
@@ -41015,7 +41162,8 @@ mod tests {
             DiagSlot::default(),
         )])));
 
-        refresh_cross_file_evidence(&handles, &slots, &uri).await;
+        let config = *backend.db_config.lock().await;
+        refresh_cross_file_evidence(&handles, &slots, &uri, config).await;
 
         assert!(
             taken().await.is_some_and(|epoch| epoch >= moved),
@@ -41054,8 +41202,9 @@ mod tests {
             store: Arc::clone(&backend.store),
         };
         assert!(
-            sync_cross_file_evidence(&handles)
+            sync_cross_file_evidence(&handles, None)
                 .await
+                .expect("nothing else writes")
                 .changed
                 .contains(&orphan),
             "the admitted file must first receive call-site evidence",
@@ -41073,8 +41222,9 @@ mod tests {
             "the regression requires the orphan local handle to remain",
         );
         assert!(
-            sync_cross_file_evidence(&handles)
+            sync_cross_file_evidence(&handles, None)
                 .await
+                .expect("nothing else writes")
                 .changed
                 .contains(&orphan),
             "retiring the orphan's evidence must be reported as a change",
@@ -41118,8 +41268,9 @@ mod tests {
             store: Arc::clone(&backend.store),
         };
         assert!(
-            sync_cross_file_evidence(&handles)
+            sync_cross_file_evidence(&handles, None)
                 .await
+                .expect("nothing else writes")
                 .changed
                 .contains(&lib),
         );
@@ -41149,7 +41300,7 @@ mod tests {
         )
         .await;
         assert!(
-            changed.changed.is_empty(),
+            changed.is_none(),
             "a result from an older Salsa revision must be discarded",
         );
         let db = backend.db.lock().await;
@@ -41288,7 +41439,8 @@ mod tests {
 
         let publication = backend.live_publication_gate.lock().await;
         let mut db = backend.db.lock().await;
-        let syncing = crate::rt::spawn(async move { sync_cross_file_evidence(&handles).await });
+        let syncing =
+            crate::rt::spawn(async move { sync_cross_file_evidence(&handles, None).await });
         crate::rt::timeout(std::time::Duration::from_secs(5), async {
             loop {
                 if backend.rehoming_gate.try_lock().is_err() {

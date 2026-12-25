@@ -231,7 +231,10 @@ impl Access {
             && saved.needs_call_site_evidence(&context, text).await
         {
             let handles = crate::EvidenceHandles::from_inputs(inputs);
-            let changed = crate::sync_cross_file_evidence(&handles).await.changed;
+            let changed = crate::sync_cross_file_evidence(&handles, None)
+                .await
+                .expect("nothing else writes")
+                .changed;
             crate::reschedule_peers(&inputs.diag_slots, uri, changed).await;
             context = Context::capture(inputs, job, &cache, false).await?;
         }

@@ -1891,6 +1891,27 @@ struct BuiltProcedureUnits {
 }
 
 impl CompilationUnit {
+    /// Whether this unit, built without a host's cross-file view, would seed
+    /// a procedure from its callers once a host says no other file calls in.
+    ///
+    /// A host that published diagnostics from such a unit asks this before it
+    /// analyses the document again: `false` means an empty view changes
+    /// nothing.
+    #[must_use]
+    pub fn host_view_would_seed(&self) -> bool {
+        let scope = &self.caller_scope;
+        let view = crate::unit_scope::UnitCallerView {
+            linkage: scope.linkage,
+            has_cross_file_evidence: true,
+            proc_binding_trust: &scope.proc_binding_trust,
+        };
+        !scope.has_cross_file_evidence
+            && self.ir_module.procedures.iter().any(|(qname, proc)| {
+                params_constants_from_call_sites(&proc.params, &scope.call_sites, qname, &view)
+                    .is_some()
+            })
+    }
+
     /// Build a [`CompilationUnit`] by running the pipeline
     /// end-to-end: `lower_to_ir` → `build_cfg` → per-function
     /// SSA / def-use / SCCP.
@@ -4542,6 +4563,31 @@ apply {{} {set lambdaLocal lambda; return $lambdaLocal} ::oo}
                         declared_commands: None,
                     },
                 )
+            }
+
+            /// A unit built without a view says whether an empty one would
+            /// seed it, and agrees with the unit that has the view (#3556).
+            #[test]
+            fn a_unit_knows_whether_an_empty_view_would_seed_it() {
+                let reg = registry();
+                let empty = CallSiteEvidence::default();
+                for (tail, seeded) in [
+                    ("helper prod", true),
+                    ("helper prod\nhelper dev", false),
+                    ("package provide lib 1.0\nhelper prod", false),
+                    ("", false),
+                ] {
+                    let src = format!("proc helper {{mode}} {{ return $mode }}\n{tail}\n");
+                    let alone = CompilationUnit::build_for(&src, &reg, false);
+                    let viewed = build_with_evidence(&src, &reg, &empty);
+                    assert_eq!(alone.host_view_would_seed(), seeded, "{tail}");
+                    assert_eq!(
+                        !viewed.caller_scope.param_constants_by_proc.is_empty(),
+                        seeded,
+                        "{tail}"
+                    );
+                    assert!(!viewed.host_view_would_seed(), "{tail}");
+                }
             }
 
             /// FP guard — the reported bug. With `main.tcl`'s `helper dev`
