@@ -3569,7 +3569,8 @@ impl RenameWalk {
     }
 
     /// Record what a diagnostic counts as read by the call that `marker` marks,
-    /// of the versions `live` there.
+    /// of the versions `live` there. An alias the call does not place can only
+    /// be to a name in a computed word (`p $name`).
     fn record_apparent_reads(
         &mut self,
         marker: &Statement,
@@ -3586,7 +3587,10 @@ impl RenameWalk {
             _ => None,
         });
         for (name, &version) in live {
-            if !unseen || args.is_some_and(|args| args.contains(name)) {
+            let passed = args.map_or(!unseen, |args| {
+                args.contains(name) || (!unseen && args.iter().any(|arg| arg.contains(['$', '['])))
+            });
+            if passed {
                 self.out.named_call_versions.push((name.clone(), version));
                 continue;
             }

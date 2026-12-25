@@ -4968,6 +4968,9 @@ fn emit_regexp_pattern_warnings<S: std::hash::BuildHasher>(
 /// hazard (see [`collect_coercion_operands`]).
 struct CoercionOperand {
     name: String,
+    /// The variable whose taint the operand has: `a(k)` for a constant key,
+    /// the array for a computed one.
+    place: String,
     /// Offset of this occurrence relative to the expr's own source text,
     /// when known. `None` for a var recovered from an unparsed
     /// [`ExprNode::Raw`] fallback, which carries no per-occurrence
@@ -5078,11 +5081,15 @@ fn collect_coercion_operands(
     }
     match expr {
         ExprNode::Var {
-            name, start, end, ..
+            text,
+            name,
+            start,
+            end,
         } => {
             if in_context && !name.is_empty() {
                 out.push(CoercionOperand {
                     name: name.clone(),
+                    place: crate::naming::element_var_name(text).to_owned(),
                     rel_span: Some((*start, *end)),
                 });
             }
@@ -5114,7 +5121,7 @@ fn collect_coercion_operands(
             }
         }
         ExprNode::Raw { text } => {
-            let names = (ExprNode::Raw { text: text.clone() }).vars_with_grammar(grammar);
+            let names = expr.vars_element_qualified_with_grammar(grammar);
             if !in_context
                 && holds_one_whole_var_ref(
                     text,
@@ -5124,9 +5131,10 @@ fn collect_coercion_operands(
             {
                 return;
             }
-            for name in names {
+            for place in names {
                 out.push(CoercionOperand {
-                    name,
+                    name: crate::naming::normalise_var_name(&place).to_owned(),
+                    place,
                     rel_span: None,
                 });
             }
@@ -5156,12 +5164,12 @@ fn emit_expr_coercion_warnings<S: std::hash::BuildHasher>(
 ) {
     let mut hits = Vec::new();
     collect_coercion_operands(expr, true, &mut hits, 0, grammar);
-    let mut emitted: FxHashSet<Symbol> = FxHashSet::default();
+    let mut emitted: FxHashSet<String> = FxHashSet::default();
     for hit in hits {
-        let Some((sym, ver)) = resolve(&hit.name) else {
+        let Some((sym, ver)) = resolve(&hit.place) else {
             continue;
         };
-        if is_seeded_global_v0(&hit.name, ver) || !emitted.insert(sym) {
+        if is_seeded_global_v0(&hit.name, ver) || emitted.contains(&hit.name) {
             continue;
         }
         let t = taints
@@ -5171,6 +5179,7 @@ fn emit_expr_coercion_warnings<S: std::hash::BuildHasher>(
         if !t.is_tainted() {
             continue;
         }
+        emitted.insert(hit.name.clone());
         let span = match (hit.rel_span, base_offset) {
             (Some((s, e)), Some(base)) => Span::new(base + s, base + e),
             _ => fallback_span,
@@ -9097,6 +9106,59 @@ mod tests {
         ] {
             let hits = switch_integer_t100s(release, call);
             assert!(hits.is_empty(), "{release} `{call}`: {hits:?}");
+        }
+    }
+
+    #[test]
+    fn t100_reads_the_element_a_condition_names() {
+        use crate::compilation_unit::CompilationUnit;
+        let registry = CommandRegistry::build_default();
+        let lines = |body: &str| -> Vec<usize> {
+            let source = format!("proc f {{k n}} {{\n{body}\n}}\n");
+            let cu = CompilationUnit::build_for(&source, &registry, false)
+                .with_interprocedural(&registry, None);
+            find_taint_warnings_for_cu(&cu, &registry, None)
+                .iter()
+                .filter(|w| w.code == DiagCode::T100)
+                .map(|w| source[..w.span.start() as usize].matches('\n').count())
+                .collect()
+        };
+        for (body, expected) in [
+            (
+                "global c\nset c(m) [gets stdin]\nif {$c(p)} {puts 1}",
+                vec![],
+            ),
+            (
+                "global c\nif {$n} {set c(m) [gets stdin]}\nif {$c(p)} {foo $c(p,x)}\nif {$c(q)} {puts 2}",
+                vec![],
+            ),
+            (
+                "set c(p) 1\nset c(m) [gets stdin]\nset x [expr {$c(p) + 1}]",
+                vec![],
+            ),
+            (
+                "global c\nset c(m) [gets stdin]\nif {$c(m)} {puts 1}",
+                vec![3],
+            ),
+            (
+                "global c\nif {$n} {set c(m) [gets stdin]}\nif {$c(m)} {puts 1}",
+                vec![3],
+            ),
+            (
+                "global c\nset c($k) [gets stdin]\nif {$c(m)} {puts 1}",
+                vec![3],
+            ),
+            (
+                "global c\nset c(m) [gets stdin]\nif {$c($k)} {puts 1}",
+                vec![3],
+            ),
+            (
+                "set c(p) 1\nset c(m) [gets stdin]\nset x [expr {$c(p) + $c(m)}]",
+                vec![3],
+            ),
+            ("array set c [gets stdin]\nif {$c(m)} {puts 1}", vec![2]),
+        ] {
+            assert_eq!(lines(body), expected, "{body}");
         }
     }
 
