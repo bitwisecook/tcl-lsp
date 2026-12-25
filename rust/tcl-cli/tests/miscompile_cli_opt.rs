@@ -673,3 +673,30 @@ fn a_variable_a_nested_command_binds_is_written() {
         ],
     );
 }
+
+/// A braced word that names a variable is the name as it stands: `{$i}` in a
+/// `catch`, a handler or a `dict` command is not `i` (#3565).
+#[test]
+fn a_braced_dollar_name_is_not_the_variable_after_the_dollar() {
+    let body = |command: &str| format!("proc p {{}} {{set i 1; {command}; puts $i}}\np\n");
+    let since_84 = [
+        "catch {error x} {$i}",
+        "catch {error x} {${i}}",
+        "catch {error x} {$i(1)}",
+    ]
+    .map(body);
+    let since_86 = [
+        "catch {error x} m {${i}}",
+        "try {error x} on error {m $i} {}",
+        "try {error x} on error {m ${i}} {}",
+        "try {error x} trap {} {${i}} {}",
+        "dict set {$i} a 5",
+    ]
+    .map(body);
+    let printing_1 = |sources: &[String], since| {
+        let cases: Vec<_> = sources.iter().map(|s| (s.as_str(), "1\n", "")).collect();
+        assert_rewrites(since, &cases);
+    };
+    printing_1(&since_84, "8.4");
+    printing_1(&since_86, "8.6");
+}

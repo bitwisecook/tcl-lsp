@@ -38,7 +38,7 @@ use crate::ir::{
     ForeachIterator, HandlerMatch, IfClause, Script, Statement, SwitchArm, SwitchMode, TryHandler,
 };
 use crate::lowering_hooks::word_content_base;
-use crate::naming::normalise_var_name;
+use crate::naming::normalise_var_name_braced;
 use crate::registry_invocation::{EffectiveInvocationWord, effective_command_arguments};
 use crate::segmenter::SegmentedCommand;
 use tcl_syntax::expr::ExprNode;
@@ -858,8 +858,8 @@ impl Lowerer<'_> {
         }
 
         let body = self.lower_body_from_tok(&args[0], Some(&arg_tokens[0]), namespace);
-        let result_var = args.get(1).map(|a| normalise_var_name(a).to_owned());
-        let options_var = args.get(2).map(|a| normalise_var_name(a).to_owned());
+        let target = |index: usize| Some(super::bound_name(seg, index + 1, args.get(index)?));
+        let (result_var, options_var) = (target(1), target(2));
 
         Statement::Catch {
             span: seg.span,
@@ -1040,8 +1040,10 @@ impl Lowerer<'_> {
         };
         let (var_names, vars_word) =
             super::known_binders(seg, var_list_idx + 1, &args[var_list_idx], var_names);
-        let var_name = var_names.first().map(|v| normalise_var_name(v).to_owned());
-        let options_var = var_names.get(1).map(|v| normalise_var_name(v).to_owned());
+        // An element is a name as it stands: `{$i}` binds `$i`.
+        let bound =
+            |at: usize| Some(normalise_var_name_braced(var_names.get(at)?, true).to_owned());
+        let (var_name, options_var) = (bound(0), bound(1));
         let handler_tok = arg_tokens.get(body_idx);
         // A handler whose script word is the fall-through marker shares the
         // next handler's body (like `switch`). Tcl recognises the marker by
@@ -1428,7 +1430,7 @@ impl Lowerer<'_> {
             // `dict` — the variable is `args[1]` (just past the subcommand
             // word) — never a hardcoded subcommand list.
             _ if !sub_args.is_empty() && self.dict_sub_writes_var(args) => {
-                let var_name = normalise_var_name(&sub_args[0]).to_owned();
+                let var_name = super::bound_name(seg, 2, &sub_args[0]);
                 Statement::Call {
                     span: seg.span,
                     command: seg.name().into(),

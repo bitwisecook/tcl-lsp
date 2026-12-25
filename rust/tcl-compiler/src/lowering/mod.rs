@@ -481,6 +481,13 @@ fn known_binders(
     }
 }
 
+/// The variable the word at `idx`, spelt `text`, names. A word that substitutes
+/// nothing is a name as it stands: `{$i}` names `$i`.
+fn bound_name(seg: &SegmentedCommand, idx: usize, text: &str) -> String {
+    let literal = !seg_word_substitutes(seg, idx);
+    crate::naming::normalise_var_name_braced(text, literal).to_owned()
+}
+
 /// True iff `nm` is a static instance-variable name (not a `$var` /
 /// `[cmd]` substitution and not an option flag). Dynamic names are
 /// skipped — conservative.

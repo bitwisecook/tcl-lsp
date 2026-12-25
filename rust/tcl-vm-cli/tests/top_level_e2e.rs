@@ -2450,3 +2450,21 @@ puts [p]
         (expected, "", 0),
     );
 }
+
+/// `{$i}` names the variable `$i`, not `i` (#3565).
+#[test]
+fn a_braced_dollar_name_is_a_name_as_it_stands() {
+    let script = r"
+proc a {} {set i 1; catch {error x} {$i}; list $i [set {$i}]}
+proc b {} {set i 1; catch {error x} {$q(1)}; list $i [set {$q(1)}] [array exists {$q}]}
+proc c {} {set i 1; dict set {$i} a 5; list $i [set {$i}]}
+puts [a]\n[b]\n[c]
+";
+    let expected = "1 x\n1 x 1\n1 {a 5}\n";
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
