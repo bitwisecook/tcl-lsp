@@ -29,6 +29,7 @@
 //! schema-derived table cannot drift from it. Profile names match
 //! [`crate::profiles::ProfileSpec::name`].
 
+#[path = "../traffic_map/event_categories.rs"]
 mod generated;
 
 pub use generated::EVENT_FACTS;
