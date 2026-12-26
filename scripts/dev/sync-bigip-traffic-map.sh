@@ -16,8 +16,9 @@ git -C "$scratch" init --quiet --object-format=sha256
 git -C "$scratch" fetch --quiet --depth 1 https://github.com/bitwisecook/bigip-traffic-map.git "$revision"
 test "$(git -C "$scratch" rev-parse --verify FETCH_HEAD)" = "$revision"
 
-for name in profiles.rs events.rs event_categories.rs; do
-    git -C "$scratch" show "$revision:maps/$name" > "$scratch/$name"
+for path in LICENSE maps/profiles.rs maps/events.rs maps/event_categories.rs; do
+    name=${path##*/}
+    git -C "$scratch" show "$revision:$path" > "$scratch/$name"
     if [[ "$1" == --update ]]; then
         cp "$scratch/$name" "$destination/$name"
     else
