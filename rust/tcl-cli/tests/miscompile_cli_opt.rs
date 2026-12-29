@@ -1264,6 +1264,33 @@ fn a_value_an_unknown_try_handler_name_receives_is_kept() {
     assert_profile_rewrites("aggressive", "8.6", &cases);
 }
 
+/// A reference or a script that an expression's own substitution builds may
+/// name any variable (#3272), and so may a computed name in a nested script
+/// (#3381).
+#[test]
+fn a_store_a_name_built_at_run_time_reaches_is_kept() {
+    let cases = [
+        (r#"puts [expr "\$$n + 1"]"#, "6\n7\n"),
+        (r#"set r [expr "\$$n + 1"]; puts $r"#, "6\n7\n"),
+        (r#"if "\$$n" {puts y}"#, "y\n7\n"),
+        (r#"while "\$$n" {puts y; break}"#, "y\n7\n"),
+        (r#"puts [expr "\[incr $n\] + 1"]; puts $i"#, "7\n6\n7\n"),
+        (
+            "if {[catch {set $n} v]} {puts none} else {puts $v}",
+            "5\n7\n",
+        ),
+        ("puts [if 1 {set $n}]", "5\n7\n"),
+        ("puts [expr {[set $n]}]", "5\n7\n"),
+        (r#"puts "{[incr $n]}""#, "{6}\n7\n"),
+    ]
+    .map(|(read, expected)| {
+        let source = format!("proc p n {{\nset i 5\n{read}\nset i 7; puts $i\n}}\np i\n");
+        (source, expected)
+    });
+    let cases: Vec<_> = cases.iter().map(|(s, e)| (s.as_str(), *e, "")).collect();
+    assert_rewrites("8.4", &cases);
+}
+
 /// The index of an array write is read before the write (#3439).
 #[test]
 fn a_store_only_an_array_index_reads_is_kept() {
