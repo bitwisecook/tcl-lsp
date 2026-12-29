@@ -61,6 +61,11 @@ fn names(text: &str, before: &str, after: char) -> Vec<String> {
 }
 
 fn check(cases: &[Case]) {
+    check_from("8.4", cases);
+}
+
+/// [`check`], with Tcl's own verdict from release `first` on.
+fn check_from(first: &str, cases: &[Case]) {
     for release in RELEASES {
         let dialect = format!("tcl{release}");
         let mut args = vec!["diag", "--json", "--fail-on", "none", "--enable", "W210"];
@@ -83,7 +88,7 @@ fn check(cases: &[Case]) {
             assert_eq!(found, case.reported, "{dialect}: {}", case.script);
         }
     }
-    for (series, tclsh) in tclshs_from("8.4") {
+    for (series, tclsh) in tclshs_from(first) {
         for case in cases {
             let run =
                 run_tclsh_file(std::path::Path::new(&tclsh), case.script).expect("run the control");
@@ -1051,6 +1056,201 @@ puts $x",
 #[test]
 fn a_script_in_another_frame_sets_only_what_it_names_3538() {
     check(CASES_3538);
+}
+
+const LINKED_CASES: &[Case] = &[
+    right(
+        r"uplevel #0 {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 upvar 0 b a
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"namespace eval :: {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"namespace eval q {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"namespace eval q {}; namespace inscope q {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"catch {uplevel #0 {upvar 0 b a}} m
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"catch {namespace eval q {upvar 0 b a}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+puts $a
+set a 1",
+        &["a"],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+puts $a
+set b 1",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #0 {global a; set a 1}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #0 {variable a 1}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #0 {upvar 0 b a}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel 1 {global a; set a 1}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc w {} {global a; set a 1}
+proc p {} {uplevel #0 {global a}; w; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a; set a 1}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+set b 1
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+uplevel #0 {upvar 0 b c}
+set c 1
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+uplevel #0 [list set b 1]
+puts $a",
+        &[],
+    ),
+    right(
+        r"set b 1
+uplevel #0 upvar 0 b a
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc w {} {upvar #0 b x; set x 1}
+uplevel #0 {upvar 0 b a}; w
+puts $a",
+        &[],
+    ),
+    right(
+        r"namespace eval q {upvar 0 ::b a}
+namespace eval q {set a 1}
+puts $b",
+        &[],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+set b 1
+puts $a",
+        &[],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+set a 1
+puts $b",
+        &[],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+foreach i {1 2} {if {$i == 2} {puts $a}; set b 1}",
+        &[],
+    ),
+    right(
+        r"catch {trace add variable a read {set ::a 1 ;#}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc p {} {catch {global a}; puts $a}
+set a 1; p",
+        &[],
+    ),
+    right(
+        r"proc p {} {catch {uplevel 0 {global a}}; puts $a}
+set a 1; p",
+        &[],
+    ),
+    right(
+        r"proc p {} {global a; catch {uplevel #0 {global a; set a 1}}; puts $a}
+p",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+catch {upvar 0 b a}
+set b 1
+::tcltest::test t d -body {puts $a}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+catch {upvar 0 b a}
+::tcltest::test t d -body {puts $a}",
+        &["a"],
+    ),
+];
+
+/// Tcl 8.4 has no `apply`.
+const LAMBDA_CASES: &[Case] = &[
+    right(
+        r"apply {{} {upvar 0 b a}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"apply {{} {upvar #0 b a; set a 1}}
+puts $b",
+        &[],
+    ),
+];
+
+/// A link gives a variable no value. Only a write through it does, and a link a
+/// script makes in another frame is none of the procedure's.
+#[test]
+fn a_link_alone_sets_nothing_3538() {
+    check(LINKED_CASES);
+    check_from("8.5", LAMBDA_CASES);
 }
 
 const CASES_3265: &[Case] = &[

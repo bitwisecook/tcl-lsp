@@ -202,6 +202,23 @@ pub(crate) fn script_links_marker(span: tcl_lexer::Span, links: State) -> Statem
     }
 }
 
+/// The names `stmt` states the links and traces of, if it is such a marker
+/// ([`script_links_marker`]).
+pub(crate) fn script_links(stmt: &Statement) -> impl Iterator<Item = (&str, EscapeFlag)> {
+    let args: &[String] = match stmt {
+        Statement::Call { args, .. }
+            if stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::ScriptLinks) =>
+        {
+            args
+        }
+        _ => &[],
+    };
+    args.as_chunks::<2>().0.iter().map(|[name, bits]| {
+        let flag = bits.parse().map(EscapeFlag::from_bits_truncate);
+        (name.as_str(), flag.unwrap_or(EscapeFlag::all()))
+    })
+}
+
 /// Names a same-frame link can observe without a use in their own SSA chains.
 pub(crate) fn same_frame_alias_targets(
     cfg: &CfgFunction,
@@ -272,9 +289,8 @@ pub(crate) fn stmt_gen(stmt: &Statement, state: &mut State, registry: &CommandRe
         return;
     };
     if stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::ScriptLinks) {
-        for [name, bits] in args.as_chunks::<2>().0 {
-            let flag = bits.parse().map(EscapeFlag::from_bits_truncate);
-            mark_name(state, name, flag.unwrap_or(EscapeFlag::all()));
+        for (name, flag) in script_links(stmt) {
+            mark_name(state, name, flag);
         }
         return;
     }
