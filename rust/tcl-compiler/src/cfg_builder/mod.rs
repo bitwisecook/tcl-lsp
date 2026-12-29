@@ -1472,8 +1472,9 @@ impl<'a> CfgBuilder<'a> {
                 && !word.braced_literal
                 && let Some(text) = self.escaped_text(&word.text)
             {
-                // `expr \[incr n\]` spells one command in two words.
-                return (words.len() > 1 && text.contains('['))
+                // `expr \[incr n\]` spells one command in two words, and
+                // `expr $k + \$n` a reference past the word read for names.
+                return (words.len() > 1 && text.contains(['[', '$']))
                     || !self.runs_no_variable_command(&text);
             }
             word.expanded

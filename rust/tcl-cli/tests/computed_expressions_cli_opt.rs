@@ -204,6 +204,7 @@ fn an_escaped_command_touches_the_names_it_spells() {
             r#"set r [expr "\[eval {incr n}\]"]"#,
             r#"set r [expr "\133incr n\135"]"#,
             r#"set r [expr "\$n + 1"]"#,
+            r"set k 1; set r [expr $k + \$n]",
         ] {
             let source = format!(
                 "{bump}\nproc p {{}} {{set n 5; {used}; puts $n; set n 8; return $r,$n}}\nputs [p]\n"
