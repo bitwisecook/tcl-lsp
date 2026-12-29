@@ -299,6 +299,7 @@ mod method_prefix;
 pub use method_prefix::SourceCapturedMethodPrefix;
 mod array_destruction;
 mod array_iteration;
+mod callback_replacement;
 mod command_mutations;
 mod command_observers;
 mod command_reference;
