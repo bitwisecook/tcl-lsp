@@ -531,6 +531,7 @@ pub(super) fn linked_locals(
         aliases,
         namespace,
     );
+    renamed_aliases.follow_local_links(&state);
     if renamed_aliases.dynamic_local_opaque || !renamed_aliases.dynamic_local_targets.is_empty() {
         return None;
     }
@@ -800,6 +801,7 @@ fn own_body_global_writes(
         aliases,
         &execution_namespace,
     );
+    renamed_aliases.follow_local_links(&state);
 
     let mut info = GlobalWriteInfo::default();
     // A literal binding with an unknown implementation, or an unbounded
@@ -1380,7 +1382,7 @@ fn accumulate_state(
             );
         }
         let embedded = substitutions.get(stmt);
-        for words in &embedded.commands {
+        for words in embedded.all_commands() {
             let Some(head) = words
                 .first()
                 .and_then(crate::ir_helpers::CommandWord::literal)
@@ -1438,9 +1440,39 @@ struct OuterAliasProjection {
     dynamic_local_targets: BTreeSet<String>,
     /// A runtime-selected local name aliases a non-enumerable outer cell.
     dynamic_local_opaque: bool,
+    /// Links between two locals (`upvar 0 n m`), each as the new name and the
+    /// one it is linked to.
+    local_links: BTreeSet<(String, String)>,
 }
 
 impl OuterAliasProjection {
+    /// Give each local linked to another one the outer cells of that one,
+    /// whether `state` declares it (`variable n; upvar 0 n m`) or a link does.
+    fn follow_local_links(&mut self, state: &State) {
+        let links = std::mem::take(&mut self.local_links);
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for (local, source) in &links {
+                let mut outers = self.targets.get(source).cloned().unwrap_or_default();
+                if state
+                    .get(source.as_str())
+                    .is_some_and(|flag| flag.writes_outer_scope())
+                {
+                    outers.insert(source.clone());
+                }
+                if !outers.is_empty() {
+                    let known = self.targets.entry(local.clone()).or_default();
+                    let before = known.len();
+                    known.extend(outers);
+                    changed |= known.len() != before;
+                }
+                changed |=
+                    self.opaque_locals.contains(source) && self.opaque_locals.insert(local.clone());
+            }
+        }
+    }
+
     fn links_any(&self) -> bool {
         !self.targets.is_empty()
             || !self.opaque_locals.is_empty()
@@ -1518,7 +1550,18 @@ fn collect_renamed_outer_alias_facts(
                         // an alias, so it contributes no reachable binding.
                         continue;
                     };
-                    if !level.is_global_frame() {
+                    if level.is_current_frame() {
+                        if let (Some(source), Some(local)) =
+                            (variable.literal(), alias.local.literal())
+                            && !source.contains("::")
+                        {
+                            renamed_aliases.local_links.insert((
+                                normalise_var_name(local).to_owned(),
+                                normalise_var_name(source).to_owned(),
+                            ));
+                            continue;
+                        }
+                    } else if !level.is_global_frame() {
                         continue;
                     }
                     variable
@@ -2045,7 +2088,7 @@ fn collect_direct_calls(
         }
         let embedded = substitutions.get(stmt);
         *opaque |= embedded.opaque;
-        for words in &embedded.commands {
+        for words in embedded.all_commands() {
             let Some(head) = words.first() else {
                 continue;
             };

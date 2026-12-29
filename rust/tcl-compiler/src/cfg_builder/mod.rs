@@ -234,6 +234,7 @@ pub(crate) mod called_bodies;
 mod cfg_lower;
 pub mod global_write_info;
 mod inert_text;
+mod nested_frame_effects;
 mod rebound;
 pub mod upvar_info;
 
@@ -334,6 +335,8 @@ struct EmbeddedReplay {
     superseded: std::cell::RefCell<Vec<bool>>,
     /// The effects of those that do.
     rebound: std::cell::RefCell<ReboundEffects>,
+    /// The names of this frame that code run in other frames may touch.
+    nested: std::cell::RefCell<std::collections::BTreeSet<String>>,
 }
 
 impl EmbeddedReplay {
@@ -949,11 +952,12 @@ impl<'a> CfgBuilder<'a> {
                 self.config,
             );
         }
-        if !replay.unseen.get()
-            && self.command_bindings.holds_a_command_table()
-            && self.command_reaches_unseen(&state.borrow(), words, 0)
-        {
-            replay.unseen.set(true);
+        if !replay.unseen.get() && self.command_bindings.holds_a_command_table() {
+            let nested = self.nested_frame_effects(words);
+            replay.nested.borrow_mut().extend(nested.names);
+            if nested.unseen || self.command_reaches_unseen(&state.borrow(), words, 0) {
+                replay.unseen.set(true);
+            }
         }
         state.borrow_mut().advance_source_order_for_command(
             words,
@@ -1247,7 +1251,7 @@ impl<'a> CfgBuilder<'a> {
             self.record_computed_global_read(computed);
         }
         if self.global_observers {
-            let embedded_effects = self.global_effects_from_commands(&embedded.commands);
+            let embedded_effects = self.global_effects_from_commands(embedded.all_commands());
             let direct_effects = self.direct_global_effects(stmt);
             let computed = embedded_effects.observes_computed
                 || direct_effects.is_some_and(|info| info.observes_computed);
@@ -1896,6 +1900,20 @@ impl<'a> CfgBuilder<'a> {
                 .is_none_or(|linked| linked.contains(name))
     }
 
+    /// Whether code `script` runs in another frame, inside `[…]`, names a
+    /// variable that may be one of this frame ([`nested_frame_effects`]).
+    fn nested_code_names_a_variable(&self, script: &Script) -> bool {
+        let mut found = false;
+        crate::ir::for_each_statement(script, &mut |stmt| {
+            found = found
+                || self
+                    .substitutions_of(stmt)
+                    .all_commands()
+                    .any(|words| !self.nested_frame_effects(words).names.is_empty());
+        });
+        found
+    }
+
     /// Whether every command `script` runs reaches a body the module can read:
     /// a procedure of the module, or a registry command that takes no command
     /// prefix. Only then can [`global_write_info::linked_locals`] name every
@@ -2047,7 +2065,10 @@ impl<'a> CfgBuilder<'a> {
         embedded_effects: &ResolvedUpvarEffects,
     ) -> InvalidatedStatement {
         let direct_rebound = self.direct_rebound_effects(&stmt).unwrap_or_default();
-        let call_unseen = self.call_is_unseen(&stmt) || direct_rebound.runs_script;
+        let call_unseen = self.call_is_unseen(&stmt)
+            || direct_rebound.runs_script
+            || (self.command_bindings.holds_a_command_table()
+                && self.applies_an_unread_lambda(&stmt));
         let span = stmt.span();
         let extras = self.embedded_subst_extras(&stmt, embedded, embedded_effects);
         let substitution_unseen = extras.unseen;
@@ -2342,7 +2363,7 @@ impl<'a> CfgBuilder<'a> {
     ) -> EmbeddedSubstExtras {
         let mut embedded_extras = upvar.defs.clone();
         let mut embedded_opaque_global = embedded.opaque || upvar.opaque_arguments;
-        let global = self.global_effects_from_commands(&embedded.commands);
+        let global = self.global_effects_from_commands(embedded.all_commands());
         embedded_opaque_global |= global.opaque_global_frame;
         for d in global
             .names
@@ -2358,11 +2379,9 @@ impl<'a> CfgBuilder<'a> {
         // target variable as a side effect; record it so copy / constant
         // propagation (O100) does not propagate a stale value past the
         // mutation (FP-OPT-06).
-        // The variable-effect view takes the in-frame words too: a `[incr x]`
-        // inside `[expr {…}]`, or the `incr x` of `[catch {incr x}]`, writes
-        // `x` whatever word carried it.
-        // The call-graph consumers above deliberately do not — see
-        // `EvaluatedCommandSubstitutions::in_frame_commands`.
+        // This takes the in-frame words too: a `[incr x]` inside
+        // `[expr {…}]`, or the `incr x` of `[catch {incr x}]`, writes `x`
+        // whatever word carried it.
         let replayed = self.command_bindings.holds_a_command_table().then(|| {
             self.replay_substitutions(stmt.span(), |resolve, observe| {
                 crate::ir_helpers::evaluated_command_substitutions_with_replay(
@@ -2376,6 +2395,7 @@ impl<'a> CfgBuilder<'a> {
         let (replayed, replay) = replayed.unzip();
         let replay = replay.unwrap_or_default();
         let unseen = replay.unseen.get();
+        let nested = replay.nested.take();
         let (written, rebound) = replay.into_effects(replayed.as_ref().unwrap_or(embedded));
         let rebound = rebound.unwrap_or_default();
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
@@ -2384,7 +2404,12 @@ impl<'a> CfgBuilder<'a> {
         );
         embedded_opaque_global |= rebound.opaque;
         embedded_opaque_global |= writes.opaque;
-        for d in writes.names.into_iter().chain(rebound.defs) {
+        for d in writes
+            .names
+            .into_iter()
+            .chain(rebound.defs)
+            .chain(nested.iter().cloned())
+        {
             if !embedded_extras.contains(&d) {
                 embedded_extras.push(d);
             }
@@ -2451,6 +2476,7 @@ impl<'a> CfgBuilder<'a> {
                 .into_iter()
                 .chain(observed)
                 .chain(body_reads)
+                .chain(nested)
                 .collect(),
             opaque_global: embedded_opaque_global,
             unseen: unseen || rebound.runs_script,
@@ -2562,9 +2588,9 @@ impl<'a> CfgBuilder<'a> {
     }
 
     /// Merge the outer-scope effects of procedures reached by substitutions.
-    fn global_effects_from_commands(
+    fn global_effects_from_commands<'w>(
         &self,
-        commands: &[Vec<crate::ir_helpers::CommandWord>],
+        commands: impl IntoIterator<Item = &'w Vec<crate::ir_helpers::CommandWord>>,
     ) -> GlobalWriteInfo {
         let mut effects = GlobalWriteInfo::default();
         for words in commands {
@@ -2625,6 +2651,7 @@ impl<'a> CfgBuilder<'a> {
             crate::ir_helpers::expression_word_steps(condition, registry)
         });
         let unseen = replay.unseen.get();
+        let nested = replay.nested.take();
         let (written, rebound) = replay.into_effects(&embedded);
         let rebound = rebound.map_or_else(ReboundEffects::default, |mut effects| {
             effects.observe_unless_written(&defs);
@@ -2653,7 +2680,7 @@ impl<'a> CfgBuilder<'a> {
                 defs.push(name);
             }
         }
-        let global = self.global_effects_from_commands(&embedded.commands);
+        let global = self.global_effects_from_commands(embedded.all_commands());
         self.record_computed_global_read(global.observes_computed);
         self.alias_observations.names.extend(global.observed);
         let mut opaque_global = global.opaque_global_frame || embedded.opaque || opaque_upvar;
@@ -2662,7 +2689,8 @@ impl<'a> CfgBuilder<'a> {
             self.registry,
         );
         opaque_global |= writes.opaque || rebound.opaque;
-        for name in writes.names.into_iter().chain(rebound.defs) {
+        self.alias_observations.names.extend(nested.iter().cloned());
+        for name in writes.names.into_iter().chain(rebound.defs).chain(nested) {
             if !defs.contains(&name) {
                 defs.push(name);
             }
@@ -2751,7 +2779,7 @@ impl<'a> CfgBuilder<'a> {
                 .defs,
         );
         names.extend(
-            self.global_effects_from_commands(&skipped.commands)
+            self.global_effects_from_commands(skipped.all_commands())
                 .names
                 .into_iter()
                 .filter(|name| self.outer_write_reaches(name)),
@@ -3117,17 +3145,19 @@ impl<'a> CfgBuilder<'a> {
     fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
         self.is_proc_body = !top_level || self.top_level_is_proc_body;
         let with_called = self.with_observed_scripts(script);
-        self.linked_locals = (self.is_proc_body && self.global_observers)
-            .then(|| {
-                global_write_info::linked_locals(
-                    &with_called,
-                    self.registry,
-                    &self.command_bindings,
-                    &self.invocation_namespace,
-                )
-            })
-            .flatten()
-            .filter(|_| self.runs_only_known_bodies(script));
+        self.linked_locals = None;
+        self.linked_locals = (self.is_proc_body
+            && (self.global_observers || self.nested_code_names_a_variable(script)))
+        .then(|| {
+            global_write_info::linked_locals(
+                &with_called,
+                self.registry,
+                &self.command_bindings,
+                &self.invocation_namespace,
+            )
+        })
+        .flatten()
+        .filter(|_| self.runs_only_known_bodies(script));
         self.inert_names = self.inert_names_of(name, script);
         let entry = self.new_block("entry");
         let tail = self.lower_script(script, &entry);
