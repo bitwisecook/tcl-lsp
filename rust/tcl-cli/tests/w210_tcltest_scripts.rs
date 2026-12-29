@@ -1457,11 +1457,13 @@ test b d {-body {puts $x}}",
 catch {::tcltest::test t d {-body {puts $x}}}",
             &["x"],
         ),
-        right(
-            r"package require tcltest
+        // As with options written as words: the read fails wherever it runs.
+        Case {
+            script: r"package require tcltest
 ::tcltest::test t d {-constraints never -body {puts $x}}",
-            &[],
-        ),
+            unset: &[],
+            reported: &["x"],
+        },
     ]);
 }
 
