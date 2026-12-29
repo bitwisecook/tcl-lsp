@@ -186,6 +186,9 @@ pub(super) fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) 
     for off in r.rename_offsets.values_mut() {
         *off += d;
     }
+    for (_, off) in r.object_copies.values_mut() {
+        *off += d;
+    }
     for records in r.object_methods.values_mut() {
         for om in records {
             om.objdefine_offset += d;
@@ -411,6 +414,10 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
         fix(target);
     }
     fix_string_keys(&mut r.rename_offsets, fix);
+    fix_string_keys(&mut r.object_copies, fix);
+    for (source, _) in r.object_copies.values_mut() {
+        fix(source);
+    }
     fix_string_keys(&mut r.ensemble_subcommand_targets, fix);
     // Same key space as the map's outer keys, so it rebases with it.
     fix_string_set(&mut r.prefixless_ensembles, fix);

@@ -62,6 +62,8 @@ pub struct SourceInput {
     pub workspace_declared_commands: Option<Arc<tcl_registry::model::DeclaredSurface>>,
     /// Trusted source module loaders supplied by the workspace.
     pub workspace_source_modules: Option<Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
+    /// Classes of other documents that this source can meet.
+    pub workspace_class_defs: Option<Arc<tcl_binding::declarations::WorkspaceClassDefs>>,
     /// Resolved settings of the original source.
     pub config: ConfigInput,
 }
@@ -166,6 +168,7 @@ pub fn build(
             row.sidecar_stubs_epoch,
             row.workspace_declared_commands,
             row.workspace_source_modules,
+            row.workspace_class_defs,
         );
         let config = AnalyserConfig::new(
             &db,

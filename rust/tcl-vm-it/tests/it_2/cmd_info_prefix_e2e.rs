@@ -564,17 +564,14 @@ fn info_script_empty_for_string_eval() {
     assert_eq!(run("list <[info script]>").1, "<>");
 }
 
-/// `info nameofexecutable` — environment-specific; tclsh returns the interpreter
-/// path. The VM has no executable, so it returns the empty string. Asserting the
-/// VM's documented stub value (it does NOT error), and noting the divergence.
-/// UNIMPLEMENTED / env-specific: tclsh -> "/usr/local/bin/tclsh9.0"; VM -> "".
+/// `info nameofexecutable` names the program that runs the interpreter.
 #[test]
-fn info_nameofexecutable_stub_empty() {
+fn info_nameofexecutable_names_the_running_program() {
     crate::install_surfaces();
     let (ok, res, _) = run("info nameofexecutable");
     assert!(ok, "must not error: {res}");
-    // VM stub: empty (tclsh returns a path — environment-specific, not asserted).
-    assert_eq!(res, "");
+    let program = std::env::current_exe().expect("the test program has a path");
+    assert_eq!(res, program.to_string_lossy());
 }
 
 /// `info` dispatch: missing subcommand, and prefix abbreviation of a subcommand

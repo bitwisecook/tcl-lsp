@@ -395,6 +395,7 @@ pub(super) struct F5ModelDocument<'a> {
 struct PullRefinementInputs<'a> {
     pub(super) dialect: &'static tcl_dialect::DialectProfile,
     pub(super) disabled: &'a HashSet<String>,
+    pub(super) source: &'a str,
 }
 
 /// Timing for the `[timing] workspace_state.update` log line.

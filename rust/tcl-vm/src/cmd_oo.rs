@@ -32,7 +32,7 @@
 //! - A method runs as a proc activation in the object's private namespace
 //!   (`::oo::ObjN`), with the declared instance variables linked in and an
 //!   [`OoFrame`] pushed so `self`/`next` can consult the resolved method
-//!   chain ([`Vm::oo_run_method`](crate::interp::Vm)).
+//!   chain (`method_invocation`).
 //! - Method resolution walks a keep-last linearisation (object mixins → the
 //!   object → the class MRO), so a diamond defers a shared base until after
 //!   everything deriving from it — the same order `next` follows.

@@ -90,11 +90,6 @@ fn info_and_file_ensemble_misses_carry_the_full_option_list() {
 ///   catch {file te x} m -> 1 unknown or ambiguous subcommand "te": must be
 ///                          … tempdir, tempfile, tildeexpand, …
 ///   catch {file h} m    -> 0 /root        (home)
-///
-/// UNIMPLEMENTED: the VM does not implement `tempfile`, so a word that
-/// resolves to it still lands on the unknown-subcommand arm — under the
-/// *canonical* name, which is exactly what shows the resolution happened, and
-/// with the release's own enumeration. `home` answers as tclsh does.
 #[test]
 fn file_subcommand_table_follows_the_emulated_release() {
     const FILE_MUST_86: &str = "must be atime, attributes, channels, copy, delete, dirname, \
@@ -108,11 +103,8 @@ fn file_subcommand_table_follows_the_emulated_release() {
     // 8.6: `te` is unique (no `tempdir`), so it resolves to `tempfile`; `h`
     // matches nothing, and the enumeration has no 9.0 names in it.
     let (ok, msg, _) = run_for_version("file te x", tcl_dialect::TclVersion::V8_6);
-    assert!(!ok);
-    assert_eq!(
-        msg,
-        format!("unknown or ambiguous subcommand \"tempfile\": {FILE_MUST_86}")
-    );
+    assert!(ok, "{msg}");
+    assert!(msg.starts_with("file"), "{msg}");
     let (ok, msg, _) = run_for_version("file h", tcl_dialect::TclVersion::V8_6);
     assert!(!ok);
     assert_eq!(

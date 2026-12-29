@@ -18,6 +18,7 @@
 
 //! Analysing a nested script in isolation: the synthetic replay procedure, its outer constants and the ambient command table.
 
+use super::super::source_context::ReplayedScript;
 use super::super::*;
 use tcl_registry::facts::FactView;
 
@@ -138,6 +139,9 @@ pub(super) fn replayed_warnings<H: std::hash::BuildHasher>(
     context: &SinkWarningContext<'_, H>,
     command_head_ctx: Option<CommandHeadContext<'_>>,
 ) -> Vec<TaintWarning> {
+    let Some(replayed) = ReplayedScript::within(context.source.replayed(), replay, seeds) else {
+        return Vec::new();
+    };
     let Some(nested_cu) = build_isolated_taint_unit(replay, context) else {
         context.unavailable_replay(
             source_span,
@@ -151,7 +155,7 @@ pub(super) fn replayed_warnings<H: std::hash::BuildHasher>(
         context.registry,
         context.dialect,
         Some(seeds),
-        context.source.script_depth() + 1,
+        Some(&replayed),
     );
     if matches!(
         &nested_report.replays,

@@ -50,6 +50,7 @@ impl Interp {
             code: code.map(<[u8]>::to_vec).unwrap_or_default(),
             code_explicit: code.is_some(),
             already_logged: false,
+            logged_through_frames: false,
             ..ExceptionState::default()
         });
         // A retained native error object can retire extension backing. Release
@@ -76,6 +77,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: true,
             already_logged: false,
+            logged_through_frames: false,
             ..ExceptionState::default()
         });
         drop(retired);
@@ -230,6 +232,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: false,
             already_logged: false,
+            logged_through_frames: false,
             primitive_getter: None,
             expression_error_stage: None,
         };
@@ -312,6 +315,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: false,
             already_logged: false,
+            logged_through_frames: false,
             primitive_getter: None,
             expression_error_stage: None,
         };

@@ -1556,13 +1556,8 @@ fn realistic_stack_object() {
 
 // Recursive method dispatch: native-stack safety.
 
-/// A recursive method call (or `next`/mixin chain) is a genuine native Rust
-/// call per level (`TclOO` method dispatch bypasses the proc trampoline that
-/// makes ordinary recursive `proc` calls native-stack-free) — empirically,
-/// unguarded recursion overflowed the native stack (SIGABRT) between depth
-/// 45 and 48 on a 2 MiB thread (`cargo test`'s per-test default).
-/// `OO_DISPATCH_DEPTH_LIMIT` (20) now turns that into a catchable error
-/// well before the crash floor.
+/// A method that never stops calling itself reaches the recursion limit as a
+/// procedure does, and the error can be caught.
 #[test]
 fn deeply_recursive_method_errors_instead_of_crashing() {
     crate::install_surfaces();
@@ -1577,14 +1572,10 @@ fn deeply_recursive_method_errors_instead_of_crashing() {
     );
 }
 
-/// Method recursion right at `OO_DISPATCH_DEPTH_LIMIT` (20) on an explicit
-/// 2 MiB thread, so `RUST_MIN_STACK` cannot hide a regression. One level used
-/// to cost about 196 KB of native stack in a debug build (the whole opcode
-/// match's frame and the method-preparation locals stayed live across the
-/// nested call), so depth 10 overflowed before the limit could fire. Exactly
-/// 20 nested method calls complete; the 21st is the catchable error.
+/// Methods nest on the interpreter's own stack, so a 2 MiB thread, which
+/// `RUST_MIN_STACK` cannot enlarge, holds as many as tclsh runs.
 #[test]
-fn recursion_at_the_oo_dispatch_limit_fits_a_two_mib_thread() {
+fn recursive_methods_use_no_native_stack() {
     crate::install_surfaces();
     let outcome = std::thread::Builder::new()
         .stack_size(2 * 1024 * 1024)
@@ -1594,26 +1585,20 @@ fn recursion_at_the_oo_dispatch_limit_fits_a_two_mib_thread() {
                    method go {n} { if {$n <= 1} { return done }; return [my go [expr {$n-1}]] } \
                  }; \
                  C create obj; \
-                 list [catch {obj go 20} a] $a [catch {obj go 21} b] $b",
+                 list [catch {obj go 900} a] $a [catch {obj go 1100} b] $b",
             )
         })
         .expect("spawn a 2 MiB thread")
         .join()
-        .expect("recursion to the limit must not overflow a 2 MiB stack");
+        .expect("method recursion must not overflow a 2 MiB stack");
     assert_eq!(
         outcome,
         "0 done 1 {too many nested evaluations (infinite loop?)}"
     );
 }
 
-/// Recursion that re-enters the interpreter from inside a non-invoking
-/// instruction, on an explicit 2 MiB thread: a variable write trace fired by
-/// a compiled `set` (`STORE_*`), and a user math function called from a
-/// compiled `expr`. Both run guest code natively while the instruction is
-/// still executing, so the frame of the instruction's arm stays on the
-/// stack for every level. tclsh 9.0.4 and 8.6.16 print `0 done 19`, `20`
-/// and `19` for the three runs; a method nested past
-/// `OO_DISPATCH_DEPTH_LIMIT` (20) is this VM's catchable refusal.
+/// Methods and procedures nested by a variable write trace and by a user math
+/// function, on an explicit 2 MiB thread. tclsh 8.6 to 9.1 run every level.
 #[test]
 fn recursion_through_a_trace_or_math_function_fits_a_two_mib_thread() {
     crate::install_surfaces();
@@ -1645,21 +1630,18 @@ fn recursion_through_a_trace_or_math_function_fits_a_two_mib_thread() {
                  }; \
                  proc fire {n args} { bump [expr {$n-1}] }; \
                  set depth 0; set d 0; \
-                 set traced [list [catch {obj go 20} a] $a $depth]; \
-                 set refused [catch {obj go 21} b]; \
-                 bump 20; \
-                 list $traced [obj walk 20] $d $refused [string match {*too many nested evaluations*} $b]",
+                 set traced [list [catch {obj go 60} a] $a $depth]; \
+                 bump 60; \
+                 list $traced [obj walk 60] $d",
             )
         })
         .expect("spawn a 2 MiB thread")
         .join()
         .expect("recursion through a trace or math function must not overflow a 2 MiB stack");
-    assert_eq!(outcome, "{0 done 19} 20 19 1 1");
+    assert_eq!(outcome, "{0 done 59} 60 59");
 }
 
-/// A moderately recursive method (well under `OO_DISPATCH_DEPTH_LIMIT`)
-/// still runs normally — the safety net must not fire on realistic
-/// recursion depths.
+/// A method may call itself a few levels deep.
 #[test]
 fn moderately_recursive_method_still_runs() {
     crate::install_surfaces();

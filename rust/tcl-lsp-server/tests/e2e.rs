@@ -118,14 +118,20 @@ mod issue2589_callback_builders;
 mod issue2597_object_methods;
 #[path = "e2e/issue2602_my_completion.rs"]
 mod issue2602_my_completion;
+#[path = "e2e/issue2613_foreign_classes.rs"]
+mod issue2613_foreign_classes;
 #[path = "e2e/issue2728_braced_expressions.rs"]
 mod issue2728_braced_expressions;
 #[path = "e2e/issue2992_ensembles.rs"]
 mod issue2992_ensembles;
+#[path = "e2e/issue2994_receivers.rs"]
+mod issue2994_receivers;
 #[path = "e2e/issue3109_import_lifetime.rs"]
 mod issue3109_import_lifetime;
 #[path = "e2e/issue3110_failed_rename.rs"]
 mod issue3110_failed_rename;
+#[path = "e2e/issue3248_rename_current_text.rs"]
+mod issue3248_rename_current_text;
 #[path = "e2e/issue923_class_refs.rs"]
 mod issue923_class_refs;
 #[path = "e2e/issue923_crossdoc.rs"]

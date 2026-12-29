@@ -1,0 +1,1376 @@
+==== 8.4 file ====
+file atime -> 1 {wrong # args: should be "file atime name ?time?"} NONE
+file attributes -> 1 {wrong # args: should be "file attributes name ?option? ?value? ?option value ...?"} NONE
+file channels -> 0 {stdin stdout stderr} 
+file copy -> 1 {wrong # args: should be "file copy ?options? source ?source ...? target"} NONE
+file link -> 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} NONE
+file lstat -> 1 {wrong # args: should be "file lstat name varName"} NONE
+file owned -> 1 {wrong # args: should be "file owned name"} NONE
+file readlink -> 1 {wrong # args: should be "file readlink name"} NONE
+file rename -> 1 {wrong # args: should be "file rename ?options? source ?source ...? target"} NONE
+file stat -> 1 {wrong # args: should be "file stat name varName"} NONE
+file tempfile -> 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+file type -> 1 {wrong # args: should be "file type name"} NONE
+file mtime -> 1 {wrong # args: should be "file mtime name ?time?"} NONE
+file copy a b -> 0 {} 
+file copy a b -> 1 {error copying "a" to "b": file already exists} POSIX EEXIST {file already exists}
+file copy -force a b -> 0 {} 
+file copy -f a b -> 1 {bad option "-f": should be -force or --} NONE
+file copy nope b2 -> 1 {error copying "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a b c -> 1 {error copying: target "c" is not a directory} POSIX ENOTDIR {not a directory}
+file copy a b d -> 0 {} 
+file copy d a -> 1 {error copying "d" to "a": file already exists} POSIX EEXIST {file already exists}
+file copy -force d a -> 1 {can't overwrite file "a" with directory "d"} NONE
+file copy -force a d/sub/x -> 0 {} 
+file copy -force d/sub b -> 1 {can't overwrite file "b" with directory "d/sub"} NONE
+file copy -force d/a a/z -> 1 {error copying "d/a" to "a/z": not a directory} POSIX ENOTDIR {not a directory}
+file copy d d2 -> 0 {} 
+file copy d d2 -> 0 {} 
+file copy -force d d2 -> 1 {error copying "d" to "d2/d": file already exists} POSIX EEXIST {file already exists}
+file copy /nope/x /nope/y -> 1 {error copying "/nope/x": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a /nope/y -> 1 {error copying "a" to "/nope/y": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a {} -> 1 {error copying "a" to "": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy {} a -> 1 {error copying "": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename a a9 -> 0 {} 
+file rename a9 b -> 1 {error renaming "a9" to "b": file already exists} POSIX EEXIST {file already exists}
+file rename -force a9 b -> 0 {} 
+file rename nope b2 -> 1 {error renaming "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename b d2 -> 1 {error renaming "b" to "d2/b": file already exists} POSIX EEXIST {file already exists}
+file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
+file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
+file rename -- d2 d3 -> 0 {} 
+lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+file link l b -> 0 {b} 
+file link l b -> 1 {could not create new link "l": that path already exists} NONE
+file link l2 nope -> 1 {could not create new link "l2" since target "nope" doesn't exist} NONE
+file link nod/l b -> 1 {could not create new link "nod/l" since target "b" doesn't exist} NONE
+file link -hard h b -> 0 {b} 
+file link -symbolic s d -> 0 {d} 
+file link -s s2 d -> 0 {d} 
+file link -x s d -> 1 {bad switch "-x": must be -symbolic or -hard} NONE
+file link l -> 0 {PWD/b} 
+file link b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file link nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h2 d -> 1 {could not create new link "h2" pointing to "d": not owner} POSIX EPERM {not owner}
+file readlink l -> 0 {PWD/b} 
+file readlink b -> 1 {could not readlink "b": invalid argument} POSIX EINVAL {invalid argument}
+file readlink nope -> 1 {could not readlink "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type l -> 0 {link} 
+file type b -> 0 {file} 
+file type d -> 0 {directory} 
+file type nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type {} -> 1 {could not read "": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 1000000000 -> 0 {1000000000} 
+file mtime b -> 0 {1000000000} 
+file atime b 1100000000 -> 0 {1100000000} 
+file atime b -> 0 {1100000000} 
+file atime b x -> 1 {expected integer but got "x"} NONE
+file mtime nope x -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime nope 1 -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 0x10 -> 0 {16} 
+file mtime d 1000000000 -> 0 {1000000000} 
+file mtime s -> 0 {1000000000} 
+file owned b -> 0 {1} 
+file owned nope -> 0 {0} 
+file system nope -> 0 {native} 
+file system {} -> 1 {Unrecognised path} NONE
+file volumes x -> 1 {wrong # args: should be "file volumes"} NONE
+file attributes nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -perm -> 0 {00644} 
+file attributes b -permissions 0600 -> 0 {} 
+file attributes b -permissions -> 0 {00600} 
+file attributes b -permissions u+x,go=r -> 0 {} 
+file attributes b -permissions -> 0 {00744} 
+file attributes b -permissions rwxr-x--x -> 0 {} 
+file attributes b -permissions -> 0 {00751} 
+file attributes b -permissions +t -> 0 {} 
+file attributes b -permissions -> 0 {01751} 
+file attributes b -permissions zz -> 1 {unknown permission string format "zz"} NONE
+file attributes b -permissions 493 -> 0 {} 
+file attributes b -permissions -> 0 {00755} 
+file attributes b -permissions rwsr-Sr-T -> 0 {} 
+file attributes b -permissions -> 0 {07744} 
+file attributes b -permissions a-w,u+s -> 0 {} 
+file attributes b -permissions -> 0 {07544} 
+file attributes b -owner nosuchuser -> 1 {could not set owner for file "b": user "nosuchuser" does not exist} NONE
+file attributes b -group nosuchgroup -> 1 {could not set group for file "b": group "nosuchgroup" does not exist} NONE
+file attributes b -x -> 1 {bad option "-x": must be -group, -owner, or -permissions} NONE
+file attributes b -hidden -> 1 {bad option "-hidden": must be -group, -owner, or -permissions} NONE
+file attributes nope -owner -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes nope -permissions 0600 -> 1 {could not set permissions for file "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -permissions 0644 -permissions -> 1 {value for "-permissions" missing} NONE
+file attributes b -permissions 0644 -> 0 {} 
+file stat nope st -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file stat b st -> 0 {} 
+info exists st(ctime) -> 0 {1} 
+type file
+mode 33188
+nlink 2
+size 0
+atime 1100000000
+file lstat l ls -> 0 {} 
+link
+file stat b sc -> 1 {can't set "sc(dev)": variable isn't array} NONE
+file readable b -> 0 {1} 
+file readable nope -> 0 {0} 
+file executable b -> 0 {0} 
+file executable d -> 0 {1} 
+file delete l l2 h s b -> 0 {} 
+file delete d -> 1 {error deleting "d": directory not empty} POSIX EEXIST {file already exists}
+file delete -force d d2 d3 a -> 0 {} 
+file copy ~nouserx a -> 1 {user "nouserx" doesn't exist} NONE
+file type ~nouserx -> 1 {user "nouserx" doesn't exist} NONE
+0: 0  00000
+1: 0  00001
+7: 0  00007
+077: 0  00077
+0777: 0  00777
+ 0644: 0  00644
+0o644: 1 unknown permission string format "0o644" 00644
+089: 1 unknown permission string format "089" 00644
+: 0  00644
+-1: 0  07777
+0
+==== 8.4 stdin ====
+file atime -> 1 {wrong # args: should be "file atime name ?time?"} NONE
+file attributes -> 1 {wrong # args: should be "file attributes name ?option? ?value? ?option value ...?"} NONE
+file channels -> 0 {stdin stdout stderr} 
+file copy -> 1 {wrong # args: should be "file copy ?options? source ?source ...? target"} NONE
+file link -> 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} NONE
+file lstat -> 1 {wrong # args: should be "file lstat name varName"} NONE
+file owned -> 1 {wrong # args: should be "file owned name"} NONE
+file readlink -> 1 {wrong # args: should be "file readlink name"} NONE
+file rename -> 1 {wrong # args: should be "file rename ?options? source ?source ...? target"} NONE
+file stat -> 1 {wrong # args: should be "file stat name varName"} NONE
+file tempfile -> 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+file type -> 1 {wrong # args: should be "file type name"} NONE
+file mtime -> 1 {wrong # args: should be "file mtime name ?time?"} NONE
+file copy a b -> 0 {} 
+file copy a b -> 1 {error copying "a" to "b": file already exists} POSIX EEXIST {file already exists}
+file copy -force a b -> 0 {} 
+file copy -f a b -> 1 {bad option "-f": should be -force or --} NONE
+file copy nope b2 -> 1 {error copying "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a b c -> 1 {error copying: target "c" is not a directory} POSIX ENOTDIR {not a directory}
+file copy a b d -> 0 {} 
+file copy d a -> 1 {error copying "d" to "a": file already exists} POSIX EEXIST {file already exists}
+file copy -force d a -> 1 {can't overwrite file "a" with directory "d"} NONE
+file copy -force a d/sub/x -> 0 {} 
+file copy -force d/sub b -> 1 {can't overwrite file "b" with directory "d/sub"} NONE
+file copy -force d/a a/z -> 1 {error copying "d/a" to "a/z": not a directory} POSIX ENOTDIR {not a directory}
+file copy d d2 -> 0 {} 
+file copy d d2 -> 0 {} 
+file copy -force d d2 -> 1 {error copying "d" to "d2/d": file already exists} POSIX EEXIST {file already exists}
+file copy /nope/x /nope/y -> 1 {error copying "/nope/x": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a /nope/y -> 1 {error copying "a" to "/nope/y": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a {} -> 1 {error copying "a" to "": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy {} a -> 1 {error copying "": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename a a9 -> 0 {} 
+file rename a9 b -> 1 {error renaming "a9" to "b": file already exists} POSIX EEXIST {file already exists}
+file rename -force a9 b -> 0 {} 
+file rename nope b2 -> 1 {error renaming "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename b d2 -> 1 {error renaming "b" to "d2/b": file already exists} POSIX EEXIST {file already exists}
+file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
+file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
+file rename -- d2 d3 -> 0 {} 
+lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+file link l b -> 0 {b} 
+file link l b -> 1 {could not create new link "l": that path already exists} NONE
+file link l2 nope -> 1 {could not create new link "l2" since target "nope" doesn't exist} NONE
+file link nod/l b -> 1 {could not create new link "nod/l" since target "b" doesn't exist} NONE
+file link -hard h b -> 0 {b} 
+file link -symbolic s d -> 0 {d} 
+file link -s s2 d -> 0 {d} 
+file link -x s d -> 1 {bad switch "-x": must be -symbolic or -hard} NONE
+file link l -> 0 {PWD/b} 
+file link b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file link nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h2 d -> 1 {could not create new link "h2" pointing to "d": not owner} POSIX EPERM {not owner}
+file readlink l -> 0 {PWD/b} 
+file readlink b -> 1 {could not readlink "b": invalid argument} POSIX EINVAL {invalid argument}
+file readlink nope -> 1 {could not readlink "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type l -> 0 {link} 
+file type b -> 0 {file} 
+file type d -> 0 {directory} 
+file type nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type {} -> 1 {could not read "": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 1000000000 -> 0 {1000000000} 
+file mtime b -> 0 {1000000000} 
+file atime b 1100000000 -> 0 {1100000000} 
+file atime b -> 0 {1100000000} 
+file atime b x -> 1 {expected integer but got "x"} NONE
+file mtime nope x -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime nope 1 -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 0x10 -> 0 {16} 
+file mtime d 1000000000 -> 0 {1000000000} 
+file mtime s -> 0 {1000000000} 
+file owned b -> 0 {1} 
+file owned nope -> 0 {0} 
+file system nope -> 0 {native} 
+file system {} -> 1 {Unrecognised path} NONE
+file volumes x -> 1 {wrong # args: should be "file volumes"} NONE
+file attributes nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -perm -> 0 {00644} 
+file attributes b -permissions 0600 -> 0 {} 
+file attributes b -permissions -> 0 {00600} 
+file attributes b -permissions u+x,go=r -> 0 {} 
+file attributes b -permissions -> 0 {00744} 
+file attributes b -permissions rwxr-x--x -> 0 {} 
+file attributes b -permissions -> 0 {00751} 
+file attributes b -permissions +t -> 0 {} 
+file attributes b -permissions -> 0 {01751} 
+file attributes b -permissions zz -> 1 {unknown permission string format "zz"} NONE
+file attributes b -permissions 493 -> 0 {} 
+file attributes b -permissions -> 0 {00755} 
+file attributes b -permissions rwsr-Sr-T -> 0 {} 
+file attributes b -permissions -> 0 {07744} 
+file attributes b -permissions a-w,u+s -> 0 {} 
+file attributes b -permissions -> 0 {07544} 
+file attributes b -owner nosuchuser -> 1 {could not set owner for file "b": user "nosuchuser" does not exist} NONE
+file attributes b -group nosuchgroup -> 1 {could not set group for file "b": group "nosuchgroup" does not exist} NONE
+file attributes b -x -> 1 {bad option "-x": must be -group, -owner, or -permissions} NONE
+file attributes b -hidden -> 1 {bad option "-hidden": must be -group, -owner, or -permissions} NONE
+file attributes nope -owner -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes nope -permissions 0600 -> 1 {could not set permissions for file "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -permissions 0644 -permissions -> 1 {value for "-permissions" missing} NONE
+file attributes b -permissions 0644 -> 0 {} 
+file stat nope st -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file stat b st -> 0 {} 
+info exists st(ctime) -> 0 {1} 
+type file
+mode 33188
+nlink 2
+size 0
+atime 1100000000
+file lstat l ls -> 0 {} 
+link
+file stat b sc -> 1 {can't set "sc(dev)": variable isn't array} NONE
+file readable b -> 0 {1} 
+file readable nope -> 0 {0} 
+file executable b -> 0 {0} 
+file executable d -> 0 {1} 
+file delete l l2 h s b -> 0 {} 
+file delete d -> 1 {error deleting "d": directory not empty} POSIX EEXIST {file already exists}
+file delete -force d d2 d3 a -> 0 {} 
+file copy ~nouserx a -> 1 {user "nouserx" doesn't exist} NONE
+file type ~nouserx -> 1 {user "nouserx" doesn't exist} NONE
+0: 0  00000
+1: 0  00001
+7: 0  00007
+077: 0  00077
+0777: 0  00777
+ 0644: 0  00644
+0o644: 1 unknown permission string format "0o644" 00644
+089: 1 unknown permission string format "089" 00644
+: 0  00644
+-1: 0  07777
+0
+==== 8.5 file ====
+file atime -> 1 {wrong # args: should be "file atime name ?time?"} NONE
+file attributes -> 1 {wrong # args: should be "file attributes name ?option? ?value? ?option value ...?"} NONE
+file channels -> 0 {stdin stdout stderr} 
+file copy -> 1 {wrong # args: should be "file copy ?options? source ?source ...? target"} NONE
+file link -> 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} NONE
+file lstat -> 1 {wrong # args: should be "file lstat name varName"} NONE
+file owned -> 1 {wrong # args: should be "file owned name"} NONE
+file readlink -> 1 {wrong # args: should be "file readlink name"} NONE
+file rename -> 1 {wrong # args: should be "file rename ?options? source ?source ...? target"} NONE
+file stat -> 1 {wrong # args: should be "file stat name varName"} NONE
+file tempfile -> 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} TCL LOOKUP INDEX option tempfile
+file type -> 1 {wrong # args: should be "file type name"} NONE
+file mtime -> 1 {wrong # args: should be "file mtime name ?time?"} NONE
+file copy a b -> 0 {} 
+file copy a b -> 1 {error copying "a" to "b": file already exists} POSIX EEXIST {file already exists}
+file copy -force a b -> 0 {} 
+file copy -f a b -> 1 {bad option "-f": should be -force or --} NONE
+file copy nope b2 -> 1 {error copying "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a b c -> 1 {error copying: target "c" is not a directory} POSIX ENOTDIR {not a directory}
+file copy a b d -> 0 {} 
+file copy d a -> 1 {error copying "d" to "a": file already exists} POSIX EEXIST {file already exists}
+file copy -force d a -> 1 {can't overwrite file "a" with directory "d"} NONE
+file copy -force a d/sub/x -> 0 {} 
+file copy -force d/sub b -> 1 {can't overwrite file "b" with directory "d/sub"} NONE
+file copy -force d/a a/z -> 1 {error copying "d/a" to "a/z": not a directory} POSIX ENOTDIR {not a directory}
+file copy d d2 -> 0 {} 
+file copy d d2 -> 0 {} 
+file copy -force d d2 -> 1 {error copying "d" to "d2/d": file already exists} POSIX EEXIST {file already exists}
+file copy /nope/x /nope/y -> 1 {error copying "/nope/x": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a /nope/y -> 1 {error copying "a" to "/nope/y": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a {} -> 1 {error copying "a" to "": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy {} a -> 1 {error copying "": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename a a9 -> 0 {} 
+file rename a9 b -> 1 {error renaming "a9" to "b": file already exists} POSIX EEXIST {file already exists}
+file rename -force a9 b -> 0 {} 
+file rename nope b2 -> 1 {error renaming "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename b d2 -> 1 {error renaming "b" to "d2/b": file already exists} POSIX EEXIST {file already exists}
+file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
+file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
+file rename -- d2 d3 -> 0 {} 
+lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+file link l b -> 0 {b} 
+file link l b -> 1 {could not create new link "l": that path already exists} NONE
+file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} NONE
+file link nod/l b -> 1 {could not create new link "nod/l": no such file or directory} NONE
+file link -hard h b -> 0 {b} 
+file link -symbolic s d -> 0 {d} 
+file link -s s2 d -> 0 {d} 
+file link -x s d -> 1 {bad switch "-x": must be -symbolic or -hard} TCL LOOKUP INDEX switch -x
+file link l -> 0 {b} 
+file link b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file link nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h2 d -> 1 {could not create new link "h2" pointing to "d": not owner} POSIX EPERM {not owner}
+file readlink l -> 0 {b} 
+file readlink b -> 1 {could not readlink "b": invalid argument} POSIX EINVAL {invalid argument}
+file readlink nope -> 1 {could not readlink "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type l -> 0 {link} 
+file type b -> 0 {file} 
+file type d -> 0 {directory} 
+file type nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type {} -> 1 {could not read "": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 1000000000 -> 0 {1000000000} 
+file mtime b -> 0 {1000000000} 
+file atime b 1100000000 -> 0 {1100000000} 
+file atime b -> 0 {1100000000} 
+file atime b x -> 1 {expected integer but got "x"} TCL VALUE NUMBER
+file mtime nope x -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime nope 1 -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 0x10 -> 0 {16} 
+file mtime d 1000000000 -> 0 {1000000000} 
+file mtime s -> 0 {1000000000} 
+file owned b -> 0 {1} 
+file owned nope -> 0 {0} 
+file system nope -> 0 {native} 
+file system {} -> 1 {Unrecognised path} NONE
+file volumes x -> 1 {wrong # args: should be "file volumes"} NONE
+file attributes nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -perm -> 0 {00644} 
+file attributes b -permissions 0600 -> 0 {} 
+file attributes b -permissions -> 0 {00600} 
+file attributes b -permissions u+x,go=r -> 0 {} 
+file attributes b -permissions -> 0 {00744} 
+file attributes b -permissions rwxr-x--x -> 0 {} 
+file attributes b -permissions -> 0 {00751} 
+file attributes b -permissions +t -> 0 {} 
+file attributes b -permissions -> 0 {01751} 
+file attributes b -permissions zz -> 1 {unknown permission string format "zz"} NONE
+file attributes b -permissions 493 -> 0 {} 
+file attributes b -permissions -> 0 {00755} 
+file attributes b -permissions rwsr-Sr-T -> 0 {} 
+file attributes b -permissions -> 0 {07744} 
+file attributes b -permissions a-w,u+s -> 0 {} 
+file attributes b -permissions -> 0 {07544} 
+file attributes b -owner nosuchuser -> 1 {could not set owner for file "b": user "nosuchuser" does not exist} NONE
+file attributes b -group nosuchgroup -> 1 {could not set group for file "b": group "nosuchgroup" does not exist} NONE
+file attributes b -x -> 1 {bad option "-x": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -x
+file attributes b -hidden -> 1 {bad option "-hidden": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -hidden
+file attributes nope -owner -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes nope -permissions 0600 -> 1 {could not set permissions for file "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -permissions 0644 -permissions -> 1 {value for "-permissions" missing} NONE
+file attributes b -permissions 0644 -> 0 {} 
+file stat nope st -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file stat b st -> 0 {} 
+info exists st(ctime) -> 0 {1} 
+type file
+mode 33188
+nlink 2
+size 0
+atime 1100000000
+file lstat l ls -> 0 {} 
+link
+file stat b sc -> 1 {can't set "sc(dev)": variable isn't array} NONE
+file readable b -> 0 {1} 
+file readable nope -> 0 {0} 
+file executable b -> 0 {0} 
+file executable d -> 0 {1} 
+file delete l l2 h s b -> 0 {} 
+file delete d -> 1 {error deleting "d": directory not empty} POSIX EEXIST {file already exists}
+file delete -force d d2 d3 a -> 0 {} 
+file copy ~nouserx a -> 1 {user "nouserx" doesn't exist} NONE
+file type ~nouserx -> 1 {user "nouserx" doesn't exist} NONE
+0: 0  00000
+1: 0  00001
+7: 0  00007
+077: 0  00077
+0777: 0  00777
+ 0644: 0  00644
+0o644: 0  00644
+089: 1 unknown permission string format "089" 00644
+: 0  00644
+-1: 0  07777
+0
+==== 8.5 stdin ====
+file atime -> 1 {wrong # args: should be "file atime name ?time?"} NONE
+file attributes -> 1 {wrong # args: should be "file attributes name ?option? ?value? ?option value ...?"} NONE
+file channels -> 0 {stdin stdout stderr} 
+file copy -> 1 {wrong # args: should be "file copy ?options? source ?source ...? target"} NONE
+file link -> 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} NONE
+file lstat -> 1 {wrong # args: should be "file lstat name varName"} NONE
+file owned -> 1 {wrong # args: should be "file owned name"} NONE
+file readlink -> 1 {wrong # args: should be "file readlink name"} NONE
+file rename -> 1 {wrong # args: should be "file rename ?options? source ?source ...? target"} NONE
+file stat -> 1 {wrong # args: should be "file stat name varName"} NONE
+file tempfile -> 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} TCL LOOKUP INDEX option tempfile
+file type -> 1 {wrong # args: should be "file type name"} NONE
+file mtime -> 1 {wrong # args: should be "file mtime name ?time?"} NONE
+file copy a b -> 0 {} 
+file copy a b -> 1 {error copying "a" to "b": file already exists} POSIX EEXIST {file already exists}
+file copy -force a b -> 0 {} 
+file copy -f a b -> 1 {bad option "-f": should be -force or --} NONE
+file copy nope b2 -> 1 {error copying "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a b c -> 1 {error copying: target "c" is not a directory} POSIX ENOTDIR {not a directory}
+file copy a b d -> 0 {} 
+file copy d a -> 1 {error copying "d" to "a": file already exists} POSIX EEXIST {file already exists}
+file copy -force d a -> 1 {can't overwrite file "a" with directory "d"} NONE
+file copy -force a d/sub/x -> 0 {} 
+file copy -force d/sub b -> 1 {can't overwrite file "b" with directory "d/sub"} NONE
+file copy -force d/a a/z -> 1 {error copying "d/a" to "a/z": not a directory} POSIX ENOTDIR {not a directory}
+file copy d d2 -> 0 {} 
+file copy d d2 -> 0 {} 
+file copy -force d d2 -> 1 {error copying "d" to "d2/d": file already exists} POSIX EEXIST {file already exists}
+file copy /nope/x /nope/y -> 1 {error copying "/nope/x": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a /nope/y -> 1 {error copying "a" to "/nope/y": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a {} -> 1 {error copying "a" to "": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy {} a -> 1 {error copying "": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename a a9 -> 0 {} 
+file rename a9 b -> 1 {error renaming "a9" to "b": file already exists} POSIX EEXIST {file already exists}
+file rename -force a9 b -> 0 {} 
+file rename nope b2 -> 1 {error renaming "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename b d2 -> 1 {error renaming "b" to "d2/b": file already exists} POSIX EEXIST {file already exists}
+file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
+file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
+file rename -- d2 d3 -> 0 {} 
+lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+file link l b -> 0 {b} 
+file link l b -> 1 {could not create new link "l": that path already exists} NONE
+file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} NONE
+file link nod/l b -> 1 {could not create new link "nod/l": no such file or directory} NONE
+file link -hard h b -> 0 {b} 
+file link -symbolic s d -> 0 {d} 
+file link -s s2 d -> 0 {d} 
+file link -x s d -> 1 {bad switch "-x": must be -symbolic or -hard} TCL LOOKUP INDEX switch -x
+file link l -> 0 {b} 
+file link b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file link nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h2 d -> 1 {could not create new link "h2" pointing to "d": not owner} POSIX EPERM {not owner}
+file readlink l -> 0 {b} 
+file readlink b -> 1 {could not readlink "b": invalid argument} POSIX EINVAL {invalid argument}
+file readlink nope -> 1 {could not readlink "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type l -> 0 {link} 
+file type b -> 0 {file} 
+file type d -> 0 {directory} 
+file type nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type {} -> 1 {could not read "": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 1000000000 -> 0 {1000000000} 
+file mtime b -> 0 {1000000000} 
+file atime b 1100000000 -> 0 {1100000000} 
+file atime b -> 0 {1100000000} 
+file atime b x -> 1 {expected integer but got "x"} TCL VALUE NUMBER
+file mtime nope x -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime nope 1 -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 0x10 -> 0 {16} 
+file mtime d 1000000000 -> 0 {1000000000} 
+file mtime s -> 0 {1000000000} 
+file owned b -> 0 {1} 
+file owned nope -> 0 {0} 
+file system nope -> 0 {native} 
+file system {} -> 1 {Unrecognised path} NONE
+file volumes x -> 1 {wrong # args: should be "file volumes"} NONE
+file attributes nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -perm -> 0 {00644} 
+file attributes b -permissions 0600 -> 0 {} 
+file attributes b -permissions -> 0 {00600} 
+file attributes b -permissions u+x,go=r -> 0 {} 
+file attributes b -permissions -> 0 {00744} 
+file attributes b -permissions rwxr-x--x -> 0 {} 
+file attributes b -permissions -> 0 {00751} 
+file attributes b -permissions +t -> 0 {} 
+file attributes b -permissions -> 0 {01751} 
+file attributes b -permissions zz -> 1 {unknown permission string format "zz"} NONE
+file attributes b -permissions 493 -> 0 {} 
+file attributes b -permissions -> 0 {00755} 
+file attributes b -permissions rwsr-Sr-T -> 0 {} 
+file attributes b -permissions -> 0 {07744} 
+file attributes b -permissions a-w,u+s -> 0 {} 
+file attributes b -permissions -> 0 {07544} 
+file attributes b -owner nosuchuser -> 1 {could not set owner for file "b": user "nosuchuser" does not exist} NONE
+file attributes b -group nosuchgroup -> 1 {could not set group for file "b": group "nosuchgroup" does not exist} NONE
+file attributes b -x -> 1 {bad option "-x": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -x
+file attributes b -hidden -> 1 {bad option "-hidden": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -hidden
+file attributes nope -owner -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes nope -permissions 0600 -> 1 {could not set permissions for file "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -permissions 0644 -permissions -> 1 {value for "-permissions" missing} NONE
+file attributes b -permissions 0644 -> 0 {} 
+file stat nope st -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file stat b st -> 0 {} 
+info exists st(ctime) -> 0 {1} 
+type file
+mode 33188
+nlink 2
+size 0
+atime 1100000000
+file lstat l ls -> 0 {} 
+link
+file stat b sc -> 1 {can't set "sc(dev)": variable isn't array} NONE
+file readable b -> 0 {1} 
+file readable nope -> 0 {0} 
+file executable b -> 0 {0} 
+file executable d -> 0 {1} 
+file delete l l2 h s b -> 0 {} 
+file delete d -> 1 {error deleting "d": directory not empty} POSIX EEXIST {file already exists}
+file delete -force d d2 d3 a -> 0 {} 
+file copy ~nouserx a -> 1 {user "nouserx" doesn't exist} NONE
+file type ~nouserx -> 1 {user "nouserx" doesn't exist} NONE
+0: 0  00000
+1: 0  00001
+7: 0  00007
+077: 0  00077
+0777: 0  00777
+ 0644: 0  00644
+0o644: 0  00644
+089: 1 unknown permission string format "089" 00644
+: 0  00644
+-1: 0  07777
+0
+==== 8.6 file ====
+file atime -> 1 {wrong # args: should be "file atime name ?time?"} TCL WRONGARGS
+file attributes -> 1 {wrong # args: should be "file attributes name ?-option value ...?"} TCL WRONGARGS
+file channels -> 0 {stdin stdout stderr} 
+file copy -> 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} TCL WRONGARGS
+file link -> 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} TCL WRONGARGS
+file lstat -> 1 {wrong # args: should be "file lstat name varName"} TCL WRONGARGS
+file owned -> 1 {wrong # args: should be "file owned name"} TCL WRONGARGS
+file readlink -> 1 {wrong # args: should be "file readlink name"} TCL WRONGARGS
+file rename -> 1 {wrong # args: should be "file rename ?-option value ...? source ?source ...? target"} TCL WRONGARGS
+file stat -> 1 {wrong # args: should be "file stat name varName"} TCL WRONGARGS
+file tempfile -> 0 {channel} 
+file type -> 1 {wrong # args: should be "file type name"} TCL WRONGARGS
+file mtime -> 1 {wrong # args: should be "file mtime name ?time?"} TCL WRONGARGS
+file copy a b -> 0 {} 
+file copy a b -> 1 {error copying "a" to "b": file already exists} POSIX EEXIST {file already exists}
+file copy -force a b -> 0 {} 
+file copy -f a b -> 1 {bad option "-f": must be -force or --} TCL LOOKUP INDEX option -f
+file copy nope b2 -> 1 {error copying "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a b c -> 1 {error copying: target "c" is not a directory} POSIX ENOTDIR {not a directory}
+file copy a b d -> 0 {} 
+file copy d a -> 1 {error copying "d" to "a": file already exists} POSIX EEXIST {file already exists}
+file copy -force d a -> 1 {can't overwrite file "a" with directory "d"} NONE
+file copy -force a d/sub/x -> 0 {} 
+file copy -force d/sub b -> 1 {can't overwrite file "b" with directory "d/sub"} NONE
+file copy -force d/a a/z -> 1 {error copying "d/a" to "a/z": not a directory} POSIX ENOTDIR {not a directory}
+file copy d d2 -> 0 {} 
+file copy d d2 -> 0 {} 
+file copy -force d d2 -> 1 {error copying "d" to "d2/d": file already exists} POSIX EEXIST {file already exists}
+file copy /nope/x /nope/y -> 1 {error copying "/nope/x": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a /nope/y -> 1 {error copying "a" to "/nope/y": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a {} -> 1 {error copying "a" to "": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy {} a -> 1 {error copying "": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename a a9 -> 0 {} 
+file rename a9 b -> 1 {error renaming "a9" to "b": file already exists} POSIX EEXIST {file already exists}
+file rename -force a9 b -> 0 {} 
+file rename nope b2 -> 1 {error renaming "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename b d2 -> 1 {error renaming "b" to "d2/b": file already exists} POSIX EEXIST {file already exists}
+file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
+file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
+file rename -- d2 d3 -> 0 {} 
+lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+file link l b -> 0 {b} 
+file link l b -> 1 {could not create new link "l": that path already exists} POSIX EEXIST {file already exists}
+file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} POSIX ENOENT {no such file or directory}
+file link nod/l b -> 1 {could not create new link "nod/l": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h b -> 0 {b} 
+file link -symbolic s d -> 0 {d} 
+file link -s s2 d -> 0 {d} 
+file link -x s d -> 1 {bad option "-x": must be -symbolic or -hard} TCL LOOKUP INDEX option -x
+file link l -> 0 {b} 
+file link b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file link nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h2 d -> 1 {could not create new link "h2" pointing to "d": not owner} POSIX EPERM {not owner}
+file readlink l -> 0 {b} 
+file readlink b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file readlink nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type l -> 0 {link} 
+file type b -> 0 {file} 
+file type d -> 0 {directory} 
+file type nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type {} -> 1 {could not read "": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 1000000000 -> 0 {1000000000} 
+file mtime b -> 0 {1000000000} 
+file atime b 1100000000 -> 0 {1100000000} 
+file atime b -> 0 {1100000000} 
+file atime b x -> 1 {expected integer but got "x"} TCL VALUE NUMBER
+file mtime nope x -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime nope 1 -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 0x10 -> 0 {16} 
+file mtime d 1000000000 -> 0 {1000000000} 
+file mtime s -> 0 {1000000000} 
+file owned b -> 0 {1} 
+file owned nope -> 0 {0} 
+file system nope -> 0 {native} 
+file system {} -> 1 {unrecognised path} TCL LOOKUP FILESYSTEM {}
+file volumes x -> 1 {wrong # args: should be "file volumes"} TCL WRONGARGS
+file attributes nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -perm -> 0 {00644} 
+file attributes b -permissions 0600 -> 0 {} 
+file attributes b -permissions -> 0 {00600} 
+file attributes b -permissions u+x,go=r -> 0 {} 
+file attributes b -permissions -> 0 {00744} 
+file attributes b -permissions rwxr-x--x -> 0 {} 
+file attributes b -permissions -> 0 {00751} 
+file attributes b -permissions +t -> 0 {} 
+file attributes b -permissions -> 0 {01751} 
+file attributes b -permissions zz -> 1 {unknown permission string format "zz"} TCL VALUE PERMISSION
+file attributes b -permissions 493 -> 0 {} 
+file attributes b -permissions -> 0 {00755} 
+file attributes b -permissions rwsr-Sr-T -> 0 {} 
+file attributes b -permissions -> 0 {07744} 
+file attributes b -permissions a-w,u+s -> 0 {} 
+file attributes b -permissions -> 0 {07544} 
+file attributes b -owner nosuchuser -> 1 {could not set owner for file "b": user "nosuchuser" does not exist} TCL OPERATION SETOWN NO_USER
+file attributes b -group nosuchgroup -> 1 {could not set group for file "b": group "nosuchgroup" does not exist} TCL OPERATION SETGRP NO_GROUP
+file attributes b -x -> 1 {bad option "-x": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -x
+file attributes b -hidden -> 1 {bad option "-hidden": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -hidden
+file attributes nope -owner -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes nope -permissions 0600 -> 1 {could not set permissions for file "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -permissions 0644 -permissions -> 1 {value for "-permissions" missing} TCL OPERATION FATTR NOVALUE
+file attributes b -permissions 0644 -> 0 {} 
+file stat nope st -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file stat b st -> 0 {} 
+info exists st(ctime) -> 0 {1} 
+type file
+mode 33188
+nlink 2
+size 0
+atime 1100000000
+file lstat l ls -> 0 {} 
+link
+file stat b sc -> 1 {can't set "sc(dev)": variable isn't array} TCL LOOKUP VARNAME sc
+file readable b -> 0 {1} 
+file readable nope -> 0 {0} 
+file executable b -> 0 {0} 
+file executable d -> 0 {1} 
+file delete l l2 h s b -> 0 {} 
+file delete d -> 1 {error deleting "d": directory not empty} POSIX EEXIST {file already exists}
+file delete -force d d2 d3 a -> 0 {} 
+file copy ~nouserx a -> 1 {user "nouserx" doesn't exist} TCL VALUE PATH NOUSER
+file type ~nouserx -> 1 {user "nouserx" doesn't exist} TCL VALUE PATH NOUSER
+0: 0  00000
+1: 0  00001
+7: 0  00007
+077: 0  00077
+0777: 0  00777
+ 0644: 0  00644
+0o644: 0  00644
+089: 1 unknown permission string format "089" 00644
+: 0  00644
+-1: 0  07777
+1,00600,1
+hi
+file tempfile x nope/abc.def -> 1 {can't create temporary file: no such file or directory} POSIX ENOENT {no such file or directory}
+file tempfile a(b)(c) PWD/z -> 0 {channel} 
+file tempfile y(c) PWD/z -> 1 {can't set "y(c)": variable isn't array} TCL LOOKUP VARNAME y
+0
+==== 8.6 stdin ====
+file atime -> 1 {wrong # args: should be "file atime name ?time?"} TCL WRONGARGS
+file attributes -> 1 {wrong # args: should be "file attributes name ?-option value ...?"} TCL WRONGARGS
+file channels -> 0 {stdin stdout stderr} 
+file copy -> 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} TCL WRONGARGS
+file link -> 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} TCL WRONGARGS
+file lstat -> 1 {wrong # args: should be "file lstat name varName"} TCL WRONGARGS
+file owned -> 1 {wrong # args: should be "file owned name"} TCL WRONGARGS
+file readlink -> 1 {wrong # args: should be "file readlink name"} TCL WRONGARGS
+file rename -> 1 {wrong # args: should be "file rename ?-option value ...? source ?source ...? target"} TCL WRONGARGS
+file stat -> 1 {wrong # args: should be "file stat name varName"} TCL WRONGARGS
+file tempfile -> 0 {channel} 
+file type -> 1 {wrong # args: should be "file type name"} TCL WRONGARGS
+file mtime -> 1 {wrong # args: should be "file mtime name ?time?"} TCL WRONGARGS
+file copy a b -> 0 {} 
+file copy a b -> 1 {error copying "a" to "b": file already exists} POSIX EEXIST {file already exists}
+file copy -force a b -> 0 {} 
+file copy -f a b -> 1 {bad option "-f": must be -force or --} TCL LOOKUP INDEX option -f
+file copy nope b2 -> 1 {error copying "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a b c -> 1 {error copying: target "c" is not a directory} POSIX ENOTDIR {not a directory}
+file copy a b d -> 0 {} 
+file copy d a -> 1 {error copying "d" to "a": file already exists} POSIX EEXIST {file already exists}
+file copy -force d a -> 1 {can't overwrite file "a" with directory "d"} NONE
+file copy -force a d/sub/x -> 0 {} 
+file copy -force d/sub b -> 1 {can't overwrite file "b" with directory "d/sub"} NONE
+file copy -force d/a a/z -> 1 {error copying "d/a" to "a/z": not a directory} POSIX ENOTDIR {not a directory}
+file copy d d2 -> 0 {} 
+file copy d d2 -> 0 {} 
+file copy -force d d2 -> 1 {error copying "d" to "d2/d": file already exists} POSIX EEXIST {file already exists}
+file copy /nope/x /nope/y -> 1 {error copying "/nope/x": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a /nope/y -> 1 {error copying "a" to "/nope/y": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a {} -> 1 {error copying "a" to "": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy {} a -> 1 {error copying "": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename a a9 -> 0 {} 
+file rename a9 b -> 1 {error renaming "a9" to "b": file already exists} POSIX EEXIST {file already exists}
+file rename -force a9 b -> 0 {} 
+file rename nope b2 -> 1 {error renaming "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename b d2 -> 1 {error renaming "b" to "d2/b": file already exists} POSIX EEXIST {file already exists}
+file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
+file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
+file rename -- d2 d3 -> 0 {} 
+lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+file link l b -> 0 {b} 
+file link l b -> 1 {could not create new link "l": that path already exists} POSIX EEXIST {file already exists}
+file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} POSIX ENOENT {no such file or directory}
+file link nod/l b -> 1 {could not create new link "nod/l": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h b -> 0 {b} 
+file link -symbolic s d -> 0 {d} 
+file link -s s2 d -> 0 {d} 
+file link -x s d -> 1 {bad option "-x": must be -symbolic or -hard} TCL LOOKUP INDEX option -x
+file link l -> 0 {b} 
+file link b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file link nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h2 d -> 1 {could not create new link "h2" pointing to "d": not owner} POSIX EPERM {not owner}
+file readlink l -> 0 {b} 
+file readlink b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file readlink nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type l -> 0 {link} 
+file type b -> 0 {file} 
+file type d -> 0 {directory} 
+file type nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type {} -> 1 {could not read "": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 1000000000 -> 0 {1000000000} 
+file mtime b -> 0 {1000000000} 
+file atime b 1100000000 -> 0 {1100000000} 
+file atime b -> 0 {1100000000} 
+file atime b x -> 1 {expected integer but got "x"} TCL VALUE NUMBER
+file mtime nope x -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime nope 1 -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 0x10 -> 0 {16} 
+file mtime d 1000000000 -> 0 {1000000000} 
+file mtime s -> 0 {1000000000} 
+file owned b -> 0 {1} 
+file owned nope -> 0 {0} 
+file system nope -> 0 {native} 
+file system {} -> 1 {unrecognised path} TCL LOOKUP FILESYSTEM {}
+file volumes x -> 1 {wrong # args: should be "file volumes"} TCL WRONGARGS
+file attributes nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -perm -> 0 {00644} 
+file attributes b -permissions 0600 -> 0 {} 
+file attributes b -permissions -> 0 {00600} 
+file attributes b -permissions u+x,go=r -> 0 {} 
+file attributes b -permissions -> 0 {00744} 
+file attributes b -permissions rwxr-x--x -> 0 {} 
+file attributes b -permissions -> 0 {00751} 
+file attributes b -permissions +t -> 0 {} 
+file attributes b -permissions -> 0 {01751} 
+file attributes b -permissions zz -> 1 {unknown permission string format "zz"} TCL VALUE PERMISSION
+file attributes b -permissions 493 -> 0 {} 
+file attributes b -permissions -> 0 {00755} 
+file attributes b -permissions rwsr-Sr-T -> 0 {} 
+file attributes b -permissions -> 0 {07744} 
+file attributes b -permissions a-w,u+s -> 0 {} 
+file attributes b -permissions -> 0 {07544} 
+file attributes b -owner nosuchuser -> 1 {could not set owner for file "b": user "nosuchuser" does not exist} TCL OPERATION SETOWN NO_USER
+file attributes b -group nosuchgroup -> 1 {could not set group for file "b": group "nosuchgroup" does not exist} TCL OPERATION SETGRP NO_GROUP
+file attributes b -x -> 1 {bad option "-x": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -x
+file attributes b -hidden -> 1 {bad option "-hidden": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -hidden
+file attributes nope -owner -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes nope -permissions 0600 -> 1 {could not set permissions for file "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -permissions 0644 -permissions -> 1 {value for "-permissions" missing} TCL OPERATION FATTR NOVALUE
+file attributes b -permissions 0644 -> 0 {} 
+file stat nope st -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file stat b st -> 0 {} 
+info exists st(ctime) -> 0 {1} 
+type file
+mode 33188
+nlink 2
+size 0
+atime 1100000000
+file lstat l ls -> 0 {} 
+link
+file stat b sc -> 1 {can't set "sc(dev)": variable isn't array} TCL LOOKUP VARNAME sc
+file readable b -> 0 {1} 
+file readable nope -> 0 {0} 
+file executable b -> 0 {0} 
+file executable d -> 0 {1} 
+file delete l l2 h s b -> 0 {} 
+file delete d -> 1 {error deleting "d": directory not empty} POSIX EEXIST {file already exists}
+file delete -force d d2 d3 a -> 0 {} 
+file copy ~nouserx a -> 1 {user "nouserx" doesn't exist} TCL VALUE PATH NOUSER
+file type ~nouserx -> 1 {user "nouserx" doesn't exist} TCL VALUE PATH NOUSER
+0: 0  00000
+1: 0  00001
+7: 0  00007
+077: 0  00077
+0777: 0  00777
+ 0644: 0  00644
+0o644: 0  00644
+089: 1 unknown permission string format "089" 00644
+: 0  00644
+-1: 0  07777
+1,00600,1
+hi
+file tempfile x nope/abc.def -> 1 {can't create temporary file: no such file or directory} POSIX ENOENT {no such file or directory}
+file tempfile a(b)(c) PWD/z -> 0 {channel} 
+file tempfile y(c) PWD/z -> 1 {can't set "y(c)": variable isn't array} TCL LOOKUP VARNAME y
+0
+==== 9.0 file ====
+file atime -> 1 {wrong # args: should be "file atime name ?time?"} TCL WRONGARGS
+file attributes -> 1 {wrong # args: should be "file attributes name ?-option value ...?"} TCL WRONGARGS
+file channels -> 0 {stdin stdout stderr} 
+file copy -> 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} TCL WRONGARGS
+file link -> 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} TCL WRONGARGS
+file lstat -> 1 {wrong # args: should be "file lstat name ?varName?"} TCL WRONGARGS
+file owned -> 1 {wrong # args: should be "file owned name"} TCL WRONGARGS
+file readlink -> 1 {wrong # args: should be "file readlink name"} TCL WRONGARGS
+file rename -> 1 {wrong # args: should be "file rename ?-option value ...? source ?source ...? target"} TCL WRONGARGS
+file stat -> 1 {wrong # args: should be "file stat name ?varName?"} TCL WRONGARGS
+file tempfile -> 0 {channel} 
+file type -> 1 {wrong # args: should be "file type name"} TCL WRONGARGS
+file mtime -> 1 {wrong # args: should be "file mtime name ?time?"} TCL WRONGARGS
+file copy a b -> 0 {} 
+file copy a b -> 1 {error copying "a" to "b": file exists} POSIX EEXIST {file exists}
+file copy -force a b -> 0 {} 
+file copy -f a b -> 1 {bad option "-f": must be -force or --} TCL LOOKUP INDEX option -f
+file copy nope b2 -> 1 {error copying "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a b c -> 1 {error copying: target "c" is not a directory} POSIX ENOTDIR {not a directory}
+file copy a b d -> 0 {} 
+file copy d a -> 1 {error copying "d" to "a": file exists} POSIX EEXIST {file exists}
+file copy -force d a -> 1 {can't overwrite file "a" with directory "d"} NONE
+file copy -force a d/sub/x -> 0 {} 
+file copy -force d/sub b -> 1 {can't overwrite file "b" with directory "d/sub"} NONE
+file copy -force d/a a/z -> 1 {error copying "d/a" to "a/z": not a directory} POSIX ENOTDIR {not a directory}
+file copy d d2 -> 0 {} 
+file copy d d2 -> 0 {} 
+file copy -force d d2 -> 1 {error copying "d" to "d2/d": file exists} POSIX EEXIST {file exists}
+file copy /nope/x /nope/y -> 1 {error copying "/nope/x": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a /nope/y -> 1 {error copying "a" to "/nope/y": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a {} -> 1 {error copying "a" to "": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy {} a -> 1 {error copying "": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename a a9 -> 0 {} 
+file rename a9 b -> 1 {error renaming "a9" to "b": file exists} POSIX EEXIST {file exists}
+file rename -force a9 b -> 0 {} 
+file rename nope b2 -> 1 {error renaming "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename b d2 -> 1 {error renaming "b" to "d2/b": file exists} POSIX EEXIST {file exists}
+file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
+file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
+file rename -- d2 d3 -> 0 {} 
+lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+file link l b -> 0 {b} 
+file link l b -> 1 {could not create new link "l": that path already exists} POSIX EEXIST {file exists}
+file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} POSIX ENOENT {no such file or directory}
+file link nod/l b -> 1 {could not create new link "nod/l": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h b -> 0 {b} 
+file link -symbolic s d -> 0 {d} 
+file link -s s2 d -> 0 {d} 
+file link -x s d -> 1 {bad option "-x": must be -symbolic or -hard} TCL LOOKUP INDEX option -x
+file link l -> 0 {b} 
+file link b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file link nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h2 d -> 1 {could not create new link "h2" pointing to "d": operation not permitted} POSIX EPERM {operation not permitted}
+file readlink l -> 0 {b} 
+file readlink b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file readlink nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type l -> 0 {link} 
+file type b -> 0 {file} 
+file type d -> 0 {directory} 
+file type nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type {} -> 1 {could not read "": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 1000000000 -> 0 {1000000000} 
+file mtime b -> 0 {1000000000} 
+file atime b 1100000000 -> 0 {1100000000} 
+file atime b -> 0 {1100000000} 
+file atime b x -> 1 {expected integer but got "x"} TCL VALUE NUMBER
+file mtime nope x -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime nope 1 -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 0x10 -> 0 {16} 
+file mtime d 1000000000 -> 0 {1000000000} 
+file mtime s -> 0 {1000000000} 
+file owned b -> 0 {1} 
+file owned nope -> 0 {0} 
+file system nope -> 0 {native} 
+file system {} -> 1 {unrecognised path} TCL LOOKUP FILESYSTEM {}
+file volumes x -> 1 {wrong # args: should be "file volumes"} TCL WRONGARGS
+file attributes nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -perm -> 0 {0o644} 
+file attributes b -permissions 0600 -> 0 {} 
+file attributes b -permissions -> 0 {0o600} 
+file attributes b -permissions u+x,go=r -> 0 {} 
+file attributes b -permissions -> 0 {0o744} 
+file attributes b -permissions rwxr-x--x -> 0 {} 
+file attributes b -permissions -> 0 {0o751} 
+file attributes b -permissions +t -> 0 {} 
+file attributes b -permissions -> 0 {0o1751} 
+file attributes b -permissions zz -> 1 {unknown permission string format "zz"} TCL VALUE PERMISSION
+file attributes b -permissions 493 -> 0 {} 
+file attributes b -permissions -> 0 {0o755} 
+file attributes b -permissions rwsr-Sr-T -> 0 {} 
+file attributes b -permissions -> 0 {0o7744} 
+file attributes b -permissions a-w,u+s -> 0 {} 
+file attributes b -permissions -> 0 {0o7544} 
+file attributes b -owner nosuchuser -> 1 {could not set owner for file "b": user "nosuchuser" does not exist} TCL OPERATION SETOWN NO_USER
+file attributes b -group nosuchgroup -> 1 {could not set group for file "b": group "nosuchgroup" does not exist} TCL OPERATION SETGRP NO_GROUP
+file attributes b -x -> 1 {bad option "-x": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -x
+file attributes b -hidden -> 1 {bad option "-hidden": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -hidden
+file attributes nope -owner -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes nope -permissions 0600 -> 1 {could not set permissions for file "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -permissions 0644 -permissions -> 1 {value for "-permissions" missing} TCL OPERATION FATTR NOVALUE
+file attributes b -permissions 0644 -> 0 {} 
+file stat nope st -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file stat b st -> 0 {} 
+info exists st(ctime) -> 0 {1} 
+type file
+mode 33188
+nlink 2
+size 0
+atime 1100000000
+file lstat l ls -> 0 {} 
+link
+file stat b sc -> 1 {can't set "sc(dev)": variable isn't array} TCL LOOKUP VARNAME sc
+file readable b -> 0 {1} 
+file readable nope -> 0 {0} 
+file executable b -> 0 {0} 
+file executable d -> 0 {1} 
+file delete l l2 h s b -> 0 {} 
+file delete d -> 1 {error deleting "d": directory not empty} POSIX EEXIST {file exists}
+file delete -force d d2 d3 a -> 0 {} 
+file copy ~nouserx a -> 1 {error copying "~nouserx": no such file or directory} POSIX ENOENT {no such file or directory}
+file type ~nouserx -> 1 {could not read "~nouserx": no such file or directory} POSIX ENOENT {no such file or directory}
+0: 0  00000
+1: 0  0o001
+7: 0  0o007
+077: 0  0o077
+0777: 0  0o777
+ 0644: 0  0o644
+0o644: 0  0o644
+089: 0  0o131
+: 0  0o131
+-1: 0  0o7777
+1,0o600,1
+hi
+file tempfile x nope/abc.def -> 1 {can't create temporary file: no such file or directory} POSIX ENOENT {no such file or directory}
+file tempfile a(b)(c) PWD/z -> 0 {channel} 
+file tempfile y(c) PWD/z -> 1 {can't set "y(c)": variable isn't array} TCL LOOKUP VARNAME y
+file tempdir a b -> 1 {wrong # args: should be "file tempdir ?template?"} TCL WRONGARGS
+1,0o40700
+1,1
+file tempdir nope/abc.def -> 1 {can't create temporary directory: no such file or directory} POSIX ENOENT {no such file or directory}
+0
+==== 9.0 stdin ====
+file atime -> 1 {wrong # args: should be "file atime name ?time?"} TCL WRONGARGS
+file attributes -> 1 {wrong # args: should be "file attributes name ?-option value ...?"} TCL WRONGARGS
+file channels -> 0 {stdin stdout stderr} 
+file copy -> 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} TCL WRONGARGS
+file link -> 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} TCL WRONGARGS
+file lstat -> 1 {wrong # args: should be "file lstat name ?varName?"} TCL WRONGARGS
+file owned -> 1 {wrong # args: should be "file owned name"} TCL WRONGARGS
+file readlink -> 1 {wrong # args: should be "file readlink name"} TCL WRONGARGS
+file rename -> 1 {wrong # args: should be "file rename ?-option value ...? source ?source ...? target"} TCL WRONGARGS
+file stat -> 1 {wrong # args: should be "file stat name ?varName?"} TCL WRONGARGS
+file tempfile -> 0 {channel} 
+file type -> 1 {wrong # args: should be "file type name"} TCL WRONGARGS
+file mtime -> 1 {wrong # args: should be "file mtime name ?time?"} TCL WRONGARGS
+file copy a b -> 0 {} 
+file copy a b -> 1 {error copying "a" to "b": file exists} POSIX EEXIST {file exists}
+file copy -force a b -> 0 {} 
+file copy -f a b -> 1 {bad option "-f": must be -force or --} TCL LOOKUP INDEX option -f
+file copy nope b2 -> 1 {error copying "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a b c -> 1 {error copying: target "c" is not a directory} POSIX ENOTDIR {not a directory}
+file copy a b d -> 0 {} 
+file copy d a -> 1 {error copying "d" to "a": file exists} POSIX EEXIST {file exists}
+file copy -force d a -> 1 {can't overwrite file "a" with directory "d"} NONE
+file copy -force a d/sub/x -> 0 {} 
+file copy -force d/sub b -> 1 {can't overwrite file "b" with directory "d/sub"} NONE
+file copy -force d/a a/z -> 1 {error copying "d/a" to "a/z": not a directory} POSIX ENOTDIR {not a directory}
+file copy d d2 -> 0 {} 
+file copy d d2 -> 0 {} 
+file copy -force d d2 -> 1 {error copying "d" to "d2/d": file exists} POSIX EEXIST {file exists}
+file copy /nope/x /nope/y -> 1 {error copying "/nope/x": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a /nope/y -> 1 {error copying "a" to "/nope/y": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a {} -> 1 {error copying "a" to "": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy {} a -> 1 {error copying "": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename a a9 -> 0 {} 
+file rename a9 b -> 1 {error renaming "a9" to "b": file exists} POSIX EEXIST {file exists}
+file rename -force a9 b -> 0 {} 
+file rename nope b2 -> 1 {error renaming "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename b d2 -> 1 {error renaming "b" to "d2/b": file exists} POSIX EEXIST {file exists}
+file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
+file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
+file rename -- d2 d3 -> 0 {} 
+lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+file link l b -> 0 {b} 
+file link l b -> 1 {could not create new link "l": that path already exists} POSIX EEXIST {file exists}
+file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} POSIX ENOENT {no such file or directory}
+file link nod/l b -> 1 {could not create new link "nod/l": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h b -> 0 {b} 
+file link -symbolic s d -> 0 {d} 
+file link -s s2 d -> 0 {d} 
+file link -x s d -> 1 {bad option "-x": must be -symbolic or -hard} TCL LOOKUP INDEX option -x
+file link l -> 0 {b} 
+file link b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file link nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h2 d -> 1 {could not create new link "h2" pointing to "d": operation not permitted} POSIX EPERM {operation not permitted}
+file readlink l -> 0 {b} 
+file readlink b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file readlink nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type l -> 0 {link} 
+file type b -> 0 {file} 
+file type d -> 0 {directory} 
+file type nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type {} -> 1 {could not read "": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 1000000000 -> 0 {1000000000} 
+file mtime b -> 0 {1000000000} 
+file atime b 1100000000 -> 0 {1100000000} 
+file atime b -> 0 {1100000000} 
+file atime b x -> 1 {expected integer but got "x"} TCL VALUE NUMBER
+file mtime nope x -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime nope 1 -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 0x10 -> 0 {16} 
+file mtime d 1000000000 -> 0 {1000000000} 
+file mtime s -> 0 {1000000000} 
+file owned b -> 0 {1} 
+file owned nope -> 0 {0} 
+file system nope -> 0 {native} 
+file system {} -> 1 {unrecognised path} TCL LOOKUP FILESYSTEM {}
+file volumes x -> 1 {wrong # args: should be "file volumes"} TCL WRONGARGS
+file attributes nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -perm -> 0 {0o644} 
+file attributes b -permissions 0600 -> 0 {} 
+file attributes b -permissions -> 0 {0o600} 
+file attributes b -permissions u+x,go=r -> 0 {} 
+file attributes b -permissions -> 0 {0o744} 
+file attributes b -permissions rwxr-x--x -> 0 {} 
+file attributes b -permissions -> 0 {0o751} 
+file attributes b -permissions +t -> 0 {} 
+file attributes b -permissions -> 0 {0o1751} 
+file attributes b -permissions zz -> 1 {unknown permission string format "zz"} TCL VALUE PERMISSION
+file attributes b -permissions 493 -> 0 {} 
+file attributes b -permissions -> 0 {0o755} 
+file attributes b -permissions rwsr-Sr-T -> 0 {} 
+file attributes b -permissions -> 0 {0o7744} 
+file attributes b -permissions a-w,u+s -> 0 {} 
+file attributes b -permissions -> 0 {0o7544} 
+file attributes b -owner nosuchuser -> 1 {could not set owner for file "b": user "nosuchuser" does not exist} TCL OPERATION SETOWN NO_USER
+file attributes b -group nosuchgroup -> 1 {could not set group for file "b": group "nosuchgroup" does not exist} TCL OPERATION SETGRP NO_GROUP
+file attributes b -x -> 1 {bad option "-x": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -x
+file attributes b -hidden -> 1 {bad option "-hidden": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -hidden
+file attributes nope -owner -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes nope -permissions 0600 -> 1 {could not set permissions for file "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -permissions 0644 -permissions -> 1 {value for "-permissions" missing} TCL OPERATION FATTR NOVALUE
+file attributes b -permissions 0644 -> 0 {} 
+file stat nope st -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file stat b st -> 0 {} 
+info exists st(ctime) -> 0 {1} 
+type file
+mode 33188
+nlink 2
+size 0
+atime 1100000000
+file lstat l ls -> 0 {} 
+link
+file stat b sc -> 1 {can't set "sc(dev)": variable isn't array} TCL LOOKUP VARNAME sc
+file readable b -> 0 {1} 
+file readable nope -> 0 {0} 
+file executable b -> 0 {0} 
+file executable d -> 0 {1} 
+file delete l l2 h s b -> 0 {} 
+file delete d -> 1 {error deleting "d": directory not empty} POSIX EEXIST {file exists}
+file delete -force d d2 d3 a -> 0 {} 
+file copy ~nouserx a -> 1 {error copying "~nouserx": no such file or directory} POSIX ENOENT {no such file or directory}
+file type ~nouserx -> 1 {could not read "~nouserx": no such file or directory} POSIX ENOENT {no such file or directory}
+0: 0  00000
+1: 0  0o001
+7: 0  0o007
+077: 0  0o077
+0777: 0  0o777
+ 0644: 0  0o644
+0o644: 0  0o644
+089: 0  0o131
+: 0  0o131
+-1: 0  0o7777
+1,0o600,1
+hi
+file tempfile x nope/abc.def -> 1 {can't create temporary file: no such file or directory} POSIX ENOENT {no such file or directory}
+file tempfile a(b)(c) PWD/z -> 0 {channel} 
+file tempfile y(c) PWD/z -> 1 {can't set "y(c)": variable isn't array} TCL LOOKUP VARNAME y
+file tempdir a b -> 1 {wrong # args: should be "file tempdir ?template?"} TCL WRONGARGS
+1,0o40700
+1,1
+file tempdir nope/abc.def -> 1 {can't create temporary directory: no such file or directory} POSIX ENOENT {no such file or directory}
+0
+==== 9.1 file ====
+file atime -> 1 {wrong # args: should be "file atime name ?time?"} TCL WRONGARGS
+file attributes -> 1 {wrong # args: should be "file attributes name ?-option value ...?"} TCL WRONGARGS
+file channels -> 0 {stdin stdout stderr} 
+file copy -> 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} TCL WRONGARGS
+file link -> 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} TCL WRONGARGS
+file lstat -> 1 {wrong # args: should be "file lstat name ?varName?"} TCL WRONGARGS
+file owned -> 1 {wrong # args: should be "file owned name"} TCL WRONGARGS
+file readlink -> 1 {wrong # args: should be "file readlink name"} TCL WRONGARGS
+file rename -> 1 {wrong # args: should be "file rename ?-option value ...? source ?source ...? target"} TCL WRONGARGS
+file stat -> 1 {wrong # args: should be "file stat name ?varName?"} TCL WRONGARGS
+file tempfile -> 0 {channel} 
+file type -> 1 {wrong # args: should be "file type name"} TCL WRONGARGS
+file mtime -> 1 {wrong # args: should be "file mtime name ?time?"} TCL WRONGARGS
+file copy a b -> 0 {} 
+file copy a b -> 1 {error copying "a" to "b": file exists} POSIX EEXIST {file exists}
+file copy -force a b -> 0 {} 
+file copy -f a b -> 1 {bad option "-f": must be -force or --} TCL LOOKUP INDEX option -f
+file copy nope b2 -> 1 {error copying "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a b c -> 1 {error copying: target "c" is not a directory} POSIX ENOTDIR {not a directory}
+file copy a b d -> 0 {} 
+file copy d a -> 1 {error copying "d" to "a": file exists} POSIX EEXIST {file exists}
+file copy -force d a -> 1 {can't overwrite file "a" with directory "d"} NONE
+file copy -force a d/sub/x -> 0 {} 
+file copy -force d/sub b -> 1 {can't overwrite file "b" with directory "d/sub"} NONE
+file copy -force d/a a/z -> 1 {error copying "d/a" to "a/z": not a directory} POSIX ENOTDIR {not a directory}
+file copy d d2 -> 0 {} 
+file copy d d2 -> 0 {} 
+file copy -force d d2 -> 1 {error copying "d" to "d2/d": file exists} POSIX EEXIST {file exists}
+file copy /nope/x /nope/y -> 1 {error copying "/nope/x": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a /nope/y -> 1 {error copying "a" to "/nope/y": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a {} -> 1 {error copying "a" to "": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy {} a -> 1 {error copying "": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename a a9 -> 0 {} 
+file rename a9 b -> 1 {error renaming "a9" to "b": file exists} POSIX EEXIST {file exists}
+file rename -force a9 b -> 0 {} 
+file rename nope b2 -> 1 {error renaming "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename b d2 -> 1 {error renaming "b" to "d2/b": file exists} POSIX EEXIST {file exists}
+file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
+file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
+file rename -- d2 d3 -> 0 {} 
+lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+file link l b -> 0 {b} 
+file link l b -> 1 {could not create new link "l": that path already exists} POSIX EEXIST {file exists}
+file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} POSIX ENOENT {no such file or directory}
+file link nod/l b -> 1 {could not create new link "nod/l": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h b -> 0 {b} 
+file link -symbolic s d -> 0 {d} 
+file link -s s2 d -> 0 {d} 
+file link -x s d -> 1 {bad option "-x": must be -symbolic or -hard} TCL LOOKUP INDEX option -x
+file link l -> 0 {b} 
+file link b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file link nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h2 d -> 1 {could not create new link "h2" pointing to "d": operation not permitted} POSIX EPERM {operation not permitted}
+file readlink l -> 0 {b} 
+file readlink b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file readlink nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type l -> 0 {link} 
+file type b -> 0 {file} 
+file type d -> 0 {directory} 
+file type nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type {} -> 1 {could not read "": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 1000000000 -> 0 {1000000000} 
+file mtime b -> 0 {1000000000} 
+file atime b 1100000000 -> 0 {1100000000} 
+file atime b -> 0 {1100000000} 
+file atime b x -> 1 {expected integer but got "x"} TCL VALUE NUMBER
+file mtime nope x -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime nope 1 -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 0x10 -> 0 {16} 
+file mtime d 1000000000 -> 0 {1000000000} 
+file mtime s -> 0 {1000000000} 
+file owned b -> 0 {1} 
+file owned nope -> 0 {0} 
+file system nope -> 0 {native} 
+file system {} -> 1 {unrecognised path} TCL LOOKUP FILESYSTEM {}
+file volumes x -> 1 {wrong # args: should be "file volumes"} TCL WRONGARGS
+file attributes nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -perm -> 0 {0o644} 
+file attributes b -permissions 0600 -> 0 {} 
+file attributes b -permissions -> 0 {0o600} 
+file attributes b -permissions u+x,go=r -> 0 {} 
+file attributes b -permissions -> 0 {0o744} 
+file attributes b -permissions rwxr-x--x -> 0 {} 
+file attributes b -permissions -> 0 {0o751} 
+file attributes b -permissions +t -> 0 {} 
+file attributes b -permissions -> 0 {0o1751} 
+file attributes b -permissions zz -> 1 {unknown permission string format "zz"} TCL VALUE PERMISSION
+file attributes b -permissions 493 -> 0 {} 
+file attributes b -permissions -> 0 {0o755} 
+file attributes b -permissions rwsr-Sr-T -> 0 {} 
+file attributes b -permissions -> 0 {0o7744} 
+file attributes b -permissions a-w,u+s -> 0 {} 
+file attributes b -permissions -> 0 {0o7544} 
+file attributes b -owner nosuchuser -> 1 {could not set owner for file "b": user "nosuchuser" does not exist} TCL OPERATION SETOWN NO_USER
+file attributes b -group nosuchgroup -> 1 {could not set group for file "b": group "nosuchgroup" does not exist} TCL OPERATION SETGRP NO_GROUP
+file attributes b -x -> 1 {bad option "-x": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -x
+file attributes b -hidden -> 1 {bad option "-hidden": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -hidden
+file attributes nope -owner -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes nope -permissions 0600 -> 1 {could not set permissions for file "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -permissions 0644 -permissions -> 1 {value for "-permissions" missing} TCL OPERATION FATTR NOVALUE
+file attributes b -permissions 0644 -> 0 {} 
+file stat nope st -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file stat b st -> 0 {} 
+info exists st(ctime) -> 0 {1} 
+type file
+mode 33188
+nlink 2
+size 0
+atime 1100000000
+file lstat l ls -> 0 {} 
+link
+file stat b sc -> 1 {can't set "sc(dev)": variable isn't array} TCL LOOKUP VARNAME sc
+file readable b -> 0 {1} 
+file readable nope -> 0 {0} 
+file executable b -> 0 {0} 
+file executable d -> 0 {1} 
+file delete l l2 h s b -> 0 {} 
+file delete d -> 1 {error deleting "d": directory not empty} POSIX EEXIST {file exists}
+file delete -force d d2 d3 a -> 0 {} 
+file copy ~nouserx a -> 1 {error copying "~nouserx": no such file or directory} POSIX ENOENT {no such file or directory}
+file type ~nouserx -> 1 {could not read "~nouserx": no such file or directory} POSIX ENOENT {no such file or directory}
+0: 0  00000
+1: 0  0o001
+7: 0  0o007
+077: 0  0o077
+0777: 0  0o777
+ 0644: 0  0o644
+0o644: 0  0o644
+089: 0  0o131
+: 0  0o131
+-1: 0  0o7777
+1,0o600,1
+hi
+file tempfile x nope/abc.def -> 1 {can't create temporary file: no such file or directory} POSIX ENOENT {no such file or directory}
+file tempfile a(b)(c) PWD/z -> 0 {channel} 
+file tempfile y(c) PWD/z -> 1 {can't set "y(c)": variable isn't array} TCL LOOKUP VARNAME y
+file tempdir a b -> 1 {wrong # args: should be "file tempdir ?template?"} TCL WRONGARGS
+1,0o40700
+1,1
+file tempdir nope/abc.def -> 1 {can't create temporary directory: no such file or directory} POSIX ENOENT {no such file or directory}
+0
+==== 9.1 stdin ====
+file atime -> 1 {wrong # args: should be "file atime name ?time?"} TCL WRONGARGS
+file attributes -> 1 {wrong # args: should be "file attributes name ?-option value ...?"} TCL WRONGARGS
+file channels -> 0 {stdin stdout stderr} 
+file copy -> 1 {wrong # args: should be "file copy ?-option value ...? source ?source ...? target"} TCL WRONGARGS
+file link -> 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} TCL WRONGARGS
+file lstat -> 1 {wrong # args: should be "file lstat name ?varName?"} TCL WRONGARGS
+file owned -> 1 {wrong # args: should be "file owned name"} TCL WRONGARGS
+file readlink -> 1 {wrong # args: should be "file readlink name"} TCL WRONGARGS
+file rename -> 1 {wrong # args: should be "file rename ?-option value ...? source ?source ...? target"} TCL WRONGARGS
+file stat -> 1 {wrong # args: should be "file stat name ?varName?"} TCL WRONGARGS
+file tempfile -> 0 {channel} 
+file type -> 1 {wrong # args: should be "file type name"} TCL WRONGARGS
+file mtime -> 1 {wrong # args: should be "file mtime name ?time?"} TCL WRONGARGS
+file copy a b -> 0 {} 
+file copy a b -> 1 {error copying "a" to "b": file exists} POSIX EEXIST {file exists}
+file copy -force a b -> 0 {} 
+file copy -f a b -> 1 {bad option "-f": must be -force or --} TCL LOOKUP INDEX option -f
+file copy nope b2 -> 1 {error copying "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a b c -> 1 {error copying: target "c" is not a directory} POSIX ENOTDIR {not a directory}
+file copy a b d -> 0 {} 
+file copy d a -> 1 {error copying "d" to "a": file exists} POSIX EEXIST {file exists}
+file copy -force d a -> 1 {can't overwrite file "a" with directory "d"} NONE
+file copy -force a d/sub/x -> 0 {} 
+file copy -force d/sub b -> 1 {can't overwrite file "b" with directory "d/sub"} NONE
+file copy -force d/a a/z -> 1 {error copying "d/a" to "a/z": not a directory} POSIX ENOTDIR {not a directory}
+file copy d d2 -> 0 {} 
+file copy d d2 -> 0 {} 
+file copy -force d d2 -> 1 {error copying "d" to "d2/d": file exists} POSIX EEXIST {file exists}
+file copy /nope/x /nope/y -> 1 {error copying "/nope/x": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a /nope/y -> 1 {error copying "a" to "/nope/y": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy a {} -> 1 {error copying "a" to "": no such file or directory} POSIX ENOENT {no such file or directory}
+file copy {} a -> 1 {error copying "": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename a a9 -> 0 {} 
+file rename a9 b -> 1 {error renaming "a9" to "b": file exists} POSIX EEXIST {file exists}
+file rename -force a9 b -> 0 {} 
+file rename nope b2 -> 1 {error renaming "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file rename b d2 -> 1 {error renaming "b" to "d2/b": file exists} POSIX EEXIST {file exists}
+file rename d2/b d2/c d2/e -> 1 {error renaming: target "d2/e" is not a directory} POSIX ENOTDIR {not a directory}
+file rename d d/sub/q -> 1 {error renaming "d" to "d/sub/q": trying to rename a volume or move a directory into itself} NONE
+file rename -- d2 d3 -> 0 {} 
+lsort {b d3 d d3/b d3/sub d3/a d3/d d/b d/sub d/a d3/sub/x d3/d/b d3/d/sub d3/d/a d/sub/x} -> 0 {b d d/a d/b d/sub d/sub/x d3 d3/a d3/b d3/d d3/d/a d3/d/b d3/d/sub d3/sub d3/sub/x} 
+file link l b -> 0 {b} 
+file link l b -> 1 {could not create new link "l": that path already exists} POSIX EEXIST {file exists}
+file link l2 nope -> 1 {could not create new link "l2": target "nope" doesn't exist} POSIX ENOENT {no such file or directory}
+file link nod/l b -> 1 {could not create new link "nod/l": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h b -> 0 {b} 
+file link -symbolic s d -> 0 {d} 
+file link -s s2 d -> 0 {d} 
+file link -x s d -> 1 {bad option "-x": must be -symbolic or -hard} TCL LOOKUP INDEX option -x
+file link l -> 0 {b} 
+file link b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file link nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file link -hard h2 d -> 1 {could not create new link "h2" pointing to "d": operation not permitted} POSIX EPERM {operation not permitted}
+file readlink l -> 0 {b} 
+file readlink b -> 1 {could not read link "b": invalid argument} POSIX EINVAL {invalid argument}
+file readlink nope -> 1 {could not read link "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type l -> 0 {link} 
+file type b -> 0 {file} 
+file type d -> 0 {directory} 
+file type nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file type {} -> 1 {could not read "": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 1000000000 -> 0 {1000000000} 
+file mtime b -> 0 {1000000000} 
+file atime b 1100000000 -> 0 {1100000000} 
+file atime b -> 0 {1100000000} 
+file atime b x -> 1 {expected integer but got "x"} TCL VALUE NUMBER
+file mtime nope x -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime nope 1 -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file mtime b 0x10 -> 0 {16} 
+file mtime d 1000000000 -> 0 {1000000000} 
+file mtime s -> 0 {1000000000} 
+file owned b -> 0 {1} 
+file owned nope -> 0 {0} 
+file system nope -> 0 {native} 
+file system {} -> 1 {unrecognised path} TCL LOOKUP FILESYSTEM {}
+file volumes x -> 1 {wrong # args: should be "file volumes"} TCL WRONGARGS
+file attributes nope -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -perm -> 0 {0o644} 
+file attributes b -permissions 0600 -> 0 {} 
+file attributes b -permissions -> 0 {0o600} 
+file attributes b -permissions u+x,go=r -> 0 {} 
+file attributes b -permissions -> 0 {0o744} 
+file attributes b -permissions rwxr-x--x -> 0 {} 
+file attributes b -permissions -> 0 {0o751} 
+file attributes b -permissions +t -> 0 {} 
+file attributes b -permissions -> 0 {0o1751} 
+file attributes b -permissions zz -> 1 {unknown permission string format "zz"} TCL VALUE PERMISSION
+file attributes b -permissions 493 -> 0 {} 
+file attributes b -permissions -> 0 {0o755} 
+file attributes b -permissions rwsr-Sr-T -> 0 {} 
+file attributes b -permissions -> 0 {0o7744} 
+file attributes b -permissions a-w,u+s -> 0 {} 
+file attributes b -permissions -> 0 {0o7544} 
+file attributes b -owner nosuchuser -> 1 {could not set owner for file "b": user "nosuchuser" does not exist} TCL OPERATION SETOWN NO_USER
+file attributes b -group nosuchgroup -> 1 {could not set group for file "b": group "nosuchgroup" does not exist} TCL OPERATION SETGRP NO_GROUP
+file attributes b -x -> 1 {bad option "-x": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -x
+file attributes b -hidden -> 1 {bad option "-hidden": must be -group, -owner, or -permissions} TCL LOOKUP INDEX option -hidden
+file attributes nope -owner -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes nope -permissions 0600 -> 1 {could not set permissions for file "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file attributes b -permissions 0644 -permissions -> 1 {value for "-permissions" missing} TCL OPERATION FATTR NOVALUE
+file attributes b -permissions 0644 -> 0 {} 
+file stat nope st -> 1 {could not read "nope": no such file or directory} POSIX ENOENT {no such file or directory}
+file stat b st -> 0 {} 
+info exists st(ctime) -> 0 {1} 
+type file
+mode 33188
+nlink 2
+size 0
+atime 1100000000
+file lstat l ls -> 0 {} 
+link
+file stat b sc -> 1 {can't set "sc(dev)": variable isn't array} TCL LOOKUP VARNAME sc
+file readable b -> 0 {1} 
+file readable nope -> 0 {0} 
+file executable b -> 0 {0} 
+file executable d -> 0 {1} 
+file delete l l2 h s b -> 0 {} 
+file delete d -> 1 {error deleting "d": directory not empty} POSIX EEXIST {file exists}
+file delete -force d d2 d3 a -> 0 {} 
+file copy ~nouserx a -> 1 {error copying "~nouserx": no such file or directory} POSIX ENOENT {no such file or directory}
+file type ~nouserx -> 1 {could not read "~nouserx": no such file or directory} POSIX ENOENT {no such file or directory}
+0: 0  00000
+1: 0  0o001
+7: 0  0o007
+077: 0  0o077
+0777: 0  0o777
+ 0644: 0  0o644
+0o644: 0  0o644
+089: 0  0o131
+: 0  0o131
+-1: 0  0o7777
+1,0o600,1
+hi
+file tempfile x nope/abc.def -> 1 {can't create temporary file: no such file or directory} POSIX ENOENT {no such file or directory}
+file tempfile a(b)(c) PWD/z -> 0 {channel} 
+file tempfile y(c) PWD/z -> 1 {can't set "y(c)": variable isn't array} TCL LOOKUP VARNAME y
+file tempdir a b -> 1 {wrong # args: should be "file tempdir ?template?"} TCL WRONGARGS
+1,0o40700
+1,1
+file tempdir nope/abc.def -> 1 {can't create temporary directory: no such file or directory} POSIX ENOENT {no such file or directory}
+0

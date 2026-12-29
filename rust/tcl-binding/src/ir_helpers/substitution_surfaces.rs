@@ -333,6 +333,27 @@ pub fn evaluated_command_substitution_surfaces<'a>(
     }
 }
 
+/// The command substitutions of one expression, as
+/// [`evaluated_command_substitution_surfaces`] gives them for a statement.
+#[must_use]
+pub fn expression_command_substitution_surfaces(
+    expr: &ExprNode,
+) -> EvaluatedCommandSubstitutionSurfaces<'_> {
+    let mut surfaces = EvaluatedCommandSubstitutionSurfaces {
+        texts: Vec::new(),
+        opaque: false,
+        conditional: false,
+    };
+    collect_expr_command_surface_refs(
+        expr,
+        &mut surfaces.texts,
+        &mut surfaces.opaque,
+        &mut surfaces.conditional,
+        0,
+    );
+    surfaces
+}
+
 fn collect_expr_commands_at(expr: &ExprNode, out: &mut Vec<String>, depth: u32) {
     // Native-stack safety net: walks the `ExprNode` tree, one
     // native frame per level. Past the cap, stop descending — a collector

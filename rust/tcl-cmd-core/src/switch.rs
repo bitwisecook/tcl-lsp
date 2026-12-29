@@ -787,7 +787,7 @@ fn mode_restriction(message: &str) -> CmdError {
 /// `Tcl_GetWideIntFromObj` for the `-integer` mode: the release's integer
 /// grammar, with an out-of-range integer reported as an overflow rather than a
 /// non-integer (C refuses bignums here; it never compares them).
-fn wide_int(text: &str, version: TclVersion) -> Result<i64, CmdError> {
+pub(crate) fn wide_int(text: &str, version: TclVersion) -> Result<i64, CmdError> {
     let flags = ParseFlags {
         integer_only: true,
         ..ParseFlags::for_syntax(version.number_syntax())

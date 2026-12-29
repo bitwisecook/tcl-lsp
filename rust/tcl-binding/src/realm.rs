@@ -513,7 +513,9 @@ impl CommandBindingRealm {
         config: tcl_lexer::LexerConfig,
     ) -> Option<crate::signature_scan::scope::SignatureSourceNameInput> {
         self.bindings
-            .original_written_name_input_at_span_in_source(image, span, config)
+            .matches_original_source_image(image, config)
+            .then_some(())?;
+        self.original_written_name_input_at_span(span, config)
     }
 
     /// Original ordinal-zero whole head with its genuine retained source site.

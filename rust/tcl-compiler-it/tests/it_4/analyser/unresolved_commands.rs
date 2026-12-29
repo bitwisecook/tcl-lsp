@@ -665,3 +665,25 @@ mod unresolved_command {
         );
     }
 }
+
+// W002 beside a same-named compatibility shim the call does not reach (#2574).
+mod disabled_command_beside_unreached_shim {
+    use super::super::*;
+
+    const SHIM: &str = "if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        list [uplevel 1 {namespace which my}] $method {*}$args\n    }\n}\n";
+
+    #[test]
+    fn method_body_reaches_the_shim() {
+        let src = format!(
+            "{SHIM}oo::class create C {{\n    method go {{}} {{ after 300 [callback Run 1] }}\n    method Run {{x}} {{}}\n}}\n"
+        );
+        assert!(!fires(&src, "tcl8.6", "W002"));
+    }
+
+    /// tclsh 8.6 and 9.0: `invalid command name "callback"`.
+    #[test]
+    fn a_plain_procedure_does_not_reach_the_shim() {
+        let src = format!("{SHIM}proc helper {{}} {{ after 300 [callback Run 1] }}\n");
+        assert!(fires(&src, "tcl8.6", "W123"));
+    }
+}

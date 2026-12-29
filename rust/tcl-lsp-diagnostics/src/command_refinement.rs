@@ -148,22 +148,17 @@ fn display_arity_ranges(ranges: &[ProcArityRange]) -> String {
         .join(" or ")
 }
 
-/// Argument-count diagnostics for explicitly selected Logical reporting calls.
-/// Each compatible declaration retains its own accepted range; disjoint ranges
-/// stay disjoint. Expanded or prefix callback counts remain unavailable. Native
-/// callable identity, effective argv and argument topology require their own
-/// original receipts and cannot be recovered from these reporting rows.
-#[must_use]
-pub fn cross_file_arity_diagnostics(
+/// Add the argument-count diagnostics for the calls that another workspace
+/// document answers, unless `out` already holds the finding. Each procedure of the name keeps its own accepted range, and
+/// disjoint ranges stay disjoint. A call with expanded words has no count.
+pub fn extend_with_cross_file_arity(
+    out: &mut Vec<tcl_diagnostics::analyser::Diagnostic>,
+    source: &str,
     analysis: &AnalysisResult,
     calls: &CrossFileCalls,
     is_disabled: impl Fn(&str) -> bool,
-) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
+) {
     use tcl_diagnostics::analyser::types::Severity;
-    if !analysis.allows_lexical_declaration_advice() {
-        return Vec::new();
-    }
-    let mut out = Vec::new();
     for inv in &analysis.command_invocations {
         let key = (inv.range.start(), inv.range.end());
         let (Some(ranges), Some(argc)) = (calls.arity_ranges(key), inv.argc) else {
@@ -182,26 +177,28 @@ pub fn cross_file_arity_diagnostics(
             .filter_map(|&(_, max)| max)
             .max()
             .filter(|_| ranges.iter().all(|&(_, max)| max.is_some()));
-        let (code, message) = if argc < min {
+        let (code, span, message) = if argc < min {
             (
                 DiagCode::E002,
+                inv.range,
                 format!(
                     "Too few arguments for '{}': expected at least {min}, got {argc}",
                     inv.name
                 ),
             )
-        } else if max.is_some_and(|max| argc > max) {
+        } else if let Some(max) = max.filter(|&max| argc > max) {
             (
                 DiagCode::E003,
+                argument_span(source, analysis, inv.range, max).unwrap_or(inv.range),
                 format!(
-                    "Too many arguments for '{}': expected at most {}, got {argc}",
+                    "Too many arguments for '{}': expected at most {max}, got {argc}",
                     inv.name,
-                    max.unwrap_or(argc)
                 ),
             )
         } else {
             (
                 DiagCode::E005,
+                inv.range,
                 format!(
                     "Wrong argument-count shape for '{}': expected {}, got {argc}",
                     inv.name,
@@ -209,31 +206,51 @@ pub fn cross_file_arity_diagnostics(
                 ),
             )
         };
-        if is_disabled(code.as_str()) {
+        let known = |held: &tcl_diagnostics::analyser::Diagnostic| {
+            held.code == code && held.span.start() == span.start()
+        };
+        if is_disabled(code.as_str()) || out.iter().any(known) {
             continue;
         }
         out.push(tcl_diagnostics::analyser::Diagnostic::new(
             code,
-            inv.range,
+            span,
             message,
             Severity::Error,
         ));
     }
-    out
 }
 
-/// Refine W123 only when the exact Logical source owner selected a current
-/// external declaration candidate. Display names and bare-tail equality do not
-/// recreate source lookup or provider ownership.
+/// The span of argument `index` of the command whose name is at `head`.
+fn argument_span(
+    source: &str,
+    analysis: &AnalysisResult,
+    head: tcl_lexer::Span,
+    index: u32,
+) -> Option<tcl_lexer::Span> {
+    let mut found = None;
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
+        source,
+        analysis,
+        &mut |command, _, _| {
+            let here = command.argv.first().map(|word| word.span.start()) == Some(head.start());
+            if here {
+                found = command.argv.get(index as usize + 1).map(|word| word.span);
+            }
+            here
+        },
+    );
+    found
+}
+
+/// Drop each W123 whose call another workspace document answers. A bare-tail
+/// match is no answer.
 #[must_use]
 pub fn refine_workspace_index_w123(
     diags: Vec<tcl_diagnostics::analyser::Diagnostic>,
-    analysis: &AnalysisResult,
     settled: &CrossFileCalls,
 ) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
-    if !analysis.allows_lexical_declaration_advice()
-        || !diags.iter().any(|d| d.code == DiagCode::W123)
-    {
+    if !diags.iter().any(|d| d.code == DiagCode::W123) {
         return diags;
     }
     diags

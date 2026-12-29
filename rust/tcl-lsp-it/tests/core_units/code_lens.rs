@@ -256,6 +256,30 @@ fn method_lens_counts_a_method_return_captured_dispatch_site() {
     );
 }
 
+/// #2585: an instance made through `rename C D` runs `C`'s declaration.
+/// tclsh 8.6.18 and 9.0.4 run `x start`.
+#[test]
+fn method_lens_follows_a_renamed_class_2585() {
+    super::install_surfaces();
+    let src = "oo::class create C {\n    method start {} {}\n}\nrename C D\nD create x\nx start\n";
+    let analysis = analyse(src);
+    let lenses = code_lenses(
+        src,
+        Some(&analysis),
+        None,
+        "",
+        Some(original_member_occurrence_census),
+    );
+    let start = lenses
+        .iter()
+        .find(|lens| lens.qname.contains("::method::start"))
+        .expect("method lens");
+    assert_eq!(
+        start.command_title.trim_start_matches("at least "),
+        "1 reference"
+    );
+}
+
 // class lenses
 
 #[test]

@@ -397,6 +397,7 @@
 4	tcl-cli::bin/tcl	bin	tcl-cli	tcl
 4	tcl-cli::cli	test	tcl-cli	cli
 4	tcl-cli::report	test	tcl-cli	report
+4	tcl-cli::scaling	test	tcl-cli	scaling
 4	tcl-codegen-it::codegen_depth	test	tcl-codegen-it	codegen_depth
 4	tcl-codegen-it::wasm_tiers	test	tcl-codegen-it	wasm_tiers
 4	tcl-compiler-it	lib	tcl-compiler-it	tcl_compiler_it
@@ -445,6 +446,7 @@
 4	tcl-cli::installs_surfaces	test	tcl-cli	installs_surfaces
 4	tcl-debugger::installs_surfaces	test	tcl-debugger	installs_surfaces
 4	xtask::installs_surfaces	test	xtask	installs_surfaces
+4	xtask::nix_dependencies	test	xtask	nix_dependencies
 4	xtask-backing::installs_surfaces	test	xtask-backing	installs_surfaces
 5	bpf-tcl::capability	test	bpf-tcl	capability
 5	bpf-tcl::loader_lifecycle	test	bpf-tcl	loader_lifecycle

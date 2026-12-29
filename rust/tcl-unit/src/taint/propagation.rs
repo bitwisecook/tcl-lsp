@@ -19,6 +19,7 @@
 //! Intra-procedural taint propagation over one SSA function: entry seeds, phi joins and the per-statement transfer.
 
 use super::definition_taint::{colour_from_rendered, evaluate_taint_def_at};
+use super::embedded_writes::embedded_write_taint;
 use super::registry_colours::reg_colour;
 use super::source_context::{TaintPropagationInputs, TaintSourceContext};
 use super::{TaintCtx, TaintLattice};
@@ -29,23 +30,29 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use tcl_analysis::sccp::{DiagnosticValueFacts, SccpResult, cfg_order};
-use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
+use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::{Module, Statement, SyntheticMarker};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::is_event_activation;
-use tcl_binding::ir_helpers::{CommandWord, tokenise_command_words};
+use tcl_binding::ir_helpers::{
+    CommandWord, evaluated_command_substitution_surfaces, expression_command_substitution_surfaces,
+    tokenise_command_words,
+};
 use tcl_binding::registry_invocation::{
     InvocationMetadataContext, possible_variable_name_operands_with_metadata_context,
 };
 use tcl_binding::var_refs::command_subst_texts_with_config;
+use tcl_binding::var_resolve::ContentsOrigin;
 use tcl_lexer::{LexerConfig, Span};
-use tcl_lowering::ssa::{SsaFunction, SsaReadReference, Symbol, ValueKey};
+use tcl_lowering::ssa::{SsaFunction, SsaReadReference, SsaSourceView, Symbol, ValueKey, Version};
 use tcl_lowering::word_values::recorded_word_value;
 use tcl_names::origin::{ExecutedScriptMapping, ExecutedScriptSource};
 use tcl_names::variable::VariableCellKey;
 use tcl_registry::facts::FactView;
+use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{ArgRole, CommandRegistry};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
+use tcl_source::words::SourceSite;
 use tcl_syntax::list::split_list_in;
 
 /// True when any procedure reachable from the current function (the
@@ -247,6 +254,27 @@ fn writes_a_computed_name(words: &[CommandWord], registry: FactView<'_>) -> bool
         })
 }
 
+/// Whether the call stores a value that the program spells out, as `set x 1`.
+fn stores_a_literal(words: &[CommandWord], registry: FactView<'_>) -> bool {
+    let [head, name, _] = words else {
+        return false;
+    };
+    !words.iter().any(|word| word.substituted || word.expanded)
+        && tcl_syntax::naming::split_element_ref(&name.text).is_none()
+        && replaces_value(&head.text, registry)
+}
+
+/// The word that is the whole script the call runs, when it is braced.
+fn only_literal_script(words: &[CommandWord], registry: FactView<'_>) -> Option<usize> {
+    let (head, args) = words.split_first()?;
+    let args: Vec<&str> = args.iter().map(|word| word.text.as_str()).collect();
+    let head = tcl_syntax::naming::without_leading_colons(&head.text);
+    let [at] = registry.arg_indices_for_role(head, &args, ArgRole::Body)[..] else {
+        return None;
+    };
+    (at + 2 == words.len() && words[at + 1].braced_literal).then_some(at + 1)
+}
+
 fn written_name(word: &CommandWord) -> &str {
     word.raw.strip_prefix('"').unwrap_or(&word.raw)
 }
@@ -427,9 +455,16 @@ impl SharedStores {
         }
         let config = LexerConfig::for_profile(registry.profile());
         for words in tokenise_command_words(script, config) {
+            if stores_a_literal(&words, registry) {
+                continue;
+            }
             self.opaque |= writes_a_computed_name(&words, registry);
-            for word in &words {
-                self.record_word(word, &config);
+            let script = only_literal_script(&words, registry);
+            for (at, word) in words.iter().enumerate() {
+                // The commands of a script name what it writes.
+                if script != Some(at) {
+                    self.record_word(word, &config);
+                }
                 if let Some(inner) = quoted_content(&word.raw) {
                     self.record_script(inner, registry, depth + 1);
                 }
@@ -489,6 +524,193 @@ impl SharedStores {
         }
         changed
     }
+}
+
+/// The taint of a read whose variable some path leaves unset, or that a word or
+/// a condition wrote. Such a read has no proved version, but its value still
+/// comes from the writes that SSA joins.
+pub(super) fn positioned_read_taint<S: std::hash::BuildHasher>(
+    read: SsaReadReference,
+    point: SsaSourceView<'_>,
+    position: (&SourceSite, &str),
+    registry: FactView<'_>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+) -> TaintLattice {
+    let after = read_after_writes_taint(read, point, position, registry, taints);
+    match version_before_word_writes(read.symbol, point, position, registry) {
+        Some(version) => after.join(
+            taints
+                .get(&(read.symbol, version))
+                .copied()
+                .unwrap_or_else(TaintLattice::clean),
+        ),
+        None => after,
+    }
+}
+
+/// The version `symbol` had before the statement's own substitutions replaced
+/// it, when one of those writes comes after the read, as in `"$a[set a 1]"`.
+fn version_before_word_writes(
+    symbol: Symbol,
+    point: SsaSourceView<'_>,
+    (site, spelling): (&SourceSite, &str),
+    registry: FactView<'_>,
+) -> Option<Version> {
+    let (block, index) = point.point()?;
+    let statements = &point.function().blocks.get(&block)?.statements;
+    let marker = index.checked_sub(1)?;
+    tcl_lowering::ssa::word_effects_host(statements, marker)?;
+    let marker = &statements[marker];
+    marker.defs.get(&symbol)?;
+    let before = marker.uses.get(&symbol).copied()?;
+    let contents = point.read_contents_at(site, spelling, registry);
+    let since_start = statements[index].statement.span().start()..site.span.start();
+    let precedes = |write: &u32| since_start.contains(write);
+    let is_replaced_first = contents.is_some_and(|contents| match &contents.origin {
+        ContentsOrigin::WrittenAt(at) => precedes(at),
+        ContentsOrigin::Alternatives { writes, .. } => {
+            !writes.is_empty() && writes.iter().all(precedes)
+        }
+        _ => false,
+    });
+    (!is_replaced_first).then_some(before)
+}
+
+fn read_after_writes_taint<S: std::hash::BuildHasher>(
+    read: SsaReadReference,
+    point: SsaSourceView<'_>,
+    (site, spelling): (&SourceSite, &str),
+    registry: FactView<'_>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+) -> TaintLattice {
+    let ssa = point.function();
+    let reaching = || {
+        let (symbol, version) = point.read_occurrence_reference(site, spelling)?;
+        let contents = point.read_contents_at(site, spelling, registry)?;
+        let is_unset_on_entry = matches!(
+            ssa.cell_key(symbol),
+            Some(VariableCellKey::Activation { identity, .. }) if !is_event_activation(identity)
+        );
+        let is_clean_on_entry = is_unset_on_entry
+            && taints
+                .get(&(symbol, 0))
+                .is_none_or(|entry| !entry.is_tainted());
+        if !contents.observed
+            && (is_clean_on_entry || !contents.includes_incoming)
+            && writes_only_literals(&contents.origin, point, registry)
+        {
+            return Some(TaintLattice::clean());
+        }
+        let is_known = !contents.unknown_residual || is_marked_write(ssa, symbol, version);
+        let taint = taints.get(&(symbol, version)).filter(|_| version != 0);
+        let entry = match taints.get(&(symbol, 0)) {
+            _ if !joins_entry(ssa, (symbol, version)) => TaintLattice::clean(),
+            Some(taint) => *taint,
+            None if is_unset_on_entry => TaintLattice::clean(),
+            None => TaintLattice::tainted(),
+        };
+        is_known.then_some(taint?.join(entry))
+    };
+    if read.version.is_none()
+        && let Some(taint) = reaching()
+    {
+        return taint;
+    }
+    read_reference_taint(ssa, read, taints)
+}
+
+/// Whether every write in `origin` is a command that stores a value the program
+/// spells out. SSA has no version for a write in another frame's script or in an
+/// arm of a nested `switch`.
+fn writes_only_literals(
+    origin: &ContentsOrigin,
+    point: SsaSourceView<'_>,
+    registry: FactView<'_>,
+) -> bool {
+    let writes = match origin {
+        ContentsOrigin::WrittenAt(at) => std::slice::from_ref(at),
+        ContentsOrigin::Alternatives { writes, .. } if !writes.is_empty() => writes,
+        _ => return false,
+    };
+    let image = || {
+        let tokens = point.source_tokens()?;
+        tokens
+            .source_binding()?
+            .original_argument_source_image(tokens)
+    };
+    image().is_some_and(|image| {
+        writes.iter().all(|&at| {
+            let command = image.bytes().get(at as usize..);
+            command
+                .and_then(|command| std::str::from_utf8(command).ok())
+                .is_some_and(|command| starts_with_literal_store(command, registry))
+        })
+    })
+}
+
+/// Whether `text` starts with a command such as `set x 1`. The rest of its line
+/// may close the script that holds it.
+fn starts_with_literal_store(text: &str, registry: FactView<'_>) -> bool {
+    let config = LexerConfig::for_profile(registry.profile());
+    let commands = tokenise_command_words(text.lines().next().unwrap_or_default(), config);
+    commands
+        .first()
+        .and_then(|words| words.get(..3))
+        .is_some_and(|words| stores_a_literal(words, registry))
+}
+
+/// Whether `head` replaces its first word's value, as `set` does and `append`
+/// does not. `incr` always leaves an integer.
+fn replaces_value(head: &str, registry: FactView<'_>) -> bool {
+    registry
+        .get(tcl_syntax::naming::without_leading_colons(head))
+        .is_some_and(|spec| {
+            matches!(
+                spec.lowering_hook,
+                Some(LoweringHookId::Set | LoweringHookId::Incr)
+            )
+        })
+}
+
+/// Whether some path brings a variable's value on entry to `key`.
+fn joins_entry(ssa: &SsaFunction, key: ValueKey) -> bool {
+    let mut seen = HashSet::from([key.1]);
+    let mut pending = vec![key.1];
+    while let Some(version) = pending.pop() {
+        if version == 0 {
+            return true;
+        }
+        let phis = ssa.blocks.values().flat_map(|block| &block.phis);
+        for phi in phis.filter(|phi| (phi.name, phi.version) == (key.0, version)) {
+            pending.extend(phi.incoming.values().filter(|from| seen.insert(**from)));
+        }
+    }
+    false
+}
+
+/// Whether `version` is what the commands in a word or a condition left.
+fn is_marked_write(ssa: &SsaFunction, symbol: Symbol, version: Version) -> bool {
+    let mut version = version;
+    // An unseen call gives each variable a new version of the same value.
+    while let Some(prior) = ssa
+        .value_clobbers
+        .values()
+        .flat_map(|markers| markers.values())
+        .filter_map(|versions| versions.get(&symbol))
+        .find_map(|&(prior, fresh)| (fresh == version && prior != version).then_some(prior))
+    {
+        version = prior;
+    }
+    ssa.blocks
+        .values()
+        .flat_map(|block| &block.statements)
+        .any(|statement| {
+            statement.defs.get(&symbol) == Some(&version)
+                && matches!(
+                    statement.statement.synthetic_marker(),
+                    Some(SyntheticMarker::Condition | SyntheticMarker::WordEffects(_))
+                )
+        })
 }
 
 /// The taint of one source read. A read with no single version, such as a
@@ -631,8 +853,7 @@ pub(crate) fn propagate_taints(
                 continue;
             };
             changed |= propagate_phi_taints(&mut taints, ssa_block, *bn, preds, graph);
-            changed |=
-                propagate_statement_taints(&mut taints, *bn, ssa_block, ctx, ssa, rendered_props);
+            changed |= propagate_statement_taints(&mut taints, *bn, graph, ctx, rendered_props);
             for versions in ssa
                 .value_clobbers
                 .get(bn)
@@ -906,16 +1127,59 @@ fn propagate_phi_taints(
     changed
 }
 
+/// What the marker at `point` leaves in `name`, for a marker that stands for
+/// the commands in a word or a condition.
+fn marked_write_taint(
+    graph: &TaintGraph<'_>,
+    (block, index): (BlockId, usize),
+    name: &str,
+    taints: &HashMap<ValueKey, TaintLattice>,
+    ctx: TaintCtx<'_>,
+) -> Option<TaintLattice> {
+    let statements = &graph.ssa.blocks.get(&block)?.statements;
+    let marker = statements.get(index)?;
+    let surfaces = match marker.statement.tokens()?.synthetic? {
+        SyntheticMarker::Condition => match &graph.cfg.blocks.get(&block)?.terminator {
+            Some(Terminator::Branch { condition, .. }) => {
+                expression_command_substitution_surfaces(condition)
+            }
+            _ => return Some(TaintLattice::tainted()),
+        },
+        SyntheticMarker::WordEffects(_) => {
+            let Some(host) = tcl_lowering::ssa::word_effects_host(statements, index) else {
+                return Some(TaintLattice::tainted());
+            };
+            evaluated_command_substitution_surfaces(&statements[host].statement, ctx.registry)
+        }
+        _ => return None,
+    };
+    if surfaces.opaque {
+        return Some(TaintLattice::tainted());
+    }
+    let taint = embedded_write_taint(
+        &surfaces.texts,
+        surfaces.conditional,
+        name,
+        (graph.ssa, block, index),
+        taints,
+        ctx.at(marker.statement.span().start()),
+    );
+    Some(taint.unwrap_or_else(TaintLattice::tainted))
+}
+
 /// Apply the per-statement taint transfer for one block's statements,
 /// merging results into `taints`. Returns `true` if any value changed.
 pub(super) fn propagate_statement_taints(
     taints: &mut HashMap<ValueKey, TaintLattice>,
     block_id: BlockId,
-    ssa_block: &tcl_lowering::ssa::SsaBlock,
+    graph: &TaintGraph<'_>,
     ctx: TaintCtx<'_>,
-    ssa: &SsaFunction,
     rendered_props: Option<&HashMap<ValueKey, RenderedValueProps>>,
 ) -> bool {
+    let ssa = graph.ssa;
+    let Some(ssa_block) = ssa.blocks.get(&block_id) else {
+        return false;
+    };
     let mut changed = false;
     for (statement_index, ssa_stmt) in ssa_block.statements.iter().enumerate() {
         let stmt = &ssa_stmt.statement;
@@ -931,6 +1195,14 @@ pub(super) fn propagate_statement_taints(
                     .and_then(|version| taints.get(&(var, *version)))
                     .copied()
                     .unwrap_or_else(TaintLattice::clean)
+            } else if let Some(taint) = marked_write_taint(
+                graph,
+                (block_id, statement_index),
+                ssa.var_name(var),
+                taints,
+                ctx,
+            ) {
+                taint
             } else {
                 evaluate_taint_def_at(
                     stmt,

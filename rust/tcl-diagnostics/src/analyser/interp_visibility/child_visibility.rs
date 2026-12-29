@@ -23,6 +23,7 @@ use super::{
     ConditionalInterpreterVisibilitySubject, InterpreterVisibilityObligation, SourceCommandOrigin,
     SourceInterpreterVisibilitySnapshot, SourceVisibleSlot,
 };
+use crate::analyser::state::InterpEventKind;
 use std::sync::Arc;
 use tcl_binding::signature_scan::scope::{SignatureNamespaceChild, SignatureSourceNameInput};
 use tcl_lexer::{NativeWord, SourceImage, Span, Token};
@@ -201,6 +202,13 @@ impl Analyser {
                     .collect::<Vec<_>>()
         });
         self.delete_interpreters_in_order(keys);
+        for (index, path) in args.iter().skip(1).enumerate() {
+            if !tcl_syntax::naming::is_dynamic_word(path) {
+                let key = self.qualified_interp_key(path);
+                let first = index == 0;
+                self.note_interp_event(key, head, arguments, InterpEventKind::Delete { first });
+            }
+        }
         self.handle_interp_delete_command(args);
     }
 

@@ -36,6 +36,8 @@ pub(super) struct OriginalEnsembleInvocation<'a> {
     pub original_word_count: usize,
     pub usage: &'a [crate::command::NativeArgumentUsageRewrite],
     pub default_target: bool,
+    /// The invocation completes the command that called the ensemble.
+    pub tail: bool,
 }
 
 impl Vm {
@@ -225,13 +227,16 @@ impl Vm {
             Ok(prepared) => prepared,
             Err(completion) => return (completion, false),
         };
-        let result = self.invoke_command_value_internal_at(
-            lookup,
-            &words[0],
-            &words[1..],
-            selected.usage,
-            tcl_registry::command_lookup::CommandLookupOrigin::EnsembleInvocation,
-        );
+        // The caller rewrites the error of a missing target.
+        let result = self.with_tail_invocation(selected.tail && !missing, |vm| {
+            vm.invoke_command_value_internal_at(
+                lookup,
+                &words[0],
+                &words[1..],
+                selected.usage,
+                tcl_registry::command_lookup::CommandLookupOrigin::EnsembleInvocation,
+            )
+        });
         drop(words);
         drop(members);
         drop(invocation);

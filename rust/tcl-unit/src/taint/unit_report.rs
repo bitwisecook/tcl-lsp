@@ -28,7 +28,7 @@ use super::setter_constraints::find_setter_constraint_warnings;
 use super::sink_warnings::{
     shadowed_builtin_names_for_module_function, taint_warning_report_for_function_with_identities,
 };
-use super::source_context::TaintSourceContext;
+use super::source_context::{ReplayedScript, TaintSourceContext};
 use super::source_warnings::{
     find_destructive_file_warnings_for_module_function,
     find_setter_constraint_warnings_for_module_function,
@@ -126,7 +126,7 @@ pub fn taint_warning_report_for_cu(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> TaintWarningReport {
     let mut out = taint_warning_report_for_cu_base_with_external_variable_seeds(
-        cu, registry, dialect, None, 0,
+        cu, registry, dialect, None, None,
     );
     let callback_warnings =
         taint_callback_substitution_report(cu, registry, dialect, &out.warnings);
@@ -162,7 +162,7 @@ pub(super) fn taint_warning_report_for_cu_base_with_external_variable_seeds(
     registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     external_variable_seeds: Option<&HashMap<String, TaintLattice>>,
-    script_depth: u32,
+    replayed: Option<&ReplayedScript<'_>>,
 ) -> TaintWarningReport {
     let mut out = TaintWarningReport::analysed(Vec::new(), Vec::new());
     // naming.source.retained-positioned-command-realm
@@ -207,8 +207,8 @@ pub(super) fn taint_warning_report_for_cu_base_with_external_variable_seeds(
             exec,
             registry,
             TaintSourceContext::for_unit_may(registry, cu, fu)
-                .with_procedure_summaries(Some(&solved.summaries))
-                .at_script_depth(script_depth),
+                .with_solved_taints(Some(&solved))
+                .within_replay(replayed),
             &shadowed,
             (module_traces, &identities, Some(&cu.ir_module)),
         ));

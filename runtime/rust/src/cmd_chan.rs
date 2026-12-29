@@ -215,6 +215,11 @@ impl ChannelTable {
         }))
     }
 
+    /// Close a channel that no script has seen.
+    pub(crate) fn forget(&mut self, id: &[u8]) {
+        self.map.remove(id);
+    }
+
     /// Register an already-built channel state, returning its `fileN` id.
     fn insert(&mut self, state: ChanState) -> Vec<u8> {
         self.next += 1;
@@ -250,6 +255,7 @@ pub fn install(interp: &mut Interp) {
     interp.register_stock_builtin(b"puts", puts_cmd);
     interp.register_stock_builtin(b"flush", flush_cmd);
     interp.register_stock_builtin(b"eof", eof_cmd);
+    interp.register_stock_builtin(b"pid", pid_cmd);
     interp.register_stock_builtin(b"fconfigure", fconfigure_cmd);
     interp.register_stock_builtin(b"fblocked", fblocked_cmd);
     interp.register_stock_builtin(b"seek", seek_cmd);
@@ -778,7 +784,7 @@ fn gets_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         let o = crate::interp::new_string(&line);
         let characters = ValueOps::native_char_len(interp, &o).unwrap_or(line.len());
-        if let Err(e) = interp.var_set(&var, o) {
+        if let Err(e) = crate::cmd_error::set_var_or_elem(interp, &var, o) {
             crate::interp::drop_fresh(o);
             return crate::builtins::var_error(interp, &var, e);
         }
@@ -930,6 +936,29 @@ fn flush_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 return no_channel(interp, &id);
             }
         }
+    }
+    interp.set_result_bytes(b"");
+    Code::Ok
+}
+
+/// `pid ?channel?`: this process, or nothing for a channel, since no channel
+/// here runs a command.
+fn pid_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    let id = match argv {
+        [_] => {
+            interp.set_result_bytes(std::process::id().to_string().as_bytes());
+            return Code::Ok;
+        }
+        [_, id] => obj_bytes(*id),
+        _ => {
+            let usage = tcl_cmd_core::channel::pid_usage(interp.runtime_version());
+            return interp.wrong_args(usage.as_bytes());
+        }
+    };
+    if standard_channel(interp, &id) != Some(true)
+        && !interp.channels.borrow().map.contains_key(&id)
+    {
+        return no_channel(interp, &id);
     }
     interp.set_result_bytes(b"");
     Code::Ok

@@ -155,6 +155,9 @@ impl Analyser {
         self.result
             .rename_offsets
             .extend(std::mem::take(&mut r.rename_offsets));
+        self.result
+            .object_copies
+            .extend(std::mem::take(&mut r.object_copies));
         // Per-ensemble union, not a flat `.extend()` — the outer key is the
         // ensemble's own name, and a flat extend would replace one grafted
         // body's whole inner subcommand map instead of merging into it.

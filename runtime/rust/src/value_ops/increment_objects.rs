@@ -74,7 +74,21 @@ impl tcl_cmd_core::native_increment::LegacyIncrementObjects for RuntimeLegacyInc
         value: &Self::Value,
     ) -> Result<Option<tcl_syntax::scalar_getter::NativeScalarCache>, tcl_cmd_core::CmdError> {
         self.context.check()?;
-        self.context.after(obj::native_scalar_cache(value.as_ptr()))
+        let cache = self
+            .context
+            .after(obj::native_scalar_cache(value.as_ptr()))?;
+        // Only 8.4's `wideInt` is apart from the C `long` its commands return.
+        Ok(match cache {
+            Some(tcl_syntax::scalar_getter::NativeScalarCache::Number(Number::Int(integer)))
+                if self.recipe == tcl_syntax::scalar_getter::NativeLegacyIncrementRecipe::Tcl84
+                    && !obj::is_c84_wide(value.as_ptr()) =>
+            {
+                Some(tcl_syntax::scalar_getter::NativeScalarCache::Tcl84Long(
+                    integer,
+                ))
+            }
+            cache => cache,
+        })
     }
     fn wide(&self, value: &Self::Value) -> Result<i64, tcl_cmd_core::CmdError> {
         self.context.check()?;

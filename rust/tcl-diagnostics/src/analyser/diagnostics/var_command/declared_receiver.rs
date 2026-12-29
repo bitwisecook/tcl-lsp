@@ -58,6 +58,7 @@ impl Analyser {
                 .resolved_qualified_name
                 .as_ref()
                 .filter(|name| self.result.all_classes.contains_key(*name))
+                .or_else(|| self.foreign_class_called(invocation))
             else {
                 continue;
             };
@@ -83,6 +84,35 @@ impl Analyser {
             declared.called_at.insert(off, class_q.clone());
         }
         declared
+    }
+
+    /// The class of another document that a call no command here answers
+    /// names, searched in the order Tcl looks the word up.
+    fn foreign_class_called<'a>(
+        &self,
+        invocation: &'a tcl_binding::signature_scan::types::SignatureCommandInvocation,
+    ) -> Option<&'a String> {
+        let foreign = self.workspace_class_defs.as_ref()?;
+        if invocation.resolved_command_reference.is_some() {
+            return None;
+        }
+        invocation
+            .resolution_candidates
+            .iter()
+            .take_while(|name| !self.command_name_disturbed(name) && !self.may_import(name))
+            .find(|name| foreign.contains_key(*name) && self.result.all_classes.contains_key(*name))
+    }
+
+    /// Whether a `namespace import` here may put a command at `name`.
+    fn may_import(&self, name: &str) -> bool {
+        let (_, tail) = tcl_syntax::naming::key_holder_and_tail(name);
+        self.result.namespace_imports.iter().any(|import| {
+            tcl_syntax::naming::qualify(&import.ns, tail) == name
+                && import
+                    .source
+                    .as_ref()
+                    .is_none_or(|source| tcl_syntax::glob::string_match(&source.tail_pattern, tail))
+        })
     }
 
     fn configures_beyond_its_class(

@@ -169,7 +169,7 @@ impl Backend {
             .await?;
         let text = doc.text.clone();
         let links = crate::rt::spawn_blocking(move || {
-            core_document_links::document_links_from_analysis(
+            core_document_links::document_links_with_computed_sources(
                 &text,
                 &analysis,
                 &core_document_links::LinkContext {

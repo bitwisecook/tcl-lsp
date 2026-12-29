@@ -21,8 +21,8 @@
 use super::member_effect::{DeclaredMemberVisibility, InitTiming, MemberEffect, MemberReceiver};
 use super::slots::{SlotOp, SlotSpec, TCLOO_SLOT_OPERATIONS};
 use super::{
-    DefinitionBodyGrammar, MemberArity, MemberKind, MemberOptionValue, MemberRefKind, MemberRow,
-    MemberSpec, WrapperShift,
+    CountedMemberWords, DefinitionBodyGrammar, MemberArity, MemberKind, MemberOptionValue,
+    MemberRefKind, MemberRow, MemberSpec, WrapperShift,
 };
 use crate::arg_role::ArgRole;
 use crate::invocation_words::{InvocationArgument, InvocationArguments, InvocationWord};
@@ -35,6 +35,42 @@ use tcl_dialect::model::{SpecSurface, SurfaceQuery, surface_admits};
 struct UnreadableLayout;
 
 impl MemberSpec {
+    /// The words of one call of this member (its arguments, after the
+    /// keyword) that [`Self::word_count`] counts, and the arity they must
+    /// meet; `None` when the call's count is not checked.
+    ///
+    /// A leading slot-operation word replaces the member's count with the
+    /// operation's own ([`SlotOp::operand_arity`]: `-clear` takes nothing
+    /// more). The [`Self::optional_argument`] word, when one is available in
+    /// `dialect`, is skipped only when the call is longer than the count
+    /// allows without it — Tcl reads it as the option only then.
+    #[must_use]
+    pub fn counted_words_in<S: AsRef<str>>(
+        &self,
+        args: &[S],
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<CountedMemberWords> {
+        let slot_op = self
+            .slot
+            .and(args.first())
+            .and_then(|first| SlotOp::parse(first.as_ref()));
+        if let Some(op) = slot_op {
+            return op.operand_arity().map(|arity| CountedMemberWords {
+                arity,
+                indices: (1..args.len()).collect(),
+            });
+        }
+        let arity = self.word_count?;
+        let skipped = self.optional_argument.and_then(|optional| {
+            (args.len() > usize::from(arity.max) && optional.value_for_in(args, dialect).is_some())
+                .then_some(usize::from(optional.position))
+        });
+        Some(CountedMemberWords {
+            arity,
+            indices: (0..args.len()).filter(|i| Some(*i) != skipped).collect(),
+        })
+    }
+
     /// The fixed-layout argument indices (0-based after the keyword) carrying
     /// `role`, without considering optional call arguments.
     pub fn indices_for(&self, role: ArgRole) -> impl Iterator<Item = usize> + '_ {

@@ -81,6 +81,8 @@ pub struct SsaReadContents {
     pub writes: Vec<(BlockId, usize)>,
     /// Some possible contents are not represented by these write points.
     pub unknown_residual: bool,
+    /// A trace or another observer may change the value on its way.
+    pub observed: bool,
 }
 
 impl<'a> SsaSourceView<'a> {
@@ -544,6 +546,7 @@ impl<'a> SsaSourceView<'a> {
             includes_incoming,
             writes: Vec::new(),
             unknown_residual: origin == ContentsOrigin::Unknown || target.observed,
+            observed: target.observed,
         };
         let points = self.ssa.point_contexts.as_ref()?;
         for offset in offsets {

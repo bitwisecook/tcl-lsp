@@ -24,11 +24,13 @@ use std::sync::Arc;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_diagnostics::command_refinement::{
-    cross_file_arity_diagnostics, refine_workspace_index_w123, refine_workspace_w123,
+    extend_with_cross_file_arity, refine_workspace_index_w123, refine_workspace_w123,
 };
 use tcl_lsp_diagnostics::package_refinement::{SourceInheritance, refine_workspace_w120};
 use tcl_lsp_documents::provider_source;
-use tcl_lsp_workspace::command_resolution::{CrossFileCalls, settle_cross_file_calls};
+use tcl_lsp_workspace::command_resolution::{
+    CrossFileCalls, needs_cross_file_settlement, settle_cross_file_calls,
+};
 use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
@@ -111,7 +113,7 @@ impl Backend {
                 .command_invocations
                 .iter()
                 .any(|invocation| invocation.is_mathfunc_call);
-        let settled_calls = if analysis.unresolved_command_sites.is_empty() && !has_math_w123 {
+        let settled_calls = if !needs_cross_file_settlement(analysis) && !has_math_w123 {
             CrossFileCalls::default()
         } else {
             let index = self.session.workspace.workspace_index.read().await;
@@ -155,12 +157,10 @@ impl Backend {
             inputs.dialect,
         )
         .await;
-        let mut out = refine_workspace_index_w123(analyser_diags, analysis, &settled_calls);
-        out.extend(cross_file_arity_diagnostics(
-            analysis,
-            &settled_calls,
-            |code| inputs.disabled.contains(code),
-        ));
+        let mut out = refine_workspace_index_w123(analyser_diags, &settled_calls);
+        extend_with_cross_file_arity(&mut out, inputs.source, analysis, &settled_calls, |code| {
+            inputs.disabled.contains(code)
+        });
         out
     }
 
@@ -204,7 +204,11 @@ impl Backend {
             uri,
             analyser_diags,
             analysis,
-            &PullRefinementInputs { dialect, disabled },
+            &PullRefinementInputs {
+                dialect,
+                disabled,
+                source,
+            },
         )
         .await
     }

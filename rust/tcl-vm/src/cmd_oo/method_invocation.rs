@@ -30,6 +30,8 @@ use super::{
     variable_mapping,
 };
 use crate::command::ProcDef;
+use crate::exec::{CommandEntry, SuspendedCommand};
+use crate::interp::oo_cleanup::{OriginalOoCallExit, OriginalOoScopeExit};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 use std::rc::Rc;
@@ -301,58 +303,6 @@ fn filter_handling(vm: &Vm, obj_key: OoId) -> bool {
             .is_empty()
 }
 
-/// Execute step `index` of `chain` on `obj_key`, for the invoked `method`
-/// (empty = constructor, `<destructor>` = destructor). Pushes an [`OoFrame`] so
-/// `self`/`next` see the chain.
-///
-/// Native-stack safety net — see `interp::OO_DISPATCH_DEPTH_LIMIT`'s doc
-/// comment. This is the single choke point every method-body
-/// execution funnels through — `$obj method` (via [`oo_dispatch`] →
-/// [`oo_invoke`]), `my method` (via `cmd_my` → [`oo_invoke`]), and
-/// `next`/`nextto` (directly) — so guarding here covers every recursive
-/// path, not just the `Command::Object` engine dispatch.
-#[allow(clippy::too_many_arguments)] // A method activation genuinely carries this context.
-pub(super) fn run_step(
-    vm: &mut Vm,
-    obj_key: OoId,
-    chain: &native_method_cache::ReachedMethodChain,
-    index: usize,
-    method: String,
-    args: &[Value],
-    external: bool,
-    invoked: Value,
-    usage_prefix: &[Value],
-    call_identity: Vec<Value>,
-) -> Completion<Value> {
-    let cleanup = crate::interp::oo_cleanup::OriginalOoCleanup::enter(vm);
-    if let Err(error) = cleanup.check(vm) {
-        return crate::command::completion_from_cmd_error(vm, error);
-    }
-    let prior_depth = match cleanup.capture_dispatch_depth(vm) {
-        Ok(depth) => depth,
-        Err(error) => return crate::command::completion_from_cmd_error(vm, error),
-    };
-    if let Err(c) = vm.enter_oo_dispatch() {
-        return c;
-    }
-    let result = run_step_inner(
-        vm,
-        obj_key,
-        chain,
-        index,
-        method,
-        args,
-        external,
-        invoked,
-        usage_prefix,
-        call_identity,
-    );
-    if let Err(error) = cleanup.restore_dispatch_depth(vm, prior_depth) {
-        crate::interp::oo_cleanup::retain_error(vm, &error);
-    }
-    cleanup.finish_completion(vm, result)
-}
-
 /// A method step after [`prepare_method_step`]: either it already finished
 /// (an intrinsic, property or forward method, or a preparation failure), or it
 /// is a procedure-bodied method ready to run with its instance-variable links.
@@ -364,8 +314,13 @@ enum MethodStep {
     ),
 }
 
+/// Execute step `index` of `chain` on `obj_key`, for the invoked `method`
+/// (empty = constructor, `<destructor>` = destructor). A procedure step
+/// defers its body to the driver, which pushes the [`OoFrame`] that
+/// `self`/`next` consult; a caller that needs the completion itself settles it
+/// with [`Vm::settle_native_invoke`].
 #[allow(clippy::too_many_arguments)] // A method activation genuinely carries this context.
-fn run_step_inner(
+pub(super) fn run_step(
     vm: &mut Vm,
     obj_key: OoId,
     chain: &native_method_cache::ReachedMethodChain,
@@ -391,9 +346,6 @@ fn run_step_inner(
             &call_identity,
         );
     }
-    // A procedure-bodied method recurses natively through this frame (see
-    // `interp::OO_DISPATCH_DEPTH_LIMIT`), so all the work that finishes before
-    // its body runs is kept in `prepare_method_step`'s frame, not this one.
     let (proc, link_vars) = match prepare_method_step(
         vm,
         obj_key,
@@ -420,10 +372,10 @@ fn run_step_inner(
         external,
         invoked,
     };
-    vm.oo_run_method(proc, args, &link_vars, frame)
+    vm.defer_oo_method(proc, args, link_vars, frame)
 }
 
-/// Everything [`run_step_inner`] does before a procedure-bodied method's body
+/// Everything [`run_step`] does before a procedure-bodied method's body
 /// runs: intrinsic, property and forward methods finish here; a procedure
 /// method gets its compiled body and instance-variable links.
 #[inline(never)]
@@ -711,7 +663,6 @@ fn run_forward_method(
     external: bool,
     invoked: &Value,
 ) -> Completion<Value> {
-    let mut active = crate::interp::oo_cleanup::OriginalOoActivation::enter(vm);
     let mut words: Vec<Value> = prefix.to_vec();
     words.extend_from_slice(args);
     let ns = vm.oo.objects.get(&obj_key).map(|o| o.ns.clone());
@@ -726,28 +677,37 @@ fn run_forward_method(
         external,
         invoked: invoked.clone(),
     };
-    if let Err(error) = active.push_method(vm, frame) {
-        return crate::command::completion_from_cmd_error(vm, error);
+    vm.defer_entry(move |vm| {
+        let mut active = crate::interp::oo_cleanup::OriginalOoActivation::enter(vm);
+        if let Err(error) = active.push_method(vm, frame) {
+            return CommandEntry::Finished(crate::command::completion_from_cmd_error(vm, error));
+        }
+        vm.push_ns(ns.unwrap_or_default());
+        if let Err(error) = active.capture_namespace(vm) {
+            crate::interp::oo_cleanup::retain_error(vm, &error);
+            active.retire_namespace(vm, false);
+            active.retire_method(vm);
+            let result = crate::command::completion_from_cmd_error(vm, error);
+            return CommandEntry::Finished(active.finish(vm, result));
+        }
+        let exit = active
+            .saved_scope_exit()
+            .expect("captured forward namespace");
+        vm.enter_forwarded_words(words, Box::new(SuspendedForward(exit)))
+    })
+}
+
+/// A forward method whose target is running.
+struct SuspendedForward(OriginalOoScopeExit);
+
+impl SuspendedCommand for SuspendedForward {
+    fn settle(self: Box<Self>, vm: &mut Vm, completion: Completion<Value>) -> CommandEntry {
+        self.0.retire(vm);
+        completion.into()
     }
-    vm.push_ns(ns.unwrap_or_default());
-    if let Err(error) = active.capture_namespace(vm) {
-        crate::interp::oo_cleanup::retain_error(vm, &error);
-        active.retire_namespace(vm, false);
-        active.retire_method(vm);
-        let result = crate::command::completion_from_cmd_error(vm, error);
-        return active.finish(vm, result);
+    fn abandon(self: Box<Self>, vm: &mut Vm) {
+        self.0.retire(vm);
     }
-    let context = vm.current_ns_id();
-    let res = vm.invoke_command_value_at(
-        context,
-        &words[0],
-        &words[1..],
-        &[],
-        tcl_registry::command_lookup::CommandLookupOrigin::Ordinary,
-    );
-    active.retire_namespace(vm, false);
-    active.retire_method(vm);
-    active.finish(vm, res)
 }
 
 /// The object built-in methods `variable name…`, `varname name`, `eval script`.
@@ -794,19 +754,18 @@ fn builtin_method(
                 };
                 let namespace = vm.definition_namespace_token(&ns);
                 let invocation = original_call_words(call_identity.iter());
-                let mut active = crate::interp::oo_cleanup::OriginalOoActivation::enter(vm);
-                vm.push_ns_eval_token_frame(namespace, invocation);
-                if let Err(error) = active.capture_call_and_namespace(vm) {
-                    crate::interp::oo_cleanup::retain_error(vm, &error);
-                    active.retire_call(vm, false);
-                    active.retire_namespace(vm, false);
-                    let result = crate::command::completion_from_cmd_error(vm, error);
-                    return active.finish(vm, result);
-                }
+                let location = args
+                    .first()
+                    .filter(|_| args.len() == 1)
+                    .and_then(Value::source_location);
+                let placed = match args {
+                    [body] => vm.literal_body_location(body),
+                    _ => None,
+                };
                 let frame = OoFrame {
                     context_birth: Rc::new(()),
                     name_owner: Rc::clone(&vm.oo.objects[&obj_key].cached_name),
-                    activation: Some(vm.native_oo_variable_activation()),
+                    activation: None,
                     object: obj_key,
                     chain: chain.clone(),
                     index,
@@ -814,49 +773,78 @@ fn builtin_method(
                     external,
                     invoked: invoked.clone(),
                 };
-                if let Err(error) = active.push_method(vm, frame) {
-                    crate::interp::oo_cleanup::retain_error(vm, &error);
-                    active.retire_call(vm, false);
-                    active.retire_namespace(vm, false);
-                    let result = crate::command::completion_from_cmd_error(vm, error);
-                    return active.finish(vm, result);
-                }
-                let location = args
-                    .first()
-                    .filter(|_| args.len() == 1)
-                    .and_then(Value::source_location);
-                let frame = match args {
-                    [body] => vm.literal_body_location(body),
-                    _ => None,
-                };
-                let res = match vm.evaluating_at(frame.into(), |vm| {
-                    vm.eval_original_script_value(
-                        &script,
-                        tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
-                        location,
-                    )
-                }) {
-                    Ok(c) => c,
-                    Err(e) => crate::command::completion_from_tcl_error(vm, e),
-                };
-                if res.code == Code::Error {
-                    let caller = if external {
-                        display_oo_bytes(vm, obj_key)
-                    } else {
-                        b"my".to_vec()
-                    };
-                    let caller = String::from_utf8_lossy(&caller);
-                    let line = vm.error_line();
-                    vm.append_frame_text(&format!("in \"{caller} eval\" script line {line}"));
-                }
-                active.retire_method(vm);
-                active.retire_call(vm, false);
-                active.retire_namespace(vm, false);
-                active.finish(vm, res)
+                vm.defer_entry(move |vm| {
+                    enter_object_eval(vm, namespace, invocation, frame, &script, location, placed)
+                })
             }
             _ => unreachable!("builtin_method called with {method}"),
         }
     })
+}
+
+/// Enter the frame of `eval` on the object `frame` names and run `script`.
+fn enter_object_eval(
+    vm: &mut Vm,
+    namespace: tcl_core_types::NsId,
+    invocation: Vec<Value>,
+    mut frame: OoFrame,
+    script: &Value,
+    location: Option<tcl_runtime_api::script_source_location::ScriptSourceLocation>,
+    placed: Option<crate::cmd_frames::FrameOrigin>,
+) -> CommandEntry {
+    let mut active = crate::interp::oo_cleanup::OriginalOoActivation::enter(vm);
+    vm.push_ns_eval_token_frame(namespace, invocation);
+    frame.activation = Some(vm.native_oo_variable_activation());
+    let (object, external) = (frame.object, frame.external);
+    let entered = active
+        .capture_call_and_namespace(vm)
+        .and_then(|()| active.push_method(vm, frame));
+    if let Err(error) = entered {
+        crate::interp::oo_cleanup::retain_error(vm, &error);
+        active.retire_call(vm, false);
+        active.retire_namespace(vm, false);
+        let result = crate::command::completion_from_cmd_error(vm, error);
+        return CommandEntry::Finished(active.finish(vm, result));
+    }
+    let exit = active.saved_call_exit().expect("captured eval frame");
+    vm.enter_original_script_value(
+        script,
+        tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
+        location,
+        Some(placed.into()),
+        Box::new(SuspendedObjectEval {
+            exit,
+            object,
+            external,
+        }),
+    )
+}
+
+/// The `eval` method of an object whose script is running.
+struct SuspendedObjectEval {
+    exit: OriginalOoCallExit,
+    object: OoId,
+    external: bool,
+}
+
+impl SuspendedCommand for SuspendedObjectEval {
+    fn settle(self: Box<Self>, vm: &mut Vm, completion: Completion<Value>) -> CommandEntry {
+        if completion.code == Code::Error {
+            let caller = if self.external {
+                display_oo_bytes(vm, self.object)
+            } else {
+                b"my".to_vec()
+            };
+            let caller = String::from_utf8_lossy(&caller);
+            let line = vm.error_line();
+            vm.append_frame_text(&format!("in \"{caller} eval\" script line {line}"));
+        }
+        self.exit.retire_entered(vm);
+        completion.into()
+    }
+    fn abandon(self: Box<Self>, vm: &mut Vm) {
+        self.exit.retire_entered(vm);
+    }
 }
 
 /// The wrong-argument error of a built-in called as `usage`.

@@ -219,9 +219,12 @@ impl Lexer<'_> {
     ///     and text[pos+2] == '}'
     ///     and text[pos+3] is a non-separator
     /// ```
+    ///
+    /// A word has one prefix: the second `{*}` of `{*}{*}a` is a braced word.
     pub(super) fn parse_brace_or_expand(&mut self) -> Result<Token, LexError> {
         if self.token_protocol != TokenProtocol::JimNative
             && self.config.expand_syntax
+            && self.last_kind != TokenType::Expand
             && self.peek_byte(1) == Some(b'*')
             && self.peek_byte(2) == Some(b'}')
             && let Some(after) = self.peek_byte(3)

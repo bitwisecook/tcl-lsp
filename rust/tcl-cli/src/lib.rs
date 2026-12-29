@@ -29,6 +29,9 @@
 //! `match` is exhaustive.
 
 #![forbid(unsafe_code)]
+// The shared workspace index nests deeper than the default when it is checked
+// for `Send`.
+#![recursion_limit = "256"]
 // Verb output goes through `tcl_cli_support::sink` so a reused process can
 // capture it; the process streams would bypass that.
 #![deny(clippy::print_stdout, clippy::print_stderr)]

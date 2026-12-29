@@ -534,6 +534,9 @@ impl Analyser {
         original: Option<&super::super::diagnostic_registry::OriginalDiagnosticInvocation>,
     ) {
         self.emit_arity_diagnostics(site.cmd_name, site.cmd_tok, site.scope_path, original);
+        if original.is_some() {
+            self.check_inline_definition_word_count(site.cmd_name, site.args, site.arg_tokens);
+        }
         if original.is_none()
             && let Some(declared) = self.original_declared_diagnostic_invocation(site)
         {

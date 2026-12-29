@@ -18,7 +18,7 @@
 
 //! What generated code enters and leaves: compiled activations, the procedure frame, and its indexed local slots.
 
-use super::limits::NATIVE_EVAL_DEPTH_LIMIT;
+use super::limits::evaluation_too_deep;
 #[cfg(debug_assertions)]
 use super::trace_native_depth_refusal;
 use super::{Code, Interp};
@@ -28,7 +28,7 @@ use crate::obj::TclObj;
 impl Interp {
     /// Whether an already entered compiled body has room for one ABI activation.
     pub(crate) fn codegen_body_has_invoke_headroom(&self) -> bool {
-        !NATIVE_EVAL_DEPTH_LIMIT.exceeded(self.eval_depth.get().saturating_add(1))
+        !evaluation_too_deep(self.eval_depth.get().saturating_add(1))
     }
 
     /// Enter a **compiled activation** — the eval-loop activation a generated
@@ -52,7 +52,7 @@ impl Interp {
         if !self.evaluation_is_live() {
             return false;
         }
-        if NATIVE_EVAL_DEPTH_LIMIT.exceeded(self.eval_depth.get() + 1) {
+        if evaluation_too_deep(self.eval_depth.get() + 1) {
             #[cfg(debug_assertions)]
             trace_native_depth_refusal(
                 "codegen-activation",

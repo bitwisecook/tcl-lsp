@@ -20,6 +20,7 @@
 
 use crate::workspace_records::WorkspaceMethod;
 use tcl_binding::command_binding::ir::MethodKind;
+use tcl_binding::declarations::MethodDef;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::Span;
 use tcl_model::class_members::{MemberRetractionRecord, MemberSide};
@@ -29,6 +30,8 @@ use tcl_registry::facts::FactView;
 /// One class definition recorded in the workspace index.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspaceClass {
+    /// The whole record, for a document that checks an instance of this class.
+    pub record: std::sync::Arc<tcl_binding::declarations::ClassDef>,
     /// Genuine original class publication owner; metadata reports supply none.
     pub original_declaration:
         Option<tcl_binding::signature_scan::original_name::SourceOriginalNameOccurrence>,
@@ -305,6 +308,17 @@ fn class_object_methods(analysis: &AnalysisResult, class: &str) -> Vec<String> {
     names
 }
 
+fn workspace_method(method: &MethodDef, kind: &str) -> WorkspaceMethod {
+    WorkspaceMethod {
+        name: method.name.clone(),
+        kind: kind.to_owned(),
+        exported: method.visibility == DeclaredMemberVisibility::Public.as_str(),
+        private: method.visibility == DeclaredMemberVisibility::Private.as_str(),
+        is_self_method: method.is_self_method,
+        name_span: method.name_span,
+    }
+}
+
 /// Lift one document's class definitions, each with its members flattened
 /// into one source-ordered [`WorkspaceMethod`] list (instance methods
 /// first, then the class-side ones).
@@ -345,29 +359,16 @@ pub fn workspace_classes<'a>(
         let methods: Vec<WorkspaceMethod> =
             sorted_by_span(class_def.methods.values(), |m| m.name_span)
                 .into_iter()
-                .map(|m| WorkspaceMethod {
-                    name: m.name.clone(),
-                    kind: m.kind.clone(),
-                    exported: m.visibility == DeclaredMemberVisibility::Public.as_str(),
-                    private: m.visibility == DeclaredMemberVisibility::Private.as_str(),
-                    is_self_method: m.is_self_method,
-                    name_span: m.name_span,
-                })
+                .map(|m| workspace_method(m, m.kind.as_str()))
                 .chain(
                     sorted_by_span(class_def.class_methods.values(), |m| m.name_span)
                         .into_iter()
-                        .map(|m| WorkspaceMethod {
-                            name: m.name.clone(),
-                            kind: MethodKind::ClassMethod.as_str().to_string(),
-                            exported: m.visibility == DeclaredMemberVisibility::Public.as_str(),
-                            private: m.visibility == DeclaredMemberVisibility::Private.as_str(),
-                            is_self_method: m.is_self_method,
-                            name_span: m.name_span,
-                        }),
+                        .map(|m| workspace_method(m, MethodKind::ClassMethod.as_str())),
                 )
                 .collect();
         let grammar = class_definition_grammar(analysis, class_def);
         WorkspaceClass {
+            record: std::sync::Arc::new(class_def.clone()),
             logical_declaration: analysis
                 .logical_source_class_declaration(class_def)
                 .cloned(),

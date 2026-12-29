@@ -38,6 +38,7 @@ tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-edit = { path = "../tcl-ide-edit" }
+tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
 tcl-ide-workspace = { path = "../tcl-ide-workspace" }

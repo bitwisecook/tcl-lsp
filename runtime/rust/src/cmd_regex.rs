@@ -500,7 +500,7 @@ impl core_re::NativeRegsubObjects for Interp {
             .list_elements(prefix)
             .map_err(|error| self.report_cmd_error(error.into()))?;
         call.extend(arguments.iter().map(Self::Object::as_ptr));
-        let code = self.dispatch(&call);
+        let code = crate::cmd_coro::without_yield(|| self.dispatch(&call));
         if code == Code::Ok {
             Ok(())
         } else {

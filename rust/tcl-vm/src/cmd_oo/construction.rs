@@ -22,10 +22,12 @@ use super::definition::definition_script_completion;
 use super::destruction::{OriginalConstructedRecord, finish_failed_constructor};
 use super::method_invocation::{original_call_words, run_step};
 use super::{
-    Class, Object, Step, display_oo_bytes, native_context, native_method_cache,
+    Class, Object, Step, display_oo_bytes, err_code, native_context, native_method_cache,
     original_name_operands,
 };
 use crate::command::Command;
+use crate::exec::{CommandEntry, SuspendedCommand};
+use crate::interp::oo_cleanup::SavedOriginalOoCleanup;
 use crate::interp::{CommandSidecarKey, Vm, err, ok};
 use crate::value::Value;
 use std::cell::RefCell;
@@ -246,16 +248,73 @@ fn oo_new(
             ctor_usage,
             ctor_identity,
         );
-        if let Err(error) = construction.check(vm) {
-            crate::interp::oo_cleanup::retain_error(vm, &error);
-        }
         drop(chain);
-        if (!res.code.is_ok() && res.code != Code::Return) || construction.check(vm).is_err() {
-            return finish_failed_constructor(vm, object_id, &original_record, &construction, res);
-        }
+        return vm.suspend_command(
+            res,
+            Box::new(SuspendedConstruction {
+                object: object_id,
+                record: original_record,
+                owner: construction.saved(),
+            }),
+        );
     }
     let result = ok(native_context::object_name(vm, object_id));
     construction.finish_completion(vm, result)
+}
+
+/// An object whose constructor is running.
+struct SuspendedConstruction {
+    object: OoId,
+    record: OriginalConstructedRecord,
+    owner: SavedOriginalOoCleanup,
+}
+
+impl SuspendedCommand for SuspendedConstruction {
+    fn settle(self: Box<Self>, vm: &mut Vm, completion: Completion<Value>) -> CommandEntry {
+        let construction = self.owner.attach(vm);
+        if let Err(error) = construction.check(vm) {
+            crate::interp::oo_cleanup::retain_error(vm, &error);
+        }
+        if (!completion.code.is_ok() && completion.code != Code::Return)
+            || construction.check(vm).is_err()
+        {
+            return finish_failed_constructor(
+                vm,
+                self.object,
+                &self.record,
+                &construction,
+                completion,
+            )
+            .into();
+        }
+        let result = if vm
+            .oo
+            .objects
+            .get(&self.object)
+            .is_none_or(|object| object.destroyed)
+        {
+            err_code("object deleted in constructor", &["TCL", "OO", "STILLBORN"])
+        } else {
+            ok(native_context::object_name(vm, self.object))
+        };
+        construction.finish_completion(vm, result).into()
+    }
+
+    fn abandon(self: Box<Self>, vm: &mut Vm) {
+        let construction = self.owner.attach(vm);
+        let abandoned = finish_failed_constructor(
+            vm,
+            self.object,
+            &self.record,
+            &construction,
+            ok(Value::empty()),
+        );
+        drop(abandoned);
+    }
+
+    fn discard_parked(self: Box<Self>, vm: &mut Vm) {
+        self.abandon(vm);
+    }
 }
 
 /// Create a class named `class_key` (canonical), optionally running `body` as

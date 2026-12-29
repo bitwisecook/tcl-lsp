@@ -19,8 +19,9 @@
 //! Invoking a command to a completion outside the instruction loop: command values, missing commands, host object vectors, resolved commands and native settlement.
 
 use super::super::{
-    CatchBody, CatchReq, ExecLeaveCtx, Frame, NativeCatchEpilogue, NativeJimVectorFrame,
-    NativeSettlement, OriginalExecutionOwner, ResolvedCommandEntry,
+    CatchBody, CatchReq, CommandEntry, ExecLeaveCtx, Frame, NativeCatchEpilogue,
+    NativeJimVectorFrame, NativeSettlement, OriginalExecutionOwner, OriginalProcedureCallReq,
+    ResolvedCommandEntry,
 };
 use crate::command::Command;
 use crate::interp::native_operation_currency::NativeOperationScope;
@@ -31,6 +32,25 @@ use tcl_runtime_api::{Code, Completion};
 use tcl_syntax::value::ValueOps;
 
 impl Vm {
+    /// Run `invoke`, whose own last invocation completes this command when
+    /// `tail`: the activation that invocation defers is left for the driver
+    /// instead of running natively.
+    pub(crate) fn with_tail_invocation<T>(
+        &mut self,
+        tail: bool,
+        invoke: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        self.pending.tail_invocation = tail;
+        let reached = invoke(self);
+        self.pending.tail_invocation = false;
+        reached
+    }
+
+    /// Whether the invocation being entered is the tail of its caller.
+    pub(crate) fn take_tail_invocation(&mut self) -> bool {
+        std::mem::take(&mut self.pending.tail_invocation)
+    }
+
     fn command_lookup_error_value(&mut self, original: &Value) -> Completion<Value> {
         let bytes = match self.native_name_operand_bytes_checked(original) {
             Ok(bytes) => bytes,
@@ -125,6 +145,7 @@ impl Vm {
         use tcl_registry::command_lookup::{
             UnknownHandlerNamespace, native_lookup_fallback_policy,
         };
+        let tail = self.take_tail_invocation();
         let Some(policy) = native_lookup_fallback_policy(self.native_invocation_dialect(), origin)
         else {
             return self.command_lookup_error_value(original);
@@ -160,15 +181,22 @@ impl Vm {
         }
         words.push(original.clone());
         words.extend_from_slice(arguments);
-        let previous = self.enter_missing_handler_namespace(context);
-        let completion = self.invoke_resolved_command_value_with_usage(
-            &head,
-            CommandSidecarKey::visible(selected.0),
-            selected.1,
-            &words[1..],
-            &[],
-        );
-        self.leave_missing_handler_namespace(previous);
+        // A deferred handler runs after this call, so it cannot have the
+        // caller's namespace replaced around it.
+        let tail = tail && self.current_ns_id() == context;
+        let previous = (!tail).then(|| self.enter_missing_handler_namespace(context));
+        let completion = self.with_tail_invocation(tail, |vm| {
+            vm.invoke_resolved_command_value_with_usage(
+                &head,
+                CommandSidecarKey::visible(selected.0),
+                selected.1,
+                &words[1..],
+                &[],
+            )
+        });
+        if let Some(previous) = previous {
+            self.leave_missing_handler_namespace(previous);
+        }
         completion
     }
 
@@ -282,6 +310,7 @@ impl Vm {
         origin: tcl_registry::command_lookup::CommandLookupOrigin,
         ordinary: bool,
     ) -> Completion<Value> {
+        let tail = self.take_tail_invocation();
         let original_scope = match NativeOperationScope::enter(self) {
             Ok(scope) => scope,
             Err(error) => return crate::command::completion_from_cmd_error(self, error),
@@ -289,40 +318,20 @@ impl Vm {
         let reached = self.invoke_command_value_entry_at_in_original_scope(
             context,
             (original, arguments),
-            usage,
-            origin,
+            (usage, origin),
             ordinary,
-            &original_scope,
+            (&original_scope, tail),
         );
         self.finish_original_completion(&original_scope, reached)
     }
 
-    fn invoke_command_value_entry_at_in_original_scope(
+    /// Run the `enterstep` traces of the enclosing traced commands: the
+    /// completion of one that stops `cmd_string` from running.
+    fn fire_enter_step_traces(
         &mut self,
-        context: &crate::interp::namespace_context::NamespaceExecutionContext,
-        invocation: (&Value, &[Value]),
-        usage: &[crate::command::NativeArgumentUsageRewrite],
-        origin: tcl_registry::command_lookup::CommandLookupOrigin,
-        ordinary: bool,
+        cmd_string: &Value,
         original_scope: &NativeOperationScope,
-    ) -> Completion<Value> {
-        let (original, arguments) = invocation;
-        let (key, usage_revision) =
-            match self.prepare_command_value_entry(context, original, ordinary) {
-                Ok(key) => key,
-                Err(completion) => return completion,
-            };
-        if !self.exec_traces_can_fire() {
-            let result =
-                self.invoke_command_value_inner(context, original, arguments, None, usage, origin);
-            if result.code == Code::Error {
-                self.observe_native_error_result(&result.result);
-            }
-            return result;
-        }
-        let mut words = vec![original.clone()];
-        words.extend_from_slice(arguments);
-        let cmd_string = Value::list(words);
+    ) -> Option<Completion<Value>> {
         for scope in self.step_scopes_to_fire() {
             if scope.active_for("enterstep") && self.exec_trace_entry_live(&scope.key, &scope.entry)
             {
@@ -331,12 +340,49 @@ impl Vm {
                     &[cmd_string.clone(), Value::string("enterstep")],
                 );
                 if let Some(refused) = self.original_scope_refusal(original_scope) {
-                    return refused;
+                    return Some(refused);
                 }
                 if !result.code.is_ok() {
-                    return result;
+                    return Some(result);
                 }
             }
+        }
+        None
+    }
+
+    fn invoke_command_value_entry_at_in_original_scope(
+        &mut self,
+        context: &crate::interp::namespace_context::NamespaceExecutionContext,
+        invocation: (&Value, &[Value]),
+        lookup: (
+            &[crate::command::NativeArgumentUsageRewrite],
+            tcl_registry::command_lookup::CommandLookupOrigin,
+        ),
+        ordinary: bool,
+        entry: (&NativeOperationScope, bool),
+    ) -> Completion<Value> {
+        let (original, arguments) = invocation;
+        let (usage, origin) = lookup;
+        let (original_scope, tail) = entry;
+        let (key, usage_revision) =
+            match self.prepare_command_value_entry(context, original, ordinary) {
+                Ok(key) => key,
+                Err(completion) => return completion,
+            };
+        if !self.exec_traces_can_fire() {
+            let result = self.with_tail_invocation(tail, |vm| {
+                vm.invoke_command_value_inner(context, original, arguments, None, usage, origin)
+            });
+            if result.code == Code::Error {
+                self.observe_native_error_result(&result.result);
+            }
+            return result;
+        }
+        let mut words = vec![original.clone()];
+        words.extend_from_slice(arguments);
+        let cmd_string = Value::list(words);
+        if let Some(stopped) = self.fire_enter_step_traces(&cmd_string, original_scope) {
+            return stopped;
         }
         let sidecar_key =
             self.renamed_command_key(CommandSidecarKey::visible(key.unwrap_or_default()));
@@ -389,15 +435,17 @@ impl Vm {
         } else {
             &[]
         };
-        let result = self.invoke_command_value_inner(
-            context,
-            original,
-            arguments,
-            Some(&sidecar),
-            usage,
-            origin,
-        );
-        let result = self.settle_original_exec_leave(ctx, result);
+        let result = self.with_tail_invocation(tail, |vm| {
+            vm.invoke_command_value_inner(
+                context,
+                original,
+                arguments,
+                Some(&sidecar),
+                usage,
+                origin,
+            )
+        });
+        let result = self.settle_or_defer_exec_leave(ctx, result, tail);
         if result.code == Code::Error {
             self.observe_native_error_result(&result.result);
         }
@@ -633,6 +681,7 @@ impl Vm {
         argv: &[Value],
         usage: &[crate::command::NativeArgumentUsageRewrite],
     ) -> Completion<Value> {
+        let tail = self.take_tail_invocation();
         let original_scope = match NativeOperationScope::enter(self) {
             Ok(scope) => scope,
             Err(error) => return crate::command::completion_from_cmd_error(self, error),
@@ -643,7 +692,7 @@ impl Vm {
             command,
             argv,
             usage,
-            &original_scope,
+            (&original_scope, tail),
         );
         self.finish_original_completion(&original_scope, reached)
     }
@@ -655,20 +704,23 @@ impl Vm {
         command: Command,
         argv: &[Value],
         usage: &[crate::command::NativeArgumentUsageRewrite],
-        original_scope: &NativeOperationScope,
+        entry: (&NativeOperationScope, bool),
     ) -> Completion<Value> {
+        let (original_scope, tail) = entry;
         if let Some(exceeded) = self.charge_command() {
             return exceeded;
         }
         if !self.exec_traces_can_fire() {
-            return self.invoke_resolved_command_inner(
-                original,
-                command,
-                argv,
-                Some(trace_key),
-                None,
-                (usage, None),
-            );
+            return self.with_tail_invocation(tail, |vm| {
+                vm.invoke_resolved_command_inner(
+                    original,
+                    command,
+                    argv,
+                    Some(trace_key),
+                    None,
+                    (usage, None),
+                )
+            });
         }
         let mut words = Vec::with_capacity(argv.len() + 1);
         words.push(original.clone());
@@ -733,15 +785,32 @@ impl Vm {
             return self
                 .settle_original_exec_leave(ctx, err("attempt to invoke a deleted command"));
         };
-        let c = self.invoke_resolved_command_inner(
-            original,
-            command,
-            argv,
-            Some(live_key),
-            Some(&sidecar),
-            (usage, None),
-        );
-        self.settle_original_exec_leave(ctx, c)
+        let c = self.with_tail_invocation(tail, |vm| {
+            vm.invoke_resolved_command_inner(
+                original,
+                command,
+                argv,
+                Some(live_key),
+                Some(&sidecar),
+                (usage, None),
+            )
+        });
+        self.settle_or_defer_exec_leave(ctx, c, tail)
+    }
+
+    /// Settle a traced command's leave side now, or hand it to the activation
+    /// a tail invocation deferred.
+    fn settle_or_defer_exec_leave(
+        &mut self,
+        context: ExecLeaveCtx,
+        reached: Completion<Value>,
+        tail: bool,
+    ) -> Completion<Value> {
+        if tail && self.pending.defers_activation() {
+            self.pending_exec_leave.insert(0, context);
+            return reached;
+        }
+        self.settle_original_exec_leave(context, reached)
     }
 
     /// Settle a synchronously-run native command on the native re-entry path
@@ -764,6 +833,14 @@ impl Vm {
         }
     }
 
+    fn settle_invocation(&mut self, res: Completion<Value>, tail: bool) -> Completion<Value> {
+        if tail {
+            res
+        } else {
+            self.settle_native_invoke(res)
+        }
+    }
+
     pub(crate) fn settle_native_invoke(&mut self, res: Completion<Value>) -> Completion<Value> {
         if let Some(refused) = self.refused_completion() {
             return refused;
@@ -775,12 +852,51 @@ impl Vm {
         match self.take_native_settlement() {
             NativeSettlement::Unchanged => res,
             NativeSettlement::Finished(completion) => completion,
-            NativeSettlement::Run(frame) => self.run_activation(frame),
+            NativeSettlement::Run(frame) => self.run_native_settlement(frame),
             NativeSettlement::Catch(frame, epilogue) => {
                 let completion = self.run_activation(frame);
                 self.finish_native_catch(completion, *epilogue)
             }
         }
+    }
+
+    /// A method run natively can run another the same way, so these nest on
+    /// the native stack.
+    fn run_native_settlement(&mut self, frame: Box<Frame>) -> Completion<Value> {
+        if frame.oo_call_exit.is_some() {
+            return self.run_native_method(frame);
+        }
+        self.run_activation(frame)
+    }
+
+    #[inline(never)]
+    fn run_native_method(&mut self, frame: Box<Frame>) -> Completion<Value> {
+        let cleanup = crate::interp::oo_cleanup::OriginalOoCleanup::enter(self);
+        let prior_depth = match cleanup.capture_dispatch_depth(self) {
+            Ok(depth) => depth,
+            Err(error) => return crate::command::completion_from_cmd_error(self, error),
+        };
+        if let Err(exceeded) = self.enter_oo_dispatch() {
+            return self.finish_unrun_activation(frame, exceeded);
+        }
+        let result = self.run_activation(frame);
+        if let Err(error) = cleanup.restore_dispatch_depth(self, prior_depth) {
+            crate::interp::oo_cleanup::retain_error(self, &error);
+        }
+        cleanup.finish_completion(self, result)
+    }
+
+    /// Complete an entered activation without running it.
+    #[inline(never)]
+    fn finish_unrun_activation(
+        &mut self,
+        frame: Box<Frame>,
+        completion: Completion<Value>,
+    ) -> Completion<Value> {
+        let mut acts = Vec::new();
+        self.push_frame(&mut acts, *frame);
+        self.unwind(&mut acts, completion, false)
+            .unwrap_or_else(|| crate::interp::ok(Value::empty()))
     }
 
     /// Take what a natively settled invocation deferred, in the order
@@ -798,13 +914,21 @@ impl Vm {
                     self.install_native_procedure_binding(req.proc.declaration_binding);
                     let mut frame =
                         Box::new(Frame::new_procedure(req.proc.body, &req.proc.proc, None));
-                    frame.lambda_registration = Some(req.registration);
+                    frame.lambda_registration = req.registration;
                     NativeSettlement::Run(frame)
                 }
                 Err(completion) => {
-                    self.retire_original_lambda_registration(&req.registration);
+                    if let Some(registration) = &req.registration {
+                        self.retire_original_lambda_registration(registration);
+                    }
                     NativeSettlement::Finished(completion)
                 }
+            };
+        }
+        if let Some(enter) = self.pending.entry.take() {
+            return match enter(self) {
+                CommandEntry::Run(frame) => NativeSettlement::Run(frame),
+                CommandEntry::Finished(completion) => NativeSettlement::Finished(completion),
             };
         }
         if let Some(req) = self.pending.expression.take() {
@@ -1081,6 +1205,32 @@ impl Vm {
         completion
     }
 
+    fn invoke_caller_alias(
+        &mut self,
+        original: &Value,
+        prefix: &Value,
+        argv: &[Value],
+        usage: &[crate::command::NativeArgumentUsageRewrite],
+        context: &crate::interp::namespace_context::NamespaceExecutionContext,
+    ) -> Completion<Value> {
+        let target = match prefix
+            .native_object_list_elements(tcl_syntax::native_string::NativeStringProtocol::Jim084)
+        {
+            Ok(target) => target,
+            Err(error) => return crate::command::completion_from_cmd_error(self, error.into()),
+        };
+        let mut full: Vec<Value> = target.as_ref().clone();
+        full.extend_from_slice(argv);
+        let usage = self.alias_usage_rewrites_value(original, target.len(), usage);
+        self.invoke_alias_words_with_usage(
+            self.cur_interp(),
+            &full,
+            tcl_registry::AliasTargetLookup::CallerNamespace,
+            &usage,
+            Some(context),
+        )
+    }
+
     fn invoke_selected_command_worker(
         &mut self,
         original: &Value,
@@ -1094,12 +1244,13 @@ impl Vm {
         ),
     ) -> Completion<Value> {
         let (usage, context) = dispatch;
+        let tail = self.take_tail_invocation();
         match command {
             Command::Builtin(bf) => {
                 let saved = std::mem::replace(&mut self.native_invocation.sidecar, sidecar);
                 let res = bf(self, argv);
                 self.native_invocation.sidecar = saved;
-                self.settle_native_invoke(res)
+                self.settle_invocation(res, tail)
             }
             Command::Native(cmd) => {
                 let saved = std::mem::replace(&mut self.native_invocation.sidecar, sidecar);
@@ -1108,7 +1259,7 @@ impl Vm {
                 self.native_command_depth -= 1;
                 self.native_invocation.sidecar = saved;
                 self.adopt_host_error_code(&res);
-                self.settle_native_invoke(res)
+                self.settle_invocation(res, tail)
             }
             Command::Proc(p) => {
                 match self.early_procedure_activation(&p, original, argv) {
@@ -1122,6 +1273,16 @@ impl Vm {
                         return crate::command::completion_from_tcl_error(self, error);
                     }
                 };
+                if tail {
+                    self.pending.procedure_call = Some(OriginalProcedureCallReq {
+                        proc: p,
+                        invoked: original.clone(),
+                        arguments: argv.to_vec(),
+                        registration: None,
+                        usage: usage.to_vec(),
+                    });
+                    return crate::interp::ok(Value::empty());
+                }
                 match self.enter_proc(&p.proc, &p.body, original, argv) {
                     Ok(()) => {
                         self.install_native_procedure_binding(p.declaration_binding);
@@ -1130,25 +1291,8 @@ impl Vm {
                     Err(c) => c,
                 }
             }
-            Command::CallerAlias(original_prefix) => {
-                let target = match original_prefix.native_object_list_elements(
-                    tcl_syntax::native_string::NativeStringProtocol::Jim084,
-                ) {
-                    Ok(target) => target,
-                    Err(error) => {
-                        return crate::command::completion_from_cmd_error(self, error.into());
-                    }
-                };
-                let mut full: Vec<Value> = target.as_ref().clone();
-                full.extend_from_slice(argv);
-                let usage = self.alias_usage_rewrites_value(original, target.len(), usage);
-                self.invoke_alias_words_with_usage(
-                    self.cur_interp(),
-                    &full,
-                    tcl_registry::AliasTargetLookup::CallerNamespace,
-                    &usage,
-                    Some(context),
-                )
+            Command::CallerAlias(prefix) => {
+                self.invoke_caller_alias(original, &prefix, argv, usage, context)
             }
             Command::Alias { words: target, .. } => {
                 // Target resolves in the GLOBAL namespace, caller's frame kept
@@ -1157,13 +1301,15 @@ impl Vm {
                 full.extend_from_slice(argv);
                 let here = self.cur_interp();
                 let usage = self.alias_usage_rewrites_value(original, target.len(), usage);
-                self.invoke_alias_words_with_usage(
-                    here,
-                    &full,
-                    tcl_registry::AliasTargetLookup::Global,
-                    &usage,
-                    None,
-                )
+                self.with_tail_invocation(tail, |vm| {
+                    vm.invoke_alias_words_with_usage(
+                        here,
+                        &full,
+                        tcl_registry::AliasTargetLookup::Global,
+                        &usage,
+                        None,
+                    )
+                })
             }
             // Cross-interp alias: switch to the target interp and run the words
             // there.  Identical to the bytecode path — a cross-interp alias
@@ -1193,10 +1339,14 @@ impl Vm {
                 }
             }
             Command::ChildInterp(child) => self.dispatch_child(original, child, argv),
-            Command::Ensemble(e) => self.dispatch_ensemble("", &e, argv),
-            Command::Object(key) => crate::cmd_oo::oo_dispatch(self, key, original, argv),
-            // Miss fallback chain (see `dispatch_words`): `namespace unknown`
-            // handler first, then the plain `unknown` proc, then a hard error.
+            Command::Ensemble(e) => {
+                self.with_tail_invocation(tail, |vm| vm.dispatch_ensemble("", &e, argv))
+            }
+            Command::Object(key) => {
+                let res = crate::cmd_oo::oo_dispatch(self, key, original, argv);
+                self.settle_invocation(res, tail)
+            } // Miss fallback chain (see `dispatch_words`): `namespace unknown`
+              // handler first, then the plain `unknown` proc, then a hard error.
         }
     }
 }

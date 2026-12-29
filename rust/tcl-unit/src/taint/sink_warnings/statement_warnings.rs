@@ -558,6 +558,7 @@ fn emit_retained_invocation_warnings<S: std::hash::BuildHasher, H: std::hash::Bu
                 source_read: source_metadata.as_ref().map(|metadata| SourceWarningRead {
                     metadata,
                     point: source,
+                    registry: context.registry,
                 }),
                 argument_offset: 0,
                 withdrawn_writes: context.withdrawn_writes,

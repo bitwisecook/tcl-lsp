@@ -241,6 +241,7 @@ fn test_imported_tcltest_test_structure_recognised() {
     );
 }
 
+/// Issue #2287: an import inside `namespace eval` keeps the test scripts coloured.
 #[test]
 fn test_namespaced_imported_tcltest_test_structure_recognised() {
     let mut lsp = Lsp::tcl();

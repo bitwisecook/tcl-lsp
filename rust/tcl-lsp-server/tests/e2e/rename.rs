@@ -922,3 +922,95 @@ fn did_rename_files_retires_the_old_path_and_keeps_source_rehoming() {
         "after the rename the re-homed definition must follow the file",
     );
 }
+
+/// Each program names the renamed thing in every way it can be reached, so the
+/// new text is the old one with the name replaced throughout.
+#[test]
+fn a_rename_edits_the_definition_and_every_way_to_reach_it_3511_3539() {
+    for (src, pos, old, new) in [
+        (
+            "namespace eval n {\n    proc ::helper {} {return global}\n    proc u {} {::helper}\n}\nputs [::helper][n::u]\n",
+            (1, 12),
+            "helper",
+            "fresh",
+        ),
+        (
+            "namespace eval n {\n    oo::class create ::Widget {method m {} {return m}}\n}\nputs [[::Widget new] m]\n",
+            (1, 24),
+            "Widget",
+            "Gadget",
+        ),
+        (
+            "proc {helper} {} {return q}\nputs [helper]\n",
+            (0, 7),
+            "helper",
+            "fresh",
+        ),
+        (
+            "proc helper {} {return q}\nputs [eval helper]\n",
+            (0, 7),
+            "helper",
+            "fresh",
+        ),
+        (
+            "oo::class create Widget {\n    method draw {} {return d}\n    method two {} {return [my draw]2}\n}\nset w [Widget new]\nputs [$w draw][$w two]\n",
+            (1, 13),
+            "draw",
+            "paint",
+        ),
+        (
+            "namespace eval pkg {variable version 1}\nnamespace eval pkg {puts $version}\n",
+            (0, 31),
+            "version",
+            "release",
+        ),
+        (
+            "namespace eval a {namespace export helper; proc helper {} {return a}}\nnamespace eval c {namespace import ::a::helper; proc u {} {helper}}\nputs [c::u]\n",
+            (0, 49),
+            "helper",
+            "fresh",
+        ),
+    ] {
+        // One server each: open files share their global names.
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, src);
+        assert_eq!(
+            renamed(&mut lsp, &uri, src, pos, new),
+            src.replace(old, new)
+        );
+    }
+}
+
+/// The braces stay: only the name inside them changes, in every open file.
+#[test]
+fn a_rename_keeps_the_braces_around_a_name_another_file_calls_3539() {
+    let mut lsp = Lsp::tcl();
+    let (braced, caller) = (unique_uri("tcl"), unique_uri("tcl"));
+    let braced_src = "proc {helper} {} {return q}\nputs [helper]\n";
+    let caller_src = "puts [helper]\n";
+    lsp.open_ready(&braced, braced_src);
+    lsp.open_ready(&caller, caller_src);
+    let result = lsp.rename(&braced, 0, 7, "fresh");
+    let edits = rename_edits(&result);
+    for (uri, src) in [(&braced, braced_src), (&caller, caller_src)] {
+        assert_eq!(
+            apply_all_edits(&edits[uri], src),
+            src.replace("helper", "fresh"),
+            "{result}"
+        );
+    }
+}
+
+/// Where rename cannot tell what a word names, it changes nothing and says
+/// which line stops it.
+#[test]
+fn a_refused_rename_names_the_word_that_stops_it_3539() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let src = "namespace eval a {\n    namespace export helper\n    proc helper {} {return q}\n}\nset names {helper other}\nputs [a::[lindex $names 0]]\n";
+    lsp.open_ready(&uri, src);
+    let error = lsp.rename_error(&uri, 2, 10, "fresh");
+    let message = error["message"].as_str().unwrap_or_default();
+    assert!(message.contains("line 5"), "{error}");
+}

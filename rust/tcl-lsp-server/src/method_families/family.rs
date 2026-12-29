@@ -232,14 +232,22 @@ impl Backend {
         // class-side member table, which no reanalysis of *this* document can
         // produce — a pure consumer never mentions the class's body.  Handing
         // the index in lets the classmethod arm ask the one tier that knows.
-        let index = self.session.workspace.workspace_index.read().await;
-        Ok(core_rename::method_target_with_access_in_workspace(
-            source,
-            pos.line,
-            pos.character,
-            &oracle,
-            Some((&index, uri.as_str())),
-        ))
+        let target = {
+            let index = self.session.workspace.workspace_index.read().await;
+            core_rename::method_target_with_access_in_workspace(
+                source,
+                pos.line,
+                pos.character,
+                &oracle,
+                Some((&index, uri.as_str())),
+            )
+        };
+        if target.is_some() {
+            return Ok(target);
+        }
+        Ok(self
+            .workspace_method_at((source, dialect), analysis, pos)
+            .await)
     }
 
     /// Whether `method` is a `classmethod` on any of `definers`, and — if

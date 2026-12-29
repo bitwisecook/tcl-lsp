@@ -153,6 +153,7 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register_stock_builtin("gets", cmd_gets);
     vm.register_stock_builtin("read", cmd_read);
     vm.register_stock_builtin("eof", cmd_eof);
+    vm.register_stock_builtin("pid", cmd_pid);
     vm.register_stock_builtin("flush", cmd_flush);
     vm.register_stock_builtin("seek", cmd_seek);
     vm.register_stock_builtin("tell", cmd_tell);
@@ -287,6 +288,24 @@ fn cmd_open_in_original(
             Err(e) => os_error(&format!("couldn't open \"{name}\""), &e, version),
         }
     })
+}
+
+/// Opens the new file `name` for reading and writing, as `file tempfile` does.
+pub(crate) fn open_temporary(vm: &mut Vm, name: &str) -> Result<String, tcl_platform::HostError> {
+    let version = vm.runtime_version();
+    let access = resolve_open_access_mode(version, "r+").expect("`r+` is an access mode");
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(name)
+        .map_err(|error| tcl_platform::HostError::from_io(&error))?;
+    Ok(vm.add_channel(Channel::Write {
+        file,
+        eof: false,
+        input: InputState::default(),
+        config: ChannelConfig::for_open_access(version, vm.system_encoding(), access),
+        path: Some(std::rc::Rc::from(name.as_bytes())),
+    }))
 }
 
 /// `Tcl_PosixError` for a failed channel call: `<context>: <message>` with
@@ -933,6 +952,30 @@ fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match vm.channel_mut(&id) {
         Some(Channel::Read { eof, .. } | Channel::Write { eof, .. }) => ok(Value::bool(*eof)),
         None => missing_channel(vm, &id),
+    }
+}
+
+fn cmd_pid(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let chan = match args {
+        [] => return ok(Value::int(i64::from(std::process::id()))),
+        [chan] => chan.to_str(),
+        _ => {
+            let usage = tcl_cmd_core::channel::pid_usage(vm.runtime_version());
+            return crate::command::native_wrong_arguments_message(
+                vm,
+                format!("wrong # args: should be \"{usage}\""),
+            );
+        }
+    };
+    if is_std(&chan) {
+        return ok(Value::empty());
+    }
+    match vm.channel_mut(&chan) {
+        Some(Channel::Read {
+            child: Some(child), ..
+        }) => ok(Value::string(child.pid.to_string())),
+        Some(_) => ok(Value::empty()),
+        None => missing_channel(vm, &chan),
     }
 }
 

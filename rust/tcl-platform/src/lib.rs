@@ -330,6 +330,14 @@ pub enum FileAccess {
     Execute,
 }
 
+/// What stopped [`Filesystem::copy`].
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CopyFailure {
+    /// The entry in the way: in the source, or in the copy.
+    pub path: String,
+    pub error: HostError,
+}
+
 /// Whole-file and directory access. Streaming channels (the per-fd table,
 /// buffering, encoding) layer on top separately; this is the stateless
 /// surface the path/`glob`/`file` commands need.
@@ -401,18 +409,46 @@ pub trait Filesystem {
     }
     /// Remove `path` (a file, or a directory when `recursive`).
     fn remove(&self, path: &str, recursive: bool) -> Result<(), HostError>;
-    /// Rename or move an entry without following a final symlink.
-    fn rename(&self, _source: &str, _target: &str, _force: bool) -> Result<(), HostError> {
+    /// Rename an entry without following a final symlink, replacing what
+    /// `target` names where the host can (`rename(2)`).
+    fn rename(&self, _source: &str, _target: &str) -> Result<(), HostError> {
         Err(HostError::Unsupported)
     }
-    /// Copy a file, directory, or symlink. The `recursive` flag permits a
-    /// directory tree; `force` permits replacement where the host supports it.
-    fn copy(
+    /// Copy an entry with its permissions and times: a directory with all that
+    /// it holds to a `target` that is not there, and anything else over what
+    /// `target` names. A symlink is copied as a link.
+    ///
+    /// # Errors
+    ///
+    /// The first entry that could not be read or made, and why.
+    fn copy(&self, _source: &str, target: &str) -> Result<(), CopyFailure> {
+        Err(CopyFailure {
+            path: target.to_owned(),
+            error: HostError::Unsupported,
+        })
+    }
+    /// Create an empty file, or a directory, that only its owner can use. An
+    /// existing `path` is an error.
+    fn create_private(&self, path: &str, directory: bool) -> Result<(), HostError> {
+        if self.exists(path) {
+            return Err(HostError::AlreadyExists);
+        }
+        if directory {
+            self.create_dir(path)
+        } else {
+            self.write(path, &[])
+        }
+    }
+    /// Set the permission bits of `path` (`chmod`).
+    fn set_permissions(&self, _path: &str, _mode: u32) -> Result<(), HostError> {
+        Err(HostError::Unsupported)
+    }
+    /// Set the owner or the group of `path` (`chown`), leaving a `None` alone.
+    fn set_owner(
         &self,
-        _source: &str,
-        _target: &str,
-        _recursive: bool,
-        _force: bool,
+        _path: &str,
+        _owner: Option<u32>,
+        _group: Option<u32>,
     ) -> Result<(), HostError> {
         Err(HostError::Unsupported)
     }
@@ -530,6 +566,26 @@ pub trait Env {
     /// `None` where the host knows no such user, or names no users at all
     /// (the browser, WASI).
     fn user_home(&self, _user: &str) -> Option<String> {
+        None
+    }
+    /// The name of the user with this id (`getpwuid`).
+    fn user_name(&self, _id: u64) -> Option<String> {
+        None
+    }
+    /// The id of the user with this name (`getpwnam`).
+    fn user_id(&self, _name: &str) -> Option<u32> {
+        None
+    }
+    /// The name of the group with this id (`getgrgid`).
+    fn group_name(&self, _id: u64) -> Option<String> {
+        None
+    }
+    /// The id of the group with this name (`getgrnam`).
+    fn group_id(&self, _name: &str) -> Option<u32> {
+        None
+    }
+    /// The user this process acts as (`geteuid`), where the host has users.
+    fn effective_user(&self) -> Option<u64> {
         None
     }
 }
@@ -812,10 +868,25 @@ pub mod bootstrap {
         ENTRIES
     }
 
+    /// Where a release reads `tcl_platform(user)`. A host without users always
+    /// answers from the environment.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum UserSource {
+        /// `USER`, else `LOGNAME` (Tcl 8.4).
+        Environment,
+        /// The name of the process's user (Tcl 8.5 and later).
+        Account,
+    }
+
     /// Capture every host-derived bootstrap value for one interpreter engine.
     #[must_use]
-    pub fn snapshot(host: &dyn Host, runtime: &str, runtime_version: &str) -> Snapshot {
-        match snapshot_checked(host, runtime, runtime_version, || {
+    pub fn snapshot(
+        host: &dyn Host,
+        runtime: &str,
+        runtime_version: &str,
+        user: UserSource,
+    ) -> Snapshot {
+        match snapshot_checked(host, runtime, runtime_version, user, || {
             Ok::<_, std::convert::Infallible>(())
         }) {
             Ok(snapshot) => snapshot,
@@ -830,6 +901,7 @@ pub mod bootstrap {
         host: &dyn Host,
         runtime: &str,
         runtime_version: &str,
+        user: UserSource,
         mut check: impl FnMut() -> Result<(), E>,
     ) -> Result<Snapshot, E> {
         use backend::key;
@@ -855,10 +927,7 @@ pub mod bootstrap {
         let interface_level = detected(key::WASI, backend::compiled_wasi_spec())?;
         let interface_host = detected(key::WASI_VERSION, backend::compiled_wasi_host())?;
         let bpf_level = detected(key::EBPF, backend::compiled_ebpf_spec())?;
-        let user = match get("USER", &mut check)? {
-            Some(user) => user,
-            None => get("USERNAME", &mut check)?.unwrap_or_default(),
-        };
+        let user = user_name(host, user, &mut check, get)?;
         let values = Values {
             os_version: "",
             machine: std::env::consts::ARCH,
@@ -887,6 +956,34 @@ pub mod bootstrap {
             environment,
             tcl_library,
         })
+    }
+
+    fn user_name<E>(
+        host: &dyn Host,
+        source: UserSource,
+        check: &mut dyn FnMut() -> Result<(), E>,
+        get: impl Fn(&str, &mut dyn FnMut() -> Result<(), E>) -> Result<Option<String>, E>,
+    ) -> Result<String, E> {
+        if source == UserSource::Account {
+            check()?;
+            let id = host.env().effective_user();
+            check()?;
+            if let Some(id) = id {
+                let name = host.env().user_name(id);
+                check()?;
+                return Ok(name.unwrap_or_default());
+            }
+        }
+        let variables: &[&str] = match source {
+            UserSource::Environment => &["USER", "LOGNAME"],
+            UserSource::Account => &["USER", "USERNAME"],
+        };
+        for &variable in variables {
+            if let Some(user) = get(variable, check)? {
+                return Ok(user);
+            }
+        }
+        Ok(String::new())
     }
 
     /// Keys removed when an interpreter becomes safe, derived from [`entries`].

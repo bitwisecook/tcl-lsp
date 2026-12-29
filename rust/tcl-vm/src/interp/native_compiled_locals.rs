@@ -22,6 +22,7 @@ use super::{
     CapturedVariableUpdate, Local, ResolvedVar, Value, VarBinding, VarId, VarTableOwner, Vm,
 };
 use tcl_core_types::NameBytes;
+use tcl_native_model::native_rmw::{NativeRmwOperation, NativeRmwReadPolicy};
 use tcl_runtime_api::Completion;
 
 impl Vm {
@@ -857,7 +858,12 @@ impl Vm {
         {
             return Ok(result);
         }
-        let (name, resolved) = self.compiled_element_operand(slot, element, "read", true)?;
+        // 8.4 looks the array up before it reads the element.
+        let creates = self
+            .native_invocation_dialect()
+            .native_rmw_read_policy(NativeRmwOperation::Increment)
+            != Some(NativeRmwReadPolicy::RequireContents);
+        let (name, resolved) = self.compiled_element_operand(slot, element, "read", creates)?;
         self.increment_selected_bytes(
             name.as_bytes(),
             element,

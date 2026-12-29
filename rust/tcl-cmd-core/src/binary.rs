@@ -29,6 +29,7 @@
 //! `TCL BINARY DECODE` error code, which differs by codec.
 
 use tcl_syntax::list::split_list;
+use tcl_syntax::value::ValueError;
 
 use crate::error::CmdError;
 
@@ -843,18 +844,13 @@ fn pack_hex(s: &[u8], n: usize, high_first: bool) -> Result<Vec<u8>, CmdError> {
     Ok(out)
 }
 
-/// The error for a non-integer count-less integer field value: C reports a
-/// multi-element value as `a list`, a single bad token verbatim.
+/// The error for a non-integer count-less integer field value.
 pub(crate) fn int_value_error(arg: &[u8]) -> CmdError {
-    let text = String::from_utf8_lossy(arg);
-    if split_list(&text).is_ok_and(|e| e.len() > 1) {
-        CmdError::with_error_code("expected integer but got a list", "TCL VALUE NUMBER")
-    } else {
-        CmdError::with_error_code(
-            format!("expected integer but got \"{text}\""),
-            "TCL VALUE NUMBER",
-        )
-    }
+    let error = match std::str::from_utf8(arg) {
+        Ok(text) => ValueError::NotInteger(text.to_owned()),
+        Err(_) => ValueError::NotIntegerBytes(arg.to_vec()),
+    };
+    error.into()
 }
 
 /// C's `expected <kind> string but got "<arg>" instead` for an invalid `b`/`B`/

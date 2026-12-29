@@ -21,8 +21,8 @@
 use super::completion::logged_command;
 use super::instructions::pop;
 use super::{
-    EachLoopFold, EachLoopRoot, EachLoopState, ExpressionReq, Frame, ScriptNamespace, SubstFold,
-    SubstReq, Tick,
+    CommandEntry, EachLoopFold, EachLoopRoot, EachLoopState, ExpressionReq, Frame, ScriptNamespace,
+    SubstFold, SubstReq, Tick,
 };
 use crate::error::TclError;
 use crate::interp::{Vm, err, ok};
@@ -93,6 +93,18 @@ impl Vm {
             c = suspended.settle(self, c);
             self.log_settled_command(acts, &c);
         }
+        let suspended = !act.suspended.is_empty();
+        c = match act.suspended.settle(self, c) {
+            CommandEntry::Finished(completion) if suspended => self
+                .publish_native_interp_completion(completion)
+                .unwrap_or_else(|error| crate::command::completion_from_tcl_error(self, error)),
+            CommandEntry::Finished(completion) => completion,
+            CommandEntry::Run(mut next) => {
+                next.exec_leave.append(&mut act.exec_leave);
+                self.push_frame(acts, *next);
+                return Err(());
+            }
+        };
         // A try-phase activation (body/handler/`finally`) just completed:
         // `advance_try` decides whether another phase follows (pushed here,
         // directly — `act` itself is already gone, unlike `each_loop`'s
@@ -831,47 +843,27 @@ impl Vm {
     }
 
     pub(super) fn tick_control(&mut self, frame: &mut Frame) -> Tick {
+        use crate::cmd_control::ControlStep;
         loop {
             if let Some(completion) = self.limit_check_tick() {
                 return Tick::Return(completion);
             }
-            let step = frame
-                .control
-                .as_mut()
-                .expect("control state present")
-                .next();
-            match step {
-                crate::cmd_control::ControlStep::Invocation(words) => {
-                    let completion = if words.is_empty() {
-                        ok(Value::empty())
-                    } else {
-                        match self.dispatch_words(frame, &words) {
-                            Ok(Some(tick)) => return tick,
-                            Ok(None) => {
-                                Completion::new(Code::Ok, pop(frame), frame.last_options.clone())
-                            }
-                            Err(completion) => completion,
-                        }
-                    };
-                    frame
-                        .control
-                        .as_mut()
-                        .expect("control state present")
-                        .accept(self, completion);
+            let step = control_state(frame).next();
+            let completion = match step {
+                ControlStep::Invocation(words) if words.is_empty() => ok(Value::empty()),
+                ControlStep::Invocation(words) => match self.dispatch_words(frame, &words) {
+                    Ok(Some(tick)) => return tick,
+                    Ok(None) => Completion::new(Code::Ok, pop(frame), frame.last_options.clone()),
+                    Err(completion) => completion,
+                },
+                ControlStep::ResumeInvocation => {
+                    Completion::new(Code::Ok, pop(frame), frame.last_options.clone())
                 }
-                crate::cmd_control::ControlStep::ResumeInvocation => {
-                    let completion =
-                        Completion::new(Code::Ok, pop(frame), frame.last_options.clone());
-                    frame
-                        .control
-                        .as_mut()
-                        .expect("control state present")
-                        .accept(self, completion);
+                ControlStep::Complete(completion) => return Tick::Return(completion),
+                ControlStep::WrongArguments(message) => {
+                    return Tick::Return(control_state(frame).wrong_arguments(self, message));
                 }
-                crate::cmd_control::ControlStep::Complete(completion) => {
-                    return Tick::Return(completion);
-                }
-                crate::cmd_control::ControlStep::Expression(expression) => {
+                ControlStep::Expression(expression) => {
                     match self.prepare_original_expression_value(&expression) {
                         Ok(node) => {
                             return Tick::PushExpression {
@@ -879,52 +871,49 @@ impl Vm {
                                 placeholder: Box::new(self.current_placeholder_unit()),
                             };
                         }
-                        Err(error) => {
-                            let completion = crate::command::completion_from_tcl_error(self, error);
-                            frame
-                                .control
-                                .as_mut()
-                                .expect("control state present")
-                                .accept(self, completion);
-                        }
+                        Err(error) => crate::command::completion_from_tcl_error(self, error),
                     }
                 }
-                crate::cmd_control::ControlStep::Script(script) => {
-                    match self.prepare_script_commands_value(&script) {
-                        Ok(prepared) if prepared.prefix.is_some() => {
-                            let prefix = prepared.prefix.expect("prefix present");
-                            return Tick::PushScript {
-                                script: Box::new(
-                                    prefix.with_frame(self.control_script_location(&script)),
-                                ),
-                                label: None,
-                                cleanup_proc: None,
-                                fatal_tail: prepared.fatal_tail,
-                                namespace: ScriptNamespace::Inherit,
-                            };
-                        }
-                        Ok(prepared) => {
-                            let completion = prepared.fatal_tail.map_or_else(
-                                || ok(Value::empty()),
-                                |tail| self.raise_fatal_tail(tail),
-                            );
-                            frame
-                                .control
-                                .as_mut()
-                                .expect("control state present")
-                                .accept(self, completion);
-                        }
-                        Err(error) => {
-                            let completion = crate::command::completion_from_tcl_error(self, error);
-                            frame
-                                .control
-                                .as_mut()
-                                .expect("control state present")
-                                .accept(self, completion);
-                        }
-                    }
-                }
+                ControlStep::Script(script) => match self.enter_control_script(script) {
+                    Ok(tick) => return tick,
+                    Err(completion) => completion,
+                },
+            };
+            control_state(frame).accept(self, completion);
+        }
+    }
+
+    /// Run a control command's script, or give the completion of one that has
+    /// no command to run.
+    fn enter_control_script(&mut self, script: Value) -> Result<Tick, Completion<Value>> {
+        match crate::command::original_script_list(
+            self,
+            &script,
+            tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
+        ) {
+            Ok(Some(words)) => {
+                let state = crate::cmd_control::ControlState::object_body_eval(script, words);
+                return Ok(Tick::PushControl {
+                    state: Box::new(state),
+                    placeholder: Box::new(self.current_placeholder_unit()),
+                });
             }
+            Err(completion) => return Ok(Tick::Return(completion)),
+            Ok(None) => {}
+        }
+        let prepared = self
+            .prepare_script_commands_value(&script)
+            .map_err(|error| crate::command::completion_from_tcl_error(self, error))?;
+        match (prepared.prefix, prepared.fatal_tail) {
+            (Some(prefix), fatal_tail) => Ok(Tick::PushScript {
+                script: Box::new(prefix.with_frame(self.control_script_location(&script))),
+                label: None,
+                cleanup_proc: None,
+                fatal_tail,
+                namespace: ScriptNamespace::Inherit,
+            }),
+            (None, Some(tail)) => Err(self.raise_fatal_tail(tail)),
+            (None, None) => Err(ok(Value::empty())),
         }
     }
 
@@ -982,4 +971,8 @@ impl Vm {
             }
         }
     }
+}
+
+fn control_state(frame: &mut Frame) -> &mut crate::cmd_control::ControlState {
+    frame.control.as_mut().expect("control state present")
 }

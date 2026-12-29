@@ -99,6 +99,18 @@ pub(super) const TCLOO_SLOT_OPERATIONS: &[SlotOpSpec] = &[
 ];
 
 impl SlotOp {
+    /// How many value words may follow this operation word, or `None` when
+    /// any number may: `-clear` takes none (tclsh 8.6.18 and 9.0.4:
+    /// `mixin -clear A` → `wrong # args: should be "mixin -clear"`), every
+    /// other operation any.
+    #[must_use]
+    pub const fn operand_arity(self) -> Option<crate::arity::Arity> {
+        match self {
+            Self::Clear => Some(crate::arity::Arity::exact(0)),
+            Self::Set | Self::Append | Self::AppendIfNew | Self::Prepend | Self::Remove => None,
+        }
+    }
+
     /// Parse an explicit slot-operation word, or `None` when `word` is not
     /// one.  Only the **first** argument of a slot call is ever an
     /// operation — tclsh 9.0.4: `filter a -set b` appends the three literal

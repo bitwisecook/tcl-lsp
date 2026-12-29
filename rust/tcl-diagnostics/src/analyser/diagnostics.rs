@@ -117,8 +117,9 @@ pub(in crate::analyser::diagnostics) use usage::{
 #[cfg(test)]
 pub(in crate::analyser::diagnostics) use validity::contains_gated_word;
 pub(in crate::analyser) use validity::{
-    PendingPrivateTclSourceAdvice, emit_invalid_formal_parameter_list_diagnostics,
-    emit_invalid_lambda_parameter_list_diagnostics, emit_invalid_static_variable_list_diagnostics,
+    ExcessArgs, PendingPrivateTclSourceAdvice, arity_verdict,
+    emit_invalid_formal_parameter_list_diagnostics, emit_invalid_lambda_parameter_list_diagnostics,
+    emit_invalid_static_variable_list_diagnostics,
 };
 
 // The W110 operator-anchor selector is consumed by the EXPR-argument
@@ -130,6 +131,7 @@ pub(in crate::analyser) use usage::W110Anchor;
 mod const_dispatch;
 mod dataflow;
 pub(in crate::analyser) mod helpers;
+mod missing_interpreters;
 mod original_roles;
 mod proven;
 mod recovered_tail;
@@ -655,6 +657,7 @@ impl Analyser {
         self.settle_cu_derived_facts(cu, registry);
         self.settle_w123_widening(cu);
         self.emit_retired_object_calls(cu);
+        self.emit_missing_interpreters(&cu.ir_module, registry);
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
 
         // **W128.** Flag calls to commands renamed or

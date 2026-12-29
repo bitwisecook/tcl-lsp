@@ -425,6 +425,12 @@ fn apply_namespace_deletion(
             holder.as_ref() == &name || holder.is_descendant_of(&name)
         })
         .collect::<Vec<_>>();
+    // Code that runs in the namespace still finds its commands until it ends,
+    // which this lattice cannot say.
+    if !slots.is_empty() && (current == &name || current.is_descendant_of(&name)) {
+        state.mark_opaque_resolution();
+        return;
+    }
     for slot in slots {
         state.remove(slot);
     }

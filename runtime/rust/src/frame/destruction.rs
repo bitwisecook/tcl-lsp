@@ -739,8 +739,10 @@ impl VarTable {
             };
             contents.namespace_declared = false;
             contents.undefined_shell = false;
+            let recipe = self.hash_recipe.get();
             let mut entry_order = std::mem::take(&mut contents.member_order);
-            entry_order.select_recipe(self.hash_recipe.get());
+            entry_order.select_recipe(recipe);
+            contents.member_order.select_recipe(recipe);
             let native_keys = std::mem::take(&mut contents.native_member_keys);
             let element_ids = std::mem::take(&mut contents.element_ids);
             contents.detached_arrays.insert(

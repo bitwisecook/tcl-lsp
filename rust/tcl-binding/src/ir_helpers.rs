@@ -77,6 +77,7 @@ use substitution_surfaces::collect_expr_command_surface_refs;
 pub use substitution_surfaces::collect_expr_commands;
 pub use substitution_surfaces::evaluated_command_substitution_surfaces;
 pub use substitution_surfaces::expr_has_command;
+pub use substitution_surfaces::expression_command_substitution_surfaces;
 pub use variable_effects::VariableWriteEffects;
 pub use variable_effects::condition_substituted_reads;
 pub use variable_effects::original_invocation_possible_name_writes;

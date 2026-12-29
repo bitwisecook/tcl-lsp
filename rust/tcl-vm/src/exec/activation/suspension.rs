@@ -189,9 +189,13 @@ impl Vm {
                         {
                             crate::interp::oo_cleanup::retain_error(vm, &error);
                         }
+                        if let Some(exit) = activation.oo_call_exit.take() {
+                            exit.retire_method(vm);
+                        }
                     } else if let Some(previous) = activation.replay_namespace_restore.take() {
                         vm.leave_replay_namespace(previous);
                     }
+                    activation.suspended.abandon(vm);
                     vm.restore_execution_frame(activation.selected_frame_restore.take());
                     for context in activation.exec_leave.drain(..) {
                         vm.pop_exec_step_scopes(context.step_scopes);
@@ -227,12 +231,14 @@ impl Vm {
         if let Some(target) = target {
             let retired = target.in_original(self, |vm| {
                 if let Some(req) = vm.pending.procedure_call.take() {
-                    vm.retire_original_lambda_registration(&req.registration);
+                    if let Some(registration) = &req.registration {
+                        vm.retire_original_lambda_registration(registration);
+                    }
                     drop(req);
                 }
                 let pending = std::mem::take(&mut vm.pending);
                 drop(pending);
-                if let Some(context) = vm.pending_exec_leave.take() {
+                for context in std::mem::take(&mut vm.pending_exec_leave) {
                     vm.pop_exec_step_scopes(context.step_scopes);
                     drop(context);
                 }
@@ -277,16 +283,15 @@ impl Vm {
                         .settle_stale_activation(acts, message)
                         .map(RunExit::Done);
                 }
-                if let Some(context) = self.pending_exec_leave.take() {
+                if !self.pending_exec_leave.is_empty() {
                     let Some(activation) = acts.last_mut() else {
-                        self.pending_exec_leave = Some(context);
                         let refused = self.refuse_host_command(
                             "suspended VM continuation has no activation owner".into(),
                         );
                         drop(refused);
                         return Some(RunExit::Done(self.abort_refused_activations(acts)));
                     };
-                    activation.exec_leave.push(context);
+                    activation.exec_leave.append(&mut self.pending_exec_leave);
                 }
                 for activation in acts.iter_mut() {
                     for owner in activation
@@ -346,6 +351,7 @@ impl Vm {
             if let Some(suspended) = frame.source_file.take() {
                 suspended.restore(self);
             }
+            frame.suspended.discard_parked(self);
             if let Some((name, version)) = frame
                 .package
                 .as_ref()

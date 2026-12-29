@@ -351,7 +351,11 @@ fn is_local_scalar_name(name: &[u8]) -> bool {
 /// `split_array_ref`/`var_set`/`var_set_elem` routing `set` uses, so
 /// `catch`'s result/options vars and `try`'s handler vars don't hand-roll a
 /// second name parser.
-fn set_var_or_elem(interp: &mut Interp, name: &[u8], obj: *mut TclObj) -> Result<(), VarError> {
+pub(crate) fn set_var_or_elem(
+    interp: &mut Interp,
+    name: &[u8],
+    obj: *mut TclObj,
+) -> Result<(), VarError> {
     let (base, elem) = crate::frame::split_array_ref(name);
     match &elem {
         Some(k) => interp.var_set_elem(&base, k, obj),

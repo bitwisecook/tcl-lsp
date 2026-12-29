@@ -47,6 +47,7 @@ use tcl_registry::value_transfer::builtins::{
     ExpressionRoute, MayWriteSemantics, exact_operands, pure_outcome, result_type_transfer,
     run_core,
 };
+use tcl_syntax::value::ValueOps as _;
 
 /// The revision of the registry-owned `string range` evaluator.
 const STRING_RANGE_REVISION: u64 = 1;
@@ -75,6 +76,7 @@ pub static STRING_RANGE: StringRangeSemantics = StringRangeSemantics;
 impl StringRangeSemantics {
     /// The axes the core reads.
     pub const NEEDS: Needs = Needs::INDEX_GRAMMAR
+        .union(Needs::CHAR_MODEL)
         .union(Needs::CHAR_INDEXING)
         .union(Needs::SOURCE_ENCODING);
 
@@ -95,12 +97,10 @@ impl StringRangeSemantics {
             Err(reason) => return EvalAnswer::Declined(reason),
         };
         let target = *ops.target();
-        let computed = ops.admissible_text(subject).and_then(|text| {
-            // The addressing unit is the Unicode scalar in both runtimes at
-            // every release; under a release that decodes source another
-            // way only ASCII reached here, where scalars and code units
-            // agree.
-            let len = text.chars().count();
+        let computed = ops.admissible_text(subject).and_then(|_| {
+            let len = ops
+                .native_char_len(subject)
+                .map_err(|error| ops.decline(&error.into()))?;
             let first = ops.index(first, len)?;
             let last = ops.index(last, len)?;
             let numbers = ops.index_numbers();
@@ -274,6 +274,7 @@ pub static STRING_FIRST: StringFirstSemantics = StringFirstSemantics;
 impl StringFirstSemantics {
     /// The axes the core reads.
     pub const NEEDS: Needs = Needs::INDEX_GRAMMAR
+        .union(Needs::CHAR_MODEL)
         .union(Needs::CHAR_INDEXING)
         .union(Needs::SOURCE_ENCODING);
 }
@@ -316,8 +317,10 @@ impl CommandSemantics for StringFirstSemantics {
             Self::NEEDS,
             |ops| {
                 let needle_text = ops.admissible_text(needle)?;
-                let text = ops.admissible_text(haystack)?;
-                let len = text.chars().count();
+                ops.admissible_text(haystack)?;
+                let len = ops
+                    .native_char_len(haystack)
+                    .map_err(|error| ops.decline(&error.into()))?;
                 // The naive search's comparisons, at worst.
                 let work = needle_text.chars().count().saturating_mul(len);
                 ops.charge(u64::try_from(work).unwrap_or(u64::MAX))?;

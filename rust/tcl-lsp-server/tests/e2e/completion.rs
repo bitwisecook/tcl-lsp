@@ -1454,3 +1454,27 @@ fn tcl_rebound_substitution_head_keeps_ordinary_completion() {
         assert!(!items.contains_key("length"), "{source:?}: {items:?}");
     }
 }
+
+/// The ten places of #3540; `|` is the cursor.
+#[test]
+fn subcommands_are_offered_in_every_nested_script_3540() {
+    let mut lsp = Lsp::tcl();
+    for marked in [
+        "set a 1; string le|",
+        "if {1} {string le| abc}",
+        "proc p {} {string le| abc}",
+        "time {set c [string le| abc]} 3",
+        "after 10 {set c [string le| abc]}",
+        "try {set c [string le| abc]} finally {}",
+        "try {} finally {set c [string le| abc]}",
+        "oo::define C {method m {} {set c [string le| abc]}}",
+        "if {[catch {set c [string le| abc]} m]} {}",
+        "if {1} {set c [expr {[string le|}",
+    ] {
+        let column = u32::try_from(marked.find('|').unwrap()).unwrap();
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, &format!("{}\n", marked.replace('|', "")));
+        let items = by_label(&mut lsp, &uri, 0, column);
+        assert!(items.contains_key("length"), "{marked}: {items:?}");
+    }
+}

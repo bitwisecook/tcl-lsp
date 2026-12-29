@@ -261,6 +261,7 @@ pub fn describe_analysis_divergence(
     map_field!(parts, got, want, alias_offsets);
     map_field!(parts, got, want, renamed_commands);
     map_field!(parts, got, want, rename_offsets);
+    map_field!(parts, got, want, object_copies);
     map_field!(parts, got, want, ensemble_subcommand_targets);
     vec_field!(parts, got, want, namespace_imports);
     vec_field!(parts, got, want, namespace_forgets);

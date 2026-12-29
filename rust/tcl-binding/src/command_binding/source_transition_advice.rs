@@ -105,7 +105,7 @@ pub use registered_instance::{
 };
 pub use source_class::{
     OriginalSourceClassDeclaration, OriginalSourceClassProcCall, OriginalSourceConstructorCall,
-    OriginalSourceConstructorShape,
+    OriginalSourceConstructorShape, class_object_may_answer,
 };
 pub use source_instance::{
     OriginalSourceClassHandleBinding, OriginalSourceClassInstance, OriginalSourceClassInstanceWords,

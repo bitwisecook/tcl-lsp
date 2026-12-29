@@ -19,11 +19,16 @@
 //! Conditional source selectors joined to original member declarations.
 
 use crate::analyser::AnalysisResult;
+use std::cell::{OnceCell, RefCell};
+use std::rc::Rc;
 use tcl_binding::command_binding::OriginalSourceCommandTransitionAdvice;
 use tcl_binding::command_binding::class_metadata::original_instance_metadata_order_for_inventory;
 use tcl_binding::declarations::ClassDef;
 use tcl_binding::declarations::{OriginalSourceMethodMetadata, OriginalSourcePropertyMetadata};
-use tcl_binding::registry_invocation::OriginalSourceDefinitionMemberScriptBody;
+use tcl_binding::registry_invocation::{
+    OriginalSourceDefinitionMemberRegion, OriginalSourceDefinitionMemberScriptBody,
+    OriginalSourceScriptBody,
+};
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
 use tcl_lexer::{SourceImage, Span};
@@ -32,6 +37,63 @@ use tcl_names::word::SignatureSourceNameKey;
 use tcl_registry::definer::{
     CallableRole, DefinitionMemberNamePurpose, MemberEffect, MemberReceiver,
 };
+
+/// The class records of one query, with what every reference in it reads.
+struct ClassRecords<'a> {
+    records: Vec<&'a SourceDeclarationMetadata<ClassDef>>,
+    occupied: Vec<&'a tcl_binding::signature_scan::scope::SignatureSourceCommand>,
+    instance_methods: Vec<OnceCell<Option<Vec<OriginalSourceMethodMetadata>>>>,
+    regions: RefCell<Vec<Rc<OriginalSourceDefinitionMemberRegion>>>,
+}
+
+impl<'a> ClassRecords<'a> {
+    fn new(analysis: &'a AnalysisResult) -> Self {
+        let records = analysis.original_class_declarations().collect::<Vec<_>>();
+        Self {
+            instance_methods: vec![OnceCell::new(); records.len()],
+            records,
+            occupied: analysis
+                .original_procedure_declarations()
+                .map(SourceDeclarationMetadata::name)
+                .collect(),
+            regions: RefCell::default(),
+        }
+    }
+
+    fn instance_methods(&self, index: usize) -> Option<&[OriginalSourceMethodMetadata]> {
+        self.instance_methods
+            .get(index)?
+            .get_or_init(|| {
+                self.records[index]
+                    .metadata()
+                    .original_members
+                    .methods(MemberSide::Instance)
+            })
+            .as_deref()
+    }
+
+    /// The whole member region of `body`, read once for all its members.
+    fn region(
+        &self,
+        context: &tcl_registry::model::ContextRegistry,
+        body: &OriginalSourceScriptBody,
+    ) -> Option<Rc<OriginalSourceDefinitionMemberRegion>> {
+        let known = self
+            .regions
+            .borrow()
+            .iter()
+            .find(|region| {
+                region.source_region() == body.content_span() && region.parent_body() == body
+            })
+            .map(Rc::clone);
+        if known.is_some() {
+            return known;
+        }
+        let region = Rc::new(body.definition_member_region(context, body.content_span())?);
+        self.regions.borrow_mut().push(Rc::clone(&region));
+        Some(region)
+    }
+}
 
 /// Independent applicability debts of a readonly source correspondence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -170,8 +232,8 @@ pub fn original_source_self_property_references(
     let context = input.context_registry();
     let tape = realm.source_transition_advice_tape(&context);
     let tape = tape.as_ref().as_ref()?;
-    let records = analysis.original_class_declarations().collect::<Vec<_>>();
-    if records.iter().any(|class| {
+    let classes = ClassRecords::new(analysis);
+    if classes.records.iter().any(|class| {
         !class
             .metadata()
             .original_properties
@@ -179,13 +241,9 @@ pub fn original_source_self_property_references(
     }) {
         return None;
     }
-    let occupied = analysis
-        .original_procedure_declarations()
-        .map(SourceDeclarationMetadata::name)
-        .collect::<Vec<_>>();
     let mut result = tape
         .original_definition_member_source_catalogue()
-        .filter_map(|advice| capture_property(source, analysis, &records, &occupied, advice))
+        .filter_map(|advice| capture_property(source, analysis, &classes, advice))
         .collect::<Vec<_>>();
     result.sort_by_key(|reference| {
         (
@@ -200,14 +258,14 @@ pub fn original_source_self_property_references(
 fn capture_property(
     source: &str,
     analysis: &AnalysisResult,
-    records: &[&SourceDeclarationMetadata<ClassDef>],
-    occupied: &[&tcl_binding::signature_scan::scope::SignatureSourceCommand],
+    classes: &ClassRecords<'_>,
     advice: &OriginalSourceCommandTransitionAdvice,
 ) -> Option<OriginalSourceSelfPropertyReference> {
     let (body, selector_word) = checked_member_source_schema(source, analysis, advice)?;
     let context = analysis.resolved_input.as_ref()?.context_registry();
+    let (records, occupied) = (&classes.records, &classes.occupied);
     let (body_index, body_method, correspondence) =
-        original_body_owner(&context, &body, advice, records)?;
+        original_body_owner(&context, &body, advice, classes)?;
     let body = tcl_binding::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence::declaration_body(&correspondence).clone();
     let key = SignatureSourceNameKey::from_original_native_word(
         &selector_word,
@@ -344,14 +402,10 @@ pub fn original_source_self_method_references(
     let context = input.context_registry();
     let tape = realm.source_transition_advice_tape(&context);
     let tape = tape.as_ref().as_ref()?;
-    let records = analysis.original_class_declarations().collect::<Vec<_>>();
-    let occupied = analysis
-        .original_procedure_declarations()
-        .map(SourceDeclarationMetadata::name)
-        .collect::<Vec<_>>();
+    let classes = ClassRecords::new(analysis);
     let mut result = tape
         .original_definition_member_source_catalogue()
-        .filter_map(|advice| capture(source, analysis, &records, &occupied, advice))
+        .filter_map(|advice| capture(source, analysis, &classes, advice))
         .flatten()
         .collect::<Vec<_>>();
     result.sort_by_key(|reference| {
@@ -367,14 +421,14 @@ pub fn original_source_self_method_references(
 fn capture(
     source: &str,
     analysis: &AnalysisResult,
-    records: &[&SourceDeclarationMetadata<ClassDef>],
-    occupied: &[&tcl_binding::signature_scan::scope::SignatureSourceCommand],
+    classes: &ClassRecords<'_>,
     advice: &OriginalSourceCommandTransitionAdvice,
 ) -> Option<Vec<OriginalSourceSelfMethodReference>> {
     let (body, selector_word) = checked_member_source_schema(source, analysis, advice)?;
     let context = analysis.resolved_input.as_ref()?.context_registry();
+    let (records, occupied) = (&classes.records, &classes.occupied);
     let (body_index, body_method, body_correspondence) =
-        original_body_owner(&context, &body, advice, records)?;
+        original_body_owner(&context, &body, advice, classes)?;
     let body = tcl_binding::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence::declaration_body(&body_correspondence).clone();
     let key = SignatureSourceNameKey::from_original_native_word(
         &selector_word,
@@ -404,7 +458,7 @@ fn capture(
         })
     };
     let own = original_instance_metadata_order_for_inventory(records, body_index, occupied)?;
-    match first_source_method(records, &own, &selector, body_index) {
+    match first_source_method(classes, &own, &selector, body_index) {
         SourceMethodLookup::Found(index, method) => return Some(vec![row(index, *method)?]),
         SourceMethodLookup::Ambiguous => return None,
         SourceMethodLookup::Absent => {}
@@ -422,7 +476,7 @@ fn capture(
         if !order.contains(&body_index) {
             continue;
         }
-        let (index, method) = match first_source_method(records, &order, &selector, body_index) {
+        let (index, method) = match first_source_method(classes, &order, &selector, body_index) {
             SourceMethodLookup::Found(index, method) => (index, *method),
             SourceMethodLookup::Ambiguous => return None,
             SourceMethodLookup::Absent => continue,
@@ -450,23 +504,20 @@ enum SourceMethodLookup {
 /// A private method is visible only to bodies its own class declares, so
 /// lookup from `body_class` passes over another class's private method.
 fn first_source_method(
-    records: &[&SourceDeclarationMetadata<ClassDef>],
+    classes: &ClassRecords<'_>,
     order: &[usize],
     selector: &SignatureSourceNameInput,
     body_class: usize,
 ) -> SourceMethodLookup {
     for &index in order {
-        let Some(class) = records.get(index) else {
-            return SourceMethodLookup::Ambiguous;
-        };
-        let Some(methods) = class
-            .metadata()
-            .original_members
-            .methods(MemberSide::Instance)
+        let Some((class, methods)) = classes
+            .records
+            .get(index)
+            .zip(classes.instance_methods(index))
         else {
             return SourceMethodLookup::Ambiguous;
         };
-        let mut methods = methods.into_iter().filter(|method| {
+        let mut methods = methods.iter().filter(|method| {
             method.name_purpose() == DefinitionMemberNamePurpose::TclOoMethod
                 && method.original_name_input().policy() == selector.policy()
                 && method.original_name_input().bytes() == selector.bytes()
@@ -489,7 +540,7 @@ fn first_source_method(
         if methods.next().is_some() {
             return SourceMethodLookup::Ambiguous;
         }
-        return SourceMethodLookup::Found(index, Box::new(method));
+        return SourceMethodLookup::Found(index, Box::new(method.clone()));
     }
     SourceMethodLookup::Absent
 }
@@ -577,15 +628,13 @@ fn original_body_owner<'a>(
     context: &tcl_registry::model::ContextRegistry,
     body: &OriginalSourceDefinitionMemberScriptBody,
     advice: &OriginalSourceCommandTransitionAdvice,
-    records: &[&'a SourceDeclarationMetadata<ClassDef>],
+    classes: &ClassRecords<'a>,
 ) -> Option<(
     usize,
     &'a OriginalSourceMethodMetadata,
     tcl_binding::registry_invocation::OriginalSourceDefinitionMemberBodyCorrespondence,
 )> {
-    let member_region = body
-        .original_parent_body()
-        .definition_member_region(context, body.original_parent_body().content_span())?;
+    let member_region = classes.region(context, body.original_parent_body())?;
     let original =
         member_region.original_command_words_at(body.original_words().first()?.span().start())?;
     if original != body.original_words() {
@@ -596,7 +645,8 @@ fn original_body_owner<'a>(
     let [parameters] = parameters.as_slice() else {
         return None;
     };
-    let mut owners = records
+    let mut owners = classes
+        .records
         .iter()
         .copied()
         .enumerate()
@@ -619,7 +669,7 @@ fn original_body_owner<'a>(
                     .then_some(())?;
                     let correspondence = body.original_source_correspondence_in_parent(
                         context,
-                        method.definition_parent()?,
+                        &*classes.region(context, method.definition_parent()?)?,
                     )?;
                     Some((index, method, correspondence))
                 })

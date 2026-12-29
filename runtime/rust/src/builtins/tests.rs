@@ -39,7 +39,13 @@ fn measured_bare_matches_runtime_requires_independent_authored_policy() {
         for row in fixture.lines().take(6) {
             let fields = tcl_test_support::fixture::tsv_fields(row).collect::<Vec<_>>();
             assert_eq!(
-                super::eval_expr_prepared_source(interp, None, fields[0].as_bytes()),
+                super::eval_expr_prepared_source(
+                    interp,
+                    None,
+                    fields[0].as_bytes(),
+                    &super::EnteredSubstitutionFrame::Shared,
+                    false,
+                ),
                 Code::Ok,
                 "{row}: {:?}",
                 interp.native_execution_refusal()
@@ -53,13 +59,25 @@ fn measured_bare_matches_runtime_requires_independent_authored_policy() {
             (r#""foobar" matches_glob "f?o*""#, "1"),
         ] {
             assert_eq!(
-                super::eval_expr_prepared_source(interp, None, expression.as_bytes()),
+                super::eval_expr_prepared_source(
+                    interp,
+                    None,
+                    expression.as_bytes(),
+                    &super::EnteredSubstitutionFrame::Shared,
+                    false,
+                ),
                 Code::Ok
             );
             assert_eq!(interp.result_bytes(), expected.as_bytes());
         }
         assert_eq!(
-            super::eval_expr_prepared_source(interp, None, br#""foobar" matches_regex "o+b""#),
+            super::eval_expr_prepared_source(
+                interp,
+                None,
+                br#""foobar" matches_regex "o+b""#,
+                &super::EnteredSubstitutionFrame::Shared,
+                false,
+            ),
             Code::Error
         );
     });
@@ -69,7 +87,13 @@ fn measured_bare_matches_runtime_requires_independent_authored_policy() {
             for row in fixture.lines() {
                 let expression = tcl_test_support::fixture::tsv_fields(row).next().unwrap();
                 assert_eq!(
-                    super::eval_expr_prepared_source(interp, None, expression.as_bytes()),
+                    super::eval_expr_prepared_source(
+                        interp,
+                        None,
+                        expression.as_bytes(),
+                        &super::EnteredSubstitutionFrame::Shared,
+                        false,
+                    ),
                     Code::Error,
                     "{name}: {row}"
                 );

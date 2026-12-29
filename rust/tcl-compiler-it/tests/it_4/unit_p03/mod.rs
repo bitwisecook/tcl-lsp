@@ -26,6 +26,7 @@
 //! - `analyser/param_traits`
 //! - `analyser/state`
 
+mod foreign_classes;
 mod handlers_classes_class_definitions;
 mod handlers_classes_static_provenance;
 mod handlers_code_loading;
@@ -46,7 +47,9 @@ mod handlers_scope_aliases;
 mod handlers_script_parameters;
 mod handlers_value_provenance;
 mod handlers_written_variables;
+mod oo_definition;
 mod oo_definition_aborts;
+mod oo_definition_arity;
 mod oo_lifecycle_formal_tests;
 mod oo_member_effects;
 mod oo_member_references;

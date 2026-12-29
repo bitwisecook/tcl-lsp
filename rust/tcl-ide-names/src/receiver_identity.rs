@@ -38,8 +38,8 @@ use tcl_source::segment::SegmentedCommand;
 pub use by_name::{
     ConstructedReceiver, MadeInstances, ObjectMethodRename, ObjectMethodSites,
     ReplacedManufacturers, WorkspaceCommands, WorkspaceMethodWord, WorkspaceMethodWords,
-    constructed_receiver, constructor_call_at, made_instances, object_method_rename_at,
-    object_method_sites_at, workspace_method_words,
+    class_object_calls, constructed_receiver, constructor_call_at, made_instances,
+    object_method_rename_at, object_method_sites_at, selector_at, workspace_method_words,
 };
 
 /// Original class and member selected by a retained temporal receiver receipt.

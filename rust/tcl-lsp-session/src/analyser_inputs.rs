@@ -236,13 +236,14 @@ impl<D, P, C> Session<D, P, C> {
                 );
             }
         };
-        let (workspace_declared_commands, workspace_source_modules) = {
+        let (workspace_declared_commands, workspace_source_modules, workspace_class_defs) = {
             let db = self.database.db.lock().await;
             let db_files = self.database.db_files.lock().await;
-            db_files.get(uri).map_or((None, None), |file| {
+            db_files.get(uri).map_or((None, None, None), |file| {
                 (
                     file.workspace_declared_commands(&*db).clone(),
                     file.workspace_source_modules(&*db).clone(),
+                    file.workspace_class_defs(&*db).clone(),
                 )
             })
         };
@@ -254,6 +255,7 @@ impl<D, P, C> Session<D, P, C> {
             resource: resource.clone(),
             workspace_declared_commands: workspace_declared_commands.clone(),
             workspace_source_modules: workspace_source_modules.clone(),
+            workspace_class_defs: workspace_class_defs.clone(),
         };
         let analyser = StandaloneAnalyserInputs {
             disabled,
@@ -265,7 +267,8 @@ impl<D, P, C> Session<D, P, C> {
         .into_analyser()
         .with_workspace_class_factories(workspace_class_factories)
         .with_workspace_declared_commands(workspace_declared_commands)
-        .with_workspace_source_modules(workspace_source_modules);
+        .with_workspace_source_modules(workspace_source_modules)
+        .with_workspace_class_defs(workspace_class_defs);
         FreshAnalyserSnapshot {
             analyser,
             analyser_inputs_epoch,
