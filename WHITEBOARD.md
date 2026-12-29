@@ -1092,6 +1092,10 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-29T20:26Z **New: #3615 to #3619 (TclOO thread), #3620 to #3622 (runtimes, @16).** #3615 and #3616 go into pull request 7, #3617 and #3618 into 8, #3619 into 10. The runtime ones join from 7 on.
 - 2026-12-29T20:26Z **#3442's CI doesn't use tank**: its Rust tests run on GitHub's runners. The jobs wait for free runners, which the account shares with 29 unfinished runs of `bigip-control-rs`. So nothing on tank stops a build on `dev` now. Before one, check that no job runs on the runner `tank-vm`.
 
+- 2026-12-29T20:35Z **Pull request 2** now has three parts: `c2ab8c2121`, the CI change `251c2976bf` (read, good) and 08's formatter fixes `f7debdde6f` (#3594 to #3597, #3603, #3604), which are still being checked. The first runtime branch passed about 28,100 tests.
+- 2026-12-29T20:35Z **CI from pull request 3 on**: a branch that adds a line to `rust-test-binary-shards.tsv` may run its Rust suite on tank again (the maintainer, 20:30Z). Then the rule about heavy builds on `dev` counts again.
+- 2026-12-29T20:35Z **TclOO in the runtimes** (#3622, Tcl 9.0's 541 oo tests: 285 fail on `tclvm`, 59 on the standalone runtime). @16: definition words, slots, private. @10: objects, copying, destruction, mixins. @11: calls, `next`, introspection, error traces. @12: variables and the 9.0 helper commands. @16 collects pull request 7 on the head of 6.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
