@@ -302,6 +302,52 @@ impl CodegenCtx<'_> {
         }
     }
 
+    /// Blank the code behind a `done` up to the next instruction something
+    /// continues at, a `nop` per byte, as `TrimUnreachable` of `tclOptimize.c`
+    /// does. `loop_labels` are where the loops of the body continue and end.
+    /// Code that runs to the end of the body stays.
+    pub fn blank_unreached<'l>(&mut self, loop_labels: impl Iterator<Item = &'l str>) {
+        let mut targets = self.jump_targets();
+        targets.extend(loop_labels.filter_map(|label| self.label_positions.get(label).copied()));
+        let total = self.instructions.len();
+        let mut unreached = vec![false; total];
+        let mut at = 0;
+        while at < total {
+            let done = self.instructions[at].op == Op::DONE;
+            at += 1;
+            if done {
+                let end = (at..total).find(|index| targets.contains(index));
+                if let Some(end) = end {
+                    unreached[at..end].fill(true);
+                    at = end;
+                }
+            }
+        }
+        if !unreached.contains(&true) {
+            return;
+        }
+        let encoding = self.operand_encoding();
+        let mut blanked = Vec::with_capacity(total);
+        let mut moved = Vec::with_capacity(total + 1);
+        for (instruction, unreached) in std::mem::take(&mut self.instructions)
+            .into_iter()
+            .zip(unreached)
+        {
+            moved.push(blanked.len());
+            if unreached {
+                let size = instruction.op.encoded_size(encoding);
+                blanked.extend((0..size).map(|_| Instruction::new(Op::NOP, vec![])));
+            } else {
+                blanked.push(instruction);
+            }
+        }
+        moved.push(blanked.len());
+        for position in self.label_positions.values_mut() {
+            *position = moved.get(*position).copied().unwrap_or(blanked.len());
+        }
+        self.instructions = blanked;
+    }
+
     /// The instructions that a jump, a `startCommand` or a caught error
     /// continues at.
     fn jump_targets(&self) -> std::collections::HashSet<usize> {

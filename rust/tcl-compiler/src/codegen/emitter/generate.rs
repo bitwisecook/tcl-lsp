@@ -1225,6 +1225,19 @@ fn finalize_function(
     if ctx.vm_release().advances_jumps() {
         advance_jumps(&mut ctx.instructions, &mut ctx.label_positions, encoding);
     }
+    if ctx.vm_release().optimises_bytecode() {
+        let inline: Vec<_> = ctx
+            .inline_loops
+            .iter()
+            .flat_map(|inline| [inline.exit.clone(), inline.next.clone()])
+            .collect();
+        let targets = loop_ctx
+            .values()
+            .flat_map(|(step, end)| step.iter().chain([end]))
+            .chain(&inline)
+            .map(String::as_str);
+        ctx.blank_unreached(targets);
+    }
     number_compile_env_tables(ctx, block_order, loop_ctx);
     let labels = resolve_layout(&mut ctx.instructions, &ctx.label_positions, encoding);
 

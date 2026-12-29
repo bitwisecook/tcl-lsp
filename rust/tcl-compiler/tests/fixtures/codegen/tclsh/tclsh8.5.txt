@@ -486,6 +486,54 @@
 (35) push1 4
 (37) storeScalarStk
 (38) done
+=== if-not
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) invokeStk1 4
+(10) done
+--
+(0) loadScalar1 %v0
+(2) not
+(3) jumpFalse1 +16
+(5) startCommand +12 1
+(14) push1 0
+(16) done
+(17) jump1 +4
+(19) push1 1
+(21) pop
+(22) startCommand +43 1
+(31) loadScalar1 %v0
+(33) not
+(34) jumpFalse1 +11
+(36) loadScalar1 %v1
+(38) not
+(39) jumpFalse1 +6
+(41) push1 0
+(43) jump1 +4
+(45) push1 2
+(47) jumpFalse1 +16
+(49) startCommand +12 1
+(58) push1 3
+(60) done
+(61) jump1 +4
+(63) push1 1
+(65) pop
+(66) startCommand +31 1
+(75) jump1 +15
+(77) startCommand +12 1
+(86) incrScalar1Imm %v1 +1
+(89) pop
+(90) loadScalar1 %v1
+(92) not
+(93) jumpTrue1 -16
+(95) push1 1
+(97) pop
+(98) startCommand +12 1
+(107) loadScalar1 %v0
+(109) not
+(110) done
 === incr
 (0) push1 0
 (2) incrScalarStkImm +1
