@@ -174,6 +174,7 @@ struct Fork {
     paths: usize,
     seq: u32,
     imports: Rc<ImportState>,
+    procedures: Rc<Procedures>,
 }
 
 /// What such a body leaves.
@@ -181,6 +182,7 @@ struct Outcome {
     slots: FxHashMap<Slot, Option<FactBinding>>,
     paths: FxHashMap<u32, Vec<String>>,
     imports: Rc<ImportState>,
+    procedures: Rc<Procedures>,
 }
 
 impl ImportState {
@@ -229,11 +231,51 @@ struct Selection {
     tested: bool,
 }
 
-/// A procedure a call can reach.
-#[derive(Clone, Copy)]
-struct Procedure {
-    /// Its body, when the scan can read it.
-    body: Option<u32>,
+/// What a call of a name may run.
+#[derive(Clone, Default)]
+struct Callees {
+    /// The bodies of the procedures that may have the name, `None` for one
+    /// that the scan can't read.
+    bodies: Vec<Option<u32>>,
+    /// The name may belong to another command, or to none.
+    other: bool,
+}
+
+impl Callees {
+    fn add(&mut self, more: &Self) {
+        for body in &more.bodies {
+            if !self.bodies.contains(body) {
+                self.bodies.push(*body);
+            }
+        }
+    }
+}
+
+/// The names that procedures may have, each with its namespace.
+type Procedures = FxHashMap<(String, String), Callees>;
+
+/// What either of two paths may have left.
+fn either(one: &Rc<Procedures>, two: &Rc<Procedures>) -> Rc<Procedures> {
+    if Rc::ptr_eq(one, two) {
+        return Rc::clone(one);
+    }
+    let mut both = Procedures::clone(one);
+    for (slot, callees) in &mut both {
+        match two.get(slot) {
+            Some(more) => {
+                callees.add(more);
+                callees.other |= more.other;
+            }
+            None => callees.other = true,
+        }
+    }
+    for (slot, callees) in two.iter() {
+        both.entry(slot.clone()).or_insert_with(|| Callees {
+            other: true,
+            ..callees.clone()
+        });
+    }
+    Rc::new(both)
 }
 
 /// The scan of one document.
@@ -247,8 +289,12 @@ pub(super) struct Scan<'a> {
     follows: bool,
     /// The commands that change what a name reaches other than by defining it.
     mutators: Vec<Mutator>,
-    /// The body of each procedure in force, `None` where it cannot be read.
-    procedures: FxHashMap<(String, String), Procedure>,
+    /// The procedures in force.
+    procedures: Rc<Procedures>,
+    /// Every name a procedure body has been given.
+    named: Vec<(String, u32)>,
+    /// Whether a later pass over a loop body is being followed.
+    repeating: bool,
     /// The bodies whose call changes a binding, and the names that call them.
     effective: FxHashSet<u32>,
     effective_names: Vec<String>,
@@ -405,7 +451,9 @@ impl<'a> Scan<'a> {
             registry,
             follows,
             mutators,
-            procedures: FxHashMap::default(),
+            procedures: Rc::default(),
+            named: Vec::new(),
+            repeating: false,
             effective: FxHashSet::default(),
             effective_names: Vec::new(),
             active: Vec::new(),
@@ -475,12 +523,14 @@ impl<'a> Scan<'a> {
         while let Some(body) = self.map.bodies.get(next as usize) {
             if body.called.is_none() && self.changes_bindings(next) {
                 let imports = Rc::clone(&self.imports.state);
+                let procedures = Rc::clone(&self.procedures);
                 self.cursor().readers = vec![Reader {
                     body: Some(next),
                     at: None,
                 }];
                 self.body_of(next, Stops::default(), 0, true);
                 self.imports.state = imports;
+                self.procedures = either(&procedures, &self.procedures);
             }
             next += 1;
         }
@@ -519,7 +569,7 @@ impl<'a> Scan<'a> {
             }
         }
         if let Some(fork) = fork {
-            let outcome = self.outcome(&fork);
+            let outcome = self.outcome(&fork, true);
             self.settle(fork, vec![outcome], true, end);
         }
         next
@@ -720,28 +770,56 @@ impl<'a> Scan<'a> {
         match transition {
             CommandBindingTransition::Define { name, kind } => {
                 let Some(slot) = slot(name) else { return };
-                let body = (*kind == CommandBindingDefinitionKind::Procedure && walk.placed)
-                    .then(|| self.place_body(seg, &slot.0, namespace))
-                    .flatten();
-                if let Some(body) = body.filter(|&body| self.changes_bindings(body)) {
-                    self.name_effective(body, &slot.1);
-                }
-                self.procedures.insert(slot, Procedure { body });
+                let body = match *kind {
+                    CommandBindingDefinitionKind::Procedure if walk.placed => {
+                        self.place_body(seg, &slot.0, namespace)
+                    }
+                    CommandBindingDefinitionKind::Procedure => self.placed_body(seg, &slot.0),
+                    _ => None,
+                };
+                self.name_bodies(&[body], &slot.1);
+                let callees = Callees {
+                    bodies: vec![body],
+                    other: false,
+                };
+                Rc::make_mut(&mut self.procedures).insert(slot, callees);
             }
             CommandBindingTransition::Move { from, to } => {
-                let moved = slot(from).and_then(|from| self.procedures.remove(&from));
-                if let (Some(to), Some(body)) = (slot(to), moved) {
-                    self.procedures.insert(to, body);
+                let moved =
+                    slot(from).and_then(|from| Rc::make_mut(&mut self.procedures).remove(&from));
+                if let (Some(to), Some(callees)) = (slot(to), moved) {
+                    self.name_bodies(&callees.bodies, &to.1);
+                    Rc::make_mut(&mut self.procedures).insert(to, callees);
                 }
             }
             CommandBindingTransition::Delete { name, .. }
             | CommandBindingTransition::Alias { alias: name, .. } => {
                 if let Some(slot) = slot(name) {
-                    self.procedures.remove(&slot);
+                    Rc::make_mut(&mut self.procedures).remove(&slot);
                 }
             }
             CommandBindingTransition::Unknown { .. } => {}
         }
+    }
+
+    /// A call of `name` runs one of `bodies` from here on.
+    fn name_bodies(&mut self, bodies: &[Option<u32>], name: &str) {
+        for &body in bodies.iter().flatten() {
+            self.named.push((name.to_owned(), body));
+            if self.changes_bindings(body) {
+                self.name_effective(body, name);
+            }
+        }
+    }
+
+    /// The body that an earlier pass over this definition placed.
+    fn placed_body(&self, seg: &SegmentedCommand, holder: &str) -> Option<u32> {
+        let (text, start) = script_word(seg, 3)?;
+        let end = start + u32::try_from(text.len()).ok()?;
+        let found = self.map.bodies.iter().position(|body| {
+            body.start == start && body.end == end && body.namespace_name == holder
+        })?;
+        u32::try_from(found).ok()
     }
 
     fn place_body(&mut self, seg: &SegmentedCommand, holder: &str, namespace: &str) -> Option<u32> {
@@ -806,10 +884,10 @@ impl<'a> Scan<'a> {
         }
         self.effective_names.push(name.to_owned());
         let waiting: Vec<(String, u32)> = self
-            .procedures
+            .named
             .iter()
-            .filter_map(|((_, tail), procedure)| Some((tail.clone(), procedure.body?)))
             .filter(|(_, body)| !self.effective.contains(body))
+            .cloned()
             .collect();
         // Each was read for the mutators and the names before this one when it
         // was placed or when that name was added.
@@ -944,10 +1022,15 @@ impl<'a> Scan<'a> {
         } else {
             walk.enclosing
         };
-        if let Some(procedure) = self.callee(&seg.texts[0], namespace) {
-            return procedure
-                .body
-                .map_or(Next::Runs, |body| self.call(body, seg, walk));
+        let mut resolved = resolved;
+        if let Some(callees) = self.callees(&seg.texts[0], namespace) {
+            self.call_any(&callees, seg, walk);
+            if !callees.other {
+                return Next::Runs;
+            }
+            if resolved.is_empty() {
+                resolved = &seg.texts[0];
+            }
         }
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
         if resolved.is_empty() || available_spec(self.registry, resolved).is_none() {
@@ -971,25 +1054,60 @@ impl<'a> Scan<'a> {
         Next::Runs
     }
 
-    /// The procedure a call of `head` runs: `None` for any other command.
-    fn callee(&self, head: &str, namespace: &str) -> Option<Procedure> {
+    /// What a call of `head` may run: `None` where no procedure has the name.
+    fn callees(&self, head: &str, namespace: &str) -> Option<Callees> {
         if self.procedures.is_empty() || !is_static_name(head) {
             return None;
         }
-        [namespace, "::"].into_iter().find_map(|namespace| {
-            let mut slot = command_slot(namespace, head)?;
+        let mut found: Option<Callees> = None;
+        for namespace in [namespace, "::"] {
+            let Some(mut slot) = command_slot(namespace, head) else {
+                continue;
+            };
             for _ in 0..MAX_BODY_DEPTH {
                 let Some(origin) = self.imports.state.imported.get(&slot) else {
                     break;
                 };
                 slot = origin.clone();
             }
-            self.procedures.get(&slot).copied()
-        })
+            let Some(callees) = self.procedures.get(&slot) else {
+                continue;
+            };
+            let known = found.get_or_insert_default();
+            known.add(callees);
+            known.other = callees.other;
+            if !callees.other {
+                break;
+            }
+        }
+        found
+    }
+
+    /// Follow a call that runs one of `callees`: what each leaves may hold
+    /// from here on.
+    fn call_any(&mut self, callees: &Callees, seg: &SegmentedCommand, walk: Walk<'_>) {
+        if let ([body], false) = (&callees.bodies[..], callees.other) {
+            if let Some(body) = body {
+                self.call(*body, seg, walk);
+            }
+            return;
+        }
+        let at = seg.argv[0].span.start();
+        let fork = self.fork();
+        let mut outcomes = Vec::with_capacity(callees.bodies.len());
+        for &body in callees.bodies.iter().flatten() {
+            if !outcomes.is_empty() {
+                self.rewind(&fork, at);
+            }
+            self.call(body, seg, walk);
+            outcomes.push(self.outcome(&fork, false));
+        }
+        let skips = callees.other || callees.bodies.contains(&None);
+        self.settle(fork, outcomes, skips, at);
     }
 
     /// Follow a call of `body`: its effects hold from here on.
-    fn call(&mut self, body: u32, seg: &SegmentedCommand, walk: Walk<'_>) -> Next {
+    fn call(&mut self, body: u32, seg: &SegmentedCommand, walk: Walk<'_>) {
         let at = seg.argv[0].span.start();
         let stated = self.map.stated;
         let first =
@@ -998,7 +1116,7 @@ impl<'a> Scan<'a> {
             self.map.bodies[body as usize].called = Some(stated);
         }
         if self.active.contains(&body) || self.calls >= MAX_CALLS || !self.changes_bindings(body) {
-            return Next::Runs;
+            return;
         }
         self.calls += 1;
         let readers = self.cursor().readers.clone();
@@ -1018,7 +1136,6 @@ impl<'a> Scan<'a> {
         };
         self.body_of(body, stops, walk.depth, first);
         self.cursor().readers = readers;
-        Next::Runs
     }
 
     fn body_of(&mut self, body: u32, stops: Stops, depth: u8, first: bool) {
@@ -1177,7 +1294,7 @@ impl<'a> Scan<'a> {
     fn iteration(
         &mut self,
         seg: &SegmentedCommand,
-        word: usize,
+        body: usize,
         repeats: Option<bool>,
         fixtures: &mut Vec<usize>,
         walk: Walk<'_>,
@@ -1187,11 +1304,12 @@ impl<'a> Scan<'a> {
             loops: true,
             ..walk.stops
         };
+        let before = Rc::clone(&self.procedures);
         let ran = match repeats {
-            Some(true) => self.body(seg, word, Walk { stops, ..walk }),
+            Some(true) => self.body(seg, body, Walk { stops, ..walk }),
             Some(false) => return,
             None => {
-                self.choose(seg, vec![Arm { word, stops }], true, walk, next);
+                self.choose(seg, vec![Arm { word: body, stops }], true, walk, next);
                 Next::MayRun
             }
         };
@@ -1203,6 +1321,33 @@ impl<'a> Scan<'a> {
                 self.choose(seg, vec![Arm { word, stops }], true, walk, next);
             }
         }
+        if !self.repeating && !Rc::ptr_eq(&before, &self.procedures) {
+            self.repeating = true;
+            self.next_pass(seg, body, Walk { stops, ..walk });
+            self.repeating = false;
+        }
+    }
+
+    /// Follow a later pass of a loop body, whose calls may run the procedures
+    /// that the pass before defined.
+    fn next_pass(&mut self, seg: &SegmentedCommand, body: usize, walk: Walk<'_>) {
+        let end = seg.span.end();
+        let readers = self.cursor().readers.clone();
+        for reader in &mut self.cursor().readers {
+            reader.at.get_or_insert(end);
+        }
+        let fork = self.fork();
+        self.body(
+            seg,
+            body,
+            Walk {
+                placed: false,
+                ..walk
+            },
+        );
+        let outcome = self.outcome(&fork, false);
+        self.settle(fork, vec![outcome], true, end);
+        self.cursor().readers = readers;
     }
 
     /// Follow bodies of which one runs, or `skips` none.
@@ -1235,7 +1380,7 @@ impl<'a> Scan<'a> {
                 next = Next::MayRun;
             }
             end = end.max(seg.argv[arm.word].span.end());
-            outcomes.push(self.outcome(&fork));
+            outcomes.push(self.outcome(&fork, true));
         }
         self.settle(fork, outcomes, skips, end);
         next
@@ -1248,6 +1393,7 @@ impl<'a> Scan<'a> {
             paths: self.map.paths.len(),
             seq: self.map.stated,
             imports: Rc::clone(&self.imports.state),
+            procedures: Rc::clone(&self.procedures),
         }
     }
 
@@ -1272,7 +1418,9 @@ impl<'a> Scan<'a> {
             .filter(|binding| *binding != FactBinding::Vacated)
     }
 
-    fn outcome(&mut self, fork: &Fork) -> Outcome {
+    /// What a body leaves. `guarded` where a condition written around it may
+    /// ask whether the command exists.
+    fn outcome(&mut self, fork: &Fork, guarded: bool) -> Outcome {
         let written: FxHashMap<Slot, bool> =
             self.cursor().log[fork.log..].iter().cloned().collect();
         let slots = written
@@ -1281,7 +1429,7 @@ impl<'a> Scan<'a> {
                 // A guarded definition of a command the release has is a
                 // stand-in for it, so the name keeps the command's meaning.
                 let before = self.binding(&slot, fork.seq);
-                let binding = if defines && before.is_none() {
+                let binding = if guarded && defines && before.is_none() {
                     None
                 } else {
                     self.binding(&slot, u32::MAX)
@@ -1297,6 +1445,7 @@ impl<'a> Scan<'a> {
             slots,
             paths,
             imports: Rc::clone(&self.imports.state),
+            procedures: Rc::clone(&self.procedures),
         }
     }
 
@@ -1311,6 +1460,7 @@ impl<'a> Scan<'a> {
             self.set(&slot, before, at);
         }
         self.imports.state = Rc::clone(&fork.imports);
+        self.procedures = Rc::clone(&fork.procedures);
     }
 
     fn set(&mut self, slot: &Slot, binding: Option<FactBinding>, at: u32) {
@@ -1347,6 +1497,15 @@ impl<'a> Scan<'a> {
         }
         for (namespace, entries) in paths {
             self.state_path(namespace, &entries, true, at);
+        }
+        let left = outcomes
+            .iter()
+            .map(|outcome| &outcome.procedures)
+            .chain(skipped.then_some(&fork.procedures))
+            .cloned()
+            .reduce(|one, two| either(&one, &two));
+        if let Some(procedures) = left {
+            self.procedures = procedures;
         }
         let mut states = outcomes
             .into_iter()
@@ -1773,6 +1932,50 @@ mod tests {
             (format!("foreach i {{1 2}} {{{taker}}}\np"), ""),
             (
                 format!("{taker}\nrename q old\nproc q {{}} {{}}\np"),
+                "format",
+            ),
+            (format!("{taker}\nif {{$x}} {{proc q {{}} {{}}}}\np"), ""),
+            (
+                format!("{taker}\nif {{$x}} {{puts a}} else {{proc q {{}} {{}}}}\np"),
+                "",
+            ),
+            (
+                format!("if {{$x}} {{{taker}}} else {{proc q {{}} {{}}}}\np"),
+                "",
+            ),
+            (
+                format!("if {{$x}} {{proc q {{}} {{}}}} else {{{taker}}}\np"),
+                "",
+            ),
+            (
+                format!("{taker}\nif {{$x}} {{rename q {{}}}}\ncatch {{p}}"),
+                "",
+            ),
+            (
+                format!("{taker}\nif {{$x}} {{interp alias {{}} q {{}} list}}\np"),
+                "",
+            ),
+            (
+                format!("{taker}\nforeach i [lrepeat $x 1] {{proc q {{}} {{}}}}\np"),
+                "",
+            ),
+            (
+                format!("{taker}\nproc go {{}} {{if {{$::x}} {{proc q {{}} {{}}}}}}\ngo\np"),
+                "",
+            ),
+            (
+                format!("{taker}\nif {{$x}} {{proc q {{}} {{}}}}\nproc q {{}} {{}}\np"),
+                "format",
+            ),
+            (
+                "if {$x} {proc q {} {list a}} else {proc q {} {}}\np".to_owned(),
+                "format",
+            ),
+            (format!("{taker}\nrename q old\nproc q {{}} {{old}}\np"), ""),
+            (format!("foreach i {{1 2}} {{p; {taker}}}"), ""),
+            (format!("while {{$x}} {{p; {taker}}}"), ""),
+            (
+                format!("foreach i {{1 2}} {{proc q {{}} {{}}; p; {taker}}}"),
                 "format",
             ),
         ] {
