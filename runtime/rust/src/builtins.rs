@@ -30,7 +30,7 @@ use tcl_syntax::expr::operators::{ALL_BIN_OPS, ALL_UNARY_OPS};
 
 use crate::frame::{split_array_ref, VarError};
 use crate::interp::drop_fresh;
-use crate::interp::{obj_bytes, Code, Interp};
+use crate::interp::{obj_bytes, Code, ExpressionPlace, Interp, SubstPlace};
 use crate::obj::{self, TclObj};
 use tcl_cmd_core::{error::VarLookup, VarMiss, VarOp};
 use tcl_runtime_api::error_stack::{validate_error_stack, ErrorStackValueError};
@@ -740,8 +740,21 @@ fn subst_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let src = obj_bytes(last);
     // TIP 280: a `[...]` inside the substituted string reports the line it sits
     // on, derived from the argument word's recorded source location.
-    let loc = interp.arg_location(last);
-    match interp.do_subst_located(&src, flags, loc) {
+    // One the release does not compile runs it as code of its own.
+    let compiled = version >= tcl_dialect::TclVersion::V8_6
+        && interp
+            .compiled_words(argv)
+            .is_some_and(|literal| literal.iter().all(|&word| word));
+    let place = if compiled {
+        interp
+            .literal_arg_loc(last, true)
+            .map_or(SubstPlace::Enclosing, |(file, line)| {
+                SubstPlace::Inline(file, line)
+            })
+    } else {
+        SubstPlace::Own
+    };
+    match interp.do_subst_placed(&src, flags, place) {
         Ok(bytes) => {
             interp.set_result_bytes(&bytes);
             Code::Ok
@@ -807,6 +820,7 @@ struct InterpExprCtx<'a> {
     /// expression with it. One that is run evaluates its expression as code
     /// of its own, with its own `info frame` level.
     compiled: bool,
+    place: ExpressionPlace,
     operand_start: usize,
     /// Set when a completion code propagated out of a sub-evaluation (`[cmd]`, a
     /// math function, or a `$arr(idx)` index subst) rather than originating in
@@ -830,6 +844,11 @@ impl<'a> InterpExprCtx<'a> {
             interp,
             source,
             compiled,
+            place: if compiled {
+                ExpressionPlace::Inline
+            } else {
+                ExpressionPlace::Own
+            },
             operand_start: 0,
             propagated: false,
             propagated_code: Code::Error,
@@ -845,7 +864,7 @@ impl<'a> InterpExprCtx<'a> {
         }
         let lines = before.bytes().filter(|&byte| byte == b'\n').count() as u32;
         self.interp
-            .eval_expression_operand(lines, self.compiled, evaluate)
+            .eval_expression_operand(lines, self.place, evaluate)
     }
 }
 
@@ -1013,14 +1032,16 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Err(e) => return raise_expr_parse_error(interp, src, &e),
     };
     // One literal word is compiled with the command.
-    let compiled = argv.len() == 2
-        && interp
-            .compiled_words(argv)
-            .is_some_and(|literal| literal[1]);
+    let words = interp.compiled_words(argv);
+    let compiled = argv.len() == 2 && words.as_ref().is_some_and(|literal| literal[1]);
+    let replaces = words.is_some() && interp.runtime_version() < tcl_dialect::TclVersion::V8_6;
     let saved = cached_on
         .and_then(|word| interp.arg_line(word))
         .and_then(|line| interp.push_cond_line_base(line));
     let mut ctx = InterpExprCtx::new(&mut *interp, src, compiled);
+    if replaces && !compiled {
+        ctx.place = ExpressionPlace::Replacing;
+    }
     let result = crate::expr::eval_expr(&node, &mut ctx);
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
@@ -1043,20 +1064,22 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
             propagated_code
         }
-        Err(e) => raise_expr_error(interp, &node, &e),
+        Err(e) => raise_expr_error(interp, &node, &e, compiled),
     }
 }
 
 /// Raise `error`, which evaluating `node` failed with: where it is the error C
-/// raises folding a constant operation of the expression as it compiles it
-/// (from 8.5), its message already starts the trace, as C's does.
+/// raises folding a constant operation of an expression `compiled` with its
+/// command (from 8.5), its message already starts the trace, as C's does.
 #[cfg(have_tommath)]
 fn raise_expr_error(
     interp: &mut Interp,
     node: &tcl_syntax::expr::ExprNode,
     error: &crate::expr::ExprError,
+    compiled: bool,
 ) -> Code {
-    let folded = interp.runtime_version().raises_folded_expr_errors()
+    let folded = compiled
+        && interp.runtime_version().raises_folded_expr_errors()
         && node.folded_operations().into_iter().any(|operation| {
             let mut ctx = InterpExprCtx::new(&mut *interp, "", true);
             matches!(crate::expr::eval_expr(operation, &mut ctx), Err(e) if e.msg == error.msg)
@@ -1088,7 +1111,7 @@ pub(crate) fn eval_expr_obj(interp: &mut Interp, src: &[u8]) -> Result<*mut TclO
     match result {
         Ok(r) => Ok(r.into_raw()), // transfer the +1 to the caller
         Err(_) if propagated => Err(propagated_code),
-        Err(e) => Err(raise_expr_error(interp, &node, &e)),
+        Err(e) => Err(raise_expr_error(interp, &node, &e, false)),
     }
 }
 
@@ -1150,7 +1173,7 @@ pub(crate) fn eval_bool_expr(
             }
             Err(propagated_code)
         }
-        Err(e) => Err(raise_expr_error(interp, &node, &e)),
+        Err(e) => Err(raise_expr_error(interp, &node, &e, compiled)),
     }
 }
 

@@ -4312,11 +4312,9 @@ mod tests {
                 //  - no `while executing "<source text>"` frame, and
                 //    `error_line` never advances, so the procedure frame reads
                 //    `line 1` where the interpreted body reads `line 3`;
-                //  - no TIP 348 `CALL` entry either. `error_stack_push_call`
-                //    still runs, but it deliberately refuses to chain a `CALL`
-                //    onto an error stack with no inner context yet
-                //    (`reset_error_stack`), so the errorstack holds only the
-                //    caller's own `INNER`.
+                //  - no TIP 348 `CALL` entry either, which the logged command
+                //    adds, so the errorstack holds only the caller's own
+                //    `INNER`.
                 assert!(
                     !info.windows(16).any(|w| w == b"while executing "),
                     "unexpected `while executing` frame: {}",

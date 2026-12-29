@@ -11661,6 +11661,46 @@ impl Vm {
             })
     }
 
+    /// Where the literal body `args[word]` of the command running now is
+    /// written, unless the release `compiled` the command with it.
+    pub(crate) fn command_body_origin(
+        &self,
+        args: &[Value],
+        word: usize,
+        compiled: bool,
+    ) -> Option<crate::cmd_frames::FrameOrigin> {
+        if compiled {
+            return None;
+        }
+        self.literal_argument_location(args.len() - 1 - word, &args[word])
+    }
+
+    /// Where `info frame` places the script `args[word]` of the command
+    /// running now: in the code the release `compiled` the command into, or a
+    /// level down.
+    pub(crate) fn command_body_frame(
+        &self,
+        args: &[Value],
+        word: usize,
+        compiled: bool,
+    ) -> crate::cmd_frames::ScriptFrame {
+        use crate::cmd_frames::ScriptFrame;
+        if !compiled {
+            return self.command_body_origin(args, word, compiled).into();
+        }
+        self.command_frame
+            .as_ref()
+            .and_then(|frame| {
+                let line =
+                    frame.literal_word_line(self.lexer_config(), word + 1, args.len() + 1)?;
+                Some(ScriptFrame::Substitution {
+                    first_line: Some(frame.body_line(line)),
+                    display_file: None,
+                })
+            })
+            .unwrap_or_default()
+    }
+
     pub(crate) fn literal_argument_location(
         &self,
         from_end: usize,
@@ -14807,6 +14847,33 @@ impl Vm {
     /// The parser and operator validation share the emulated release's
     /// grammar, or the F5 grammar when the VM is pinned to an F5 profile.
     pub fn eval_expr(&mut self, src: &str) -> Result<Value, TclError> {
+        self.eval_expr_in(src, false)
+    }
+
+    /// The line the last of the `argc` words of the `subst` running now
+    /// starts on, where the release compiles that `subst` (8.6).
+    pub(crate) fn compiled_template_line(&self, argc: usize) -> Option<u32> {
+        self.command_frame
+            .as_ref()
+            .filter(|frame| {
+                self.runtime_version >= tcl_dialect::TclVersion::V8_6
+                    && frame.runs_compiled_command()
+            })?
+            .last_literal_line(self.lexer_config(), argc)
+    }
+
+    /// Evaluate the expression of the `expr` command running now. 8.5 keeps no
+    /// `info frame` level for one it compiles.
+    pub(crate) fn eval_command_expr(&mut self, src: &str) -> Result<Value, TclError> {
+        let replaces = self.runtime_version < tcl_dialect::TclVersion::V8_6
+            && self
+                .command_frame
+                .as_ref()
+                .is_some_and(|frame| frame.runs_compiled_command());
+        self.eval_expr_in(src, replaces)
+    }
+
+    fn eval_expr_in(&mut self, src: &str, replaces: bool) -> Result<Value, TclError> {
         self.claim_number_grammar();
         let has_f5_grammar = self.pin.profile.f5_core_expr_grammar().is_some();
         // Stock 8.4 also needs its own parser's numeral and syntax checks.
@@ -14835,6 +14902,7 @@ impl Vm {
             });
         }
         let mut ops = ExprEval::new(self, src);
+        ops.replaces_command = replaces;
         eval(&node, &mut ops)
     }
 
@@ -14992,6 +15060,22 @@ impl Vm {
     /// (the runtime-`eval` / command-substitution path) in the *current* frame.
     pub fn eval_source(&mut self, src: &str) -> Result<Completion<Value>, TclError> {
         self.eval_source_as(src, CommandEvaluation::Compiled)
+    }
+
+    /// Run a `[…]` of an expression evaluated as code of its own, which takes
+    /// its command's `info frame` level where it `replaces` it.
+    pub(crate) fn eval_expression_command(
+        &mut self,
+        src: &str,
+        replaces: bool,
+    ) -> Result<Completion<Value>, TclError> {
+        let location = if replaces {
+            crate::cmd_frames::ScriptFrame::ReplacingExpression
+        } else {
+            crate::cmd_frames::ScriptFrame::Eval
+        };
+        let role = crate::exec::ActivationRole::Plain;
+        self.eval_source_in_role(src, CommandEvaluation::Compiled, role, None, location)
     }
 
     /// The commands `tclsh` reads from its stdin, as `tclvm` reads them: line
@@ -15373,9 +15457,9 @@ impl Vm {
         &mut self,
         src: &str,
         evaluation: CommandEvaluation,
+        location: crate::cmd_frames::ScriptFrame,
     ) -> Result<Box<crate::exec::Frame>, Completion<Value>> {
         let role = crate::exec::ActivationRole::Plain;
-        let location = crate::cmd_frames::ScriptFrame::Eval;
         match self.script_activation(src, evaluation, role, None, location) {
             Ok(ScriptStart::Run(mut activation, fatal_tail)) => {
                 activation.set_fatal_tail(fatal_tail);
@@ -15574,6 +15658,15 @@ impl Vm {
     /// ([`Self::take_direct_words`]), so the command receives those values
     /// themselves rather than ones read again from the text.
     pub(crate) fn script_evaluation(&mut self, words: &[Value]) -> CommandEvaluation {
+        // 8.4 looks for a list only in a script it does not compile.
+        if self.runtime_version < tcl_dialect::TclVersion::V8_5 {
+            self.pending.direct_script = None;
+            return CommandEvaluation::Compiled;
+        }
+        self.note_direct_script(words)
+    }
+
+    fn note_direct_script(&mut self, words: &[Value]) -> CommandEvaluation {
         let direct = crate::value::direct_script_words(words);
         let evaluation = if direct.is_some() {
             CommandEvaluation::Direct
@@ -15600,15 +15693,15 @@ impl Vm {
         command: &str,
         words: &[Value],
     ) -> CommandEvaluation {
-        let evaluation = self.script_evaluation(words);
         if tcl_registry::release_compilation::evaluates_script_directly(
             self.runtime_version,
             command,
             words.len(),
         ) {
+            self.note_direct_script(words);
             CommandEvaluation::Direct
         } else {
-            evaluation
+            self.script_evaluation(words)
         }
     }
 
@@ -15632,15 +15725,7 @@ impl Vm {
 
     /// Compile a deferred script in an explicit constructed namespace, carrying
     /// that provenance into the returned activation owner.
-    pub(crate) fn compile_script_cached_in_namespace(
-        &mut self,
-        src: &str,
-        namespace: &str,
-    ) -> Result<CompiledUnit, TclError> {
-        self.compile_script_cached_in_namespace_as(src, namespace, CommandEvaluation::Compiled)
-    }
-
-    fn compile_script_cached_in_namespace_as(
+    pub(crate) fn compile_script_cached_in_namespace_as(
         &mut self,
         src: &str,
         namespace: &str,

@@ -1,0 +1,7040 @@
+==== 8.4 file ====
+== q | eval $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== q | uplevel 0 $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== q | uplevel #0 $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== q | namespace eval :: $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== q | eval {eval $l}
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u {error p} | eval $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel 0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel #0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | namespace eval :: $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u {error p} | eval {eval $l}
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== error a | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== error a | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== error a | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== error a | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== error a | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "two", line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel 0 $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "two", line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel #0 $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "two", line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | namespace eval :: $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "two", line 3)
+    invoked from within
+"two {a
+b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval {eval $l}
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "two", line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== eval {error a} | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== eval {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== llength | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== llength | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== llength | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== llength | namespace eval :: $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== llength | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== nosuch | eval $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel 0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel #0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== nosuch | namespace eval :: $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== nosuch | eval {eval $l}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel 0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel #0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | namespace eval :: $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval {eval $l}
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+==== 8.4 stdin ====
+== q | eval $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== q | uplevel 0 $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== q | uplevel #0 $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== q | namespace eval :: $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== q | eval {eval $l}
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "q", line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u {error p} | eval $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel 0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel #0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | namespace eval :: $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u {error p} | eval {eval $l}
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== error a | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== error a | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== error a | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== error a | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== error a | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "two", line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel 0 $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "two", line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel #0 $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "two", line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | namespace eval :: $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "two", line 3)
+    invoked from within
+"two {a
+b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval {eval $l}
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (compiling body of proc "two", line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== eval {error a} | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== eval {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== llength | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== llength | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== llength | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== llength | namespace eval :: $l
+wrong # args: should be "llength list"
+    while compiling
+"llength"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== llength | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== nosuch | eval $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel 0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel #0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== nosuch | namespace eval :: $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== nosuch | eval {eval $l}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel 0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel #0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | namespace eval :: $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval {eval $l}
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+==== 8.5 file ====
+== q | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== q | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== q | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== q | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== q | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u {error p} | eval $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel 0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel #0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | namespace eval :: $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u {error p} | eval {eval $l}
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== error a | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== error a | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== error a | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== error a | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== error a | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== eval {error a} | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== eval {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== llength | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== llength | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== llength | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== llength | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== llength | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== nosuch | eval $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel 0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel #0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== nosuch | namespace eval :: $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== nosuch | eval {eval $l}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel 0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel #0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | namespace eval :: $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval {eval $l}
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+==== 8.5 stdin ====
+== q | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== q | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== q | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== q | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== q | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u {error p} | eval $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel 0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel #0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | namespace eval :: $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u {error p} | eval {eval $l}
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== error a | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== error a | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== error a | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== error a | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== error a | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== eval {error a} | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== eval {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== llength | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== llength | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== llength | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== llength | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== llength | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== nosuch | eval $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel 0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel #0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== nosuch | namespace eval :: $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== nosuch | eval {eval $l}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel 0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel #0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | namespace eval :: $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval {eval $l}
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+==== 8.6 file ====
+== q | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== q | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== q | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== q | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== q | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u {error p} | eval $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel 0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel #0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | namespace eval :: $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u {error p} | eval {eval $l}
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== error a | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== error a | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== error a | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== error a | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== error a | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== eval {error a} | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== eval {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== llength | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== llength | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== llength | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== llength | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== llength | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== nosuch | eval $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel 0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel #0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== nosuch | namespace eval :: $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== nosuch | eval {eval $l}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel 0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel #0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | namespace eval :: $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval {eval $l}
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+==== 8.6 stdin ====
+== q | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== q | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== q | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== q | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== q | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u {error p} | eval $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel 0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel #0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | namespace eval :: $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u {error p} | eval {eval $l}
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== error a | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== error a | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== error a | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== error a | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== error a | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== eval {error a} | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== eval {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== llength | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== llength | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== llength | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== llength | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== llength | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== nosuch | eval $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel 0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel #0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== nosuch | namespace eval :: $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== nosuch | eval {eval $l}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel 0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel #0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | namespace eval :: $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval {eval $l}
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+==== 9.0 file ====
+== q | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== q | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== q | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== q | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== q | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u {error p} | eval $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel 0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel #0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | namespace eval :: $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u {error p} | eval {eval $l}
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== error a | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== error a | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== error a | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== error a | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== error a | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== eval {error a} | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== eval {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== llength | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== llength | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== llength | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== llength | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== llength | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== nosuch | eval $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel 0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel #0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== nosuch | namespace eval :: $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== nosuch | eval {eval $l}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel 0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel #0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | namespace eval :: $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval {eval $l}
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+==== 9.0 stdin ====
+== q | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== q | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== q | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== q | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== q | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u {error p} | eval $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel 0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel #0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | namespace eval :: $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u {error p} | eval {eval $l}
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== error a | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== error a | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== error a | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== error a | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== error a | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== eval {error a} | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== eval {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== llength | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== llength | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== llength | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== llength | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== llength | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== nosuch | eval $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel 0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel #0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== nosuch | namespace eval :: $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== nosuch | eval {eval $l}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel 0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel #0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | namespace eval :: $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval {eval $l}
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+==== 9.1 file ====
+== q | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== q | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== q | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== q | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== q | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u {error p} | eval $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel 0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel #0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | namespace eval :: $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u {error p} | eval {eval $l}
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== error a | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== error a | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== error a | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== error a | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== error a | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== eval {error a} | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== eval {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== llength | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== llength | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== llength | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== llength | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== llength | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== nosuch | eval $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel 0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel #0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== nosuch | namespace eval :: $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== nosuch | eval {eval $l}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel 0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel #0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | namespace eval :: $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval {eval $l}
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+==== 9.1 stdin ====
+== q | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== q | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== q | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== q | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== q | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u x | eval $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u x | uplevel 0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u x | uplevel #0 $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u x | namespace eval :: $l
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u x | eval {eval $l}
+a
+    while executing
+"error a"
+    (procedure "x" line 1)
+    invoked from within
+"x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u x"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== u {error p} | eval $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel 0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | uplevel #0 $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== u {error p} | namespace eval :: $l
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== u {error p} | eval {eval $l}
+p
+    while executing
+"error p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+    (procedure "u" line 1)
+    invoked from within
+"u {error p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== error a | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== error a | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== error a | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== error a | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== error a | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== two {a
+b} | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (procedure "two" line 3)
+    invoked from within
+"two {a
+b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== eval {error a} | eval $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== eval {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== eval {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    ("eval" body line 1)
+    invoked from within
+"eval {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== llength | eval $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== llength | uplevel 0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== llength | uplevel #0 $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== llength | namespace eval :: $l
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== llength | eval {eval $l}
+wrong # args: should be "llength list"
+    while executing
+"llength"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== nosuch | eval $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel 0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== nosuch | uplevel #0 $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== nosuch | namespace eval :: $l
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== nosuch | eval {eval $l}
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel 0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | uplevel #0 $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | namespace eval :: $l
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== foreach a 1 {error b} | eval {eval $l}
+b
+    while executing
+"error b"
+    ("foreach" body line 1)
+    invoked from within
+"foreach a 1 {error b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel 0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | uplevel #0 $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | namespace eval :: $l
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $l"
+    invoked from within
+"catch $k"
+== namespace eval foo {error a} | eval {eval $l}
+a
+    while executing
+"error a"
+    (in namespace eval "::foo" script line 1)
+    invoked from within
+"namespace eval foo {error a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $l"
+    ("eval" body line 1)
+    invoked from within
+"eval {eval $l}"
+    invoked from within
+"catch $k"

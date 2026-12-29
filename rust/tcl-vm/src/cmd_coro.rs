@@ -265,7 +265,11 @@ fn cmd_coroutine(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // top-level activation, not through a call frame of its own. Carry the
     // compiler/profile/namespace provenance with it because the coroutine may
     // not enter that activation until after command-table mutation.
-    let Ok(body) = vm.compile_script_cached_in_namespace(&body_src, "") else {
+    let Ok(body) = vm.compile_script_cached_in_namespace_as(
+        &body_src,
+        "",
+        tcl_runtime_api::CommandEvaluation::Direct,
+    ) else {
         if let Some(p) = &temp_proc {
             vm.take_command_unchecked(p);
         }

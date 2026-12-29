@@ -41,9 +41,12 @@ pub(crate) struct FrameOrigin {
 }
 
 impl FrameOrigin {
-    pub(crate) fn list_body(mut self, text: &str) -> Option<Self> {
-        let first = tcl_syntax::list::find_element(text, 0).ok()??;
-        let body = tcl_syntax::list::find_element(text, first.next).ok()??;
+    /// Where the element `index` of the list `text`, which starts here, does.
+    pub(crate) fn list_element(mut self, text: &str, index: usize) -> Option<Self> {
+        let mut body = tcl_syntax::list::find_element(text, 0).ok()??;
+        for _ in 0..index {
+            body = tcl_syntax::list::find_element(text, body.next).ok()??;
+        }
         if !body.literal {
             return None;
         }
@@ -55,7 +58,7 @@ impl FrameOrigin {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) enum ScriptFrame {
     #[default]
     Eval,
@@ -74,6 +77,15 @@ pub(crate) enum ScriptFrame {
     /// A substitution in an expression evaluated apart from its command, with
     /// its line in the expression.
     Expression(u32),
+    /// A substitution in an expression evaluated apart from its command, whose
+    /// place it takes.
+    ReplacingExpression,
+}
+
+impl From<Option<FrameOrigin>> for ScriptFrame {
+    fn from(origin: Option<FrameOrigin>) -> Self {
+        origin.map_or(Self::Eval, Self::Source)
+    }
 }
 
 impl ScriptFrame {
@@ -92,6 +104,7 @@ impl ScriptFrame {
         };
         match self {
             Self::Eval => {}
+            Self::ReplacingExpression => context.shared = true,
             Self::Expression(line) => {
                 context.origin.line_base = line.saturating_sub(1);
             }
@@ -414,6 +427,25 @@ impl CommandFrame {
         body_line(&self.asm, line)
     }
 
+    /// Whether the release runs the frame's current command as code compiled
+    /// with the script holding it.
+    pub(crate) fn runs_compiled_command(&self) -> bool {
+        self.instruction()
+            .is_some_and(|at| at.evaluation == tcl_runtime_api::CommandEvaluation::Compiled)
+    }
+
+    /// The line of the last of the current command's `argc` words, as
+    /// [`Self::argument_line`] counts, where they all are literal.
+    pub(crate) fn last_literal_line(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        argc: usize,
+    ) -> Option<u32> {
+        (1..argc)
+            .try_fold(0, |_, index| self.literal_word_line(config, index, argc))
+            .map(|line| self.body_line(line))
+    }
+
     pub(crate) fn literal_argument_at_index(
         &self,
         config: tcl_lexer::LexerConfig,
@@ -459,11 +491,25 @@ impl CommandFrame {
         index: usize,
         argc: usize,
     ) -> u32 {
-        let line = self
-            .instruction()
-            .map_or(1, |instruction| instruction.error_info_text().1.max(1));
+        self.literal_word_line(config, index, argc)
+            .unwrap_or_else(|| self.command_line())
+    }
+
+    /// [`Self::argument_line`] for a word that is a literal.
+    pub(crate) fn literal_word_line(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        index: usize,
+        argc: usize,
+    ) -> Option<u32> {
         let word = CommandWord::Index { index, argc };
-        line.saturating_add(self.literal_word_lines(config, word, None).unwrap_or(0))
+        let lines = self.literal_word_lines(config, word, None)?;
+        Some(self.command_line().saturating_add(lines))
+    }
+
+    fn command_line(&self) -> u32 {
+        self.instruction()
+            .map_or(1, |instruction| instruction.error_info_text().1.max(1))
     }
 
     /// The lines of the current command ahead of a literal word of it.

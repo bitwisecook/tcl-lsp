@@ -103,12 +103,17 @@ mod imp {
 
     /// Worker → main: a `yield` (value), a `yieldto` (the command its resumer
     /// runs), the body finished, or a
-    /// probe did (code + result + its error trace, to transplant into the
+    /// probe did (code + result + its error trace, and a body's `return` options, to transplant into the
     /// caller), or an acknowledgement that an inject was queued.
     pub(super) enum FromCoro {
         Yield(Vec<u8>),
         YieldTo(Vec<Vec<u8>>),
-        Done(Code, Vec<u8>, crate::interp::ErrorSnapshot),
+        Done(
+            Code,
+            Vec<u8>,
+            crate::interp::ErrorSnapshot,
+            Vec<(Vec<u8>, Vec<u8>)>,
+        ),
         ProbeDone(Code, Vec<u8>, crate::interp::ErrorSnapshot),
         InjectAck,
     }
@@ -302,10 +307,11 @@ mod imp {
             }
             let result = ip.result_bytes();
             let trace = ip.snapshot_error();
+            let options = ip.pending_return_options();
             for &a in &argv {
                 unsafe { obj::decr_ref_count(a) };
             }
-            (code, result, trace)
+            (code, result, trace, options)
         }));
         // Restore the caller's context, then acknowledge (Done on normal
         // completion, or in response to a terminate). The main thread is blocked
@@ -315,8 +321,8 @@ mod imp {
         // suspended moved the registry key this swap has to address.
         ip.coro_swap_named(&read_name(&name));
         let msg = match outcome {
-            Ok((code, result, trace)) => FromCoro::Done(code, result, trace),
-            Err(_) => FromCoro::Done(Code::Error, Vec::new(), Default::default()),
+            Ok((code, result, trace, options)) => FromCoro::Done(code, result, trace, options),
+            Err(_) => FromCoro::Done(Code::Error, Vec::new(), Default::default(), Vec::new()),
         };
         let _ = send(&from_tx, msg);
         // TLS drops with the thread.
@@ -483,13 +489,14 @@ mod imp {
                 Code::Ok
             }
             Some(FromCoro::YieldTo(words)) => run_yielded_command(interp, &words),
-            Some(FromCoro::Done(code, result, trace)) => {
+            Some(FromCoro::Done(code, result, trace, options)) => {
                 finish(interp, name);
                 interp.set_result_bytes(&result);
                 if code == Code::Error {
                     interp.restore_error(trace);
                     interp.clear_error_logged();
                 }
+                interp.set_return_options(options);
                 code
             }
             // A resume only ever draws `Yield`/`Done`; a probe/inject reply or a

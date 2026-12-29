@@ -143,6 +143,12 @@ pub enum ExprSyntaxErrorKind {
     MissingFunctionArgument,
     /// `tclCompExpr.c:1327` — a `,` outside a function's argument list.
     UnexpectedComma,
+    /// `tclCompExpr.c:963` — an operand whose word does not parse, for the
+    /// reason the error names. `unbalanced` where its delimiter never closes.
+    InvalidOperand {
+        /// Whether C calls the parse incomplete.
+        unbalanced: bool,
+    },
 }
 
 impl ExprSyntaxErrorKind {
@@ -157,7 +163,9 @@ impl ExprSyntaxErrorKind {
             | Self::MissingOperand
             | Self::MissingTernaryColon
             | Self::MissingFunctionArgument => "MISSING",
-            Self::UnbalancedOpenParen | Self::UnbalancedCloseParen => "UNBALANCED",
+            Self::UnbalancedOpenParen
+            | Self::UnbalancedCloseParen
+            | Self::InvalidOperand { .. } => "UNBALANCED",
             Self::UnexpectedColon | Self::UnexpectedComma => "SURPRISE",
         }
     }
@@ -215,8 +223,10 @@ impl ExprSyntaxError {
     pub fn diagnose_for_profile(source: &str, profile: Option<&DialectProfile>) -> Self {
         // The profile handed in is the resolution (see `parse_expr_for_profile`).
         let resolved = profile.unwrap_or_else(|| DialectProfile::plain_tcl());
-        let (raw, has_unknown) = tcl_lexer::tokenise_expr_checked_for_profile(source, resolved);
-        if has_unknown && let Some(error) = Self::first_invalid_character(source, &raw) {
+        let (raw, fault) = tcl_lexer::tokenise_expr_diagnosed_for_profile(source, resolved);
+        if fault.is_some()
+            && let Some(error) = Self::first_invalid_character(source, &raw)
+        {
             return error;
         }
         let tokens: Vec<ExprToken> = raw.into_iter().filter(|t| !t.kind.is_skipped()).collect();
@@ -225,6 +235,12 @@ impl ExprSyntaxError {
             &tokens,
             super::parser::numbers_for(profile, resolved),
             resolved.expr_grammar_base,
+        )
+        .with_operand_fault(
+            fault
+                .filter(|fault| fault.detail.is_some())
+                .map(|fault| fault.offset),
+            tcl_lexer::LexerConfig::for_profile(Some(resolved)),
         )
         .run()
         .unwrap_or_else(|| Self::at(ExprSyntaxErrorKind::MissingOperand, source.len(), 0))
@@ -295,12 +311,13 @@ impl ExprSyntaxError {
 
     /// The `-errorcode` `release` sets for this error: [`Self::error_code`]
     /// where it tags one ([`TclVersion::tags_expression_parse_errors`]),
-    /// `None` before.
+    /// `None` before and for an operand that ends too late, which C does not
+    /// tag.
     #[must_use]
     pub fn error_code_in(&self, release: TclVersion) -> Option<String> {
-        release
-            .tags_expression_parse_errors()
-            .then(|| self.error_code())
+        (release.tags_expression_parse_errors()
+            && self.kind != ExprSyntaxErrorKind::InvalidOperand { unbalanced: false })
+        .then(|| self.error_code())
     }
 
     /// The full Tcl `-errorcode`, `TCL PARSE EXPR <detail>`.
@@ -326,6 +343,18 @@ impl ExprSyntaxError {
     #[must_use]
     pub const fn kind(&self) -> ExprSyntaxErrorKind {
         self.kind
+    }
+
+    fn operand(fault: tcl_lexer::word_parts::ParseFault) -> Self {
+        let unbalanced = fault.message.starts_with("missing ");
+        Self {
+            word: fault.message.to_owned(),
+            ..Self::at(
+                ExprSyntaxErrorKind::InvalidOperand { unbalanced },
+                fault.term,
+                usize::from(unbalanced),
+            )
+        }
     }
 
     fn at(kind: ExprSyntaxErrorKind, at: usize, scanned: usize) -> Self {
@@ -412,6 +441,7 @@ impl ExprSyntaxError {
             ExprSyntaxErrorKind::UnexpectedComma => {
                 "unexpected \",\" outside function argument list".to_owned()
             }
+            ExprSyntaxErrorKind::InvalidOperand { .. } => self.word.clone(),
         }
     }
 
@@ -510,6 +540,8 @@ struct Scan<'a> {
     /// The paired expression word-operator grammar for the shared numeral
     /// boundary check.
     expr_grammar_base: Option<TclVersion>,
+    /// Where the lexer found an operand unterminated, with its grammar.
+    operand_fault: Option<(usize, tcl_lexer::LexerConfig)>,
 }
 
 impl<'a> Scan<'a> {
@@ -528,7 +560,13 @@ impl<'a> Scan<'a> {
             // C seeds the tree with a `START` node, which `IsOperator` accepts.
             expecting: Expecting::Operand,
             open: Vec::new(),
+            operand_fault: None,
         }
+    }
+
+    fn with_operand_fault(mut self, at: Option<usize>, config: tcl_lexer::LexerConfig) -> Self {
+        self.operand_fault = at.map(|at| (at, config));
+        self
     }
 
     /// Walk the tokens left to right, returning the first check that trips.
@@ -604,7 +642,7 @@ impl<'a> Scan<'a> {
             ExprTokenType::Number
             | ExprTokenType::String
             | ExprTokenType::Variable
-            | ExprTokenType::Command => self.push_operand(at),
+            | ExprTokenType::Command => self.push_operand(at).or_else(|| self.operand_fault(token)),
             ExprTokenType::Operator => self.operator(token, at),
             ExprTokenType::ParenOpen => self.paren_open(at),
             ExprTokenType::ParenClose => self.paren_close(at),
@@ -615,6 +653,16 @@ impl<'a> Scan<'a> {
             // emitted by the lexer at all (`Eof`).
             ExprTokenType::Whitespace | ExprTokenType::Comment | ExprTokenType::Eof => None,
         }
+    }
+
+    /// The fault that leaves the operand `token` unterminated.
+    fn operand_fault(&self, token: &ExprToken) -> Option<ExprSyntaxError> {
+        let (fault, config) = self.operand_fault?;
+        let span = token.start as usize..=token.end as usize;
+        let bytes = self.source.as_bytes();
+        span.contains(&fault)
+            .then(|| tcl_lexer::word_parts::operand_fault_at(bytes, *span.start(), config))?
+            .map(ExprSyntaxError::operand)
     }
 
     /// A complete operand: legal only where an operand is expected.
@@ -1237,5 +1285,39 @@ mod tests {
             );
             assert_eq!(error.error_code(), "TCL PARSE EXPR BADCHAR", "{dialect}");
         }
+    }
+
+    #[test]
+    fn an_unterminated_operand_names_its_own_fault() {
+        for (src, message, code) in [
+            (
+                "1+[",
+                "missing close-bracket",
+                Some("TCL PARSE EXPR UNBALANCED"),
+            ),
+            (
+                "\"a[b",
+                "missing close-bracket",
+                Some("TCL PARSE EXPR UNBALANCED"),
+            ),
+            (
+                "{a",
+                "missing close-brace",
+                Some("TCL PARSE EXPR UNBALANCED"),
+            ),
+            ("[list {a}b", "extra characters after close-brace", None),
+        ] {
+            let error = ExprSyntaxError::diagnose(src, Some("tcl9.0"));
+            let text = error.message(src);
+            assert!(text.starts_with(message), "{src}: {text}");
+            assert_eq!(
+                error.error_code_in(TclVersion::V9_0).as_deref(),
+                code,
+                "{src}"
+            );
+        }
+        // An operand where an operator belongs is the earlier fault.
+        let error = ExprSyntaxError::diagnose("1 2 [", Some("tcl9.0"));
+        assert!(error.message("1 2 [").starts_with("missing operator"));
     }
 }

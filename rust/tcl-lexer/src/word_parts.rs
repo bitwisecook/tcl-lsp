@@ -427,6 +427,20 @@ pub fn parse_fault_at(
     }
 }
 
+/// The fault of the unterminated expression operand starting at `src[at]`: a
+/// variable, a command substitution, or a quoted or braced word.
+#[must_use]
+pub fn operand_fault_at(src: &[u8], at: usize, config: LexerConfig) -> Option<ParseFault> {
+    let flags = SubstFlags::default();
+    match src.get(at)? {
+        b'"' => error_inside_unterminated(&src[at + 1..], flags, config)
+            .map(|inner| inner.shifted(at + 1))
+            .or(Some(ParseFault::at(MISSING_QUOTE, at))),
+        b'{' => Some(ParseFault::at(MISSING_CLOSE_BRACE, at)),
+        _ => parse_fault_at(src, at, flags, config),
+    }
+}
+
 fn scan_var_ref_at(
     src: &[u8],
     at: usize,

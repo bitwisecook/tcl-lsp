@@ -39,7 +39,7 @@ use tcl_runtime_api::{Code, CommandEvaluation, Completion, FatalTail, ScriptComp
 use tcl_syntax::expr::{BinOp, UnaryOp};
 
 use crate::cmd_control::ControlStep;
-use crate::cmd_frames::{CommandFrame, FrameOwner, ScriptFrame};
+use crate::cmd_frames::{CommandFrame, FrameOrigin, FrameOwner, ScriptFrame};
 use crate::command::{Command, ProcDef, command_lookup_error};
 use crate::expr;
 use crate::interp::{
@@ -409,6 +409,7 @@ pub(crate) struct CatchReq {
     /// The release compiles this `catch` and evaluates its script word inside
     /// the catch range of the code that holds it.
     pub(crate) evaluates_word: bool,
+    pub(crate) location: ScriptFrame,
 }
 
 /// A `subst` deferred to the explicit stack: the template plus its three
@@ -420,6 +421,9 @@ pub(crate) struct SubstReq {
     pub(crate) backslashes: bool,
     pub(crate) commands: bool,
     pub(crate) variables: bool,
+    /// The line the template starts on where the release compiles it with the
+    /// command; `None` where it is code of its own.
+    pub(crate) first_line: Option<u32>,
 }
 
 /// One `foreach`/`lmap` variable-binding group: its loop variable names and
@@ -459,6 +463,8 @@ pub(crate) struct EachLoopReq {
     pub(crate) invocation: Option<(String, u32)>,
     /// Whether the release compiled the loop, which then logs no error frame.
     pub(crate) compiled: bool,
+    /// Where the body is written, for a loop the release runs.
+    pub(crate) location: Option<FrameOrigin>,
 }
 
 /// [`EachLoopReq`]'s live iteration state, carried on the activation
@@ -471,6 +477,7 @@ struct EachLoopState {
     body: crate::compiled::CompiledUnit,
     fatal_tail: Option<FatalTail>,
     compiled: bool,
+    location: Option<FrameOrigin>,
     /// Line before the in-procedure script word, in its enclosing source.
     body_line_base: u32,
     /// The next iteration to run (`0..iterations`); set to `iterations` early
@@ -659,6 +666,7 @@ impl Frame {
                 .and_then(|frame| frame.asm.instructions.get(frame.pc.saturating_sub(1)))
                 .map_or(0, |invoke| invoke.nested_script_line.saturating_sub(1));
         }
+        f.location = req.location;
         f.catch = Some(Box::new(CatchCtx {
             resvar: req.resvar,
             optvar: req.optvar,
@@ -680,6 +688,7 @@ impl Frame {
             req.backslashes,
             req.commands,
             req.variables,
+            req.first_line,
         )));
         f
     }
@@ -723,6 +732,7 @@ impl Frame {
             body: req.body,
             fatal_tail: req.fatal_tail,
             compiled: req.compiled,
+            location: req.location,
             body_line_base,
             it: 0,
             collected: Vec::new(),
@@ -736,6 +746,7 @@ impl Frame {
     pub(crate) fn new_try(req: crate::cmd_try::TryReq, initial_options: Value) -> Self {
         let mut f = Self::from_compiled_unit(req.script);
         f.last_options = initial_options;
+        f.location = req.location;
         f.try_ctx = Some(Box::new(req.state));
         f
     }
@@ -1918,12 +1929,11 @@ impl Vm {
                 match namespace {
                     ScriptNamespace::Inherit => {
                         let parent = acts.last().expect("child script has a parent");
-                        if parent.subst.is_none()
-                            && parent.each_loop.as_ref().is_none_or(|state| state.compiled)
-                        {
-                            frame.location =
-                                self.substitution_location(parent, frame.script_line_base);
-                        }
+                        frame.location = match (&parent.subst, &parent.each_loop) {
+                            (Some(subst), _) => subst.bracket_location(self.runtime_version()),
+                            (_, Some(state)) if !state.compiled => state.location.clone().into(),
+                            _ => self.substitution_location(parent, frame.script_line_base),
+                        };
                     }
                     ScriptNamespace::CommandBoundary(namespace) => {
                         match self.enter_replay_namespace(namespace) {
@@ -7568,9 +7578,9 @@ impl Vm {
                     f.control = None;
                     return Tick::Return(c);
                 }
-                ControlStep::Body(body) => {
+                ControlStep::Body(body, location) => {
                     let evaluation = self.script_evaluation(std::slice::from_ref(&body));
-                    match self.body_activation(&body.to_str(), evaluation) {
+                    match self.body_activation(&body.to_str(), evaluation, location) {
                         Ok(activation) => return Tick::PushActivation(activation),
                         Err(c) => {
                             self.clear_error_logged();

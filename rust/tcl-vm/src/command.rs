@@ -32,6 +32,7 @@ use tcl_runtime_api::error_stack::{ErrorStackValueError, validate_error_stack};
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
 use tcl_syntax::formal_params::{has_trailing_args, parse_formal_parameters};
 
+use crate::cmd_frames::ScriptFrame;
 use crate::error::TclError;
 use crate::interp::{
     IncrDispatch, Vm, canonical_ns_name, err, err_wrong_args, key_holder_and_tail_unrooted, ok,
@@ -554,7 +555,7 @@ pub(crate) fn build_lambda_proc(
         .len()
         .checked_sub(2)
         .and_then(|from_end| vm.literal_argument_location(from_end, lambda))
-        .and_then(|origin| origin.list_body(&lambda.to_str()));
+        .and_then(|origin| origin.list_element(&lambda.to_str(), 1));
     vm.define_proc(ProcDef {
         identity: Rc::default(),
         name: name.clone(),
@@ -1340,7 +1341,9 @@ fn cmd_subst(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // the pending catch request). The frame's accumulated result replaces this builtin's
     // placeholder; on the native `invoke_command` fallback it runs via a nested
     // drive (not yieldable, as before).
+    let first_line = vm.compiled_template_line(args.len() + 1);
     vm.pending.subst = Some(crate::exec::SubstReq {
+        first_line,
         template: string.to_text(),
         backslashes,
         commands,
@@ -1407,7 +1410,7 @@ fn cmd_expr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         vm.pending.activation = Some(expression);
         return ok(Value::empty());
     }
-    match vm.eval_expr(&joined) {
+    match vm.eval_command_expr(&joined) {
         // C's `Tcl_ExprObj` finishes with the same normalisation the compiled
         // path gets from `INST_TRY_CVT_TO_NUMERIC`, which codegen already
         // emits over `Statement::ExprEval`. Applying it here too makes the
@@ -2178,8 +2181,11 @@ fn cmd_time(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     while i > 0 {
         match vm.eval_source(&script) {
             Ok(c) if c.code.is_ok() => {}
-            Ok(c) => return c,
-            Err(e) => return err(e.message),
+            result => {
+                // The script is a level of its own, whether or not it parses.
+                vm.clear_error_logged();
+                return result.unwrap_or_else(|e| err(e.message));
+            }
         }
         i -= 1;
     }
@@ -2470,6 +2476,11 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 fatal_tail: prepared.fatal_tail,
                 compiled: compiled.is_some(),
                 evaluates_word,
+                location: if evaluates_word {
+                    ScriptFrame::Eval
+                } else {
+                    vm.command_body_frame(args, 0, compiled.is_some())
+                },
             });
             ok(Value::empty())
         }

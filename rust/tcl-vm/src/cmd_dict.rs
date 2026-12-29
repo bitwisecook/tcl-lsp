@@ -566,6 +566,7 @@ fn each_pair(
         Ok(prepared) => prepared,
         Err(c) => return c,
     };
+    let location = vm.command_body_origin(rest, 2, compiled);
     vm.pending.each_loop = Some(EachLoopReq {
         name,
         mode,
@@ -581,12 +582,13 @@ fn each_pair(
         fatal_tail,
         invocation: None,
         compiled,
+        location,
     });
     ok(Value::empty())
 }
 
-/// Compile a `dict` body, with the parse error to raise after its commands.
-fn prepare_body(
+/// Compile a loop or `dict` body, with the parse error to raise after its commands.
+pub(crate) fn prepare_body(
     vm: &mut Vm,
     body: &Value,
 ) -> Result<(CompiledUnit, Option<FatalTail>), Completion<Value>> {

@@ -64,7 +64,7 @@ fn body_entries(asm: &FunctionAsm) -> Vec<(u32, ReleaseBodyEntry)> {
         .collect()
 }
 
-const NESTED: &str = "proc p {c} {if \"$c\" {foreach i {1 2} {puts [expr {1+1}]}}; \
+const NESTED: &str = "proc p {c} {if {$c} {foreach i {1 2} {puts [expr {1+1}]}}; \
                       puts [string length $i]; catch {puts b} m}";
 
 #[test]
@@ -91,13 +91,12 @@ fn eight_four_stamps_how_it_binds_each_command_and_where_bodies_start() {
         "no command of it is specialised"
     );
 
-    // The body of the `if` 8.4 runs (its test is substituted) encloses the
-    // `foreach` body; whether either is a unit of its own is the activation's
-    // to decide.
+    // The body of the `if` encloses the `foreach` body; whether either is a
+    // unit of its own is the activation's to decide.
     let entries = body_entries(&asm);
     let arm = entries
         .iter()
-        .find(|(_, entry)| entry.owner == ReleaseBinding::Invoked)
+        .find(|(_, entry)| entry.owner == ReleaseBinding::Compiled)
         .expect("the if body starts");
     assert_eq!(arm.1.parent, 0);
     let loop_body = entries
@@ -106,6 +105,15 @@ fn eight_four_stamps_how_it_binds_each_command_and_where_bodies_start() {
         .expect("the foreach body starts");
     assert_eq!(loop_body.1.parent, arm.0);
     assert_eq!(boundary_of(&asm, text).release_body, loop_body.0);
+}
+
+#[test]
+fn an_if_with_a_substituted_word_runs_as_a_command() {
+    for release in ["tcl8.4", "tcl8.6", "tcl9.1"] {
+        let asm = procedure(release, "proc p {c} {if $c {puts a}}", "::p");
+        invoke_of(&asm, "if $c {puts a}", "if");
+        assert!(body_entries(&asm).is_empty(), "{release}");
+    }
 }
 
 #[test]
