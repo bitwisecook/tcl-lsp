@@ -537,3 +537,54 @@ proc f {a} {for {set i 0} {$i < 2} {incr i} {set x 1; if {$a} {puts $x} else {pu
 proc f {a} {for {set i 0} {$i < 2} {incr i} {set x $i; if {$i > 1} {puts $x}; if {$a} {set x 7}}; return $x}; puts [f 0][f 1]
 === tcl8.6
 proc f {cmd a} {for {set i 0} {$i < 2} {incr i} {eval $cmd; set x 1; if {$a} {puts $x} else {puts no}}}; puts [catch {f {catch {unset x}; set x(b) 1} 0} m]:$m
+=== tcl8.4
+proc p0 {d} {set a(1) 1; catch {expr {(1 / $d) + ([set x 1] + 0)}}; if {[info exists x]} {puts yes} else {puts no}}
+p0 0; p0 1
+proc p1 {d} {set a(1) 1; catch {expr {$d ? [set x 1] : [set x 2]}}; if {[info exists x]} {puts yes} else {puts no}}
+p1 a; p1 1
+proc p2 {d} {set a(1) 1; catch {expr {(1 / $d) ? [set x 1] : [set x 2]}}; if {[info exists x]} {puts yes} else {puts no}}
+p2 0; p2 1
+proc p3 {d} {set a(1) 1; catch {expr {-$d + [set x 1]}}; if {[info exists x]} {puts yes} else {puts no}}
+p3 a; p3 1
+proc p4 {d} {set a(1) 1; catch {expr {(1 / $d) eq "[set x 1]"}}; if {[info exists x]} {puts yes} else {puts no}}
+p4 0; p4 1
+proc p5 {d} {set a(1) 1; catch {expr {(1 / $d) + $a([set x 1])}}; if {[info exists x]} {puts yes} else {puts no}}
+p5 0; p5 1
+proc p6 {d} {set a(1) 1; catch {expr {$d && [set x 1]}}; if {[info exists x]} {puts yes} else {puts no}}
+p6 a; p6 1
+proc p7 {d} {set a(1) 1; catch {expr {max(1 / $d, [set x 1])}}; if {[info exists x]} {puts yes} else {puts no}}
+p7 0; p7 1
+=== tcl8.6
+proc p0 {d} {set a(1) 1; catch {expr {(1 / $d) + ([set x 1] + 0)}}; if {[info exists x]} {puts yes} else {puts no}}
+p0 0; p0 1
+proc p1 {d} {set a(1) 1; catch {expr {$d ? [set x 1] : [set x 2]}}; if {[info exists x]} {puts yes} else {puts no}}
+p1 a; p1 1
+proc p2 {d} {set a(1) 1; catch {expr {(1 / $d) ? [set x 1] : [set x 2]}}; if {[info exists x]} {puts yes} else {puts no}}
+p2 0; p2 1
+proc p3 {d} {set a(1) 1; catch {expr {-$d + [set x 1]}}; if {[info exists x]} {puts yes} else {puts no}}
+p3 a; p3 1
+proc p4 {d} {set a(1) 1; catch {expr {(1 / $d) eq "[set x 1]"}}; if {[info exists x]} {puts yes} else {puts no}}
+p4 0; p4 1
+proc p5 {d} {set a(1) 1; catch {expr {(1 / $d) + $a([set x 1])}}; if {[info exists x]} {puts yes} else {puts no}}
+p5 0; p5 1
+proc p6 {d} {set a(1) 1; catch {expr {$d && [set x 1]}}; if {[info exists x]} {puts yes} else {puts no}}
+p6 a; p6 1
+proc p7 {d} {set a(1) 1; catch {expr {max(1 / $d, [set x 1])}}; if {[info exists x]} {puts yes} else {puts no}}
+p7 0; p7 1
+=== tcl9.0
+proc p0 {d} {set a(1) 1; catch {expr {(1 / $d) + ([set x 1] + 0)}}; if {[info exists x]} {puts yes} else {puts no}}
+p0 0; p0 1
+proc p1 {d} {set a(1) 1; catch {expr {$d ? [set x 1] : [set x 2]}}; if {[info exists x]} {puts yes} else {puts no}}
+p1 a; p1 1
+proc p2 {d} {set a(1) 1; catch {expr {(1 / $d) ? [set x 1] : [set x 2]}}; if {[info exists x]} {puts yes} else {puts no}}
+p2 0; p2 1
+proc p3 {d} {set a(1) 1; catch {expr {-$d + [set x 1]}}; if {[info exists x]} {puts yes} else {puts no}}
+p3 a; p3 1
+proc p4 {d} {set a(1) 1; catch {expr {(1 / $d) eq "[set x 1]"}}; if {[info exists x]} {puts yes} else {puts no}}
+p4 0; p4 1
+proc p5 {d} {set a(1) 1; catch {expr {(1 / $d) + $a([set x 1])}}; if {[info exists x]} {puts yes} else {puts no}}
+p5 0; p5 1
+proc p6 {d} {set a(1) 1; catch {expr {$d && [set x 1]}}; if {[info exists x]} {puts yes} else {puts no}}
+p6 a; p6 1
+proc p7 {d} {set a(1) 1; catch {expr {max(1 / $d, [set x 1])}}; if {[info exists x]} {puts yes} else {puts no}}
+p7 0; p7 1

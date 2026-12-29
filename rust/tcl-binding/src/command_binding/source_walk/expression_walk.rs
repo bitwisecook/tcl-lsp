@@ -286,7 +286,7 @@ impl SourceCommandBindings {
         // Each operand's own read receipt and the representation epoch it was
         // taken under.
         let mut receipts = Vec::with_capacity(args.len());
-        for argument in args {
+        for (index, argument) in args.iter().enumerate() {
             let Some(continuing) = outcomes.normal.take() else {
                 break;
             };
@@ -305,6 +305,10 @@ impl SourceCommandBindings {
                 ));
             }
             outcomes.join(&evaluated);
+            if let Some(normal) = outcomes.normal.take() {
+                join_operand_failure(&mut outcomes, &normal, argument, false, &args[index + 1..]);
+                outcomes.normal = Some(normal);
+            }
         }
         if let Some(continuing) = outcomes.normal.take() {
             *state = *continuing;
@@ -380,6 +384,8 @@ impl SourceCommandBindings {
             }
             let truth = source_completed_expression_truth(left, outcomes.normal_value.as_deref())
                 .or_else(|| source_expression_truth(left, state, context.registry));
+            let converts = short.is_some() && truth.is_none();
+            join_operand_failure(&mut outcomes, state, left, converts, [right]);
             if short.is_some() && truth == short {
                 outcomes.join(&SourceOutcomes::normal(state));
             } else {
@@ -411,7 +417,10 @@ impl SourceCommandBindings {
             if let Some(coercion) = condition_coercion {
                 coercion.apply(state);
             }
-            match source_expression_truth(condition, state, context.registry) {
+            let truth = source_expression_truth(condition, state, context.registry);
+            let branches = [true_branch, false_branch];
+            join_operand_failure(&mut outcomes, state, condition, truth.is_none(), branches);
+            match truth {
                 Some(true) => {
                     outcomes.join(&self.walk_expression(true_branch, base, state, context));
                 }
@@ -718,6 +727,46 @@ impl SourceCommandBindings {
         }
         state.mark_opaque_binding_mutation();
         SourceOutcomes::invocation(state, route)
+    }
+}
+
+/// Joins the error of an operand that can fail before a later operand runs.
+/// `converts` says that the operand's value is also read as a truth value first.
+fn join_operand_failure<'a>(
+    outcomes: &mut SourceOutcomes,
+    evaluated: &ModuleCommandBindings,
+    operand: &tcl_expr::ast::ExprNode,
+    converts: bool,
+    later: impl IntoIterator<Item = &'a tcl_expr::ast::ExprNode>,
+) {
+    let fails = expression_preparation::operator_may_raise(operand)
+        || (converts && !expression_preparation::yields_truth(operand));
+    if fails && later.into_iter().any(runs_code) {
+        outcomes.add_abrupt(
+            tcl_registry::completion_route::InvocationCompletionRoute::Tcl(
+                tcl_registry::completion::CompletionCode::Error,
+            ),
+            evaluated,
+        );
+    }
+}
+
+/// Whether evaluating `node` can run a command or a function.
+fn runs_code(node: &tcl_expr::ast::ExprNode) -> bool {
+    use tcl_expr::ast::ExprNode;
+    match node {
+        ExprNode::Literal { .. } => false,
+        ExprNode::Var { text, .. } | ExprNode::String { text, .. } => text.contains('['),
+        ExprNode::Unary { operand, .. } => runs_code(operand),
+        ExprNode::Binary { left, right, .. } => runs_code(left) || runs_code(right),
+        ExprNode::Ternary {
+            condition,
+            true_branch,
+            false_branch,
+        } => [condition, true_branch, false_branch]
+            .into_iter()
+            .any(|node| runs_code(node)),
+        _ => true,
     }
 }
 
