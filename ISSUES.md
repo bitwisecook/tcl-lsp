@@ -13,13 +13,13 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | A | 0 | 2 | 0 | 132 | 52 | 186 |
 | B | 11 | 15 | 12 | 62 | 24 | 124 |
 | C | 1 | 1 | 5 | 11 | 4 | 22 |
-| D | 2 | 0 | 3 | 1 | 132 | 138 |
+| D | 0 | 0 | 3 | 0 | 135 | 138 |
 | E | 10 | 3 | 7 | 6 | 74 | 100 |
 | F | 7 | 3 | 14 | 10 | 162 | 196 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
 | H | 1 | 1 | 12 | 3 | 0 | 17 |
 | J | 1 | 0 | 0 | 1 | 1 | 3 |
-| all | 33 | 25 | 71 | 227 | 449 | 805 |
+| all | 31 | 25 | 71 | 226 | 452 | 805 |
 
 ## Lane A
 
@@ -372,9 +372,9 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
-| [#3620](https://github.com/bitwisecook/tcl-lsp/issues/3620) Runtimes: `namespace forget` keeps an imported command in the standalone runtime, and `tclvm` misses the first link of an import chain | open | fails | `tclvm`: `namespace forget ::b::x1` leaves `::c::x1`; the simple pattern is right. Standalone runtime not run |
-| [#3621](https://github.com/bitwisecook/tcl-lsp/issues/3621) `tclvm` cannot load packages of the library named by `TCL_LIBRARY` (`package require tcltest`) until `init.tcl` is sourced | open | passes | `package require tcltest` gives 2.6.1 with and without `TCL_LIBRARY`. Needs a named test |
-| [#3622](https://github.com/bitwisecook/tcl-lsp/issues/3622) Runtimes: TclOO of Tcl 9.0 is incomplete (`classmethod`, `initialise`, `oo::singleton`, `oo::abstract`, private methods) | open | fails | `tclvm`: no `classmethod`, `initialise` or `oo::singleton`, and 9 of 14 `::oo` commands; `oo::abstract` and `definitionnamespace` are right. Private methods not run |
+| [#3620](https://github.com/bitwisecook/tcl-lsp/issues/3620) Runtimes: `namespace forget` keeps an imported command in the standalone runtime, and `tclvm` misses the first link of an import chain | open | covered | PR 3648, script in `rust/tcl-vm/tests/data/tclsh_parity`: `namespace_forget_patterns` |
+| [#3621](https://github.com/bitwisecook/tcl-lsp/issues/3621) `tclvm` cannot load packages of the library named by `TCL_LIBRARY` (`package require tcltest`) until `init.tcl` is sourced | open | covered | PR 3648, `tcltest_requires_from_the_library_tcl_library_names` in `rust/tcl-vm-cli/tests/library_init.rs` |
+| [#3622](https://github.com/bitwisecook/tcl-lsp/issues/3622) Runtimes: TclOO of Tcl 9.0 is incomplete (`classmethod`, `initialise`, `oo::singleton`, `oo::abstract`, private methods) | open | covered | PR 3648, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `tcloo_class_methods`, `tcloo_copy`, `tcloo_slot_operations`, `tcloo_class_errors`, `tcloo_class_construction`, `tcloo_stock_objects` |
 | [#3573](https://github.com/bitwisecook/tcl-lsp/issues/3573) TclVM: `array set` on a scalar names the element when its `catch` is inside another command's word (8.6+) | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `array_set_scalar` |
 | [#3560](https://github.com/bitwisecook/tcl-lsp/issues/3560) TclVM: an array trace fires again from its own callback when the element does not exist yet | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `array_trace_missing_element` |
 | [#3561](https://github.com/bitwisecook/tcl-lsp/issues/3561) Both runtimes: `glob` order, plain paths and `-types` differ from C Tcl | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `glob_order_and_types` |
