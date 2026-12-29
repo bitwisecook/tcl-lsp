@@ -592,7 +592,11 @@ fn replacement_setter(semantics: ChainSourceContext<'_>) -> Option<String> {
         )
         .find(|name| {
             semantics.mutations.trusts(name)
-                && !semantics.traced_commands.contains(*name)
+                && !tcl_binding::command_binding::trace_registrations::command_may_be_traced(
+                    semantics.traced_commands,
+                    false,
+                    name,
+                )
                 && semantics
                     .metadata
                     .context()

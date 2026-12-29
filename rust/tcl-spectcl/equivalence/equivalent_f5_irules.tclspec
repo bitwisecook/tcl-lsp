@@ -3,7 +3,7 @@
 # The native `f5-irules` command surface (1034 commands) as SpecTcl, for
 # like-for-like comparison with the compiled-in specs. Not loaded by any
 # product; see docs/design/registry/spectcl-compiled-surface-plan.md.
-# Fields the renderer cannot carry: 1092.
+# Fields the renderer cannot carry: 1111.
 
 # Rendered from the tcl-lsp command registry by the spec studio's SpecTcl
 #   renderer (rust/tcl-spec-studio/src/render_spectcl.rs).
@@ -25011,6 +25011,10 @@ array unset fruit banana}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role VarRead
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -25027,6 +25031,10 @@ array unset fruit banana}
         arg_values_accept_prefix
         arg 1 -role VarWrite
         arg 0 -values-from array-default-arg0 -closed
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads -writes
     }
 
@@ -25040,6 +25048,10 @@ array unset fruit banana}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role VarRead
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -25054,6 +25066,10 @@ array unset fruit banana}
         variable_receivers {0}
         arg 0 -role VarRead
         semantic_operation {Intrinsic ArrayExists}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -25100,6 +25116,10 @@ array unset fruit banana}
         #   only that the field is set, never the expression that set it.
         variable_receivers {0}
         arg 0 -role VarRead
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -25115,6 +25135,10 @@ array unset fruit banana}
         arg 0 -role VarRead
         arg 1 -values-from array-names-arg1
         semantic_operation {Intrinsic ArrayNames}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -25128,6 +25152,10 @@ array unset fruit banana}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role VarRead
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -25151,6 +25179,10 @@ array unset fruit banana}
         mutator
         arg 0 -role VarWrite
         codegen_hook -native ArraySet -introduced 8.6
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -writes
     }
 
@@ -25164,6 +25196,10 @@ array unset fruit banana}
         #   only that the field is set, never the expression that set it.
         arg 0 -role VarRead
         semantic_operation {Intrinsic ArraySize}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -25177,6 +25213,10 @@ array unset fruit banana}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role VarRead
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -25189,6 +25229,10 @@ array unset fruit banana}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role VarRead
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -25206,6 +25250,10 @@ array unset fruit banana}
         destructive
         arg 0 -role VarWrite
         codegen_hook -native ArrayUnset -introduced 8.6
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -writes
     }
 }
@@ -25260,6 +25308,10 @@ command binary {
     # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
+
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     side_effect Variable -writes
 
@@ -25835,6 +25887,10 @@ command clock {
     # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
+
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     runtime_backing shipped-builtin clock
 
@@ -26436,6 +26492,10 @@ command encoding {
     # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
+
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     side_effect Unknown -reads -writes
 
@@ -27484,6 +27544,10 @@ command info {
     # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
+
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     side_effect InterpState -reads
 
@@ -29040,6 +29104,9 @@ command lsort {
     reserved_trailing_words 1
 
     const_fold -native lsort::const_fold
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     runtime_backing shipped-builtin lsort
 
@@ -30913,6 +30980,10 @@ if {[string first "World" $s] >= 0} {
         const_fold_versioned -native string::is::const_fold_versioned
         inline_codegen_hook -native StringIs -introduced 8.6
         semantic_operation {Intrinsic StringIs}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
 
         refine value {
             arity 2
@@ -32596,6 +32667,9 @@ command variable {
 
     lowering_hook -native Variable
     codegen_hook -native Variable
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     side_effect Variable -writes
     # TODO(spectcl): `world_effects` is set on the source spec. The DSL spells
