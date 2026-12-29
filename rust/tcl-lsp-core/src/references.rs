@@ -5321,7 +5321,7 @@ fn member_word_spans(
         // `forward NAME my METHOD …` delegates to the self-dispatch keyword,
         // so its next word is a method of this object (tclsh 8.6.16 / 9.0.4:
         // `forward f2 my Start` then `$o f2` runs the unexported `Start`).
-        if let Some(member) = grammar.member(keyword)
+        if let Some(member) = grammar.member_named(keyword, None)
             && let tcl_registry::definer::MemberEffect::Forward { prefix_slot, .. } = member.effect
         {
             let prefix = usize::from(prefix_slot);
