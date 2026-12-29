@@ -2274,7 +2274,43 @@ impl<'a> CfgBuilder<'a> {
             return false;
         }
         let own = crate::ir_helpers::own_script_commands(stmt, self.registry, Some(&heads));
-        own.opaque || own.all_commands().next().is_some()
+        own.opaque || self.may_change_a_variable(&own, bindings)
+    }
+
+    /// Whether one of the commands `own` may write, unset or link a variable,
+    /// or reaches code that may.
+    fn may_change_a_variable(
+        &self,
+        own: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+        bindings: &ModuleCommandBindings,
+    ) -> bool {
+        let writes = crate::ir_helpers::variable_write_effects_from_commands(
+            own.all_commands(),
+            self.registry,
+        );
+        let callers = self.upvar_effects_from_commands(own.all_commands());
+        let commands: Vec<_> = own.all_commands().cloned().collect();
+        let global = self.global_effects_from_commands(&commands);
+        let another_command = |words: &Vec<CommandWord>| {
+            let Some(head) = words.first().and_then(CommandWord::literal) else {
+                return true;
+            };
+            let arguments: Vec<String> = words[1..].iter().map(|word| word.text.clone()).collect();
+            let table = crate::alias::command_table_transitions(self.registry, head, &arguments);
+            table.command_bindings().next().is_some()
+                || rebound_command(bindings, &self.invocation_namespace, words, head).is_some()
+                || self.command_reaches_unseen(bindings, words, 0)
+        };
+        writes.opaque
+            || !writes.names.is_empty()
+            || !callers.defs.is_empty()
+            || !callers.alias_observations.names.is_empty()
+            || callers.alias_observations.has_opaque_scope_alias
+            || callers.opaque_arguments
+            || callers.has_unresolvable_target
+            || global.opaque_global_frame
+            || !global.names.is_empty()
+            || own.all_commands().any(another_command)
     }
 
     /// The embedded-substitution half of [`Self::upvar_invalidated`]: the

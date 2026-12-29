@@ -5909,10 +5909,13 @@ impl CommandRegistry {
         if evaluated(spec.body_kind, &|role| spec_may_have_arg_role(spec, role)) {
             return true;
         }
-        let selected = subcommand.and_then(|word| spec.resolve_subcommand(word));
+        // A subcommand that isn't known here is as any unknown command.
+        let selected = subcommand.map(|word| spec.resolve_subcommand(word));
         spec.subcommands
             .iter()
-            .filter(|sub| selected.is_none_or(|selected| selected.name == sub.name))
+            .filter(|sub| {
+                selected.is_none_or(|found| found.is_some_and(|found| found.name == sub.name))
+            })
             .any(|sub| {
                 evaluated(sub.body_kind, &|role| {
                     subcommand_may_have_arg_role(sub, role)
