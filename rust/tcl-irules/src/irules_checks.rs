@@ -74,6 +74,7 @@ pub use hoistable_sets::find_hoistable_set_warnings;
 pub use http_flow::find_http_flow_warnings;
 pub use logged_getters::logged_getters;
 pub use repeated_decode::find_repeated_decode_warnings;
+pub(crate) use unnormalised_getters::NORMALISED_OPTION;
 pub use unnormalised_getters::find_unnormalised_getter_warnings;
 pub use unnormalised_getters::{format_message, is_unnormalised_getter};
 

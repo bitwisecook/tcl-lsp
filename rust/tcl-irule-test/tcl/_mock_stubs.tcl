@@ -251,6 +251,7 @@ namespace eval ::itest::cmd {
     cmd_clientside {toplevel clientside}
     cmd_clone {toplevel clone}
     cmd_close {toplevel close}
+    cmd_cname {toplevel cname}
     cmd_connect {toplevel connect}
     cmd_cpu {toplevel cpu}
     cmd_crc32 {toplevel crc32}
@@ -261,6 +262,7 @@ namespace eval ::itest::cmd {
     cmd_findstr {toplevel findstr}
     cmd_forward {toplevel forward}
     cmd_getfield {toplevel getfield}
+    cmd_host {toplevel host}
     cmd_htonl {toplevel htonl}
     cmd_htons {toplevel htons}
     cmd_http_cookie {toplevel http_cookie}
@@ -315,12 +317,14 @@ namespace eval ::itest::cmd {
     cmd_timing {toplevel timing}
     cmd_traffic_group {toplevel traffic_group}
     cmd_translate {toplevel translate}
+    cmd_ttl {toplevel ttl}
     cmd_urlcatblindquery {toplevel urlcatblindquery}
     cmd_urlcatquery {toplevel urlcatquery}
     cmd_use {toplevel use}
     cmd_vlan_id {toplevel vlan_id}
     cmd_when {toplevel when}
     cmd_whereis {toplevel whereis}
+    cmd_wideip {toplevel wideip}
     compress_buffer_size {compress buffer_size}
     compress_disable {compress disable}
     compress_enable {compress enable}
@@ -420,6 +424,8 @@ namespace eval ::itest::cmd {
     dns_rdata {dns rdata}
     dns_rpz_policy {dns rpz_policy}
     dns_rr {dns rr}
+    dns_rrname {dns rrname}
+    dns_rrtype {dns rrtype}
     dns_scrape {dns scrape}
     dns_tsig {dns tsig}
     dns_ttl {dns ttl}
@@ -942,4 +948,4 @@ namespace eval ::itest::cmd {
     }
 }
 
-# Total stub actions generated: 905
+# Total stub actions generated: 911

@@ -479,3 +479,36 @@ fn issue_3533_a_nested_incr_takes_no_taint_from_the_other_words() {
     check(&program("$n"), &[]);
     check_line(&program("$d"), "5");
 }
+
+#[test]
+fn issue_3563_input_in_a_global_linked_by_a_computed_name_is_followed() {
+    let source = |store: &str, read: &str| {
+        format!(
+            "proc reader {{tok}} {{upvar #0 $tok state; {store}}}\n\
+             proc caller {{tok}} {{upvar #0 $tok state; \
+             fileevent $state(sock) readable [list reader $tok]; vwait ${{tok}}(state)\n\
+             {read}\n}}\n"
+        )
+    };
+    let read = "if {$state(code) >= 300} {return error}";
+    for store in [
+        "set state(code) [gets $state(sock)]",
+        "gets $state(sock) state(code)",
+        "set line [gets stdin]; set state(code) $line",
+    ] {
+        check_line(&source(store, read), "3");
+    }
+    check_line(
+        "proc reader {tok} {upvar #0 $tok state; set state(code) [gets stdin]}\n\
+         proc caller {tok} {upvar #0 $tok state\nset n [expr {$state(code) + 1}]\n}\n",
+        "3",
+    );
+    for store in [
+        "set state(code) 200",
+        "set state(code) $state(old)",
+        "set state(line) [gets $state(sock)]",
+        "set state(code) [string length [gets stdin]]",
+    ] {
+        check(&source(store, read), &[]);
+    }
+}

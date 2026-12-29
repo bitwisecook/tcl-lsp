@@ -1134,7 +1134,7 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 | expect | 2530 |
 | f5-bigip | 1 |
 | f5-iapps | 1020 |
-| f5-irules | 1046 |
+| f5-irules | 1052 |
 | f5-tmsh | 1001 |
 | intel-quartus-eda-tcl | 2577 |
 | mentor-eda-tcl | 2827 |
@@ -1163,12 +1163,12 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | irreducible | `rust/tcl-binding/src/command_binding/source_transition_advice/transition_capture.rs:295` | site | selects which calls a debug trace logs. |
 | irreducible | `rust/tcl-binding/src/command_binding/source_transition_advice/transition_capture.rs:305` | site | selects which calls a debug trace logs. |
 | irreducible | `rust/tcl-optimiser/src/propagation/command_substitution_folds.rs:298` | site | names the reported |
-| irreducible | `rust/tcl-unit/src/uri_split.rs:789` | site | what an evaluator tells about a URI's parts. |
-| irreducible | `rust/tcl-unit/src/uri_split.rs:796` | site | what an evaluator tells about a URI's parts. |
-| irreducible | `rust/tcl-unit/src/uri_split.rs:803` | site | what an evaluator tells about a URI's parts. |
-| irreducible | `rust/tcl-unit/src/uri_split.rs:812` | site | what an evaluator tells about a URI's parts. |
+| irreducible | `rust/tcl-unit/src/uri_split.rs:792` | site | what an evaluator tells about a URI's parts. |
+| irreducible | `rust/tcl-unit/src/uri_split.rs:799` | site | what an evaluator tells about a URI's parts. |
+| irreducible | `rust/tcl-unit/src/uri_split.rs:806` | site | what an evaluator tells about a URI's parts. |
 | irreducible | `rust/tcl-unit/src/uri_split.rs:815` | site | what an evaluator tells about a URI's parts. |
-| irreducible | `rust/tcl-unit/src/uri_split.rs:840` | site | a captured part needs its own getter. |
+| irreducible | `rust/tcl-unit/src/uri_split.rs:818` | site | what an evaluator tells about a URI's parts. |
+| irreducible | `rust/tcl-unit/src/uri_split.rs:843` | site | a captured part needs its own getter. |
 
 ## The ratchet
 

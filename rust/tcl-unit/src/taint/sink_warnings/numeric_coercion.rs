@@ -21,8 +21,8 @@
 use super::super::propagation::read_reference_taint;
 use super::super::{
     DiagCode, ExprNode, FxHashSet, HashMap, HashSet, MAX_EXPR_NODE_DEPTH, SinkCall, Span, Symbol,
-    TaintLattice, TaintScan, TaintWarning, ValueKey, Version, WordExpr, dialect_to_point,
-    scan_argument_names,
+    TaintLattice, TaintScan, TaintSourceContext, TaintWarning, ValueKey, Version, WordExpr,
+    dialect_to_point, scan_argument_names,
 };
 use super::classification::selected_sink_schema;
 use super::sink_wrappers::var_consumed_by_sanitiser;
@@ -200,7 +200,8 @@ pub(in super::super) fn collect_coercion_operands(
 }
 
 pub(super) struct CoercionTaint {
-    pub(in super::super) symbol: Symbol,
+    /// `None` for a variable that SSA does not follow.
+    pub(in super::super) symbol: Option<Symbol>,
     pub(super) value: TaintLattice,
 }
 
@@ -211,7 +212,7 @@ impl CoercionTaint {
         taints: &HashMap<ValueKey, TaintLattice, S>,
     ) -> Self {
         Self {
-            symbol,
+            symbol: Some(symbol),
             value: taints
                 .get(&(symbol, version))
                 .copied()
@@ -224,10 +225,18 @@ pub(super) fn expression_read_taint<S: std::hash::BuildHasher>(
     source: tcl_lowering::ssa::SsaSourceView<'_>,
     node: &ExprNode,
     base: Option<u32>,
-    registry: FactView<'_>,
+    (registry, context): (FactView<'_>, TaintSourceContext<'_>),
     taints: &HashMap<ValueKey, TaintLattice, S>,
 ) -> Option<CoercionTaint> {
-    let reference = source.read_expression_variable(node, base)?;
+    let Some(reference) = source.read_expression_variable(node, base) else {
+        let ExprNode::Var { text, .. } = node else {
+            return None;
+        };
+        return context.reads_linked_input(text).then(|| CoercionTaint {
+            symbol: None,
+            value: TaintLattice::tainted(),
+        });
+    };
     if let Some(version) = reference.version {
         return Some(CoercionTaint::represented(
             reference.symbol,
@@ -261,7 +270,7 @@ pub(super) fn expression_read_taint<S: std::hash::BuildHasher>(
         );
     }
     Some(CoercionTaint {
-        symbol: reference.symbol,
+        symbol: Some(reference.symbol),
         value,
     })
 }
@@ -287,7 +296,7 @@ pub(super) fn emit_expr_coercion_warnings(
 ) {
     let mut hits = Vec::new();
     collect_coercion_operands(expr, true, &mut hits, 0, (config, grammar));
-    let mut emitted: FxHashSet<Symbol> = FxHashSet::default();
+    let mut emitted: FxHashSet<Option<Symbol>> = FxHashSet::default();
     for hit in hits {
         let Some(read) = resolve(&hit) else {
             continue;
