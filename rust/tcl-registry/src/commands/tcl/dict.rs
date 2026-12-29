@@ -22,6 +22,7 @@ use std::sync::LazyLock;
 
 use crate::hooks::{CodegenHookId, InlineCodegenHookId};
 use crate::prelude::*;
+use crate::registry::release_has_subcommand;
 use tcl_dialect::model::SpecSurface;
 
 const SIDE_EFFECTS: &[SideEffect] = &[SideEffect {
@@ -811,15 +812,12 @@ pub fn dict_ensemble_map(
     static MAPS: LazyLock<[Map; tcl_dialect::TclVersion::ALL.len()]> = LazyLock::new(|| {
         let spec = spec();
         tcl_dialect::TclVersion::ALL.map(|version| {
-            let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name())
-                .expect("Tcl release profile");
-            let context = crate::model::static_document_context_for_profile(profile);
             let mut rows: Map = DICT_IMPLEMENTATIONS
                 .iter()
                 .copied()
                 .filter(|(name, _)| {
                     spec.subcommand(name)
-                        .is_some_and(|sub| context.subcommand_available(&spec, sub))
+                        .is_some_and(|sub| release_has_subcommand(version, &spec, sub))
                 })
                 .collect();
             rows.sort_unstable_by_key(|(name, _)| *name);

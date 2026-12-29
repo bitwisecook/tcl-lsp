@@ -1507,6 +1507,29 @@ macro_rules! shared_group {
 }
 
 shared_group!(tcl_specs, crate::commands::tcl::tcl_command_specs);
+
+/// The shipped spec of the core Tcl command `name`, the one
+/// [`CommandRegistry::get`] finds, without assembling a registry.
+pub(crate) fn core_spec(name: &str) -> Option<&'static CommandSpec> {
+    tcl_specs().iter().rev().find(|spec| spec.name == name)
+}
+
+/// Whether the plain Tcl `release` has the subcommand `sub` of the core
+/// command `spec`. An engine asks this while it runs a script, so it reads the
+/// release's profile and leaves the document contexts, which place every
+/// Tcllib module, unassembled.
+pub(crate) fn release_has_subcommand(
+    release: tcl_dialect::TclVersion,
+    spec: &CommandSpec,
+    sub: &SubCommand,
+) -> bool {
+    sub.surface.or(spec.surface).is_none_or(|gate| {
+        let profile = tcl_dialect::DialectProfile::find(release.dialect_profile_name())
+            .expect("every Tcl release has a catalogue profile");
+        surface_admits(gate, Some(&profile.surface_query()))
+    })
+}
+
 shared_group!(stdlib_specs, crate::commands::stdlib::stdlib_command_specs);
 shared_group!(tcllib_specs, crate::commands::tcllib::tcllib_command_specs);
 shared_group!(
@@ -8874,6 +8897,45 @@ mod tests {
             .is_some(),
             "both registry-declared availability axes admit the method"
         );
+    }
+
+    /// The two unassembled answers are the ones each release's own context
+    /// gives, for every core command that has subcommands.
+    #[test]
+    fn a_plain_release_needs_no_context_for_its_subcommands() {
+        let mut asked = 0;
+        for release in tcl_dialect::TclVersion::ALL {
+            let context = crate::model::static_context_for(release.dialect_profile_name());
+            let profile = tcl_dialect::DialectProfile::find(release.dialect_profile_name())
+                .expect("a catalogue profile");
+            for spec in tcl_specs()
+                .iter()
+                .filter(|spec| !spec.subcommands.is_empty())
+            {
+                let found = core_spec(spec.name).expect("a shipped spec");
+                assert!(
+                    std::ptr::eq(found, context.commands().get(spec.name).expect("a command")),
+                    "{} in {release:?}",
+                    spec.name
+                );
+                let (plain, point) =
+                    crate::model::runtime_context::plain_command(profile, spec.name)
+                        .expect("a plain release");
+                assert!(std::ptr::eq(plain, found), "{}", spec.name);
+                assert_eq!(point.core, context.context().authoring_query().core);
+                for sub in found.subcommands {
+                    asked += 1;
+                    assert_eq!(
+                        release_has_subcommand(release, found, sub),
+                        context.context().subcommand_available(found, sub),
+                        "{} {} in {release:?}",
+                        spec.name,
+                        sub.name
+                    );
+                }
+            }
+        }
+        assert!(asked > 1000, "{asked}");
     }
 
     #[test]

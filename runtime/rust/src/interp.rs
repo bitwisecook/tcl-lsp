@@ -10424,7 +10424,22 @@ impl Interp {
             release_all(&new_argv);
             return code;
         }
+        if self.import_indexed_command(name) {
+            return self.dispatch(argv);
+        }
         self.invalid_command(name)
+    }
+
+    /// Without the Tcl library there is no `unknown` to read its `tclIndex`.
+    /// Of every release's, one entry needs no library file, and it is made
+    /// good here: 8.6 imports `timerate` when it is first called.
+    fn import_indexed_command(&mut self, name: &[u8]) -> bool {
+        self.runtime_version() == tcl_dialect::TclVersion::V8_6
+            && !self.is_safe.get()
+            && name.strip_prefix(b"::").unwrap_or(name) == b"timerate"
+            && self.eval_str(b"namespace eval :: {namespace import ::tcl::unsupported::timerate}")
+                == Code::Ok
+            && self.resolve_dispatchable(GLOBAL, b"::timerate").is_some()
     }
 
     /// Invoke an already-resolved command handle with `argv`.
