@@ -469,6 +469,11 @@ pub struct Function {
     /// point, whose substitutions hold a script that writes a name in a body
     /// (`if {[if $c {set l 4}] ne ""}`).
     pub(crate) script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
+    /// The names each statement or condition reads only because its write of
+    /// them may not happen (`$c && [set k 2]`), by the span of its definition
+    /// point. Such a read keeps the store before it, and uses the value only
+    /// where something reads what the write leaves.
+    pub(crate) kept_reads: FxHashMap<Span, std::collections::BTreeSet<String>>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -571,6 +576,7 @@ impl Function {
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
+            kept_reads: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),

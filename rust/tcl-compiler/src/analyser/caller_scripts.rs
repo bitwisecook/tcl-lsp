@@ -75,10 +75,8 @@ impl Analyser {
     }
 
     fn walk_caller_script(&mut self, text: &str, token: Token) {
-        let path = super::scope::innermost_scope_path_at(
-            &self.result.global_scope,
-            token.span.start(),
-        );
+        let path =
+            super::scope::innermost_scope_path_at(&self.result.global_scope, token.span.start());
         let enclosing = self.interpreter_execution;
         self.interpreter_execution = InterpreterExecution::Possible.within(enclosing);
         self.conditional_depth += 1;
@@ -164,7 +162,9 @@ impl Analyser {
             .filter(|def| {
                 let body = def.body_span;
                 !def.params_computed
-                    && sites.iter().any(|&at| body.start() <= at && at < body.end())
+                    && sites
+                        .iter()
+                        .any(|&at| body.start() <= at && at < body.end())
             })
             .filter_map(|def| {
                 let params = self.script_params_of(def);
@@ -182,8 +182,8 @@ impl Analyser {
         for seg in &commands {
             self.sort_script_uses(seg, &mut run_by_caller, &mut other_use);
         }
-        let fixed = def.params.len()
-            - usize::from(crate::signature_scan::arity::is_variadic(&def.params));
+        let fixed =
+            def.params.len() - usize::from(crate::signature_scan::arity::is_variadic(&def.params));
         (0..fixed)
             .filter(|&index| {
                 let name = &def.params[index].name;
@@ -319,7 +319,11 @@ impl Analyser {
             &self.cached_line_index,
             self.cached_line_index_source_len,
         );
-        for group in seg.all_tokens.iter().filter(|tok| tok.kind == TokenType::Cmd) {
+        for group in seg
+            .all_tokens
+            .iter()
+            .filter(|tok| tok.kind == TokenType::Cmd)
+        {
             let descended = descend_token(&map, *group, self.lexer_config());
             for inner in segments_from_tree(descended.tree(), &map) {
                 self.commands_of(inner, depth + 1, out);
@@ -390,10 +394,14 @@ mod tests {
             assert!(found.is_empty(), "{found:?} for:\n{source}");
         }
         for call in ["t {*}$words {nosuchcommand}", "t bad \"nosuchcommand $x\""] {
-            let source =
-                format!("proc t {{label script}} {{uplevel 1 $script}}\nproc use {{words x}} {{{call}}}\n");
+            let source = format!(
+                "proc t {{label script}} {{uplevel 1 $script}}\nproc use {{words x}} {{{call}}}\n"
+            );
             let found = codes(&source, "proc use");
-            assert!(!found.contains(&"W123".to_owned()), "{found:?} for:\n{source}");
+            assert!(
+                !found.contains(&"W123".to_owned()),
+                "{found:?} for:\n{source}"
+            );
         }
     }
 
@@ -415,6 +423,10 @@ mod tests {
                       proc t {script} {return $script}\n\
                       t {nosuchcommand}\n";
         let found = codes(source, "t {nosuchcommand}");
-        assert_eq!(found.iter().filter(|code| *code == "W123").count(), 1, "{found:?}");
+        assert_eq!(
+            found.iter().filter(|code| *code == "W123").count(),
+            1,
+            "{found:?}"
+        );
     }
 }

@@ -2543,15 +2543,51 @@ fn match_ipv6_candidate(bytes: &[u8], start: usize) -> Option<usize> {
 }
 
 /// Whether nothing the source shows reads the definition: it has no use, or
-/// only merges that a call to unseen code needs.
+/// only merges that a call to unseen code needs and writes that may not happen
+/// and leave a version nothing reads either.
 fn is_unread(
     fu: &crate::compilation_unit::FunctionUnit,
     chain: &crate::def_use::DefUseChain,
 ) -> bool {
-    chain.uses.iter().all(|site| {
-        site.kind == crate::def_use::UseKind::PhiIncoming
-            && fu.ssa.is_call_merge(&site.variable, site.phi_version)
-    })
+    let mut pending = vec![chain];
+    let mut seen = HashSet::new();
+    while let Some(chain) = pending.pop() {
+        if !seen.insert(&chain.key) {
+            continue;
+        }
+        for site in &chain.uses {
+            if site.kind == crate::def_use::UseKind::PhiIncoming
+                && fu.ssa.is_call_merge(&site.variable, site.phi_version)
+            {
+                continue;
+            }
+            let Some(left) = version_left_by_kept_read(fu, &chain.key.0, site) else {
+                return false;
+            };
+            pending.extend(fu.def_use.chains.get(&(chain.key.0.clone(), left)));
+        }
+    }
+    true
+}
+
+/// The version of `name` that the statement at `site` leaves, where it reads
+/// the one before only because its write may not happen.
+fn version_left_by_kept_read(
+    fu: &crate::compilation_unit::FunctionUnit,
+    name: &str,
+    site: &crate::def_use::UseSite,
+) -> Option<crate::ssa::Version> {
+    if site.kind != crate::def_use::UseKind::VariableName || fu.cfg.kept_reads.is_empty() {
+        return None;
+    }
+    let index = usize::try_from(site.statement_index).ok()?;
+    let block = fu.ssa.blocks.get(&fu.ssa.block_id(&site.block)?)?;
+    let statement = block.statements.get(index)?;
+    let kept = fu.cfg.kept_reads.get(&statement.statement.span())?;
+    if !kept.contains(name) {
+        return None;
+    }
+    statement.defs.get(&fu.ssa.var_symbol(name)?).copied()
 }
 
 /// The names some version of which a call to a command the module cannot see

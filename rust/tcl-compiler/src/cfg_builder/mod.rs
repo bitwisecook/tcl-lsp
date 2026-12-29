@@ -301,6 +301,17 @@ struct ConditionEffects {
     unseen: bool,
 }
 
+/// Add the `skippable` writes to `reads`, and return those that nothing there
+/// read before.
+fn keep_reads(skippable: Vec<String>, reads: &mut Vec<String>) -> BTreeSet<String> {
+    let kept: BTreeSet<String> = skippable
+        .into_iter()
+        .filter(|name| !reads.contains(name))
+        .collect();
+    reads.extend(kept.iter().cloned());
+    kept
+}
+
 /// The caller-frame effects a statement's `[…]` substitutions contribute.
 #[derive(Default)]
 struct EmbeddedSubstExtras {
@@ -315,6 +326,9 @@ struct EmbeddedSubstExtras {
     /// array of a computed-key update, and what a builtin reached under
     /// another name observes ([`ReboundEffects::reads`]).
     liveness_reads: Vec<String>,
+    /// The names among [`Self::reads`] that are there only because their write
+    /// may not happen.
+    kept: BTreeSet<String>,
     /// An embedded callee runs an unreadable script at the global frame.
     opaque_global: bool,
     /// An embedded command is one the module cannot see.
@@ -361,6 +375,8 @@ impl EmbeddedReplay {
 /// ([`CfgBuilder::upvar_invalidated`]).
 struct InvalidatedStatement {
     statements: Vec<Statement>,
+    /// [`EmbeddedSubstExtras::kept`].
+    kept: BTreeSet<String>,
     /// Names computed by a builtin reached under another name.
     rebound_barrier: crate::dynamic_names::DynamicNameBarrier,
 }
@@ -550,6 +566,8 @@ pub(crate) struct CfgBuilder<'a> {
     arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::script_words`].
     script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
+    /// [`crate::cfg::Function::kept_reads`].
+    kept_reads: FxHashMap<Span, BTreeSet<String>>,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -719,6 +737,7 @@ impl<'a> CfgBuilder<'a> {
             opaque_scripts: FxHashSet::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
+            kept_reads: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
@@ -1186,8 +1205,10 @@ impl<'a> CfgBuilder<'a> {
                 .or_default()
                 .extend(reached.cloned());
         }
+        let span = stmt.span();
         let invalidated =
             self.upvar_invalidated(stmt, &embedded, &direct_effects, &embedded_effects);
+        self.record_kept_reads(span, invalidated.kept);
         self.record_rebound_barrier(invalidated.rebound_barrier);
         invalidated.statements
     }
@@ -1998,6 +2019,7 @@ impl<'a> CfgBuilder<'a> {
         let span = stmt.span();
         let extras = self.embedded_subst_extras(&stmt, embedded, embedded_effects);
         let substitution_unseen = extras.unseen;
+        let kept = extras.kept.clone();
         let rebound_barrier = direct_rebound.barrier.union(extras.rebound_barrier);
         let mut out = self.upvar_effect_statements(stmt, direct_effects, direct_rebound, extras);
         // An embedded command runs while the host's words are still being
@@ -2014,6 +2036,7 @@ impl<'a> CfgBuilder<'a> {
         }
         InvalidatedStatement {
             statements: out,
+            kept,
             rebound_barrier,
         }
     }
@@ -2385,20 +2408,24 @@ impl<'a> CfgBuilder<'a> {
         });
         let mut protected = self.protected_writes(embedded);
         protected.retain(|name| embedded_extras.contains(name));
-        for name in beside.into_iter().chain(protected) {
+        for name in beside {
             if !reads.contains(&name) {
                 reads.push(name);
             }
         }
+        let liveness_reads: Vec<String> = writes
+            .computed_key_reads
+            .into_iter()
+            .chain(observed)
+            .chain(body_reads)
+            .collect();
+        let mut kept = keep_reads(protected, &mut reads);
+        kept.retain(|name| !liveness_reads.contains(name));
         EmbeddedSubstExtras {
             defs: embedded_extras,
             reads,
-            liveness_reads: writes
-                .computed_key_reads
-                .into_iter()
-                .chain(observed)
-                .chain(body_reads)
-                .collect(),
+            liveness_reads,
+            kept,
             opaque_global: embedded_opaque_global,
             unseen: unseen || rebound.runs_script,
             rebound_barrier: rebound.barrier,
@@ -2406,8 +2433,9 @@ impl<'a> CfgBuilder<'a> {
     }
 
     /// The places a script among `embedded` writes — a `catch` or `try` body,
-    /// an `if` arm or a loop body inside a substitution — each of which the
-    /// statement reads as well as defines. An arm may not be taken, and a
+    /// an `if` arm or a loop body inside a substitution — or an operand that
+    /// `expr` may skip, each of which the statement reads as well as defines:
+    /// `$c || [set r 1]` leaves `r` as it was. An arm may not be taken, and a
     /// protected script stops at its first error, which the `catch` or `try`
     /// absorbs, so a place keeps what it held, and the store before the statement
     /// is what a later read sees there: `set c old; set r [catch {lassign {x
@@ -2418,11 +2446,18 @@ impl<'a> CfgBuilder<'a> {
         &self,
         embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
     ) -> Vec<String> {
-        crate::ir_helpers::variable_write_effects_from_commands(
-            embedded.protected_commands.iter(),
-            self.registry,
-        )
-        .names
+        let commands = &embedded.protected_commands;
+        let writes =
+            crate::ir_helpers::variable_write_effects_from_commands(commands.iter(), self.registry);
+        let mut names = writes.names;
+        names.extend(self.upvar_effects_from_commands(commands.iter()).defs);
+        names.extend(
+            self.global_effects_from_commands(commands)
+                .names
+                .into_iter()
+                .filter(|name| self.outer_write_reaches(name)),
+        );
+        names
     }
 
     /// The places among `written`, which a statement's `[…]` substitutions
@@ -2536,6 +2571,13 @@ impl<'a> CfgBuilder<'a> {
             }
         }
         effects
+    }
+
+    /// Fill [`crate::cfg::Function::kept_reads`].
+    fn record_kept_reads(&mut self, span: Span, kept: BTreeSet<String>) {
+        if !kept.is_empty() {
+            self.kept_reads.insert(span, kept);
+        }
     }
 
     /// Fill [`crate::cfg::Function::script_words`] for the words `embedded` was
@@ -2663,46 +2705,19 @@ impl<'a> CfgBuilder<'a> {
                 self.registry,
             )
         });
-        for name in beside
-            .into_iter()
-            .chain(self.protected_writes(&embedded))
-            .chain(self.skippable_condition_writes(condition))
-        {
+        for name in beside {
             if !reads.contains(&name) {
                 reads.push(name);
             }
         }
+        let kept = keep_reads(self.protected_writes(&embedded), &mut reads);
+        self.record_kept_reads(span, kept);
         ConditionEffects {
             defs,
             reads,
             opaque_global,
             unseen: unseen || rebound.runs_script,
         }
-    }
-
-    /// The cells a condition's skippable substitutions write. Tcl may not run
-    /// `[set r 1]` in `$c || [set r 1]`, so the place keeps the value it held:
-    /// the write is observed as a read as well. `proc p {c} {set r 0; if {$c
-    /// || [set r 1]} {puts $r}}` prints `0` for `p 1` on tclsh 8.4–9.1, and
-    /// O109 deleted `set r 0` when the write was taken as certain.
-    fn skippable_condition_writes(&self, condition: &ExprNode) -> Vec<String> {
-        let skipped = crate::ir_helpers::skippable_expression_commands(condition, self.registry);
-        let writes = crate::ir_helpers::variable_write_effects_from_commands(
-            skipped.all_commands(),
-            self.registry,
-        );
-        let mut names = writes.names;
-        names.extend(
-            self.upvar_effects_from_commands(skipped.all_commands())
-                .defs,
-        );
-        names.extend(
-            self.global_effects_from_commands(&skipped.commands)
-                .names
-                .into_iter()
-                .filter(|name| self.outer_write_reaches(name)),
-        );
-        names
     }
 
     /// Push the synthetic condition effects and analysis-only barriers.
@@ -3128,6 +3143,7 @@ impl<'a> CfgBuilder<'a> {
         func.caught_steps = std::mem::take(&mut self.caught_steps);
         func.arm_unbinds = std::mem::take(&mut self.arm_unbinds);
         func.script_words = std::mem::take(&mut self.script_words);
+        func.kept_reads = std::mem::take(&mut self.kept_reads);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
@@ -3512,10 +3528,12 @@ impl<'a> CfgBuilder<'a> {
             defs: extras,
             reads: mut extra_reads,
             liveness_reads,
+            kept,
             opaque_global: opaque,
             unseen,
             rebound_barrier,
         } = self.embedded_subst_extras(stmt, &embedded, &embedded_effects);
+        self.record_kept_reads(stmt.span(), kept);
         self.record_rebound_barrier(rebound_barrier);
 
         if unseen {
