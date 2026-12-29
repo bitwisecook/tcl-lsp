@@ -1461,8 +1461,8 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Err(e) => return err(e),
     };
     let body_str = body_text.to_str();
-    let body = match vm.prepare_procedure_body(
-        Some((&body_key, &params.to_str())),
+    let body = match vm.define_procedure_body(
+        (&body_key, &params.to_str()),
         &params_vec,
         &namespace,
         &body_str,

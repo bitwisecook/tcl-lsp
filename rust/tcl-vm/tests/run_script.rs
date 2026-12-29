@@ -2597,3 +2597,38 @@ fn child_environment_reads_drop_stale_elements() {
     ";
     assert_eq!(run(script).1, "0 {1 0} {}");
 }
+
+/// Procedures no compiled module holds, so each body compiles at its first
+/// call: in the state that call finds, as in C. tclsh 8.6 and 9.0 print this.
+#[test]
+fn a_first_call_compiles_in_the_state_it_finds() {
+    let (_, _, out) = run(r#"set P proc
+$P greet {} { return [string length abc] }
+rename string real_string
+proc string args { return shadow }
+puts [greet]
+rename string {}
+rename real_string string
+puts [greet]
+namespace eval a { proc h {} { return ::a::h }; $::P p {} { h } }
+namespace eval b { proc h {} { return ::b::h } }
+rename a::p b::p
+puts [b::p]
+$P bad {} { puts one; puts "two }
+puts [catch bad message]
+puts $message
+$P t {} { set a 1; incr a }
+trace add execution t leavestep {apply {args { puts "step [lindex $args 0]" }}}
+puts [t]
+trace remove execution t leavestep {apply {args { puts "step [lindex $args 0]" }}}
+puts [t]
+$P self {} { $::P self {} { return second }; return first }
+puts [self][self]
+$P gone {} { rename gone {}; return deleted }
+puts [gone][info commands gone]
+"#);
+    assert_eq!(
+        out,
+        "shadow\n3\n::b::h\none\n1\nmissing \"\nstep set a 1\nstep incr a\n2\n2\nfirstsecond\ndeleted\n"
+    );
+}

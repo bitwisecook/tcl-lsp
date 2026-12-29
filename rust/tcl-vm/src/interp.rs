@@ -11263,6 +11263,33 @@ impl Vm {
             .cloned()
     }
 
+    /// The body a `proc` definition stores. The enclosing module's assembly is
+    /// admitted while that module is the one known; any other body compiles at
+    /// the first call, as C's does ([`Self::ensure_proc_traced`]).
+    pub(crate) fn define_procedure_body(
+        &mut self,
+        (name, parameter_source): (&str, &str),
+        parameters: &[crate::command::Param],
+        namespace: &str,
+        src: &str,
+    ) -> Result<CompiledUnit, TclError> {
+        if self.compiler.is_none() || self.module_proc(name, parameter_source, src).is_some() {
+            return self.prepare_procedure_body(
+                Some((name, parameter_source)),
+                parameters,
+                namespace,
+                src,
+            );
+        }
+        Ok(CompiledUnit::new(
+            Rc::default(),
+            namespace.to_owned(),
+            self.profile_generation,
+            self.trace_deopt_epoch(),
+            CompilerProvenance::Deferred(self.compiler_generation),
+        ))
+    }
+
     /// Compile or admit exactly one procedure body. Every proc-like runtime
     /// surface funnels through this owner so compilation always carries
     /// procedure context (`is_proc`, formal LVT names, namespace, profile and
@@ -16557,6 +16584,23 @@ mod family_b_tests {
         vm.set_dialect_profile(
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         );
+    }
+
+    #[test]
+    fn a_procedure_no_module_holds_compiles_at_its_first_call() {
+        let mut vm = Vm::new();
+        vm.set_compiler(Box::new(BytecodeCompileService::default()));
+        assert_eq!(
+            eval_value(&mut vm, "set definer proc; $definer p {} { return 1 }"),
+            ""
+        );
+        let provenance = |vm: &Vm| match vm.commands.get("p") {
+            Some(Command::Proc(proc)) => proc.body.compiler,
+            _ => panic!("p is a procedure"),
+        };
+        assert!(matches!(provenance(&vm), CompilerProvenance::Deferred(_)));
+        assert_eq!(eval_value(&mut vm, "p"), "1");
+        assert!(provenance(&vm).is_current_service(vm.compiler_generation));
     }
 
     #[test]
