@@ -78,6 +78,7 @@ mod expr;
 mod frame;
 mod interp;
 mod release_units;
+mod script_library;
 mod subst;
 mod vars;
 

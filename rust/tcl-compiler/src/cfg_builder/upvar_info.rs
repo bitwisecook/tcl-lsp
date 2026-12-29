@@ -252,6 +252,18 @@ pub struct UpvarInfo {
     /// default, or `None` where the parameter list cannot be read. A
     /// parameter with no default has no entry: a call omitting it raises.
     pub param_defaults: BTreeMap<String, Option<String>>,
+    /// The jumps of the loop around a call the call may make (`return -code
+    /// break`).
+    pub loop_jumps: super::jumps::LoopJumps,
+    /// The parameters it runs as a script, whose `return -code break` is the
+    /// call's own completion.
+    pub jump_scripts: super::jumps::ScriptParams,
+    /// The procedures this one leaves for by `tailcall`. Structural
+    /// bookkeeping, as [`Self::plain_calls`] is.
+    pub tail_calls: BTreeSet<String>,
+    /// The jumps it makes further out than its own call (`return -level 2
+    /// -code break`), until they are given to its callers.
+    pub outer_jumps: super::jumps::LoopJumps,
     /// Parameters whose value the proc runs as a script in its own frame
     /// (`proc run {s} {eval $s}`). A script passed for one reaches its caller
     /// one level up, as the body of a lambda applied there does.
@@ -401,6 +413,8 @@ impl UpvarInfo {
             && !self.caller_frame_opaque_writes
             && self.caller_frame_spelled_writes == SpelledCallerWrites::None
             && !self.caller_frame_opaque_reads
+            && !self.loop_jumps.any()
+            && self.jump_scripts.is_empty()
             && !self.runs_computed_command()
     }
 

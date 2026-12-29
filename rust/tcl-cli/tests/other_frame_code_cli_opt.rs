@@ -181,6 +181,27 @@ fn a_global_written_through_any_link_is_seen() {
     }
 }
 
+/// A script at the global frame is read inside brackets and conditions too
+/// (#3407).
+#[test]
+fn a_global_store_that_a_bracketed_global_script_reads_is_kept() {
+    for (series, tclsh) in tclshs_from("8.4") {
+        for body in [
+            "set z [uplevel #0 {expr {$x + 1}}]; return $z",
+            "return [uplevel #0 {format $x}]",
+            "return [uplevel #0 {expr {[set x] + 1}}]",
+            "return [uplevel #0 {uplevel #0 {incr x}}]",
+            "return [uplevel #0 [list uplevel #0 {format $x}]]",
+            "return [namespace eval :: {format $x}]",
+            "if {[uplevel #0 {expr {$x > 1}}]} {return big}; return small",
+            "while {[uplevel #0 {expr {$x < 1}}]} {}; return ok",
+        ] {
+            let source = format!("proc p {{}} {{{body}}}\nset x 5\nputs [p]\nset x 6\nputs $x\n");
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
 /// Code that touches no name of this frame keeps no store.
 #[test]
 fn harmless_code_in_another_frame_keeps_no_store() {

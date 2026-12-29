@@ -1,0 +1,60 @@
+==== 8.4 file ====
+1:couldn't open "/": illegal operation on a directory:POSIX EISDIR {illegal operation on a directory}
+1:couldn't open "/nonexistent/x": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/nonexistent": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/dev/null": file already exists:POSIX EEXIST {file already exists}
+1:couldn't open "/dev/null/x": not a directory:POSIX ENOTDIR {not a directory}
+==== 8.4 stdin ====
+1:couldn't open "/": illegal operation on a directory:POSIX EISDIR {illegal operation on a directory}
+1:couldn't open "/nonexistent/x": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/nonexistent": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/dev/null": file already exists:POSIX EEXIST {file already exists}
+1:couldn't open "/dev/null/x": not a directory:POSIX ENOTDIR {not a directory}
+==== 8.5 file ====
+1:couldn't open "/": illegal operation on a directory:POSIX EISDIR {illegal operation on a directory}
+1:couldn't open "/nonexistent/x": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/nonexistent": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/dev/null": file already exists:POSIX EEXIST {file already exists}
+1:couldn't open "/dev/null/x": not a directory:POSIX ENOTDIR {not a directory}
+==== 8.5 stdin ====
+1:couldn't open "/": illegal operation on a directory:POSIX EISDIR {illegal operation on a directory}
+1:couldn't open "/nonexistent/x": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/nonexistent": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/dev/null": file already exists:POSIX EEXIST {file already exists}
+1:couldn't open "/dev/null/x": not a directory:POSIX ENOTDIR {not a directory}
+==== 8.6 file ====
+1:couldn't open "/": illegal operation on a directory:POSIX EISDIR {illegal operation on a directory}
+1:couldn't open "/nonexistent/x": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/nonexistent": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/dev/null": file already exists:POSIX EEXIST {file already exists}
+1:couldn't open "/dev/null/x": not a directory:POSIX ENOTDIR {not a directory}
+==== 8.6 stdin ====
+1:couldn't open "/": illegal operation on a directory:POSIX EISDIR {illegal operation on a directory}
+1:couldn't open "/nonexistent/x": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/nonexistent": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/dev/null": file already exists:POSIX EEXIST {file already exists}
+1:couldn't open "/dev/null/x": not a directory:POSIX ENOTDIR {not a directory}
+==== 9.0 file ====
+1:couldn't open "/": is a directory:POSIX EISDIR {is a directory}
+1:couldn't open "/nonexistent/x": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/nonexistent": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/dev/null": file exists:POSIX EEXIST {file exists}
+1:couldn't open "/dev/null/x": not a directory:POSIX ENOTDIR {not a directory}
+==== 9.0 stdin ====
+1:couldn't open "/": is a directory:POSIX EISDIR {is a directory}
+1:couldn't open "/nonexistent/x": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/nonexistent": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/dev/null": file exists:POSIX EEXIST {file exists}
+1:couldn't open "/dev/null/x": not a directory:POSIX ENOTDIR {not a directory}
+==== 9.1 file ====
+1:couldn't open "/": is a directory:POSIX EISDIR {is a directory}
+1:couldn't open "/nonexistent/x": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/nonexistent": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/dev/null": file exists:POSIX EEXIST {file exists}
+1:couldn't open "/dev/null/x": not a directory:POSIX ENOTDIR {not a directory}
+==== 9.1 stdin ====
+1:couldn't open "/": is a directory:POSIX EISDIR {is a directory}
+1:couldn't open "/nonexistent/x": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/nonexistent": no such file or directory:POSIX ENOENT {no such file or directory}
+1:couldn't open "/dev/null": file exists:POSIX EEXIST {file exists}
+1:couldn't open "/dev/null/x": not a directory:POSIX ENOTDIR {not a directory}

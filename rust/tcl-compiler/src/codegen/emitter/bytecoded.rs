@@ -387,6 +387,9 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     // proc-local scalar path below keeps its specialised `DICT_*` opcodes.
     let local = scalar_target(ctx, 1, &rest[0]);
     if local.is_none() && matches!(sub, "set" | "unset" | "incr" | "append" | "lappend") {
+        if !ctx.vm_release().has_invoke_replace() {
+            return false;
+        }
         dict_ensemble(ctx, sub, rest);
         return true;
     }
@@ -559,7 +562,10 @@ fn namespace_cmd(ctx: &mut CodegenCtx, args: &[String], used_generic_invoke: &mu
     // the ensemble-rewrite form for the `eval` subcommand with a namespace and
     // at least one body word, whether the body is a braced literal, a dynamic
     // `$body`, or several words concatenated into the script.
-    if args.first().map(String::as_str) != Some("eval") || args.len() < 3 {
+    if !ctx.vm_release().has_invoke_replace()
+        || args.first().map(String::as_str) != Some("eval")
+        || args.len() < 3
+    {
         return false;
     }
     ctx.push_lit("namespace");
