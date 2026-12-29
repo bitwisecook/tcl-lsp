@@ -994,9 +994,10 @@ impl ExprOps for ExprEval<'_> {
     type Error = TclError;
 
     fn literal(&mut self, text: &str) -> Result<Value, TclError> {
+        // The operand keeps its spelling, as C's literal does: `0x10 eq 16` is
+        // 0 and `0x10 ** 1` is `0x10`.
         Ok(match number::parse_whole(text) {
-            Some(Number::Int(n)) => Value::int(n),
-            Some(Number::Double(f)) => Value::double(f),
+            Some(Number::Int(n)) if n.to_string() == text => Value::int(n),
             _ => Value::string(text),
         })
     }

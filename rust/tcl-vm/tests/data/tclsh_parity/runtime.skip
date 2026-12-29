@@ -23,3 +23,5 @@ double_string_reread_precision
 core_namespaces
 # Failed opens: the WASM runtime names some reasons "I/O error" and sets no POSIX error code (#2342).
 open_errors
+# A constant in parentheses: C runs it as it compiles a procedure, which the standalone runtime does not do (#3626).
+grouped_numbers

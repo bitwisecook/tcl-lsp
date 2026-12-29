@@ -2097,3 +2097,36 @@ fn a_braced_dollar_name_is_not_the_variable_after_the_dollar() {
     printing_1(&since_84, "8.4");
     printing_1(&since_86, "8.6");
 }
+
+/// A parenthesised number is a compiled `expr`'s result as it was written
+/// from 8.5 (#3626), and the base of `** 1` is that operand (#3323).
+#[test]
+fn a_grouped_number_keeps_its_spelling() {
+    assert_rewrites(
+        "8.5",
+        &[
+            ("proc p {} {expr {(1.50)}}\nputs [p]\n", "1.50\n", ""),
+            (
+                "proc p {} {set x [expr {(0x10)}]; return $x-$x}\nputs [p]\n",
+                "0x10-0x10\n",
+                "",
+            ),
+            (
+                "proc p a {return [expr {$a ? (0x10) : (7)}]}\nputs [p 1][p 0]\n",
+                "0x107\n",
+                "",
+            ),
+            (
+                "proc p {} {set x [expr {(1.50)}]; string length $x}\nputs [p]\n",
+                "4\n",
+                "",
+            ),
+            (
+                "proc p {} {set x [expr {1 ? 0x10 ** 1 : 1 + 1}]; string length $x}\nputs [p]\n",
+                "4\n",
+                "",
+            ),
+            ("set x [expr {(1.50)}]\nputs $x\n", "1.5\n", ""),
+        ],
+    );
+}

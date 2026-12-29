@@ -351,6 +351,15 @@ impl<'r> CodegenCtx<'r> {
         }
     }
 
+    /// [`Self::parse_compile_expr`] for the word of an `expr` command.
+    pub(crate) fn parse_result_expr(&self, source: &str) -> crate::expr_ast::ExprNode {
+        crate::expr_parser::keep_grouped_spellings(
+            self.parse_compile_expr(source),
+            source,
+            &|text| self.parse_compile_expr(text),
+        )
+    }
+
     /// Create a new emission context.
     ///
     /// When `is_proc` is true, variable references use LVT-based
