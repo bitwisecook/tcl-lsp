@@ -74,9 +74,9 @@ impl<'a> MethodTable<'a> {
             return;
         }
         let (into, from) = if export {
-            (&mut self.exported, &mut self.unexported)
+            (&mut *self.exported, &mut *self.unexported)
         } else {
-            (&mut self.unexported, &mut self.exported)
+            (&mut *self.unexported, &mut *self.exported)
         };
         from.remove(name);
         into.insert(name.to_owned());

@@ -294,6 +294,14 @@ impl CompileService for ScriptOnlyCompilerSvc {
         self.0.compile_for_profile(src, profile)
     }
 
+    fn compile_script_for_profile(
+        &self,
+        target: ScriptCompileTarget<'_>,
+        profile: &'static DialectProfile,
+    ) -> Result<Self::Module, CompileError> {
+        self.0.compile_script_for_profile(target, profile)
+    }
+
     fn compile_traced_for_profile(
         &self,
         src: &str,

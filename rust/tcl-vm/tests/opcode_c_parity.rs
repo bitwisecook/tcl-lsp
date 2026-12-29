@@ -2185,6 +2185,7 @@ mod compiler {
     use tcl_dialect::DialectProfile;
     use tcl_runtime_api::{
         CompileError, CompileService, ProcedureCompileTarget, ProcedureDispatch,
+        ScriptCompileTarget,
     };
 
     pub const SEEDED_PROC_DEF: &str = "proc p {} {this body is replaced by the seeded one}";
@@ -2236,6 +2237,17 @@ mod compiler {
         ) -> Result<Self::Module, CompileError> {
             self.inner
                 .compile_for_profile(src, profile)
+                .map(|module| self.inject(src, module))
+        }
+
+        fn compile_script_for_profile(
+            &self,
+            target: ScriptCompileTarget<'_>,
+            profile: &'static DialectProfile,
+        ) -> Result<Self::Module, CompileError> {
+            let src = target.source;
+            self.inner
+                .compile_script_for_profile(target, profile)
                 .map(|module| self.inject(src, module))
         }
 

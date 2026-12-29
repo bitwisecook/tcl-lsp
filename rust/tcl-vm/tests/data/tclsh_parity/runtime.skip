@@ -22,3 +22,7 @@ audit_nested_rebinding 8.4 stdin
 audit_nested_value_rebinding 8.4 stdin
 # A coroutine that `tclsh` resumes from standard input settles an unusual code as at the top level.
 audit_sourced_return stdin
+# The WASM runtime runs a definition script in the caller's frame and namespace.
+tcloo_definitions
+tcloo_exports
+tcloo_private
