@@ -182,6 +182,7 @@ impl Frame {
             body_invocation: None,
             package: None,
             source_file: None,
+            suspended: super::deferred_entry::SuspendedCommands::default(),
             tailcall_invocation: None,
             catch: None,
             subst: None,

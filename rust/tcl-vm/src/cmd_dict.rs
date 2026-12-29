@@ -18,14 +18,15 @@
 
 //! The `dict` ensemble over the VM's typed dictionary representation.
 
+mod suspended_bodies;
+
 use std::rc::Rc;
 
 use tcl_cmd_core::dict::PairVariable;
 use tcl_dialect::TclVersion;
-use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::{Code, Completion};
 
-use crate::command::{BuiltinFn, settle_control_options};
+use crate::command::BuiltinFn;
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
@@ -960,33 +961,22 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
                 Err(error) => return crate::command::completion_from_cmd_error(vm, error.into()),
             }
         }
-        let mut outcome = vm.eval_value_at_level(vm.current_level(), body);
-        if let Some(refusal) = vm.refused_completion() {
-            return refusal;
-        }
-        if outcome.code == Code::Error {
-            scope_body_error(vm, compiled, b"body of \"dict with\"");
-        }
-        if plan.writeback == tcl_registry::dictionary_scope::DictionaryWriteback::NormalOnly
-            && outcome.code != Code::Ok
-        {
-            return outcome;
-        }
-        // The saved body result owns a native reference while writeback invokes
-        // commands that can replace the interpreter's current result.
-        outcome.result = outcome.result.into_native_reference();
-        if plan.writeback == tcl_registry::dictionary_scope::DictionaryWriteback::NormalOnly {
-            return writeback_jim_dict_with(
-                vm,
-                (variable, &name),
-                path,
+        suspended_bodies::defer(
+            vm,
+            body,
+            suspended_bodies::DictWith {
+                variable: variable.clone().into_native_reference(),
+                name,
+                path: path
+                    .iter()
+                    .cloned()
+                    .map(Value::into_native_reference)
+                    .collect(),
                 mappings,
-                &plan,
-                &original_names,
-                outcome,
-            );
-        }
-        writeback_tcl_dict_with(vm, &name, path, &mappings, plan.writeback_failure, outcome)
+                plan,
+                compiled,
+            },
+        )
     })();
     if let Err(error) = original_names.finish(vm) {
         return crate::command::completion_from_cmd_error(vm, error);
@@ -1171,23 +1161,13 @@ fn cmd_dict_for(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         Ok(pairs) => pairs,
         Err(error) => return error,
     };
-    for (key, value) in pairs {
-        let names = [&*key_name, &*value_name];
-        if let Err((_, error)) = store_pair_variables(vm, names, [key, value], compiled) {
-            return error;
-        }
-        let completion = vm.eval_value_at_level(vm.current_level(), body);
-        if let Some(refusal) = vm.refused_completion() {
-            return refusal;
-        }
-        match completion.code {
-            Code::Ok | Code::Continue => {}
-            Code::Break => break,
-            Code::Error => return each_body_error(vm, compiled, "dict for", completion),
-            _ => return completion,
-        }
-    }
-    settle_control_options(vm, ok(Value::empty()), ControlOptionPolicy::FRESH_SETTLED)
+    vm.defer_script_loop(suspended_bodies::DictLoop {
+        names: [key_name, value_name],
+        pairs: pairs.into_iter(),
+        body: body.clone().into_native_reference(),
+        compiled,
+        collected: None,
+    })
 }
 
 /// Assign one pair of a `dict for`, `dict map` or `dict filter script` to its
@@ -1262,49 +1242,18 @@ fn cmd_dict_map(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         Ok(objects) => objects,
         Err(error) => return crate::command::completion_from_cmd_error(vm, error),
     };
-    let mut output =
-        match Value::dict(Vec::new()).prepare_native_dictionary(objects.string_protocol()) {
-            Ok(output) => output,
-            Err(error) => return crate::command::completion_from_cmd_error(vm, error.into()),
-        };
-    let mut last_options = Value::empty();
-    for (key, value) in pairs {
-        let names = [&*key_name, &*value_name];
-        if let Err((_, error)) = store_pair_variables(vm, names, [key, value], compiled) {
-            return error;
-        }
-        let completion = vm.eval_value_at_level(vm.current_level(), body);
-        if let Some(refusal) = vm.refused_completion() {
-            return refusal;
-        }
-        match completion.code {
-            Code::Ok => {
-                let key = match vm.read_variable_result_bytes(&key_name, None) {
-                    Ok(key) => key,
-                    Err(error) => return error,
-                };
-                if let Err(error) = output.set_member(key, completion.result) {
-                    return crate::command::completion_from_cmd_error(vm, error.into());
-                }
-                last_options = completion.options;
-            }
-            Code::Continue => last_options = completion.options,
-            Code::Break => {
-                return settle_control_options(
-                    vm,
-                    ok(Value::empty()),
-                    ControlOptionPolicy::FRESH_SETTLED,
-                );
-            }
-            Code::Error => return each_body_error(vm, compiled, "dict map", completion),
-            _ => return completion,
-        }
-    }
-    settle_control_options(
-        vm,
-        Completion::new(Code::Ok, output.into_value(), last_options),
-        ControlOptionPolicy::FRESH_FORWARDED,
-    )
+    let output = match Value::dict(Vec::new()).prepare_native_dictionary(objects.string_protocol())
+    {
+        Ok(output) => output,
+        Err(error) => return crate::command::completion_from_cmd_error(vm, error.into()),
+    };
+    vm.defer_script_loop(suspended_bodies::DictLoop {
+        names: [key_name, value_name],
+        pairs: pairs.into_iter(),
+        body: body.clone().into_native_reference(),
+        compiled,
+        collected: Some((output, Value::empty())),
+    })
 }
 
 /// Explicit original key/variable pairs surround a caller-frame body.
@@ -1400,27 +1349,16 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             Err(error) => return error,
         };
         drop(root);
-        let mut outcome = vm.eval_value_at_level(vm.current_level(), body);
-        if let Some(refusal) = vm.refused_completion() {
-            return refusal;
-        }
-        if outcome.code == Code::Error {
-            scope_body_error(vm, compiled, b"body of \"dict update\"");
-        }
-        outcome.result = outcome.result.into_native_reference();
-        match vm.dictionary_scope_writeback_bytes(
-            &name,
-            crate::interp::native_dictionary::DictionaryVariablePublication::CommandName,
-            &objects,
-            |vm, root| {
-                reflect_dictionary_scope_leaf(vm, root, &mappings)
-                    .map(Some)
-                    .map_err(|error| crate::command::completion_from_cmd_error(vm, error))
+        suspended_bodies::defer(
+            vm,
+            body,
+            suspended_bodies::DictUpdate {
+                name,
+                objects,
+                mappings,
+                compiled,
             },
-        ) {
-            Ok(()) => outcome,
-            Err(error) => error,
-        }
+        )
     })();
     if let Err(error) = original_names.finish(vm) {
         return crate::command::completion_from_cmd_error(vm, error);

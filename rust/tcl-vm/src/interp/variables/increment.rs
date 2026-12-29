@@ -37,6 +37,18 @@ impl Vm {
         self.increment_selected_bytes(name, key, (amount, evaluation), None)
     }
 
+    /// Increment the array element `name`, whose array is a procedure local
+    /// the release addresses by its slot.
+    pub(crate) fn increment_local_element(
+        &mut self,
+        name: &[u8],
+        amount: &Value,
+        evaluation: tcl_runtime_api::CommandEvaluation,
+    ) -> Result<tcl_runtime_api::VariableUpdateResult<Value>, Completion<Value>> {
+        let element = self.resolve_var_from_bytes(name, self.current_level());
+        self.increment_selected_bytes(name, None, (amount, evaluation), element)
+    }
+
     fn prepare_increment_read_phase(
         &mut self,
         amount: &Value,

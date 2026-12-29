@@ -18,9 +18,7 @@
 
 //! The untraced dispatch of a word list by command kind (procedure, alias, native, builtin) and settling a synchronously run native command.
 
-use super::super::{
-    EnteredCommand, ExecLeaveCtx, Frame, NativeWordDispatch, OriginalExecutionOwner, Tick,
-};
+use super::super::{EnteredCommand, Frame, NativeWordDispatch, Tick};
 use crate::command::Command;
 use crate::interp::native_operation_currency::NativeOperationScope;
 use crate::interp::{CommandSidecarHandle, CommandSidecarKey, Vm, err};
@@ -117,9 +115,12 @@ impl Vm {
                 proc: Box::new(req.proc),
                 invoked: req.invoked,
                 argv: req.arguments,
-                lambda_registration: Some(req.registration),
-                usage: Vec::new(),
+                lambda_registration: req.registration,
+                usage: req.usage,
             });
+        }
+        if let Some(enter) = self.pending.entry.take() {
+            return Some(Tick::Enter(enter));
         }
         // An `eval`/`uplevel`/`apply`-style builtin defers its body to the
         // explicit stack (yieldable): drain it into a `PushScript`, whose
@@ -303,30 +304,15 @@ impl Vm {
             Ok(reached) => reached,
             Err(error) => self.settle_native_dispatch(f, error),
         };
-        if matches!(
-            &result,
-            Ok(Some(
-                Tick::Call { .. }
-                    | Tick::PushScript { .. }
-                    | Tick::PushCatch(_)
-                    | Tick::PushEval(_)
-                    | Tick::PushSubst { .. }
-                    | Tick::PushEachLoop { .. }
-                    | Tick::PushControl { .. }
-                    | Tick::PushExpression { .. }
-                    | Tick::PushTry { .. }
-            ))
-        ) && let Some(lease) = jim_lease
+        if let Ok(Some(tick)) = &result
+            && tick.pushes_activation()
+            && let Some(lease) = jim_lease
         {
-            let context = self.pending_exec_leave.get_or_insert_with(|| ExecLeaveCtx {
-                original_scopes: vec![OriginalExecutionOwner::Entered(original_scope.clone())],
-                traces: false,
-                jim_commands: Vec::new(),
-                cmd_string: None,
-                leave_owner: None,
-                step_scopes: 0,
-            });
-            context.jim_commands.push(lease);
+            if self.pending_exec_leave.is_empty() {
+                self.pending_exec_leave
+                    .push(Self::original_scope_context(original_scope.clone()));
+            }
+            self.pending_exec_leave[0].jim_commands.push(lease);
         }
         result
     }
@@ -357,7 +343,8 @@ impl Vm {
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Ensemble(e)) => {
-                let res = self.dispatch_ensemble("", &e, &words[1..]);
+                let res =
+                    self.with_tail_invocation(true, |vm| vm.dispatch_ensemble("", &e, &words[1..]));
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Object(key)) => {
@@ -365,12 +352,14 @@ impl Vm {
                 self.settle_native_dispatch(f, res)
             }
             None => {
-                let result = self.invoke_missing_command_value_in_context(
-                    dispatch.context,
-                    original,
-                    &words[1..],
-                    tcl_registry::command_lookup::CommandLookupOrigin::Ordinary,
-                );
+                let result = self.with_tail_invocation(true, |vm| {
+                    vm.invoke_missing_command_value_in_context(
+                        dispatch.context,
+                        original,
+                        &words[1..],
+                        tcl_registry::command_lookup::CommandLookupOrigin::Ordinary,
+                    )
+                });
                 self.settle_native_dispatch(f, result)
             }
         }
@@ -378,7 +367,7 @@ impl Vm {
 
     /// The procedure arm of [`Self::dispatch_selected_words`], out of line so
     /// its locals are not in the frame a native command dispatch recurses
-    /// through (a `TclOO` method call; see `OO_DISPATCH_DEPTH_LIMIT`).
+    /// through (a host callback; see `OO_DISPATCH_DEPTH_LIMIT`).
     #[inline(never)]
     fn dispatch_procedure_words(
         &mut self,
@@ -564,12 +553,14 @@ impl Vm {
         {
             return self.dispatch_words_entry_in_context(frame, words, None, context, usage, false);
         }
-        let result = self.invoke_missing_command_value_in_context(
-            context,
-            head,
-            arguments,
-            tcl_registry::command_lookup::CommandLookupOrigin::AliasInvocation,
-        );
+        let result = self.with_tail_invocation(true, |vm| {
+            vm.invoke_missing_command_value_in_context(
+                context,
+                head,
+                arguments,
+                tcl_registry::command_lookup::CommandLookupOrigin::AliasInvocation,
+            )
+        });
         self.settle_native_dispatch(frame, result)
     }
 

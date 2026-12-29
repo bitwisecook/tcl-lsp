@@ -490,6 +490,7 @@ fn read_property(vm: &mut Vm, obj_key: OoId, dashed: &str) -> Result<Value, Comp
     let accessor = property_accessor_key(vm, dashed, false);
     let invoked = Value::new_native_string_bytes(display_oo_bytes(vm, obj_key));
     let completion = oo_invoke(vm, obj_key, &accessor, &[], false, &invoked);
+    let completion = vm.settle_native_invoke(completion);
     accessor_result(completion, vm.oo.method_name_bytes(dashed), false)
 }
 
@@ -502,6 +503,7 @@ fn write_property(
     let accessor = property_accessor_key(vm, dashed, true);
     let invoked = Value::new_native_string_bytes(display_oo_bytes(vm, obj_key));
     let completion = oo_invoke(vm, obj_key, &accessor, &[value], false, &invoked);
+    let completion = vm.settle_native_invoke(completion);
     accessor_result(completion, vm.oo.method_name_bytes(dashed), true)?;
     Ok(())
 }

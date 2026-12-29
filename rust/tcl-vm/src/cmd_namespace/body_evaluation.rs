@@ -19,6 +19,7 @@
 //! Running a script body in a namespace frame: `namespace eval` and `namespace inscope`.
 
 use crate::command::settle_control_options;
+use crate::exec::{CommandEntry, SuspendedCommand};
 use crate::interp::Vm;
 use crate::value::Value;
 use tcl_native_model::native_eval_object::{EvalObjectPurpose, NativeNamespaceFramePurpose};
@@ -35,7 +36,7 @@ use tcl_runtime_api::{Code, Completion};
 fn eval_in_ns(
     vm: &mut Vm,
     original: &Value,
-    body: NamespaceBody<'_>,
+    body: NamespaceBody,
     frame_purpose: NativeNamespaceFramePurpose,
     create: bool,
 ) -> Completion<Value> {
@@ -82,36 +83,60 @@ fn eval_in_ns(
             Ok(arguments) => arguments,
             Err(error) => return crate::command::completion_from_cmd_error(vm, error),
         };
-        vm.push_ns_eval_token_frame(token, call_argv);
-        vm.enter_ns_script();
-        let result = eval_namespace_body(vm, body);
-        // The namespace the script ran in names its error frame (C's
-        // `NsEval_Callback`): read while it is still current.
-        let failed = match &result {
-            Ok(completion) => completion.code == Code::Error,
-            Err(_) => true,
+        let placed = match &body {
+            NamespaceBody::Eval(parts) => match parts.as_slice() {
+                [script] => vm
+                    .literal_body_location(script)
+                    .or_else(|| vm.forwarded_literal_location(script)),
+                _ => None,
+            },
+            NamespaceBody::Inscope { .. } => None,
         };
-        let frame_namespace = if failed {
-            tcl_cmd_core::namespace::current_original(vm)
-                .ok()
-                .map(|fqn| fqn.string_bytes().to_vec())
-        } else {
-            None
-        };
+        vm.defer_entry(move |vm| {
+            vm.push_ns_eval_token_frame(token, call_argv);
+            vm.enter_ns_script();
+            let suspended = Box::new(SuspendedNamespaceScript(frame_purpose));
+            match namespace_script(vm, body) {
+                Ok((script, purpose, location)) => vm.enter_original_script_value(
+                    &script,
+                    purpose,
+                    location,
+                    Some(placed.into()),
+                    suspended,
+                ),
+                Err(completion) => suspended.settle(vm, completion),
+            }
+        })
+    })();
+    if let Err(error) = original_names.finish(vm) {
+        return crate::command::completion_from_cmd_error(vm, error);
+    }
+    reached
+}
+
+/// `namespace eval` or `inscope` whose script is running in the namespace's
+/// frame.
+struct SuspendedNamespaceScript(NativeNamespaceFramePurpose);
+
+impl SuspendedNamespaceScript {
+    fn leave(vm: &mut Vm) {
         vm.leave_ns_script();
         vm.pop_ns();
         vm.pop_call_frame();
-        if let Err(error) = original_names.check(vm) {
-            return crate::command::completion_from_cmd_error(vm, error);
-        }
-        let completion = match result {
-            Ok(completion) => completion,
-            Err(error) => crate::command::completion_from_tcl_error(vm, error),
-        };
-        if completion.code == Code::Error
-            && let Some(fqn) = frame_namespace
-        {
-            let command = match frame_purpose {
+    }
+}
+
+impl SuspendedCommand for SuspendedNamespaceScript {
+    fn settle(self: Box<Self>, vm: &mut Vm, completion: Completion<Value>) -> CommandEntry {
+        // The namespace the script ran in names its error frame (C's
+        // `NsEval_Callback`): read while it is still current.
+        let frame_namespace = (completion.code == Code::Error)
+            .then(|| tcl_cmd_core::namespace::current_original(vm).ok())
+            .flatten()
+            .map(|fqn| fqn.string_bytes().to_vec());
+        Self::leave(vm);
+        if let Some(fqn) = frame_namespace {
+            let command = match self.0 {
                 NativeNamespaceFramePurpose::Eval => "eval",
                 NativeNamespaceFramePurpose::Inscope => "inscope",
             };
@@ -120,65 +145,65 @@ fn eval_in_ns(
             let line = vm.error_line();
             vm.append_frame_text(&format!("{} line {line}", String::from_utf8_lossy(&text)));
         }
-        settle_control_options(vm, completion, ControlOptionPolicy::FRESH_FORWARDED)
-    })();
-    if let Err(error) = original_names.finish(vm) {
-        return crate::command::completion_from_cmd_error(vm, error);
+        settle_control_options(vm, completion, ControlOptionPolicy::FRESH_FORWARDED).into()
     }
-    reached
+
+    fn abandon(self: Box<Self>, vm: &mut Vm) {
+        Self::leave(vm);
+    }
 }
 
 /// Original body operands retain their own source and concatenation protocols.
 /// Assembly occurs in the already selected namespace frame, after argv is set.
-#[derive(Clone, Copy)]
-enum NamespaceBody<'a> {
-    Eval(&'a [Value]),
+enum NamespaceBody {
+    Eval(Vec<Value>),
     Inscope {
-        script: &'a Value,
-        extra: &'a [Value],
+        script: Value,
+        extra: Vec<Value>,
         jim: bool,
     },
 }
 
-fn eval_namespace_body(
+/// The words of a command that has returned, for the script it deferred.
+fn retained(words: &[Value]) -> Vec<Value> {
+    words
+        .iter()
+        .cloned()
+        .map(Value::into_native_reference)
+        .collect()
+}
+
+type NamespaceScript = (
+    Value,
+    EvalObjectPurpose,
+    Option<tcl_runtime_api::script_source_location::ScriptSourceLocation>,
+);
+
+fn namespace_script(
     vm: &mut Vm,
-    body: NamespaceBody<'_>,
-) -> Result<Completion<Value>, crate::error::TclError> {
-    let frame = match body {
-        NamespaceBody::Eval([script]) => vm
-            .literal_body_location(script)
-            .or_else(|| vm.forwarded_literal_location(script)),
-        _ => None,
-    };
-    let concatenated;
-    let (body, purpose, location) = match body {
-        NamespaceBody::Eval([original]) => (
-            original,
-            EvalObjectPurpose::NamespaceBody,
-            original.source_location(),
-        ),
+    body: NamespaceBody,
+) -> Result<NamespaceScript, Completion<Value>> {
+    match body {
+        NamespaceBody::Eval(mut parts) if parts.len() == 1 => {
+            let original = parts.remove(0);
+            let location = original.source_location();
+            Ok((original, EvalObjectPurpose::NamespaceBody, location))
+        }
         NamespaceBody::Eval(parts) => {
-            concatenated = tcl_cmd_core::list::concat_selected(vm, parts).map_err(|error| {
-                crate::error::TclError::from_completion(crate::command::completion_from_cmd_error(
-                    vm, error,
-                ))
-            })?;
-            (&concatenated, EvalObjectPurpose::NamespaceConcat, None)
+            let script = tcl_cmd_core::list::concat_selected(vm, &parts)
+                .map_err(|error| crate::command::completion_from_cmd_error(vm, error))?;
+            Ok((script, EvalObjectPurpose::NamespaceConcat, None))
         }
         NamespaceBody::Inscope { script, extra, jim } => {
             let location = extra.is_empty().then(|| script.source_location()).flatten();
             if extra.is_empty() && !jim {
-                (script, EvalObjectPurpose::NamespaceBody, location)
+                Ok((script, EvalObjectPurpose::NamespaceBody, location))
             } else {
-                concatenated = inscope_script(vm, script, extra)
-                    .map_err(crate::error::TclError::from_completion)?;
-                (&concatenated, EvalObjectPurpose::NamespaceConcat, location)
+                let script = inscope_script(vm, &script, &extra)?;
+                Ok((script, EvalObjectPurpose::NamespaceConcat, location))
             }
         }
-    };
-    vm.evaluating_at(frame.into(), |vm| {
-        vm.eval_original_script_value(body, purpose, location)
-    })
+    }
 }
 
 /// Carry the genuine invocation values into the selected namespace frame.
@@ -270,7 +295,11 @@ pub(super) fn ns_inscope(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     eval_in_ns(
         vm,
         ns,
-        NamespaceBody::Inscope { script, extra, jim },
+        NamespaceBody::Inscope {
+            script: script.clone().into_native_reference(),
+            extra: retained(extra),
+            jim,
+        },
         NativeNamespaceFramePurpose::Inscope,
         create,
     )
@@ -332,7 +361,7 @@ pub(super) fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     eval_in_ns(
         vm,
         ns,
-        NamespaceBody::Eval(body_parts),
+        NamespaceBody::Eval(retained(body_parts)),
         NativeNamespaceFramePurpose::Eval,
         true,
     )

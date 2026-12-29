@@ -35,7 +35,7 @@ one:
   of the pattern's parsed depth);
 - an interpreter `RECURSION_LIMIT` that bounds proc-call nesting but not the
   general eval recursion a tree-walker also pays a native frame for, or that
-  a dispatch path (TclOO method dispatch in `tcl-vm`) bypasses entirely;
+  a dispatch path (a host callback in `tcl-vm`) bypasses entirely;
 - drop glue: a deeply nested `Value` with no custom `Drop` recurses once per
   level when it goes out of scope (`tcl-vm`, `f5q-query`) — a related
   risk that is deliberately out of scope here.
@@ -197,7 +197,7 @@ defence in depth against a scope tree built some other way.
 | Walker | Cap | Notes |
 |---|---|---|
 | native `if`/`while`/`for`, `expr`, expression substitutions and nested array-index substitutions | none — explicit activation continuations | Generic control dispatch shares the interpreter trampoline. The shared syntax expression state owns evaluation order and retained values; script, math-function and index requests suspend on actual VM frames. Genuine host callbacks, including variable traces, retain their native re-entry boundary. |
-| `cmd_oo::run_step` (TclOO dispatch — `$obj method` / `my method` / `next` / `nextto`) | `OO_DISPATCH_DEPTH_LIMIT` = 20 | method dispatch bypasses the proc-call trampoline, so every nested method call is a native `run_activation` call; guarded at `run_step`, which `my` and `next`/`nextto` reach directly. A deliberate compatibility gap against tclsh (a recursive method errors at depth 20, not 1000) |
+| `Vm::run_native_method` (a TclOO method reached from a host callback, such as an `lsort` comparison) | `OO_DISPATCH_DEPTH_LIMIT` = 20 | an ordinary method call runs on the interpreter trampoline, bounded by `RECURSION_LIMIT` (1000) as a procedure call is. A host callback runs its method in a native `run_activation` call, so only methods nested through callbacks reach this limit |
 | `value::Value::to_str` (nested list/dict stringification) | `MAX_LIST_TO_STR_DEPTH` = 256 | reachable via a plain loop, no `{*}` needed |
 | `cmd_dict::set_path`/`unset_path`, `cmd_list::lpop_remove`, `exec::lset_descend` | none — iterative | explicit work-stack, mirroring `get_path` |
 
@@ -205,7 +205,7 @@ defence in depth against a scope tree built some other way.
 
 | Walker | Cap | Notes |
 |---|---|---|
-| `interp::eval_script_mode` | `NATIVE_EVAL_DEPTH_LIMIT` = 128 | **conservative cap**, reachable via ordinary recursive `proc` calls: `RECURSION_LIMIT` (1000, matching tclsh) overflows a 2 MiB thread long before 1000 |
+| `interp::eval_script_mode` | `NATIVE_EVAL_DEPTH_LIMIT` = 128, or more while `native_stack::has_room` | the depth the smallest supported thread (2 MiB) can hold. Deeper evaluation continues, up to `RECURSION_LIMIT` (1000, matching tclsh), while the thread has at least 768 KiB of stack left. A host that does not report its stack bounds keeps the fixed limit |
 | `cmd_oo::linearize_class` / `gather_class_props` | `MAX_MRO_DEPTH` = 64, `MAX_MRO_VISITS` = 200,000 | the `tcl_syntax::mro` two-cap approach |
 | `subst::resolve_parts` (nested `$name(index)`) | `MAX_RESOLVE_PARTS_DEPTH` = 64 | falls through to an ordinary character past the cap |
 | `parse` error scan | `MAX_PARSE_ERROR_SCAN_DEPTH` = 128 | |

@@ -89,6 +89,27 @@ impl Value {
         })
     }
 
+    /// The 8.4 result of an integer operator on `operands`: a `wideInt` where
+    /// one of them is, otherwise a C `long`.
+    pub(crate) fn expression_integer84(integer: i64, operands: &[&Self]) -> Self {
+        let wide = operands
+            .iter()
+            .any(|operand| matches!(&*operand.0.intrep.borrow(), IntRep::Tcl84Wide(_)));
+        Self::from_parts(
+            None,
+            if wide {
+                IntRep::Tcl84Wide(integer)
+            } else {
+                IntRep::Tcl84Long(integer)
+            },
+        )
+    }
+
+    /// The `wideInt` that 8.4's `wide` function returns.
+    pub(crate) fn wide84(integer: i64) -> Self {
+        Self::from_parts(None, IntRep::Tcl84Wide(integer))
+    }
+
     /// Exact scalar descriptor origin; retained metadata grants no live issuer.
     #[must_use]
     pub fn native_scalar_descriptor_origin(&self) -> Option<tcl_dialect::TclVersion> {

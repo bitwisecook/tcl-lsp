@@ -18,7 +18,7 @@
 
 //! Entering a procedure, lambda or `TclOO` method: arity checks, the usage message, the call frame and argument binding.
 
-use super::super::{Frame, OriginalProcedureCallReq};
+use super::super::{CommandEntry, Frame, OriginalProcedureCallReq};
 use crate::command::ProcDef;
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
@@ -216,7 +216,8 @@ impl Vm {
             proc,
             invoked,
             arguments: arguments.to_vec(),
-            registration: definition.registration,
+            registration: Some(definition.registration),
+            usage: Vec::new(),
         });
         ok(Value::empty())
     }
@@ -359,7 +360,7 @@ impl Vm {
                     name, start, len, ..
                 } => (
                     name.as_slice(),
-                    Value::list(argv[*start..*start + *len].to_vec()),
+                    tcl_cmd_core::list::list(self, &argv[*start..*start + *len]),
                 ),
                 FormalByteArgumentBinding::CallerLink { name, argument, .. } => {
                     let target = self
@@ -397,28 +398,24 @@ impl Vm {
     /// actual procedure namespace token selects their physical table. The `frame` carries
     /// the resolved method chain that `self`/`my`/
     /// `next` consult while the body runs.
-    pub(crate) fn oo_run_method(
+    pub(crate) fn defer_oo_method(
         &mut self,
         activation: Box<crate::command::PreparedProcedureActivation>,
         argv: &[Value],
-        link_vars: &[(tcl_core_types::NameBytes, tcl_core_types::NameBytes)],
+        link_vars: Vec<(tcl_core_types::NameBytes, tcl_core_types::NameBytes)>,
         frame: crate::cmd_oo::OoFrame,
     ) -> Completion<Value> {
-        let mut active = crate::interp::oo_cleanup::OriginalOoActivation::enter(self);
-        // The method body recurses natively through this frame, so its entry
-        // work runs in `enter_oo_method`'s frame, which has returned by then.
-        let body = match self.enter_oo_method(&mut active, activation, argv, link_vars, frame) {
-            Ok(body) => body,
-            Err(result) => return active.finish(self, result),
-        };
-        let result = self.run_activation(body);
-        active.retire_call(self, true);
-        active.retire_namespace(self, true);
-        active.retire_method(self);
-        active.finish(self, result)
+        let argv = argv.to_vec();
+        self.defer_entry(move |vm| {
+            let mut active = crate::interp::oo_cleanup::OriginalOoActivation::enter(vm);
+            match vm.enter_oo_method(&mut active, activation, &argv, &link_vars, frame) {
+                Ok(body) => CommandEntry::Run(body),
+                Err(result) => CommandEntry::Finished(active.finish(vm, result)),
+            }
+        })
     }
 
-    /// [`Self::oo_run_method`]'s entry: enter the procedure frame, link the
+    /// [`Self::defer_oo_method`]'s entry: enter the procedure frame, link the
     /// instance variables and push the OO call context. Returns the body's
     /// activation, or the completion `active` must finish with.
     #[inline(never)]

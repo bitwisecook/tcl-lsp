@@ -53,6 +53,7 @@ pub(crate) use commands::CommandSidecarKey;
 pub use commands::NativeCommandLookupUnavailable;
 use compilation::CommandSemantics;
 pub(crate) use errors::ErrorLogged;
+pub(crate) use evaluation::OriginalScriptRun;
 pub use limits::LimitKind;
 use namespaces::root_hash_order;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
@@ -487,11 +488,27 @@ impl std::ops::DerefMut for Vm {
     }
 }
 
+/// Whether the command running has no other command active (C's
+/// `numLevels == 0`).
+#[derive(Default)]
+pub(crate) struct LevelZero {
+    /// The activation being ticked is the bottom one of the outermost drive.
+    pub(crate) activation: bool,
+    /// The command being dispatched is a top-level statement's own command;
+    /// `coroutine` takes it.
+    pub(crate) invocation: bool,
+}
+
 /// Deferred control requests handed from builtins to the explicit VM stack.
 #[derive(Default)]
 pub(crate) struct PendingControl {
     /// Actual procedure lease and original argv deferred without source serialization.
     pub(crate) procedure_call: Option<crate::exec::OriginalProcedureCallReq>,
+    /// A command that enters frames of its own and runs a script in them.
+    pub(crate) entry: Option<crate::exec::DeferredEntry>,
+    /// The command invoked next completes its caller, so what it defers can
+    /// be left for the driver ([`Vm::with_tail_invocation`]).
+    pub(crate) tail_invocation: bool,
     /// Body deferred by `eval`/`uplevel`/`apply` to the explicit stack.
     pub(crate) eval: Option<crate::exec::EvalReq>,
     /// Catch body whose completion is absorbed by the catch epilogue.
@@ -515,17 +532,27 @@ pub(crate) struct PendingControl {
     /// with an exceptional code: what C's `TclEvalEx` logs as an error leaves
     /// a command run with no command active ([`Vm::settle_top_level`]).
     pub(crate) top_level_command: Option<crate::exec::LoggedCommand>,
-    /// The activation being ticked is the bottom one of the outermost drive,
-    /// so a command it invokes runs with no other command active.
-    pub(crate) bottom_activation: bool,
-    /// The command being dispatched is a top-level statement's own command
-    /// (C's `numLevels == 0`); `coroutine` takes it.
-    pub(crate) top_level_invocation: bool,
+    pub(crate) level_zero: LevelZero,
     /// The activation deferred by the command being dispatched is part of the
     /// procedure body that holds the command, not a unit of its own.
     pub(crate) procedure_body: bool,
     /// The location of the script the command being dispatched evaluates.
     pub(crate) script_frame: Option<crate::cmd_frames::ScriptFrame>,
+}
+
+impl PendingControl {
+    /// Whether a command left an activation for its driver to push.
+    pub(crate) fn defers_activation(&self) -> bool {
+        self.procedure_call.is_some()
+            || self.entry.is_some()
+            || self.eval.is_some()
+            || self.catch.is_some()
+            || self.subst.is_some()
+            || self.each_loop.is_some()
+            || self.control.is_some()
+            || self.expression.is_some()
+            || self.try_phase.is_some()
+    }
 }
 
 /// Written invocation and selected native implementation are independent.
@@ -1109,7 +1136,7 @@ pub struct InterpState {
     /// A traced dispatch that deferred its body to a pushed frame parks its
     /// leave context here for `drive_loop` to move onto that frame — set and
     /// drained within one trampoline step.
-    pub(crate) pending_exec_leave: Option<crate::exec::ExecLeaveCtx>,
+    pub(crate) pending_exec_leave: Vec<crate::exec::ExecLeaveCtx>,
     /// M16.4 — the command-resolution memo: `(epoch, cxt‹U+1›name → key)`.
     /// C caches a resolution on the name object and invalidates by interp
     /// epoch (`cmdRefEpoch`); the VM has no per-object intreps, so the memo
@@ -1223,8 +1250,8 @@ pub struct InterpState {
     /// does recurse on the host stack). Tracked on every call-frame push/pop.
     recursion_depth: usize,
 
-    /// Native-stack safety counter for `TclOO` method dispatch (`cmd_oo.rs`'s
-    /// `oo_dispatch`) — see [`OO_DISPATCH_DEPTH_LIMIT`]'s doc comment.
+    /// The `TclOO` methods running on the native stack, up to
+    /// [`OO_DISPATCH_DEPTH_LIMIT`].
     /// A separate counter from `recursion_depth` for the same
     /// reason native dispatch needs: purely stack-safety bookkeeping,
     /// no Tcl-visible meaning, not swapped on coroutine suspend/resume.

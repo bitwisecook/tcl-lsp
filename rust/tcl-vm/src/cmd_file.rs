@@ -27,9 +27,10 @@
 
 use std::borrow::Cow;
 
+use tcl_cmd_core::CmdError;
+use tcl_cmd_core::file_info::{FileAnswer, FileTime, Files, StatField};
 use tcl_cmd_core::path::{self, PathReading};
-use tcl_cmd_core::{CmdError, file_change};
-use tcl_platform::{Filesystem, HostError, Metadata};
+use tcl_platform::{Filesystem, HostError};
 use tcl_runtime_api::Completion;
 
 use crate::interp::{Vm, err, ok};
@@ -199,9 +200,7 @@ fn path_str(bytes: &[u8]) -> Completion<Value> {
 }
 
 /// `file`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it — the
-/// full Tcl 9 table, so ambiguity matches C even for subcommands the VM does
-/// not yet implement (those resolve, then fall through to the
-/// unknown-subcommand arm).
+/// full Tcl 9 table.
 ///
 /// It is filtered to the emulated release before use
 /// ([`crate::environment::release_subcommands`]): `home`, `tempdir` and
@@ -247,10 +246,6 @@ const FILE_SUBS: &[&str] = &[
     "volumes",
     "writable",
 ];
-
-/// `file`'s implementation namespace — the `ns_fqn` an empty ensemble's miss
-/// message would name (`TclMakeEnsemble`, `tclFileName.c`).
-const FILE_NS: &[u8] = b"::tcl::file";
 
 /// Resolve a `file` subcommand word to its canonical name through the shared
 /// ensemble owner: exact match wins, else a unique prefix — so `file ext`
@@ -399,8 +394,9 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // arms below match on the canonical name, so a word the *pinned release*
     // does not have would otherwise still dispatch.
     let Some(canon) = canonical_file_sub(subs, &sub_bytes) else {
-        return err(tcl_cmd_core::ensemble::unknown_subcommand_message(
-            subs, &sub_bytes, true, FILE_NS,
+        let version = vm.runtime_version();
+        return vm.cmd_error(tcl_cmd_core::file_usage::unknown_member(
+            subs, &sub_bytes, version,
         ));
     };
     // Pure path-text subcommands (no filesystem access) are handled first; the
@@ -411,79 +407,148 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if let Some(c) = file_path_op(vm, canon, rest) {
         return c;
     }
-    match canon {
-        "channels" => file_channels(vm, rest),
-        // Filesystem queries.
-        // `readable`/`writable`/`executable` only check existence (good enough
-        // for the test host where files are owned by the runner).
-        "exists" | "readable" | "writable" | "executable" => {
-            bool_query(vm, canon, rest, |fs, p| fs.exists(p))
-        }
-        "isdirectory" | "isdir" => bool_query(vm, canon, rest, |fs, p| {
-            fs.metadata(p).is_ok_and(|m| m.is_dir)
-        }),
-        "isfile" => bool_query(vm, canon, rest, |fs, p| {
-            fs.metadata(p).is_ok_and(|m| m.is_file)
-        }),
-        "size" => match rest {
-            [p] => match file_metadata(vm, &s(p)) {
-                Ok(m) => ok(Value::int(i64::try_from(m.len).unwrap_or(i64::MAX))),
-                Err(e) => e,
-            },
-            _ => file_usage_error(vm, "size"),
-        },
-        "mtime" => match rest {
-            [p] => match file_metadata(vm, &s(p)) {
-                Ok(m) => ok(Value::int(m.mtime_secs)),
-                Err(e) => e,
-            },
-            _ => file_usage_error(vm, "mtime"),
-        },
-        // Filesystem mutation.
-        "mkdir" => {
-            let Some(fs) = vm.host().filesystem() else {
-                return err("can't create directory: filesystem not available");
+    let words = rest.iter().map(s).collect::<Vec<_>>();
+    let words = words.iter().map(String::as_str).collect::<Vec<_>>();
+    let time = match canon {
+        "atime" => Some(FileTime::Access),
+        "mtime" => Some(FileTime::Modification),
+        _ => None,
+    };
+    let host = vm.host_rc();
+    let Some(files) = Files::new(&*host, vm.runtime_version()) else {
+        return file_without_filesystem(vm, canon, rest);
+    };
+    match (canon, rest) {
+        ("channels", _) => file_channels(vm, rest),
+        ("stat" | "lstat", _) => file_stat(vm, &files, canon, &words),
+        ("tempfile", _) => file_temporary(vm, &files, rest, &words),
+        (_, [_, seconds]) if time.is_some() => {
+            let which = time.unwrap_or(FileTime::Access);
+            if let Err(error) = files.time(words[0], which) {
+                return vm.cmd_error(error);
+            }
+            let seconds = match tcl_syntax::value::ValueOps::as_int(vm, seconds) {
+                Ok(seconds) => seconds,
+                Err(error) => {
+                    return crate::command::completion_from_cmd_error(vm, error.into());
+                }
             };
-            let names: Vec<_> = rest.iter().map(s).collect();
-            let made = file_change::make_directories(
-                fs,
-                &names.iter().map(String::as_str).collect::<Vec<_>>(),
-                vm.runtime_version(),
-            );
-            file_changed(vm, made)
+            match files.set_time(words[0], which, seconds) {
+                Ok(seconds) => ok(Value::int(seconds)),
+                Err(error) => vm.cmd_error(error),
+            }
         }
-        "delete" => {
-            let Some(fs) = vm.host().filesystem() else {
-                return ok(Value::empty());
-            };
-            let names: Vec<_> = rest.iter().map(s).collect();
-            let deleted = file_change::delete(
-                fs,
-                &names.iter().map(String::as_str).collect::<Vec<_>>(),
-                vm.runtime_version(),
-            );
-            file_changed(vm, deleted)
-        }
-        // Reached by a word that matched nothing, prefixed several entries, or
-        // resolved to a subcommand this engine does not implement.
-        other => err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-                subs,
-                other.as_bytes(),
-                true,
-                FILE_NS,
-            ))
-            .into_owned(),
-        ),
+        _ => match files.run(canon, &words) {
+            Some(Ok(answer)) => ok(file_answer(answer)),
+            Some(Err(error)) => vm.cmd_error(error),
+            None => file_usage_error(vm, canon),
+        },
     }
 }
 
-/// The empty result of a `file` subcommand that changes the filesystem.
-fn file_changed(vm: &mut Vm, result: Result<(), CmdError>) -> Completion<Value> {
-    match result {
-        Ok(()) => ok(Value::empty()),
-        Err(error) => vm.cmd_error(error),
+fn file_answer(answer: FileAnswer) -> Value {
+    match answer {
+        FileAnswer::Nothing => Value::empty(),
+        FileAnswer::Truth(truth) => Value::bool(truth),
+        FileAnswer::Integer(integer) => Value::int(integer),
+        FileAnswer::Text(text) => Value::string(text),
+        FileAnswer::List(items) => Value::list(items.into_iter().map(Value::string).collect()),
     }
+}
+
+/// `file` on a host with no filesystem: nothing exists, so nothing is deleted.
+fn file_without_filesystem(vm: &mut Vm, member: &str, rest: &[Value]) -> Completion<Value> {
+    match member {
+        "channels" => file_channels(vm, rest),
+        "exists" | "readable" | "writable" | "executable" | "isdirectory" | "isfile" | "owned" => {
+            ok(Value::bool(false))
+        }
+        "delete" => ok(Value::empty()),
+        "mkdir" => err("can't create directory: filesystem not available"),
+        _ => match rest {
+            [name, ..]
+                if matches!(
+                    member,
+                    "size" | "atime" | "mtime" | "stat" | "lstat" | "type"
+                ) =>
+            {
+                let context = format!("could not read \"{}\"", name.to_str());
+                host_error(vm, &context, &HostError::NotFound)
+            }
+            _ => err("filesystem not available"),
+        },
+    }
+}
+
+/// `file stat name ?varName?` and `file lstat name ?varName?`.
+fn file_stat(vm: &mut Vm, files: &Files<'_>, member: &str, words: &[&str]) -> Completion<Value> {
+    let (name, variable) = match words {
+        [name] if vm.runtime_version() >= tcl_dialect::TclVersion::V9_0 => (name, None),
+        [name, variable] => (name, Some(variable)),
+        _ => return file_usage_error(vm, member),
+    };
+    let fields = match files.stat_fields(name, member == "stat") {
+        Ok(fields) => fields,
+        Err(error) => return vm.cmd_error(error),
+    };
+    let fields = fields.into_iter().map(|(field, value)| {
+        let value = match value {
+            StatField::Integer(value) => Value::int(value),
+            StatField::Kind(kind) => Value::string(kind),
+        };
+        (field, value)
+    });
+    let Some(variable) = variable else {
+        return ok(Value::list(
+            fields
+                .flat_map(|(field, value)| [Value::string(field), value])
+                .collect(),
+        ));
+    };
+    if let Err(error) = tcl_cmd_core::file_info::check_stat_variable(variable.as_bytes()) {
+        return vm.cmd_error(error);
+    }
+    for (field, value) in fields {
+        if let Err(refused) =
+            vm.store_elem_result_bytes(variable.as_bytes(), field.as_bytes(), value)
+        {
+            return refused;
+        }
+    }
+    ok(Value::empty())
+}
+
+/// `file tempfile ?nameVar? ?template?`: a channel on a new file, which has no
+/// name left where no variable takes it.
+fn file_temporary(
+    vm: &mut Vm,
+    files: &Files<'_>,
+    rest: &[Value],
+    words: &[&str],
+) -> Completion<Value> {
+    if words.len() > 2 {
+        return file_usage_error(vm, "tempfile");
+    }
+    let name = match files.temporary_file(words.get(1).copied().unwrap_or_default()) {
+        Ok(name) => name,
+        Err(error) => return vm.cmd_error(error),
+    };
+    let channel = match crate::cmd_chan::open_temporary(vm, &name) {
+        Ok(channel) => channel,
+        Err(error) => {
+            files.forget_temporary_file(&name);
+            return host_error(vm, "can't create temporary file", &error);
+        }
+    };
+    let Some(variable) = rest.first() else {
+        files.forget_temporary_file(&name);
+        return ok(Value::string(channel));
+    };
+    if let Err(refused) = vm.store_var_result(&variable.to_str(), Value::string(name)) {
+        vm.remove_channel(&channel);
+        return refused;
+    }
+    ok(Value::string(channel))
 }
 
 /// The argument-count error of the `file` subcommand `member`.
@@ -492,39 +557,10 @@ fn file_usage_error(vm: &mut Vm, member: &str) -> Completion<Value> {
     crate::command::native_wrong_args(vm, &usage)
 }
 
-/// A boolean `file` query through the host filesystem. A host without a
-/// filesystem (`None`) answers `false` — nothing exists where there is no fs.
-fn bool_query(
-    vm: &mut Vm,
-    member: &str,
-    rest: &[Value],
-    pred: impl Fn(&dyn Filesystem, &str) -> bool,
-) -> Completion<Value> {
-    match rest {
-        [p] => ok(Value::bool(
-            vm.host()
-                .filesystem()
-                .zip(p.try_to_str().ok())
-                .is_some_and(|(fs, path)| pred(fs, &path)),
-        )),
-        _ => file_usage_error(vm, member),
-    }
-}
-
 /// `Tcl_PosixError` for a failed host call.
 fn host_error(vm: &mut Vm, context: &str, error: &HostError) -> Completion<Value> {
     let release = vm.runtime_version();
     vm.cmd_error(CmdError::host(context, error, release))
-}
-
-/// The `stat` behind `file size` / `file mtime`, failing as C's
-/// `could not read "<path>": <message>`.
-fn file_metadata(vm: &mut Vm, path: &str) -> Result<Metadata, Completion<Value>> {
-    let stat = vm
-        .host()
-        .filesystem()
-        .map_or(Err(HostError::NotFound), |fs| fs.metadata(path));
-    stat.map_err(|e| host_error(vm, &format!("could not read \"{path}\""), &e))
 }
 
 /// A directory and one of its entries joined on the shared path core, the

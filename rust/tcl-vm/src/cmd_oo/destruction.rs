@@ -20,6 +20,8 @@
 
 use super::method_invocation::run_step;
 use super::{OoState, Step, display_oo_bytes, native_method_cache, original_name_operands};
+use crate::exec::{CommandEntry, SuspendedCommand};
+use crate::interp::oo_cleanup::SavedOriginalOoCleanup;
 use crate::interp::{CommandSidecarKey, Vm, ok};
 use crate::value::Value;
 use std::cell::RefCell;
@@ -33,23 +35,56 @@ use tcl_runtime_api::{Code, Completion, OoId};
 /// descendants) down.
 pub(super) fn oo_destroy(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
     let owner = crate::interp::oo_cleanup::OriginalOoCleanup::enter(vm);
-    let entered = oo_destroy_entered(vm, obj_key, &owner, Teardown::Explicit);
-    if let Err(error) = owner.check_cleanup(vm) {
-        drop(entered);
-        let final_error = owner.check_cleanup(vm).err().unwrap_or(error);
-        return crate::command::completion_from_cmd_error(vm, final_error);
+    match mark_destroyed(vm, obj_key, &owner) {
+        Ok(true) => {}
+        Ok(false) => return ok(Value::empty()),
+        Err(error) => return crate::command::completion_from_cmd_error(vm, error),
     }
-    entered
+    let reached = if owner.check(vm).is_ok() {
+        run_destructor(vm, obj_key)
+    } else {
+        ok(Value::empty())
+    };
+    let destruction = SuspendedDestruction {
+        object: obj_key,
+        owner: owner.saved(),
+    };
+    vm.suspend_command(reached, Box::new(destruction))
 }
 
-/// Who asked for an object to go: `destroy` answers with the destructor's own
-/// completion, everything else hands a failure to the background-error handler.
-#[derive(Clone, Copy)]
-enum Teardown {
-    Explicit,
-    Implicit,
+/// An object whose destructor `destroy` is running.
+struct SuspendedDestruction {
+    object: OoId,
+    owner: SavedOriginalOoCleanup,
 }
 
+impl SuspendedCommand for SuspendedDestruction {
+    fn settle(self: Box<Self>, vm: &mut Vm, completion: Completion<Value>) -> CommandEntry {
+        let owner = self.owner.attach(vm);
+        if let Err(error) = teardown_original(vm, self.object, &owner) {
+            drop(completion);
+            return crate::command::completion_from_cmd_error(vm, error).into();
+        }
+        if completion.code == Code::Return {
+            return ok(Value::empty()).into();
+        }
+        completion.into()
+    }
+
+    fn abandon(self: Box<Self>, vm: &mut Vm) {
+        let owner = self.owner.attach(vm);
+        if let Err(error) = teardown_original(vm, self.object, &owner) {
+            crate::interp::oo_cleanup::retain_error(vm, &error);
+        }
+    }
+
+    fn discard_parked(self: Box<Self>, vm: &mut Vm) {
+        self.abandon(vm);
+    }
+}
+
+/// Start a destructor. An error in it reaches the caller of `destroy`; any
+/// other reason an object goes hands it to the background-error handler.
 fn run_destructor(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
     let Some(class) = vm.oo.objects.get(&obj_key).map(|object| object.class) else {
         return ok(Value::empty());
@@ -77,7 +112,7 @@ fn run_destructor(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
         return ok(Value::empty());
     }
     let name = Value::from_native_string_bytes(display_oo_bytes(vm, obj_key));
-    let reached = run_step(
+    run_step(
         vm,
         obj_key,
         &chain,
@@ -88,11 +123,7 @@ fn run_destructor(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
         name.clone(),
         &[name, Value::string("destroy")],
         Vec::new(),
-    );
-    if reached.code == Code::Return {
-        return ok(Value::empty());
-    }
-    reached
+    )
 }
 
 /// Run a destructor nobody waits for, leaving the interpreter's result and
@@ -100,29 +131,27 @@ fn run_destructor(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
 fn run_destructor_in_background(vm: &mut Vm, obj_key: OoId) {
     let saved = vm.saved_error_state();
     let reached = run_destructor(vm, obj_key);
+    let reached = vm.settle_native_invoke(reached);
     if vm.refused_completion().is_some() {
         return;
     }
-    if !reached.code.is_ok() {
+    if !reached.code.is_ok() && reached.code != Code::Return {
         crate::cmd_event::queue_background_error(vm, reached, None);
     }
     vm.restore_error_state(saved);
 }
 
-fn oo_destroy_entered(
+/// Mark `obj_key` as going and take its descendants down. Whether this call is
+/// the one that destroys it.
+fn mark_destroyed(
     vm: &mut Vm,
     obj_key: OoId,
     owner: &crate::interp::oo_cleanup::OriginalOoCleanup,
-    caller: Teardown,
-) -> Completion<Value> {
-    let state = match owner.oo_mut(vm) {
-        Ok(state) => state,
-        Err(error) => return crate::command::completion_from_cmd_error(vm, error),
-    };
+) -> Result<bool, tcl_cmd_core::CmdError> {
+    let state = owner.oo_mut(vm)?;
     match state.objects.get_mut(&obj_key) {
-        Some(object) if object.destroyed => return ok(Value::empty()),
-        Some(object) => object.destroyed = true,
-        None => return ok(Value::empty()),
+        Some(object) if !object.destroyed => object.destroyed = true,
+        _ => return Ok(false),
     }
     let derived: Vec<_> = if state.classes.contains_key(&obj_key) {
         state
@@ -143,26 +172,31 @@ fn oo_destroy_entered(
     };
     // Descendant record cleanup is mandatory, including after the first cause.
     for descendant in derived {
-        let reached = oo_destroy_entered(vm, descendant, owner, Teardown::Implicit);
-        drop(reached);
+        destroy_in_background(vm, descendant, owner);
         let _ = owner.check_cleanup(vm);
     }
-    let mut result = ok(Value::empty());
-    if owner.check(vm).is_ok() {
-        result = match caller {
-            Teardown::Explicit => run_destructor(vm, obj_key),
-            Teardown::Implicit => {
-                run_destructor_in_background(vm, obj_key);
-                ok(Value::empty())
-            }
-        };
+    Ok(true)
+}
+
+/// Destroy an object nobody called `destroy` on.
+fn destroy_in_background(
+    vm: &mut Vm,
+    obj_key: OoId,
+    owner: &crate::interp::oo_cleanup::OriginalOoCleanup,
+) {
+    let marked = mark_destroyed(vm, obj_key, owner);
+    let reached = marked.and_then(|marked| {
+        if !marked {
+            return Ok(());
+        }
+        if owner.check(vm).is_ok() {
+            run_destructor_in_background(vm, obj_key);
+        }
+        teardown_original(vm, obj_key, owner)
+    });
+    if let Err(error) = reached {
+        crate::interp::oo_cleanup::retain_error(vm, &error);
     }
-    let cleanup = teardown_original(vm, obj_key, owner);
-    if let Err(error) = cleanup {
-        drop(result);
-        return crate::command::completion_from_cmd_error(vm, error);
-    }
-    result
 }
 
 pub(super) struct OriginalConstructedRecord {
@@ -362,8 +396,7 @@ pub(crate) fn oo_command_deleted(vm: &mut Vm, object: OoId) {
     if let Ok(state) = owner.oo_mut(vm) {
         state.command_keys.remove(&object);
     }
-    let reached = oo_destroy_entered(vm, object, &owner, Teardown::Implicit);
-    drop(reached);
+    destroy_in_background(vm, object, &owner);
     if let Err(error) = owner.check_cleanup(vm) {
         crate::interp::oo_cleanup::retain_error(vm, &error);
     }
@@ -380,8 +413,7 @@ pub(crate) fn oo_command_replaced(vm: &mut Vm, object: OoId) {
     if let Ok(state) = owner.oo_mut(vm) {
         state.command_keys.remove(&object);
     }
-    let reached = oo_destroy_entered(vm, object, &owner, Teardown::Implicit);
-    drop(reached);
+    destroy_in_background(vm, object, &owner);
     if let Err(error) = owner.check_cleanup(vm) {
         crate::interp::oo_cleanup::retain_error(vm, &error);
     }

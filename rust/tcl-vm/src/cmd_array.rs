@@ -802,70 +802,79 @@ fn array_for_after_trace(
         Ok(names) => names,
         Err(error) => return error,
     };
-    let [kvar, vvar] = names.as_ref().as_slice() else {
+    let [key_variable, value_variable] = names.as_ref().as_slice() else {
         return completion_from_cmd_error(
             vm,
             tcl_syntax::value::ValueError::CommandProtocolUnavailable("array for copied variables")
                 .into(),
         );
     };
-    let script = body.clone();
-    let result = array_for_loop(
-        vm,
-        (kvar, vvar, &script),
-        name,
-        target,
-        &keys,
+    vm.defer_script_loop(ArrayFor {
+        variables: [key_variable.clone(), value_variable.clone()],
+        body: body.clone(),
+        name: name.to_vec(),
+        target: target.clone(),
+        keys: keys.into_iter(),
         revision,
-        currency,
-    );
-    drop(script);
-    drop(names);
-    drop(copied);
-    match currency.check(vm) {
-        Ok(()) => result,
-        Err(error) => {
-            drop(result);
-            completion_from_cmd_error(vm, error)
-        }
-    }
+        currency: currency.clone(),
+        started: false,
+    })
 }
 
-fn array_for_loop(
-    vm: &mut Vm,
-    operands: (&Value, &Value, &Value),
-    name: &[u8],
-    target: &ArrayTarget,
-    keys: &[Vec<u8>],
+/// A running `array for`.
+struct ArrayFor {
+    variables: [Value; 2],
+    body: Value,
+    name: Vec<u8>,
+    target: ArrayTarget,
+    keys: std::vec::IntoIter<Vec<u8>>,
     revision: Option<u64>,
-    currency: &NativeOperationCurrency,
-) -> Completion<Value> {
-    let (kvar, vvar, body) = operands;
-    for key in keys {
-        match same_array_target(vm, name, target, revision) {
-            Ok(true) => {}
-            Ok(false) => return array_for_changed(),
-            Err(error) => return completion_from_cmd_error(vm, error.into()),
+    currency: NativeOperationCurrency,
+    started: bool,
+}
+
+impl ArrayFor {
+    /// End the loop once its array has changed.
+    fn check_array(&self, vm: &mut Vm) -> Result<(), Completion<Value>> {
+        match same_array_target(vm, &self.name, &self.target, self.revision) {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(array_for_changed()),
+            Err(error) => Err(completion_from_cmd_error(vm, error.into())),
         }
-        match VarStore::array_elem_exists_bytes_at(vm, target, key) {
-            Ok(true) => {}
-            Ok(false) => continue,
-            Err(error) => return completion_from_cmd_error(vm, error.into()),
+    }
+
+    /// Assign the next element the array still holds to the variables; false
+    /// once there is none.
+    fn assign_next(&mut self, vm: &mut Vm) -> Result<bool, Completion<Value>> {
+        if std::mem::replace(&mut self.started, true) {
+            self.check_array(vm)?;
         }
-        let original_key = match vm.original_array_key_at(target, key) {
-            Ok(key) => key,
-            Err(error) => return completion_from_cmd_error(vm, error.into()),
-        };
-        let reached = vm.read_elem_traced_bytes(name, key);
-        if let Err(error) = currency.check(vm) {
-            drop(reached);
-            return completion_from_cmd_error(vm, error);
+        while let Some(key) = self.keys.next() {
+            self.check_array(vm)?;
+            match VarStore::array_elem_exists_bytes_at(vm, &self.target, &key) {
+                Ok(true) => {}
+                Ok(false) => continue,
+                Err(error) => return Err(completion_from_cmd_error(vm, error.into())),
+            }
+            self.assign_element(vm, &key)?;
+            return Ok(true);
         }
+        Ok(false)
+    }
+
+    /// A read that fails or whose trace deletes the element still assigns the
+    /// key and runs the body.
+    fn assign_element(&self, vm: &mut Vm, key: &[u8]) -> Result<(), Completion<Value>> {
+        let original_key = vm
+            .original_array_key_at(&self.target, key)
+            .map_err(|error| completion_from_cmd_error(vm, error.into()))?;
+        let reached = vm.read_elem_traced_bytes(&self.name, key);
+        self.checked(vm, ())?;
         let value = match reached {
             Ok(value) => value,
             Err(error) => {
                 if vm.refused_completion().is_some() {
-                    return error;
+                    return Err(error);
                 }
                 vm.publish_swallowed_trace_error();
                 None
@@ -876,50 +885,61 @@ fn array_for_loop(
             drop(value);
             lease
         });
-        // A read that fails or whose trace deletes the element still assigns
-        // the key and runs the body.
-        if let Err(error) = original_key.value().check_native_header() {
-            return completion_from_cmd_error(vm, error.into());
+        for (variable, element) in self.variables.iter().zip([Some(original_key), value]) {
+            let Some(element) = element else { continue };
+            element
+                .value()
+                .check_native_header()
+                .map_err(|error| completion_from_cmd_error(vm, error.into()))?;
+            let reached = vm.store_original_named_variable(variable, element.into_value());
+            self.checked(vm, reached)??;
         }
-        let reached = vm.store_original_named_variable(kvar, original_key.clone().into_value());
-        if let Err(error) = currency.check(vm) {
-            drop(reached);
-            return completion_from_cmd_error(vm, error);
-        }
-        if let Err(error) = reached {
-            return error;
-        }
-        if let Some(value) = value {
-            if let Err(error) = value.value().check_native_header() {
-                return completion_from_cmd_error(vm, error.into());
-            }
-            let reached = vm.store_original_named_variable(vvar, value.into_value());
-            if let Err(error) = currency.check(vm) {
+        Ok(())
+    }
+
+    fn checked<T>(&self, vm: &mut Vm, reached: T) -> Result<T, Completion<Value>> {
+        match self.currency.check(vm) {
+            Ok(()) => Ok(reached),
+            Err(error) => {
                 drop(reached);
-                return completion_from_cmd_error(vm, error);
+                Err(completion_from_cmd_error(vm, error))
             }
-            if let Err(error) = reached {
-                return error;
-            }
-        }
-        let completion = vm.eval_value_at_level(vm.current_level(), body);
-        drop(original_key);
-        if let Err(error) = currency.check(vm) {
-            drop(completion);
-            return completion_from_cmd_error(vm, error);
-        }
-        match completion.code {
-            Code::Ok | Code::Continue => {}
-            Code::Break => break,
-            _ => return completion,
-        }
-        match same_array_target(vm, name, target, revision) {
-            Ok(true) => {}
-            Ok(false) => return array_for_changed(),
-            Err(error) => return completion_from_cmd_error(vm, error.into()),
         }
     }
-    settle_control_options(vm, ok(Value::empty()), ControlOptionPolicy::FRESH_SETTLED)
+}
+
+impl crate::exec::ScriptLoop for ArrayFor {
+    fn next(&mut self, vm: &mut Vm) -> Option<Completion<Value>> {
+        match self.assign_next(vm) {
+            Ok(true) => None,
+            Ok(false) => Some(settle_control_options(
+                vm,
+                ok(Value::empty()),
+                ControlOptionPolicy::FRESH_SETTLED,
+            )),
+            Err(completion) => Some(completion),
+        }
+    }
+
+    fn accept(&mut self, vm: &mut Vm, completion: Completion<Value>) -> Option<Completion<Value>> {
+        let completion = match self.checked(vm, completion) {
+            Ok(completion) => completion,
+            Err(error) => return Some(error),
+        };
+        match completion.code {
+            Code::Ok | Code::Continue => None,
+            Code::Break => Some(settle_control_options(
+                vm,
+                ok(Value::empty()),
+                ControlOptionPolicy::FRESH_SETTLED,
+            )),
+            _ => Some(completion),
+        }
+    }
+
+    fn body(&self) -> &Value {
+        &self.body
+    }
 }
 
 fn same_array_target(

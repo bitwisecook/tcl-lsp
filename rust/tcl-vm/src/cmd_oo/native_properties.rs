@@ -1027,7 +1027,7 @@ fn invoke_original_accessor_entered(
         let args = value.map_or_else(Vec::new, |value| vec![value.clone()]);
         let method = native_method_key_for_target(vm, &accessor, Some((false, target)))?;
         let invoked = Value::from_native_string_bytes(display_oo_bytes(vm, target));
-        oo_invoke_value_with_head(
+        let reached = oo_invoke_value_with_head(
             vm,
             target,
             &method,
@@ -1035,7 +1035,8 @@ fn invoke_original_accessor_entered(
             &args,
             false,
             (&invoked, Some(&head)),
-        )
+        );
+        vm.settle_native_invoke(reached)
     };
     operation
         .check(vm)

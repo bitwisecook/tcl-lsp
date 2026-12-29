@@ -766,6 +766,9 @@ impl Vm {
             .flat_map(|context| context.original_scopes.iter().cloned())
             .collect();
         let tailcall = self.unwind_activation_state(act, acts, &mut c);
+        if let Some(exit) = act.oo_call_exit.take() {
+            exit.retire_method(self);
+        }
         for scope in &original {
             let _ = scope.check(self);
         }
@@ -783,7 +786,9 @@ impl Vm {
             || act.source_file.is_some()
             || act.try_ctx.is_some()
             || act.control.is_some()
-            || act.expression.is_some();
+            || act.expression.is_some()
+            || !act.suspended.is_empty();
+        let suspended = !act.suspended.is_empty();
         if !defer_exec_leave && !act.exec_leave.is_empty() {
             let unlogged = act.is_procedure() && act.exec_leave.iter().any(|leave| leave.traces);
             c = self.settle_exec_leaves(&mut act.exec_leave, c);
@@ -812,6 +817,14 @@ impl Vm {
         if self.execution_refusal.is_some() {
             return Ok((c, tailcall));
         }
+        if c.code.is_ok() && tailcall.is_some() && !act.suspended.is_empty() {
+            // The replacement's completion is the one the suspended commands
+            // wait for.
+            let mut holder = self.replacement_result_frame();
+            holder.suspended = std::mem::take(&mut act.suspended);
+            self.push_frame(acts, holder);
+            return Ok((c, tailcall));
+        }
         c = match self.settle_control_activation(act, acts, c) {
             Ok(completion) => completion,
             Err(()) => return Err(()),
@@ -824,6 +837,9 @@ impl Vm {
         // caught or handled by that same command.
         if defer_exec_leave && !act.exec_leave.is_empty() {
             c = self.settle_exec_leaves(&mut act.exec_leave, c);
+        }
+        if suspended {
+            self.log_settled_command(acts, &c);
         }
         Ok((c, tailcall))
     }
@@ -1101,7 +1117,7 @@ impl Vm {
     /// within "…"` frame. Mutates `c` in place. Split out of [`Vm::unwind`].
     fn unwind_proc_frame(
         &mut self,
-        act: &Frame,
+        act: &mut Frame,
         acts: &[Frame],
         c: &mut Completion<Value>,
         oo_exit: Option<(
@@ -1169,6 +1185,9 @@ impl Vm {
             self.pop_call_frame();
             self.pop_ns();
         }
+        // The command that entered the procedure in another frame belongs to
+        // the frame selected before it.
+        self.restore_execution_frame(act.selected_frame_restore.take());
         if !self.update_return_info(c) {
             return;
         }
@@ -1197,7 +1216,7 @@ impl Vm {
         }
         self.log_coroutine_body(acts, c);
         // C runs the leave traces before the caller logs the command.
-        if act.exec_leave.iter().all(|leave| !leave.traces) {
+        if act.exec_leave.iter().all(|leave| !leave.traces) && act.suspended.is_empty() {
             self.log_invoking_command(acts, c);
         }
     }
@@ -1243,10 +1262,10 @@ impl Vm {
         }
     }
 
-    /// Log a tailcall replacement's words as the command an error left (C
-    /// runs the replacement as a command of the caller's level), then let the
-    /// caller's own command log next.
-    pub(super) fn log_tailcall_invocation(&mut self, words: &[Value], c: &Completion<Value>) {
+    /// Log the words of a `tailcall` or `yieldto` replacement as the command an
+    /// error left (C runs the replacement as a command of the caller's level),
+    /// then let the caller's own command log next.
+    pub(crate) fn log_tailcall_invocation(&mut self, words: &[Value], c: &Completion<Value>) {
         let text = Value::list(words.to_vec()).string_bytes();
         let message = c.result.string_bytes();
         self.log_command_info_with_context(&*text, Value::list(words.to_vec()), &*message, 0);
