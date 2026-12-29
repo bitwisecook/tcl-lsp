@@ -188,3 +188,54 @@ fn a_creation_that_names_no_child_is_read_as_one() {
 fn an_uncalled_creator_keeps_the_warning_quiet() {
     check(&[(format!("proc new {{}} {{interp create c}}\n{EVAL}\n"), &[])]);
 }
+
+#[test]
+fn a_child_created_again_by_the_same_command_is_there() {
+    let setup = "interp create c\nproc new {} {interp create c}\n";
+    let after = |command: &str| format!("{setup}{command}\n{EVAL}\n");
+    check(&[
+        (after("catch {interp delete c}"), &[4]),
+        (after("catch {interp delete c; new}"), &[]),
+        (after("set m [catch {interp delete c; new}]"), &[]),
+        (after("try {interp delete c} on error {} {}"), &[4]),
+        (after("try {interp delete c; new} on error {} {}"), &[]),
+        (
+            after("try {interp delete c; error e} on error {} {new}"),
+            &[],
+        ),
+        (
+            after("try {interp delete c; error e} on error {} {interp create c}"),
+            &[],
+        ),
+        (
+            after("try {interp delete c} finally {interp create c}"),
+            &[],
+        ),
+        (after("try {interp delete c} finally {new}"), &[]),
+        (after("try {set v 1} finally {interp delete c}"), &[4]),
+    ]);
+}
+
+#[test]
+fn a_brace_in_a_word_does_not_hide_a_substitution() {
+    for word in [
+        "\"{[drop]\"",
+        "\"a{b [drop] }\"",
+        "a{[drop]",
+        "\"}[drop]\"",
+        "\"\\{ [drop]\"",
+        "[list \"{\" [drop]]",
+        "$::tcl_platform(platform[drop])",
+        "\"$::tcl_platform(platform[drop])\"",
+    ] {
+        check(&[(format!("{DROP}set x {word}\n{EVAL}\n"), &[4])]);
+    }
+    for word in [
+        "{[drop]}",
+        "[list {a [drop]} b]",
+        "\\[drop\\]",
+        "${::tcl_platform(platform)}[list {[drop]}]",
+    ] {
+        check(&[(format!("{DROP}lappend x {word}\n{EVAL}\n"), &[])]);
+    }
+}

@@ -33,6 +33,7 @@ rust/tcl-diagnostics/src/analyser/commands/original_source.rs	source-reader	reta
 rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/no_match_outputs.rs	source-reader	original_condition_matcher:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/signed_scans.rs	source-reader	call:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/helpers/hidden_writes.rs	source-reader	collect_original_expression_body_writes:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	source-reader	substitutes_at:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/recovered_tail.rs	source-reader	publish_concatenated_script_diagnostics:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/security.rs	source-reader	emit_w302_catch_no_result_var:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/security.rs	source-reader	original_regex_quoting_substitution:segment_commands_with_offset_and_config	-	1

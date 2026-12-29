@@ -874,3 +874,44 @@ fn issue_3546_set_property_takes_a_dictionary() {
     );
     assert_reported("vivado", "set_property -dict\n", "E002", "set_property");
 }
+
+/// A renamed procedure keeps its own arguments when a new one takes its name.
+#[test]
+fn issue_3557_a_renamed_procedure_keeps_its_arguments() {
+    let wrapper = "rename f g\nproc f {a b} {return n[g $a]$b}\nputs [f 1 2]\nputs [g 1]\n";
+    for (origin, line) in [
+        ("proc f {a} {return o$a}\n", 6),
+        (
+            "namespace eval m {proc f {a} {return o$a}}\ninterp alias {} f {} m::f\n",
+            7,
+        ),
+        (
+            "namespace eval m {proc f {a} {return o$a}; namespace export f}\n\
+             namespace import m::f\n",
+            7,
+        ),
+    ] {
+        let source = format!("{origin}{wrapper}");
+        assert_silent("tcl8.6", &source, &["E002", "E003"]);
+        let source = format!("{source}g 1 2\n");
+        assert_eq!(source.lines().count(), line, "{source}");
+        assert_reported("tcl8.6", &source, "E003", "'g'");
+    }
+}
+
+/// `coroutine NAME` replaces a builtin called NAME, from there on.
+#[test]
+fn issue_3421_a_coroutine_takes_the_name_of_a_builtin() {
+    let generator = "proc gen {args} {while 1 {yield ok}}\n";
+    assert_silent(
+        "tcl8.6",
+        &format!("{generator}coroutine llength gen\nputs [llength]\n"),
+        &["E002", "E003"],
+    );
+    assert_reported(
+        "tcl8.6",
+        &format!("{generator}puts [llength]\ncoroutine llength gen\n"),
+        "E002",
+        "'llength'",
+    );
+}

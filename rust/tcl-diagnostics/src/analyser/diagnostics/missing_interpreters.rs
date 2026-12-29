@@ -35,8 +35,9 @@ use std::collections::HashMap;
 use tcl_binding::command_binding::ir::{Module, ProcedureBodyKind, Script, Statement};
 use tcl_binding::signature_scan::types::{SignatureCommandInvocation, SignatureCommandLookup};
 use tcl_core_types::DiagCode;
-use tcl_lexer::Span;
+use tcl_lexer::{LexerConfig, Span, TokenType};
 use tcl_registry::{ArgRole, Traits, facts::FactView};
+use tcl_source::segment::segment_commands_with_offset_and_config;
 
 /// What some code leaves of the child.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -458,7 +459,7 @@ impl<'a> Child<'a> {
     }
 
     /// Whether the command at `at` is `statement` itself, or one its words
-    /// substitute outside any braces.
+    /// substitute.
     fn substituted_in_place(&self, statement: &Statement, at: u32) -> bool {
         let start = statement.span().start();
         if start == at {
@@ -472,20 +473,15 @@ impl<'a> Child<'a> {
         {
             return false;
         }
-        let before = &self.analyser.source.as_bytes()[start as usize..at as usize];
-        let opened = before.iter().rev().find(|byte| !byte.is_ascii_whitespace());
-        let mut depth = 0_u32;
-        let mut escaped = false;
-        for byte in before {
-            match byte {
-                _ if escaped => escaped = false,
-                b'\\' => escaped = true,
-                b'{' => depth += 1,
-                b'}' => depth = depth.saturating_sub(1),
-                _ => {}
-            }
-        }
-        depth == 0 && matches!(opened, Some(b'[' | b';'))
+        let source = &self.analyser.source;
+        // A statement's span can leave out the closing byte of its last word.
+        let end = statement.span().end() as usize;
+        source
+            .get(start as usize..end + 1)
+            .or_else(|| source.get(start as usize..end))
+            .is_some_and(|script| {
+                substitutes_at(script, start, at, self.analyser.file_lexer_config())
+            })
     }
 
     /// What the whole of `statement` leaves.
@@ -504,17 +500,23 @@ impl<'a> Child<'a> {
                 handlers,
                 finally_body,
                 ..
-            } => finally_body
-                .as_ref()
-                .map(|last| self.script(last))
-                .filter(|step| *step == Step::Removes)
-                .or_else(|| {
-                    if handlers.is_empty() {
-                        Some(self.script(body))
-                    } else {
-                        self.fails_only_without_child(body)
-                    }
-                }),
+            } => {
+                let last = finally_body
+                    .as_ref()
+                    .map_or(Step::Keeps, |last| self.script(last));
+                if last != Step::Keeps {
+                    Some(last)
+                } else if handlers.is_empty() {
+                    Some(self.script(body))
+                } else if handlers
+                    .iter()
+                    .any(|next| self.script_may_create(&next.body))
+                {
+                    None
+                } else {
+                    self.fails_only_without_child(body)
+                }
+            }
             _ => self.namespace_body(statement).map(|body| self.script(body)),
         };
         let deletes_first = self.events.iter().any(|event| {
@@ -548,12 +550,11 @@ impl<'a> Child<'a> {
         let deletes = self.events.iter().any(|event| {
             event.span.start() == first && event.kind == InterpEventKind::Delete { first: true }
         });
-        let creates = self.creations().any(|event| {
-            body.statements
-                .iter()
-                .any(|s| holds(s.span(), event.span.start()))
-        });
-        (deletes && !creates).then_some(Step::Removes)
+        (deletes && !self.script_may_create(body)).then_some(Step::Removes)
+    }
+
+    fn script_may_create(&self, script: &Script) -> bool {
+        script.statements.iter().any(|next| self.may_create(next))
     }
 
     fn may_create(&self, statement: &Statement) -> bool {
@@ -715,6 +716,37 @@ const fn is_loop(statement: &Statement) -> bool {
 
 const fn holds(span: Span, at: u32) -> bool {
     span.start() <= at && at < span.end()
+}
+
+/// Whether running `script`, written at `base`, runs the command at `at` as one
+/// of its own or as one that a word substitutes.
+fn substitutes_at(script: &str, base: u32, at: u32, config: LexerConfig) -> bool {
+    segment_commands_with_offset_and_config(script, base, config.nested())
+        .iter()
+        .any(|command| {
+            command.span.start() == at
+                || command
+                    .all_tokens
+                    .iter()
+                    .filter(|token| holds(token.span, at))
+                    .any(|token| {
+                        let start = (token.span.start() - base) as usize;
+                        let end = (token.span.end() - base) as usize;
+                        let written = script.get(start..end).unwrap_or_default();
+                        let inner = match token.kind {
+                            TokenType::Cmd => 1,
+                            // An array index substitutes, except in `${a(i)}`.
+                            TokenType::Var if !written.starts_with("${") => {
+                                written.find('(').map_or(written.len(), |open| open + 1)
+                            }
+                            _ => return false,
+                        };
+                        let offset = token.span.start() + u32::try_from(inner).unwrap_or(u32::MAX);
+                        written
+                            .get(inner..)
+                            .is_some_and(|script| substitutes_at(script, offset, at, config))
+                    })
+        })
 }
 
 /// The last name of an interpreter path in canonical list form.
