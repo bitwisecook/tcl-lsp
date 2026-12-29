@@ -2141,7 +2141,7 @@ unsafe fn expr_bool_impl(interp: *mut Interp, expr: *mut TclObj) -> i32 {
         return 0;
     }
     // SAFETY: `interp` is the live current interp.
-    let ok = crate::builtins::eval_bool_expr(unsafe { &mut *interp }, expr);
+    let ok = crate::builtins::eval_bool_expr(unsafe { &mut *interp }, expr, true);
     i32::from(matches!(ok, Ok(true)))
 }
 

@@ -1,0 +1,582 @@
+==== 8.4 file ====
+w1: 0 3
+w2: 1 cond
+  cond|    while executing|"error cond"|    ("uplevel" body line 1) NONE
+w3: 1 body
+  body|    while executing|"error body"|    ("while" body line 2)|    invoked from within|"$W {1} {|  error body}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w4: 0 
+w5: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"$W {"a"} {break}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w6: 1 wrong # args: should be "while test command"
+  wrong # args: should be "while test command"|    while executing|"$W 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f1: 1 init
+  init|    while executing|"error init"|    ("for" initial command)|    invoked from within|"$F {error init} 1 {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f2: 0 0 2 3
+f3: 1 nxt
+  nxt|    while executing|"error nxt"|    ("for" loop-end command)|    invoked from within|"$F {} 1 {error nxt} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f4: 0 
+f5: 1 bd
+  bd|    while executing|"error bd"|    ("for" body line 1)|    invoked from within|"$F {} 1 {} {error bd}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f6: 1 syntax error in expression "1+": premature end of expression
+  syntax error in expression "1+": premature end of expression|    while executing|"$F {} {1+} {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i1: 0 elif
+i2: 1 wrong # args: no script following "else" argument
+  wrong # args: no script following "else" argument|    while executing|"$I 1 {set x 1} else"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i3: 1 wrong # args: no script following "1" argument
+  wrong # args: no script following "1" argument|    while executing|"$I 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i4: 1 wrong # args: no script following "then" argument
+  wrong # args: no script following "then" argument|    while executing|"$I 1 then"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i5: 1 wrong # args: no expression after "if" argument
+  wrong # args: no expression after "if" argument|    while executing|"$I"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i6: 1 wrong # args: no expression after "elseif" argument
+  wrong # args: no expression after "elseif" argument|    while executing|"$I 0 then {} elseif"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i7: 1 wrong # args: extra words after "else" clause in "if" command
+  wrong # args: extra words after "else" clause in "if" command|    while executing|"$I 1 {set x 1} a b c"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i8: 1 cnd
+  cnd|    while executing|"error cnd"|    ("uplevel" body line 1) NONE
+i9: 1 b
+  b|    while executing|"error b"|    invoked from within|"$I 1 {error b}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i10: 0 
+i11: 1 missing "
+  missing "|    while compiling|"set x "|    invoked from within|"$I 1 {set x "}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s1: 1 sw
+  sw|    while executing|"error sw"|    ("a*" arm line 1)|    invoked from within|"$S -glob abc {a* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s2: 1 sw
+  sw|    while executing|"error sw"|    ("a.*" arm line 1)|    invoked from within|"switch -regexp abc {a.* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s3: 0 2
+s4: 1 missing "
+  missing "|    while compiling|"set x "|    ("a" arm line 1)|    invoked from within|"switch -glob a {a {set x "}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+no coroutines
+==== 8.4 stdin ====
+w1: 0 3
+w2: 1 cond
+  cond|    while executing|"error cond"|    ("uplevel" body line 1) NONE
+w3: 1 body
+  body|    while executing|"error body"|    ("while" body line 2)|    invoked from within|"$W {1} {|  error body}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w4: 0 
+w5: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"$W {"a"} {break}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w6: 1 wrong # args: should be "while test command"
+  wrong # args: should be "while test command"|    while executing|"$W 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f1: 1 init
+  init|    while executing|"error init"|    ("for" initial command)|    invoked from within|"$F {error init} 1 {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f2: 0 0 2 3
+f3: 1 nxt
+  nxt|    while executing|"error nxt"|    ("for" loop-end command)|    invoked from within|"$F {} 1 {error nxt} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f4: 0 
+f5: 1 bd
+  bd|    while executing|"error bd"|    ("for" body line 1)|    invoked from within|"$F {} 1 {} {error bd}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f6: 1 syntax error in expression "1+": premature end of expression
+  syntax error in expression "1+": premature end of expression|    while executing|"$F {} {1+} {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i1: 0 elif
+i2: 1 wrong # args: no script following "else" argument
+  wrong # args: no script following "else" argument|    while executing|"$I 1 {set x 1} else"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i3: 1 wrong # args: no script following "1" argument
+  wrong # args: no script following "1" argument|    while executing|"$I 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i4: 1 wrong # args: no script following "then" argument
+  wrong # args: no script following "then" argument|    while executing|"$I 1 then"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i5: 1 wrong # args: no expression after "if" argument
+  wrong # args: no expression after "if" argument|    while executing|"$I"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i6: 1 wrong # args: no expression after "elseif" argument
+  wrong # args: no expression after "elseif" argument|    while executing|"$I 0 then {} elseif"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i7: 1 wrong # args: extra words after "else" clause in "if" command
+  wrong # args: extra words after "else" clause in "if" command|    while executing|"$I 1 {set x 1} a b c"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i8: 1 cnd
+  cnd|    while executing|"error cnd"|    ("uplevel" body line 1) NONE
+i9: 1 b
+  b|    while executing|"error b"|    invoked from within|"$I 1 {error b}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i10: 0 
+i11: 1 missing "
+  missing "|    while compiling|"set x "|    invoked from within|"$I 1 {set x "}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s1: 1 sw
+  sw|    while executing|"error sw"|    ("a*" arm line 1)|    invoked from within|"$S -glob abc {a* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s2: 1 sw
+  sw|    while executing|"error sw"|    ("a.*" arm line 1)|    invoked from within|"switch -regexp abc {a.* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s3: 0 2
+s4: 1 missing "
+  missing "|    while compiling|"set x "|    ("a" arm line 1)|    invoked from within|"switch -glob a {a {set x "}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+no coroutines
+==== 8.5 file ====
+w1: 0 3
+w2: 1 cond
+  cond|    while executing|"error cond"|    invoked from within|"$W {[error cond]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w3: 1 body
+  body|    while executing|"error body"|    ("while" body line 2)|    invoked from within|"$W {1} {|  error body}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w4: 0 
+w5: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"$W {"a"} {break}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+w6: 1 wrong # args: should be "while test command"
+  wrong # args: should be "while test command"|    while executing|"$W 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f1: 1 init
+  init|    while executing|"error init"|    ("for" initial command)|    invoked from within|"$F {error init} 1 {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f2: 0 0 2 3
+f3: 1 nxt
+  nxt|    while executing|"error nxt"|    ("for" loop-end command)|    invoked from within|"$F {} 1 {error nxt} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f4: 0 
+f5: 1 bd
+  bd|    while executing|"error bd"|    ("for" body line 1)|    invoked from within|"$F {} 1 {} {error bd}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f6: 1 missing operand at _@_
+in expression "1+_@_"
+  missing operand at _@_|in expression "1+_@_"|    (parsing expression "1+")|    invoked from within|"$F {} {1+} {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i1: 0 elif
+i2: 1 wrong # args: no script following "else" argument
+  wrong # args: no script following "else" argument|    while executing|"$I 1 {set x 1} else"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i3: 1 wrong # args: no script following "1" argument
+  wrong # args: no script following "1" argument|    while executing|"$I 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i4: 1 wrong # args: no script following "then" argument
+  wrong # args: no script following "then" argument|    while executing|"$I 1 then"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i5: 1 wrong # args: no expression after "if" argument
+  wrong # args: no expression after "if" argument|    while executing|"$I"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i6: 1 wrong # args: no expression after "elseif" argument
+  wrong # args: no expression after "elseif" argument|    while executing|"$I 0 then {} elseif"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i7: 1 wrong # args: extra words after "else" clause in "if" command
+  wrong # args: extra words after "else" clause in "if" command|    while executing|"$I 1 {set x 1} a b c"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i8: 1 cnd
+  cnd|    while executing|"error cnd"|    invoked from within|"$I {[error cnd]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i9: 1 b
+  b|    while executing|"error b"|    invoked from within|"$I 1 {error b}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i10: 0 
+i11: 1 missing "
+  missing "|    while executing|"set x "|    invoked from within|"$I 1 {set x "}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s1: 1 sw
+  sw|    while executing|"error sw"|    ("a*" arm line 1)|    invoked from within|"$S -glob abc {a* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s2: 1 sw
+  sw|    while executing|"error sw"|    ("a.*" arm line 1)|    invoked from within|"switch -regexp abc {a.* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s3: 0 2
+s4: 1 missing "
+  missing "|    while executing|"set x "|    ("a" arm line 1)|    invoked from within|"switch -glob a {a {set x "}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+no coroutines
+==== 8.5 stdin ====
+w1: 0 3
+w2: 1 cond
+  cond|    while executing|"error cond"|    invoked from within|"$W {[error cond]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w3: 1 body
+  body|    while executing|"error body"|    ("while" body line 2)|    invoked from within|"$W {1} {|  error body}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w4: 0 
+w5: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"$W {"a"} {break}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+w6: 1 wrong # args: should be "while test command"
+  wrong # args: should be "while test command"|    while executing|"$W 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f1: 1 init
+  init|    while executing|"error init"|    ("for" initial command)|    invoked from within|"$F {error init} 1 {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f2: 0 0 2 3
+f3: 1 nxt
+  nxt|    while executing|"error nxt"|    ("for" loop-end command)|    invoked from within|"$F {} 1 {error nxt} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f4: 0 
+f5: 1 bd
+  bd|    while executing|"error bd"|    ("for" body line 1)|    invoked from within|"$F {} 1 {} {error bd}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f6: 1 missing operand at _@_
+in expression "1+_@_"
+  missing operand at _@_|in expression "1+_@_"|    (parsing expression "1+")|    invoked from within|"$F {} {1+} {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i1: 0 elif
+i2: 1 wrong # args: no script following "else" argument
+  wrong # args: no script following "else" argument|    while executing|"$I 1 {set x 1} else"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i3: 1 wrong # args: no script following "1" argument
+  wrong # args: no script following "1" argument|    while executing|"$I 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i4: 1 wrong # args: no script following "then" argument
+  wrong # args: no script following "then" argument|    while executing|"$I 1 then"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i5: 1 wrong # args: no expression after "if" argument
+  wrong # args: no expression after "if" argument|    while executing|"$I"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i6: 1 wrong # args: no expression after "elseif" argument
+  wrong # args: no expression after "elseif" argument|    while executing|"$I 0 then {} elseif"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i7: 1 wrong # args: extra words after "else" clause in "if" command
+  wrong # args: extra words after "else" clause in "if" command|    while executing|"$I 1 {set x 1} a b c"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i8: 1 cnd
+  cnd|    while executing|"error cnd"|    invoked from within|"$I {[error cnd]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i9: 1 b
+  b|    while executing|"error b"|    invoked from within|"$I 1 {error b}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i10: 0 
+i11: 1 missing "
+  missing "|    while executing|"set x "|    invoked from within|"$I 1 {set x "}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s1: 1 sw
+  sw|    while executing|"error sw"|    ("a*" arm line 1)|    invoked from within|"$S -glob abc {a* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s2: 1 sw
+  sw|    while executing|"error sw"|    ("a.*" arm line 1)|    invoked from within|"switch -regexp abc {a.* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s3: 0 2
+s4: 1 missing "
+  missing "|    while executing|"set x "|    ("a" arm line 1)|    invoked from within|"switch -glob a {a {set x "}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+no coroutines
+==== 8.6 file ====
+w1: 0 3
+w2: 1 cond
+  cond|    while executing|"error cond"|    invoked from within|"$W {[error cond]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w3: 1 body
+  body|    while executing|"error body"|    ("while" body line 2)|    invoked from within|"$W {1} {|  error body}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w4: 0 
+w5: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"$W {"a"} {break}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+w6: 1 wrong # args: should be "while test command"
+  wrong # args: should be "while test command"|    while executing|"$W 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+f1: 1 init
+  init|    while executing|"error init"|    ("for" initial command)|    invoked from within|"$F {error init} 1 {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f2: 0 0 2 3
+f3: 1 nxt
+  nxt|    while executing|"error nxt"|    ("for" loop-end command)|    invoked from within|"$F {} 1 {error nxt} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f4: 0 
+f5: 1 bd
+  bd|    while executing|"error bd"|    ("for" body line 1)|    invoked from within|"$F {} 1 {} {error bd}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f6: 1 missing operand at _@_
+in expression "1+_@_"
+  missing operand at _@_|in expression "1+_@_"|    (parsing expression "1+")|    invoked from within|"$F {} {1+} {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL PARSE EXPR MISSING
+i1: 0 elif
+i2: 1 wrong # args: no script following "else" argument
+  wrong # args: no script following "else" argument|    while executing|"$I 1 {set x 1} else"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i3: 1 wrong # args: no script following "1" argument
+  wrong # args: no script following "1" argument|    while executing|"$I 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i4: 1 wrong # args: no script following "then" argument
+  wrong # args: no script following "then" argument|    while executing|"$I 1 then"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i5: 1 wrong # args: no expression after "if" argument
+  wrong # args: no expression after "if" argument|    while executing|"$I"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i6: 1 wrong # args: no expression after "elseif" argument
+  wrong # args: no expression after "elseif" argument|    while executing|"$I 0 then {} elseif"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i7: 1 wrong # args: extra words after "else" clause in "if" command
+  wrong # args: extra words after "else" clause in "if" command|    while executing|"$I 1 {set x 1} a b c"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i8: 1 cnd
+  cnd|    while executing|"error cnd"|    invoked from within|"$I {[error cnd]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i9: 1 b
+  b|    while executing|"error b"|    invoked from within|"$I 1 {error b}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i10: 0 
+i11: 1 missing "
+  missing "|    while executing|"set x ""|    invoked from within|"$I 1 {set x "}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s1: 1 sw
+  sw|    while executing|"error sw"|    ("a*" arm line 1)|    invoked from within|"$S -glob abc {a* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s2: 1 sw
+  sw|    while executing|"error sw"|    ("a.*" arm line 1)|    invoked from within|"switch -regexp abc {a.* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s3: 0 2
+s4: 1 missing "
+  missing "|    while executing|"set x ""|    ("a" arm line 1)|    invoked from within|"switch -glob a {a {set x "}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+ci: 1 in
+  in|    while executing|"error in"|    invoked from within|"expr $e"|    (lambda term "{} {set e {[error in] + 1}; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[error in] + 1}; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[error in] + 1}; expr $e}}"|    (procedure "cf" line 1)|    invoked from within|"cf"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+cj: 1 can't use non-numeric string as operand of "+"
+  can't use non-numeric string as operand of "+"|    while executing|"expr $e"|    (lambda term "{} {set e {[set zz 1] + "a"}; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[set zz 1] + "a"}; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz 1] + "a"}; expr $e}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" ARITH DOMAIN {non-numeric string}
+ck: 1 missing operand at _@_
+in expression "[set zz 1] + _@_"
+  missing operand at _@_|in expression "[set zz 1] + _@_"|    (parsing expression "[set zz 1] + ")|    invoked from within|"expr $e"|    (lambda term "{} {set e {[set zz 1] + }; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[set zz 1] + }; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz 1] + }; expr $e}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL PARSE EXPR MISSING
+cm: 0 16
+cn: 1 wh
+  wh|    while executing|"error wh"|    (lambda term "{} {while {[error wh]} {}}" line 1)|    invoked from within|"apply {{} {while {[error wh]} {}}}"|    invoked from within|"coroutine cc apply {{} {while {[error wh]} {}}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+co: 1 early
+  early|    while executing|"wr"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+cp: 0 r
+cq: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"if $e {}"|    (lambda term "{} {set e {[set zz a]}; if $e {}}" line 1)|    invoked from within|"apply {{} {set e {[set zz a]}; if $e {}}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz a]}; if $e {}}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+==== 8.6 stdin ====
+w1: 0 3
+w2: 1 cond
+  cond|    while executing|"error cond"|    invoked from within|"$W {[error cond]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w3: 1 body
+  body|    while executing|"error body"|    ("while" body line 2)|    invoked from within|"$W {1} {|  error body}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w4: 0 
+w5: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"$W {"a"} {break}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+w6: 1 wrong # args: should be "while test command"
+  wrong # args: should be "while test command"|    while executing|"$W 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+f1: 1 init
+  init|    while executing|"error init"|    ("for" initial command)|    invoked from within|"$F {error init} 1 {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f2: 0 0 2 3
+f3: 1 nxt
+  nxt|    while executing|"error nxt"|    ("for" loop-end command)|    invoked from within|"$F {} 1 {error nxt} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f4: 0 
+f5: 1 bd
+  bd|    while executing|"error bd"|    ("for" body line 1)|    invoked from within|"$F {} 1 {} {error bd}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f6: 1 missing operand at _@_
+in expression "1+_@_"
+  missing operand at _@_|in expression "1+_@_"|    (parsing expression "1+")|    invoked from within|"$F {} {1+} {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL PARSE EXPR MISSING
+i1: 0 elif
+i2: 1 wrong # args: no script following "else" argument
+  wrong # args: no script following "else" argument|    while executing|"$I 1 {set x 1} else"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i3: 1 wrong # args: no script following "1" argument
+  wrong # args: no script following "1" argument|    while executing|"$I 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i4: 1 wrong # args: no script following "then" argument
+  wrong # args: no script following "then" argument|    while executing|"$I 1 then"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i5: 1 wrong # args: no expression after "if" argument
+  wrong # args: no expression after "if" argument|    while executing|"$I"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i6: 1 wrong # args: no expression after "elseif" argument
+  wrong # args: no expression after "elseif" argument|    while executing|"$I 0 then {} elseif"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i7: 1 wrong # args: extra words after "else" clause in "if" command
+  wrong # args: extra words after "else" clause in "if" command|    while executing|"$I 1 {set x 1} a b c"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i8: 1 cnd
+  cnd|    while executing|"error cnd"|    invoked from within|"$I {[error cnd]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i9: 1 b
+  b|    while executing|"error b"|    invoked from within|"$I 1 {error b}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i10: 0 
+i11: 1 missing "
+  missing "|    while executing|"set x ""|    invoked from within|"$I 1 {set x "}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s1: 1 sw
+  sw|    while executing|"error sw"|    ("a*" arm line 1)|    invoked from within|"$S -glob abc {a* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s2: 1 sw
+  sw|    while executing|"error sw"|    ("a.*" arm line 1)|    invoked from within|"switch -regexp abc {a.* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s3: 0 2
+s4: 1 missing "
+  missing "|    while executing|"set x ""|    ("a" arm line 1)|    invoked from within|"switch -glob a {a {set x "}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+ci: 1 in
+  in|    while executing|"error in"|    invoked from within|"expr $e"|    (lambda term "{} {set e {[error in] + 1}; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[error in] + 1}; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[error in] + 1}; expr $e}}"|    (procedure "cf" line 1)|    invoked from within|"cf"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+cj: 1 can't use non-numeric string as operand of "+"
+  can't use non-numeric string as operand of "+"|    while executing|"expr $e"|    (lambda term "{} {set e {[set zz 1] + "a"}; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[set zz 1] + "a"}; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz 1] + "a"}; expr $e}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" ARITH DOMAIN {non-numeric string}
+ck: 1 missing operand at _@_
+in expression "[set zz 1] + _@_"
+  missing operand at _@_|in expression "[set zz 1] + _@_"|    (parsing expression "[set zz 1] + ")|    invoked from within|"expr $e"|    (lambda term "{} {set e {[set zz 1] + }; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[set zz 1] + }; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz 1] + }; expr $e}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL PARSE EXPR MISSING
+cm: 0 16
+cn: 1 wh
+  wh|    while executing|"error wh"|    (lambda term "{} {while {[error wh]} {}}" line 1)|    invoked from within|"apply {{} {while {[error wh]} {}}}"|    invoked from within|"coroutine cc apply {{} {while {[error wh]} {}}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+co: 1 early
+  early|    while executing|"wr"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+cp: 0 r
+cq: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"if $e {}"|    (lambda term "{} {set e {[set zz a]}; if $e {}}" line 1)|    invoked from within|"apply {{} {set e {[set zz a]}; if $e {}}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz a]}; if $e {}}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+==== 9.0 file ====
+w1: 0 3
+w2: 1 cond
+  cond|    while executing|"error cond"|    invoked from within|"$W {[error cond]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w3: 1 body
+  body|    while executing|"error body"|    ("while" body line 2)|    invoked from within|"$W {1} {|  error body}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w4: 0 
+w5: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"$W {"a"} {break}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+w6: 1 wrong # args: should be "while test command"
+  wrong # args: should be "while test command"|    while executing|"$W 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+f1: 1 init
+  init|    while executing|"error init"|    ("for" initial command)|    invoked from within|"$F {error init} 1 {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f2: 0 0 2 3
+f3: 1 nxt
+  nxt|    while executing|"error nxt"|    ("for" loop-end command)|    invoked from within|"$F {} 1 {error nxt} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f4: 0 
+f5: 1 bd
+  bd|    while executing|"error bd"|    ("for" body line 1)|    invoked from within|"$F {} 1 {} {error bd}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f6: 1 missing operand at _@_
+in expression "1+_@_"
+  missing operand at _@_|in expression "1+_@_"|    (parsing expression "1+")|    invoked from within|"$F {} {1+} {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL PARSE EXPR MISSING
+i1: 0 elif
+i2: 1 wrong # args: no script following "else" argument
+  wrong # args: no script following "else" argument|    while executing|"$I 1 {set x 1} else"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i3: 1 wrong # args: no script following "1" argument
+  wrong # args: no script following "1" argument|    while executing|"$I 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i4: 1 wrong # args: no script following "then" argument
+  wrong # args: no script following "then" argument|    while executing|"$I 1 then"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i5: 1 wrong # args: no expression after "if" argument
+  wrong # args: no expression after "if" argument|    while executing|"$I"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i6: 1 wrong # args: no expression after "elseif" argument
+  wrong # args: no expression after "elseif" argument|    while executing|"$I 0 then {} elseif"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i7: 1 wrong # args: extra words after "else" clause in "if" command
+  wrong # args: extra words after "else" clause in "if" command|    while executing|"$I 1 {set x 1} a b c"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i8: 1 cnd
+  cnd|    while executing|"error cnd"|    invoked from within|"$I {[error cnd]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i9: 1 b
+  b|    while executing|"error b"|    invoked from within|"$I 1 {error b}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i10: 0 
+i11: 1 missing "
+  missing "|    while executing|"set x ""|    invoked from within|"$I 1 {set x "}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s1: 1 sw
+  sw|    while executing|"error sw"|    ("a*" arm line 1)|    invoked from within|"$S -glob abc {a* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s2: 1 sw
+  sw|    while executing|"error sw"|    ("a.*" arm line 1)|    invoked from within|"switch -regexp abc {a.* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s3: 0 2
+s4: 1 missing "
+  missing "|    while executing|"set x ""|    ("a" arm line 1)|    invoked from within|"switch -glob a {a {set x "}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+ci: 1 in
+  in|    while executing|"error in"|    invoked from within|"expr $e"|    (lambda term "{} {set e {[error in] + 1}; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[error in] + 1}; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[error in] + 1}; expr $e}}"|    (procedure "cf" line 1)|    invoked from within|"cf"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+cj: 1 cannot use non-numeric string "a" as right operand of "+"
+  cannot use non-numeric string "a" as right operand of "+"|    while executing|"expr $e"|    (lambda term "{} {set e {[set zz 1] + "a"}; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[set zz 1] + "a"}; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz 1] + "a"}; expr $e}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" ARITH DOMAIN {non-numeric string}
+ck: 1 missing operand at _@_
+in expression "[set zz 1] + _@_"
+  missing operand at _@_|in expression "[set zz 1] + _@_"|    (parsing expression "[set zz 1] + ")|    invoked from within|"expr $e"|    (lambda term "{} {set e {[set zz 1] + }; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[set zz 1] + }; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz 1] + }; expr $e}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL PARSE EXPR MISSING
+cm: 0 16
+cn: 1 wh
+  wh|    while executing|"error wh"|    (lambda term "{} {while {[error wh]} {}}" line 1)|    invoked from within|"apply {{} {while {[error wh]} {}}}"|    invoked from within|"coroutine cc apply {{} {while {[error wh]} {}}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+co: 1 early
+  early|    while executing|"wr"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+cp: 0 r
+cq: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"if $e {}"|    (lambda term "{} {set e {[set zz a]}; if $e {}}" line 1)|    invoked from within|"apply {{} {set e {[set zz a]}; if $e {}}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz a]}; if $e {}}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+==== 9.0 stdin ====
+w1: 0 3
+w2: 1 cond
+  cond|    while executing|"error cond"|    invoked from within|"$W {[error cond]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w3: 1 body
+  body|    while executing|"error body"|    ("while" body line 2)|    invoked from within|"$W {1} {|  error body}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w4: 0 
+w5: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"$W {"a"} {break}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+w6: 1 wrong # args: should be "while test command"
+  wrong # args: should be "while test command"|    while executing|"$W 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+f1: 1 init
+  init|    while executing|"error init"|    ("for" initial command)|    invoked from within|"$F {error init} 1 {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f2: 0 0 2 3
+f3: 1 nxt
+  nxt|    while executing|"error nxt"|    ("for" loop-end command)|    invoked from within|"$F {} 1 {error nxt} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f4: 0 
+f5: 1 bd
+  bd|    while executing|"error bd"|    ("for" body line 1)|    invoked from within|"$F {} 1 {} {error bd}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f6: 1 missing operand at _@_
+in expression "1+_@_"
+  missing operand at _@_|in expression "1+_@_"|    (parsing expression "1+")|    invoked from within|"$F {} {1+} {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL PARSE EXPR MISSING
+i1: 0 elif
+i2: 1 wrong # args: no script following "else" argument
+  wrong # args: no script following "else" argument|    while executing|"$I 1 {set x 1} else"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i3: 1 wrong # args: no script following "1" argument
+  wrong # args: no script following "1" argument|    while executing|"$I 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i4: 1 wrong # args: no script following "then" argument
+  wrong # args: no script following "then" argument|    while executing|"$I 1 then"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i5: 1 wrong # args: no expression after "if" argument
+  wrong # args: no expression after "if" argument|    while executing|"$I"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i6: 1 wrong # args: no expression after "elseif" argument
+  wrong # args: no expression after "elseif" argument|    while executing|"$I 0 then {} elseif"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i7: 1 wrong # args: extra words after "else" clause in "if" command
+  wrong # args: extra words after "else" clause in "if" command|    while executing|"$I 1 {set x 1} a b c"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i8: 1 cnd
+  cnd|    while executing|"error cnd"|    invoked from within|"$I {[error cnd]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i9: 1 b
+  b|    while executing|"error b"|    invoked from within|"$I 1 {error b}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i10: 0 
+i11: 1 missing "
+  missing "|    while executing|"set x ""|    invoked from within|"$I 1 {set x "}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s1: 1 sw
+  sw|    while executing|"error sw"|    ("a*" arm line 1)|    invoked from within|"$S -glob abc {a* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s2: 1 sw
+  sw|    while executing|"error sw"|    ("a.*" arm line 1)|    invoked from within|"switch -regexp abc {a.* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s3: 0 2
+s4: 1 missing "
+  missing "|    while executing|"set x ""|    ("a" arm line 1)|    invoked from within|"switch -glob a {a {set x "}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+ci: 1 in
+  in|    while executing|"error in"|    invoked from within|"expr $e"|    (lambda term "{} {set e {[error in] + 1}; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[error in] + 1}; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[error in] + 1}; expr $e}}"|    (procedure "cf" line 1)|    invoked from within|"cf"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+cj: 1 cannot use non-numeric string "a" as right operand of "+"
+  cannot use non-numeric string "a" as right operand of "+"|    while executing|"expr $e"|    (lambda term "{} {set e {[set zz 1] + "a"}; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[set zz 1] + "a"}; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz 1] + "a"}; expr $e}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" ARITH DOMAIN {non-numeric string}
+ck: 1 missing operand at _@_
+in expression "[set zz 1] + _@_"
+  missing operand at _@_|in expression "[set zz 1] + _@_"|    (parsing expression "[set zz 1] + ")|    invoked from within|"expr $e"|    (lambda term "{} {set e {[set zz 1] + }; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[set zz 1] + }; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz 1] + }; expr $e}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL PARSE EXPR MISSING
+cm: 0 16
+cn: 1 wh
+  wh|    while executing|"error wh"|    (lambda term "{} {while {[error wh]} {}}" line 1)|    invoked from within|"apply {{} {while {[error wh]} {}}}"|    invoked from within|"coroutine cc apply {{} {while {[error wh]} {}}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+co: 1 early
+  early|    while executing|"wr"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+cp: 0 r
+cq: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"if $e {}"|    (lambda term "{} {set e {[set zz a]}; if $e {}}" line 1)|    invoked from within|"apply {{} {set e {[set zz a]}; if $e {}}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz a]}; if $e {}}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+==== 9.1 file ====
+w1: 0 3
+w2: 1 cond
+  cond|    while executing|"error cond"|    invoked from within|"$W {[error cond]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w3: 1 body
+  body|    while executing|"error body"|    ("while" body line 2)|    invoked from within|"$W {1} {|  error body}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w4: 0 
+w5: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"$W {"a"} {break}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+w6: 1 wrong # args: should be "while test command"
+  wrong # args: should be "while test command"|    while executing|"$W 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+f1: 1 init
+  init|    while executing|"error init"|    ("for" initial command)|    invoked from within|"$F {error init} 1 {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f2: 0 0 2 3
+f3: 1 nxt
+  nxt|    while executing|"error nxt"|    ("for" loop-end command)|    invoked from within|"$F {} 1 {error nxt} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f4: 0 
+f5: 1 bd
+  bd|    while executing|"error bd"|    ("for" body line 1)|    invoked from within|"$F {} 1 {} {error bd}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f6: 1 missing operand at _@_
+in expression "1+_@_"
+  missing operand at _@_|in expression "1+_@_"|    (parsing expression "1+")|    invoked from within|"$F {} {1+} {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL PARSE EXPR MISSING
+i1: 0 elif
+i2: 1 wrong # args: no script following "else" argument
+  wrong # args: no script following "else" argument|    while executing|"$I 1 {set x 1} else"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i3: 1 wrong # args: no script following "1" argument
+  wrong # args: no script following "1" argument|    while executing|"$I 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i4: 1 wrong # args: no script following "then" argument
+  wrong # args: no script following "then" argument|    while executing|"$I 1 then"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i5: 1 wrong # args: no expression after "if" argument
+  wrong # args: no expression after "if" argument|    while executing|"$I"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i6: 1 wrong # args: no expression after "elseif" argument
+  wrong # args: no expression after "elseif" argument|    while executing|"$I 0 then {} elseif"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i7: 1 wrong # args: extra words after "else" clause in "if" command
+  wrong # args: extra words after "else" clause in "if" command|    while executing|"$I 1 {set x 1} a b c"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i8: 1 cnd
+  cnd|    while executing|"error cnd"|    invoked from within|"$I {[error cnd]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i9: 1 b
+  b|    while executing|"error b"|    invoked from within|"$I 1 {error b}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i10: 0 
+i11: 1 missing "
+  missing "|    while executing|"set x ""|    invoked from within|"$I 1 {set x "}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s1: 1 sw
+  sw|    while executing|"error sw"|    ("a*" arm line 1)|    invoked from within|"$S -glob abc {a* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s2: 1 sw
+  sw|    while executing|"error sw"|    ("a.*" arm line 1)|    invoked from within|"switch -regexp abc {a.* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s3: 0 2
+s4: 1 missing "
+  missing "|    while executing|"set x ""|    ("a" arm line 1)|    invoked from within|"switch -glob a {a {set x "}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+ci: 1 in
+  in|    while executing|"error in"|    invoked from within|"expr $e"|    (lambda term "{} {set e {[error in] + 1}; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[error in] + 1}; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[error in] + 1}; expr $e}}"|    (procedure "cf" line 1)|    invoked from within|"cf"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+cj: 1 cannot use non-numeric string "a" as right operand of "+"
+  cannot use non-numeric string "a" as right operand of "+"|    while executing|"expr $e"|    (lambda term "{} {set e {[set zz 1] + "a"}; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[set zz 1] + "a"}; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz 1] + "a"}; expr $e}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" ARITH DOMAIN {non-numeric string}
+ck: 1 missing operand at _@_
+in expression "[set zz 1] + _@_"
+  missing operand at _@_|in expression "[set zz 1] + _@_"|    (parsing expression "[set zz 1] + ")|    invoked from within|"expr $e"|    (lambda term "{} {set e {[set zz 1] + }; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[set zz 1] + }; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz 1] + }; expr $e}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL PARSE EXPR MISSING
+cm: 0 16
+cn: 1 wh
+  wh|    while executing|"error wh"|    (lambda term "{} {while {[error wh]} {}}" line 1)|    invoked from within|"apply {{} {while {[error wh]} {}}}"|    invoked from within|"coroutine cc apply {{} {while {[error wh]} {}}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+co: 1 early
+  early|    while executing|"wr"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+cp: 0 r
+cq: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"if $e {}"|    (lambda term "{} {set e {[set zz a]}; if $e {}}" line 1)|    invoked from within|"apply {{} {set e {[set zz a]}; if $e {}}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz a]}; if $e {}}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+==== 9.1 stdin ====
+w1: 0 3
+w2: 1 cond
+  cond|    while executing|"error cond"|    invoked from within|"$W {[error cond]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w3: 1 body
+  body|    while executing|"error body"|    ("while" body line 2)|    invoked from within|"$W {1} {|  error body}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+w4: 0 
+w5: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"$W {"a"} {break}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER
+w6: 1 wrong # args: should be "while test command"
+  wrong # args: should be "while test command"|    while executing|"$W 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+f1: 1 init
+  init|    while executing|"error init"|    ("for" initial command)|    invoked from within|"$F {error init} 1 {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f2: 0 0 2 3
+f3: 1 nxt
+  nxt|    while executing|"error nxt"|    ("for" loop-end command)|    invoked from within|"$F {} 1 {error nxt} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f4: 0 
+f5: 1 bd
+  bd|    while executing|"error bd"|    ("for" body line 1)|    invoked from within|"$F {} 1 {} {error bd}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+f6: 1 missing operand at _@_
+in expression "1+_@_"
+  missing operand at _@_|in expression "1+_@_"|    (parsing expression "1+")|    invoked from within|"$F {} {1+} {} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL PARSE EXPR MISSING
+i1: 0 elif
+i2: 1 wrong # args: no script following "else" argument
+  wrong # args: no script following "else" argument|    while executing|"$I 1 {set x 1} else"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i3: 1 wrong # args: no script following "1" argument
+  wrong # args: no script following "1" argument|    while executing|"$I 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i4: 1 wrong # args: no script following "then" argument
+  wrong # args: no script following "then" argument|    while executing|"$I 1 then"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i5: 1 wrong # args: no expression after "if" argument
+  wrong # args: no expression after "if" argument|    while executing|"$I"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i6: 1 wrong # args: no expression after "elseif" argument
+  wrong # args: no expression after "elseif" argument|    while executing|"$I 0 then {} elseif"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i7: 1 wrong # args: extra words after "else" clause in "if" command
+  wrong # args: extra words after "else" clause in "if" command|    while executing|"$I 1 {set x 1} a b c"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL WRONGARGS
+i8: 1 cnd
+  cnd|    while executing|"error cnd"|    invoked from within|"$I {[error cnd]} {}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i9: 1 b
+  b|    while executing|"error b"|    invoked from within|"$I 1 {error b}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+i10: 0 
+i11: 1 missing "
+  missing "|    while executing|"set x ""|    invoked from within|"$I 1 {set x "}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s1: 1 sw
+  sw|    while executing|"error sw"|    ("a*" arm line 1)|    invoked from within|"$S -glob abc {a* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s2: 1 sw
+  sw|    while executing|"error sw"|    ("a.*" arm line 1)|    invoked from within|"switch -regexp abc {a.* {error sw} default {}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+s3: 0 2
+s4: 1 missing "
+  missing "|    while executing|"set x ""|    ("a" arm line 1)|    invoked from within|"switch -glob a {a {set x "}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+ci: 1 in
+  in|    while executing|"error in"|    invoked from within|"expr $e"|    (lambda term "{} {set e {[error in] + 1}; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[error in] + 1}; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[error in] + 1}; expr $e}}"|    (procedure "cf" line 1)|    invoked from within|"cf"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+cj: 1 cannot use non-numeric string "a" as right operand of "+"
+  cannot use non-numeric string "a" as right operand of "+"|    while executing|"expr $e"|    (lambda term "{} {set e {[set zz 1] + "a"}; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[set zz 1] + "a"}; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz 1] + "a"}; expr $e}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" ARITH DOMAIN {non-numeric string}
+ck: 1 missing operand at _@_
+in expression "[set zz 1] + _@_"
+  missing operand at _@_|in expression "[set zz 1] + _@_"|    (parsing expression "[set zz 1] + ")|    invoked from within|"expr $e"|    (lambda term "{} {set e {[set zz 1] + }; expr $e}" line 1)|    invoked from within|"apply {{} {set e {[set zz 1] + }; expr $e}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz 1] + }; expr $e}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL PARSE EXPR MISSING
+cm: 0 16
+cn: 1 wh
+  wh|    while executing|"error wh"|    (lambda term "{} {while {[error wh]} {}}" line 1)|    invoked from within|"apply {{} {while {[error wh]} {}}}"|    invoked from within|"coroutine cc apply {{} {while {[error wh]} {}}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+co: 1 early
+  early|    while executing|"wr"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" NONE
+cp: 0 r
+cq: 1 expected boolean value but got "a"
+  expected boolean value but got "a"|    while executing|"if $e {}"|    (lambda term "{} {set e {[set zz a]}; if $e {}}" line 1)|    invoked from within|"apply {{} {set e {[set zz a]}; if $e {}}}"|    invoked from within|"coroutine cc apply {{} {set e {[set zz a]}; if $e {}}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script" TCL VALUE NUMBER

@@ -21,6 +21,7 @@
 use std::rc::Rc;
 
 use tcl_cmd_core::list as list_core;
+use tcl_dialect::TclVersion;
 use tcl_runtime_api::Completion;
 
 use crate::command::err_with_code;
@@ -50,6 +51,7 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register("linsert", cmd_linsert);
     vm.register("lreplace", cmd_lreplace);
     vm.register("ledit", cmd_ledit);
+    vm.register("lremove", cmd_lremove);
     vm.register("lset", cmd_lset);
     vm.register("lpop", cmd_lpop);
     vm.register("lsearch", cmd_lsearch);
@@ -131,6 +133,9 @@ fn cmd_lassign(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((list, names)) = args.split_first() else {
         return err_wrong_args("lassign list ?varName ...?");
     };
+    if names.is_empty() && vm.runtime_version() < TclVersion::V8_6 {
+        return err_wrong_args("lassign list ?varName ...?");
+    }
     let items = match as_list(list) {
         Ok(i) => i,
         Err(c) => return c,
@@ -157,11 +162,21 @@ fn cmd_lreverse(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+fn cmd_lremove(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    match args {
+        [l, indices @ ..] => adapt(vm, |vm| list_core::lremove(vm, l, indices)),
+        _ => err_wrong_args("lremove list ?index ...?"),
+    }
+}
+
 fn cmd_lrepeat(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let Some((count, elems)) = args.split_first() else {
-        return err_wrong_args("lrepeat count ?value ...?");
-    };
-    adapt(vm, |vm| list_core::lrepeat(vm, count, elems))
+    let release = vm.runtime_version();
+    if let Some(usage) = list_core::lrepeat_usage(args.len(), release) {
+        return err_wrong_args(usage);
+    }
+    adapt(vm, |vm| {
+        list_core::lrepeat(vm, &args[0], &args[1..], release)
+    })
 }
 
 fn cmd_linsert(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
@@ -263,17 +278,31 @@ fn cmd_lsearch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let version = vm.runtime_version();
     match tcl_cmd_core::lsearch::lsearch::<Vm, crate::cmd_regexp::CrateEngine>(vm, args, version) {
         Ok(v) => ok(v),
-        Err(e) => coded_err(&e.message, e.code),
+        Err(e) => framed_err(vm, &e.message, e.code.as_deref(), e.frame.as_deref()),
     }
 }
 
 /// An error completion from a core's message bytes and optional `-errorcode`.
-fn coded_err(message: &[u8], code: Option<&[u8]>) -> Completion<Value> {
+fn coded_err(message: &[u8], code: Option<impl AsRef<[u8]>>) -> Completion<Value> {
     let message = String::from_utf8_lossy(message).into_owned();
     match code {
-        Some(code) => err_with_code(message, &String::from_utf8_lossy(code)),
+        Some(code) => err_with_code(message, &String::from_utf8_lossy(code.as_ref())),
         None => err(message),
     }
+}
+
+/// [`coded_err`], with the `errorInfo` line the core adds to it.
+fn framed_err(
+    vm: &mut Vm,
+    message: &[u8],
+    code: Option<&[u8]>,
+    frame: Option<&str>,
+) -> Completion<Value> {
+    let error = coded_err(message, code);
+    if let Some(frame) = frame {
+        vm.seed_error_info_frame(&error.result.to_str(), &format!("\n    ({frame})"));
+    }
+    error
 }
 
 /// `lsort ?-option value ...? list` — a thin adapter over the shared
@@ -286,7 +315,7 @@ fn cmd_lsort(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let mut job = match prepare(vm, args, release) {
         Ok(Lsort::Done(v)) => return ok(v),
         Ok(Lsort::Command(job)) => job,
-        Err(e) => return coded_err(&e.message, e.code),
+        Err(e) => return framed_err(vm, &e.message, e.code, e.frame.as_deref()),
     };
     // `-command`: split the comparison prefix into words, run the reentrant merge
     // sort over the VM comparator (no `ValueOps` borrow during the eval), build.

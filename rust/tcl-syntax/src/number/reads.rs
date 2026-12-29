@@ -251,6 +251,21 @@ impl NumberRead {
         }
     }
 
+    /// Narrow a double to a binary field's single precision (`FormatNumber`
+    /// in `tclBinary.c`). A value past `FLT_MAX` stays there up to 8.6; Tcl 9
+    /// keeps it only up to the tie with the next power of two.
+    #[must_use]
+    #[allow(clippy::cast_possible_truncation)] // the narrowing is the field's
+    pub fn single_field(self, value: f64) -> f32 {
+        let limit = f64::from(f32::MAX);
+        let tie = limit + 2f64.powi(103);
+        let past = value.abs() > limit;
+        if past && (!self.syntax.is_tcl9_or_later() || value.abs() <= tie) {
+            return f32::MAX.copysign(value as f32);
+        }
+        value as f32
+    }
+
     /// A held double needs only the release's NaN check.
     ///
     /// # Errors

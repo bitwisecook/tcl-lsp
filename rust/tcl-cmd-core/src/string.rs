@@ -36,7 +36,10 @@
 //! thread last installed. `string range abcdefghijkl 010 end` is `ijkl` on
 //! tclsh 8.4.20 to 8.6.18 and `kl` from 9.0.4.
 
-use tcl_dialect::{StringCharacterModel, TclVersion};
+use std::rc::Rc;
+
+use tcl_dialect::{CharacterClass, StringCharacterModel, TclVersion};
+use tcl_syntax::backslash::runtime_characters;
 use tcl_syntax::number::NumberSyntax;
 use tcl_syntax::text::TclText;
 use tcl_syntax::value::ValueOps;
@@ -153,15 +156,8 @@ pub fn select_subcommand<T: AsRef<[u8]>>(
             .position(|sub| sub.as_ref() == OPTIONS_8_4[name].as_bytes())
             .ok_or_else(|| CmdError::new(format!("bad option \"{}\"", OPTIONS_8_4[name])));
     }
-    crate::ensemble::resolve_subcommand(subs, word, true).ok_or_else(|| {
-        let message =
-            crate::ensemble::unknown_subcommand_message(subs, word, true, b"::tcl::string");
-        let word = String::from_utf8_lossy(word);
-        CmdError::with_error_code(
-            String::from_utf8_lossy(&message).into_owned(),
-            tcl_syntax::list::join_list(["TCL", "LOOKUP", "SUBCOMMAND", word.as_ref()]),
-        )
-    })
+    crate::ensemble::resolve_subcommand(subs, word, true)
+        .ok_or_else(|| crate::ensemble::shipped_subcommand_error("string", subs, word, release))
 }
 
 /// `string index str charIndex` — the one-character string at `idx`, or empty
@@ -182,13 +178,10 @@ pub fn index_with_model<O: ValueOps>(
     numbers: NumberSyntax,
     model: StringCharacterModel,
 ) -> Result<O::Value, CmdError> {
-    let chars = ops.as_character_text(s).index_units(model);
-    let i = index::resolve_with(&ops.as_str(idx), chars.len(), numbers)?;
-    if i < 0 {
-        return Ok(ops.empty());
-    }
-    match usize::try_from(i).ok().and_then(|i| chars.get(i)) {
-        Some(&point) => Ok(ops.new_text(TclText::from_codepoints([point]))),
+    let text = ops.as_character_text(s);
+    let i = index::resolve_with(&ops.as_str(idx), text.char_len(model), numbers)?;
+    match usize::try_from(i).ok().and_then(|i| text.unit_at(model, i)) {
+        Some(point) => Ok(ops.new_text(TclText::from_codepoints([point]))),
         None => Ok(ops.empty()),
     }
 }
@@ -202,30 +195,71 @@ pub fn range<O: ValueOps>(
     numbers: NumberSyntax,
 ) -> Result<O::Value, CmdError> {
     let model = ops.string_character_model();
-    let units = ops.as_character_text(s).index_units(model);
-    let lo = index::resolve_with(&ops.as_str(first), units.len(), numbers)?;
-    let hi = index::resolve_with(&ops.as_str(last), units.len(), numbers)?;
-    Ok(ops.new_text(range_units(&units, lo, hi)))
+    let text = ops.as_character_text(s);
+    let len = text.char_len(model);
+    let lo = index::resolve_with(&ops.as_str(first), len, numbers)?;
+    let hi = index::resolve_with(&ops.as_str(last), len, numbers)?;
+    Ok(range_value(ops, s, &text, lo, hi))
 }
 
-/// Materialise a clamped inclusive slice of already-addressed Tcl units.
+/// The inclusive range of `source`, whose characters are `text`: a byte array
+/// of a pure byte array, and otherwise a string.
+pub fn range_value<O: ValueOps>(
+    ops: &mut O,
+    source: &O::Value,
+    text: &TclText,
+    lo: i64,
+    hi: i64,
+) -> O::Value {
+    let text = range_text(text, ops.string_character_model(), lo, hi);
+    if text.as_bytes().is_empty() {
+        return ops.empty();
+    }
+    match ops.pure_bytes(source) {
+        Some(_) => new_bytes_of(ops, &text),
+        None => ops.new_characters(text),
+    }
+}
+
+/// A byte array of `text`, whose characters are bytes.
+fn new_bytes_of<O: ValueOps>(ops: &mut O, text: &TclText) -> O::Value {
+    let bytes: Vec<u8> = text
+        .index_units(StringCharacterModel::UnicodeScalars)
+        .into_iter()
+        .filter_map(|unit| u8::try_from(unit).ok())
+        .collect();
+    ops.new_byte_array(&bytes)
+}
+
+/// The text of a value C reads by character whatever type it holds: through
+/// 8.6 a search or a splice makes a byte array a string.
+fn string_text<O: ValueOps>(ops: &mut O, value: &O::Value) -> TclText {
+    if ops.string_character_model() != StringCharacterModel::UnicodeScalars {
+        ops.as_chars(value);
+    }
+    ops.as_character_text(value)
+}
+
+/// The clamped inclusive range `lo..=hi` of `text`'s units under `model`.
 #[must_use]
-pub fn range_units(units: &[u32], lo: i64, hi: i64) -> TclText {
+pub fn range_text(text: &TclText, model: StringCharacterModel, lo: i64, hi: i64) -> TclText {
     let lo = usize::try_from(lo.max(0)).unwrap_or(usize::MAX);
-    let end = usize::try_from(hi)
-        .map_or(0, |hi| hi.saturating_add(1))
-        .min(units.len());
-    TclText::from_codepoints(units.get(lo..end).unwrap_or_default().iter().copied())
+    let end = usize::try_from(hi).map_or(0, |hi| hi.saturating_add(1));
+    text.unit_range(model, lo, end)
 }
 
 /// `string reverse str`.
 pub fn reverse<O: ValueOps>(ops: &mut O, s: &O::Value) -> O::Value {
     let model = ops.string_character_model();
     if let Some(text) = reverse_byte_units(ops.as_character_text(s).as_bytes(), model) {
-        return ops.new_text(text);
+        return ops.new_characters(text);
+    }
+    if let Some(bytes) = ops.pure_bytes(s) {
+        let reversed: Vec<u8> = bytes.iter().rev().copied().collect();
+        return ops.new_byte_array(&reversed);
     }
     let out: String = ops.as_chars(s).chars().rev().collect();
-    ops.new_string(out)
+    ops.new_characters(TclText::utf8(out))
 }
 
 /// `string reverse` under 8.5, which reverses a supplementary character's
@@ -417,6 +451,9 @@ fn repeated<O: ValueOps>(
     for _ in 0..times {
         out.push_str(src);
     }
+    if ops.string_character_model() == StringCharacterModel::UnicodeScalars {
+        return Ok(ops.new_characters(TclText::utf8(out)));
+    }
     Ok(ops.new_string(out))
 }
 
@@ -516,7 +553,7 @@ pub fn compare_text(
     }
     let fold = |unit| {
         if nocase {
-            char::from_u32(unit).map_or(unit, |c| u32::from(simple_lower_mapping(c)))
+            char::from_u32(unit).map_or(unit, |c| u32::from(fold_lower(c)))
         } else {
             unit
         }
@@ -606,57 +643,29 @@ fn fit(orig: char, mapped: char) -> char {
     }
 }
 
-/// The Unicode **simple** (1:1) case mapping of `c`, given its *full* mapping
-/// iterator.
-///
-/// C's case conversions are strictly per-code-point — `Tcl_UtfToUpper` calls
-/// `Tcl_UniCharToUpper` (`tclUtf.c:1777-1789`), a delta-encoded table with one
-/// code point in and one out — whereas Rust's [`char::to_uppercase`] /
-/// [`char::to_lowercase`] implement *full* mapping and can expand (`ß` → `SS`,
-/// `İ` → `i` + U+0307).
-///
-/// An expanding mapping usually means the character has **no** simple mapping
-/// (Unicode leaves `UnicodeData.txt`'s mapping field empty and puts the
-/// multi-character form in `SpecialCasing.txt`), so it is left alone: `ß`,
-/// `ﬁ`, `ŉ` and friends are identity under `Tcl_UniCharToUpper`. The one
-/// exception is handled by [`simple_lower_exception`] — inferring identity from
-/// expansion alone is wrong for it.
-fn simple(c: char, mut full: impl Iterator<Item = char>) -> char {
-    match (full.next(), full.next()) {
-        (Some(m), None) => m,
-        _ => c,
-    }
-}
-
-/// The lone character whose *full* lowercase mapping expands even though it has
-/// a real 1:1 simple mapping: `İ` (U+0130) lowercases to `i` (U+0069) under
-/// `Tcl_UniCharToLower`, while Rust's full mapping yields `i` + U+0307
-/// (combining dot above).
-///
-/// U+0130 is the **only** such code point — it is the only one in Unicode whose
-/// full lowercase expands at all (every other expanding lowercase in
-/// `SpecialCasing.txt` is conditional on locale or final-sigma context, which C
-/// does not implement either), so this exception is complete rather than a
-/// sample. The expanding *uppercase* and *titlecase* mappings all do have empty
-/// simple-mapping fields, so [`simple`]'s identity inference is correct there.
-const fn simple_lower_exception(c: char) -> Option<char> {
-    if c == '\u{0130}' { Some('i') } else { None }
-}
-
-/// `Tcl_UniCharToUpper` — the simple uppercase mapping of one character.
+/// `string toupper` of one character: the running release's
+/// `Tcl_UniCharToUpper`.
 #[must_use]
 pub fn simple_upper(c: char) -> char {
-    fit(c, simple(c, c.to_uppercase()))
+    fit(c, runtime_characters().to_upper(c))
 }
 
-/// `Tcl_UniCharToLower` — the simple lowercase mapping of one character.
+/// `string tolower` of one character: the running release's
+/// `Tcl_UniCharToLower`.
 #[must_use]
 pub fn simple_lower(c: char) -> char {
-    fit(c, simple_lower_mapping(c))
+    fit(c, fold_lower(c))
 }
 
-fn simple_lower_mapping(c: char) -> char {
-    simple_lower_exception(c).unwrap_or_else(|| simple(c, c.to_lowercase()))
+/// The `-nocase` fold of one character. A comparison folds with
+/// `Tcl_UniCharToLower` itself, so the result may take more bytes.
+#[must_use]
+pub fn fold_lower(c: char) -> char {
+    if c.is_ascii() {
+        c.to_ascii_lowercase()
+    } else {
+        runtime_characters().to_lower(c)
+    }
 }
 
 /// The character at byte offset `i` of `bytes`, with its encoded length — one
@@ -681,15 +690,12 @@ pub(crate) fn utf8_char_at(bytes: &[u8], i: usize) -> Option<(char, usize)> {
     }
 }
 
-/// The `-nocase` fold of a whole UTF-8 string — `Tcl_UtfToLower`, i.e. every
-/// character through [`simple_lower`], re-encoded.
+/// The `-nocase` fold of a whole UTF-8 string: every character through
+/// [`fold_lower`], re-encoded.
 ///
 /// This is the byte-shaped face of the crate's *one* case fold, for the
 /// comparison cores that carry their keys as bytes ([`crate::sort`],
-/// [`crate::lsearch`], [`crate::switch`]) rather than as `char`s. It is the
-/// fold, not a second one: the per-character mapping is `simple_lower` and
-/// nothing else, over the same [`utf8_char_at`] walk
-/// [`crate::sort::dictionary_compare`] uses.
+/// [`crate::lsearch`], [`crate::switch`]) rather than as `char`s.
 ///
 /// Folding then comparing the *encodings* is the same verdict as C's
 /// `TclUtfCasecmp`, which walks characters and compares
@@ -702,18 +708,33 @@ pub fn fold_lower_bytes(bytes: &[u8]) -> Vec<u8> {
     let mut buf = [0u8; 4];
     let mut i = 0;
     while let Some((c, len)) = utf8_char_at(bytes, i) {
-        out.extend_from_slice(simple_lower(c).encode_utf8(&mut buf).as_bytes());
+        out.extend_from_slice(fold_lower(c).encode_utf8(&mut buf).as_bytes());
         i += len;
     }
     out
 }
 
-/// `Tcl_UniCharToTitle` — the simple titlecase mapping of one character, which
-/// equals the uppercase mapping except for the digraphs [`titlecase_digraph`]
-/// knows about.
+/// How many bytes at the start of `text` match `prefix` character for
+/// character under the `-nocase` fold ([`fold_lower`]).
+#[must_use]
+pub fn fold_prefix_len(text: &[u8], prefix: &[u8]) -> Option<usize> {
+    let (mut at, mut i) = (0, 0);
+    while let Some((want, step)) = utf8_char_at(prefix, i) {
+        let (c, len) = utf8_char_at(text, at)?;
+        if fold_lower(c) != fold_lower(want) {
+            return None;
+        }
+        i += step;
+        at += len;
+    }
+    Some(at)
+}
+
+/// `string totitle` of the first character: the running release's
+/// `Tcl_UniCharToTitle`.
 #[must_use]
 pub fn simple_title(c: char) -> char {
-    titlecase_digraph(c).map_or_else(|| simple_upper(c), |t| fit(c, t))
+    fit(c, runtime_characters().to_title(c))
 }
 
 /// `Tcl_UtfToTitle`'s mapping for the characters *after* the first: lowercase,
@@ -727,21 +748,6 @@ pub fn simple_title_rest(c: char) -> char {
     } else {
         simple_lower(c)
     }
-}
-
-/// The Unicode titlecase mapping for the characters whose `Titlecase_Mapping`
-/// differs from their `Uppercase_Mapping` — the Latin DŽ/LJ/NJ/DZ digraphs (all
-/// three case forms of each map to the single title form). Every other character
-/// titlecases to its uppercase mapping, so those return `None` (the caller falls
-/// back to [`simple_upper`]).
-fn titlecase_digraph(c: char) -> Option<char> {
-    Some(match c {
-        '\u{01C4}' | '\u{01C5}' | '\u{01C6}' => '\u{01C5}', // DŽ / Dž / dž → Dž
-        '\u{01C7}' | '\u{01C8}' | '\u{01C9}' => '\u{01C8}', // LJ / Lj / lj → Lj
-        '\u{01CA}' | '\u{01CB}' | '\u{01CC}' => '\u{01CB}', // NJ / Nj / nj → Nj
-        '\u{01F1}' | '\u{01F2}' | '\u{01F3}' => '\u{01F2}', // DZ / Dz / dz → Dz
-        _ => return None,
-    })
 }
 
 /// `string replace string first last ?newstring?` — remove the characters in
@@ -805,7 +811,7 @@ fn replace_value<O: ValueOps>(
         ));
     };
     let model = ops.string_character_model();
-    let text = ops.as_character_text(subject);
+    let text = ops.as_counted_text(subject);
     let ascii = text.as_utf8().filter(|text| text.is_ascii());
     let units = ascii.is_none().then(|| text.index_units(model));
     let len = units
@@ -820,10 +826,25 @@ fn replace_value<O: ValueOps>(
     if compiled && span.start == 0 && span.end == len {
         return Ok(replacement.map_or_else(|| ops.empty(), Clone::clone));
     }
+    let bytes = ops.pure_bytes(subject);
+    let replacement_bytes = match replacement {
+        Some(value) => ops.pure_bytes(value),
+        None => Some(Rc::from(&b""[..])),
+    };
+    if model == StringCharacterModel::UnicodeScalars
+        && let (Some(bytes), Some(replacement)) = (bytes, replacement_bytes)
+    {
+        let spliced = [&bytes[..span.start], &replacement, &bytes[span.end..]].concat();
+        return Ok(ops.new_byte_array(&spliced));
+    }
+    ops.as_chars(subject);
     let replacement = replacement.map_or_else(
         || TclText::from(""),
         |value| {
-            if compiled && model != StringCharacterModel::UnicodeScalars {
+            if compiled
+                && model != StringCharacterModel::UnicodeScalars
+                && ops.pure_bytes(value).is_none()
+            {
                 ops.as_character_text(value)
             } else {
                 ops.as_text(value)
@@ -833,7 +854,11 @@ fn replace_value<O: ValueOps>(
     let (lo, hi) = (span.start, span.end);
     let result = if let Some(ascii) = ascii {
         if let Some(replacement) = replacement.as_utf8().filter(|text| text.is_ascii()) {
-            return Ok(ops.new_string(format!("{}{replacement}{}", &ascii[..lo], &ascii[hi..])));
+            return Ok(ops.new_characters(TclText::utf8(format!(
+                "{}{replacement}{}",
+                &ascii[..lo],
+                &ascii[hi..]
+            ))));
         }
         let bytes = ascii.as_bytes();
         splice_units(
@@ -851,7 +876,7 @@ fn replace_value<O: ValueOps>(
             model,
         )
     };
-    Ok(ops.new_text(result))
+    Ok(ops.new_characters(result))
 }
 
 fn splice_units(
@@ -900,31 +925,46 @@ pub fn cat<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
         return Ok(only.clone());
     }
     value_size::charge(ops, |ops, cap| value_size::joined(ops, args, 0, cap))?;
+    let parts: Option<Vec<Rc<[u8]>>> = args.iter().map(|arg| ops.pure_bytes(arg)).collect();
+    if let Some(parts) = parts.filter(|parts| !parts.is_empty()) {
+        return Ok(ops.new_byte_array(&parts.concat()));
+    }
     let mut out = Vec::new();
     for arg in args {
         out.extend_from_slice(ops.as_text(arg).as_bytes());
     }
-    Ok(ops.new_text(TclText::from_bytes(out)))
+    let text = TclText::from_bytes(out);
+    // Tcl 8.6 compiles the command to bytecode that builds an untyped value.
+    if ops.string_character_model() == StringCharacterModel::UnicodeScalars {
+        Ok(ops.new_characters(text))
+    } else {
+        Ok(ops.new_text(text))
+    }
 }
 
-/// The default `string trim` set — every Unicode space character plus NUL
-/// (`tclDefaultTrimSet`, TIP #413).
-const DEFAULT_TRIM_SET: &[char] = &[
-    '\u{09}', '\u{0a}', '\u{0b}', '\u{0c}', '\u{0d}', ' ', '\u{00}', '\u{85}', '\u{a0}',
-    '\u{1680}', '\u{180e}', '\u{2000}', '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}', '\u{2005}',
-    '\u{2006}', '\u{2007}', '\u{2008}', '\u{2009}', '\u{200a}', '\u{200b}', '\u{2028}', '\u{2029}',
-    '\u{202f}', '\u{205f}', '\u{2060}', '\u{3000}', '\u{feff}',
-];
-
-/// The characters `string trim` strips without a set of its own, as one
-/// string (C's `tclDefaultTrimSet`, which the compiled trim pushes).
+/// The characters `string trim` strips without a set of its own: from 8.6
+/// every Unicode space character plus NUL (`tclDefaultTrimSet`, TIP #413),
+/// which the compiled trim pushes.
 #[must_use]
-pub fn default_trim_set() -> String {
-    DEFAULT_TRIM_SET.iter().collect()
+pub const fn default_trim_set(release: TclVersion) -> &'static str {
+    match release {
+        TclVersion::V8_4 | TclVersion::V8_5 => " \t\n\r",
+        TclVersion::V8_6 | TclVersion::V9_0 | TclVersion::V9_1 => {
+            "\t\n\u{b}\u{c}\r \0\u{85}\u{a0}\u{1680}\u{180e}\u{2000}\u{2001}\u{2002}\u{2003}\
+             \u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{200b}\u{2028}\u{2029}\
+             \u{202f}\u{205f}\u{2060}\u{3000}\u{feff}"
+        }
+    }
 }
 
-/// `string trim`/`trimleft`/`trimright` — strip `chars` (default the TIP #413
-/// whitespace set) from the requested ends.
+/// [`default_trim_set`] of the release this thread's runtime emulates.
+#[must_use]
+pub fn runtime_trim_set() -> &'static str {
+    default_trim_set(tcl_syntax::number::runtime_release().unwrap_or(TclVersion::V9_1))
+}
+
+/// `string trim`/`trimleft`/`trimright` — strip `chars` (default
+/// [`runtime_trim_set`]) from the requested ends.
 pub fn trim<O: ValueOps>(
     ops: &mut O,
     s: &O::Value,
@@ -936,7 +976,7 @@ pub fn trim<O: ValueOps>(
     let custom: Option<Vec<char>> = chars.map(|c| ops.as_str(c).chars().collect());
     let pred = |c: char| match &custom {
         Some(set) => set.contains(&c),
-        None => DEFAULT_TRIM_SET.contains(&c),
+        None => runtime_trim_set().contains(c),
     };
     let trimmed = match (left, right) {
         (true, true) => string.trim_matches(pred),
@@ -973,6 +1013,20 @@ pub fn last<O: ValueOps>(
     })
 }
 
+/// `string first`/`string last` with no bound, as `INST_STR_FIND` and
+/// `INST_STR_FIND_LAST` run them.
+pub fn find<O: ValueOps>(
+    ops: &mut O,
+    needle: &O::Value,
+    haystack: &O::Value,
+    last: bool,
+) -> O::Value {
+    match search_value(ops, needle, haystack, None, last, |_, _| Ok(0)) {
+        Ok(index) => index,
+        Err(_) => ops.new_int(-1),
+    }
+}
+
 fn search_value<O: ValueOps>(
     ops: &mut O,
     needle: &O::Value,
@@ -982,12 +1036,35 @@ fn search_value<O: ValueOps>(
     resolve: impl FnOnce(&str, usize) -> Result<i64, CmdError>,
 ) -> Result<O::Value, CmdError> {
     let model = ops.string_character_model();
-    let needle = ops.as_character_text(needle);
-    let hay = ops.as_character_text(hay);
+    let scalars = model == StringCharacterModel::UnicodeScalars;
+    // Tcl 9 counts the haystack for a bound alone, answers an empty needle
+    // without reading it further, and searches two byte arrays as they are.
+    let counted = if scalars {
+        bound.map(|_| ops.as_counted_text(hay))
+    } else {
+        Some(string_text(ops, hay))
+    };
     let bound = bound
-        .map(|value| resolve(&ops.as_str(value), hay.char_len(model)))
+        .zip(counted.as_ref())
+        .map(|(value, hay)| resolve(&ops.as_str(value), hay.char_len(model)))
         .transpose()?;
-    Ok(ops.new_int(search_text(&hay, &needle, bound, model, last)))
+    let needle_text = if scalars {
+        ops.as_counted_text(needle)
+    } else {
+        string_text(ops, needle)
+    };
+    if needle_text.as_bytes().is_empty() {
+        return Ok(ops.new_int(-1));
+    }
+    if ops.pure_bytes(needle).is_none() || ops.pure_bytes(hay).is_none() {
+        ops.as_chars(needle);
+        ops.as_chars(hay);
+    }
+    let hay_text = match counted {
+        Some(text) => text,
+        None => ops.as_character_text(hay),
+    };
+    Ok(ops.new_int(search_text(&hay_text, &needle_text, bound, model, last)))
 }
 
 /// Search in the indexed units of the release. A last-index bound is an
@@ -1153,14 +1230,8 @@ fn is_nocase(opt: &str) -> bool {
 /// `string map ?-nocase? charMap string` — replace substrings per the
 /// `key value ...` map, scanning left-to-right and taking the first matching key
 /// at each position (advancing past it), else copying one character.
-/// Full Unicode simple-lowercase fold of a character sequence, used by
-/// `string map -nocase` to compare keys against the source the same way
-/// `string equal -nocase` and `tolower` do.
-fn fold_chars(cs: &[char]) -> Vec<char> {
-    cs.iter().flat_map(|c| c.to_lowercase()).collect()
-}
-
 pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdError> {
+    let fold = |chars: &[char]| -> Vec<char> { chars.iter().map(|&c| fold_lower(c)).collect() };
     let (nocase, pairs, text) = match args {
         [m, s] => (false, m, s),
         [opt, m, s] if is_nocase(&ops.as_str(opt)) => (true, m, s),
@@ -1213,11 +1284,7 @@ pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
         .filter(|(from, _)| !from.is_empty())
         .map(|(from, to)| {
             let chars: Vec<char> = from.chars().collect();
-            let folded = if nocase {
-                fold_chars(&chars)
-            } else {
-                Vec::new()
-            };
+            let folded = if nocase { fold(&chars) } else { Vec::new() };
             (chars, folded, to.as_str())
         })
         .collect();
@@ -1233,7 +1300,7 @@ pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
             }
             let region = &src[i..i + klen];
             let hit = if nocase {
-                fold_chars(region) == *folded_key
+                fold(region) == *folded_key
             } else {
                 region == key.as_slice()
             };
@@ -1251,7 +1318,7 @@ pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
         out.push(src[i]);
         i += 1;
     }
-    Ok(ops.new_string(out))
+    Ok(ops.new_characters(TclText::utf8(out)))
 }
 
 /// Arity-check (`string ?chars?`) wrapper shared by the three `trim` arms.
@@ -1439,33 +1506,10 @@ fn word_end(units: &[u32], index: i64) -> usize {
     if cur == i { cur + 1 } else { cur }
 }
 
-/// [`is_word_char`] over a character unit: a surrogate half is none.
+/// `Tcl_UniCharIsWordChar`: a letter, a decimal digit or connector
+/// punctuation.
 fn is_word_unit(unit: u32) -> bool {
-    char::from_u32(unit).is_some_and(is_word_char)
-}
-
-/// `Tcl_UniCharIsWordChar`: letters and decimal digits (approximated by
-/// `char::is_alphanumeric`) plus connector punctuation.
-fn is_word_char(c: char) -> bool {
-    c.is_alphanumeric() || is_connector_punct(c)
-}
-
-/// The Unicode connector-punctuation set Tcl treats as word characters
-/// (underscore and friends).
-fn is_connector_punct(c: char) -> bool {
-    matches!(
-        c,
-        '\u{005F}'
-            | '\u{203F}'
-            | '\u{2040}'
-            | '\u{2054}'
-            | '\u{FE33}'
-            | '\u{FE34}'
-            | '\u{FE4D}'
-            | '\u{FE4E}'
-            | '\u{FE4F}'
-            | '\u{FF3F}'
-    )
+    runtime_characters().is(CharacterClass::Word, unit)
 }
 
 /// [`dispatch_canon`] as `release`'s `string` runs `sub`: its numerals, and

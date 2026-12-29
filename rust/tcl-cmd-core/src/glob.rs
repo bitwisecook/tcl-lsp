@@ -1,0 +1,712 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! `glob` over a host's filesystem capability, one implementation for both
+//! runtimes (`Tcl_GlobObjCmd`, `TclGlob` and `DoGlob` in `tclFileName.c`,
+//! `TclpMatchInDirectory` in `tclUnixFile.c`), with each release's errors and
+//! its reading of `~` and repeated separators.
+
+use tcl_dialect::TclVersion;
+use tcl_platform::{Access, Env, Filesystem, Host, HostError, Metadata};
+
+use crate::error::CmdError;
+use crate::files::{posix_error, type_name};
+use crate::path::{home_directory, translate};
+use crate::prefix::OptionTable;
+
+const OPTIONS: OptionTable<'static> = OptionTable::abbreviating(
+    "option",
+    &[
+        "-directory",
+        "-join",
+        "-nocomplain",
+        "-path",
+        "-tails",
+        "-types",
+        "--",
+    ],
+);
+
+/// `-types`: any of the kinds, and all of the permissions.
+#[derive(Debug, Default)]
+struct Types {
+    kinds: Vec<&'static str>,
+    access: Vec<Access>,
+    readonly: bool,
+    hidden: bool,
+}
+
+impl Types {
+    /// The types in `list`, or none where it is empty. C reads it from its
+    /// end, so the last bad word is the one it names.
+    fn parse(list: &str, release: TclVersion) -> Result<Option<Self>, CmdError> {
+        let words =
+            tcl_syntax::list::split_list(list).map_err(|error| CmdError::list(error, list))?;
+        if words.is_empty() {
+            return Ok(None);
+        }
+        let mut types = Self::default();
+        let (mut mac_type, mut mac_creator) = (false, false);
+        for word in words.iter().rev() {
+            let word: &str = word;
+            match word {
+                "readonly" => types.readonly = true,
+                "hidden" => types.hidden = true,
+                "r" => types.access.push(Access::Read),
+                "w" => types.access.push(Access::Write),
+                "x" => types.access.push(Access::Execute),
+                "b" => types.kinds.push("blockSpecial"),
+                "c" => types.kinds.push("characterSpecial"),
+                "d" => types.kinds.push("directory"),
+                "f" => types.kinds.push("file"),
+                "l" => types.kinds.push("link"),
+                "p" => types.kinds.push("fifo"),
+                "s" => types.kinds.push("socket"),
+                _ => {
+                    // A type or creator of classic Mac OS, which only macOS
+                    // would test.
+                    let seen = match mac_code(word) {
+                        Some(MacCode::Type) => &mut mac_type,
+                        Some(MacCode::Creator) => &mut mac_creator,
+                        None => {
+                            return Err(coded(
+                                format!("bad argument to \"-types\": {word}"),
+                                "TCL ARGUMENT BAD",
+                                release,
+                            ));
+                        }
+                    };
+                    if std::mem::replace(seen, true) {
+                        return Err(coded(
+                            "only one MacOS type or creator argument to \"-types\" allowed",
+                            "TCL ARGUMENT BAD",
+                            release,
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(Some(types))
+    }
+}
+
+enum MacCode {
+    Type,
+    Creator,
+}
+
+fn mac_code(word: &str) -> Option<MacCode> {
+    if word.len() == 4 {
+        return Some(MacCode::Type);
+    }
+    let words = tcl_syntax::list::split_list(word).ok()?;
+    match words.as_slice() {
+        [system, kind, _] if *system == "macintosh" => match &**kind {
+            "type" => Some(MacCode::Type),
+            "creator" => Some(MacCode::Creator),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// An error whose code came with 8.6.
+fn coded(message: impl Into<String>, code: &str, release: TclVersion) -> CmdError {
+    if release >= TclVersion::V8_6 {
+        CmdError::with_error_code(message, code)
+    } else {
+        CmdError::new(message)
+    }
+}
+
+/// The words of a `glob` command, read.
+#[derive(Default)]
+struct Request {
+    /// What `-directory` or `-path` names, taken literally.
+    prefix: Option<String>,
+    /// The quoted end of a `-path` that names no directory: each pattern
+    /// starts with it.
+    stem: Option<String>,
+    join: bool,
+    complain: bool,
+    tails: bool,
+    types: Option<String>,
+}
+
+impl Request {
+    /// The options, and how many words they take.
+    fn parse<W: AsRef<str>>(words: &[W], release: TclVersion) -> Result<(Self, usize), CmdError> {
+        let mut request = Self {
+            complain: release < TclVersion::V9_0,
+            ..Self::default()
+        };
+        let mut path = false;
+        let mut at = 0;
+        while let Some(word) = words.get(at).map(AsRef::as_ref) {
+            // Only a word that starts with `-` can be a wrong option.
+            if !word.starts_with('-') {
+                break;
+            }
+            let option = OPTIONS.names()[OPTIONS.index_of_in(word.as_bytes(), release)?];
+            at += 1;
+            let value = || {
+                words.get(at).map(AsRef::as_ref).ok_or_else(|| {
+                    coded(
+                        format!("missing argument to \"{option}\""),
+                        "TCL ARGUMENT MISSING",
+                        release,
+                    )
+                })
+            };
+            match option {
+                "-directory" | "-path" => {
+                    let value = value()?;
+                    if request.prefix.is_some() {
+                        return Err(second_root(option, path, release));
+                    }
+                    path = option == "-path";
+                    request.prefix = Some(value.to_owned());
+                    at += 1;
+                }
+                "-types" => {
+                    let value = value()?;
+                    tcl_syntax::list::split_list(value)
+                        .map_err(|error| CmdError::list(error, value))?;
+                    request.types = Some(value.to_owned());
+                    at += 1;
+                }
+                "-join" => request.join = true,
+                "-nocomplain" => request.complain = false,
+                "-tails" => request.tails = true,
+                _ => break,
+            }
+        }
+        if at == words.len() && release < TclVersion::V8_6 {
+            return Err(CmdError::wrong_args("glob ?switches? name ?name ...?"));
+        }
+        if request.tails && request.prefix.is_none() {
+            return Err(coded(
+                "\"-tails\" must be used with either \"-directory\" or \"-path\"",
+                "TCL OPERATION GLOB BADOPTIONCOMBINATION",
+                release,
+            ));
+        }
+        if path {
+            request.split_path(release);
+        }
+        Ok((request, at))
+    }
+
+    /// Split what `-path` names into the directory to look in and the start
+    /// of the names to look for.
+    fn split_path(&mut self, release: TclVersion) {
+        let path = self.prefix.take().unwrap_or_default();
+        let last = path.rfind('/').map_or(0, |at| at + 1);
+        if last == path.len() {
+            self.prefix = Some(path);
+            return;
+        }
+        if last > 0 {
+            self.prefix = Some(match &path[..last - 1] {
+                directory if directory.contains(['/', '\\']) => directory.to_owned(),
+                directory => format!("{directory}/"),
+            });
+        } else if release >= TclVersion::V8_5 {
+            self.tails = false;
+        }
+        let mut stem = String::new();
+        for c in path[last..].chars() {
+            if matches!(c, '\\' | '[' | ']' | '*' | '?' | '{' | '}') {
+                stem.push('\\');
+            }
+            stem.push(c);
+        }
+        self.stem = Some(stem);
+    }
+}
+
+/// `-directory` or `-path` where one of them was given already.
+fn second_root(option: &str, path_given: bool, release: TclVersion) -> CmdError {
+    let path = option == "-path";
+    let message = if release < TclVersion::V8_6 {
+        let other = if path { "-directory" } else { "-path" };
+        format!("\"{option}\" cannot be used with \"{other}\"")
+    } else if path == path_given {
+        format!("\"{option}\" may only be used once")
+    } else if path {
+        // As C words it.
+        "\"-path\" cannot be used with \"-dictionary\"".to_owned()
+    } else {
+        "\"-directory\" cannot be used with \"-path\"".to_owned()
+    };
+    coded(message, "TCL OPERATION GLOB BADOPTIONCOMBINATION", release)
+}
+
+/// `glob ?option ...? ?pattern ...?`, given the words after `glob`: the names
+/// in the order of the patterns, and for each pattern in the order the host
+/// lists them.
+///
+/// # Errors
+/// The release's option and pattern errors, a directory that cannot be read,
+/// and before 9.0 no match, unless `-nocomplain` is given.
+pub fn glob<W: AsRef<str>>(
+    host: &dyn Host,
+    words: &[W],
+    release: TclVersion,
+) -> Result<Vec<String>, CmdError> {
+    let (request, options) = Request::parse(words, release)?;
+    let types = match &request.types {
+        Some(list) => Types::parse(list, release)?,
+        None => None,
+    };
+    let words = &words[options..];
+    let stem = request.stem.as_deref().unwrap_or_default();
+    let patterns: Vec<String> = if request.join {
+        let words: Vec<&str> = words.iter().map(AsRef::as_ref).collect();
+        vec![format!("{stem}{}", words.join("/"))]
+    } else {
+        words
+            .iter()
+            .map(|word| format!("{stem}{}", word.as_ref()))
+            .collect()
+    };
+    let mut names = Vec::new();
+    if let Some(fs) = host.filesystem() {
+        let search = Search {
+            fs,
+            env: host.env(),
+            release,
+            types: types.as_ref(),
+            nocase: release >= TclVersion::V9_1 && fs.macos_glob_nocase(),
+        };
+        for pattern in &patterns {
+            match search.pattern(pattern, &request) {
+                Ok(found) => names.extend(found),
+                // 8.4 keeps quiet about any error in a pattern.
+                Err(_) if release < TclVersion::V8_5 && !request.complain => {}
+                Err(error) => return Err(error),
+            }
+        }
+    }
+    if names.is_empty() && request.complain {
+        let plural = if request.join || words.len() == 1 {
+            ""
+        } else {
+            "s"
+        };
+        let given = if request.join {
+            patterns.concat()
+        } else {
+            let words: Vec<&str> = words.iter().map(AsRef::as_ref).collect();
+            words.join(" ")
+        };
+        return Err(coded(
+            format!("no files matched glob pattern{plural} \"{given}\""),
+            "TCL OPERATION GLOB NOMATCH",
+            release,
+        ));
+    }
+    Ok(names)
+}
+
+/// `name` in `directory`.
+fn child(directory: &str, name: &str) -> String {
+    let separator = if directory.is_empty() || directory.ends_with('/') {
+        ""
+    } else {
+        "/"
+    };
+    format!("{directory}{separator}{name}")
+}
+
+/// `SkipToChar`: where the unquoted `wanted` is in `text` outside any braces.
+fn position_outside_braces(text: &str, wanted: u8) -> Option<usize> {
+    let (mut quoted, mut level) = (false, 0_i32);
+    for (at, byte) in text.bytes().enumerate() {
+        if quoted {
+            quoted = false;
+        } else if level == 0 && byte == wanted {
+            return Some(at);
+        } else {
+            match byte {
+                b'{' => level += 1,
+                b'}' => level -= 1,
+                b'\\' => quoted = true,
+                _ => {}
+            }
+        }
+    }
+    None
+}
+
+/// Where a pattern's first element ends.
+enum Element {
+    /// At its end or at a separator, which a `\` may quote.
+    Plain(usize),
+    /// Not before the pair of braces with these positions.
+    Braces(usize, usize),
+}
+
+struct Search<'h> {
+    fs: &'h dyn Filesystem,
+    env: &'h dyn Env,
+    release: TclVersion,
+    types: Option<&'h Types>,
+    nocase: bool,
+}
+
+impl Search<'_> {
+    /// `TclGlob`: the names one pattern matches.
+    fn pattern(&self, pattern: &str, request: &Request) -> Result<Vec<String>, CmdError> {
+        let mut found = Vec::new();
+        if self.release < TclVersion::V8_5 {
+            let (mut head, mut rest) = if let Some(prefix) = &request.prefix {
+                (self.expand_home(prefix)?.concat(), pattern)
+            } else {
+                let [home, rest] = self.expand_home(pattern)?;
+                (home, &pattern[pattern.len() - rest.len()..])
+            };
+            let mut skip = head.len();
+            if !head.is_empty() && !head.ends_with('/') {
+                if request.prefix.is_some() && request.stem.is_none() {
+                    head.push('/');
+                    rest = rest.strip_prefix('/').unwrap_or(rest);
+                }
+                skip += 1;
+            }
+            self.descend(&mut found, Some(&head), rest)?;
+            if request.tails {
+                strip(&mut found, skip, pattern);
+            }
+            return Ok(found);
+        }
+        let mut rest = pattern;
+        let mut prefix = request.prefix.clone();
+        if prefix.is_none() && self.release < TclVersion::V9_0 && pattern.starts_with('~') {
+            let [home, after] = self.expand_home(pattern)?;
+            rest = &pattern[pattern.len() - after.len()..];
+            rest = rest.strip_prefix(['/', '\\']).unwrap_or(rest);
+            prefix = Some(home);
+        }
+        if prefix.is_none()
+            && rest.starts_with('/')
+            && (self.release < TclVersion::V9_0 || !rest.starts_with("//"))
+        {
+            prefix = Some("/".to_owned());
+            rest = &rest[1..];
+        }
+        match &prefix {
+            Some(prefix) if rest.is_empty() => {
+                let exists = self
+                    .native(prefix)
+                    .is_ok_and(|native| self.fs.exists(&native));
+                if self.types.is_some() {
+                    self.keep(&mut found, prefix.clone())?;
+                } else if exists {
+                    found.push(prefix.clone());
+                }
+            }
+            _ => self.descend(&mut found, prefix.as_deref(), rest)?,
+        }
+        if request.tails
+            && let Some(prefix) = &prefix
+        {
+            let separator = usize::from(!prefix.is_empty() && !prefix.ends_with('/'));
+            strip(&mut found, prefix.len() + separator, pattern);
+        }
+        Ok(found)
+    }
+
+    /// `DoTildeSubst` on the first element of `name`: the home directory it
+    /// names, if it does, and the rest.
+    fn expand_home(&self, name: &str) -> Result<[String; 2], CmdError> {
+        let Some(user) = name.strip_prefix('~') else {
+            return Ok([String::new(), name.to_owned()]);
+        };
+        let end = user
+            .find("\\/")
+            .into_iter()
+            .chain(user.find('/'))
+            .min()
+            .unwrap_or(user.len());
+        let user_name = &user[..end];
+        let home =
+            home_directory(self.env, user_name.as_bytes(), self.release).map_err(|error| {
+                let code = if user_name.is_empty() {
+                    "TCL FILENAME NO_HOME".to_owned()
+                } else {
+                    tcl_syntax::list::join_list(["TCL", "LOOKUP", "USER", user_name])
+                };
+                coded(error.into_message(), &code, self.release)
+            })?;
+        Ok([
+            String::from_utf8_lossy(&home).into_owned(),
+            user[end..].to_owned(),
+        ])
+    }
+
+    fn native(&self, name: &str) -> Result<String, CmdError> {
+        translate(name.as_bytes(), self.release, self.env)
+            .map(|native| String::from_utf8_lossy(&native).into_owned())
+    }
+
+    /// `DoGlob`: what `pattern` matches in `directory`, or in the working
+    /// directory.
+    fn descend(
+        &self,
+        found: &mut Vec<String>,
+        directory: Option<&str>,
+        pattern: &str,
+    ) -> Result<(), CmdError> {
+        let mut start = 0;
+        let mut separators = String::new();
+        loop {
+            match pattern.as_bytes()[start..] {
+                [b'/', ..] => start += 1,
+                [b'\\', b'/', ..] => start += 2,
+                _ => break,
+            }
+            separators.push('/');
+        }
+        let rooted = !separators.is_empty();
+        // 8.4 keeps each separator it was given.
+        let as_written = self.release < TclVersion::V8_5;
+        let mut head = directory.map(str::to_owned);
+        if as_written && let Some(head) = &mut head {
+            head.push_str(&separators);
+        }
+        let pattern = &pattern[start..];
+        let end = match self.element(pattern)? {
+            Element::Plain(end) => end,
+            Element::Braces(open, close) => {
+                let mut inside = &pattern[open + 1..close];
+                loop {
+                    let comma = position_outside_braces(inside, b',');
+                    let one = &inside[..comma.unwrap_or(inside.len())];
+                    let chosen = format!("{}{one}{}", &pattern[..open], &pattern[close + 1..]);
+                    self.descend(found, head.as_deref(), &chosen)?;
+                    match comma {
+                        Some(comma) => inside = &inside[comma + 1..],
+                        None => return Ok(()),
+                    }
+                }
+            }
+        };
+        let (element, rest) = pattern.split_at(end);
+        if element.contains(['*', '[', ']', '?', '\\']) {
+            if rest.is_empty() {
+                return self.list(found, head.as_deref(), element, self.types);
+            }
+            let only_directories = Types {
+                kinds: vec!["directory"],
+                ..Types::default()
+            };
+            let mut directories = Vec::new();
+            self.list(
+                &mut directories,
+                head.as_deref(),
+                element,
+                Some(&only_directories),
+            )?;
+            for mut directory in directories {
+                // A name that starts with `~` here is no home directory.
+                let guarded = self.release < TclVersion::V9_0
+                    && head.as_deref().is_none_or(str::is_empty)
+                    && directory.starts_with('~');
+                let before = found.len();
+                if guarded {
+                    directory.insert_str(0, "./");
+                }
+                if as_written {
+                    directory.push('/');
+                }
+                self.descend(found, Some(&directory), &rest[1..])?;
+                if guarded {
+                    for name in &mut found[before..] {
+                        name.drain(..2);
+                    }
+                }
+            }
+            return Ok(());
+        }
+        let joined = match &head {
+            Some(head) if as_written => format!("{head}{element}"),
+            Some(head) => child(head, element),
+            None => element.to_owned(),
+        };
+        if !rest.is_empty() {
+            return self.descend(found, Some(&joined), rest);
+        }
+        self.keep(
+            found,
+            match joined.as_str() {
+                "" if rooted => "/".to_owned(),
+                "" => ".".to_owned(),
+                _ => joined,
+            },
+        )
+    }
+
+    /// Find the end of the first element of `pattern`, or its first pair of
+    /// braces.
+    fn element(&self, pattern: &str) -> Result<Element, CmdError> {
+        let unmatched = |which: &str| {
+            coded(
+                format!("unmatched {which}-brace in file name"),
+                "TCL OPERATION GLOB BALANCE",
+                self.release,
+            )
+        };
+        let mut bytes = pattern.bytes().enumerate();
+        while let Some((at, byte)) = bytes.next() {
+            match byte {
+                b'/' => return Ok(Element::Plain(at)),
+                b'\\' => {
+                    if let Some((_, b'/')) = bytes.next() {
+                        return Ok(Element::Plain(at));
+                    }
+                }
+                b'{' => {
+                    return position_outside_braces(&pattern[at + 1..], b'}')
+                        .map(|close| Element::Braces(at, at + 1 + close))
+                        .ok_or_else(|| unmatched("open"));
+                }
+                b'}' => return Err(unmatched("close")),
+                _ => {}
+            }
+        }
+        Ok(Element::Plain(pattern.len()))
+    }
+
+    /// `TclpMatchInDirectory` with a pattern: the entries of `directory`
+    /// that match it and are of `types`.
+    fn list(
+        &self,
+        found: &mut Vec<String>,
+        directory: Option<&str>,
+        pattern: &str,
+        types: Option<&Types>,
+    ) -> Result<(), CmdError> {
+        let named = directory.unwrap_or_default();
+        let native = match named {
+            "" => ".".to_owned(),
+            _ => self.native(named)?,
+        };
+        if !self.fs.metadata(&native).is_ok_and(|meta| meta.is_dir) {
+            return Ok(());
+        }
+        let entries = self
+            .fs
+            .read_dir(&native)
+            .map_err(|error| self.unreadable(named, &native, &error))?;
+        let hidden = types.is_some_and(|types| types.hidden)
+            || pattern.starts_with('.')
+            || pattern.starts_with("\\.");
+        let own = [".", ".."].map(str::to_owned);
+        for name in own.into_iter().chain(entries) {
+            if name.starts_with('.') == hidden
+                && tcl_syntax::glob::string_case_match(pattern, &name, self.nocase)
+                && types.is_none_or(|types| self.is_of(&child(&native, &name), types))
+            {
+                found.push(child(named, &name));
+            }
+        }
+        Ok(())
+    }
+
+    fn unreadable(&self, named: &str, native: &str, error: &HostError) -> CmdError {
+        let directory = match named {
+            "" => self.env.cwd().unwrap_or_default(),
+            _ => native.to_owned(),
+        };
+        let (errno, reason) = posix_error(error, self.release);
+        let message = format!(
+            "couldn't read directory \"{}\": {reason}",
+            child(&directory, "")
+        );
+        match errno {
+            Some(errno) => CmdError::with_error_code(
+                message,
+                tcl_syntax::list::join_list(["POSIX", errno, &reason]),
+            ),
+            None => CmdError::new(message),
+        }
+    }
+
+    /// `TclpMatchInDirectory` without a pattern: `name` itself, if it is
+    /// there and of the types asked for.
+    fn keep(&self, found: &mut Vec<String>, name: String) -> Result<(), CmdError> {
+        let native = self.native(&name)?;
+        let there = match self.types {
+            Some(types) => self.is_of(&native, types),
+            None => self.fs.symlink_metadata(&native).is_ok(),
+        };
+        if there {
+            found.push(name);
+        }
+        Ok(())
+    }
+
+    /// `NativeMatchType`: links are followed, but a link is one of kind `l`
+    /// too.
+    fn is_of(&self, native: &str, types: &Types) -> bool {
+        let meta = self.fs.metadata(native);
+        if types.readonly || types.hidden || !types.access.is_empty() {
+            let Ok(meta) = &meta else { return false };
+            let name = native.rsplit('/').next().unwrap_or_default();
+            if types.readonly && self.is_writable(native, meta)
+                || types.hidden && !name.starts_with('.')
+                || !types
+                    .access
+                    .iter()
+                    .all(|&access| self.fs.accessible(native, access))
+            {
+                return false;
+            }
+        }
+        types.kinds.is_empty()
+            || meta.is_ok_and(|meta| types.kinds.contains(&type_name(&meta)))
+            || types.kinds.contains(&"link")
+                && self
+                    .fs
+                    .symlink_metadata(native)
+                    .is_ok_and(|meta| meta.is_symlink)
+    }
+
+    /// Whether anyone may write the file, or on a host without modes the
+    /// interpreter.
+    fn is_writable(&self, native: &str, meta: &Metadata) -> bool {
+        if meta.mode == 0 {
+            self.fs.accessible(native, Access::Write)
+        } else {
+            meta.mode & 0o222 != 0
+        }
+    }
+}
+
+/// `-tails`: drop the first `skip` bytes, those of the directory.
+fn strip(names: &mut [String], skip: usize, pattern: &str) {
+    for name in names {
+        *name = if name.len() == skip {
+            let own = if pattern.starts_with('/') { "/" } else { "." };
+            own.to_owned()
+        } else {
+            name.get(skip..).unwrap_or_default().to_owned()
+        };
+    }
+}

@@ -49,7 +49,7 @@ pub use input::{
 };
 pub use output::{
     OutputTarget, ensure_ascii, expand_tabs, resolve_use_colour, write_binary_output,
-    write_highlighted_output, write_text_output,
+    write_highlighted_output, write_source_output, write_text_output,
 };
 /// The command registry for `dialect`, with project, user, and shipped
 /// `.tclspec` loadables installed.

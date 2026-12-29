@@ -25,8 +25,8 @@ use std::path::{Path, PathBuf};
 use anyhow::Context;
 use tcl_cli_support::{
     InputDocument, OutputTarget, combine_sources, combine_texts, combined_effective_dialect,
-    combined_rewrite_dialect, read_diagnostic_documents, read_input_documents,
-    registry_for_dialect, write_highlighted_output, write_text_output,
+    combined_rewrite_dialect, read_diagnostic_documents, registry_for_dialect, write_source_output,
+    write_text_output,
 };
 use tcl_compiler::other_irules::OtherIrules;
 use tcl_dialect::DialectProfile;
@@ -37,6 +37,7 @@ use tcl_lsp_core::minify::{
     unminify_error,
 };
 
+use tcl_compiler::optimiser::DocumentFacts;
 use tcl_compiler::optimiser::profiles::OptimisationProfile;
 use tcl_lsp_core::diagnostic_report::optimise_under_policy;
 
@@ -95,7 +96,7 @@ pub fn run_format(
     max_line_length: Option<usize>,
     colour: &ColourArgs,
 ) -> anyhow::Result<u8> {
-    let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
+    let documents = input.read_documents()?;
     let dialect = combined_effective_dialect(&documents, input.dialect_profile()?);
     let source = combine_sources(&documents);
     let registry = registry_for_dialect(dialect.name);
@@ -112,7 +113,14 @@ pub fn run_format(
 
     let target = OutputTarget::from_arg(input.output.as_deref());
     let use_colour = tcl_cli_support::resolve_use_colour(colour.colour, colour.no_colour, &target);
-    write_highlighted_output(&target, &formatted, use_colour, DEFAULT_TAB_WIDTH, dialect)?;
+    write_source_output(
+        &target,
+        &formatted,
+        use_colour,
+        DEFAULT_TAB_WIDTH,
+        dialect,
+        input.declared_encoding(),
+    )?;
     Ok(0)
 }
 
@@ -227,7 +235,7 @@ pub fn run_opt(
     all_irules: &[String],
     colour: &ColourArgs,
 ) -> anyhow::Result<u8> {
-    let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
+    let documents = input.read_documents()?;
     let listed = read_all_irules(all_irules, !input.no_recursive)?;
     let explicit_dialect = input.dialect_profile()?;
 
@@ -270,12 +278,16 @@ pub fn run_opt(
         let file_path = document.path.as_deref().map(|p| p.display().to_string());
         let (sidecar, _) =
             tcl_compiler::analyser::utils::scan_sidecar_stubs(file_path.as_deref(), dialect.name);
+        let beside = irules_beside(index, &documents, listed.as_deref(), &registry, dialect);
         let out = optimise_under_policy(
             &source,
-            &sidecar,
+            DocumentFacts {
+                sidecar: &sidecar,
+                other_irules: Some(&beside),
+                source_encoding: document.decode.declared,
+            },
             &registry,
             Some(dialect),
-            &irules_beside(index, &documents, listed.as_deref(), &registry, dialect),
             policy.optimiser.profile.max_iterations(),
             &policy,
         );
@@ -333,7 +345,14 @@ pub fn run_opt(
     // fine even when the inputs' own dialects differ.
     let dialect = combined_effective_dialect(&documents, explicit_dialect);
     let use_colour = tcl_cli_support::resolve_use_colour(colour.colour, colour.no_colour, &target);
-    write_highlighted_output(&target, &rendered, use_colour, DEFAULT_TAB_WIDTH, dialect)?;
+    write_source_output(
+        &target,
+        &rendered,
+        use_colour,
+        DEFAULT_TAB_WIDTH,
+        dialect,
+        input.declared_encoding(),
+    )?;
 
     if !target.is_stdout() {
         eprintln!(
@@ -419,7 +438,7 @@ pub fn run_minify(
         abbreviations,
         isolated,
     } = options;
-    let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
+    let documents = input.read_documents()?;
     let dialect = combined_rewrite_dialect(&documents, input.dialect_profile()?);
     let source = combine_sources(&documents);
     let registry = registry_for_dialect(dialect.name);
@@ -440,7 +459,14 @@ pub fn run_minify(
         MinifyTier::Default => (minify_tcl(&source, dialect, &registry), None),
     };
 
-    write_highlighted_output(&target, &rendered, use_colour, DEFAULT_TAB_WIDTH, dialect)?;
+    write_source_output(
+        &target,
+        &rendered,
+        use_colour,
+        DEFAULT_TAB_WIDTH,
+        dialect,
+        input.declared_encoding(),
+    )?;
 
     if let Some(path) = symbol_map {
         // Always honour `--symbol-map FILE`, even for plain minify (which does

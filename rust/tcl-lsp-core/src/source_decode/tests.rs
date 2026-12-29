@@ -325,3 +325,31 @@ fn decode_of_a_large_buffer_stays_linear_and_reports_once() {
     assert_eq!(report.error_count, 1);
     assert_eq!(report.first_error.map(|e| e.byte_offset), Some(offset));
 }
+
+/// #2129: a declared encoding decodes the bytes as the target's reader does.
+/// The UTF-8 bytes of `É` are two characters to tclsh 8.6.18 under
+/// `LC_ALL=C` (`encoding system` iso8859-1) and one under UTF-8.
+#[test]
+fn a_declared_encoding_decodes_as_the_target_reads() {
+    let bytes = b"set s \"\xC3\x89\"\n";
+    let (auto, report) = decode_source_as(bytes, None);
+    assert_eq!(auto, "set s \"\u{c9}\"\n");
+    assert_eq!(report, DecodeReport::default());
+
+    let latin1 = declare("iso8859-1");
+    assert!(latin1.is_some());
+    let (text, report) = decode_source_as(bytes, latin1);
+    assert_eq!(text, "set s \"\u{c3}\u{89}\"\n");
+    assert_eq!(report.declared, latin1);
+    assert!(report.is_faithful());
+
+    let (text, report) = decode_source_as(b"\xC3", declare("utf-8"));
+    assert_eq!(text, "\u{fffd}");
+    assert!(!report.is_faithful());
+
+    let (_, report) = decode_source_as(b"\xFF\xFEs\0e\0t\0", latin1);
+    assert!(
+        report.requires_abstention(),
+        "a UTF-16 mark is not script text"
+    );
+}

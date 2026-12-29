@@ -957,6 +957,28 @@ fn word_or(left: &Value, right: &Value) -> Result<bool, TclError> {
 pub struct ExprEval<'a> {
     /// The VM the expression resolves variables/commands against.
     pub vm: &'a mut Vm,
+    source: &'a str,
+    operand_start: usize,
+}
+
+impl<'a> ExprEval<'a> {
+    /// Evaluate the expression spelled `source` against `vm`.
+    pub fn new(vm: &'a mut Vm, source: &'a str) -> Self {
+        Self {
+            vm,
+            source,
+            operand_start: 0,
+        }
+    }
+
+    /// An error in the operand being evaluated is on a line of the expression.
+    fn offset_error_line(&mut self) {
+        let before = self.source.get(..self.operand_start).unwrap_or("");
+        let lines = before.bytes().filter(|&byte| byte == b'\n').count();
+        let lines = u32::try_from(lines).unwrap_or(u32::MAX);
+        let line = self.vm.error_line().max(1).saturating_add(lines);
+        self.vm.set_error_line(line);
+    }
 }
 
 impl ExprOps for ExprEval<'_> {
@@ -985,7 +1007,13 @@ impl ExprOps for ExprEval<'_> {
                 tcl_syntax::backslash::collapse_brace_continuations_str(inner).as_ref(),
             ));
         }
-        let text = crate::subst::subst_command(self.vm, inner, true, true, true)?;
+        let text = match crate::subst::subst_command(self.vm, inner, true, true, true) {
+            Ok(text) => text,
+            Err(error) => {
+                self.offset_error_line();
+                return Err(error);
+            }
+        };
         Ok(Value::text(text))
     }
 
@@ -1004,6 +1032,10 @@ impl ExprOps for ExprEval<'_> {
         self.var(tcl_syntax::naming::var_reference(written))
     }
 
+    fn operand_at(&mut self, start: tcl_syntax::expr::ExprOffset) {
+        self.operand_start = start as usize;
+    }
+
     fn command(&mut self, script: &str) -> Result<Value, TclError> {
         // A command substitution inside an expression yields the command's result
         // *only* when it completes normally; otherwise the completion must
@@ -1014,6 +1046,7 @@ impl ExprOps for ExprEval<'_> {
         match c.code {
             Code::Ok => Ok(c.result),
             Code::Error => {
+                self.offset_error_line();
                 if self
                     .vm
                     .runtime_version()
