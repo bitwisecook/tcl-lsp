@@ -845,7 +845,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
-| [#3591](https://github.com/bitwisecook/tcl-lsp/issues/3591) BIG-IP: a lone `"` in an iRule hides every object after it from `f5-query` and `validate` (2.2.8) | open | fails | not run: read from the history. The bigip-conf-tree-rs commit that `work` pins (`aab2fe0`) lacks `cdfa229` and `fcf5c8e`, which fix it |
+| [#3591](https://github.com/bitwisecook/tcl-lsp/issues/3591) BIG-IP: a lone `"` in an iRule hides every object after it from `f5-query` and `validate` (2.2.8) | open | fixed by lane H | `main` is merged into `tcl-lsp-work` of bigip-conf-tree-rs, with a test; covered once the pins move |
 | [#2151](https://github.com/bitwisecook/tcl-lsp/issues/2151) The F5 families' `character_model` is an inference, and #2128 makes it contradict its own stated provenance | closed | check | same diagnostics as `rust` |
 | [#3231](https://github.com/bitwisecook/tcl-lsp/issues/3231) f5-query: fetch and push over iControl REST fail with "mutation is disabled" (worked in v2.2.7) | open | unproven | no Tcl example |
 | [#2733](https://github.com/bitwisecook/tcl-lsp/issues/2733) Subcommand completion not offered for commands nested in […] when other words precede them on the same line | closed | unproven | not judged |
