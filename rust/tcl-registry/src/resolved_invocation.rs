@@ -1268,7 +1268,7 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
     pub fn undescribed_operands(&self) -> Vec<usize> {
         let SelectedDescriptors { spec, instance, .. } = self.selected;
         if spec.owning_package().is_none()
-            || spec.ordered_caller_scripts.is_some()
+            || spec.test_call.is_some()
             || spec.definition_body.is_some()
             || self
                 .semantics

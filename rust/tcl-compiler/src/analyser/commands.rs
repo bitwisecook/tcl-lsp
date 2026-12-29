@@ -2040,6 +2040,14 @@ impl Analyser {
             .resolved
             .to_owned();
         self.handle_defines_symbol(&descriptor_name, args, arg_tokens, arg_single, scope_path);
+        self.record_test_case(
+            &descriptor_name,
+            args,
+            arg_tokens,
+            words,
+            cmd_tok,
+            scope_path,
+        );
         // The tcllib `<NS>::import <alias>` wrapper idiom — recognised by
         // the call's own `::import` tail, not a registry name.
         self.handle_tcllib_import_wrapper(cmd_name, cmd_tok, args, scope_path);
@@ -4169,7 +4177,7 @@ impl Analyser {
         let registry = self.registry.as_deref()?;
         let imported = self.imported_registry_command(head, scope_path);
         let spec = registry.get(imported.as_deref().unwrap_or(head))?;
-        spec.packed_options_at?;
+        spec.test_call?;
         let span = Span::new(tokens.first()?.span.start(), tokens.last()?.span.end());
         let command = SegmentedCommand {
             span,
@@ -4199,7 +4207,7 @@ impl Analyser {
     ) {
         let is_test = registry
             .get(cmd)
-            .is_some_and(|spec| spec.expected_completion.is_some());
+            .is_some_and(|spec| spec.test_call.is_some());
         for &index in body_indices {
             let Some(token) = arg_tokens.get(index) else {
                 continue;
@@ -4216,7 +4224,11 @@ impl Analyser {
     /// `namespace import` in effect at `scope_path`, when the bare name has no
     /// spec of its own. Imports are in effect in their own namespace and, from
     /// `::`, everywhere, as in [`Self::imported_body_indices`].
-    fn imported_registry_command(&self, cmd_name: &str, scope_path: &[usize]) -> Option<String> {
+    pub(super) fn imported_registry_command(
+        &self,
+        cmd_name: &str,
+        scope_path: &[usize],
+    ) -> Option<String> {
         if self.result.namespace_imports.is_empty() || cmd_name.contains("::") {
             return None;
         }

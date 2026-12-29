@@ -1,0 +1,70 @@
+# Test calls
+
+How the toolchain reads `tcltest::test`, and what a consumer may ask of it.
+
+## One reader
+
+A test can be written in three ways that mean the same:
+
+```tcl
+test a-1 {adds} -constraints unix -body {expr {1 + 1}} -result 2
+test a-1 {adds} {-constraints unix -body {expr {1 + 1}} -result 2}
+test a-1 {adds} unix {expr {1 + 1}} 2
+```
+
+The registry describes them as data in `CommandSpec::test_call`
+(`tcl_registry::test_call::TestCallSpec`), and `TestCallSpec::layout` is the
+only code that reads a call. No consumer names `test`, looks for `-body`, or
+counts the words itself. A wrapper package whose test command has the same
+forms needs only a `test_call` in its spec.
+
+| Type | What it says |
+|---|---|
+| `TestCallSpec` | the forms of the command, and the constraints the package defines itself |
+| `TestCall` | which argument gives which `TestPart`, the form, and why the command refuses the call |
+| `constraint_names` | the names in a constraints value, read as tcltest reads it |
+
+`layout` answers `None` when a word that decides the layout is computed
+(`test a b {*}$options`), and then nothing is assumed about the call. Of an
+option written twice the last one counts, as in Tcl.
+
+## Options in one word
+
+Consumers of words never see the second form: `tcl_compiler::packed_options`
+writes the options as words of their own, at their real place in the source.
+The analyser does this before it dispatches the command, and the replay behind
+W210 before it orders the scripts. Lowering does not, because the bytecode has
+to keep the call as it was written.
+
+## What the analyser records
+
+`AnalysisResult::test_cases` has one `TestCase` for each call, in source order,
+also from inside procedures and namespaces:
+
+- `words`: each argument with its span and, unless it is a script, its constant
+  value;
+- `call`: the `TestCall`, and `part(TestPart::…)`, `name()`, `description()`
+  for its words;
+- `constraints` and `constraint_form`: each constraint name where it is
+  written. In `All` every one has to hold. In `Expression` (`{unix || win}`)
+  one missing constraint does not mean that the test is skipped. In `Computed`
+  (`{$x > 1}`) no name is known;
+- `namespace`: where the scripts of the test run.
+
+A check reads these facts. It does not go back to the text of the call.
+
+## `tclsh FILE` and `tcltest FILE`
+
+These are different programs. `tcltest` is `tclsh` linked with C commands for
+Tcl's own tests (`testobj`, `testevent`), which it provides as package
+`Tcltest` (8.x) or `tcl::test` (9.x). `wish` and `tktest` differ in the same
+way for Tk. The Tcl package `tcltest`, which has `test`, is the same in both.
+
+- A file is analysed the same way for either program. A command that only the
+  test shell has is known, and gives W120 with a message that names the shell,
+  unless the file looks whether the command exists.
+- `tcl test` runs a file with `tclsh` unless `--shell` or `--tclsh` says
+  otherwise. When tests were skipped only because the shell has no test
+  commands, it says so. [Its JSON output](../../references/tcl-test-json.md) has
+  the kind of shell that ran, and marks these tests.
+- `tcl_registry::test_shell` states which package belongs to which shell.

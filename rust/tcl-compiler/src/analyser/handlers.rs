@@ -1767,7 +1767,7 @@ impl Analyser {
     /// bare `$var` resolves through the constant-string lattice
     /// ([`Self::lookup_const_string`]); anything with embedded substitution or
     /// concatenation is not statically known.
-    fn resolve_const_word(
+    pub(super) fn resolve_const_word(
         &self,
         text: &str,
         tok: Token,

@@ -125,6 +125,7 @@ pub mod state_transition;
 pub mod substitution;
 pub mod symbol_def;
 pub mod taint;
+pub mod test_call;
 pub mod test_shell;
 pub mod tk_geometry;
 pub mod traits;

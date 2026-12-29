@@ -5549,6 +5549,7 @@ dependencies = [
  "tcl-test-support",
  "tcl-version",
  "tcl-vm",
+ "tempfile",
  "zip",
 ]
 

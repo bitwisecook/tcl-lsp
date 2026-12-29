@@ -1424,3 +1424,42 @@ proc plain {} {return 1}
         ),
     ]);
 }
+
+/// All the options of a test in one word are the options of the test.
+#[test]
+fn the_options_in_one_word_3601() {
+    check(&[
+        right(
+            r"package require tcltest
+::tcltest::test t d {-body {puts $x}}",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+::tcltest::test t d {
+    -setup {set x 1}
+    -body {puts $x; puts $y}
+    -cleanup {unset x}
+}",
+            &["y"],
+        ),
+        right(
+            r"package require tcltest
+namespace import ::tcltest::*
+set x 1
+test a d {-body {puts $x} -cleanup {unset x}}
+test b d {-body {puts $x}}",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+catch {::tcltest::test t d {-body {puts $x}}}",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+::tcltest::test t d {-constraints never -body {puts $x}}",
+            &[],
+        ),
+    ]);
+}

@@ -1095,6 +1095,10 @@ impl Analyser {
             .extend(r.detached_braced_body_candidates);
         self.result.package_requires.extend(r.package_requires);
         self.result.package_provides.extend(r.package_provides);
+        self.result.test_cases.extend(r.test_cases);
+        self.result
+            .all_defined_symbols
+            .extend(r.all_defined_symbols);
         self.result.package_ifneededs.extend(r.package_ifneededs);
         self.result
             .package_prefer_latest
@@ -1824,8 +1828,16 @@ fn rebase_scope(s: &mut super::types::Scope, d: u32) {
     for c in s.classes.values_mut() {
         rebase_class(c, d);
     }
+    rebase_defined_symbols(&mut s.defined_symbols, d);
     for ch in &mut s.children {
         rebase_scope(ch, d);
+    }
+}
+
+fn rebase_defined_symbols(symbols: &mut [super::types::DefinedSymbol], d: u32) {
+    for symbol in symbols {
+        symbol.name_span = shift(symbol.name_span, d);
+        symbol.full_span = shift(symbol.full_span, d);
     }
 }
 
@@ -1877,6 +1889,7 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
         .map(|(head, body)| (shift(head, d), shift(body, d)))
         .collect();
     rebase_load_sites(r, d);
+    rebase_defined_symbols(&mut r.all_defined_symbols, d);
     for (_, span) in &mut r.proc_declaration_sites {
         *span = shift(*span, d);
     }
@@ -1954,6 +1967,15 @@ fn rebase_load_sites(r: &mut AnalysisResult, d: u32) {
     }
     for x in &mut r.package_provides {
         x.range = shift(x.range, d);
+    }
+    for case in &mut r.test_cases {
+        case.span = shift(case.span, d);
+        for word in &mut case.words {
+            word.span = shift(word.span, d);
+        }
+        for (_, span) in &mut case.constraints {
+            *span = shift(*span, d);
+        }
     }
     for x in &mut r.package_ifneededs {
         x.range = shift(x.range, d);
@@ -2150,6 +2172,9 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
     for sym in &mut r.all_defined_symbols {
         fix(&mut sym.name);
         fix(&mut sym.qualified_name);
+    }
+    for case in &mut r.test_cases {
+        fix(&mut case.namespace);
     }
     for inv in &mut r.command_invocations {
         if let Some(q) = &mut inv.resolved_qualified_name {
