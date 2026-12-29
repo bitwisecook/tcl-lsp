@@ -13,13 +13,13 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | A | 0 | 2 | 0 | 130 | 52 | 184 |
 | B | 9 | 15 | 12 | 60 | 24 | 120 |
 | C | 1 | 1 | 5 | 11 | 4 | 22 |
-| D | 0 | 0 | 4 | 0 | 131 | 135 |
+| D | 0 | 0 | 3 | 0 | 132 | 135 |
 | E | 4 | 2 | 7 | 4 | 74 | 91 |
 | F | 2 | 3 | 14 | 0 | 162 | 181 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
 | H | 0 | 1 | 12 | 3 | 0 | 16 |
 | J | 1 | 0 | 0 | 1 | 1 | 3 |
-| all | 17 | 24 | 72 | 210 | 448 | 771 |
+| all | 17 | 24 | 71 | 210 | 449 | 771 |
 
 ## Lane A
 
@@ -412,7 +412,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2937](https://github.com/bitwisecook/tcl-lsp/issues/2937) [audit S7] Represent namespace event guards in the shared runtime API | closed | covered | `tclsh_parity`, [PR 3553](https://github.com/bitwisecook/tcl-lsp/pull/3553) |
 | [#2935](https://github.com/bitwisecook/tcl-lsp/issues/2935) [audit S4] Share variable miss classification across runtimes | closed | covered | `issue_2935.tcl`, [PR 3553](https://github.com/bitwisecook/tcl-lsp/pull/3553) |
 | [#2758](https://github.com/bitwisecook/tcl-lsp/issues/2758) Verify Tcl 9.1 macOS paths and Windows command discovery | open | unproven | needs macOS and Windows, not verified |
-| [#2757](https://github.com/bitwisecook/tcl-lsp/issues/2757) Audit Tcl 9.1 public C API and bootstrap compatibility | open | unproven | [PR 3553](https://github.com/bitwisecook/tcl-lsp/pull/3553) has the audit document; no test |
+| [#2757](https://github.com/bitwisecook/tcl-lsp/issues/2757) Audit Tcl 9.1 public C API and bootstrap compatibility | open | covered | PR 3627: `scripts/check_c_extension_wasm.py` holds the 9.1 table to `tcl.h`; `tcl-vm-cli` `library_init` and `script_library` cover start-up |
 | [#2756](https://github.com/bitwisecook/tcl-lsp/issues/2756) Implement Tcl 9.1 multi-result math commands | open | covered | `issue_2756.tcl`, [PR 3553](https://github.com/bitwisecook/tcl-lsp/pull/3553) |
 | [#2755](https://github.com/bitwisecook/tcl-lsp/issues/2755) Implement Tcl 9.1 unicode normalization and grapheme operations | open | covered | `issue_2755.tcl`, [PR 3553](https://github.com/bitwisecook/tcl-lsp/pull/3553) |
 | [#2754](https://github.com/bitwisecook/tcl-lsp/issues/2754) Implement Tcl 9.1 monotonic timer commands in both runtimes | open | covered | `issue_2754.tcl`, [PR 3553](https://github.com/bitwisecook/tcl-lsp/pull/3553) |
