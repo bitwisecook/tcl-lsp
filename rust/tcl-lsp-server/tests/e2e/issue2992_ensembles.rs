@@ -471,7 +471,7 @@ puts [dict alpha x]
 const TOOL: &str = "namespace eval tool {\n    proc work {} { return w }\n    namespace export wo*\n    namespace ensemble create\n}\n";
 
 /// `(document, line, character)` of every edit in a rename result.
-fn edit_sites(result: &Value) -> Vec<(String, u64, u64)> {
+pub(crate) fn edit_sites(result: &Value) -> Vec<(String, u64, u64)> {
     let mut sites: Vec<_> = rename_edits(result)
         .into_iter()
         .flat_map(|(uri, edits)| {
@@ -489,7 +489,7 @@ fn edit_sites(result: &Value) -> Vec<(String, u64, u64)> {
     sites
 }
 
-fn reference_sites(result: &Value) -> Vec<(String, u64, u64)> {
+pub(crate) fn reference_sites(result: &Value) -> Vec<(String, u64, u64)> {
     let mut sites: Vec<_> = locations(result)
         .into_iter()
         .map(|l| {

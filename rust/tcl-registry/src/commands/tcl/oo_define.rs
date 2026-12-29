@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! `oo::define` — define class members.
+use crate::definer::tcloo_member_keyword;
 use crate::prelude::*;
 use tcl_dialect::model::SpecSurface;
 
@@ -454,7 +455,7 @@ pub(crate) fn oo_define_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
 fn definition_body_slots(args: &[&str]) -> Vec<(u8, Option<ScriptTiming>)> {
     let n = args.len();
     if let [_, script] = args
-        && !OO_DEFINE_SUBCOMMANDS.contains(script)
+        && !OO_DEFINE_SUBCOMMANDS.contains(&tcloo_member_keyword(script))
     {
         return vec![(1, Some(ScriptTiming::SameInvocation))];
     }
@@ -465,12 +466,12 @@ fn definition_body_slots(args: &[&str]) -> Vec<(u8, Option<ScriptTiming>)> {
         return Vec::new();
     };
     let deferred = Some(ScriptTiming::Deferred);
-    match args[1] {
+    match tcloo_member_keyword(args[1]) {
         "constructor" if n >= 4 => vec![(3, deferred)],
         "method" | "classmethod" if n >= 5 => vec![(last, deferred)],
         "destructor" if n >= 3 => vec![(2, deferred)],
         "initialise" | "initialize" | "private" if n >= 3 => vec![(2, None)],
-        "self" if n >= 3 => match args[2] {
+        "self" if n >= 3 => match tcloo_member_keyword(args[2]) {
             "constructor" if n >= 5 => vec![(4, deferred)],
             "destructor" if n >= 4 => vec![(3, deferred)],
             "method" | "classmethod" if n >= 6 => vec![(last, deferred)],

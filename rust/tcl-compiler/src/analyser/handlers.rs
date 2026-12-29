@@ -12053,6 +12053,7 @@ impl Analyser {
             if context.commands().tcloo_inline_fallback(&args[1], dialect) {
                 return;
             }
+            class_def.member_set_incomplete |= grammar.is_tcloo_qualified_member(&args[1]);
             let metaclass = class_def.metaclass.clone();
             self.record_definition_script_command(
                 (grammar, side),
