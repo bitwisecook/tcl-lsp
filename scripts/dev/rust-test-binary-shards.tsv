@@ -35,6 +35,7 @@
 2	tcl-bigip::retry_reentry	test	tcl-bigip	retry_reentry
 2	tcl-bigip::timer_context	test	tcl-bigip	timer_context
 2	tcl-cache	lib	tcl-cache	tcl_cache
+2	tcl-cli::issue_examples_cli_opt	test	tcl-cli	issue_examples_cli_opt
 2	tcl-cli::value_transfers_cli_opt	test	tcl-cli	value_transfers_cli_opt
 2	tcl-compiler::alias_scoping	test	tcl-compiler	alias_scoping
 2	tcl-compiler::codegen	test	tcl-compiler	codegen
@@ -256,6 +257,7 @@
 4	tcl-cli::script_reads_cli_opt	test	tcl-cli	script_reads_cli_opt
 5	tcl-cli::if_condition_words_cli_opt	test	tcl-cli	if_condition_words_cli_opt
 4	tcl-cli::command_takeover_cli_opt	test	tcl-cli	command_takeover_cli_opt
+4	tcl-cli::stored_code_cli_opt	test	tcl-cli	stored_code_cli_opt
 4	tcl-cli::unnamed_observers_cli_opt	test	tcl-cli	unnamed_observers_cli_opt
 4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli
 4	tcl-cli::tcltest_corpus_cli	test	tcl-cli	tcltest_corpus_cli
