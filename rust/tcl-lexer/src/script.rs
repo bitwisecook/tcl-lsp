@@ -121,9 +121,7 @@ pub struct WordSpan {
     /// How the word was written.
     pub kind: WordKind,
     /// Whether a `{*}` marker immediately precedes this word.
-    ///
-    /// A word may carry more than one marker (`foo {*}{*}$args`); the
-    /// markers' token indices are in [`CommandSpan::expand_markers`].
+    /// The marker's token index is in [`CommandSpan::expand_markers`].
     pub expand: bool,
     /// Half-open index range into the token slice passed to
     /// [`group_commands`] covering this word's fragments.  The range is
@@ -718,12 +716,13 @@ mod tests {
     }
 
     #[test]
-    fn double_expand_marks_one_word_and_lists_both_markers() {
+    fn a_second_expansion_prefix_is_a_braced_word() {
         let src = "foo {*}{*}$args";
         let (_toks, cmds) = group(src);
         assert_eq!(cmds[0].words.len(), 2);
-        assert_eq!(cmds[0].expand_markers.len(), 2);
+        assert_eq!(cmds[0].expand_markers.len(), 1);
         assert!(cmds[0].words[1].expand);
+        assert!(cmds[0].words[1].welded_after_close);
     }
 
     #[test]

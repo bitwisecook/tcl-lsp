@@ -253,10 +253,14 @@ impl CodegenCtx<'_> {
         value_word: Option<&tcl_source::words::WordExpr>,
     ) {
         let start = self.instructions.len();
-        self.emit_expr_substitution(expr, value.unwrap_or_default());
+        let tokens = self.nested_command_tokens(value_word);
+        self.with_invocation_tokens(tokens.as_ref(), |ctx| {
+            if !ctx.emit_retained_native_expression() {
+                ctx.emit_expr_substitution(expr, value.unwrap_or_default());
+            }
+        });
         let config = self.lexer_config();
         if let Some(spelling) = value.filter(|v| is_pure_cmd_subst_with_config(v, config)) {
-            let tokens = self.nested_command_tokens(value_word);
             self.stamp_substitution_error_info(start, spelling, tokens.as_ref());
         }
     }

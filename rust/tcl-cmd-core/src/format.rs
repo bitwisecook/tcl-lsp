@@ -361,7 +361,7 @@ fn consume_conversion_args<'a, O: ValueOps>(
     // `*` width / `.*` precision take their values before the conversion
     // argument. A negative `*` width left-justifies.
     if fields.width_star {
-        let w = ops.as_int(take_arg(args, &mut cur, positional)?)?;
+        let w = star_value(ops, take_arg(args, &mut cur, positional)?)?;
         if w < 0 {
             fields.flags |= FmtFlags::MINUS;
         }
@@ -372,7 +372,7 @@ fn consume_conversion_args<'a, O: ValueOps>(
         fields.width = Some(magnitude);
     }
     if fields.precision_star {
-        let p = ops.as_int(take_arg(args, &mut cur, positional)?)?;
+        let p = star_value(ops, take_arg(args, &mut cur, positional)?)?;
         fields.precision = Some(usize::try_from(p).unwrap_or(0).min(MAX_RUNTIME_FIELD));
     }
     let arg = take_arg(args, &mut cur, positional)?;
@@ -380,6 +380,14 @@ fn consume_conversion_args<'a, O: ValueOps>(
         state.next = cur;
     }
     Ok(arg)
+}
+
+/// A `*` width or precision, whose refusal is `Tcl_GetIntFromObj`'s.
+fn star_value<O: ValueOps>(ops: &mut O, value: &O::Value) -> Result<i64, CmdError> {
+    match ops.as_int(value) {
+        Ok(number) => Ok(number),
+        Err(error) => Err(ops.as_c_int(value).err().unwrap_or(error).into()),
+    }
 }
 
 /// Coerce a fixed-width integer conversion through Tcl 8.5+/9's bignum

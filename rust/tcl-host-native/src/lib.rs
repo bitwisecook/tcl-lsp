@@ -34,11 +34,13 @@
 //! (thread-unsafe), and this crate is `forbid(unsafe)`. A per-interp env view is
 //! the correct model anyway.
 
+mod entry;
+
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::{BufRead as _, Read as _, Write};
 use std::rc::Rc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use tcl_platform::{
     Capabilities, Clock, Env, ExecOutput, Filesystem, Host, HostError, Metadata, Process,
@@ -361,6 +363,37 @@ impl Env for NativeEnv {
     fn user_home(&self, user: &str) -> Option<String> {
         user_home(user)
     }
+
+    #[cfg(unix)]
+    fn user_name(&self, id: u64) -> Option<String> {
+        let id = nix::unistd::Uid::from_raw(u32::try_from(id).ok()?);
+        nix::unistd::User::from_uid(id).ok()?.map(|user| user.name)
+    }
+
+    #[cfg(unix)]
+    fn user_id(&self, name: &str) -> Option<u32> {
+        let user = nix::unistd::User::from_name(name).ok()??;
+        Some(user.uid.as_raw())
+    }
+
+    #[cfg(unix)]
+    fn group_name(&self, id: u64) -> Option<String> {
+        let id = nix::unistd::Gid::from_raw(u32::try_from(id).ok()?);
+        nix::unistd::Group::from_gid(id)
+            .ok()?
+            .map(|group| group.name)
+    }
+
+    #[cfg(unix)]
+    fn group_id(&self, name: &str) -> Option<u32> {
+        let group = nix::unistd::Group::from_name(name).ok()??;
+        Some(group.gid.as_raw())
+    }
+
+    #[cfg(unix)]
+    fn effective_user(&self) -> Option<u64> {
+        Some(u64::from(nix::unistd::geteuid().as_raw()))
+    }
 }
 
 #[cfg(unix)]
@@ -402,42 +435,6 @@ impl tcl_platform::SourceFile for NativeSourceFile {
 }
 
 struct NativeFs;
-
-impl NativeFs {
-    fn copy_path(
-        src: &std::path::Path,
-        dst: &std::path::Path,
-        recursive: bool,
-        force: bool,
-    ) -> Result<(), HostError> {
-        let meta = std::fs::symlink_metadata(src).map_err(|e| HostError::from_io(&e))?;
-        if meta.file_type().is_symlink() {
-            let link = std::fs::read_link(src).map_err(|e| HostError::from_io(&e))?;
-            if force {
-                let _ = std::fs::remove_file(dst);
-            }
-            create_link(dst, &link, false)
-        } else if meta.is_dir() {
-            if !recursive {
-                return Err(HostError::Io("is a directory".to_string()));
-            }
-            std::fs::create_dir_all(dst).map_err(|e| HostError::from_io(&e))?;
-            for entry in std::fs::read_dir(src).map_err(|e| HostError::from_io(&e))? {
-                let entry = entry.map_err(|e| HostError::from_io(&e))?;
-                let child = dst.join(entry.file_name());
-                Self::copy_path(&entry.path(), &child, true, force)?;
-            }
-            Ok(())
-        } else {
-            if !force && dst.exists() {
-                return Err(HostError::AlreadyExists);
-            }
-            std::fs::copy(src, dst)
-                .map(|_| ())
-                .map_err(|e| HostError::from_io(&e))
-        }
-    }
-}
 
 impl Filesystem for NativeFs {
     fn exists(&self, path: &str) -> bool {
@@ -533,27 +530,29 @@ impl Filesystem for NativeFs {
         .map_err(|e| HostError::from_io(&e))
     }
 
-    fn rename(&self, source: &str, target: &str, force: bool) -> Result<(), HostError> {
-        if force {
-            let _ = std::fs::remove_file(target);
-            let _ = std::fs::remove_dir_all(target);
-        }
+    fn rename(&self, source: &str, target: &str) -> Result<(), HostError> {
         std::fs::rename(source, target).map_err(|e| HostError::from_io(&e))
     }
 
-    fn copy(
+    fn copy(&self, source: &str, target: &str) -> Result<(), tcl_platform::CopyFailure> {
+        entry::copy(std::path::Path::new(source), std::path::Path::new(target))
+    }
+
+    fn create_private(&self, path: &str, directory: bool) -> Result<(), HostError> {
+        entry::create_private(path, directory).map_err(|e| HostError::from_io(&e))
+    }
+
+    fn set_permissions(&self, path: &str, mode: u32) -> Result<(), HostError> {
+        entry::set_permissions(path, mode).map_err(|e| HostError::from_io(&e))
+    }
+
+    fn set_owner(
         &self,
-        source: &str,
-        target: &str,
-        recursive: bool,
-        force: bool,
+        path: &str,
+        owner: Option<u32>,
+        group: Option<u32>,
     ) -> Result<(), HostError> {
-        Self::copy_path(
-            std::path::Path::new(source),
-            std::path::Path::new(target),
-            recursive,
-            force,
-        )
+        entry::set_owner(path, owner, group).map_err(|e| HostError::from_io(&e))
     }
 
     fn readlink(&self, path: &str) -> Result<String, HostError> {
@@ -563,11 +562,12 @@ impl Filesystem for NativeFs {
     }
 
     fn link(&self, link: &str, target: &str, hard: bool) -> Result<(), HostError> {
-        create_link(
+        entry::link(
             std::path::Path::new(link),
             std::path::Path::new(target),
             hard,
         )
+        .map_err(|e| HostError::from_io(&e))
     }
 
     fn set_times(
@@ -576,58 +576,7 @@ impl Filesystem for NativeFs {
         atime_secs: Option<i64>,
         mtime_secs: Option<i64>,
     ) -> Result<(), HostError> {
-        let file = std::fs::OpenOptions::new()
-            .read(true)
-            .write(false)
-            .open(path)
-            .map_err(|e| HostError::from_io(&e))?;
-        let mut times = std::fs::FileTimes::new();
-        if let Some(secs) = atime_secs {
-            times = times.set_accessed(epoch_time(secs));
-        }
-        if let Some(secs) = mtime_secs {
-            times = times.set_modified(epoch_time(secs));
-        }
-        file.set_times(times).map_err(|e| HostError::from_io(&e))
-    }
-}
-
-fn epoch_time(secs: i64) -> SystemTime {
-    if secs < 0 {
-        UNIX_EPOCH - Duration::from_secs(secs.unsigned_abs())
-    } else {
-        UNIX_EPOCH + Duration::from_secs(secs.cast_unsigned())
-    }
-}
-
-fn create_link(
-    link: &std::path::Path,
-    target: &std::path::Path,
-    hard: bool,
-) -> Result<(), HostError> {
-    if hard {
-        std::fs::hard_link(target, link).map_err(|e| HostError::from_io(&e))
-    } else {
-        #[cfg(unix)]
-        {
-            std::os::unix::fs::symlink(target, link).map_err(|e| HostError::from_io(&e))
-        }
-        #[cfg(windows)]
-        {
-            let is_dir = std::fs::metadata(target)
-                .map(|m| m.is_dir())
-                .unwrap_or(false);
-            if is_dir {
-                std::os::windows::fs::symlink_dir(target, link).map_err(|e| HostError::from_io(&e))
-            } else {
-                std::os::windows::fs::symlink_file(target, link).map_err(|e| HostError::from_io(&e))
-            }
-        }
-        #[cfg(not(any(unix, windows)))]
-        {
-            let _ = (link, target);
-            Err(HostError::Unsupported)
-        }
+        entry::set_times(path, atime_secs, mtime_secs).map_err(|e| HostError::from_io(&e))
     }
 }
 
@@ -637,6 +586,9 @@ fn create_link(
 /// resolves the link and reports the target).
 fn meta_from(m: &std::fs::Metadata) -> Metadata {
     let ft = m.file_type();
+    #[cfg(unix)]
+    let mtime_secs = std::os::unix::fs::MetadataExt::mtime(m);
+    #[cfg(not(unix))]
     let mtime_secs = m
         .modified()
         .ok()
@@ -877,12 +829,7 @@ mod tests {
         let host = NativeHost::new();
         host.filesystem()
             .unwrap()
-            .copy(
-                source.to_str().unwrap(),
-                target.to_str().unwrap(),
-                true,
-                true,
-            )
+            .copy(source.to_str().unwrap(), target.to_str().unwrap())
             .unwrap();
         assert_eq!(
             std::fs::read(target.join(&raw_name).join("value")).unwrap(),
