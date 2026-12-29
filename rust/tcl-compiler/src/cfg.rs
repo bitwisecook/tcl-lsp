@@ -43,6 +43,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
 
+use crate::dynamic_names::DynamicNameBarrier;
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandBindingSite, Statement, WordExpr};
 
@@ -430,6 +431,11 @@ pub struct Function {
     /// → O107).  `(from_block, handler_block)` pairs; empty in codegen
     /// builds so the default bytecode is unchanged.
     pub exception_edges: Vec<(BlockId, BlockId)>,
+    /// The edges control takes only if a statement makes a loop jump that is
+    /// not written as one (`set r [step]`, where `step` may do `return -code
+    /// break`). What they carry is live, but a read is not reported as unset
+    /// for a path that takes one.
+    pub possible_jumps: FxHashSet<(BlockId, BlockId)>,
     /// The exception edges that run from the block before a flattened `catch`
     /// or `try` body, each with the block that holds the body's first
     /// command. The body may fail at that command before it has stored
@@ -469,6 +475,9 @@ pub struct Function {
     /// point, whose substitutions hold a script that writes a name in a body
     /// (`if {[if $c {set l 4}] ne ""}`).
     pub(crate) script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
+    /// What the words of a loop or a `try` that name its variables, or select
+    /// a handler, may do through a computed name, by the statement's span.
+    pub(crate) computed_binders: FxHashMap<Span, DynamicNameBarrier>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -561,6 +570,7 @@ impl Function {
             loop_nodes: HashMap::new(),
             opaque_catch_bodies: HashMap::new(),
             exception_edges: Vec::new(),
+            possible_jumps: FxHashSet::default(),
             region_entries: Vec::new(),
             catch_ends: Vec::new(),
             inline_body_error_sites: Vec::new(),
@@ -571,6 +581,7 @@ impl Function {
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
+            computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),

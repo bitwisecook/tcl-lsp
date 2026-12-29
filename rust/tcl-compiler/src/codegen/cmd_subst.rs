@@ -2207,8 +2207,7 @@ impl CodegenCtx<'_> {
         args: &[(String, bool)],
         wrap_start_command: bool,
     ) -> bool {
-        // `invokeReplace` is 8.6's; before it the command runs these forms.
-        if self.vm_release() < tcl_dialect::TclVersion::V8_6 {
+        if !self.vm_release().has_invoke_replace() {
             return false;
         }
         let Some(((subcmd, _), sargs)) = args.split_first() else {

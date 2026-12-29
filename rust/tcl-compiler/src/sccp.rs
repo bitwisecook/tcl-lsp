@@ -3327,10 +3327,7 @@ fn terminator_clobber(
     config: tcl_lexer::LexerConfig,
 ) -> Clobber {
     let mut clobber = Clobber::of_names(crate::dynamic_names::terminator_barrier(
-        terminator,
-        registry,
-        &cfg.declared_frame_effects,
-        config,
+        terminator, cfg, registry, config,
     ));
     let mut touch = BodyTouch::default();
     match terminator {

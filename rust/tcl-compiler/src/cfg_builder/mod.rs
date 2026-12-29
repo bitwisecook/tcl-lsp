@@ -38,7 +38,7 @@ use tcl_registry::{CommandRegistry, EffectiveRegistrySemantics, Traits};
 use crate::cfg::{AliasObservations, Block, BlockId, CfgModule, Function, LoopNode, Terminator};
 use crate::command_binding::{ModuleCommandBindings, ResolvedCommandTarget};
 use crate::expr_ast::ExprNode;
-use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement};
+use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement, TryHandler};
 use crate::ir_helpers::CommandWord;
 use crate::naming::normalise_var_name;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
@@ -232,7 +232,9 @@ pub(crate) fn release_compiles_switch(
 
 pub(crate) mod called_bodies;
 mod cfg_lower;
+mod frame_links;
 pub mod global_write_info;
+pub mod jumps;
 mod rebound;
 pub mod upvar_info;
 
@@ -454,6 +456,9 @@ pub(crate) struct CfgBuilder<'a> {
     /// edge.  Without this a `while 1 { … break }` exit block is
     /// unreachable and O107 false-fires on the code after the loop.
     loop_stack: Vec<(String, Option<String>)>,
+    /// The end blocks of the loops that show no way out
+    /// ([`Self::record_endless_loop`]).
+    endless_loops: FxHashSet<String>,
     /// `try` body→handler exception edges (analysis builds only).
     exception_edges: Vec<(String, String)>,
     /// The exception edges that run from the block before a flattened body,
@@ -481,6 +486,9 @@ pub(crate) struct CfgBuilder<'a> {
     /// target)`. An enclosing `try … finally` reroutes them through its own
     /// clause, as it does the jumps its own body makes.
     finally_jump_edges: Vec<(String, String)>,
+    /// The edges control takes only if a statement makes a loop jump that is
+    /// not written as one ([`crate::cfg::Function::possible_jumps`]).
+    possible_jumps: rustc_hash::FxHashSet<(BlockId, BlockId)>,
     /// Blocks a plain `return` with a value that cannot substitute ends:
     /// they complete with `TCL_RETURN`, which a `try` handler may select.
     plain_return_blocks: FxHashSet<String>,
@@ -551,6 +559,8 @@ pub(crate) struct CfgBuilder<'a> {
     arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::script_words`].
     script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
+    /// [`crate::cfg::Function::computed_binders`].
+    computed_binders: FxHashMap<Span, crate::dynamic_names::DynamicNameBarrier>,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -694,6 +704,7 @@ impl<'a> CfgBuilder<'a> {
             invocation_namespace: crate::ir::ExecutionNamespace::exact("::"),
             oo_dispatch: CallerFrameReach::None,
             loop_stack: Vec::new(),
+            endless_loops: FxHashSet::default(),
             exception_edges: Vec::new(),
             region_entries: Vec::new(),
             catch_ends: Vec::new(),
@@ -701,6 +712,7 @@ impl<'a> CfgBuilder<'a> {
             split_points: Vec::new(),
             split_parent: FxHashMap::default(),
             finally_jump_edges: Vec::new(),
+            possible_jumps: rustc_hash::FxHashSet::default(),
             plain_return_blocks: FxHashSet::default(),
             total_interceptors: FxHashSet::default(),
             try_entry: None,
@@ -721,6 +733,7 @@ impl<'a> CfgBuilder<'a> {
             opaque_scripts: FxHashSet::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
+            computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
@@ -887,8 +900,11 @@ impl<'a> CfgBuilder<'a> {
         effects.add(
             &command,
             false,
-            self.registry,
-            &self.command_bindings.declared_frame_effects(),
+            crate::dynamic_names::Commands {
+                registry: self.registry,
+                declared: &self.command_bindings.declared_frame_effects(),
+                global_frame: !self.is_proc_body,
+            },
             self.config,
         );
         if let Statement::Call {
@@ -943,8 +959,11 @@ impl<'a> CfgBuilder<'a> {
             replay.rebound.borrow_mut().add(
                 &command,
                 reach.may_skip,
-                self.registry,
-                &self.command_bindings.declared_frame_effects(),
+                crate::dynamic_names::Commands {
+                    registry: self.registry,
+                    declared: &self.command_bindings.declared_frame_effects(),
+                    global_frame: !self.is_proc_body,
+                },
                 self.config,
             );
         }
@@ -2001,6 +2020,8 @@ impl<'a> CfgBuilder<'a> {
         embedded_effects: &ResolvedUpvarEffects,
     ) -> InvalidatedStatement {
         let direct_rebound = self.direct_rebound_effects(&stmt).unwrap_or_default();
+        let mut links = self.substituted_links(embedded.all_commands(), stmt.span());
+        links.extend(self.call_links(&stmt));
         let call_unseen = self.call_is_unseen(&stmt) || direct_rebound.runs_script;
         let span = stmt.span();
         let extras = self.embedded_subst_extras(&stmt, embedded, embedded_effects);
@@ -2019,6 +2040,7 @@ impl<'a> CfgBuilder<'a> {
         if call_unseen {
             out.push(Statement::unseen_call_marker(span));
         }
+        out.splice(0..0, links);
         InvalidatedStatement {
             statements: out,
             rebound_barrier,
@@ -2712,8 +2734,19 @@ impl<'a> CfgBuilder<'a> {
         names
     }
 
-    /// Push the synthetic condition effects and analysis-only barriers.
-    fn push_condition_effects(&mut self, condition: &ExprNode, span: Span, block: &str) {
+    /// Push the synthetic condition effects and analysis-only barriers, with
+    /// an edge for each jump of the loop around it the condition may make.
+    /// Returns the block the condition is tested in.
+    fn push_condition_effects(&mut self, condition: &ExprNode, span: Span, block: &str) -> String {
+        let embedded = self.condition_commands(condition);
+        let jumps = if self.tracks_jumps() {
+            self.command_jumps(embedded.jumping_commands())
+        } else {
+            jumps::LoopJumps::default()
+        };
+        let block = &self.fork_jumps(block.to_owned(), jumps, span);
+        let links = self.substituted_links(embedded.all_commands(), span);
+        self.block_mut(block).statements.extend(links);
         let ConditionEffects {
             defs,
             reads,
@@ -2753,6 +2786,7 @@ impl<'a> CfgBuilder<'a> {
                 )),
             });
         }
+        self.fork_jumps(block.clone(), jumps, span)
     }
 
     /// If `stmt` is a loop jump (the registry's `BREAKS_LOOP` /
@@ -2786,6 +2820,9 @@ impl<'a> CfgBuilder<'a> {
             && !self.command_classes.is_loop_continue_command(command)
             && own_level != Some(OwnLevelReturn::Continues)
         {
+            return false;
+        }
+        if self.faithful_exceptions && !self.is_its_builtin(command) {
             return false;
         }
         let Some(target_name) = self.loop_target(is_break).cloned() else {
@@ -2860,11 +2897,19 @@ impl<'a> CfgBuilder<'a> {
                 let jumps = (breaks || continues) && self.loop_target(breaks).is_some();
                 jumps
                     || own_level == Some(OwnLevelReturn::Raises)
-                    || self.command_classes.is_block_terminating_command(canon)
-                    || (self.faithful_exceptions && self.command_classes.is_tailcall_command(canon))
+                    || self.ends_the_block(command, canon)
             }
             _ => false,
         }
+    }
+
+    /// Whether `command`, which runs the registry command `canon`, never
+    /// returns to the statement after it. An analysis build counts `tailcall`,
+    /// and asks that no procedure of the module may answer to the name.
+    fn ends_the_block(&self, command: &str, canon: &str) -> bool {
+        (self.command_classes.is_block_terminating_command(canon)
+            || (self.faithful_exceptions && self.command_classes.is_tailcall_command(canon)))
+            && (!self.faithful_exceptions || self.only_runs(command, canon, true))
     }
 
     /// The point a split ends at `ended`, where `next` is the statement after
@@ -2924,9 +2969,7 @@ impl<'a> CfgBuilder<'a> {
             // `error`/`exit`.  Promote it only in analysis builds
             // (`faithful_exceptions`) so the codegen / non-faithful CFG shape
             // stays byte-identical — codegen leaves the call as a fall-through.
-            let exits_proc = raises
-                || self.command_classes.is_block_terminating_command(canon)
-                || (self.faithful_exceptions && self.command_classes.is_tailcall_command(canon));
+            let exits_proc = raises || self.ends_the_block(command, canon);
             if exits_proc {
                 // A catchable `error` / `throw` (not `exit` / `tailcall`, which
                 // leave the process / pop the frame) is a throw point: record
@@ -3105,6 +3148,7 @@ impl<'a> CfgBuilder<'a> {
         self.finally_jump_edges.clear();
         self.plain_return_blocks.clear();
         self.split_parent.clear();
+        self.endless_loops.clear();
         self.total_interceptors.clear();
         self.handler_caught.clear();
         self.unwinding_tails.clear();
@@ -3112,6 +3156,7 @@ impl<'a> CfgBuilder<'a> {
             .into_iter()
             .map(|(from, to)| (self.bid(&from), self.bid(&to)))
             .collect();
+        func.possible_jumps = std::mem::take(&mut self.possible_jumps);
         func.region_entries = std::mem::take(&mut self.region_entries)
             .into_iter()
             .map(|(source, handler, first)| crate::cfg::RegionEntry {
@@ -3136,6 +3181,7 @@ impl<'a> CfgBuilder<'a> {
         func.caught_steps = std::mem::take(&mut self.caught_steps);
         func.arm_unbinds = std::mem::take(&mut self.arm_unbinds);
         func.script_words = std::mem::take(&mut self.script_words);
+        func.computed_binders = std::mem::take(&mut self.computed_binders);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
@@ -3245,16 +3291,19 @@ impl<'a> CfgBuilder<'a> {
         raw_tokens: Option<&CommandTokens>,
         span: Span,
         current: &str,
-    ) {
-        self.push_condition_effects(condition, span, current);
-        self.block_mut(current).statements.push(Statement::Barrier {
-            span,
-            reason: format!("frozen {command} (cmd-subst condition)"),
-            command: command.to_owned(),
-            canonical_command: None,
-            args: raw_args.to_vec(),
-            tokens: Some(frozen_loop_tokens(command, raw_args, raw_tokens)),
-        });
+    ) -> String {
+        let current = self.push_condition_effects(condition, span, current);
+        self.block_mut(&current)
+            .statements
+            .push(Statement::Barrier {
+                span,
+                reason: format!("frozen {command} (cmd-subst condition)"),
+                command: command.to_owned(),
+                canonical_command: None,
+                args: raw_args.to_vec(),
+                tokens: Some(frozen_loop_tokens(command, raw_args, raw_tokens)),
+            });
+        current
     }
 
     /// What the scripts a frozen loop runs may write, stated ahead of its
@@ -3298,15 +3347,14 @@ impl<'a> CfgBuilder<'a> {
             && !raw_args.is_empty()
         {
             self.push_frozen_loop_script_effects(*span, &[init, body, next], current);
-            self.push_frozen_loop_barrier(
+            Some(self.push_frozen_loop_barrier(
                 "for",
                 condition,
                 raw_args,
                 raw_tokens.as_ref(),
                 *span,
                 current,
-            );
-            Some(current.to_owned())
+            ))
         } else {
             self.lower_for(stmt, current)
         }
@@ -3334,8 +3382,7 @@ impl<'a> CfgBuilder<'a> {
                 raw_tokens.as_ref(),
                 *span,
                 current,
-            );
-            current.to_owned()
+            )
         } else {
             self.lower_while(stmt, current)
         }
@@ -3450,7 +3497,7 @@ impl<'a> CfgBuilder<'a> {
             })
     }
 
-    fn lower_return_statement(&mut self, stmt: &Statement, current: &str) {
+    fn lower_return_statement(&mut self, stmt: &Statement, current: &str) -> String {
         let Statement::Return {
             span,
             value,
@@ -3466,7 +3513,7 @@ impl<'a> CfgBuilder<'a> {
         // Every substitution in the returned value runs before the frame
         // unwinds. Materialise its analysis effects before installing the
         // terminator.
-        self.push_embedded_control_effects(
+        let current = self.push_embedded_control_effects(
             stmt,
             current,
             "return value invokes an opaque embedded command",
@@ -3491,26 +3538,35 @@ impl<'a> CfgBuilder<'a> {
                 )
             )
         {
-            self.plain_return_blocks.insert(current.to_owned());
+            self.plain_return_blocks.insert(current.clone());
         }
-        self.block_mut(current).terminator = Some(Terminator::Return {
+        self.block_mut(&current).terminator = Some(Terminator::Return {
             value: value.clone(),
             value_word: value_word.clone(),
             span: Some(*span),
             expr: expr.clone(),
             braced: *braced,
         });
+        current
     }
 
     /// Materialise the variable effects of substitutions executed by a
-    /// control statement before its terminator or dispatch is installed.
+    /// control statement before its terminator or dispatch is installed,
+    /// with an edge for each jump of the loop around it they may make.
+    /// Returns the block the statement goes on in.
     fn push_embedded_control_effects(
         &mut self,
         stmt: &Statement,
         current: &str,
         opaque_reason: &str,
-    ) {
+    ) -> String {
         let embedded = self.substitutions_of(stmt);
+        let jumps = if self.tracks_jumps() {
+            self.command_jumps(embedded.jumping_commands())
+        } else {
+            jumps::LoopJumps::default()
+        };
+        let current = &self.fork_jumps(current.to_owned(), jumps, stmt.span());
         let direct_effects = self.direct_upvar_effects(stmt);
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
         let opaque_script = embedded.opaque.then(|| stmt.span());
@@ -3526,6 +3582,8 @@ impl<'a> CfgBuilder<'a> {
         } = self.embedded_subst_extras(stmt, &embedded, &embedded_effects);
         self.record_rebound_barrier(rebound_barrier);
 
+        let links = self.substituted_links(embedded.all_commands(), stmt.span());
+        self.block_mut(current).statements.extend(links);
         if unseen {
             self.block_mut(current)
                 .statements
@@ -3556,6 +3614,44 @@ impl<'a> CfgBuilder<'a> {
                     crate::ir::WordEffectsHost::Dispatch,
                 ));
         }
+        self.fork_jumps(current.clone(), jumps, stmt.span())
+    }
+
+    /// State what the substituting `words` of a loop's or a `try`'s variable
+    /// lists and selectors read, and what they may bind. Tcl evaluates them
+    /// once, before the statement dispatches; they are stated ahead of what the
+    /// other words write, so that no such write hides the store they read.
+    fn push_binder_words(&mut self, stmt: &Statement, words: Vec<&str>, current: &str) {
+        if words.is_empty() {
+            return;
+        }
+        let commands = crate::dynamic_names::Commands {
+            registry: self.registry,
+            declared: &self.command_bindings.declared_frame_effects(),
+            global_frame: !self.is_proc_body,
+        };
+        let barrier = crate::dynamic_names::binder_words_barrier(stmt, commands, self.config);
+        let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+            crate::var_refs::VarScanOptions {
+                include_var_read_roles: true,
+                recurse_cmd_substitutions: true,
+                include_reads_before_write: false,
+                element_qualified: true,
+            },
+            self.config,
+        );
+        let reads: BTreeSet<String> = words
+            .into_iter()
+            .flat_map(|word| scanner.scan_word(word, self.registry))
+            .collect();
+        self.computed_binders.insert(stmt.span(), barrier);
+        self.block_mut(current)
+            .statements
+            .push(Statement::word_effects(
+                stmt.span(),
+                (Vec::new(), reads.into_iter().collect()),
+                crate::ir::WordEffectsHost::Dispatch,
+            ));
     }
 
     fn lower_script_statement(&mut self, stmt: &Statement, current: &str) -> Option<String> {
@@ -3569,10 +3665,20 @@ impl<'a> CfgBuilder<'a> {
             Statement::Catch { .. } => Some(self.lower_catch_dispatch(stmt, current)),
             Statement::Try { .. } => Some(self.lower_try_dispatch(stmt, current)),
             Statement::Switch { .. } => Some(self.lower_switch(stmt, current)),
-            Statement::Return { .. } => {
-                self.lower_return_statement(stmt, current);
-                Some(current.to_owned())
+            // A procedure of the module may answer to the name, and return here.
+            Statement::Return { .. }
+                if self.faithful_exceptions && !self.is_its_builtin("return") =>
+            {
+                let returns = self.new_block("return_builtin");
+                let next = self.new_block("return_procedure");
+                self.branch_to_any(current, &[returns.clone(), next.clone()], Some(stmt.span()));
+                self.lower_return_statement(stmt, &returns);
+                self.block_mut(&next)
+                    .statements
+                    .push(Statement::unseen_call_marker(stmt.span()));
+                Some(next)
             }
+            Statement::Return { .. } => Some(self.lower_return_statement(stmt, current)),
             // Inline block: flatten the body's statements into the current
             // control-flow stream so SSA / codegen see them as plain inline
             // statements. Preserve any registry-described Tcl error context
@@ -3621,10 +3727,7 @@ impl<'a> CfgBuilder<'a> {
                 self.lower_nonfallthrough_barrier(stmt, *span, current);
                 Some(current.to_owned())
             }
-            other => {
-                self.push_plain_statement(current, other);
-                Some(current.to_owned())
-            }
+            other => Some(self.push_jumping_statement(other, current)),
         }
     }
 
@@ -3865,9 +3968,11 @@ impl<'a> CfgBuilder<'a> {
             unreachable!();
         };
 
+        let words = iterators.iter().filter_map(|it| it.vars_word.as_deref());
+        self.push_binder_words(stmt, words.collect(), current);
         // Foreach/lmap list words substitute once, before the header binds
         // any iteration variables; the back edge only advances the iterators.
-        self.push_embedded_control_effects(
+        let current = &self.push_embedded_control_effects(
             stmt,
             current,
             "foreach list runs an unreadable script at the global frame",
@@ -3989,7 +4094,7 @@ impl<'a> CfgBuilder<'a> {
     /// locals, so the store the inline form emits would address the wrong
     /// variable.
     fn lower_catch_dispatch(&mut self, stmt: &Statement, current: &str) -> String {
-        self.push_embedded_control_effects(
+        let current = &self.push_embedded_control_effects(
             stmt,
             current,
             "catch header invokes an opaque embedded command",
@@ -4120,9 +4225,13 @@ impl<'a> CfgBuilder<'a> {
 
     /// Dispatch `Try` — deferred opaque or inlined.
     fn lower_try_dispatch(&mut self, stmt: &Statement, current: &str) -> String {
+        if let Statement::Try { handlers, .. } = stmt {
+            let words = handlers.iter().flat_map(TryHandler::substituted_words);
+            self.push_binder_words(stmt, words.collect(), current);
+        }
         // Header words substitute before either the generic invocation or
         // the inlined body begins, and may mutate this frame through a handler.
-        self.push_embedded_control_effects(
+        let current = &self.push_embedded_control_effects(
             stmt,
             current,
             "try header invokes an opaque embedded command",
@@ -4307,6 +4416,18 @@ fn collect_procedure_upvars(
     info.script_params.clone_from(&body.script_params);
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
     let classes = CfgCommandClasses::from_registry(registry);
+    let jumps = jumps::body_jumps(
+        &body.body,
+        &procedure.params,
+        procedure.execution_namespace.as_str(),
+        &classes,
+        bindings,
+        substitutions,
+    );
+    info.loop_jumps = jumps.own;
+    info.jump_scripts = jumps.script_params;
+    info.tail_calls = jumps.tail_calls;
+    info.outer_jumps = jumps.beyond;
     // The appended scripts run before the exit, not after the body.
     if !info.is_empty()
         && matches!(body.body, std::borrow::Cow::Borrowed(_))
@@ -4378,6 +4499,7 @@ fn compose_procedure_upvars(
     if has_deep_effects {
         compose_frame_calls(&calls, &from_selected_frame, &mut composed);
     }
+    compose_tail_call_jumps(&mut composed);
 
     for (qname, _, _) in own {
         let info = composed.remove(qname.as_str()).expect("composed procedure");
@@ -4398,6 +4520,7 @@ fn compose_procedure_upvars(
             caller_frame_opaque_writes: true,
             caller_frame_opaque_reads: true,
             frame_reach: FrameReach::PastTheCaller,
+            loop_jumps: jumps::LoopJumps::EITHER,
             beyond_caller: BTreeSet::from([tcl_registry::frame_effect::FrameLevel::Dynamic]),
             ..UpvarInfo::default()
         };
@@ -4406,6 +4529,44 @@ fn compose_procedure_upvars(
         }
     }
     result
+}
+
+/// Give each procedure the jumps of those it leaves for by `tailcall`, and
+/// those a procedure makes further out than its own call.
+fn compose_tail_call_jumps(summaries: &mut HashMap<&str, UpvarInfo>) {
+    // Which procedure is that many calls out is not followed: any may be.
+    let mut outer = jumps::LoopJumps::default();
+    for info in summaries.values_mut() {
+        outer.add(std::mem::take(&mut info.outer_jumps));
+    }
+    if outer.any() {
+        for info in summaries.values_mut() {
+            info.loop_jumps.add(outer);
+        }
+    }
+    let calls: Vec<(&str, BTreeSet<String>)> = summaries
+        .iter_mut()
+        .map(|(name, info)| (*name, std::mem::take(&mut info.tail_calls)))
+        .filter(|(_, callees)| !callees.is_empty())
+        .collect();
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for (name, callees) in &calls {
+            let before = summaries[name].loop_jumps;
+            let mut jumps = before;
+            for info in callees
+                .iter()
+                .filter_map(|name| summaries.get(name.as_str()))
+            {
+                jumps.add(info.loop_jumps);
+            }
+            if jumps != before {
+                summaries.get_mut(name).expect("caller summary").loop_jumps = jumps;
+                changed = true;
+            }
+        }
+    }
 }
 
 /// Carry a callee's selection one frame towards the caller on each
@@ -4540,7 +4701,7 @@ pub(crate) fn prepare_cfg_context_bundle(
     module: &Module,
     registry: &CommandRegistry,
 ) -> PreparedCfgContext {
-    let (command_bindings, alias_trace) =
+    let (mut command_bindings, alias_trace) =
         ModuleCommandBindings::analyse_with_alias_trace(module, registry);
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
     let bodies = called_bodies::procedure_bodies(module, registry, &command_bindings);
@@ -4598,6 +4759,8 @@ pub(crate) fn prepare_cfg_context_bundle(
             |_, _| {},
         )
     };
+    let jumps = jumps::ModuleJumps::of(module, registry, &command_bindings, &upvar_procs);
+    command_bindings.set_jumps(jumps);
     PreparedCfgContext {
         context: (
             upvar_procs,
@@ -5207,10 +5370,7 @@ impl CfgCommandClasses {
             .skip(1)
             .map(crate::registry_invocation::invocation_word)
             .collect();
-        match tcl_registry::value_transfer::completion::decode_return_words(
-            self.profile,
-            tcl_registry::InvocationArguments::structured(&words),
-        ) {
+        match self.decode_return(tcl_registry::InvocationArguments::structured(&words)) {
             ReturnDecoding::Rejects
             | ReturnDecoding::Completes(ReturnCompletion {
                 level: 0,
@@ -5229,6 +5389,14 @@ impl CfgCommandClasses {
             }) => Some(OwnLevelReturn::Continues),
             ReturnDecoding::Completes(_) | ReturnDecoding::Unknown(_) => None,
         }
+    }
+
+    /// What `return` completes with, given `args`.
+    fn decode_return(
+        &self,
+        args: tcl_registry::InvocationArguments<'_>,
+    ) -> tcl_registry::value_transfer::completion::ReturnDecoding {
+        tcl_registry::value_transfer::completion::decode_return_words(self.profile, args)
     }
 
     #[cfg(test)]
@@ -6629,11 +6797,13 @@ mod tests {
             iterators: vec![
                 ForeachIterator {
                     vars: vec!["a".into(), "b".into()],
+                    vars_word: None,
                     list_arg: "L1".into(),
                     list_braced: false,
                 },
                 ForeachIterator {
                     vars: vec!["c".into()],
+                    vars_word: None,
                     list_arg: "L2".into(),
                     list_braced: false,
                 },

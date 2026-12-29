@@ -485,6 +485,11 @@ pub enum SyntheticMarker {
     /// The names are *may*-definitions of the statement, as the writes the arms
     /// of a `switch` make themselves are ([`crate::ssa::switch_may_defs`]).
     ArmWrites,
+    /// A link (`global`, `variable`, `upvar`) or a variable trace a statement
+    /// makes in this frame through a substitution or under another name,
+    /// stated as the command that makes it, with that command's words. What
+    /// the statement writes is stated beside it.
+    FrameLink,
 }
 
 /// Where the statement whose words a [`SyntheticMarker::WordEffects`]
@@ -1085,6 +1090,9 @@ pub struct TryHandler {
     pub var_name: Option<String>,
     /// Variable bound to the options dict, if any.
     pub options_var: Option<String>,
+    /// The variable-list word when it substitutes (`on error $names …`): it
+    /// may bind any variable, and the two fields above are `None`.
+    pub vars_word: Option<String>,
     /// Handler body.
     pub body: Script,
     /// Source span of the handler body.
@@ -1094,6 +1102,16 @@ pub struct TryHandler {
     /// body (Tcl `try` semantics, mirroring `switch`). `body` is an
     /// empty script in that case — the `-` is *not* a command call.
     pub fallthrough: bool,
+}
+
+impl TryHandler {
+    /// The handler's own words that substitute, which Tcl evaluates before the
+    /// `try` runs its body: a computed `trap` selector and variable list.
+    pub(crate) fn substituted_words(&self) -> impl Iterator<Item = &str> {
+        let selector = (self.kind == HandlerMatch::ErrorCodePrefix && self.trap_pattern.is_none())
+            .then_some(self.match_arg.as_str());
+        selector.into_iter().chain(self.vars_word.as_deref())
+    }
 }
 
 /// A `switch` arm: pattern + body.
@@ -1131,6 +1149,9 @@ pub struct SwitchArm {
 pub struct ForeachIterator {
     /// Variable names assigned each iteration.
     pub vars: Vec<String>,
+    /// The variable-list word when it substitutes (`foreach $names …`): it may
+    /// bind any variable, and [`Self::vars`] is empty.
+    pub vars_word: Option<String>,
     /// Source text of the list argument.
     pub list_arg: String,
     /// Whether the *list* word was a brace-string literal
@@ -1987,6 +2008,9 @@ pub struct OoDefinitionEvidence {
     /// object's namespace current and create a command there that shadows a
     /// relative head in that object's method bodies (#2607).
     pub receiver_namespace_script_reachable: bool,
+    /// A member forwards a method to a command that may make a loop jump:
+    /// `break` itself, or one the registry does not know.
+    pub forwards_a_jump: bool,
 }
 
 /// What a [`Module`]'s top level holds.
@@ -2249,7 +2273,8 @@ pub struct Module {
     /// `true` when a variable-trace install/remove call was seen with a
     /// non-literal variable-name target (`trace add variable $name ...`).
     /// Forces the propagation optimiser to treat *every* variable as
-    /// potentially traced.
+    /// potentially traced. Also set for a trace on a link to a variable of
+    /// another frame (`upvar 1 $n v; trace add variable v ...`).
     pub has_dynamic_variable_trace: bool,
     /// The part of [`Self::traced_variables`] and
     /// [`Self::has_dynamic_variable_trace`] that the module's own commands
@@ -2872,6 +2897,7 @@ mod tests {
             span: Span::new(0, 30),
             iterators: vec![ForeachIterator {
                 vars: vec!["k".into(), "v".into()],
+                vars_word: None,
                 list_arg: "$dict".into(),
                 list_braced: false,
             }],
@@ -2930,6 +2956,7 @@ mod tests {
                 trap_pattern: None,
                 var_name: Some("e".into()),
                 options_var: None,
+                vars_word: None,
                 body: Script::new(),
                 body_span: Span::new(30, 40),
                 fallthrough: false,
