@@ -85,7 +85,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-anchor",
-        value: OptionValue::enumerated(super::common::ANCHOR, true, "anchor"),
+        value: OptionValue::keyword(super::common::ANCHOR, "anchor"),
         detail: "How the text or image is positioned within the widget.",
         surface: None,
         aliases: &[],
@@ -95,7 +95,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-justify",
-        value: OptionValue::enumerated(super::common::JUSTIFY, true, "justify"),
+        value: OptionValue::keyword(super::common::JUSTIFY, "justify"),
         detail: "How to justify multiple lines of text.",
         surface: None,
         aliases: &[],
@@ -175,7 +175,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-relief",
-        value: OptionValue::enumerated(super::common::RELIEF, true, "relief"),
+        value: OptionValue::keyword(super::common::RELIEF, "relief"),
         detail: "Border relief style for the label.",
         surface: None,
         aliases: &[],

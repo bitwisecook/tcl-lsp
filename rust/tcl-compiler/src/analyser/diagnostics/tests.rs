@@ -2303,6 +2303,16 @@ fn w127_fires_on_invalid_option_enum_value() {
         "`raised` is a valid relief; got {:?}",
         good.diagnostics
     );
+    // Tk reads a keyword value as a unique prefix; `s` is sunken or solid.
+    for (value, reported) in [("sun", false), ("s", true)] {
+        let found = Analyser::new().analyse(&format!("button .b -relief {value}"), "tk");
+        assert_eq!(
+            found.diagnostics.iter().any(|d| d.code == DiagCode::W127),
+            reported,
+            "`-relief {value}`; got {:?}",
+            found.diagnostics
+        );
+    }
     // A dynamic value is skipped (can't be checked statically).
     let dynamic = Analyser::new().analyse("button .b -relief $r", "tk");
     assert!(

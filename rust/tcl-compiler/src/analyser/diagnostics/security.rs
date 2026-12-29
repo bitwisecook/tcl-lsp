@@ -1726,18 +1726,7 @@ fn w127_closed_hit(
     {
         return None;
     }
-    let valid = if accept_prefix {
-        // C Tcl's abbreviation rule (`Tcl_GetIndexFromObj`): an exact match
-        // always wins; otherwise the value must be a *unique* prefix — an
-        // abbreviation matching exactly one allowed value. An ambiguous prefix
-        // (matching two or more, e.g. `a` → alnum/alpha/ascii) is a runtime
-        // error, so it must NOT be treated as valid.
-        allowed.contains(&value)
-            || (!value.is_empty() && allowed.iter().filter(|a| a.starts_with(value)).count() == 1)
-    } else {
-        allowed.contains(&value)
-    };
-    if valid {
+    if in_closed_set(value, allowed, accept_prefix) {
         return None;
     }
     let allowed_list = allowed.join(", ");
@@ -1749,6 +1738,18 @@ fn w127_closed_hit(
         span,
         fixes,
     })
+}
+
+/// Whether `value` is one of `allowed` or, with `accept_prefix`, abbreviates
+/// exactly one of them.
+///
+/// C Tcl's rule (`Tcl_GetIndexFromObj`): an exact match always wins, and an
+/// ambiguous prefix (`a` → alnum/alpha/ascii) is a runtime error.
+fn in_closed_set(value: &str, allowed: &[&str], accept_prefix: bool) -> bool {
+    allowed.contains(&value)
+        || (accept_prefix
+            && !value.is_empty()
+            && allowed.iter().filter(|a| a.starts_with(value)).count() == 1)
 }
 
 /// One W127 finding: the message, its anchor, and the "did you mean…?"
@@ -1796,6 +1797,7 @@ fn w127_domain_hits(
     if !has_closed_set && integer_domain.is_none() {
         return Vec::new();
     }
+    let allowed_names: Vec<&str> = allowed.iter().map(|av| av.value).collect();
     let mut hits = Vec::new();
     for &vi in occ.vals {
         let Some(value) = occ.args.get(vi) else {
@@ -1804,7 +1806,7 @@ fn w127_domain_hits(
         if value.contains('$') || value.contains('[') {
             continue;
         }
-        let matches_literal = allowed.iter().any(|av| av.value == value.as_str());
+        let matches_literal = in_closed_set(value, &allowed_names, occ.opt.value_accepts_prefix());
         let matches_integer = integer_domain.is_some_and(|dom| {
             match tcl_syntax::number::parse_whole_with(
                 value,
@@ -1828,7 +1830,6 @@ fn w127_domain_hits(
         }
         let span = occ.arg_tokens.get(vi).map_or(occ.cmd_tok.span, |t| t.span);
         let (message, fixes) = if has_closed_set {
-            let allowed_names: Vec<&str> = allowed.iter().map(|av| av.value).collect();
             let mut allowed_list = allowed_names.join(", ");
             if let Some(dom) = integer_domain {
                 allowed_list.push_str(", or ");

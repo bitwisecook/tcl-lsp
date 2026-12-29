@@ -48,7 +48,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-relief",
-        value: OptionValue::enumerated(super::common::RELIEF, true, "relief"),
+        value: OptionValue::keyword(super::common::RELIEF, "relief"),
         detail: "Border relief style for the frame.",
         surface: None,
         aliases: &[],

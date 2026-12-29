@@ -473,6 +473,7 @@ export function makeEditors(ctx: EditorContext): Record<string, Editor> {
                     variable_scope: "CurrentFrame",
                     values: [],
                     closed: false,
+                    accept_prefix: false,
                     integer: null,
                     hint: "",
                     appended_arity: { kind: "Unknown" },
@@ -569,6 +570,7 @@ export function makeEditors(ctx: EditorContext): Record<string, Editor> {
             textInput(asString(value.hint), (t) => patchValue({ hint: t }, false), { size: 10 }),
           ),
           checkbox(asBool(value.closed), (on) => patchValue({ closed: on }), "closed set"),
+          checkbox(asBool(value.accept_prefix), (on) => patchValue({ accept_prefix: on }), "unique prefixes"),
           hasVarWriteRole
             ? (() => {
                 const help = ctx.fieldHelp("taints_var_write");

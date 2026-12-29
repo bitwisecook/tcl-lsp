@@ -4225,6 +4225,10 @@ fn option_row(
                 }
             }
             "-closed" => arg.get_or_insert(OptionArg::DEFAULT).closed = true,
+            "-accept-prefix" => {
+                log.v24(stmt.line, "-accept-prefix");
+                arg.get_or_insert(OptionArg::DEFAULT).accept_prefix = true;
+            }
             "-taints-var-write" => {
                 log.v12(stmt.line, "-taints-var-write");
                 wrote_taints_var_write = true;
@@ -10561,6 +10565,7 @@ mod tests {
              arity 1\n \
              arg 0 -values {readable writable} -closed\n \
              arg_values_accept_prefix\n \
+             option -relief -takes relief -values {raised sunken} -closed -accept-prefix\n \
              }\n command group {\n \
              subcommand which {\n \
              arity 1\n \
@@ -10571,6 +10576,7 @@ mod tests {
         assert!(pack.notices.is_empty(), "{:?}", pack.notices);
         let command = |name: &str| pack.command(name).expect("the command loads").spec;
         assert!(command("demo").arg_values_accept_prefix);
+        assert!(command("demo").options[0].value_accepts_prefix());
         let sub = &command("group").subcommands[0];
         assert_eq!(sub.reserved_trailing_words, 1);
         for (release, words) in [("8.4", 0), ("8.5", 1), ("9.1", 1)] {
@@ -10587,7 +10593,7 @@ mod tests {
             .notices
             .iter()
             .filter(|notice| notice.message.contains("is SpecTcl 2.4 vocabulary"));
-        assert_eq!(noticed.count(), 3, "{:?}", older.notices);
+        assert_eq!(noticed.count(), 4, "{:?}", older.notices);
     }
 
     /// An `arity` row without lifecycle flags is the command's plain arity,
