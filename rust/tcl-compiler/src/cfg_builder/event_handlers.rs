@@ -66,13 +66,26 @@ pub(super) fn settle_event_handlers(
     {
         return context;
     }
-    let (upvar_procs, proc_params, global_write_procs, command_bindings) = context;
+    let (upvar_procs, proc_params, global_write_procs, mut command_bindings) = context;
+    // A handler runs once the module has defined its procedures. The bindings
+    // of the whole module also hold each of them as still missing.
+    let namespace = crate::ir::ExecutionNamespace::exact(module.top_level_command_namespace());
+    let loaded = command_bindings
+        .source_binding_timeline(
+            &module.top_level,
+            registry,
+            &namespace,
+            true,
+            &module.procedures,
+        )
+        .entry_after(u32::MAX, &command_bindings)
+        .unwrap_or_else(|| command_bindings.clone());
     let mut builder = CfgBuilder::new_with_upvars_and_classes(
         true,
         upvar_procs,
         proc_params,
         global_write_procs,
-        command_bindings,
+        loaded,
         registry,
         command_classes.clone(),
     )
@@ -85,7 +98,6 @@ pub(super) fn settle_event_handlers(
         upvar_procs,
         proc_params,
         mut global_write_procs,
-        mut command_bindings,
         ..
     } = builder;
     if unseen {

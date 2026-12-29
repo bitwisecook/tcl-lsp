@@ -105,6 +105,19 @@ fn use_version_at(
     sym: Symbol,
     config: tcl_lexer::LexerConfig,
 ) -> Option<Version> {
+    use_version_with(fu, offset, sym, |block, index, version| {
+        pre_invocation_operand_version(fu, block, index, offset, sym, version, config)
+    })
+}
+
+/// [`use_version_at`], with the version of the statement `settle`d by its
+/// block and index.
+fn use_version_with(
+    fu: &FunctionUnit,
+    offset: u32,
+    sym: Symbol,
+    settle: impl Fn(crate::cfg::BlockId, usize, Version) -> Version,
+) -> Option<Version> {
     let mut best: Option<(u32, Version)> = None;
     for (block_id, block) in &fu.ssa.blocks {
         for (index, stmt) in block.statements.iter().enumerate() {
@@ -115,8 +128,7 @@ fn use_version_at(
             let Some(&version) = stmt.uses.get(&sym) else {
                 continue;
             };
-            let version =
-                pre_invocation_operand_version(fu, *block_id, index, offset, sym, version, config);
+            let version = settle(*block_id, index, version);
             let width = span.end() - span.start();
             if best.is_none_or(|(bw, _)| width < bw) {
                 best = Some((width, version));
@@ -153,11 +165,25 @@ fn pre_invocation_operand_version(
     {
         return version;
     }
+    before_own_clobbers(fu, block_id, index, symbol, version)
+}
+
+/// The version of `symbol` before the unseen code that the statement at
+/// `index` runs itself.
+fn before_own_clobbers(
+    fu: &FunctionUnit,
+    block_id: crate::cfg::BlockId,
+    index: usize,
+    symbol: Symbol,
+    mut version: Version,
+) -> Version {
+    let block = &fu.ssa.blocks[&block_id];
+    let host = block.statements[index].statement.span();
     let Some(markers) = fu.ssa.value_clobbers.get(&block_id) else {
         return version;
     };
     for marker_index in (0..index).rev() {
-        if block.statements[marker_index].statement.span() != stmt.span() {
+        if block.statements[marker_index].statement.span() != host {
             break;
         }
         if let Some(&(prior, fresh)) = markers
@@ -265,7 +291,8 @@ pub fn const_contributors(
 
 /// Every value `var_name` may hold where the narrowest statement covering
 /// `use_offset` reads it: the one the lattice proves, computed values
-/// included, or those [`const_contributors`] finds written.
+/// included, or those [`const_contributors`] finds written. Unseen code that
+/// the statement runs itself does not count: the caller asks what that code is.
 #[must_use]
 pub(crate) fn proven_texts_at(
     fu: &FunctionUnit,
@@ -273,30 +300,24 @@ pub(crate) fn proven_texts_at(
     var_name: &str,
     config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<String>> {
-    if let Some(text) = lattice_text_at(fu, use_offset, var_name, config) {
-        return Some(vec![text]);
-    }
-    let written = const_contributors(fu, use_offset, var_name, config)?;
-    Some(written.into_iter().map(|written| written.value).collect())
-}
-
-fn lattice_text_at(
-    fu: &FunctionUnit,
-    use_offset: u32,
-    var_name: &str,
-    config: tcl_lexer::LexerConfig,
-) -> Option<String> {
     if fu.complexity_guarded {
         return None;
     }
     let sym = fu.ssa.var_symbol(var_name)?;
-    let version = use_version_at(fu, use_offset, sym, config)?;
-    crate::value_transfer::lattice_const_text(
+    let version = use_version_with(fu, use_offset, sym, |block, index, version| {
+        before_own_clobbers(fu, block, index, sym, version)
+    })?;
+    let proven = crate::value_transfer::lattice_const_text(
         var_name,
         &HashMap::from([(sym, version)]),
         &fu.sccp.values,
         &fu.ssa,
-    )
+    );
+    if let Some(text) = proven {
+        return Some(vec![text]);
+    }
+    let written = const_contributors_for_version(fu, var_name, version, config)?;
+    Some(written.into_iter().map(|written| written.value).collect())
 }
 
 /// [`const_contributors`] when the caller already owns the exact reaching SSA

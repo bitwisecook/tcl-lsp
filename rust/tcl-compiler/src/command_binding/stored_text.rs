@@ -161,7 +161,8 @@ fn names_bound_by(text: &str, registry: &CommandRegistry) -> Vec<String> {
     });
     subjects
         .filter_map(TransitionSubject::literal)
-        .filter(|name| !name.is_empty())
+        // Text in a string may spell a name it has yet to compute.
+        .filter(|name| !name.is_empty() && !name.contains(['$', '[']))
         .map(nqn)
         .collect()
 }
