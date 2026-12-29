@@ -1489,23 +1489,44 @@ impl Analyser {
         if argv_texts.is_empty() || arg_tokens_in.is_empty() {
             return;
         }
-        if let Some(whole) = self.unpacked_options(
+        match self.unpacked_options(
             argv_texts,
             arg_tokens_in,
             single_token_word,
             arg_expand_in,
             scope_path,
         ) {
-            self.process_command(
-                &whole.texts,
-                &whole.argv,
-                &whole.single_token_word,
-                whole.expand_word.as_deref().unwrap_or(&[]),
-                &whole.word_fragments,
+            Some(whole) => {
+                self.process_plain_command(
+                    &whole.texts,
+                    &whole.argv,
+                    &whole.single_token_word,
+                    whole.expand_word.as_deref().unwrap_or(&[]),
+                    &whole.word_fragments,
+                    scope_path,
+                );
+            }
+            None => self.process_plain_command(
+                argv_texts,
+                arg_tokens_in,
+                single_token_word,
+                arg_expand_in,
+                word_fragments,
                 scope_path,
-            );
-            return;
+            ),
         }
+    }
+
+    /// [`Self::process_command`] for a call with every option a word of its own.
+    fn process_plain_command(
+        &mut self,
+        argv_texts: &[String],
+        arg_tokens_in: &[Token],
+        single_token_word: &[bool],
+        arg_expand_in: &[bool],
+        word_fragments: &[Vec<crate::segmenter::WordFragment>],
+        scope_path: &[usize],
+    ) {
         // See `AnalyserState::presubstituted_args`: taken (and reset) so only
         // *this* command level skips the substitution re-walks below.
         let presubstituted_args = std::mem::take(&mut self.presubstituted_args);
