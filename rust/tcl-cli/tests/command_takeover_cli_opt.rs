@@ -241,3 +241,24 @@ fn a_condition_after_a_call_of_several_commands_is_not_constant_3282() {
         "interp alias {{}} add {{}} append\n{body}"
     )));
 }
+
+/// A script that a command inside `[…]` runs defines the procedure.
+#[test]
+fn a_definition_in_a_nested_body_takes_over_a_builtin_3450() {
+    let programs: Vec<(&str, String)> = [
+        "eval {proc llength {n} {return new}}",
+        "if 1 {proc llength {n} {return new}}",
+        "catch {proc llength {n} {return new}}",
+        "foreach i 1 {proc llength {n} {return new}}",
+        "if 1 {eval {proc llength {n} {return new}}}",
+    ]
+    .map(|script| {
+        (
+            "8.4",
+            format!("set x [{script}]\nset y [llength {{a b}}]\nputs $y\n"),
+        )
+    })
+    .into();
+    let programs: Vec<_> = programs.iter().map(|(v, s)| (*v, s.as_str())).collect();
+    assert_rewrites_behave_alike(&programs);
+}
