@@ -926,7 +926,7 @@ fn add_nested_skipped_writes(
     }
     let callees = crate::certain_writes::Callees {
         module: caught.module,
-        function: caught.function,
+        caller: &fu.cfg,
     };
     let recorded = || fu.cfg.script_words.get(&s.statement.span()).cloned();
     let steps = match s.statement.synthetic_marker() {

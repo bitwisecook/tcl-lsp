@@ -113,7 +113,7 @@ mod nested;
 
 pub(crate) use nested::NestedCache;
 use nested::Placed;
-pub(crate) use nested::solve_constants;
+pub(crate) use nested::{run_in_frame_of, solve_constants};
 
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
