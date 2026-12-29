@@ -559,13 +559,15 @@ fn is_int_only(op: BinOp) -> bool {
     matches!(op, BitAnd | BitOr | BitXor | LShift | RShift | Mod)
 }
 
-fn float_operand_err(v: &Value, side: errors::OperandSide, op: BinOp) -> TclError {
-    operand_desc_err(
-        &v.to_str(),
-        errors::OperandDesc::FloatingPointValue,
-        side,
-        op.as_str(),
-    )
+fn float_operand_err(v: &Value, side: errors::OperandSide, op: &str) -> TclError {
+    let text = v.to_str();
+    // 8.4 knows a NaN by its three letters alone.
+    let desc = if wraps_wide_integers() && text.eq_ignore_ascii_case("nan") {
+        errors::OperandDesc::NonNumericFloatingPointValue
+    } else {
+        errors::OperandDesc::FloatingPointValue
+    };
+    operand_desc_err(&text, desc, side, op)
 }
 
 /// Whether this runtime does 8.4's arithmetic: integers are 64-bit and wrap
@@ -608,7 +610,10 @@ fn classic_operand(v: &Value, side: errors::OperandSide, op: &str) -> Result<Num
         Some(Number::Double(f)) if f != 0.0 && f.is_finite() => {
             errors::OperandDesc::FloatingPointValue
         }
-        _ => errors::OperandDesc::NonNumericString,
+        _ => match number::classic_nan(&s) {
+            Some(nan) => return Ok(Num::Dbl(nan)),
+            None => errors::OperandDesc::NonNumericString,
+        },
     };
     Err(operand_desc_err(&s, desc, side, op))
 }
@@ -636,7 +641,7 @@ fn classic_arith(op: BinOp, left: &Value, right: &Value) -> Result<Value, TclErr
         } else {
             (right, errors::OperandSide::Right)
         };
-        return Err(float_operand_err(bad, side, op));
+        return Err(float_operand_err(bad, side, op.as_str()));
     }
     let (x, y) = (num_f(&lhs), num_f(&rhs));
     let result = match op {
@@ -676,9 +681,13 @@ pub fn arith(op: BinOp, a: &Value, b: &Value) -> Result<Value, TclError> {
         // error (a huge-integer operand took the bignum path above). Name the
         // offending side (left wins if both are floats, matching C's order).
         if matches!(x, Num::Dbl(_)) {
-            Err(float_operand_err(a, errors::OperandSide::Left, op))
+            Err(float_operand_err(a, errors::OperandSide::Left, op.as_str()))
         } else {
-            Err(float_operand_err(b, errors::OperandSide::Right, op))
+            Err(float_operand_err(
+                b,
+                errors::OperandSide::Right,
+                op.as_str(),
+            ))
         }
     } else {
         // Float contagion: the integer operand — bignum included — converts to
@@ -832,12 +841,7 @@ pub fn unary(op: UnaryOp, v: &Value) -> Result<Value, TclError> {
             (Neg, Num::Int(n)) => Ok(Value::int(n.wrapping_neg())),
             (Neg, Num::Dbl(f)) => Ok(Value::double(-f)),
             (BitNot, Num::Int(n)) => Ok(Value::int(!n)),
-            (BitNot, _) => Err(operand_desc_err(
-                &v.to_str(),
-                errors::OperandDesc::FloatingPointValue,
-                errors::OperandSide::Unary,
-                "~",
-            )),
+            (BitNot, _) => Err(float_operand_err(v, errors::OperandSide::Unary, "~")),
             (_, Num::Int(n)) => Ok(Value::int(n)),
             (_, other) => Ok(Value::double(num_f(&other))),
         };
@@ -881,10 +885,10 @@ pub fn unary(op: UnaryOp, v: &Value) -> Result<Value, TclError> {
         // the spelling it reports for a bad operand.
         Not | WordNot => {
             let spelling = if matches!(op, WordNot) { "not" } else { "!" };
-            if matches!(
-                number::parse_whole(v.to_str().trim()),
-                Some(Number::Nan { .. })
-            ) {
+            let text = v.to_str();
+            if matches!(number::parse_whole(text.trim()), Some(Number::Nan { .. }))
+                && number::classic_nan(&text).is_none()
+            {
                 return Err(unary_operand_err(v, spelling));
             }
             match v.as_bool() {

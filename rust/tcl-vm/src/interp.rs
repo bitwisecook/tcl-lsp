@@ -14723,6 +14723,24 @@ impl Vm {
     /// The parser and operator validation share the emulated release's
     /// grammar, or the F5 grammar when the VM is pinned to an F5 profile.
     pub fn eval_expr(&mut self, src: &str) -> Result<Value, TclError> {
+        self.eval_expr_node(src).map(|(_, value)| value)
+    }
+
+    /// [`Self::eval_expr`] as the `expr` command returns it. Only a value no
+    /// operator produced is read as a number once more
+    /// (`INST_TRY_CVT_TO_NUMERIC`).
+    pub(crate) fn eval_expr_command(&mut self, src: &str) -> Result<Value, TclError> {
+        use tcl_syntax::expr::ExprNode;
+        match self.eval_expr_node(src)? {
+            (ExprNode::Binary { .. } | ExprNode::Unary { .. }, value) => Ok(value),
+            (_, value) => crate::expr::cvt_to_numeric(value),
+        }
+    }
+
+    fn eval_expr_node(
+        &mut self,
+        src: &str,
+    ) -> Result<(tcl_syntax::expr::ExprNode, Value), TclError> {
         self.claim_number_grammar();
         let has_f5_grammar = self.pin.profile.f5_core_expr_grammar().is_some();
         // Stock 8.4 also needs its own parser's numeral and syntax checks.
@@ -14751,7 +14769,8 @@ impl Vm {
             });
         }
         let mut ops = ExprEval::new(self, src);
-        eval(&node, &mut ops)
+        let value = eval(&node, &mut ops)?;
+        Ok((node, value))
     }
 
     fn expression_surface(&self) -> RuntimeExprSurface {

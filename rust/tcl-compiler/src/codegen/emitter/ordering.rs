@@ -72,10 +72,13 @@ pub fn fold_const_branch(cond: &ExprNode) -> Option<bool> {
         _ => return None,
     };
     if let Ok(i) = trimmed.parse::<i64>() {
-        return Some(i != 0);
+        // 8.5 and 8.6 refuse `08` as a bad octal number.
+        let digits = trimmed.trim_start_matches(['+', '-']);
+        let bad_octal = digits.starts_with('0') && digits.contains(['8', '9']);
+        return (!bad_octal).then_some(i != 0);
     }
     if let Ok(f) = trimmed.parse::<f64>() {
-        return Some(f != 0.0);
+        return f.is_finite().then_some(f != 0.0);
     }
     match trimmed.to_lowercase().as_str() {
         "true" | "yes" | "on" => Some(true),
@@ -425,6 +428,11 @@ mod tests {
         assert_eq!(fold_const_branch(&lit("1")), Some(true));
         assert_eq!(fold_const_branch(&lit("0")), Some(false));
         assert_eq!(fold_const_branch(&lit("42")), Some(true));
+        assert_eq!(fold_const_branch(&lit("007")), Some(true));
+        assert_eq!(fold_const_branch(&lit("0.5")), Some(true));
+        for text in ["08", "-09", "nan", "inf", "1e999"] {
+            assert_eq!(fold_const_branch(&lit(text)), None, "{text}");
+        }
     }
 
     #[test]

@@ -103,6 +103,31 @@ impl CodegenCtx<'_> {
         }
     }
 
+    /// Blank a `not` that a conditional jump follows and turn the jump round, as
+    /// `ConvertZeroEffectToNOP` does, unless something leads to the jump. The
+    /// `not` of a literal is not blanked: C runs a constant part on its own.
+    pub fn fold_negated_jumps(&mut self) {
+        if !self.vm_release().optimises_bytecode() {
+            return;
+        }
+        let targets = self.jump_targets();
+        for at in 1..self.instructions.len() {
+            let constant = at > 1 && matches!(self.instructions[at - 2].op, Op::PUSH1 | Op::PUSH4);
+            if self.instructions[at - 1].op != Op::NOT || constant || targets.contains(&at) {
+                continue;
+            }
+            let turned = match self.instructions[at].op {
+                Op::JUMP_TRUE1 => Op::JUMP_FALSE1,
+                Op::JUMP_FALSE1 => Op::JUMP_TRUE1,
+                Op::JUMP_TRUE4 => Op::JUMP_FALSE4,
+                Op::JUMP_FALSE4 => Op::JUMP_TRUE4,
+                _ => continue,
+            };
+            self.instructions[at].op = turned;
+            self.instructions[at - 1].op = Op::NOP;
+        }
+    }
+
     /// Replace `push; pop` with a `nop` per byte they took (3, or 6 under Tcl
     /// 9.1's 5-byte `push`), as `ConvertZeroEffectToNOP` of `tclOptimize.c`
     /// does, unless a jump or a `startCommand` leads to the `pop`.

@@ -173,10 +173,16 @@ impl CodegenCtx<'_> {
                 } else {
                     Op::TRY_CVT_TO_NUMERIC
                 };
-                // tclsh emits a nop between a simple variable condition
+                // tclsh emits a nop between a condition no operator computes
                 // and the conditional jump (placeholder for tryCvtToNumeric,
                 // which 8.5 keeps).
-                if matches!(cond, ExprNode::Var { .. } | ExprNode::Raw { .. }) {
+                if matches!(
+                    cond,
+                    ExprNode::Var { .. }
+                        | ExprNode::Raw { .. }
+                        | ExprNode::String { .. }
+                        | ExprNode::Literal { .. }
+                ) {
                     self.emit(placeholder, vec![]);
                 } else if let ExprNode::Command { text, .. } = cond {
                     let inner = text.trim();

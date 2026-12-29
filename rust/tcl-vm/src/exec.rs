@@ -5776,7 +5776,7 @@ impl Vm {
                 if let Some(expression) = self.expression_activation(&s) {
                     return Tick::PushActivation(expression);
                 }
-                match self.eval_expr(&s) {
+                match self.eval_expr_command(&s) {
                     Ok(v) => f.stack.push(v),
                     // Through `completion_from_tcl_error`, not `err`: a syntax
                     // error in the expression carries a `TCL PARSE EXPR …`
@@ -7582,7 +7582,7 @@ impl Vm {
                     if let Some(expression) = self.expression_activation(&text) {
                         return Tick::PushActivation(expression);
                     }
-                    self.eval_expr(&text)
+                    self.eval_expr_command(&text)
                         .map_or_else(crate::command::completion_from_tcl_error, ok)
                 }
             };

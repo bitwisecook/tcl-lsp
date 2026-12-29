@@ -1141,6 +1141,7 @@ fn finalize_function(
     ctx.strip_unused_start_cmd();
     ctx.strip_invoked_start_cmds();
     ctx.fold_const_push_pop_nops();
+    ctx.fold_negated_jumps();
     ctx.dedup_push_literals();
     ctx.strip_nodedup_tags();
 
