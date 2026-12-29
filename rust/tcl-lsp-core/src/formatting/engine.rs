@@ -28,10 +28,13 @@
 //! private machinery [`format_tcl`] drives.
 
 use tcl_compiler::lambda_literal::split_lambda_literal_decoded;
-use tcl_lexer::{Lexer, SourceMap, Token, TokenType};
+use tcl_lexer::{ExprTokenType, Lexer, SourceMap, Token, TokenType};
 use tcl_registry::{ArgRole, CaseListSpec, CommandRegistry, Traits};
 
 use super::config::FormatterConfig;
+use super::script_layout::{
+    join_continued_lines, opens_quoted, separator_spaces, trim_end_blanks, trim_line_ends,
+};
 use tcl_syntax::word_rules::WordValueRules;
 
 /// Depth cap for [`format_body`]'s (and [`format_case_list_body`]'s) recursion
@@ -56,11 +59,12 @@ use tcl_syntax::word_rules::WordValueRules;
 /// runtime: comfortably safe even against a meaningfully smaller WASM
 /// stack, while still far more headroom than realistic (even
 /// generated/templated) Tcl needs to format.
-const MAX_FORMAT_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(128);
+pub(super) const MAX_FORMAT_DEPTH: tcl_core_types::RecursionLimit =
+    tcl_core_types::RecursionLimit(128);
 
 /// What kind of argument this is for formatting purposes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ArgKind {
+pub(super) enum ArgKind {
     /// Plain argument — reconstruct from tokens.
     Word,
     /// Script body — recursively format, wrap in `{}`.
@@ -79,14 +83,14 @@ enum ArgKind {
 }
 
 /// A single argument to a command.
-struct CommandArg {
-    kind: ArgKind,
-    tokens: Vec<Token>,
+pub(super) struct CommandArg {
+    pub(super) kind: ArgKind,
+    pub(super) tokens: Vec<Token>,
     /// Concatenated token text (delimiters stripped by the lexer).
-    text: String,
+    pub(super) text: String,
     /// First token was a braced `{…}` literal.
-    is_braced: bool,
-    /// The argument was `"`-quoted.
+    pub(super) is_braced: bool,
+    /// The argument was `"`-quoted, after a `{*}` or not.
     is_quoted: bool,
     /// The recursively reformatted script content of a `Body` argument, or
     /// (for `LambdaLiteral`) of just its body *element* — the parameter-list
@@ -99,7 +103,7 @@ struct CommandArg {
 /// indentation so the formatter can either re-indent it to the code column
 /// (`align_comments_to_code`, the default) or preserve where the author put it.
 #[derive(Clone)]
-struct CommentLine {
+pub(super) struct CommentLine {
     /// Leading whitespace on the comment's original line, when the comment
     /// stood alone at the start of its line. `None` for a relocated inline
     /// (`;#`) comment, which has no standalone column to preserve.
@@ -109,7 +113,7 @@ struct CommentLine {
 }
 
 /// A single Tcl command with its arguments, ready for reformatting.
-struct ParsedCommand {
+pub(super) struct ParsedCommand {
     name: String,
     /// Byte offset of the written command head in this formatter slice.
     head_start: u32,
@@ -120,7 +124,7 @@ struct ParsedCommand {
     /// resolves it, and empty for a head whose binding was provably taken over,
     /// which every registry query then answers "unknown" for.
     resolved_name: String,
-    args: Vec<CommandArg>,
+    pub(super) args: Vec<CommandArg>,
     preceding_comments: Vec<CommentLine>,
     preceding_blank_lines: usize,
     /// The separator that terminated this command was a bare `;` on the same
@@ -131,25 +135,14 @@ struct ParsedCommand {
 
 // Token → raw source reconstruction
 
-/// Collapse `\<newline>` continuations to a single space.
-///
-/// `keep_preceding` controls whitespace *before* the backslash. Inside a
-/// double-quoted string that whitespace is literal data, so it must survive
-/// (`"a \<nl> b"` is the value `a  b`, two spaces); pass
-/// `true`. Inside a command substitution `[…]` (and bare word contexts) the
-/// whole `<ws>\<nl><ws>` run is inter-word spacing the lexer collapses to a
-/// single space, so the preceding whitespace must be trimmed (`[cat a \<nl> b]`
-/// → `[cat a b]`); pass `false`. Both delegate to the shared `tcl-syntax`
-/// collapse, which also leaves an escaped backslash (`\\<nl>` — a literal `\`
-/// before a real newline) alone rather than treating it as a continuation.
-fn normalise_backslash_newline(text: &str, keep_preceding: bool) -> String {
-    if keep_preceding {
-        // dialect-drift-ok: this reconstructs a *quoted* argument's or a
-        // command substitution's interior, never a braced word, so the
-        // dialect's `brace_backslash_newline` axis (which only governs what a
-        // `{…}` word's bytes are) does not apply — every modelled runtime,
-        // JimTcl included, folds a continuation here. The helper's name is the
-        // shared collapse's, not a claim about braces.
+/// A fragment of a word with each backslash-newline as the one space Tcl
+/// reads. In a `"…"` word the blanks before it are data and stay; around a
+/// bare word they separate, and go with it.
+fn join_fragment(text: &str, in_quotes: bool) -> String {
+    if in_quotes {
+        // dialect-drift-ok: a quoted fragment, never a braced word, so the
+        // dialect's `brace_backslash_newline` axis does not apply: every
+        // modelled runtime folds a continuation here.
         tcl_syntax::backslash::collapse_brace_continuations_str(text).into_owned()
     } else {
         tcl_syntax::backslash::collapse_separator_continuations_str(text).into_owned()
@@ -159,14 +152,16 @@ fn normalise_backslash_newline(text: &str, keep_preceding: bool) -> String {
 /// Rebuild source text from a single token, re-adding delimiters.
 ///
 /// Quote fragments and literal dollar tokens keep their source spelling.
-fn reconstruct_raw(sm: &SourceMap, tok: Token, in_quotes: bool) -> String {
+fn reconstruct_raw(
+    sm: &SourceMap,
+    tok: Token,
+    in_quotes: bool,
+    config: tcl_lexer::LexerConfig,
+) -> String {
     match tok.kind {
         TokenType::Str if in_quotes || tok.content_offset == 0 => sm.text(tok.span).to_owned(),
         TokenType::Str => format!("{{{}}}", sm.token_text(tok)),
-        TokenType::Cmd => format!(
-            "[{}]",
-            normalise_backslash_newline(sm.token_text(tok), false)
-        ),
+        TokenType::Cmd => format!("[{}]", join_continued_lines(sm.token_text(tok), config)),
         TokenType::Var => {
             let raw = sm.text(tok.span);
             if raw.starts_with("${") {
@@ -179,26 +174,48 @@ fn reconstruct_raw(sm: &SourceMap, tok: Token, in_quotes: bool) -> String {
         // `JimTcl`'s `$(…)`: reconstruct the sugar around the expression
         // body, or formatting a Jim file rewrites `$($a*2)` to `$a*2`.
         TokenType::ExprSugar => format!("$({})", sm.token_text(tok)),
-        _ => sm.token_text(tok).to_owned(),
+        _ => join_fragment(sm.token_text(tok), in_quotes),
     }
+}
+
+/// Whether `tok` is a `$name(index)` whose index substitutes. Braces would
+/// make the index text: `${a($i)}` is the element named `$i`.
+fn index_substitutes(sm: &SourceMap, tok: Token) -> bool {
+    tok.content_offset == 1
+        && tcl_syntax::naming::split_array_name(sm.token_text(tok))
+            .1
+            .is_some_and(|index| index.contains(['$', '[', '\\']))
 }
 
 /// Rebuild an argument's source text from its tokens, optionally
 /// rewriting `$var` → `${var}`.
-fn reconstruct_arg(sm: &SourceMap, arg: &CommandArg, braced_vars: bool) -> String {
+fn reconstruct_arg(sm: &SourceMap, arg: &CommandArg, config: &FormatterConfig) -> String {
     use std::fmt::Write as _;
     let mut raw = String::new();
-    for &tok in &arg.tokens {
-        if braced_vars && tok.kind == TokenType::Var {
+    // The quotation marks of `{*}"…"` open after the `{*}`.
+    let (expand, tokens) = match arg.tokens.split_first() {
+        Some((first, rest)) if first.kind == TokenType::Expand => ("{*}", rest),
+        _ => ("", arg.tokens.as_slice()),
+    };
+    for &tok in tokens {
+        if config.enforce_braced_variables
+            && tok.kind == TokenType::Var
+            && !index_substitutes(sm, tok)
+        {
             let _ = write!(raw, "${{{}}}", sm.token_text(tok));
         } else {
-            raw.push_str(&reconstruct_raw(sm, tok, arg.is_quoted));
+            raw.push_str(&reconstruct_raw(
+                sm,
+                tok,
+                arg.is_quoted,
+                config.lexer_config(),
+            ));
         }
     }
     if arg.is_quoted {
-        format!("\"{raw}\"")
+        format!("{expand}\"{raw}\"")
     } else {
-        raw
+        format!("{expand}{raw}")
     }
 }
 
@@ -258,7 +275,7 @@ fn comment_orig_indent(source: &str, offset: usize) -> Option<String> {
 
 /// Parse Tcl source into structured commands plus any trailing
 /// comments.
-fn parse_commands(
+pub(super) fn parse_commands(
     source: &str,
     sm: &SourceMap,
     tokens: &[Token],
@@ -335,8 +352,7 @@ fn parse_commands(
         // `parse_commands` is a word grouper that must also keep the trivia
         // (comments, blank-line runs) `WordSpan` deliberately does not carry.
         let is_start_of_new_arg = matches!(prev_type, TokenType::Sep | TokenType::Eol);
-        let detected_quoted =
-            is_start_of_new_arg && source.as_bytes().get(tok.span.start() as usize) == Some(&b'"');
+        let detected_quoted = opens_quoted(source, tok);
         let text = sm.token_text(tok).to_owned();
 
         if is_start_of_new_arg || argv.is_empty() {
@@ -350,6 +366,7 @@ fn parse_commands(
             });
         } else {
             let last = argv.last_mut().expect("argv non-empty");
+            last.is_quoted |= prev_type == TokenType::Expand && detected_quoted;
             last.tokens.push(tok);
             last.text.push_str(&text);
         }
@@ -392,7 +409,7 @@ fn parse_commands(
 /// Because the lookup goes through the registry, the explicitly-global
 /// spellings (`::if`, `::for`, `::try`) resolve to the same grammar as their
 /// bare forms — a false negative the old literal name comparisons had.
-fn identify_body_args(
+pub(super) fn identify_body_args(
     cmd: &mut ParsedCommand,
     registry: &CommandRegistry,
     identities: &tcl_compiler::realm::CommandBindingRealm,
@@ -490,14 +507,11 @@ fn format_comment(comment_text: &str, config: &FormatterConfig) -> String {
     let hashes = "#".repeat(num_hashes);
     if is_commented_code {
         // Commented-out code is not string data; collapse continuations fully.
-        format!(
-            "{hashes}{}",
-            normalise_backslash_newline(after_hashes, false)
-        )
+        format!("{hashes}{}", join_fragment(after_hashes, false))
     } else if config.space_after_comment_hash {
-        format!("{hashes}{}", after_hashes.trim_end())
+        format!("{hashes}{}", trim_end_blanks(after_hashes))
     } else {
-        format!("{hashes}{}", after_hashes.trim())
+        format!("{hashes}{}", trim_end_blanks(after_hashes.trim_start()))
     }
 }
 
@@ -637,68 +651,52 @@ fn format_case_list_body(
 
 // Long-line expression wrapping
 
-/// Find top-level `&&` / `||` positions in an expression (not
-/// nested in `[] {} () ""`).
-fn find_expr_break_points(text: &str) -> Vec<usize> {
-    let bytes = text.as_bytes();
-    let n = bytes.len();
-    let mut breaks = Vec::new();
-    let (mut db, mut dbr, mut dp) = (0i32, 0i32, 0i32);
-    let mut in_quotes = false;
-    let mut i = 0;
-    while i < n {
-        let ch = bytes[i];
-        if ch == b'\\' {
-            i += 2;
-            continue;
-        }
-        if ch == b'"' && db == 0 {
-            in_quotes = !in_quotes;
-            i += 1;
-            continue;
-        }
-        if in_quotes {
-            i += 1;
-            continue;
-        }
-        match ch {
-            b'[' => dbr += 1,
-            b']' => dbr = (dbr - 1).max(0),
-            b'{' => db += 1,
-            b'}' => db = (db - 1).max(0),
-            b'(' => dp += 1,
-            b')' => dp = (dp - 1).max(0),
-            _ => {
-                if dbr == 0 && db == 0 && dp == 0 && i + 1 < n {
-                    let two = &bytes[i..i + 2];
-                    if two == b"&&" || two == b"||" {
-                        breaks.push(i);
-                        i += 2;
-                        continue;
-                    }
-                }
-            }
-        }
-        i += 1;
-    }
-    breaks
-}
-
-/// Try to wrap a braced expression at `&&` / `||`; returns the
-/// wrapped inner text (no braces) or `None`.
+/// Wrap a braced expression at its outermost `&&` and `||`: the new text
+/// between the braces, or `None` where there is no such operator or a line
+/// must end where it does. Each operand keeps its text, since a blank in a
+/// string, a braced word or a command can be data.
 fn wrap_braced_expr(text: &str, config: &FormatterConfig, indent_level: usize) -> Option<String> {
-    let stripped: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    let breaks = find_expr_break_points(&stripped);
-    if breaks.is_empty() {
+    let (tokens, faulty) = tcl_lexer::tokenise_expr_checked_for_profile(text, config.profile);
+    if faulty {
         return None;
     }
-    let mut chunks: Vec<&str> = Vec::new();
-    let mut last = 0;
-    for &pos in &breaks {
-        chunks.push(stripped[last..pos].trim_end());
-        last = pos;
+    let mut chunks = vec![String::new()];
+    let mut parens = 0usize;
+    let mut at = 0;
+    let mut blank = false;
+    for token in &tokens {
+        let start = token.start as usize;
+        match token.kind {
+            ExprTokenType::Eof => break,
+            // A comment runs to the end of its line.
+            ExprTokenType::Comment => return None,
+            _ if start != at => return None,
+            ExprTokenType::ParenOpen => parens += 1,
+            ExprTokenType::ParenClose => parens = parens.saturating_sub(1),
+            _ => {}
+        }
+        at = start + token.text.len();
+        if token.kind == ExprTokenType::Whitespace {
+            blank = true;
+            continue;
+        }
+        let breaks = parens == 0
+            && token.kind == ExprTokenType::Operator
+            && matches!(token.text.as_str(), "&&" | "||");
+        let chunk = chunks.last_mut()?;
+        if breaks {
+            chunks.push(token.text.clone());
+        } else {
+            if blank && !chunk.is_empty() {
+                chunk.push(' ');
+            }
+            chunk.push_str(&token.text);
+        }
+        blank = false;
     }
-    chunks.push(&stripped[last..]);
+    if chunks.len() == 1 || at != text.len() {
+        return None;
+    }
 
     let expr_indent = config.make_indent(indent_level + 1);
     let cmd_indent = config.make_indent(indent_level);
@@ -737,43 +735,6 @@ fn current_col(parts: &[String], indent_len: usize) -> usize {
 }
 
 // Backslash-continuation line splitting
-
-/// Find `(index, bracket_depth)` of spaces where `\`-continuation
-/// is safe.
-fn find_splittable_spaces(text: &str, start: usize) -> Vec<(usize, i32)> {
-    let bytes = text.as_bytes();
-    let n = bytes.len();
-    let mut spaces = Vec::new();
-    let (mut dbr, mut db) = (0i32, 0i32);
-    let mut in_quotes = false;
-    let mut i = start;
-    while i < n {
-        let ch = bytes[i];
-        if ch == b'\\' && i + 1 < n {
-            i += 2;
-            continue;
-        }
-        if ch == b'"' && db == 0 {
-            in_quotes = !in_quotes;
-            i += 1;
-            continue;
-        }
-        if in_quotes {
-            i += 1;
-            continue;
-        }
-        match ch {
-            b'[' => dbr += 1,
-            b']' => dbr = (dbr - 1).max(0),
-            b'{' => db += 1,
-            b'}' => db = (db - 1).max(0),
-            b' ' if db == 0 => spaces.push((i, dbr)),
-            _ => {}
-        }
-        i += 1;
-    }
-    spaces
-}
 
 /// Greedy line splitting at the given space positions. Callers pass only
 /// positions that are safe word separators (outside double-quoted strings); a
@@ -839,59 +800,60 @@ fn greedy_split(
 }
 
 /// Split a long line using `\` continuation, preferring shallow
-/// breaks.
-fn split_long_line(line: &str, config: &FormatterConfig, cont_indent: &str) -> Option<String> {
-    if line.len() <= config.max_line_length {
-        return None;
-    }
+/// breaks. `line` may be the first line of a longer `command`.
+fn split_long_line(
+    command: &str,
+    line: &str,
+    config: &FormatterConfig,
+    cont_indent: &str,
+) -> Option<String> {
     let indent_len = line.len() - line.trim_start().len();
-    let all_spaces = find_splittable_spaces(line, indent_len);
-    let max_len = config.max_line_length;
-    let mut segments: Option<Vec<String>> = None;
+    let spaces: Vec<_> = separator_spaces(command, config.lexer_config())
+        .into_iter()
+        .filter(|(at, _)| (indent_len..line.len()).contains(at))
+        .collect();
+    split_at_spaces(line, &spaces, config.max_line_length, cont_indent)
+}
 
-    if !all_spaces.is_empty() {
-        let max_depth = all_spaces.iter().map(|&(_, d)| d).max().unwrap_or(0);
-        for target_depth in 0..=max_depth {
-            let spaces: Vec<usize> = all_spaces
-                .iter()
-                .filter(|&&(_, d)| d <= target_depth)
-                .map(|&(p, _)| p)
-                .collect();
-            let seg = greedy_split(line, &spaces, max_len, cont_indent);
-            if seg.as_ref().is_some_and(|s| s.len() > 1) {
-                segments = seg;
-                break;
-            }
-        }
-    }
-
-    // No safe split found among word separators outside quotes. We deliberately
-    // do NOT fall back to breaking at a space *inside* a double-quoted string:
-    // that space is string data, and inserting `\<newline>` + continuation
-    // indent there changes the string's value (Tcl collapses the
-    // `\<newline><leading-ws>` to a single space, but the original space is kept,
-    // so the literal silently gains a space). A line that can only be split
-    // inside a string literal is left over-length instead — layout is best
-    // effort, but the program's data must never change.
-    if segments.as_ref().is_none_or(|s| s.len() < 2) {
+/// [`split_long_line`] at `spaces`, each with the number of `[…]` around it.
+fn split_at_spaces(
+    line: &str,
+    spaces: &[(usize, u32)],
+    max_len: usize,
+    cont_indent: &str,
+) -> Option<String> {
+    if line.len() <= max_len {
         return None;
     }
-
-    let segments = segments?;
-    let mut final_lines: Vec<String> = Vec::new();
-    for seg in segments {
-        if seg.ends_with(" \\") {
-            final_lines.push(seg);
-        } else if seg.len() > max_len {
-            match split_long_line(&seg, config, cont_indent) {
-                Some(sub) => final_lines.push(sub),
-                None => final_lines.push(seg),
-            }
-        } else {
-            final_lines.push(seg);
-        }
-    }
-    Some(final_lines.join("\n"))
+    // A rest that starts inside `[…]` is laid out from there.
+    let mut outermost = u32::MAX;
+    let spaces: Vec<(usize, u32)> = spaces
+        .iter()
+        .map(|&(at, depth)| {
+            outermost = outermost.min(depth);
+            (at, depth - outermost)
+        })
+        .collect();
+    let deepest = spaces.iter().map(|&(_, depth)| depth).max()?;
+    // Where no separator splits it, the line stays too long. A blank inside
+    // a string is never used instead: a break there changes the string.
+    let mut segments = (0..=deepest).find_map(|depth| {
+        let spaces: Vec<usize> = spaces
+            .iter()
+            .filter(|space| space.1 <= depth)
+            .map(|space| space.0)
+            .collect();
+        greedy_split(line, &spaces, max_len, cont_indent).filter(|segments| segments.len() > 1)
+    })?;
+    let last = segments.pop()?;
+    let rest = line.len() + cont_indent.len() - last.len();
+    let in_rest: Vec<(usize, u32)> = spaces
+        .iter()
+        .filter(|space| space.0 >= rest)
+        .map(|&(at, depth)| (at - rest + cont_indent.len(), depth))
+        .collect();
+    segments.push(split_at_spaces(&last, &in_rest, max_len, cont_indent).unwrap_or(last));
+    Some(segments.join("\n"))
 }
 
 /// Try to split a long commented-out command using `\`
@@ -915,7 +877,7 @@ fn split_commented_code(
     }
     let cmd_line = format!("{indent}{after_hash}");
     let cont_indent = config.make_indent(indent_level + 1);
-    let split = split_long_line(&cmd_line, config, &cont_indent)?;
+    let split = split_long_line(&cmd_line, &cmd_line, config, &cont_indent)?;
     let mut split_lines: Vec<String> = split.split('\n').map(str::to_owned).collect();
     let first = split_lines[0]
         .strip_prefix(indent)
@@ -1134,32 +1096,15 @@ fn append_word_arg(ctx: &WordArgContext<'_>, parts: &mut Vec<String>) -> bool {
         parts.push(text.to_owned());
         return true;
     }
-    let mut raw = reconstruct_arg(sm, arg, config.enforce_braced_variables);
-    // A non-script braced word carries value data. The interpreter decides
-    // whether its continuations collapse or remain literal.
-    if !arg.is_braced && raw.contains('\n') {
-        // Keep whitespace before the backslash only for a quoted string, where
-        // it is literal data; a bare/continued word collapses.
-        let collapsed = normalise_backslash_newline(&raw, arg.is_quoted)
-            .trim()
-            .to_owned();
-        if collapsed.is_empty() {
-            return false;
-        }
-        raw = collapsed;
+    let raw = reconstruct_arg(sm, arg, config);
+    // Nothing but a continuation between two words.
+    if raw.trim().is_empty() {
+        return false;
     }
     // `enforceBracedExpr`, bounded form: a single unbraced expression argument
     // (an `if` / `while` / `for` condition, `control::assert`'s first arg) is
-    // wrapped in braces (`if $x …` → `if {$x} …`). A `"…"`-quoted operand, or
-    // one carrying a `{*}` expansion (whose expansion braces would demote to
-    // literal text), is left alone.
-    let has_expansion = arg.tokens.iter().any(|t| t.kind == TokenType::Expand);
-    if config.enforce_braced_expr
-        && !arg.is_braced
-        && !arg.is_quoted
-        && !has_expansion
-        && expr_args.contains(&i)
-    {
+    // wrapped in braces (`if $x …` → `if {$x} …`).
+    if config.enforce_braced_expr && can_brace_expression(sm, arg) && expr_args.contains(&i) {
         maybe_space(parts, false, config.space_between_braces);
         parts.push(format!("{{{raw}}}"));
         return true;
@@ -1241,7 +1186,7 @@ fn keyword_rewrites_for(
 }
 
 /// Reconstruct a single command as formatted text.
-fn case_list_body_index(
+pub(super) fn case_list_body_index(
     cmd: &ParsedCommand,
     config: &FormatterConfig,
     registry: &CommandRegistry,
@@ -1413,7 +1358,7 @@ fn finish_command_line(
     };
     if first_line.len() > config.max_line_length {
         let cont_indent = config.make_indent(indent_level + 1);
-        if let Some(split) = split_long_line(first_line, config, &cont_indent) {
+        if let Some(split) = split_long_line(&line, first_line, config, &cont_indent) {
             return match first_nl {
                 Some(nl) => format!("{split}{}", &line[nl..]),
                 None => split,
@@ -1421,6 +1366,20 @@ fn finish_command_line(
         }
     }
     line
+}
+
+/// Whether the expression text of `arg` reads the same between braces: the
+/// parser takes nothing off it first. Braces would make a `{*}` text, make
+/// a `"…"` or `{…}` word a string operand, and leave a backslash escape to
+/// the expression parser, which has none.
+fn can_brace_expression(sm: &SourceMap, arg: &CommandArg) -> bool {
+    !arg.is_braced
+        && !arg.is_quoted
+        && arg.tokens.iter().all(|&token| match token.kind {
+            TokenType::Expand => false,
+            TokenType::Esc => !sm.token_text(token).contains('\\'),
+            _ => true,
+        })
 }
 
 /// Build the `parts` for an `enforceBracedExpr` command whose entire argument
@@ -1439,18 +1398,12 @@ fn concat_expr_parts(
     if args.len() == 2 && args[1].is_braced {
         return None; // already `expr {…}`
     }
-    // Never brace a tail containing an expansion: `expr {*}$pieces` expands the
-    // list before evaluating, and `expr {{*}$pieces}` would demote `{*}` to
-    // literal text, breaking the expression. Leave such a command untouched.
-    if args[1..]
-        .iter()
-        .any(|a| a.tokens.iter().any(|t| t.kind == TokenType::Expand))
-    {
+    if !args[1..].iter().all(|arg| can_brace_expression(sm, arg)) {
         return None;
     }
     let joined = args[1..]
         .iter()
-        .map(|a| reconstruct_arg(sm, a, config.enforce_braced_variables))
+        .map(|a| reconstruct_arg(sm, a, config))
         .collect::<Vec<_>>()
         .join(" ");
     Some(vec![
@@ -1486,7 +1439,7 @@ fn reconstruct_case_list(
                 parts.push(format!("\n{indent}}}"));
             }
         } else {
-            let raw = reconstruct_arg(sm, arg, config.enforce_braced_variables);
+            let raw = reconstruct_arg(sm, arg, config);
             if !parts.is_empty() {
                 parts.push(" ".to_owned());
             }
@@ -1683,64 +1636,6 @@ fn emit_comment_lines(
     }
 }
 
-/// Trim trailing whitespace from each line **except** lines whose terminating
-/// newline sits inside a multi-line braced (`{…}`) or double-quoted (`"…"`)
-/// word — i.e. inside string data. Trimming such a line changes the value of
-/// the literal (`set x {line1␠␠␠\nline2}` must keep the spaces after `line1`),
-/// which would violate "the formatter never changes semantics".
-///
-/// A line is safe to trim when, after scanning it, the running brace depth is
-/// zero and no double-quoted word is open — the newline is then a structural
-/// (command) separator, not part of a literal. The scan carries brace / quote /
-/// backslash state across lines and treats a `#`-first line at depth 0 as a
-/// comment (whose braces/quotes don't count), matching `mod::brace_delta`.
-///
-/// This covers both braced and double-quoted multi-line words. A lexer-token
-/// scan would miss the quoted case: `"…"` words tokenise as `ESC` runs rather
-/// than a single `Str` span, so the running brace/quote scan is what satisfies
-/// the issue's braced-*and-quoted* requirement.
-pub(crate) fn trim_trailing_ws_preserving_literals(text: &str) -> String {
-    let mut depth: i32 = 0;
-    let mut in_string = false;
-    let mut escaped = false;
-    let lines: Vec<&str> = text.split('\n').collect();
-    let mut out: Vec<&str> = Vec::with_capacity(lines.len());
-    for line in &lines {
-        let in_comment = line.trim_start().starts_with('#') && depth == 0 && !in_string;
-        for c in line.chars() {
-            if escaped {
-                escaped = false;
-                continue;
-            }
-            match c {
-                '\\' => escaped = true,
-                _ if in_comment => {}
-                '"' if depth == 0 => in_string = !in_string,
-                _ if in_string => {}
-                '#' if depth == 0 => {
-                    // A `#` mid-line only starts a comment at a command start;
-                    // the conservative reuse of `brace_delta`'s rule (line
-                    // begins with `#`) is already captured by `in_comment`
-                    // above, so an inline `#` here is literal — no-op.
-                }
-                '{' => depth += 1,
-                '}' => depth = depth.saturating_sub(1),
-                _ => {}
-            }
-        }
-        // `in_comment` and a line-continuation `\` end at the newline for the
-        // trim decision; only an open brace/quote makes the newline part of a
-        // literal.
-        let safe_to_trim = depth == 0 && !in_string;
-        if safe_to_trim {
-            out.push(line.trim_end());
-        } else {
-            out.push(line);
-        }
-    }
-    out.join("\n")
-}
-
 /// Format a Tcl source string.  Pure function: source in,
 /// formatted source out.
 #[must_use]
@@ -1763,7 +1658,7 @@ pub fn format_tcl(source: &str, config: &FormatterConfig, registry: &CommandRegi
     let mut result = format_body(&source, 0, config, registry, &identities, 0);
 
     if config.trim_trailing_whitespace {
-        result = trim_trailing_ws_preserving_literals(&result);
+        result = trim_line_ends(&result, config.lexer_config());
     }
     if config.ensure_final_newline && !result.ends_with('\n') {
         result.push('\n');
@@ -2033,7 +1928,10 @@ mod tests {
     #[test]
     fn trim_still_strips_structural_trailing_whitespace() {
         // Ordinary code lines (outside any literal) are still trimmed.
-        let out = trim_trailing_ws_preserving_literals("set a 1   \nset b 2   ");
+        let out = trim_line_ends(
+            "set a 1   \nset b 2   ",
+            FormatterConfig::default().lexer_config(),
+        );
         assert_eq!(out, "set a 1\nset b 2");
     }
 
