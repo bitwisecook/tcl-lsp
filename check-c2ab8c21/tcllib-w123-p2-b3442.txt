@@ -1,0 +1,52 @@
+p2 vs b3442 ADDED examples/math/bigfloat.demo.tcl 169 W211 Variable 'f' is set but never used
+p2 vs b3442 ADDED modules/doctools/mpformats/_common.tcl 286 W210 Variable 'text' is read before it is set
+p2 vs b3442 ADDED modules/grammar_aycock/aycock-build.tcl 331 S103 mutation of a potentially shared value copies it — 'lset' duplicates 'newrhs' (still shared with 'rhs') before
+p2 vs b3442 ADDED modules/math/polynomials.tcl 165 S101 variable 'c' has string intrep used in arithmetic expression (operand of '*')
+p2 vs b3442 ADDED modules/math/polynomials.tcl 187 S101 variable 'c' has string intrep used in arithmetic expression (operand of '/')
+p2 vs b3442 ADDED modules/math/polynomials.tcl 232 S101 variable 'c1' has string intrep used in arithmetic expression (operand of '+')
+p2 vs b3442 ADDED modules/math/polynomials.tcl 232 S101 variable 'c2' has string intrep used in arithmetic expression (operand of '+')
+p2 vs b3442 ADDED modules/math/polynomials.tcl 279 S101 variable 'c1' has string intrep used in arithmetic expression (operand of '-')
+p2 vs b3442 ADDED modules/math/polynomials.tcl 279 S101 variable 'c2' has string intrep used in arithmetic expression (operand of '-')
+p2 vs b3442 ADDED modules/math/polynomials.tcl 334 S101 variable 'c' has string intrep used in arithmetic expression (operand of '*')
+p2 vs b3442 ADDED modules/math/polynomials.tcl 334 S101 variable 'c2' has string intrep used in arithmetic expression (operand of '*')
+p2 vs b3442 ADDED modules/math/polynomials.tcl 342 S101 variable 'n' has string intrep used in arithmetic expression (operand of '+')
+p2 vs b3442 ADDED modules/math/polynomials.tcl 342 S101 variable 't' has string intrep used in arithmetic expression (operand of '+')
+p2 vs b3442 ADDED modules/math/statistics.tcl 1044 W211 Variable 'stdevY' is set but never used
+p2 vs b3442 ADDED modules/math/statistics.tcl 1286 W211 Variable 'nogroup' is set but never used
+p2 vs b3442 ADDED modules/math/statistics.tcl 1536 S101 variable 'mean' has string intrep used in arithmetic expression (operand of '-')
+p2 vs b3442 ADDED modules/math/statistics.tcl 1542 S101 variable 'var' has string intrep used in arithmetic expression (operand of '*')
+p2 vs b3442 ADDED modules/math/statistics.tcl 242 S101 variable 'weight' has string intrep used in arithmetic expression (operand of '+')
+p2 vs b3442 ADDED modules/math/statistics.tcl 249 S101 variable 'weight' has string intrep used in arithmetic expression (operand of '+')
+p2 vs b3442 ADDED modules/math/statistics.tcl 307 S101 variable 'weight' has string intrep used in arithmetic expression (operand of '+')
+p2 vs b3442 ADDED modules/math/statistics.tcl 314 S101 variable 'weight' has string intrep used in arithmetic expression (operand of '+')
+p2 vs b3442 ADDED modules/math/statistics.tcl 414 W210 Variable 'stdData' is read before it is set
+p2 vs b3442 ADDED modules/math/statistics.tcl 422 S101 variable 'x' has string intrep used in arithmetic expression (operand of '-')
+p2 vs b3442 ADDED modules/math/statistics.tcl 430 S101 variable 'x' has string intrep used in arithmetic expression (operand of '-')
+p2 vs b3442 ADDED modules/math/statistics.tcl 926 W210 Variable 'limits' is read before it is set; did you mean 'limit'?
+p2 vs b3442 ADDED modules/math/statistics.tcl 927 S101 variable 'limit' has string intrep used in arithmetic expression (operand of '*')
+p2 vs b3442 REMOVED modules/math/statistics.tcl 1246 S102 'xmean' oscillates between double and numeric across loop iterations (thunking)
+p2 vs b3442 REMOVED modules/math/statistics.tcl 1299 S102 'xmean' oscillates between double and numeric across loop iterations (thunking)
+p2 vs b3442 REMOVED modules/math/statistics.tcl 862 S102 'sumcross' oscillates between double and numeric across loop iterations (thunking)
+p2 vs b3442 ADDED modules/pki/pki.tcl 1017 S100 variable 'iv' has string intrep but 'binary' expects bytearray (argument 2)
+p2 vs b3442 ADDED modules/pki/pki.tcl 1587 W210 Variable 'maximum' is read before it is set; did you mean 'minimum'?
+p2 vs b3442 ADDED modules/pki/pki.tcl 1816 W210 Variable 'qualifiers' is read before it is set; did you mean 'qualifers'?
+p2 vs b3442 ADDED modules/pki/pki.tcl 2540 W210 Variable 'ext_list' is read before it is set
+p2 vs b3442 ADDED modules/pki/pki.tcl 2691 W220 Assignment to 'critical' is never read
+p2 vs b3442 ADDED modules/pki/pki.tcl 2926 S100 variable 'data' has string intrep but 'binary' expects bytearray (argument 2)
+p2 vs b3442 ADDED modules/practcl/build/buildutil.tcl 490 W211 Variable 'linecount' is set but never used
+p2 vs b3442 ADDED modules/practcl/build/buildutil.tcl 534 W211 Variable 'top' is set but never used
+p2 vs b3442 ADDED modules/practcl/build/buildutil.tcl 538 W220 Assignment to 'top' is never read
+p2 vs b3442 ADDED modules/practcl/build/buildutil.tcl 656 W210 Variable 'field' is read before it is set
+p2 vs b3442 ADDED modules/practcl/build/buildutil.tcl 754 S102 'map' oscillates between list and dict across loop iterations (thunking)
+p2 vs b3442 ADDED modules/processman/processman.tcl 275 S102 'result' oscillates between list and dict across loop iterations (thunking)
+p2 vs b3442 ADDED modules/processman/processman.tcl 287 W220 Assignment to 'pidlist' is never read
+p2 vs b3442 ADDED modules/pt/pt_peg_to_cparam.tcl 1308 S101 variable 'a' has string intrep but 'dict' expects dict (argument 2)
+p2 vs b3442 ADDED modules/pt/pt_peg_to_cparam.tcl 1329 S101 variable 'a' has string intrep but 'dict' expects dict (argument 2)
+p2 vs b3442 ADDED modules/pt/pt_peg_to_cparam.tcl 1438 S101 variable 'item' has string intrep but 'dict' expects dict (argument 2)
+p2 vs b3442 ADDED modules/pt/pt_peg_to_param.tcl 819 S101 variable 'a' has string intrep but 'dict' expects dict (argument 2)
+p2 vs b3442 ADDED modules/pt/pt_peg_to_param.tcl 840 S101 variable 'a' has string intrep but 'dict' expects dict (argument 2)
+p2 vs b3442 ADDED modules/pt/pt_peg_to_param.tcl 927 S101 variable 'item' has string intrep but 'dict' expects dict (argument 2)
+p2 vs b3442 ADDED modules/pt/pt_peg_to_tclparam.tcl 1037 S101 variable 'a' has string intrep but 'dict' expects dict (argument 2)
+p2 vs b3442 ADDED modules/pt/pt_peg_to_tclparam.tcl 1058 S101 variable 'a' has string intrep but 'dict' expects dict (argument 2)
+p2 vs b3442 ADDED modules/pt/pt_peg_to_tclparam.tcl 1143 S101 variable 'item' has string intrep but 'dict' expects dict (argument 2)
+== p2 against b3442 {('ADDED', 'W211'): 5, ('ADDED', 'W210'): 7, ('ADDED', 'S103'): 1, ('ADDED', 'S101'): 28, ('REMOVED', 'S102'): 3, ('ADDED', 'S100'): 2, ('ADDED', 'W220'): 3, ('ADDED', 'S102'): 2} totals 48657 48612 882 files

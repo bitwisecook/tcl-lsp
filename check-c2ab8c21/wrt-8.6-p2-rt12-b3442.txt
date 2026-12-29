@@ -7,4 +7,4 @@ $ (cd run/wrt; python3 p.py 7/24 vm-p2 vm-rt12 vm-b3442 rs-p2 rs-rt12 rs-b3442)
   rs-rt12 wrong 19 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.apply', 2), ('U.try', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.switch a', 1), ('C.tailcall', 1), ('F.acos', 1), ('F.fmod', 1)]
   rs-b3442 wrong 50 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('C.info args', 2), ('C.info', 2), ('C.clock foo', 2), ('C.file foo', 2), ('C.chan foo', 2), ('C.apply', 2), ('U.ch', 2), ('U.try', 2), ('U.co', 2), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %o', 1), ('C.binary format i', 1), ('C.info body', 1), ('C.info foo', 1), ('C.namespace foo', 1), ('C.namespace', 1), ('C.unset', 1), ('C.encoding foo', 1), ('C.interp foo', 1), ('C.switch a', 1), ('C.time', 1), ('C.tailcall', 1), ('C.yield', 1), ('F.acos', 1), ('F.fmod', 1)]
   worse than rs-b3442 4 ['C.193.1', 'C.193.25', 'C.194.19', 'U.ap.ret']
-[exit 0, 216 s]
+[exit 0, 124 s]
