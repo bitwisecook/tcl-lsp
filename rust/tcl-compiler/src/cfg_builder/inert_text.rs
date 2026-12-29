@@ -549,7 +549,7 @@ impl CfgBuilder<'_> {
                 values.lose(variable.literal().map(str::to_owned).iter());
             }
         }
-        !(self.call_is_unseen(stmt)
+        !(self.call_is_unseen(stmt, super::upvar_info::ComputedCommand::Handed)
             || called.is_some_and(|info| self.may_trace_any_global(info))
             || statement_command_words(stmt).is_some_and(|words| self.may_run_events(&words)))
     }

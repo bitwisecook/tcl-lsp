@@ -765,7 +765,7 @@ impl AppliedLambdas {
     }
 }
 
-fn lambda_parameters(formals: &str) -> Vec<String> {
+pub(super) fn lambda_parameters(formals: &str) -> Vec<String> {
     tcl_syntax::formal_params::parse_formal_parameters(formals)
         .into_iter()
         .flatten()

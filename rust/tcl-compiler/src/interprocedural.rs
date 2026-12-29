@@ -492,7 +492,8 @@ fn is_literal_var_name(word: &str) -> bool {
 ///   the same where the flow graph marks the call as one to code the module
 ///   cannot see ([`crate::ir::SyntheticMarker::UnseenCall`]): an alias of
 ///   `upvar`, a rename's target, the unresolved-command handler reached by
-///   another name.
+///   another name. A call marked only for a script it hands on keeps its
+///   summary: the script is a word of the call, and is read there.
 ///
 /// `resolvable` answers "can this unit resolve that command head?", which
 /// the analyser supplies from the dialect profile plus its own definition
@@ -523,7 +524,9 @@ pub fn collect_opaque_callee_name_args(
                 .iter()
                 .take_while(|next| next.span() == stmt.span() && next.synthetic_marker().is_some())
                 .any(crate::ssa::is_unseen_call_marker);
-            if resolvable(command) && !marked_unseen {
+            if resolvable(command)
+                && (!marked_unseen || cfg.handed_script_calls.contains(&stmt.span()))
+            {
                 continue;
             }
             out.extend(args.iter().filter(|a| is_literal_var_name(a)).cloned());

@@ -456,6 +456,10 @@ pub struct Function {
     pub(crate) rebound_command_bindings: FxHashSet<Span>,
     /// Post-dispatch effects of literal calls for the read-before-set verdict.
     pub(crate) diagnostic_call_frames: FxHashMap<Span, DiagnosticCallFrame>,
+    /// The calls marked as reaching code the module cannot see only for a
+    /// script the callee hands on
+    /// ([`crate::cfg_builder::upvar_info::ComputedCommand::Handed`]).
+    pub(crate) handed_script_calls: FxHashSet<Span>,
     /// The names of this frame that a procedure each statement reaches writes
     /// through `upvar`.
     pub(crate) callee_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
@@ -572,6 +576,7 @@ impl Function {
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
             diagnostic_call_frames: FxHashMap::default(),
+            handed_script_calls: FxHashSet::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),

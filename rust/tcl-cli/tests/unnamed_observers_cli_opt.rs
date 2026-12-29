@@ -537,6 +537,89 @@ fn a_script_handed_to_a_procedure_reaches_the_caller_3495() {
     ]);
 }
 
+/// `g` is handed the name of `loc`, and links it from a script that a helper
+/// runs in `g`'s frame.
+#[test]
+fn a_script_a_helper_runs_in_the_frame_of_its_caller_reaches_past_it_3566() {
+    const CALLER: &str = "proc p {} {set loc 5; puts [g loc]}\n\
+                          proc q {} {set loc 5; g loc; puts [expr {$loc + 1}]}\np\nq\n";
+    let programs: Vec<String> = [
+        ("proc run s {uplevel 1 $s}", "run {upvar 1 $nm v}"),
+        ("proc run s {uplevel $s}", "run \"upvar 1 $nm v\""),
+        (
+            "proc run s {catch {uplevel 1 $s} r; return $r}",
+            "run [list upvar 1 $nm v]",
+        ),
+        ("proc run args {uplevel 1 $args}", "run upvar 1 $nm v"),
+        (
+            "proc run s {set q $s; uplevel 1 $q}",
+            "set s [list upvar 1 $nm v]; run $s",
+        ),
+        (
+            "proc run args {foreach s $args {uplevel 1 $s}}",
+            "run {set k 1} [list upvar 1 $nm v]",
+        ),
+        (
+            "proc run0 s {uplevel 1 $s}\nproc run s {uplevel 1 [list run0 $s]}",
+            "run [list upvar 1 $nm v]",
+        ),
+        (
+            "proc run0 s {uplevel 2 $s}\nproc run s {run0 $s}",
+            "run [list upvar 1 $nm v]",
+        ),
+        (
+            "namespace eval N {proc run {t s} {uplevel 1 $s}}",
+            "N::run a {upvar 1 $nm v}",
+        ),
+    ]
+    .iter()
+    .map(|(helper, link)| {
+        format!("{helper}\nproc g nm {{{link}; append v 7; return $v}}\n{CALLER}")
+    })
+    .collect();
+    let mut programs: Vec<(&str, &str)> = programs.iter().map(|it| ("8.4", it.as_str())).collect();
+    let expanded = format!(
+        "proc run {{a s}} {{uplevel 1 $s}}\n\
+         proc g nm {{run {{*}}[list a [list upvar 1 $nm v]]; append v 7; return $v}}\n{CALLER}"
+    );
+    programs.push(("8.5", &expanded));
+    assert_rewrites_behave_alike(&programs);
+}
+
+/// A lambda's own caller is the procedure that applies it.
+#[test]
+fn a_lambda_that_looks_past_the_procedure_applying_it_reaches_the_caller_3566() {
+    const CALLER: &str = "proc p {} {set loc 5; puts [g loc]}\n\
+                          proc q {} {set loc 5; g loc; puts [expr {$loc + 1}]}\np\nq\n";
+    let programs: Vec<String> = [
+        "apply {n {upvar 2 $n v; append v 7}} $nm",
+        "apply {n {uplevel 2 [list append $n 7]}} $nm",
+        "set f {n {upvar 2 $n v; append v 7}}; apply $f $nm",
+        "apply {n {apply {n {upvar 3 $n v; append v 7}} $n}} $nm",
+        "apply {s {uplevel 1 $s}} [list upvar 1 $nm v]; append v 7",
+        "uplevel 0 {apply {n {upvar 2 $n v; append v 7}} $nm}",
+    ]
+    .iter()
+    .map(|body| format!("proc g nm {{{body}}}\n{CALLER}"))
+    .collect();
+    let programs: Vec<(&str, &str)> = programs.iter().map(|it| ("8.5", it.as_str())).collect();
+    assert_rewrites_behave_alike(&programs);
+}
+
+/// A script or lambda that stays in its own frame leaves the caller's locals
+/// to the rewrites.
+#[test]
+fn a_helper_that_reaches_no_caller_keeps_no_store_3566() {
+    for g in [
+        "proc run s {uplevel 1 $s}\nproc g nm {run {set k 1}; return $nm}",
+        "proc g nm {apply {n {set k $n}} $nm}",
+    ] {
+        let source = format!("{g}\nproc p {{}} {{set loc 5; g loc; return 1}}\np\n");
+        let report = opt_under(&source, "8.6");
+        assert!(!report.contains("set loc 5"), "{source}\n{report}");
+    }
+}
+
 /// The clause list of these is the value of the word, not its text (#3508).
 #[test]
 fn a_switch_with_a_computed_clause_list_is_kept_3508() {
