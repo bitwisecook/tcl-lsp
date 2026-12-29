@@ -1424,6 +1424,9 @@ pub(super) struct UndefSuppression {
     /// `g` a later `$g` reads, under an SSA name the read does not carry.
     /// Name-level, suppress-only.
     root_frame_peers: HashSet<String>,
+    /// Root-frame names another name is linked to. A write through the link
+    /// binds them, so a read asks whether there may be one.
+    linked_peers: HashSet<String>,
     /// `(name, version)` pairs killed by an `unset` — undef at their reads,
     /// so a direct read of one is read-before-set just like a version-0
     /// origin.
@@ -1474,15 +1477,16 @@ impl UndefSuppression {
         self.suppresses_strict(name) || self.dict_with_blanket(name)
     }
 
-    /// [`Self::suppresses`] for a read of the version `key`. A version in
-    /// [`Self::preserved_undef`] was written by no substitution, so the
-    /// condition-write suppression does not speak for it; every other one
-    /// still does.
+    /// [`Self::suppresses`] for a read of the version `key`, but for a link to
+    /// the name ([`Self::links_to`]).
     pub(super) fn suppresses_read(&self, key: &(String, crate::ssa::Version)) -> bool {
-        if self.preserved_undef.contains(key) {
-            return self.suppresses_unsubstituted(&key.0) || self.dict_with_blanket(&key.0);
-        }
-        self.suppresses(&key.0)
+        self.suppresses_unlinked(&key.0) || self.dict_with_blanket(&key.0)
+    }
+
+    /// Whether another name of the root frame is linked to `name`.
+    pub(super) fn links_to(&self, name: &str) -> bool {
+        self.linked_peers
+            .contains(crate::naming::normalise_var_name(name))
     }
 
     /// The unknown-shape `dict with` blanket of [`Self::suppresses`].
@@ -1556,6 +1560,10 @@ impl UndefSuppression {
 
     /// The name-level suppressions, none of them a substitution's write.
     fn suppresses_unsubstituted(&self, name: &str) -> bool {
+        self.links_to(name) || self.suppresses_unlinked(name)
+    }
+
+    fn suppresses_unlinked(&self, name: &str) -> bool {
         if self.alias_tails.contains(name)
             || self.dict_vars.contains(name)
             || self.script_concat_writes.contains(name)
@@ -2014,7 +2022,8 @@ pub(super) fn build_undef_suppression(
     let mut s = UndefSuppression {
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, commands),
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
-        root_frame_peers: crate::optimiser::store_observers::root_frame_peers(
+        root_frame_peers: crate::optimiser::store_observers::spelled_frame_peers(&fu.cfg, &fu.ssa),
+        linked_peers: crate::optimiser::store_observers::root_frame_peers(
             &fu.cfg, &fu.ssa, commands,
         ),
         killed,

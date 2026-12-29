@@ -301,6 +301,10 @@ fn mentions(script: &str, name: &str) -> bool {
         .any(|word| word == variable)
 }
 
+fn command_args(command: &SegmentedCommand) -> Vec<&str> {
+    command.args().iter().map(String::as_str).collect()
+}
+
 /// Where statement `index` of `block`, or its terminator (-1), ends.
 fn read_end(fu: &FunctionUnit, (block, index): (BlockId, i32)) -> u32 {
     let body = fu.cfg.blocks.get(&block);
@@ -493,7 +497,13 @@ impl<'a> Guards<'a> {
                 .flat_map(|block| &block.statements)
                 .flat_map(crate::var_observability::script_links)
                 .any(|(linked, _)| linked == base(name))
-            && self.sets_through_links(&identities(name, true, "::").0, read_end(fu, read))
+            && self.link_may_set(fu, read, name)
+    }
+
+    /// Whether something may write the global `name` through a link before the
+    /// statement at `read` ends.
+    pub(super) fn link_may_set(&self, fu: &FunctionUnit, read: (BlockId, i32), name: &str) -> bool {
+        self.sets_through_links(&identities(name, true, "::").0, read_end(fu, read))
     }
 
     /// Whether `head args` runs a script in a frame of its own choosing.
@@ -533,7 +543,11 @@ impl<'a> Guards<'a> {
                 .unindexed
                 .iter()
                 .any(|script| mentions(script, &global))
-            || uses.commands.iter().any(|call| self.reaches_caller(call))
+            || uses.commands.iter().any(|call| {
+                self.reaches_caller(call)
+                    && (!self.only_links_when_called(call)
+                        || self.sets_through_links(&global, read))
+            })
             || self.calls_a_writer(&uses, &global)
     }
 
@@ -553,6 +567,10 @@ impl<'a> Guards<'a> {
         let mut next = 0;
         while let Some(&name) = tied.get(next) {
             next += 1;
+            // A computed name may be any.
+            if !is_constraint_name(name) {
+                return true;
+            }
             for (_, names) in &index.links {
                 if names.iter().any(|linked| linked == name) {
                     for linked in names {
@@ -573,6 +591,52 @@ impl<'a> Guards<'a> {
                 spellings_in(source.get(..end).unwrap_or(source), name)
                     .any(|at| !(index.links.iter()).any(|(link, _)| link.as_range().contains(&at)))
             })
+    }
+
+    /// Whether all the document's procedures `call` may name do is link
+    /// variables.
+    fn only_links_when_called(&self, call: &Call) -> bool {
+        let called = self.index().called(call);
+        let known = !called.is_empty();
+        let mut called = called.into_iter();
+        known
+            && called.all(|id| {
+                let definer = self.slice(self.index().definers[id].command);
+                self.commands(definer, 0).iter().all(|command| {
+                    self.bodies(command)
+                        .is_some_and(|bodies| bodies.iter().all(|body| self.links_alone(body, 0)))
+                })
+            })
+    }
+
+    /// Whether all `script` does, in whatever frame, is link variables by
+    /// names it spells.
+    fn links_alone(&self, script: &str, depth: u32) -> bool {
+        !MAX_BRACKET_TEXT_DEPTH.exceeded(depth)
+            && !script.contains(['[', '$'])
+            && self.commands(script, 0).iter().all(|command| {
+                self.only_links(command)
+                    || (!command.texts.is_empty()
+                        && self.runs_elsewhere(&command.texts[0], &command_args(command))
+                        && self.bodies(command).is_some_and(|bodies| {
+                            bodies.iter().all(|body| self.links_alone(body, depth + 1))
+                        }))
+            })
+    }
+
+    /// The braced scripts of `command`, or `None` if it has none or another
+    /// one.
+    fn bodies<'t>(&self, command: &'t SegmentedCommand) -> Option<Vec<&'t str>> {
+        let head = command.texts.first()?;
+        let bodies =
+            self.registry
+                .arg_indices_for_role(head, &command_args(command), ArgRole::Body);
+        let last = *bodies.last()? + 1;
+        (last + 1 == command.texts.len())
+            .then_some(bodies)?
+            .into_iter()
+            .map(|index| is_braced(command, index + 1).then(|| command.texts[index + 1].as_str()))
+            .collect()
     }
 
     /// The tails of the names `script` links, if all it does is link variables.
