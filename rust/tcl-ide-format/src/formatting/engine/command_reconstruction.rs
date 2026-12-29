@@ -275,6 +275,7 @@ fn append_word_arg(ctx: &WordArgContext<'_>, parts: &mut Vec<String>) -> bool {
         && !arg.is_braced
         && !arg.is_quoted
         && !has_expansion
+        && !raw.contains('\\')
         && expr_args.contains(&i)
     {
         maybe_space(parts, false, config.space_between_braces);
@@ -640,6 +641,11 @@ fn concat_expr_parts(
         .map(|a| reconstruct_arg(sm, a, config.enforce_braced_variables))
         .collect::<Vec<_>>()
         .join(" ");
+    // Tcl takes the braces, quotation marks and escapes of these words away
+    // before `expr` reads them. Inside new braces they would stay (#3603).
+    if joined.contains('\\') || args[1..].iter().any(|a| a.is_braced || a.is_quoted) {
+        return None;
+    }
     Some(vec![
         args[0].text.clone(),
         " ".to_owned(),

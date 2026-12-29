@@ -11,7 +11,7 @@ dialects []
 registrations 5
 notices 0
 commands 5
-command ::SpiceGenTcl::Ngspice::BasicDevices::Resistor line 41 overrides false degraded false spec 42b7aa6893ebdf3d hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command ::SpiceGenTcl::Ngspice::BasicDevices::Resistor line 41 overrides false degraded false spec 18e3a6fa6d76050c hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
 command ::SpiceGenTcl::Ngspice::BasicDevices::R line 138 overrides false degraded false spec 0e444980e0596b25 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
 command ::SpiceGenTcl::Device line 164 overrides false degraded false spec ad93f3ecc7194db5 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
 command ::SpiceGenTcl::Ngspice::Simulators::Batch line 226 overrides false degraded false spec 81a245c9a4873bb0 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9

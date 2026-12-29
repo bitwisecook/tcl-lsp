@@ -32,7 +32,7 @@ use crate::analyser::state::{Analyser, InterpEvent, InterpEventKind};
 use crate::analyser::types::{Diagnostic, Severity};
 use rustc_hash::FxHashSet;
 use std::collections::HashMap;
-use tcl_binding::command_binding::ir::{Module, ProcedureBodyKind, Script, Statement};
+use tcl_binding::command_binding::ir::{Module, ProcedureBodyKind, Script, Statement, SwitchMode};
 use tcl_binding::signature_scan::types::{SignatureCommandInvocation, SignatureCommandLookup};
 use tcl_core_types::DiagCode;
 use tcl_lexer::{LexerConfig, Span, TokenType};
@@ -303,8 +303,10 @@ impl<'a> Child<'a> {
             }
             return Some(step.then(self.before(body, at)?));
         }
-        (self.substituted_in_place(statement, at) || self.starts_a_body(statement, at))
-            .then(|| step.then(self.words(statement, at)))
+        (self.substituted_in_place(statement, at)
+            || self.starts_a_body(statement, at)
+            || self.starts_a_substituted_body(statement, at))
+        .then(|| step.then(self.words(statement, at)))
     }
 
     fn body_at(&self, statement: &'a Statement, at: u32) -> Option<&'a Script> {
@@ -346,7 +348,9 @@ impl<'a> Child<'a> {
                         .as_ref()
                         .is_some_and(|last| std::ptr::eq(last, body))
             }
-            Statement::Switch { .. } => false,
+            Statement::Switch { .. } => {
+                selected_arm(statement).is_some_and(|arm| std::ptr::eq(arm, body))
+            }
             _ => true,
         }
     }
@@ -462,7 +466,7 @@ impl<'a> Child<'a> {
     /// substitute.
     fn substituted_in_place(&self, statement: &Statement, at: u32) -> bool {
         let start = statement.span().start();
-        if start == at {
+        if start == at || self.opens_the_condition(statement, at) {
             return true;
         }
         if is_compound(statement)
@@ -482,6 +486,28 @@ impl<'a> Child<'a> {
             .is_some_and(|script| {
                 substitutes_at(script, start, at, self.analyser.file_lexer_config())
             })
+    }
+
+    /// Whether the command at `at` is what an `if` runs first, as the operand
+    /// that opens its condition.
+    fn opens_the_condition(&self, statement: &Statement, at: u32) -> bool {
+        let Statement::If { clauses, .. } = statement else {
+            return false;
+        };
+        clauses.first().is_some_and(|clause| {
+            self.analyser
+                .source
+                .get(clause.condition_span.start() as usize..at as usize)
+                .is_some_and(|before| {
+                    before.ends_with('[')
+                        && before.matches('[').count() == 1
+                        && before
+                            .trim_start_matches('{')
+                            .trim_end_matches('[')
+                            .chars()
+                            .all(|c| c == '!' || c.is_ascii_whitespace())
+                })
+        })
     }
 
     /// What the whole of `statement` leaves.
@@ -705,6 +731,40 @@ fn is_compound(statement: &Statement) -> bool {
             | Statement::Block { .. }
             | Statement::UpFrame { .. }
     )
+}
+
+/// The body that a `switch` on a constant runs, where no pattern can match
+/// more than its own spelling.
+fn selected_arm(statement: &Statement) -> Option<&Script> {
+    let Statement::Switch {
+        subject,
+        arms,
+        default_body,
+        mode,
+        ..
+    } = statement
+    else {
+        return None;
+    };
+    let plain = |word: &str| {
+        !word.is_empty()
+            && word
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
+    };
+    if *mode == SwitchMode::Regexp || !plain(subject) || !arms.iter().all(|arm| plain(&arm.pattern))
+    {
+        return None;
+    }
+    let Some(first) = arms
+        .iter()
+        .position(|arm| arm.pattern.eq_ignore_ascii_case(subject))
+    else {
+        return default_body.as_ref();
+    };
+    (arms[first].pattern == *subject)
+        .then(|| arms[first..].iter().find_map(|arm| arm.body.as_ref()))
+        .flatten()
 }
 
 const fn is_loop(statement: &Statement) -> bool {

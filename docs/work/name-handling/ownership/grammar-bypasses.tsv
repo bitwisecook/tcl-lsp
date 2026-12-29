@@ -240,8 +240,7 @@ rust/tcl-ide-edit/src/refactor/source_rewrite.rs	scripts	reindent_body:trim	-	3
 rust/tcl-ide-edit/src/refactor/source_rewrite.rs	scripts	reindent_body:trim_start	-	1
 rust/tcl-ide-format/src/formatting/docstring.rs	scripts	parse_docstring:trim	-	4
 rust/tcl-ide-format/src/formatting/engine.rs	scripts	format_body:trim_start	-	1
-rust/tcl-ide-format/src/formatting/engine.rs	scripts	format_comment:trim	-	1
-rust/tcl-ide-format/src/formatting/engine.rs	scripts	format_comment:trim_end	-	1
+rust/tcl-ide-format/src/formatting/engine.rs	scripts	format_comment:trim_start	-	1
 rust/tcl-ide-format/src/formatting/engine/command_reconstruction.rs	scripts	append_body_no_space:trim	-	1
 rust/tcl-ide-format/src/formatting/engine/command_reconstruction.rs	scripts	append_word_arg:trim	-	1
 rust/tcl-ide-format/src/formatting/engine/command_reconstruction.rs	scripts	body_can_be_inline:trim	-	1
@@ -250,7 +249,7 @@ rust/tcl-ide-format/src/formatting/engine/line_wrapping.rs	scripts	greedy_split:
 rust/tcl-ide-format/src/formatting/engine/line_wrapping.rs	scripts	split_long_line:trim_start	-	1
 rust/tcl-ide-format/src/formatting/engine/line_wrapping.rs	scripts	wrap_braced_expr:trim	-	2
 rust/tcl-ide-format/src/formatting/engine/nested_bodies.rs	scripts	format_case_list_body:trim	-	1
-rust/tcl-ide-format/src/formatting/source_layout.rs	scripts	trim_trailing_whitespace:trim_end	-	1
+rust/tcl-ide-format/src/formatting/source_layout.rs	scripts	trim_line_end:trim_end	-	1
 rust/tcl-ide-format/src/minify/symbol_map.rs	scripts	parse:trim	-	3
 rust/tcl-ide-format/src/minify/symbol_map.rs	scripts	parse_structured:trim	-	1
 rust/tcl-ide-format/src/minify/unminify.rs	scripts	remap_line_references:trim	-	1

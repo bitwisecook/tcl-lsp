@@ -372,6 +372,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         arg_roles: &[(0, ArgRole::Channel), (2, ArgRole::Body)],
         arg_values: &[(1, EVENT_VALUES)],
         closed_value_args: &[1],
+        arg_values_accept_prefix: true,
         // Compatibility fields agree with the deferred entry contract.
         body_kind: BodyKind::Structural,
         traits: Traits::DEFERS_BODY,
@@ -453,6 +454,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         arg_roles: &[(1, ArgRole::Channel)],
         arg_values: &[(0, PENDING_MODE_VALUES)],
         closed_value_args: &[0],
+        arg_values_accept_prefix: true,
         return_type: Some(TclType::Int),
         side_effects: tcl_registry::knowledge::Knowledge::Partial(&[SideEffect {
             target: SideEffectTarget::FileIo,

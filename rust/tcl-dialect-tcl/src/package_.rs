@@ -502,6 +502,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         return_type: Some(TclType::String),
         arg_values: &[(0, PREFER_VALUES)],
         closed_value_args: &[0],
+        arg_values_accept_prefix: true,
         // The setter form writes interpreter-global state that every later
         // `package require` in *any* file reads — which release it selects
         // when the best acceptable version is a prerelease.

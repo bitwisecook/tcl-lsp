@@ -313,3 +313,29 @@ fn argument_integer_domains_load_at_both_scopes() {
         older.notices
     );
 }
+
+#[test]
+fn an_option_value_may_be_a_unique_prefix() {
+    let body = "{\n command demo { option -anchor -takes a -values {n ne center} -closed -accept-prefix }\n}";
+    let pack = evaluate_pack(&format!("speclib probe 2.3 {body}"));
+    assert!(pack.notices.is_empty(), "{:?}", pack.notices);
+    let option = &pack.command("demo").expect("demo loads").spec.options[0];
+    for (word, accepted) in [
+        ("c", true),
+        ("n", true),
+        ("ne", true),
+        ("", false),
+        ("x", false),
+    ] {
+        assert_eq!(option.value_selects_declared(word), accepted, "{word}");
+    }
+    let older = evaluate_pack(&format!("speclib probe 2.2 {body}"));
+    assert!(
+        older
+            .notices
+            .iter()
+            .any(|notice| notice.message.contains("-accept-prefix")),
+        "{:?}",
+        older.notices
+    );
+}

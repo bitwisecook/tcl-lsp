@@ -2136,6 +2136,9 @@ read the actual top descriptor flag instead of a hardcoded exact policy.
 Other command descriptors retain their exact/default or open-value behavior;
 this does not automatically close any previously open vocabulary. Option and
 subcommand prefix selection remain independent.
+An option value set carries its own flag, `OptionArg::values_accept_prefix`,
+which `OptionValue::enumerated_by_prefix` sets for Tk's anchor, justify and
+relief values.
 
 The existing SpecTcl flag reader handles both scopes; Studio command schema,
 draft, Rust rendering, SpecTcl rendering and exhaustive coverage transport the

@@ -192,6 +192,7 @@ pub(crate) fn option_spec(opt: &OptionSpec) -> (Value, OptionDraftCompleteness) 
                     "variable_scope": catalogue::variant_name(&arg.variable_scope),
                     "values": Value::Array(values),
                     "closed": arg.closed,
+                    "values_accept_prefix": arg.values_accept_prefix,
                     "integer": integer_domain(arg.integer),
                     "hint": arg.hint,
                     "appended_arity": appended_arity(arg.appended_arity),

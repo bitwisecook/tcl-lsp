@@ -112,20 +112,19 @@ pub(super) fn parse_commands(
         // `parse_commands` is a word grouper that must also keep the trivia
         // (comments, blank-line runs) `WordSpan` deliberately does not carry.
         let is_start_of_new_arg = matches!(prev_type, TokenType::Sep | TokenType::Eol);
-        let detected_quoted =
-            is_start_of_new_arg && source.as_bytes().get(tok.span.start() as usize) == Some(&b'"');
         let text = sm.token_text(tok).to_owned();
 
         if is_start_of_new_arg || argv.is_empty() {
+            let lexical_word = words.get(&tok.span.start())?.clone();
             argv.push(CommandArg {
                 kind: ArgKind::Word,
                 tokens: vec![tok],
                 text,
                 is_braced: tok.kind == TokenType::Str,
-                is_quoted: detected_quoted,
+                is_quoted: is_quoted_word(source, tok, &lexical_word),
                 formatted_body: None,
                 member_body_presentation: None,
-                lexical_word: words.get(&tok.span.start())?.clone(),
+                lexical_word,
                 original_word: None,
                 original_input: None,
             });
@@ -160,6 +159,13 @@ pub(super) fn parse_commands(
         }
     }
     Some((commands, pending_comments))
+}
+
+/// Whether the word that `first` starts is quoted. The quotation mark of an
+/// expanded word follows its marker (#3594).
+fn is_quoted_word(source: &str, first: Token, word: &tcl_lexer::NativeWord) -> bool {
+    source.as_bytes().get(first.span.start() as usize) == Some(&b'"')
+        || first.kind == TokenType::Expand && word.group().kind == tcl_lexer::WordKind::Quoted
 }
 
 fn flush_parsed_command(

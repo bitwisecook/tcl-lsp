@@ -98,10 +98,15 @@ pub(super) fn reconstruct_arg(sm: &SourceMap, arg: &CommandArg, braced_vars: boo
     let original = || sm.text(word.span()).to_owned();
     let mut baseline = String::new();
     let mut proposal = String::new();
+    let mut marker = String::new();
     for &tok in &arg.tokens {
         let Some(raw) = reconstruct_raw(sm, tok, arg.is_quoted, lexical_config) else {
             return original();
         };
+        if arg.is_quoted && tok.kind == TokenType::Expand {
+            marker.push_str(&raw);
+            continue;
+        }
         baseline.push_str(&raw);
         let selected = if braced_vars && tok.kind == TokenType::Var {
             original_variable_source(sm, tok, lexical_config).and_then(|(_, reference)| {
@@ -118,8 +123,8 @@ pub(super) fn reconstruct_arg(sm: &SourceMap, arg: &CommandArg, braced_vars: boo
         proposal.push_str(selected.as_deref().unwrap_or(&raw));
     }
     if arg.is_quoted {
-        baseline = format!("\"{baseline}\"");
-        proposal = format!("\"{proposal}\"");
+        baseline = format!("{marker}\"{baseline}\"");
+        proposal = format!("{marker}\"{proposal}\"");
     }
     if baseline == proposal {
         return baseline;

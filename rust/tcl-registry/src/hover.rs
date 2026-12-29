@@ -305,6 +305,8 @@ pub struct OptionArg {
     /// Whether `values` is exhaustive — a value outside it is an error
     /// (drives the option-aware closed-value check).
     pub closed: bool,
+    /// Whether a unique prefix of one of `values` is accepted as that value.
+    pub values_accept_prefix: bool,
     /// A numeric domain also accepted alongside `values` — lets a closed
     /// enum stay closed while still admitting an integer `values` alone
     /// can't express (`return -code ok|error|...|<int>`). `None` = the
@@ -334,6 +336,7 @@ impl OptionArg {
         callback_taint_inputs: &[],
         values: &[],
         closed: false,
+        values_accept_prefix: false,
         integer: None,
         hint: "",
         appended_arity: AppendedArity::Unknown,
@@ -579,6 +582,19 @@ impl OptionValue {
         })
     }
 
+    /// A single value from an exhaustive set that also takes a unique prefix of
+    /// each value (Tk's `-anchor c`).
+    #[must_use]
+    pub const fn enumerated_by_prefix(values: &'static [ArgValue], hint: &'static str) -> Self {
+        Self::Takes(OptionArg {
+            values,
+            closed: true,
+            values_accept_prefix: true,
+            hint,
+            ..OptionArg::DEFAULT
+        })
+    }
+
     /// A fixed number of value words of the given `role`
     /// (`-rect x1 y1 x2 y2` → `fixed(4, ArgRole::Value, "coord")`).
     #[must_use]
@@ -785,6 +801,22 @@ impl OptionSpec {
     #[must_use]
     pub const fn value_is_closed(&self) -> bool {
         matches!(self.value, OptionValue::Takes(arg) if arg.closed)
+    }
+
+    /// Whether `word` selects one of the option's declared values, spelt out
+    /// or, where the option takes it, as a unique prefix.
+    #[must_use]
+    pub fn value_selects_declared(&self, word: &str) -> bool {
+        let values = self.value_values();
+        let by_prefix = matches!(self.value, OptionValue::Takes(arg) if arg.values_accept_prefix);
+        values.iter().any(|value| value.value == word)
+            || by_prefix
+                && !word.is_empty()
+                && values
+                    .iter()
+                    .filter(|value| value.value.starts_with(word))
+                    .count()
+                    == 1
     }
 
     /// The option value's integer domain, if it has one (`None` for a

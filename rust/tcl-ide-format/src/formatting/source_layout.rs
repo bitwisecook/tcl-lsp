@@ -67,7 +67,7 @@ pub(super) fn trim_trailing_whitespace(text: &str, config: LexerConfig) -> Strin
         let keep = if inside_word {
             line.len()
         } else {
-            let candidate = offset + line.trim_end().len();
+            let candidate = offset + trim_line_end(line).len();
             spans
                 .iter()
                 .filter(|span| {
@@ -84,6 +84,18 @@ pub(super) fn trim_trailing_whitespace(text: &str, config: LexerConfig) -> Strin
         offset += chunk.len();
     }
     output
+}
+
+/// `line` without the blanks that end it. A blank that a backslash escapes
+/// stays, or the backslash would take the next line (#3596).
+pub(super) fn trim_line_end(line: &str) -> &str {
+    let trimmed = line.trim_end();
+    let backslashes = trimmed.len() - trimmed.trim_end_matches('\\').len();
+    let escaped = line[trimmed.len()..]
+        .chars()
+        .next()
+        .filter(|_| backslashes % 2 == 1);
+    &line[..trimmed.len() + escaped.map_or(0, char::len_utf8)]
 }
 
 /// Gaps between complete words from the shared root and bracket-script owners.
