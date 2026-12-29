@@ -45,6 +45,23 @@ pub(super) fn install_object_helpers(vm: &mut Vm, object: OoId) {
     if let Some(generation) = vm.command_generation_for_cleanup(&CommandSidecarKey::visible(key)) {
         vm.oo.my_commands.insert(object, generation);
     }
+    if vm
+        .actual_native_invocation_dialect()
+        .tcl_version
+        .is_some_and(|version| version >= tcl_dialect::TclVersion::V9_0)
+    {
+        let slot = tcl_runtime_api::CommandSlot {
+            namespace: token,
+            simple: tcl_core_types::NameBytes::from(b"myclass".as_slice()),
+        };
+        let command = Command::Native(Rc::new(super::helpers::ObjectMyClass(object)));
+        let key = vm.register_command_in_slot(slot, command);
+        if let Some(generation) =
+            vm.command_generation_for_cleanup(&CommandSidecarKey::visible(key))
+        {
+            vm.oo.links.entry(object).or_default().push(generation);
+        }
+    }
     vm.oo.objects.get_mut(&object).unwrap().namespace_token = Some(token);
 }
 

@@ -25,14 +25,30 @@ use super::super::{err, native_context, variable_mapping, wrong_args, Method};
 use super::call_chain_reports::info_call;
 use super::object_info::{method_info_options, variable_info_options};
 use super::{
-    fqn_glob_ok, info_definition, info_forward, info_methodtype, list_procedure_body, not_object,
-    set_list, set_oo_list,
+    fqn_glob_ok, info_definition, info_forward, info_methodtype, list_procedure_body, not_class,
+    not_object, set_list, set_oo_list,
 };
 use crate::interp::{Code, Interp};
 use crate::obj;
 use crate::obj::TclObj;
 use tcl_native_model::native_tcloo_info::InfoOoEnsembleKind;
 use tcl_registry::info_oo_subcommands;
+
+/// The methods of `oo::object` that dispatch answers itself, and whether each
+/// is exported.
+const OBJECT_BUILTINS: &[(&[u8], bool)] = &[
+    (b"destroy", true),
+    (b"eval", false),
+    (b"variable", false),
+    (b"varname", false),
+];
+
+/// The methods of `oo::class` that dispatch answers itself.
+const CLASS_BUILTINS: &[(&[u8], bool)] = &[
+    (b"create", true),
+    (b"createWithNamespace", false),
+    (b"new", true),
+];
 
 /// `info class subcommand class ?arg?`.
 pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -76,10 +92,7 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return not_object(interp, &oo_original_bytes!(interp, originals, 3));
         }
         if !interp.oo.borrow().classes.contains_key(&cls) {
-            let mut m = b"\"".to_vec();
-            m.extend_from_slice(&oo_original_bytes!(interp, originals, 3));
-            m.extend_from_slice(b"\" is not a class");
-            return err(interp, &m);
+            return not_class(interp, &oo_original_bytes!(interp, originals, 3));
         }
         let target_owner = oo_checked!(
             interp,
@@ -170,16 +183,12 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     None
                 };
                 oo_checked!(interp, target_owner.check(interp));
-                let mut insts: Vec<Vec<u8>> = interp
-                    .oo
-                    .borrow()
-                    .objects
-                    .iter()
-                    .filter(|(_, o)| o.class == cls)
-                    .map(|(k, _)| interp.oo_name(*k))
+                let insts: Vec<Vec<u8>> = interp
+                    .oo_instances(cls)
+                    .into_iter()
+                    .map(|instance| interp.oo_name(instance))
                     .filter(|name| fqn_glob_ok(pat.as_deref(), name))
                     .collect();
-                insts.sort();
                 set_list(interp, &insts);
                 Code::Ok
             }
@@ -192,7 +201,7 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     None
                 };
                 oo_checked!(interp, target_owner.check(interp));
-                let mut subs: Vec<Vec<u8>> = interp
+                let subs: Vec<Vec<u8>> = interp
                     .oo
                     .borrow()
                     .classes
@@ -201,7 +210,6 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     .map(|(k, _)| interp.oo_name(*k))
                     .filter(|name| fqn_glob_ok(pat.as_deref(), name))
                     .collect();
-                subs.sort();
                 set_list(interp, &subs);
                 Code::Ok
             }
@@ -235,6 +243,20 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                             if show && !names.contains(n) {
                                 names.push(n.clone());
                             }
+                        }
+                    }
+                }
+                if !selected.recurse() {
+                    let builtins = if Some(cls) == interp.oo.borrow().object_root {
+                        OBJECT_BUILTINS
+                    } else if Some(cls) == interp.oo.borrow().class_root {
+                        CLASS_BUILTINS
+                    } else {
+                        &[]
+                    };
+                    for &(name, public) in builtins {
+                        if selected.matches_local(public, false, false) {
+                            names.push(name.to_vec());
                         }
                     }
                 }

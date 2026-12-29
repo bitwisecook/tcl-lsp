@@ -200,15 +200,18 @@ fn private_dispatcher_retirement_stops_the_next_binding_and_preserves_first_caus
                 assert!(
                     matches!(interpreter.namespaces().command_in(namespace, b"my"), Some(Command::OoMy(id)) if id == object)
                 );
-                assert!(
-                    matches!(interpreter.namespaces().command_in(namespace, b"myclass"), Some(Command::OoMyClass(id)) if id == object)
-                );
-                assert_ne!(
-                    interpreter
-                        .namespaces()
-                        .command_generation(namespace, b"myclass"),
-                    later
-                );
+                let myclass = interpreter.namespaces().command_in(namespace, b"myclass");
+                if version == "tcl8.6" {
+                    assert!(myclass.is_none());
+                } else {
+                    assert!(matches!(myclass, Some(Command::OoMyClass(id)) if id == object));
+                    assert_ne!(
+                        interpreter
+                            .namespaces()
+                            .command_generation(namespace, b"myclass"),
+                        later
+                    );
+                }
             } else {
                 let failure = result.err().unwrap();
                 let first = interpreter.native_execution_refusal().unwrap();
@@ -284,19 +287,20 @@ fn public_replacement_refusal_stops_creation_workers_and_retires_partial_objects
             interpreter.set_result_bytes(b"PRIOR");
             let prior = obj::Owned::retain(interpreter.get_obj_result());
             let scope = NativeOperationScope::enter(&interpreter).unwrap();
-            let code = if class {
-                let script = obj::Owned::fresh(obj::new_string_bytes(b"publicationMarker"));
-                interpreter.oo_make_class(publication, Some(script.as_ptr()))
+            let script = obj::Owned::fresh(obj::new_string_bytes(b"publicationMarker"));
+            let (maker, args): (&[u8], &[_]) = if class {
+                (b"::oo::class", &[script.as_ptr()])
             } else {
-                let class = interpreter.oo_resolve_object(b"PublicationClass");
-                interpreter.oo_new_ns(
-                    class,
-                    Some(publication),
-                    None,
-                    &[],
-                    MethodInvocation::internal(),
-                )
+                (b"PublicationClass", &[])
             };
+            let maker = interpreter.oo_resolve_object(maker);
+            let code = interpreter.oo_new_ns(
+                maker,
+                Some(publication),
+                None,
+                args,
+                MethodInvocation::internal(),
+            );
             assert_eq!(observed.calls.get(), 1);
             if mode == 0 {
                 assert_eq!(code, Code::Ok);
@@ -416,7 +420,6 @@ fn foundation_installation_does_not_continue_after_prior_typed_refusal() {
             oo.objects.len(),
             oo.classes.len(),
             oo.counter,
-            oo.next_id,
             oo.define_name.as_ref().unwrap().as_ptr(),
         )
     };
@@ -430,7 +433,6 @@ fn foundation_installation_does_not_continue_after_prior_typed_refusal() {
             oo.objects.len(),
             oo.classes.len(),
             oo.counter,
-            oo.next_id,
             oo.define_name.as_ref().unwrap().as_ptr()
         ),
         original

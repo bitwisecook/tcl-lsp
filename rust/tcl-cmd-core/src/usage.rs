@@ -232,16 +232,6 @@ const OPERANDS: &[(&str, &str, Wordings)] = &[
         &[(V8_5, "cmdname ?opt? ?value? ...")],
     ),
     (
-        "oo::define",
-        "target ?arg ...?",
-        &[(V8_6, "className arg ?arg ...?")],
-    ),
-    (
-        "oo::objdefine",
-        "target ?arg ...?",
-        &[(V8_6, "objectName arg ?arg ...?")],
-    ),
-    (
         "package",
         "option ?arg ...?",
         &[(V8_5, "option ?arg arg ...?")],

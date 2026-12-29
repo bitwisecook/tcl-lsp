@@ -1,0 +1,356 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+1 0:::z ::y ::o 
+2 0:::x 
+3 0:::B 
+4 0:<cloned> destroy eval unknown variable varname 
+5 0:create createWithNamespace new 
+6 0:destroy 
+7 1:unknown method "createWithNamespace": must be create, destroy or new TCL LOOKUP METHOD createWithNamespace
+8 1:unknown method "self": must be create or destroy TCL LOOKUP METHOD self
+9 0:::d ::dns 
+10 1:can't create namespace "::dns": already exists TCL OPERATION NAMESPACE CREATEEXISTING
+11 1:wrong # args: should be "A createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+12 1:object name must not be empty TCL OO EMPTY_NAME
+13 1:namespace name must not be empty TCL OO EMPTY_NAME
+14 1:wrong # args: should be "oo::class create objectName ?arg ...?" TCL WRONGARGS
+15 1:wrong # args: should be "oo::class create X ?definitionScript?" TCL WRONGARGS
+16 1:object name must not be empty TCL OO EMPTY_NAME
+17 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+18 1:may not modify the superclass of the root object TCL OO MONKEY_BUSINESS
+19 1:may not mix a class into itself TCL OO SELF_MIXIN
+20 1:may not mix a class into itself TCL OO SELF_MIXIN
+21 1:attempt to form circular dependency graph TCL OO CIRCULARITY
+22 1:only a class can be a superclass TCL LOOKUP CLASS z
+23 1:may only mix in classes TCL LOOKUP CLASS z
+24 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+25 1:wrong # args: should be "oo::define A superclass -clear" TCL WRONGARGS
+26 0:1 
+27 0:0 
+28 1:the class of an object must be a class TCL LOOKUP CLASS z
+29 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+30 1:the class of an object must be a class TCL LOOKUP CLASS y
+33 1:may not modify the class of the class of classes TCL OO MONKEY_BUSINESS
+34 1:invalid command name "definitionnamespace" TCL LOOKUP COMMAND definitionnamespace
+35 1:invalid command name "definitionnamespace" TCL LOOKUP COMMAND definitionnamespace
+36 1:invalid command name "definitionnamespace" TCL LOOKUP COMMAND definitionnamespace
+37 1:invalid command name "definitionnamespace" TCL LOOKUP COMMAND definitionnamespace
+38 1:invalid command name "definitionnamespace" TCL LOOKUP COMMAND definitionnamespace
+39 1:invalid command name "definitionnamespace" TCL LOOKUP COMMAND definitionnamespace
+40 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+41 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+42 1:wrong # args: should be "oo::define A filter -clear" TCL WRONGARGS
+43 0: 
+46 0:::oo::class 
+47 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+48 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+49 0: 
+50 0: 
+51 0:::P 
+52 0:::oo::object 
+53 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+54 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+55 1:invalid command name "initialise" TCL LOOKUP COMMAND initialise
+56 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+57 1:oo::singleton does not refer to an object TCL LOOKUP OBJECT oo::singleton
+58 0:b destroy m 
+59 0:<cloned> b destroy eval m p unknown variable varname 
+60 0:destroy m 
+61 0:<cloned> destroy eval m p unknown variable varname 
+==== 8.6 stdin ====
+1 0:::z ::y ::o 
+2 0:::x 
+3 0:::B 
+4 0:<cloned> destroy eval unknown variable varname 
+5 0:create createWithNamespace new 
+6 0:destroy 
+7 1:unknown method "createWithNamespace": must be create, destroy or new TCL LOOKUP METHOD createWithNamespace
+8 1:unknown method "self": must be create or destroy TCL LOOKUP METHOD self
+9 0:::d ::dns 
+10 1:can't create namespace "::dns": already exists TCL OPERATION NAMESPACE CREATEEXISTING
+11 1:wrong # args: should be "A createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+12 1:object name must not be empty TCL OO EMPTY_NAME
+13 1:namespace name must not be empty TCL OO EMPTY_NAME
+14 1:wrong # args: should be "oo::class create objectName ?arg ...?" TCL WRONGARGS
+15 1:wrong # args: should be "oo::class create X ?definitionScript?" TCL WRONGARGS
+16 1:object name must not be empty TCL OO EMPTY_NAME
+17 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+18 1:may not modify the superclass of the root object TCL OO MONKEY_BUSINESS
+19 1:may not mix a class into itself TCL OO SELF_MIXIN
+20 1:may not mix a class into itself TCL OO SELF_MIXIN
+21 1:attempt to form circular dependency graph TCL OO CIRCULARITY
+22 1:only a class can be a superclass TCL LOOKUP CLASS z
+23 1:may only mix in classes TCL LOOKUP CLASS z
+24 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+25 1:wrong # args: should be "oo::define A superclass -clear" TCL WRONGARGS
+26 0:1 
+27 0:0 
+28 1:the class of an object must be a class TCL LOOKUP CLASS z
+29 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+30 1:the class of an object must be a class TCL LOOKUP CLASS y
+33 1:may not modify the class of the class of classes TCL OO MONKEY_BUSINESS
+34 1:invalid command name "definitionnamespace" TCL LOOKUP COMMAND definitionnamespace
+35 1:invalid command name "definitionnamespace" TCL LOOKUP COMMAND definitionnamespace
+36 1:invalid command name "definitionnamespace" TCL LOOKUP COMMAND definitionnamespace
+37 1:invalid command name "definitionnamespace" TCL LOOKUP COMMAND definitionnamespace
+38 1:invalid command name "definitionnamespace" TCL LOOKUP COMMAND definitionnamespace
+39 1:invalid command name "definitionnamespace" TCL LOOKUP COMMAND definitionnamespace
+40 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+41 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+42 1:wrong # args: should be "oo::define A filter -clear" TCL WRONGARGS
+43 0: 
+46 0:::oo::class 
+47 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+48 1:unknown method "-remove": must be -append, -clear or -set TCL LOOKUP METHOD -remove
+49 0: 
+50 0: 
+51 0:::P 
+52 0:::oo::object 
+53 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+54 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+55 1:invalid command name "initialise" TCL LOOKUP COMMAND initialise
+56 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+57 1:oo::singleton does not refer to an object TCL LOOKUP OBJECT oo::singleton
+58 0:b destroy m 
+59 0:<cloned> b destroy eval m p unknown variable varname 
+60 0:destroy m 
+61 0:<cloned> destroy eval m p unknown variable varname 
+==== 9.0 file ====
+1 0:::z ::y ::o 
+2 0:::x 
+3 0:::B 
+4 0:<cloned> destroy eval unknown variable varname 
+5 0:<cloned> create createWithNamespace new 
+6 0:destroy 
+7 1:unknown method "createWithNamespace": must be create, destroy or new TCL LOOKUP METHOD createWithNamespace
+8 1:unknown method "self": must be create or destroy TCL LOOKUP METHOD self
+9 0:::d ::dns 
+10 1:can't create namespace "::dns": already exists TCL OPERATION NAMESPACE CREATEEXISTING
+11 1:wrong # args: should be "A createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+12 1:object name must not be empty TCL OO EMPTY_NAME
+13 1:namespace name must not be empty TCL OO EMPTY_NAME
+14 1:wrong # args: should be "oo::class create objectName ?arg ...?" TCL WRONGARGS
+15 1:wrong # args: should be "oo::class create X ?definitionScript?" TCL WRONGARGS
+16 1:object name must not be empty TCL OO EMPTY_NAME
+17 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+18 1:may not modify the superclass of the root object TCL OO MONKEY_BUSINESS
+19 1:may not mix a class into itself TCL OO SELF_MIXIN
+20 1:may not mix a class into itself TCL OO SELF_MIXIN
+21 1:attempt to form circular dependency graph TCL OO CIRCULARITY
+22 1:only a class can be a superclass TCL LOOKUP CLASS z
+23 1:may only mix in classes TCL LOOKUP CLASS z
+24 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+25 1:wrong # args: should be "oo::define A superclass -clear" TCL WRONGARGS
+26 0:1 
+27 0:0 
+28 1:the class of an object must be a class TCL LOOKUP CLASS z
+29 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+30 1:the class of an object must be a class TCL LOOKUP CLASS y
+33 1:may not modify the class of the class of classes TCL OO MONKEY_BUSINESS
+34 1:bad kind "-bogus": must be -class or -instance TCL LOOKUP INDEX kind -bogus
+35 1:namespace "nosuch" not found in "::" TCL LOOKUP NAMESPACE nosuch
+36 1:wrong # args: should be "oo::define A definitionnamespace ?kind? namespace" TCL WRONGARGS
+37 1:may not modify the definition namespace of the root classes TCL OO MONKEY_BUSINESS
+38 0:::oo::define 
+39 0: 
+40 0:a b a 
+41 0:b 
+42 1:wrong # args: should be "oo::define A filter -clear" TCL WRONGARGS
+43 0: 
+46 0:::oo::class 
+47 0: 
+48 0:::oo::object 
+49 0: 
+50 0: 
+51 0:::P 
+52 0:::oo::object 
+53 1:wrong # args: should be "classmethod name ?args body?" TCL WRONGARGS
+54 1:wrong # args: should be "oo::define A classmethod name ?args body?" TCL WRONGARGS
+55 1:wrong # args: should be "initialise body" TCL WRONGARGS
+56 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+57 0: 
+58 0:b destroy m 
+59 0:<cloned> b destroy eval m p unknown variable varname 
+60 0:destroy m 
+61 0:<cloned> destroy eval m p unknown variable varname 
+==== 9.0 stdin ====
+1 0:::z ::y ::o 
+2 0:::x 
+3 0:::B 
+4 0:<cloned> destroy eval unknown variable varname 
+5 0:<cloned> create createWithNamespace new 
+6 0:destroy 
+7 1:unknown method "createWithNamespace": must be create, destroy or new TCL LOOKUP METHOD createWithNamespace
+8 1:unknown method "self": must be create or destroy TCL LOOKUP METHOD self
+9 0:::d ::dns 
+10 1:can't create namespace "::dns": already exists TCL OPERATION NAMESPACE CREATEEXISTING
+11 1:wrong # args: should be "A createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+12 1:object name must not be empty TCL OO EMPTY_NAME
+13 1:namespace name must not be empty TCL OO EMPTY_NAME
+14 1:wrong # args: should be "oo::class create objectName ?arg ...?" TCL WRONGARGS
+15 1:wrong # args: should be "oo::class create X ?definitionScript?" TCL WRONGARGS
+16 1:object name must not be empty TCL OO EMPTY_NAME
+17 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+18 1:may not modify the superclass of the root object TCL OO MONKEY_BUSINESS
+19 1:may not mix a class into itself TCL OO SELF_MIXIN
+20 1:may not mix a class into itself TCL OO SELF_MIXIN
+21 1:attempt to form circular dependency graph TCL OO CIRCULARITY
+22 1:only a class can be a superclass TCL LOOKUP CLASS z
+23 1:may only mix in classes TCL LOOKUP CLASS z
+24 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+25 1:wrong # args: should be "oo::define A superclass -clear" TCL WRONGARGS
+26 0:1 
+27 0:0 
+28 1:the class of an object must be a class TCL LOOKUP CLASS z
+29 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+30 1:the class of an object must be a class TCL LOOKUP CLASS y
+33 1:may not modify the class of the class of classes TCL OO MONKEY_BUSINESS
+34 1:bad kind "-bogus": must be -class or -instance TCL LOOKUP INDEX kind -bogus
+35 1:namespace "nosuch" not found in "::" TCL LOOKUP NAMESPACE nosuch
+36 1:wrong # args: should be "oo::define A definitionnamespace ?kind? namespace" TCL WRONGARGS
+37 1:may not modify the definition namespace of the root classes TCL OO MONKEY_BUSINESS
+38 0:::oo::define 
+39 0: 
+40 0:a b a 
+41 0:b 
+42 1:wrong # args: should be "oo::define A filter -clear" TCL WRONGARGS
+43 0: 
+46 0:::oo::class 
+47 0: 
+48 0:::oo::object 
+49 0: 
+50 0: 
+51 0:::P 
+52 0:::oo::object 
+53 1:wrong # args: should be "classmethod name ?args body?" TCL WRONGARGS
+54 1:wrong # args: should be "oo::define A classmethod name ?args body?" TCL WRONGARGS
+55 1:wrong # args: should be "initialise body" TCL WRONGARGS
+56 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+57 0: 
+58 0:b destroy m 
+59 0:<cloned> b destroy eval m p unknown variable varname 
+60 0:destroy m 
+61 0:<cloned> destroy eval m p unknown variable varname 
+==== 9.1 file ====
+1 0:::z ::y ::o 
+2 0:::x 
+3 0:::B 
+4 0:<cloned> destroy eval unknown variable varname 
+5 0:<cloned> create createWithNamespace new 
+6 0:destroy 
+7 1:unknown method "createWithNamespace": must be create, destroy or new TCL LOOKUP METHOD createWithNamespace
+8 1:unknown method "self": must be create or destroy TCL LOOKUP METHOD self
+9 0:::d ::dns 
+10 1:can't create namespace "::dns": already exists TCL OPERATION NAMESPACE CREATEEXISTING
+11 1:wrong # args: should be "A createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+12 1:object name must not be empty TCL OO EMPTY_NAME
+13 1:namespace name must not be empty TCL OO EMPTY_NAME
+14 1:wrong # args: should be "oo::class create objectName ?arg ...?" TCL WRONGARGS
+15 1:wrong # args: should be "oo::class create X ?definitionScript?" TCL WRONGARGS
+16 1:object name must not be empty TCL OO EMPTY_NAME
+17 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+18 1:may not modify the superclass of the root object TCL OO MONKEY_BUSINESS
+19 1:may not mix a class into itself TCL OO SELF_MIXIN
+20 1:may not mix a class into itself TCL OO SELF_MIXIN
+21 1:attempt to form circular dependency graph TCL OO CIRCULARITY
+22 1:only a class can be a superclass TCL LOOKUP CLASS z
+23 1:may only mix in classes TCL LOOKUP CLASS z
+24 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+25 1:wrong # args: should be "oo::define A superclass -clear" TCL WRONGARGS
+26 0:1 
+27 0:0 
+28 1:the class of an object must be a class TCL LOOKUP CLASS z
+29 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+30 1:the class of an object must be a class TCL LOOKUP CLASS y
+33 1:may not modify the class of the class of classes TCL OO MONKEY_BUSINESS
+34 1:bad kind "-bogus": must be -class or -instance TCL LOOKUP INDEX kind -bogus
+35 1:namespace "nosuch" not found in "::" TCL LOOKUP NAMESPACE nosuch
+36 1:wrong # args: should be "oo::define A definitionnamespace ?kind? namespace" TCL WRONGARGS
+37 1:may not modify the definition namespace of the root classes TCL OO MONKEY_BUSINESS
+38 0:::oo::define 
+39 0: 
+40 0:a b a 
+41 0:b 
+42 1:wrong # args: should be "oo::define A filter -clear" TCL WRONGARGS
+43 0: 
+46 0:::oo::class 
+47 0: 
+48 0:::oo::object 
+49 0: 
+50 0: 
+51 0:::P 
+52 0:::oo::object 
+53 1:wrong # args: should be "classmethod name ?args body?" TCL WRONGARGS
+54 1:wrong # args: should be "oo::define A classmethod name ?args body?" TCL WRONGARGS
+55 1:wrong # args: should be "initialise body" TCL WRONGARGS
+56 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+57 0: 
+58 0:b destroy m 
+59 0:<cloned> b destroy eval m p unknown variable varname 
+60 0:destroy m 
+61 0:<cloned> destroy eval m p unknown variable varname 
+==== 9.1 stdin ====
+1 0:::z ::y ::o 
+2 0:::x 
+3 0:::B 
+4 0:<cloned> destroy eval unknown variable varname 
+5 0:<cloned> create createWithNamespace new 
+6 0:destroy 
+7 1:unknown method "createWithNamespace": must be create, destroy or new TCL LOOKUP METHOD createWithNamespace
+8 1:unknown method "self": must be create or destroy TCL LOOKUP METHOD self
+9 0:::d ::dns 
+10 1:can't create namespace "::dns": already exists TCL OPERATION NAMESPACE CREATEEXISTING
+11 1:wrong # args: should be "A createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+12 1:object name must not be empty TCL OO EMPTY_NAME
+13 1:namespace name must not be empty TCL OO EMPTY_NAME
+14 1:wrong # args: should be "oo::class create objectName ?arg ...?" TCL WRONGARGS
+15 1:wrong # args: should be "oo::class create X ?definitionScript?" TCL WRONGARGS
+16 1:object name must not be empty TCL OO EMPTY_NAME
+17 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+18 1:may not modify the superclass of the root object TCL OO MONKEY_BUSINESS
+19 1:may not mix a class into itself TCL OO SELF_MIXIN
+20 1:may not mix a class into itself TCL OO SELF_MIXIN
+21 1:attempt to form circular dependency graph TCL OO CIRCULARITY
+22 1:only a class can be a superclass TCL LOOKUP CLASS z
+23 1:may only mix in classes TCL LOOKUP CLASS z
+24 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+25 1:wrong # args: should be "oo::define A superclass -clear" TCL WRONGARGS
+26 0:1 
+27 0:0 
+28 1:the class of an object must be a class TCL LOOKUP CLASS z
+29 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+30 1:the class of an object must be a class TCL LOOKUP CLASS y
+33 1:may not modify the class of the class of classes TCL OO MONKEY_BUSINESS
+34 1:bad kind "-bogus": must be -class or -instance TCL LOOKUP INDEX kind -bogus
+35 1:namespace "nosuch" not found in "::" TCL LOOKUP NAMESPACE nosuch
+36 1:wrong # args: should be "oo::define A definitionnamespace ?kind? namespace" TCL WRONGARGS
+37 1:may not modify the definition namespace of the root classes TCL OO MONKEY_BUSINESS
+38 0:::oo::define 
+39 0: 
+40 0:a b a 
+41 0:b 
+42 1:wrong # args: should be "oo::define A filter -clear" TCL WRONGARGS
+43 0: 
+46 0:::oo::class 
+47 0: 
+48 0:::oo::object 
+49 0: 
+50 0: 
+51 0:::P 
+52 0:::oo::object 
+53 1:wrong # args: should be "classmethod name ?args body?" TCL WRONGARGS
+54 1:wrong # args: should be "oo::define A classmethod name ?args body?" TCL WRONGARGS
+55 1:wrong # args: should be "initialise body" TCL WRONGARGS
+56 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+57 0: 
+58 0:b destroy m 
+59 0:<cloned> b destroy eval m p unknown variable varname 
+60 0:destroy m 
+61 0:<cloned> destroy eval m p unknown variable varname 

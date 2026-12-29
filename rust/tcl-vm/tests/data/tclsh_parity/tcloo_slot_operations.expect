@@ -1,0 +1,266 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+meta 5 6
+1 0:hi
+2 0:ex
+3 0:::oo::object ::A
+4 0:::A ::B
+5 0:::A
+6 0:x y
+7 0:x y z
+8 0:q
+9 0:
+10 0:::B b
+11 1:invalid command name "definitionnamespace"
+12 1:unknown or ambiguous subcommand "definitionnamespace": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables
+13 0:::B
+14 0:x
+15 0:foo
+16 0:b
+17 1:unknown method "-remove": must be -append, -clear or -set
+18 0:::oo::object
+19 1:unknown method "-prepend": must be -append, -clear or -set
+20 1:unknown method "-bogus": must be -append, -clear or -set
+21 0:
+22 1:attempt to form circular dependency graph
+23 1:nope does not refer to an object
+24 1:nope does not refer to an object
+25 0:
+26 1:class should only be a direct superclass once
+27 1:invalid declared variable name "a(1)": must not refer to an array element
+28 1:wrong # args: should be "class className"
+29 0:
+30 1:may not modify the class of the root object class
+31 1:C does not refer to a class
+32 1:C does not refer to a class
+33 1:C does not refer to a class
+34 1:this command may only be called from within the context of an ::oo::define or ::oo::objdefine command
+35 1:C does not refer to a class
+36 1:C does not refer to a class
+37 1:only a class can be a superclass
+38 1:invalid command name "D"
+39 1:unknown method "createWithNamespace": must be create or destroy
+40 1:D does not refer to an object
+41 1:D does not refer to an object
+==== 8.6 stdin ====
+meta 5 6
+1 0:hi
+2 0:ex
+3 0:::oo::object ::A
+4 0:::A ::B
+5 0:::A
+6 0:x y
+7 0:x y z
+8 0:q
+9 0:
+10 0:::B b
+11 1:invalid command name "definitionnamespace"
+12 1:unknown or ambiguous subcommand "definitionnamespace": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables
+13 0:::B
+14 0:x
+15 0:foo
+16 0:b
+17 1:unknown method "-remove": must be -append, -clear or -set
+18 0:::oo::object
+19 1:unknown method "-prepend": must be -append, -clear or -set
+20 1:unknown method "-bogus": must be -append, -clear or -set
+21 0:
+22 1:attempt to form circular dependency graph
+23 1:nope does not refer to an object
+24 1:nope does not refer to an object
+25 0:
+26 1:class should only be a direct superclass once
+27 1:invalid declared variable name "a(1)": must not refer to an array element
+28 1:wrong # args: should be "class className"
+29 0:
+30 1:may not modify the class of the root object class
+31 1:C does not refer to a class
+32 1:C does not refer to a class
+33 1:C does not refer to a class
+34 1:this command may only be called from within the context of an ::oo::define or ::oo::objdefine command
+35 1:C does not refer to a class
+36 1:C does not refer to a class
+37 1:only a class can be a superclass
+38 1:invalid command name "D"
+39 1:unknown method "createWithNamespace": must be create or destroy
+40 1:D does not refer to an object
+41 1:D does not refer to an object
+==== 9.0 file ====
+meta 5 6
+1 0:hi
+2 0:ex
+3 0:::oo::object ::A
+4 0:::A ::B
+5 0:::A
+6 0:x y
+7 0:x y z
+8 0:q
+9 0:
+10 0:::B b
+11 0:
+12 0:
+13 0:::B
+14 0:x
+15 0:foo
+16 0:b
+17 0:::B
+18 0:::oo::object
+19 0:k
+20 1:unknown method "-bogus": must be -append, -appendifnew, -clear, -prepend, -remove or -set
+21 0:k
+22 1:attempt to form circular dependency graph
+23 1:nope does not refer to an object
+24 1:nope does not refer to an object
+25 1:class should only be a direct mixin once
+26 1:class should only be a direct superclass once
+27 1:invalid declared variable name "a(1)": must not refer to an array element
+28 1:wrong # args: should be "class className"
+29 0:
+30 1:may not modify the class of the root object class
+31 1:C does not refer to a class
+32 1:C does not refer to a class
+33 1:C does not refer to a class
+34 1:this command may only be called from within the context of an ::oo::define or ::oo::objdefine command
+35 1:C does not refer to a class
+36 1:C does not refer to a class
+37 1:only a class can be a superclass
+38 1:invalid command name "D"
+39 1:unknown method "createWithNamespace": must be create or destroy
+40 1:D does not refer to an object
+41 1:D does not refer to an object
+==== 9.0 stdin ====
+meta 5 6
+1 0:hi
+2 0:ex
+3 0:::oo::object ::A
+4 0:::A ::B
+5 0:::A
+6 0:x y
+7 0:x y z
+8 0:q
+9 0:
+10 0:::B b
+11 0:
+12 0:
+13 0:::B
+14 0:x
+15 0:foo
+16 0:b
+17 0:::B
+18 0:::oo::object
+19 0:k
+20 1:unknown method "-bogus": must be -append, -appendifnew, -clear, -prepend, -remove or -set
+21 0:k
+22 1:attempt to form circular dependency graph
+23 1:nope does not refer to an object
+24 1:nope does not refer to an object
+25 1:class should only be a direct mixin once
+26 1:class should only be a direct superclass once
+27 1:invalid declared variable name "a(1)": must not refer to an array element
+28 1:wrong # args: should be "class className"
+29 0:
+30 1:may not modify the class of the root object class
+31 1:C does not refer to a class
+32 1:C does not refer to a class
+33 1:C does not refer to a class
+34 1:this command may only be called from within the context of an ::oo::define or ::oo::objdefine command
+35 1:C does not refer to a class
+36 1:C does not refer to a class
+37 1:only a class can be a superclass
+38 1:invalid command name "D"
+39 1:unknown method "createWithNamespace": must be create or destroy
+40 1:D does not refer to an object
+41 1:D does not refer to an object
+==== 9.1 file ====
+meta 5 6
+1 0:hi
+2 0:ex
+3 0:::oo::object ::A
+4 0:::A ::B
+5 0:::A
+6 0:x y
+7 0:x y z
+8 0:q
+9 0:
+10 0:::B b
+11 0:
+12 0:
+13 0:::B
+14 0:x
+15 0:foo
+16 0:b
+17 0:::B
+18 0:::oo::object
+19 0:k
+20 1:unknown method "-bogus": must be -append, -appendifnew, -clear, -prepend, -remove or -set
+21 0:k
+22 1:attempt to form circular dependency graph
+23 1:nope does not refer to an object
+24 1:nope does not refer to an object
+25 1:class should only be a direct mixin once
+26 1:class should only be a direct superclass once
+27 1:invalid declared variable name "a(1)": must not refer to an array element
+28 1:wrong # args: should be "class className"
+29 0:
+30 1:may not modify the class of the root object class
+31 1:C does not refer to a class
+32 1:C does not refer to a class
+33 1:C does not refer to a class
+34 1:this command may only be called from within the context of an ::oo::define or ::oo::objdefine command
+35 1:C does not refer to a class
+36 1:C does not refer to a class
+37 1:only a class can be a superclass
+38 1:invalid command name "D"
+39 1:unknown method "createWithNamespace": must be create or destroy
+40 1:D does not refer to an object
+41 1:D does not refer to an object
+==== 9.1 stdin ====
+meta 5 6
+1 0:hi
+2 0:ex
+3 0:::oo::object ::A
+4 0:::A ::B
+5 0:::A
+6 0:x y
+7 0:x y z
+8 0:q
+9 0:
+10 0:::B b
+11 0:
+12 0:
+13 0:::B
+14 0:x
+15 0:foo
+16 0:b
+17 0:::B
+18 0:::oo::object
+19 0:k
+20 1:unknown method "-bogus": must be -append, -appendifnew, -clear, -prepend, -remove or -set
+21 0:k
+22 1:attempt to form circular dependency graph
+23 1:nope does not refer to an object
+24 1:nope does not refer to an object
+25 1:class should only be a direct mixin once
+26 1:class should only be a direct superclass once
+27 1:invalid declared variable name "a(1)": must not refer to an array element
+28 1:wrong # args: should be "class className"
+29 0:
+30 1:may not modify the class of the root object class
+31 1:C does not refer to a class
+32 1:C does not refer to a class
+33 1:C does not refer to a class
+34 1:this command may only be called from within the context of an ::oo::define or ::oo::objdefine command
+35 1:C does not refer to a class
+36 1:C does not refer to a class
+37 1:only a class can be a superclass
+38 1:invalid command name "D"
+39 1:unknown method "createWithNamespace": must be create or destroy
+40 1:D does not refer to an object
+41 1:D does not refer to an object

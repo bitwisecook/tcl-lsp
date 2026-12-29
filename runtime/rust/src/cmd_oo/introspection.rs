@@ -190,6 +190,13 @@ pub(super) fn not_object(interp: &mut Interp, name: &[u8]) -> Code {
     interp.error_with_code(&m, &code)
 }
 
+/// The error of an object that should be a class.
+pub(super) fn not_class(interp: &mut Interp, name: &[u8]) -> Code {
+    let message = [b"\"", name, b"\" is not a class"].concat();
+    let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"CLASS", name]);
+    interp.error_with_code(&message, &code)
+}
+
 /// `{params} body` as a 2-element list (for `info class constructor`).
 pub(super) fn list_procedure_body(
     interp: &Interp,

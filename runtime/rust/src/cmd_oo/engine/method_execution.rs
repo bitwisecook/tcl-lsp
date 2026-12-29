@@ -19,8 +19,8 @@
 //! Running one step of a call chain: the method frame, forwards, native handlers and the retirement of the call frame.
 
 use super::super::{
-    native_context, native_method_cache, native_properties, native_variables, oo_display,
-    variable_mapping, DefTarget, Method, MethodInvocation, OoFrame,
+    native_method_cache, native_properties, native_variables, oo_display, slots, variable_mapping,
+    Method, MethodInvocation, OoFrame,
 };
 use crate::interp::{CallMeta, Code, Interp, MethodFrameWhat, ProcFrame};
 use crate::obj::TclObj;
@@ -106,23 +106,7 @@ impl Interp {
         // runs the (optional) definition-script argument on the new class. C's
         // `oo::class` constructor is `{{definitionScript ""}}`.
         if chain[index].synthetic_type == Some(NativeTclooMethodPayloadType::ClassConstructor) {
-            return native_context::with_original_arguments(self, args, |interp, originals| {
-                let owner = oo_checked!(
-                    interp,
-                    native_context::OriginalOoTarget::capture(interp, obj, true)
-                );
-                let body = if args.is_empty() {
-                    Vec::new()
-                } else {
-                    oo_original_bytes!(interp, originals, 0)
-                };
-                oo_checked!(interp, owner.check(interp));
-                if body.is_empty() {
-                    interp.set_result_bytes(b"");
-                    return Code::Ok;
-                }
-                interp.oo_define_body(DefTarget::Class(obj), args[0], None)
-            });
+            return self.oo_construct_class(obj, args, original_argv.as_deref());
         }
         // Reached steps use only their retained exact record; a removed name
         // cannot revive a declaration from a changed table.
@@ -183,6 +167,12 @@ impl Interp {
                             ) =>
                 {
                     self.wrong_args_for_prefix(words, words.len(), b"method ?arg ...?")
+                }
+                Some(words)
+                    if !args.is_empty()
+                        && report_type == NativeTclooMethodPayloadType::SlotOperation("-clear") =>
+                {
+                    slots::clear_usage(self, words, args.len())
                 }
                 _ => handler(self, obj, args),
             };

@@ -25,6 +25,7 @@ use std::rc::Rc;
 use tcl_core_types::NameBytes;
 use tcl_runtime_api::{NsId, ROOT_NS};
 
+mod copying;
 mod declaration;
 mod deletion;
 mod export_import;

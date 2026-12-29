@@ -18,14 +18,18 @@
 
 //! `oo::copy` and the `<cloned>` built-in: cloning an object, its methods and its namespace.
 
-use super::{err, native_context, wrong_args, Object, OriginalObjectPublication};
+use super::native_method_cache::MethodTable;
+use super::{err, native_context, wrong_args, Class, Method, ObjectPublication};
 use crate::interp::{Code, Command, Interp};
 use crate::namespace::NsId;
 use crate::obj;
 use crate::obj::TclObj;
-use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 use tcl_core_types::OoId;
+use tcl_native_model::native_tcloo_method_definition::{
+    NativeTclooCoreMethod, NativeTclooMethodPayloadType,
+};
 
 /// `<cloned>` object built-in (C's `TclOO_Object_Cloned`): copy the procedures
 /// and variables of the origin object's instance namespace into this object's.
@@ -67,152 +71,53 @@ pub(super) fn oo_copy_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         // The source resolves like a command (current namespace then global), so a
         // copy from inside a namespace still finds a global object (oo-15.1).
         let src = oo_original_object!(interp, originals, 1);
-        let source = {
-            let state = interp.oo.borrow();
-            state
-                .objects
-                .get(&src)
-                .map(|source| {
-                    for variable in source.variables.iter().chain(&source.private_variables) {
-                        variable.check_originals()?;
-                    }
-                    Ok::<_, tcl_syntax::value::ValueError>(source.clone())
-                })
-                .transpose()
-        };
-        let Some(mut src_obj) = oo_checked!(interp, source) else {
-            let mut m = b"\"".to_vec();
-            m.extend_from_slice(&oo_original_bytes!(interp, originals, 1));
-            m.extend_from_slice(b"\" does not refer to an object");
-            return err(interp, &m);
-        };
-        let duplicated = src_obj.methods.duplicate_declarations();
-        oo_original_check!(interp, originals);
-        src_obj.methods = match duplicated {
-            Ok(methods) => methods,
-            Err(error) => return interp.report_cmd_error(error.into()),
-        };
-        // An empty (or omitted) target name auto-generates an anonymous name.
-        let original_dst = match if argv.len() > 2 {
-            Some(oo_original_bytes!(interp, originals, 2))
-        } else {
-            None
-        } {
-            Some(n) if !n.is_empty() => n,
-            _ => {
-                let n = interp.oo.borrow().counter;
-                interp.oo.borrow_mut().counter += 1;
-                format!("::oo::Obj{n}").into_bytes()
-            }
-        };
-        let publication = match interp.oo_publication(&original_dst) {
-            Ok(publication) => publication,
-            Err(code) => return code,
-        };
-        let dst = publication.report.clone();
-        // If the source is also a class, clone the class definition too, so the
-        // copy is a working class (TclOO copies both the object and class facets).
-        let source = {
-            let state = interp.oo.borrow();
-            state
-                .classes
-                .get(&src)
-                .map(|source| {
-                    for variable in source.variables.iter().chain(&source.private_variables) {
-                        variable.check_originals()?;
-                    }
-                    Ok::<_, tcl_syntax::value::ValueError>(source.clone())
-                })
-                .transpose()
-        };
-        let mut src_cls = oo_checked!(interp, source);
-        if let Some(class) = &mut src_cls {
-            let methods = class.methods.duplicate_declarations();
-            oo_original_check!(interp, originals);
-            let methods = match methods {
-                Ok(methods) => methods,
-                Err(error) => return interp.report_cmd_error(error.into()),
-            };
-            let constructor = class.constructor.duplicate_declaration();
-            oo_original_check!(interp, originals);
-            let constructor = match constructor {
-                Ok(constructor) => constructor,
-                Err(error) => return interp.report_cmd_error(error.into()),
-            };
-            let destructor = class.destructor.duplicate_declaration();
-            oo_original_check!(interp, originals);
-            let destructor = match destructor {
-                Ok(destructor) => destructor,
-                Err(error) => return interp.report_cmd_error(error.into()),
-            };
-            class.methods = methods;
-            class.constructor = constructor;
-            class.destructor = destructor;
+        if !interp.oo.borrow().objects.contains_key(&src) {
+            let name = oo_original_bytes!(interp, originals, 1);
+            return super::introspection::not_object(interp, &name);
         }
-        // An explicit target namespace becomes the copy's instance-variable
-        // namespace; otherwise it allocates a fresh hidden native namespace.
-        let var_ns = match if argv.len() > 3 {
-            Some(oo_original_bytes!(interp, originals, 3))
-        } else {
-            None
-        } {
-            Some(ref ns) if !ns.is_empty() => {
-                // The target namespace is *created*; an existing one is an error
-                // (C's `TclOO_Copy`; oo-15.12).
-                if oo_checked!(interp, interp.resolve_namespace_name(ns)).is_some() {
-                    let mut m = ns.clone();
+        if Some(src) == interp.oo.borrow().class_root {
+            return interp.error_with_code(
+                b"may not clone the class of classes",
+                b"TCL OO CLONING_CLASS",
+            );
+        }
+        // An empty target name or namespace is chosen as for `new`. The slot is
+        // selected before the namespace is read, but a namespace that exists is
+        // the error reported first.
+        let mut publication = None;
+        if argv.len() > 2 {
+            let name = oo_original_bytes!(interp, originals, 2);
+            if !name.is_empty() {
+                publication = Some(interp.oo_publication(&name));
+            }
+        }
+        let mut namespace = None;
+        if argv.len() > 3 {
+            let name = oo_original_bytes!(interp, originals, 3);
+            if !name.is_empty() {
+                if oo_checked!(interp, interp.resolve_namespace_name(&name)).is_some() {
+                    let mut m = name;
                     m.extend_from_slice(b" refers to an existing namespace");
                     return err(interp, &m);
                 }
-                oo_checked!(interp, interp.ensure_namespace_address(ns))
+                namespace = Some(name);
             }
-            _ => interp.fresh_native_oo_namespace(),
+        }
+        let publication = match publication.transpose() {
+            Ok(publication) => publication,
+            Err(code) => return code,
         };
-        native_context::install_object_helpers(interp, var_ns);
-        let creation_id = interp.oo_next_id();
-        let dst_id = interp.oo.borrow_mut().allocate(dst.clone());
-        interp.oo.borrow_mut().objects.insert(
-            dst_id,
-            Object {
-                cached_name: Rc::new(RefCell::new(None)),
-                class: src_obj.class,
-                var_ns,
-                creation_id,
-                methods: src_obj.methods,
-                mixins: src_obj.mixins,
-                unexported: src_obj.unexported,
-                exported: src_obj.exported,
-                private: src_obj.private,
-                filters: src_obj.filters,
-                variables: src_obj.variables,
-                private_variables: src_obj.private_variables,
-                readable_properties: src_obj.readable_properties,
-                writable_properties: src_obj.writable_properties,
-                destroyed: false,
-                torn_down: false,
-            },
+        let namespace = oo_checked!(
+            interp,
+            namespace
+                .map(|name| interp.ensure_namespace_address(&name))
+                .transpose()
         );
-        if let Some(mut cls) = src_cls {
-            // The genuine copied Class is a new facet, not a shallow observation.
-            cls.facet_birth = Rc::new(());
-            interp.oo.borrow_mut().classes.insert(dst_id, cls);
-        }
-        let original =
-            match OriginalObjectPublication::capture(interp, dst_id, originals.currency()) {
-                Ok(original) => original,
-                Err(error) => return interp.oo_refused_publication(dst_id, error),
-            };
-        interp.bind_command_replacement(
-            publication.namespace,
-            &publication.simple,
-            Command::OoObject(dst_id),
-        );
-        let continued = original
-            .check(interp, originals.currency())
-            .and_then(|()| interp.oo_register_my(dst_id));
-        if let Err(error) = continued {
-            return interp.oo_refused_publication(dst_id, error);
-        }
+        let dst_id = match copy_object(interp, src, publication, namespace) {
+            Ok(copy) => copy,
+            Err(code) => return code,
+        };
+        let dst = interp.oo_name(dst_id);
         // Run the `<cloned>` method (a user override first, then oo::object's native
         // implementation via `next`) to copy the instance namespace's procedures
         // and variables from the source (oo-15.6, oo-15.8).
@@ -229,11 +134,109 @@ pub(super) fn oo_copy_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         unsafe { obj::decr_ref_count(src_obj) };
         oo_original_check!(interp, originals);
         if code == Code::Error {
-            return Code::Error;
+            interp.append_frame_noline(b"while performing post-copy callback");
+            let saved = interp.error_snapshot();
+            interp.oo_destroy_bg(dst_id);
+            if let Err(first) = interp.error_restore(saved) {
+                return interp.refuse_native_execution(first);
+            }
         }
-        interp.set_result(obj::new_string_bytes(&dst));
+        if code != Code::Ok {
+            return code;
+        }
+        interp.set_result(interp.oo_original_name(dst_id));
         Code::Ok
     })
+}
+
+/// Copy the definition of `source`, and of its class if it is one, to a new
+/// object. No constructor runs, and declared properties stay behind.
+pub(super) fn copy_object(
+    interp: &mut Interp,
+    source: OoId,
+    publication: Option<ObjectPublication>,
+    namespace: Option<NsId>,
+) -> Result<OoId, Code> {
+    let (object, class) = {
+        let state = interp.oo.borrow();
+        let object = &state.objects[&source];
+        let class = state.classes.get(&source);
+        let variables = object.variables.iter().chain(&object.private_variables);
+        let class_variables = class
+            .into_iter()
+            .flat_map(|class| class.variables.iter().chain(&class.private_variables));
+        let checked = variables
+            .chain(class_variables)
+            .try_for_each(|variable| variable.check_originals());
+        checked.map(|()| (object.clone(), class.cloned()))
+    }
+    .map_err(|error| interp.report_cmd_error(error.into()))?;
+    let methods = copied_methods(interp, &object.methods)?;
+    let mut class = match class {
+        None => None,
+        Some(class) => Some(Class {
+            methods: copied_methods(interp, &class.methods)?,
+            constructor: checked_copy(interp, class.constructor.duplicate_declaration())?,
+            destructor: checked_copy(interp, class.destructor.duplicate_declaration())?,
+            private: BTreeSet::new(),
+            readable_properties: Vec::new(),
+            writable_properties: Vec::new(),
+            facet_birth: Rc::new(()),
+            ..class
+        }),
+    };
+    if Some(source) == interp.oo.borrow().object_root {
+        // The one method of `oo::object` that dispatch answers itself and a
+        // copy of the class lists as its own.
+        if let Some(class) = &mut class {
+            let destroy = Method::builtin(
+                |interp, object, args| interp.oo_builtin_destroy(object, args, None),
+                NativeTclooMethodPayloadType::Core(NativeTclooCoreMethod::Destroy),
+            );
+            drop(class.methods.insert_generated(b"destroy".to_vec(), destroy));
+        }
+    }
+    let copy = interp.oo_allocate(object.class, publication, namespace)?;
+    let is_class = class.is_some();
+    {
+        let mut state = interp.oo.borrow_mut();
+        if let Some(record) = state.objects.get_mut(&copy) {
+            record.methods = methods;
+            record.mixins = object.mixins;
+            record.unexported = object.unexported;
+            record.exported = object.exported;
+            record.filters = object.filters;
+            record.variables = object.variables;
+            record.private_variables = object.private_variables;
+        }
+        if let Some(class) = class {
+            state.classes.insert(copy, class);
+        }
+        state.recompute_native_method_class_cache(copy);
+    }
+    interp
+        .native_property_structure_changed(copy, is_class)
+        .map_err(|error| interp.report_cmd_error(error))?;
+    Ok(copy)
+}
+
+fn checked_copy<T>(
+    interp: &mut Interp,
+    copied: Result<T, tcl_syntax::value::ValueError>,
+) -> Result<T, Code> {
+    interp
+        .check_entered_native_operation()
+        .map_err(|first| interp.refuse_native_execution(first))?;
+    copied.map_err(|error| interp.report_cmd_error(error.into()))
+}
+
+/// A copied true-private method keeps its body but is only unexported.
+fn copied_methods(interp: &mut Interp, methods: &MethodTable) -> Result<MethodTable, Code> {
+    let copied = checked_copy(interp, methods.duplicate_declarations())?;
+    for method in copied.values() {
+        method.set_private(false);
+    }
+    Ok(copied)
 }
 
 impl Interp {

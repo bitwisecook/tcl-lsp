@@ -22,108 +22,86 @@ use super::definition::definition_script_completion;
 use super::destruction::{OriginalConstructedRecord, finish_failed_constructor};
 use super::method_invocation::{original_call_words, run_step};
 use super::{
-    Class, Object, Step, display_oo_bytes, err_code, native_context, native_method_cache,
-    original_name_operands,
+    Class, Step, display_oo_bytes, err_code, err_code_bytes, foundation_object, native_context,
+    native_method_cache, original_name_operands,
 };
 use crate::command::Command;
 use crate::exec::{CommandEntry, SuspendedCommand};
 use crate::interp::oo_cleanup::SavedOriginalOoCleanup;
-use crate::interp::{CommandSidecarKey, Vm, err, ok};
+use crate::interp::{CommandSidecarKey, Vm, ok};
 use crate::value::Value;
-use std::cell::RefCell;
-use std::collections::BTreeSet;
-use std::rc::Rc;
+use tcl_core_types::NameBytes;
 use tcl_native_model::native_tcloo_method_definition::NativeTclooMethodReportRole;
-use tcl_runtime_api::{Code, Completion, OoId};
+use tcl_runtime_api::{Code, CommandSlot, Completion, Namespaces, OoId};
 
 // Object / class creation.
 
-/// The `create objectName ?arg…?` / `new ?arg…?` factory built-ins of a class.
+/// How a class names the object it makes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Naming {
+    /// `create objectName ?arg …?`
+    Named,
+    /// `createWithNamespace objectName namespaceName ?arg …?`
+    WithNamespace,
+    /// `new ?arg …?`: the command is named after the object's namespace.
+    Anonymous,
+}
+
+/// The names a caller chose for an object about to be made.
+struct Declaration {
+    /// Its command, or after its namespace.
+    command: Option<Vec<u8>>,
+    /// The absolute name of its namespace, or the next unused `oo::ObjN`.
+    namespace: Option<String>,
+}
+
+/// The `create`, `createWithNamespace` and `new` methods of a class.
 /// `call_words` are the words the caller used to reach the factory, such as
 /// `C create` or `next`, for `wrong # args` usage.
 pub(super) fn factory(
     vm: &mut Vm,
     class_key: OoId,
     call_words: &[Value],
-    anon: bool,
+    naming: Naming,
     args: &[Value],
 ) -> Completion<Value> {
     original_name_operands::run(vm, Some((true, class_key)), |vm, original_names| {
-        // Instantiating a metaclass (a class whose MRO includes `::oo::class`)
-        // builds a *class*, and its trailing arg is a definition script, not
-        // constructor arguments.
-        let is_meta = vm
-            .oo
-            .class_linear_of(class_key)
-            .iter()
-            .any(|s| Some(s.provider) == vm.oo.class_root);
-        if is_meta {
-            let (name, body) = if anon {
-                (fresh_obj_command(vm).into_bytes(), args.first())
-            } else {
-                let Some((n, rest)) = args.split_first() else {
-                    let mut usage = match vm.native_argument_usage_header(call_words) {
-                        Ok(header) => header,
-                        Err(completion) => return completion,
-                    };
-                    usage.extend_from_slice(b" className ?definitionScript?");
-                    return crate::command::native_wrong_args_bytes(vm, &usage);
-                };
-                let n = match original_names.read(vm, n) {
-                    Ok(bytes) => bytes,
-                    Err(error) => return crate::command::completion_from_cmd_error(vm, error),
-                };
-                if n.is_empty() {
-                    return err("object name must not be empty");
-                }
-                (n.to_vec(), rest.first())
+        let (named, formals): (usize, &[u8]) = match naming {
+            Naming::Anonymous => (0, b""),
+            Naming::Named => (1, b" objectName ?arg ...?"),
+            Naming::WithNamespace => (2, b" objectName namespaceName ?arg ...?"),
+        };
+        if args.len() < named {
+            let mut usage = match vm.native_argument_usage_header(call_words) {
+                Ok(header) => header,
+                Err(completion) => return completion,
             };
-            return make_class_bytes(vm, &name, body, class_key);
+            usage.extend_from_slice(formals);
+            return crate::command::native_wrong_args_bytes(vm, &usage);
         }
-
-        let (obj_key, obj_ns, ctor_args, ctor_usage, ctor_identity) = if anon {
-            // An anonymous object's command *is* its instance namespace (`oo::ObjN`).
-            let n = fresh_obj_name(vm);
-            let identity = original_call_words(call_words.iter().chain(args));
-            (
-                tcl_syntax::naming::root_unrooted_key(&n).into_bytes(),
-                n,
-                args,
-                call_words.to_vec(),
-                identity,
-            )
-        } else {
-            let Some((name, rest)) = args.split_first() else {
-                let mut usage = match vm.native_argument_usage_header(call_words) {
-                    Ok(header) => header,
-                    Err(completion) => return completion,
-                };
-                usage.extend_from_slice(b" objectName ?arg ...?");
-                return crate::command::native_wrong_args_bytes(vm, &usage);
-            };
-            let name_bytes = match original_names.read(vm, name) {
+        let (chosen, ctor_args) = args.split_at(named);
+        let mut written = Vec::with_capacity(named);
+        for (name, kind) in chosen.iter().zip(["object", "namespace"]) {
+            let bytes = match original_names.read(vm, name) {
                 Ok(bytes) => bytes,
                 Err(error) => return crate::command::completion_from_cmd_error(vm, error),
             };
-            if name_bytes.is_empty() {
-                return err("object name must not be empty");
+            if bytes.is_empty() {
+                return err_code(
+                    format!("{kind} name must not be empty"),
+                    &["TCL", "OO", "EMPTY_NAME"],
+                );
             }
-            // A named object's instance namespace is still a fresh `oo::ObjN`,
-            // decoupled from its command name (C's `oo::Obj` counter).
-            let identity = original_call_words(call_words.iter().chain(args));
-            (
-                name_bytes.to_vec(),
-                fresh_obj_name(vm),
-                rest,
-                call_words.iter().chain([name]).cloned().collect(),
-                identity,
-            )
-        };
+            written.push(bytes.to_vec());
+        }
+        let mut written = written.into_iter();
+        let declaration = declare(vm, written.next(), written.next());
+        let ctor_usage: Vec<Value> = call_words.iter().chain(chosen).cloned().collect();
+        let ctor_identity = original_call_words(call_words.iter().chain(args));
         oo_new(
             vm,
             class_key,
-            &obj_key,
-            &obj_ns,
+            &declaration,
             ctor_args,
             &ctor_usage,
             ctor_identity,
@@ -131,86 +109,149 @@ pub(super) fn factory(
     })
 }
 
-/// An unused `oo::ObjN` namespace name for an object.
-pub(super) fn fresh_obj_name(vm: &mut Vm) -> String {
+fn declare(vm: &Vm, command: Option<Vec<u8>>, namespace: Option<Vec<u8>>) -> Declaration {
+    let namespace = namespace.map(|written| {
+        let absolute = if tcl_syntax::naming::is_absolute_bytes(&written) {
+            written
+        } else {
+            let holder = Namespaces::name_bytes(vm, vm.current_ns_id());
+            tcl_syntax::naming::rooted_member_key_bytes(&holder, &written)
+        };
+        String::from_utf8_lossy(&absolute).into_owned()
+    });
+    Declaration { command, namespace }
+}
+
+/// The identity of the next object, which also numbers its `oo::ObjN`
+/// namespace: numbers whose namespace a script has taken are passed over.
+pub(super) fn next_identity(vm: &mut Vm) -> (OoId, String) {
     loop {
-        let n = vm.oo.counter;
         vm.oo.counter += 1;
-        let name = format!("oo::Obj{n}");
+        let name = format!("oo::Obj{}", vm.oo.counter);
         if !vm.namespace_exists(&name) {
-            return name;
+            return (OoId(vm.oo.counter), name);
         }
     }
 }
 
-/// A fresh `::oo::ObjN` command name, rooted so that `new` run inside another
-/// namespace (an object's method, a namespaced proc) does not resolve it
-/// relative to that namespace: C's `TclOO` names it absolutely.
-fn fresh_obj_command(vm: &mut Vm) -> String {
-    tcl_syntax::naming::root_unrooted_key(&fresh_obj_name(vm))
+/// Where the command `name` of a new object goes, if nothing is there.
+fn free_command_slot(
+    vm: &mut Vm,
+    name: &[u8],
+) -> Result<CommandSlot<NameBytes>, Completion<Value>> {
+    let slot = vm
+        .native_object_publication_slot(name)
+        .map_err(|error| vm.refuse_host_command(error.to_string()))?;
+    let occupied = vm
+        .command_at_exact_slot_checked(&slot, true)
+        .map_err(|error| vm.refuse_host_command(error.to_string()))?;
+    if occupied.is_none() {
+        return Ok(slot);
+    }
+    let message = vm
+        .name_policy_protocol()
+        .and_then(|policy| policy.recipe().oo_object_collision_message(name).ok());
+    Err(match message {
+        Some(message) => err_code_bytes(&message, &["TCL", "OO", "OVERWRITE_OBJECT"]),
+        None => vm.refuse_host_command("TclOO object collision naming issuer".into()),
+    })
 }
 
-/// Create object `obj_key` as an instance of `class_key`, run its constructor
-/// chain, and register its command. On a constructor error the half-built
-/// object is torn down and the error re-raised.
+/// Publish an object of `class_key` without running a constructor. An instance
+/// of a metaclass, one descended from `oo::class`, is itself a class.
+fn publish(
+    vm: &mut Vm,
+    class_key: OoId,
+    declaration: &Declaration,
+) -> Result<OoId, Completion<Value>> {
+    let written = match &declaration.command {
+        Some(command) => Some(free_command_slot(vm, command)?),
+        None => None,
+    };
+    let written_namespace = match &declaration.namespace {
+        Some(name) => {
+            let present =
+                Namespaces::find_namespace_bytes_checked(vm, vm.current_ns_id(), name.as_bytes())
+                    .map_err(|error| crate::command::completion_from_cmd_error(vm, error.into()))?;
+            if present.is_some() {
+                return Err(err_code(
+                    format!("can't create namespace \"{name}\": already exists"),
+                    &["TCL", "OPERATION", "NAMESPACE", "CREATEEXISTING"],
+                ));
+            }
+            let token = vm.definition_namespace_token(name);
+            Some(String::from_utf8_lossy(vm.ns_name_bytes(token).as_bytes()).into_owned())
+        }
+        None => None,
+    };
+    let (object, fresh) = next_identity(vm);
+    let namespace = written_namespace.unwrap_or(fresh);
+    let slot = if let Some(slot) = written {
+        slot
+    } else {
+        let name = tcl_syntax::naming::root_unrooted_key(&namespace);
+        free_command_slot(vm, name.as_bytes())?
+    };
+    let display = NameBytes::from(vm.command_slot_display_bytes(&slot));
+    vm.oo.names.insert(object, display);
+    let lineage = vm.oo.class_linear_of(class_key);
+    let descends_from =
+        |root: Option<OoId>| root.is_some() && lineage.iter().any(|s| Some(s.provider) == root);
+    if descends_from(vm.oo.class_root) {
+        let configurable = descends_from(vm.oo.configurable_root);
+        let class = Class {
+            supers: vm.oo.object_root.into_iter().collect(),
+            mixins: vm
+                .oo
+                .configurable_support
+                .filter(|_| configurable)
+                .into_iter()
+                .collect(),
+            configurable,
+            ..Class::default()
+        };
+        vm.oo.classes.insert(object, class);
+    }
+    vm.oo.objects.insert(
+        object,
+        foundation_object(class_key, namespace.clone(), object),
+    );
+    vm.activate_namespace_written(&tcl_syntax::naming::root_unrooted_key(&namespace));
+    native_context::install_object_helpers(vm, object);
+    let command_key = vm.register_command_in_slot(slot, Command::Object(object));
+    vm.oo
+        .command_keys
+        .insert(object, CommandSidecarKey::visible(command_key));
+    Ok(object)
+}
+
+/// Make an object of `class_key` named `command`, or after its namespace, for
+/// a caller that fills it in rather than running a constructor.
+pub(super) fn allocate_object(
+    vm: &mut Vm,
+    class_key: OoId,
+    command: Option<Vec<u8>>,
+    namespace: Option<Vec<u8>>,
+) -> Result<OoId, Completion<Value>> {
+    let declaration = declare(vm, command, namespace);
+    publish(vm, class_key, &declaration)
+}
+
+/// Create an instance of `class_key` and run its constructor chain. On a
+/// constructor error the half-built object is torn down and the error
+/// re-raised.
 fn oo_new(
     vm: &mut Vm,
     class_key: OoId,
-    obj_key: &[u8],
-    obj_ns: &str,
+    declaration: &Declaration,
     ctor_args: &[Value],
     ctor_usage: &[Value],
     ctor_identity: Vec<Value>,
 ) -> Completion<Value> {
-    let slot = match vm.native_object_publication_slot(obj_key) {
-        Ok(selected) => selected,
-        Err(error) => return vm.refuse_host_command(error.to_string()),
+    let object_id = match publish(vm, class_key, declaration) {
+        Ok(object) => object,
+        Err(completion) => return completion,
     };
-    match vm.command_at_exact_slot_checked(&slot, true) {
-        Ok(Some(_)) => {
-            let message = vm
-                .name_policy_protocol()
-                .and_then(|policy| policy.recipe().oo_object_collision_message(obj_key).ok());
-            return match message {
-                Some(message) => err(message),
-                None => vm.refuse_host_command("TclOO object collision naming issuer".into()),
-            };
-        }
-        Ok(None) => {}
-        Err(error) => return vm.refuse_host_command(error.to_string()),
-    }
-    let object_display = tcl_core_types::NameBytes::from(vm.command_slot_display_bytes(&slot));
-    let object_id = vm.oo.allocate(object_display);
-    let ns = obj_ns.to_string();
-    vm.declare_namespace(&tcl_syntax::naming::root_unrooted_key(&ns));
-    vm.oo.objects.insert(
-        object_id,
-        Object {
-            cached_name: Rc::new(RefCell::new(None)),
-            class: class_key,
-            ns,
-            namespace_token: None,
-            creation_id: object_id.0,
-            methods: native_method_cache::MethodTable::default(),
-            variables: Vec::new(),
-            private_variables: Vec::new(),
-            mixins: Vec::new(),
-            filters: Vec::new(),
-            exported: BTreeSet::new(),
-            unexported: BTreeSet::new(),
-            readable_properties: BTreeSet::new(),
-            writable_properties: BTreeSet::new(),
-            destroyed: false,
-        },
-    );
-    native_context::install_object_helpers(vm, object_id);
-    // A class instantiated as an object is itself a class only when it is a
-    // metaclass (its MRO includes `::oo::class`); v1 handles the direct
-    // `oo::class create` case in `def_body`'s class creation, not here.
-    let command_key = vm.register_command_in_slot(slot, Command::Object(object_id));
-    vm.oo
-        .command_keys
-        .insert(object_id, CommandSidecarKey::visible(command_key));
 
     // Constructor chain: classes in the linearisation with a constructor,
     // most-derived first.
@@ -315,99 +356,6 @@ impl SuspendedCommand for SuspendedConstruction {
     fn discard_parked(self: Box<Self>, vm: &mut Vm) {
         self.abandon(vm);
     }
-}
-
-/// Create a class named `class_key` (canonical), optionally running `body` as
-/// its definition script. `metaclass` is the class being instantiated to build
-/// it (`oo::class`, `oo::configurable`, or a user metaclass): it becomes the new
-/// class's object-facet class, and — when it is `oo::configurable` or descends
-/// from it — marks the new class `configurable` (TIP 558).
-pub(super) fn make_class_bytes(
-    vm: &mut Vm,
-    class_key: &[u8],
-    body: Option<&Value>,
-    metaclass: OoId,
-) -> Completion<Value> {
-    let slot = match vm.native_object_publication_slot(class_key) {
-        Ok(selected) => selected,
-        Err(error) => return vm.refuse_host_command(error.to_string()),
-    };
-    match vm.command_at_exact_slot_checked(&slot, true) {
-        Ok(Some(_)) => {
-            let message = vm
-                .name_policy_protocol()
-                .and_then(|policy| policy.recipe().oo_object_collision_message(class_key).ok());
-            return match message {
-                Some(message) => err(message),
-                None => vm.refuse_host_command("TclOO object collision naming issuer".into()),
-            };
-        }
-        Ok(None) => {}
-        Err(error) => return vm.refuse_host_command(error.to_string()),
-    }
-    // A class is configurable when instantiated *from* `oo::configurable` (or a
-    // metaclass descending from it) — an identity test, distinct from the MRO
-    // walk used for `configure` availability (which inherits down subclasses).
-    let configurable = Some(metaclass) == vm.oo.configurable_root
-        || vm
-            .oo
-            .class_linear_of(metaclass)
-            .iter()
-            .any(|s| Some(s.provider) == vm.oo.configurable_root);
-    let class_display = tcl_core_types::NameBytes::from(vm.command_slot_display_bytes(&slot));
-    let class_namespace = fresh_obj_name(vm);
-    let class_id = vm.oo.allocate(class_display);
-    let mixins = if configurable {
-        vm.oo.configurable_support.into_iter().collect()
-    } else {
-        Vec::new()
-    };
-    let supers = vm.oo.object_root.into_iter().collect();
-    vm.oo.classes.insert(
-        class_id,
-        Class {
-            supers,
-            mixins,
-            configurable,
-            ..Class::default()
-        },
-    );
-    vm.oo.objects.insert(
-        class_id,
-        Object {
-            cached_name: Rc::new(RefCell::new(None)),
-            class: metaclass,
-            ns: class_namespace.clone(),
-            namespace_token: None,
-            creation_id: class_id.0,
-            methods: native_method_cache::MethodTable::default(),
-            variables: Vec::new(),
-            private_variables: Vec::new(),
-            mixins: Vec::new(),
-            filters: Vec::new(),
-            exported: BTreeSet::new(),
-            unexported: BTreeSet::new(),
-            readable_properties: BTreeSet::new(),
-            writable_properties: BTreeSet::new(),
-            destroyed: false,
-        },
-    );
-    vm.activate_namespace_written(&tcl_syntax::naming::root_unrooted_key(&class_namespace));
-    native_context::install_object_helpers(vm, class_id);
-    let command_key = vm.register_command_in_slot(slot, Command::Object(class_id));
-    vm.oo
-        .command_keys
-        .insert(class_id, CommandSidecarKey::visible(command_key));
-    let construction = crate::interp::oo_cleanup::OriginalOoCleanup::enter(vm);
-    let original_record = OriginalConstructedRecord::capture(&vm.oo, class_id);
-    if let Some(body) = body {
-        let res = evaluate_class_definition(vm, class_id, body);
-        if (!res.code.is_ok() && res.code != Code::Return) || construction.check(vm).is_err() {
-            return finish_failed_constructor(vm, class_id, &original_record, &construction, res);
-        }
-    }
-    let result = ok(native_context::object_name(vm, class_id));
-    construction.finish_completion(vm, result)
 }
 
 pub(super) fn evaluate_class_definition(

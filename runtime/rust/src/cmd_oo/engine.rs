@@ -40,8 +40,12 @@ impl Interp {
         let _ = self.check_entered_native_operation();
     }
 
-    fn retire_original_oo_class_record(&mut self, object: OoId) {
-        let retired = self.oo.borrow_mut().classes.remove(&object);
+    pub(super) fn retire_original_oo_class_record(&mut self, object: OoId) {
+        let retired = {
+            let mut oo = self.oo.borrow_mut();
+            oo.delegates.remove(&object);
+            oo.classes.remove(&object)
+        };
         drop(retired);
         let _ = self.check_entered_native_operation();
     }
@@ -91,12 +95,8 @@ impl Interp {
                     .get(&object)
                     .is_some_and(|owner| owner.torn_down);
                 // Deletion completes original cleanup even when the name callback refused.
-                if !dismantling {
-                    if self.oo.borrow().classes.contains_key(&object) {
-                        self.oo_destroy_class(object);
-                    } else if self.oo.borrow().objects.contains_key(&object) {
-                        self.oo_destroy_bg(object);
-                    }
+                if !dismantling && self.oo.borrow().objects.contains_key(&object) {
+                    self.oo_destroy_bg(object);
                 }
             }
         }
