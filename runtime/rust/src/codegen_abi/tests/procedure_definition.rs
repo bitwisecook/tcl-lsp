@@ -585,6 +585,7 @@ fn the_native_path_holds_one_activation_per_level_and_refuses_at_the_bound() {
     // units per Tcl level, the same as the interpreted plain-recursion
     // shape. A level that cost more would fail sooner and one that cost
     // less would fail later, so the reached depth pins the accounting.
+    let _full = crate::interp::native_stack::full_stack::pretend();
     leak_free(|| unsafe {
         with_current_interp(|interp| {
             stub_argv(&[b"recur"]);

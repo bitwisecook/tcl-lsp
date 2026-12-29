@@ -29,6 +29,7 @@ fn deeply_nested_foreach_reaches_the_explicit_host_evaluation_limit() {
     // docs/design/analysis/name-resolution-proofs/runtime-original-nested-foreach-source-completion.md
     // The identical 300-body source completes in all six native providers.
     // These assertions exercise this Runtime's separately bounded host path.
+    let _full = crate::interp::native_stack::full_stack::pretend();
     leak_free(|i| {
         let mut src = String::new();
         for _ in 0..300 {
@@ -299,6 +300,7 @@ fn tailcall_selected_miss_does_not_relookup_the_callers_command() {
 
 #[test]
 fn missing_alias_unknown_cycle_is_bounded() {
+    let _full = crate::interp::native_stack::full_stack::pretend();
     leak_free(|i| {
         assert_eq!(i.eval_str(b"interp alias {} la {} nosuch"), Code::Ok);
         assert_eq!(i.eval_str(b"proc unknown {cmd args} {la}"), Code::Ok);

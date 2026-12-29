@@ -261,7 +261,11 @@ impl VariableReceiver {
         if contents.constant {
             return Err(VarError::IsConstant);
         }
-        if ends_searches || self.element.is_none() {
+        if self
+            .element
+            .as_ref()
+            .is_none_or(|element| ends_searches && contents.member_order.contains_key(element))
+        {
             contents.array_search_epoch = contents.array_search_epoch.wrapping_add(1);
             contents.array_searches.clear();
         }

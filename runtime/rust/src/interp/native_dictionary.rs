@@ -246,6 +246,14 @@ impl Interp {
         }
     }
 
+    /// Goes on with the error trace of the body where the dictionary cannot be
+    /// written back: Tcl reports the new error below it.
+    pub(crate) fn keep_dictionary_scope_trace(&self, state: &DictionaryScopeErrorState) {
+        if let Some(original) = &state.original {
+            self.keep_error_trace(original);
+        }
+    }
+
     pub(crate) fn restore_dictionary_scope_error(
         &self,
         state: DictionaryScopeErrorState,

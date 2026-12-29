@@ -245,7 +245,6 @@ impl Interp {
             cmd_count: Cell::new(0),
             native_proc_dispatches: Cell::new(0),
             exit_code: Cell::new(None),
-            measure_overhead: Cell::new(0.0),
             bgerror: RefCell::new(None),
             background_errors: RefCell::default(),
             events: std::cell::OnceCell::new(),

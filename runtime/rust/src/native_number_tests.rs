@@ -537,7 +537,7 @@ mod currency {
             .unwrap();
             assert_eq!(
                 obj::native_scalar_cache(result.as_ptr()).unwrap(),
-                Some(NativeScalarCache::Number(Number::Int(34)))
+                Some(NativeScalarCache::Tcl84Long(34))
             );
             drop(result);
             assert_eq!(

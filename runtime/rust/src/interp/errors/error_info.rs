@@ -71,6 +71,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: false,
             already_logged: true,
+            logged_through_frames: false,
             primitive_getter: None,
             expression_error_stage: None,
         };
@@ -98,6 +99,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: false,
             already_logged: false,
+            logged_through_frames: false,
             primitive_getter: None,
             expression_error_stage: None,
         };
@@ -152,6 +154,7 @@ impl Interp {
             code: errorcode.unwrap_or(b"NONE").to_vec(),
             code_explicit: errorcode.is_some(),
             already_logged,
+            logged_through_frames: false,
             primitive_getter: None,
             expression_error_stage: None,
         };
@@ -388,7 +391,9 @@ impl Interp {
             } => method_frame_text(kind == b"object", owner, what),
         };
         self.append_frame_line(&inner);
-        self.exc.borrow_mut().already_logged = false;
+        let mut exc = self.exc.borrow_mut();
+        exc.already_logged = false;
+        exc.logged_through_frames = false;
     }
 
     /// Append a `("LABEL" body line N)` frame (the `eval`/`uplevel`/`foreach`
@@ -406,14 +411,14 @@ impl Interp {
         inner.extend_from_slice(label);
         inner.extend_from_slice(b"\" body");
         self.append_frame_line(&inner);
-        self.exc.borrow_mut().already_logged = false;
+        self.clear_error_logged();
     }
 
     /// Append the `("<label>" script line N)` frame of a body that is not
     /// called one, as `dict filter`'s is not.
     pub(crate) fn append_script_frame(&mut self, label: &str) {
         self.append_frame_line(format!("\"{label}\" script").as_bytes());
-        self.exc.borrow_mut().already_logged = false;
+        self.clear_error_logged();
     }
 
     /// Append the `(in namespace eval "<fqn>" script line N)` errorInfo frame
@@ -427,7 +432,7 @@ impl Interp {
         let inner =
             tcl_cmd_core::namespace::script_frame_text(command, fqn, self.runtime_version());
         self.append_frame_line(&inner);
-        self.exc.borrow_mut().already_logged = false;
+        self.clear_error_logged();
     }
 
     /// Shared tail of the `(... line N)` frames: append `"\n    (<inner> line
@@ -438,7 +443,26 @@ impl Interp {
     /// (e.g. an OO definition script), so the enclosing command logs its own
     /// `invoked from within` frame.
     pub(crate) fn clear_error_logged(&self) {
-        self.exc.borrow_mut().already_logged = false;
+        let mut exc = self.exc.borrow_mut();
+        exc.already_logged = exc.logged_through_frames;
+    }
+
+    /// An error leaves an expression that ran on its own. 8.4 keeps what a
+    /// substituted command logged up to the procedure that encloses it.
+    #[cfg(have_tommath)]
+    pub(crate) fn settle_expression_substitution_error(
+        &self,
+        frame: &super::super::EnteredSubstitutionFrame,
+    ) {
+        let mut exc = self.exc.borrow_mut();
+        if exc.already_logged
+            && !matches!(frame, super::super::EnteredSubstitutionFrame::Shared)
+            && self
+                .runtime_version()
+                .keeps_expression_substitution_errors_logged()
+        {
+            exc.logged_through_frames = true;
+        }
     }
 
     /// Append a frame already spelled in full (a lambda parse failure, a failed
@@ -462,7 +486,7 @@ impl Interp {
         {
             return;
         }
-        self.exc.borrow_mut().already_logged = false;
+        self.clear_error_logged();
     }
 
     pub(crate) fn append_frame_line(&mut self, inner: &[u8]) {
@@ -509,7 +533,7 @@ impl Interp {
         {
             return;
         }
-        self.exc.borrow_mut().already_logged = false;
+        self.clear_error_logged();
     }
 
     /// Append a literal `"\n    <text>"` errorInfo context line. Ensemble
@@ -535,6 +559,6 @@ impl Interp {
         {
             return;
         }
-        self.exc.borrow_mut().already_logged = false;
+        self.clear_error_logged();
     }
 }

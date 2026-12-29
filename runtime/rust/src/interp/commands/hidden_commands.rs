@@ -270,7 +270,7 @@ impl Interp {
             Some(binding) => {
                 let fqn = tcl_syntax::naming::root_unrooted_key_bytes(name);
                 let code = self.dispatch_prebound(argv, Some((fqn, binding)));
-                self.log_hidden_invocation(argv, code)
+                self.log_invocation(argv, code)
             }
             None => self.report_command_visibility_failure(
                 tcl_syntax::naming::NativeCommandVisibilityFailure::InvokeHiddenMissing,
@@ -279,8 +279,9 @@ impl Interp {
         }
     }
 
-    /// Log a failed hidden command with its words, as `TclObjInvoke` does.
-    fn log_hidden_invocation(&mut self, argv: &[*mut TclObj], code: Code) -> Code {
+    /// Log a failed command with its words, as `TclObjInvoke` does a hidden one
+    /// and `TclNREvalObjv` one that ran in place of another.
+    pub(in super::super) fn log_invocation(&mut self, argv: &[*mut TclObj], code: Code) -> Code {
         if code != Code::Error || self.host_refusal_pending() || self.exc.borrow().already_logged {
             return code;
         }

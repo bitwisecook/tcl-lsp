@@ -44,6 +44,13 @@ pub(crate) enum EnteredSubstitutionFrame {
     Own { hidden: Option<Box<CmdFrame>> },
 }
 
+#[cfg(have_tommath)]
+impl EnteredSubstitutionFrame {
+    pub(crate) fn is_shared(&self) -> bool {
+        matches!(self, Self::Shared)
+    }
+}
+
 impl Interp {
     /// Evaluate a TclOO definition body. With `src = Some((file, line_base))`
     /// (the body was defined while sourcing a file) it runs in a `type source`
@@ -120,10 +127,8 @@ impl Interp {
     /// pushes a cmdframe — `info frame` reports `line 3` for the body's 3rd line,
     /// not the enclosing command's line).
     pub(crate) fn eval_control_body(&mut self, body: *mut TclObj) -> Code {
-        let inline = self
-            .compiled_control_body
-            .take()
-            .unwrap_or_else(|| self.in_proc());
+        let compiled = self.compiled_control_body.take();
+        let inline = compiled.unwrap_or_else(|| self.in_proc());
         let snapshot = match obj::native_object_snapshot(body) {
             Ok(snapshot) => snapshot,
             Err(error) => return self.report_cmd_error(error.into()),
@@ -149,6 +154,11 @@ impl Interp {
             == Some(tcl_syntax::native_string::NativeStringProtocol::Jim084)
         {
             return self.eval_generic_control_body(body);
+        }
+        if compiled == Some(true) {
+            if let Some(line) = self.compiled_arg_line(body) {
+                return self.eval_shared_located_body(body, line);
+            }
         }
         // naming.mathop-procedure-source-controls
         // docs/design/analysis/name-resolution-proofs/mathop-procedure-source-controls.md
@@ -252,7 +262,8 @@ impl Interp {
         if frame == SubstitutionFrame::Shared || !source.contains(&b'[') {
             return EnteredSubstitutionFrame::Shared;
         }
-        let own = self.unlocated_frame();
+        let mut own = self.unlocated_frame();
+        own.line = own.line_base + expression_line(source);
         let mut frames = self.cmd_frames.borrow_mut();
         let hidden = if frame == SubstitutionFrame::InPlaceOfCaller {
             frames.pop().map(Box::new)
@@ -296,21 +307,23 @@ impl Interp {
     /// Point the current shared frame's `line_base` at `line` (a condition word's
     /// source line) so command substitutions inside an `if`/`while`/`for`
     /// expression report their file-absolute line (TIP 280). Returns the previous
-    /// `line_base` to hand back to [`restore_line_base`](Self::restore_line_base).
+    /// `(line_base, line)` to hand back to [`restore_line_base`](Self::restore_line_base).
     #[cfg(have_tommath)]
-    pub(crate) fn push_cond_line_base(&self, line: u32) -> Option<u32> {
+    pub(crate) fn push_cond_line_base(&self, line: u32, source: &[u8]) -> Option<(u32, u32)> {
         self.cmd_frames.borrow_mut().last_mut().map(|top| {
-            let old = top.line_base;
+            let old = (top.line_base, top.line);
             top.line_base = line.saturating_sub(1);
+            top.line = top.line_base + expression_line(source);
             old
         })
     }
 
-    /// Restore a `line_base` saved by [`push_cond_line_base`](Self::push_cond_line_base).
+    /// Restore the lines saved by [`push_cond_line_base`](Self::push_cond_line_base).
     #[cfg(have_tommath)]
-    pub(crate) fn restore_line_base(&self, old: u32) {
+    pub(crate) fn restore_line_base(&self, (line_base, line): (u32, u32)) {
         if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
-            top.line_base = old;
+            top.line_base = line_base;
+            top.line = line;
         }
     }
 
@@ -753,4 +766,12 @@ impl Interp {
         self.current_ns.set(prev_ns);
         code
     }
+}
+
+/// The line of `source` its commands report: a compiled expression counts the
+/// lines before its first operand and none after.
+#[cfg(have_tommath)]
+fn expression_line(source: &[u8]) -> u32 {
+    let start = source.len() - source.trim_ascii_start().len();
+    line_of(source, start)
 }

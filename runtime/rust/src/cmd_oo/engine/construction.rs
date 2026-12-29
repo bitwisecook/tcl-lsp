@@ -438,23 +438,24 @@ impl Interp {
                     NativeTclooMethodReportRole::Constructor,
                 ))
                 .with_report_role(NativeTclooMethodReportRole::Constructor);
-            let code = self.oo_run(object, chain, 0, b"", args, invocation);
+            let run = crate::cmd_coro::until_terminated(|| {
+                self.run_with_tailcalls(|interp| {
+                    interp.oo_run(object, chain, 0, b"", args, invocation)
+                })
+            });
+            let code = match run {
+                Ok(code) => code,
+                Err(terminated) => {
+                    crate::cmd_coro::without_yield(|| self.discard_unconstructed(object));
+                    terminated.resume()
+                }
+            };
             if code == Code::Error {
                 // A failed constructor tears the partially-built object down,
                 // running its destructor (C: the object is deleted, firing the
                 // destructor chain), then re-raises the constructor's error.
                 let snap = self.error_snapshot();
-                if self.oo.borrow().objects.contains_key(&object) {
-                    self.oo_destroy_bg(object);
-                }
-                // `oo_destroy_bg` removes the object; clean up the class facet
-                // (a failed metaclass instantiation) and the command too.
-                let _ = self.retire_native_properties(object);
-                self.mark_original_oo_record_torn_down(object);
-                self.retire_original_oo_object_record(object);
-                self.retire_original_oo_class_record(object);
-                self.retire_oo_command_identity(object);
-                self.oo.borrow_mut().names.remove(&object);
+                self.discard_unconstructed(object);
                 if let Err(first) = self.error_restore(snap) {
                     return self.refuse_native_execution(first);
                 }
@@ -473,5 +474,20 @@ impl Interp {
         // no-op that does not validate its argument count).
         self.set_result(obj::new_string_bytes(&fqn));
         Code::Ok
+    }
+
+    /// Destroys an object whose constructor did not complete.
+    fn discard_unconstructed(&mut self, object: OoId) {
+        if self.oo.borrow().objects.contains_key(&object) {
+            self.oo_destroy_bg(object);
+        }
+        // `oo_destroy_bg` removes the object; clean up the class facet
+        // (a failed metaclass instantiation) and the command too.
+        let _ = self.retire_native_properties(object);
+        self.mark_original_oo_record_torn_down(object);
+        self.retire_original_oo_object_record(object);
+        self.retire_original_oo_class_record(object);
+        self.retire_oo_command_identity(object);
+        self.oo.borrow_mut().names.remove(&object);
     }
 }

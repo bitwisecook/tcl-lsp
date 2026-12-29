@@ -541,7 +541,7 @@ fn filter(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         // The body's completion code drives the loop (C's `DictFilterCmd` script
         // case): OK ⇒ keep iff its result is true; CONTINUE ⇒ skip; BREAK ⇒ stop,
         // return what's kept; ERROR / RETURN / other ⇒ propagate.
-        match interp.eval_control_body(argv[5]) {
+        match crate::cmd_coro::without_yield(|| interp.eval_control_body(argv[5])) {
             Code::Ok => {
                 // The body result is coerced with the interpreter's canonical
                 // Tcl boolean parser (the one `if`/`while`/`expr` use), so a
@@ -1210,7 +1210,8 @@ fn for_(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 /// `dict map {keyVar valueVar} dictValue body` — like `dict for`, but each
 /// iteration's body result becomes the new value for that key; returns the
-/// transformed dict. `continue` drops the key, `break` stops.
+/// transformed dict. `continue` drops the key. `break` stops, and only a
+/// compiled `dict map` then keeps what it has.
 fn map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
@@ -1233,6 +1234,7 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Err(e) => return bad_dict(interp, e),
     };
     let compiled = interp.release_compiles_control(argv);
+    let key_variable = obj::Owned::fresh(obj::new_string_bytes(&vars[0]));
     let acc = dict::new_dict_obj(&[]);
     unsafe { obj::incr_ref_count(acc) };
     let policy = ControlOptionPolicy::FRESH_FORWARDED;
@@ -1255,10 +1257,26 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         match interp.eval_compiled_control_body(argv[4], compiled) {
             Code::Ok => {
-                let _ = dict::dict_set(acc, k, interp.get_obj_result());
+                let value = obj::Owned::retain(interp.get_obj_result());
+                // The body may have changed the key variable.
+                let key = match interp.read_original_named_variable(key_variable.as_ptr()) {
+                    Ok(key) => key,
+                    Err(code) => {
+                        unsafe { obj::decr_ref_count(acc) };
+                        return code;
+                    }
+                };
+                let _ = dict::dict_set(acc, key, value.as_ptr());
             }
             Code::Continue => {}
-            Code::Break => break,
+            Code::Break => {
+                if !compiled {
+                    unsafe { obj::decr_ref_count(acc) };
+                    interp.set_result(dict::new_dict_obj(&[]));
+                    return settle_map(interp);
+                }
+                break;
+            }
             Code::Error => {
                 unsafe { obj::decr_ref_count(acc) };
                 if !compiled {
@@ -1274,6 +1292,11 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     interp.set_result(acc);
     unsafe { obj::decr_ref_count(acc) };
+    settle_map(interp)
+}
+
+fn settle_map(interp: &mut Interp) -> Code {
+    let policy = tcl_runtime_api::completion_options::ControlOptionPolicy::FRESH_FORWARDED;
     if let Err(first) = interp.settle_control_options_checked(policy, Code::Ok) {
         return interp.refuse_native_execution(first);
     }
@@ -1572,6 +1595,7 @@ fn finish_with_writeback(
         // A malformed current/sub dict is a write-back error, not a silent
         // skip (the `copy_dict` call has already set the result).
         let Some(acc) = copy_dict(interp, cur) else {
+            interp.keep_dictionary_scope_trace(&saved_error);
             return scope_writeback_failure(plan);
         };
         // Navigate `acc` to the sub-dict at `path`.
@@ -1589,6 +1613,7 @@ fn finish_with_writeback(
         if reached {
             let Some(newsub) = copy_dict(interp, sub_src) else {
                 unsafe { obj::decr_ref_count(acc) };
+                interp.keep_dictionary_scope_trace(&saved_error);
                 return scope_writeback_failure(plan);
             };
             for &key in keys {
@@ -1671,7 +1696,7 @@ fn store_pair_variables(
 ) -> Result<(), PairVariable> {
     let variables = [PairVariable::Key, PairVariable::Value];
     for ((variable, name), value) in variables.into_iter().zip(names).zip(pair) {
-        if let Err(error) = interp.var_set(name, value) {
+        if let Err(error) = crate::cmd_error::set_var_or_elem(interp, name, value) {
             crate::builtins::var_error(interp, name, error);
             if !interp.host_refusal_pending() && !compiled {
                 if let Some(error) = variable.unset_error(name, interp.runtime_version()) {

@@ -258,21 +258,20 @@ fn alias_wrappers_begin_a_fresh_completion_option_scope() {
 }
 
 #[test]
-fn interleaved_coroutines_keep_array_operation_targets_with_their_flow() {
+fn a_read_trace_cannot_suspend_its_coroutine() {
     let sheet = r#"
 proc Y {n1 n2 op} {yield $n1}
 array set A {x A}
-array set B {x B}
 trace add variable A(x) read Y
-trace add variable B(x) read Y
-set ya [coroutine ca apply {{} {array get ::A}}]
-set yb [coroutine cb apply {{} {array get ::B}}]
-set ra [ca]
-set rb [cb]
-list $ya $yb $ra $rb
+set out [list [catch {coroutine ca apply {{} {array get ::A}}} m] $m \
+    [catch {coroutine cb apply {{} {set ::A(x)}}} m] $m]
 "#;
+    let expected = "0 {} 1 {can't read \"::A(x)\": cannot yield: C stack busy}";
 
-    assert_eq!(runtime_result(sheet), "::A ::B {x A} {x B}");
+    assert_eq!(runtime_result(sheet), expected);
+    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, sheet)) {
+        assert_eq!(oracle, expected, "Tcl 9.0.5 suspension in a trace");
+    }
 }
 
 #[test]

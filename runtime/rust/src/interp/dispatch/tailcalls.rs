@@ -164,7 +164,8 @@ impl Interp {
             }
             Err(error) => return self.report_cmd_error(error.into()),
         };
-        self.dispatch_original_words_at(words, lookup)
+        let code = self.dispatch_original_words_at(words, lookup);
+        self.log_invocation(words, code)
     }
 
     fn dispatch_original_words_at(&mut self, words: &[*mut TclObj], lookup: NsId) -> Code {
@@ -213,6 +214,18 @@ impl Interp {
             },
         };
         self.dispatch_prebound_inner(words, selection, true, None)
+    }
+
+    /// Runs `call` and then the command that it tail-calls, for a caller that
+    /// goes on afterwards.
+    pub(crate) fn run_with_tailcalls(&mut self, call: impl FnOnce(&mut Self) -> Code) -> Code {
+        let outer = self.native_dispatch_depth.get();
+        let depth = outer.saturating_add(1);
+        self.native_dispatch_depth.set(depth);
+        let code = call(self);
+        let code = self.drain_tailcalls(depth, code);
+        self.native_dispatch_depth.set(outer);
+        code
     }
 
     pub(super) fn drain_tailcalls(&mut self, depth: u32, mut code: Code) -> Code {

@@ -2502,6 +2502,7 @@ dependencies = [
  "adler2",
  "crc32fast",
  "flate2",
+ "libc",
  "tcl-bytecode-tables",
  "tcl-catalogue",
  "tcl-cmd-core",

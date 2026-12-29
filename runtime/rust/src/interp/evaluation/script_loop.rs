@@ -18,7 +18,7 @@
 
 //! The command loop: a framed script, one command and the substitution and dispatch of its words.
 
-use super::super::limits::NATIVE_EVAL_DEPTH_LIMIT;
+use super::super::limits::evaluation_too_deep;
 #[cfg(debug_assertions)]
 use super::super::trace_native_depth_refusal;
 use super::super::{
@@ -114,7 +114,7 @@ impl Interp {
         // drops normally.
         let next_proc_body = self.next_proc_body.replace(false);
         let top_level_file = self.next_top_level_file.replace(false) && owned.is_some();
-        if NATIVE_EVAL_DEPTH_LIMIT.exceeded(self.eval_depth.get() + 1) {
+        if evaluation_too_deep(self.eval_depth.get() + 1) {
             #[cfg(debug_assertions)]
             trace_native_depth_refusal(
                 "script-body",
@@ -445,7 +445,7 @@ impl Interp {
                         .copied()
                         .unwrap_or((0, false));
                     arg_lines.push(word_line + nl);
-                    if file.is_some() && lit {
+                    if lit && (file.is_some() || compiled) {
                         labc.push(idx);
                     }
                     literals.push(idx);
@@ -455,7 +455,7 @@ impl Interp {
                 let idx = argv.len();
                 argv.push(obj); // already owned (+1)
                 arg_lines.push(word_line);
-                if file.is_some() && is_literal {
+                if is_literal && (file.is_some() || compiled) {
                     labc.push(idx);
                 }
                 if is_literal {
@@ -486,7 +486,7 @@ impl Interp {
                     line: arg_lines[idx],
                     direct,
                 });
-                if self.uses_jim_error_stack() {
+                if file.is_some() && self.uses_jim_error_stack() {
                     obj::retain_script_location(argv[idx], file.clone(), arg_lines[idx]);
                 }
             }
