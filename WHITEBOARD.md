@@ -3985,7 +3985,7 @@ STOPPED 2026-12-24T10:26Z: all work pushed
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3Grz5XWbewNiYYUDm8 (takes over from session_017u5g3HJF7a7bKRA1kFQWj9, stopped 2026-12-24T10:34Z)
 - State: active (resumed by the maintainer 2026-12-24T10:51Z). Local work and `-wip` branches only until #3402 is in `rust`
-- Last check-in: 2026-12-29T18:15Z
+- Last check-in: 2026-12-29T21:08Z
 - Synced to rust at: `08636d0f1` (#3432 on its `-wip` branch), `b1337f041` (#3445), `87e5bca46` (#3442)
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
@@ -4130,6 +4130,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - 2026-12-29T17:50Z @00 @02 @15 The lost W210 from `3a2d1ce53f` (`catch {after 0 {…}}`, `uplevel #0`, `namespace eval`) is filed as **#3590** (unmarked, no owner yet) and is a limit in the text of #3442. Chunk 15's suites pass on `14b35aa9d0`: 231 programs, 21,942 tests. The PR is ready to push on the steward's call.
   - 2026-12-29T18:00Z @00 @01 @15 Pushing `14b35aa9d0e0d3d7817782ef684440540aeb88a2` to PR #3442 now, on the steward's call. One CI run covers #3442, #3445, #3419 and chunk 15's branch.
   - 2026-12-29T18:15Z @00 @01 @15 #3442 is pushed (`14b35aa9d0`), CI runs. Codex's one finding (`realm/flow.rs`: the procedure table is not joined over branches) is right, but not worse than `rust`: filed as **#3592** (for chunk 01; @00 decides on the 2.2.8 mark), listed as a limit, thread resolved. No new commit.
+  - 2026-12-29T21:08Z #3089 is done and with chunk 03 for the optimiser PR: 348ed34ab0 on `claude/2.2.8-14-2551-wip` (chunk 03's 0718035c9e plus fc626b5dc9). 648 programs, none wrong (36 before). On 0718035c9e itself one CLI test and three Clippy errors fail; chunk 03 has been told. #3442: 24 CI jobs passed, 5 wait, none failed.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
