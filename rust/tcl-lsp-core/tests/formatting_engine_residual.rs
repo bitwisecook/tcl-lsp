@@ -377,6 +377,32 @@ fn fmt_short_catch_body_stays_inline() {
 }
 
 #[test]
+fn fmt_test_scripts_keep_the_lines_they_were_written_on() {
+    let head = "package require tcltest\nnamespace import ::tcltest::*\n";
+    for (written, laid_out) in [
+        (
+            "test a-1 {d} -setup {\n  set x   1\n} -body {\n\t\tincr x\n} -cleanup {unset x} -result 2\n",
+            "test a-1 {d} -setup {\n    set x 1\n} -body {\n    incr x\n} -cleanup { unset x } -result 2\n",
+        ),
+        (
+            "tcltest::test a-1 {d} {\nset x 1 } 1\n",
+            "tcltest::test a-1 {d} {\n    set x 1\n} 1\n",
+        ),
+        ("test a-1 {d} {set x 1} 1\n", "test a-1 {d} { set x 1 } 1\n"),
+        (
+            "test a-1 {d} -setup {\n} -body {\n\n}\n",
+            "test a-1 {d} -setup {} -body {}\n",
+        ),
+        // Only the scripts of a test: another short body still goes inline.
+        ("catch {\n    set x 1\n}\n", "catch { set x 1 }\n"),
+    ] {
+        let formatted = fmt(&format!("{head}{written}"));
+        assert_eq!(formatted, format!("{head}{laid_out}"));
+        assert_eq!(fmt(&formatted), formatted);
+    }
+}
+
+#[test]
 fn fmt_never_inline_body_dict_for_always_expands() {
     // `dict for` carries NEVER_INLINE_BODY, so even a tiny body expands.
     // tclsh-proof (iteration identical):

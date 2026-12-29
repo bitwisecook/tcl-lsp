@@ -939,12 +939,41 @@ fn count_body_commands(body_text: &str) -> usize {
     count
 }
 
+/// When a body may stand on its command's own line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum InlineBody {
+    Never,
+    /// The scripts of a test: a short one that was written over several lines
+    /// keeps them.
+    AsWritten,
+    WhenShort,
+}
+
+impl InlineBody {
+    fn of(spec: Option<&tcl_registry::CommandSpec>) -> Self {
+        match spec {
+            Some(spec) if spec.traits.contains(Traits::NEVER_INLINE_BODY) => Self::Never,
+            Some(spec) if spec.ordered_caller_scripts.is_some() => Self::AsWritten,
+            _ => Self::WhenShort,
+        }
+    }
+
+    /// The rule for one body, whose source is `written`.
+    fn for_body(self, written: &str) -> Self {
+        if self == Self::AsWritten && written.contains('\n') {
+            Self::Never
+        } else {
+            self
+        }
+    }
+}
+
 /// Whether a body is short enough to keep on one line.
 fn body_can_be_inline(
     body_text: &str,
     config: &FormatterConfig,
     current_line_len: usize,
-    never_inline: bool,
+    inline: InlineBody,
 ) -> bool {
     if config.expand_single_line_bodies
         && count_body_commands(body_text) >= config.min_body_commands_for_expansion
@@ -958,7 +987,7 @@ fn body_can_be_inline(
     if stripped.is_empty() {
         return true;
     }
-    if never_inline {
+    if inline == InlineBody::Never {
         return false;
     }
     if stripped.contains('\n') || stripped.contains('{') || stripped.contains('}') {
@@ -989,13 +1018,13 @@ fn append_body_no_space(
     config: &FormatterConfig,
     indent: &str,
     current_line_len: usize,
-    never_inline: bool,
+    inline: InlineBody,
 ) {
-    let inline = body_can_be_inline(body, config, current_line_len, never_inline);
+    let on_one_line = body_can_be_inline(body, config, current_line_len, inline);
     let stripped = body.trim();
     if stripped.is_empty() {
         parts.push("{}".to_owned());
-    } else if inline {
+    } else if on_one_line {
         parts.push(format!("{{ {stripped} }}"));
     } else {
         parts.push("{\n".to_owned());
@@ -1029,7 +1058,7 @@ fn render_lambda_literal_arg(
     config: &FormatterConfig,
     indent: &str,
     current_line_len: usize,
-    never_inline: bool,
+    inline: InlineBody,
 ) -> String {
     let source = sm.source();
     let fallback = || format!("{{{}}}", arg.text);
@@ -1049,7 +1078,7 @@ fn render_lambda_literal_arg(
         config,
         indent,
         current_line_len,
-        never_inline,
+        inline,
     );
     let params_rendered = normalise_param_list(&elems.params, config.word_rules());
     let body_rendered = body_parts.concat();
@@ -1264,8 +1293,9 @@ fn reconstruct_command(
 
     let expr_args = identify_expr_args(cmd, registry);
     let keyword_rewrites = keyword_rewrites_for(cmd, registry, config);
-    let spec_traits = registry.get(&cmd.resolved_name).map(|s| s.traits);
-    let never_inline = spec_traits.is_some_and(|t| t.contains(Traits::NEVER_INLINE_BODY));
+    let spec = registry.get(&cmd.resolved_name);
+    let spec_traits = spec.map(|s| s.traits);
+    let inline = InlineBody::of(spec);
 
     let mut parts: Vec<String> = Vec::new();
     let mut in_brace_chain = false;
@@ -1297,7 +1327,7 @@ fn reconstruct_command(
                     config,
                     indent,
                     current_line_len,
-                    never_inline,
+                    inline.for_body(&arg.text),
                 );
                 in_brace_chain = true;
             }
@@ -1310,7 +1340,7 @@ fn reconstruct_command(
                     config,
                     indent,
                     current_line_len,
-                    never_inline,
+                    inline,
                 ));
                 in_brace_chain = true;
             }
