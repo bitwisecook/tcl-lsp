@@ -1304,7 +1304,7 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T10:30Z **#3451 (13) is (2.2.8) (steward, by the maintainer's rule):** `incr a($i)` with `[array exists a]` is ordinary code. #3359 goes to 14, #3373 to 02 and #3412 to 01, all unmarked. **16 issues block 2.2.8 (the titles with "(2.2.8)" decide).**
 
 - 2026-12-24T10:52Z **#3453 (02) is (2.2.8), and this is the rule (maintainer):** `tcl opt` removes an iRule variable that nothing reads only if it has the whole configuration and all iRules, or a file list from the user with all iRules. Otherwise it keeps the variable, with a comment that it may be unused but that this cannot be determined without access to all iRules.
-- 2026-12-24T10:52Z **Issues filed after the stop (steward, by the maintainer's rule):** #3457 is (2.2.8) and goes to 14; #3432 already fixes its two programs. Unmarked, with owners: 14 #3454, #3455 (see M3); 08 #3456, #3458, #3459, #3460; 13 #3461; 17 #3462; 02 #3463, #3464, #3466 to #3471; 03 #3472, #3476; 01 #3473, #3474, #3475. **63 issues block 2.2.8.**
+- 2026-12-24T10:52Z **Issues filed after the stop (steward, by the maintainer's rule):** #3457 is (2.2.8) and goes to 14; #3432 already fixes its two programs. Unmarked, with owners: 14 #3454, #3455 (see M3); 08 #3456, #3458, #3459, #3460; 13 #3461; 17 #3462; 02 #3463, #3464, #3466 to #3471; 03 #3472, #3476; 01 #3473, #3474, #3475. **16 issues block 2.2.8 (the titles with "(2.2.8)" decide).**
 
 ### Questions for the maintainer
 
@@ -1330,11 +1330,11 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T18:26Z, 278 open, 16 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T19:06Z, 279 open, 16 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
-| 01 | — | #3271 #3272 #3313 #3344 #3381 #3284 #3404 #3475 #3574 #3575 #3590 #3592 |
+| 01 | — | #3271 #3272 #3313 #3344 #3381 #3284 #3404 #3475 #3574 #3575 #3590 #3592 #3593 |
 | 02 | #3514 #3541 | #3453 #2290 #3083 #3099 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3270 #3274 #3275 #3279 #3280 #3288 #3397 #3413 #3470 #3471 #3535 #3400 #3401 #3506 #3559 |
 | 03 | #3507 #3570 | #3296 #3338 #3345 #3297 #3347 #3436 #3403 #3406 #3407 #3408 #3437 |
 | 04 | — | #3480 #3531 #3156 #3157 #3158 #3094 #3095 #3221 #3520 #3521 #3563 #3473 #3474 #3533 |
@@ -1395,7 +1395,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-29T18:26Z on `rust` `1d0d55276a` (#3576). 16 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-29T19:06Z on `rust` `1d0d55276a` (#3576). 16 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
