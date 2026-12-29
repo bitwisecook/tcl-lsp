@@ -2526,6 +2526,39 @@ fn runs_in_a_child<'w>(
     matches!(interpreter, tcl_registry::InterpreterScope::Named(_))
 }
 
+/// The script a word holds: the text of a brace-quoted word, or what a quoted
+/// or bare word that substitutes no variable or command evaluates to.
+fn script_text(word: &CommandWord, config: tcl_lexer::LexerConfig) -> Option<String> {
+    if word.braced_literal {
+        return Some(word.text.clone());
+    }
+    word.literal()
+        .map(|text| tcl_lexer::backslash_subst_in(text, config.escapes).into_owned())
+}
+
+/// The first of the arguments that a command joins into one script for this
+/// frame (`eval set n 5`, `interp eval {} set n 5`).
+fn joined_script_start<'w>(
+    registry: &CommandRegistry,
+    (lookup, args): (&str, &[&str]),
+    written: impl Fn(usize) -> Option<&'w CommandWord>,
+) -> Option<usize> {
+    registry
+        .frame_effect(lookup)
+        .and_then(|effect| effect.current_frame_script_start(args, registry))
+        .or_else(|| {
+            let joins = registry
+                .invocation_traits(lookup, args, registry.own_surface_query())
+                .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS)
+                && !runs_in_a_child(registry, (lookup, args), written);
+            let bodies = joins.then(|| registry.plain_body_arg_indices(lookup, args))?;
+            bodies
+                .into_iter()
+                .min()
+                .filter(|start| start + 1 < args.len())
+        })
+}
+
 /// Descend the scripts a recovered command runs in this frame: a protected
 /// script, any other plain body (`if`, `foreach`, `time`), the words `eval`
 /// and `uplevel 0` join, and the command regions of a `subst` template. Any
@@ -2545,33 +2578,10 @@ fn walk_frame_scripts(
     let registry = context.registry;
     let protected = protected_scripts(registry, lookup, args);
     let written = |index: usize| words.get(index.checked_sub(shift)? + 1);
-    // The script is the text of a brace-quoted word, or what a quoted or bare
-    // word that substitutes no variable or command evaluates to.
-    let script_text = |word: &CommandWord| {
-        if word.braced_literal {
-            Some(word.text.clone())
-        } else {
-            word.literal().map(|text| {
-                tcl_lexer::backslash_subst_in(text, context.config.escapes).into_owned()
-            })
-        }
-    };
-    let joined = registry
-        .frame_effect(lookup)
-        .filter(|_| !unresolved)
-        .and_then(|effect| effect.current_frame_script_start(args, registry))
-        .or_else(|| {
-            // `interp eval {} set n 5`
-            let joins = !unresolved
-                && registry
-                    .invocation_traits(lookup, args, registry.own_surface_query())
-                    .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS)
-                && !runs_in_a_child(registry, (lookup, args), written);
-            let bodies = joins.then(|| registry.plain_body_arg_indices(lookup, args));
-            bodies
-                .and_then(|bodies| bodies.into_iter().min())
-                .filter(|start| start + 1 < args.len())
-        });
+    let script_text = |word: &CommandWord| script_text(word, context.config);
+    let joined = (!unresolved)
+        .then(|| joined_script_start(registry, (lookup, args), written))
+        .flatten();
     if let Some(start) = joined {
         let script: Option<Vec<String>> = (start..args.len())
             .map(|index| written(index).and_then(script_text))

@@ -67,7 +67,16 @@ impl StoredRebindings {
             if !mutates {
                 continue;
             }
-            let command = first_command(source, start);
+            let place = Place::of(source, start);
+            let known_command = |name: &str| {
+                name.starts_with('$')
+                    || registry.get(tail(name)).is_some()
+                    || procedures.contains_key(tail(name))
+            };
+            if place.is_prose(known_command) {
+                continue;
+            }
+            let command = first_command(source, start, place.quoted);
             let may_matter = words_of(command).skip(1).any(|(_, name)| {
                 procedures.contains_key(tail(name))
                     || registry.get(tail(name)).is_some()
@@ -110,11 +119,77 @@ fn words_of(text: &str) -> impl Iterator<Item = (usize, &str)> {
         .filter(|(_, word)| !word.is_empty())
 }
 
+/// Where a word of the source stands.
+struct Place<'a> {
+    /// Whether a quotation mark on the line opens the text that holds it.
+    quoted: bool,
+    /// What the line, script or string that holds the word has before it.
+    before: &'a str,
+}
+
+impl<'a> Place<'a> {
+    fn of(source: &'a str, start: usize) -> Self {
+        let line = source[..start].rfind('\n').map_or(0, |at| at + 1);
+        let text = &source[line..start];
+        let mut depth = 0_u32;
+        for (at, c) in text.char_indices().rev() {
+            let left = &text[..at];
+            let backslashes = left.len() - left.trim_end_matches('\\').len();
+            if backslashes % 2 == 1 {
+                continue;
+            }
+            let opens = match c {
+                '}' | ']' => {
+                    depth += 1;
+                    false
+                }
+                '{' | '[' if depth > 0 => {
+                    depth -= 1;
+                    false
+                }
+                '{' | '[' => true,
+                '"' => {
+                    depth == 0
+                        && left
+                            .chars()
+                            .next_back()
+                            .is_none_or(|c| c.is_whitespace() || "{[(".contains(c))
+                }
+                _ => false,
+            };
+            if opens {
+                return Self {
+                    quoted: c == '"',
+                    before: &text[at + 1..],
+                };
+            }
+        }
+        Self {
+            quoted: false,
+            before: text,
+        }
+    }
+
+    /// Whether the word is part of a comment, or of a string that no command
+    /// starts (`"usage: proc name args body"`).
+    fn is_prose(&self, known_command: impl Fn(&str) -> bool) -> bool {
+        let line = self.before.trim_start();
+        if line.starts_with('#') && !line.contains(['[', ']', '{', '}', '"']) {
+            return true;
+        }
+        let command = self.before.rsplit(';').next().unwrap_or_default();
+        self.quoted
+            && command
+                .split_whitespace()
+                .next()
+                .is_some_and(|head| !known_command(head))
+    }
+}
+
 /// The text from `start` to the end of its line, less what follows the word,
 /// list or string that holds the command.
-fn first_command(source: &str, start: usize) -> &str {
+fn first_command(source: &str, start: usize, quoted: bool) -> &str {
     let text = &source[start..];
-    let quoted = source[..start].ends_with('"');
     let (mut depth, mut escaped) = (0_u32, false);
     for (at, c) in text.char_indices() {
         match c {
@@ -165,4 +240,33 @@ fn names_bound_by(text: &str, registry: &CommandRegistry) -> Vec<String> {
         .filter(|name| !name.is_empty() && !name.contains(['$', '[']))
         .map(nqn)
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Place;
+
+    #[test]
+    fn a_word_in_prose_starts_no_command() {
+        let known = |name: &str| name.starts_with('$') || ["after", "eval"].contains(&name);
+        for (before, prose) in [
+            ("", false),
+            ("# ", true),
+            ("  # see ", true),
+            ("# [", false),
+            ("set s {", false),
+            ("puts \"usage: ", true),
+            ("eval \"", false),
+            ("eval \"set x 1; ", false),
+            ("set s \"after 0 ", false),
+            ("set s \"$run ", false),
+            ("puts \"a\" ; ", false),
+            ("puts \"now [", false),
+            ("eval \"list {a} \\\"", true),
+        ] {
+            let source = format!("set x 1\n{before}rename string {{}}");
+            let start = source.len() - "rename string {}".len();
+            assert_eq!(Place::of(&source, start).is_prose(known), prose, "{before}");
+        }
+    }
 }
