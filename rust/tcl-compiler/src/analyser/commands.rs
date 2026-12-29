@@ -2941,7 +2941,7 @@ impl Analyser {
             scope_path,
         );
         self.emit_w002_disabled_command(cmd_name, cmd_tok, scope_path);
-        self.emit_e004_clause_shape_diagnostic(cmd_name, args, cmd_tok, arg_tokens);
+        self.emit_e004_clause_shape_diagnostic(cmd_name, args, cmd_tok, arg_tokens, arg_expand_in);
         if let Some(gate) = self
             .registry
             .as_ref()

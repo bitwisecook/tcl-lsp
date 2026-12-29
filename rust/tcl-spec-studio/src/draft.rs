@@ -1761,6 +1761,18 @@ fn subcommand_option_surface(d: &mut Draft, sub: &SubCommand, lost: &mut Unrecov
         "option_placement".into(),
         json!(catalogue::variant_name(&sub.option_placement)),
     );
+    d.insert(
+        "max_leading_option_words".into(),
+        opt_index(sub.max_leading_option_words),
+    );
+    d.insert(
+        "reserved_trailing_words".into(),
+        json!(sub.reserved_trailing_words),
+    );
+    d.insert(
+        "reserved_trailing_surface".into(),
+        dialects(sub.reserved_trailing_surface),
+    );
 }
 
 fn subcommand_rest(d: &mut Draft, sub: &SubCommand, lost: &mut Unrecovered) {
@@ -1858,10 +1870,6 @@ fn subcommand_rest(d: &mut Draft, sub: &SubCommand, lost: &mut Unrecovered) {
     d.insert(
         "defines_command_at".into(),
         opt_index(sub.defines_command_at),
-    );
-    d.insert(
-        "max_leading_option_words".into(),
-        opt_index(sub.max_leading_option_words),
     );
 }
 
@@ -2237,6 +2245,10 @@ fn command_options(d: &mut Draft, spec: &CommandSpec, lost: &mut Unrecovered) {
     d.insert(
         "closed_value_args".into(),
         index_list(spec.closed_value_args),
+    );
+    d.insert(
+        "arg_values_accept_prefix".into(),
+        json!(spec.arg_values_accept_prefix),
     );
     command_irules_events(d, spec, lost);
     d.insert("options".into(), option_rows(spec.options, lost));

@@ -189,6 +189,11 @@ const ROWS: &[Row] = &[
         "",
     ),
     one(
+        "reserved_trailing_surface",
+        "The dialects in which a subcommand reserves its trailing words.",
+        "Unset means all of them.",
+    ),
+    one(
         "max_leading_option_words",
         "How many leading option words may precede the operands.",
         "",

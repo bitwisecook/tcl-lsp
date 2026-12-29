@@ -100,6 +100,7 @@ const fn normalise_sub(
         detail,
         synopsis,
         options: &PROFILE_OPTIONS,
+        reserved_trailing_words: 1,
         pure: true,
         return_type: Some(TclType::String),
         semantics: SemanticsDeclaration::Declared(

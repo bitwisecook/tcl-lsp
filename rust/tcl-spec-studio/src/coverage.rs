@@ -226,6 +226,7 @@ pub fn witness_command_spec(spec: &CommandSpec) {
         excluded_events: _,
         unsafe_command: _,
         closed_value_args: _,
+        arg_values_accept_prefix: _,
         event_requires: _,
         event_requirement_forms: _,
         event_emits: _, event_emission_forms: _,
@@ -399,6 +400,10 @@ pub const COMMAND_SPEC: &[Field] = &[
     f("excluded_events", Surface::Key("excluded_events")),
     f("unsafe_command", Surface::Key("unsafe_command")),
     f("closed_value_args", Surface::Key("closed_value_args")),
+    f(
+        "arg_values_accept_prefix",
+        Surface::Key("arg_values_accept_prefix"),
+    ),
     f("event_requires", Surface::Key("event_requires")),
     f(
         "event_requirement_forms",
@@ -613,6 +618,8 @@ pub fn witness_sub_command(sub: &SubCommand) {
         creates_instance_at: _,
         defines_command_at: _,
         max_leading_option_words: _,
+        reserved_trailing_words: _,
+        reserved_trailing_surface: _,
     } = sub;
 }
 
@@ -746,6 +753,14 @@ pub const SUB_COMMAND: &[Field] = &[
     f(
         "max_leading_option_words",
         Surface::Key("max_leading_option_words"),
+    ),
+    f(
+        "reserved_trailing_words",
+        Surface::Key("reserved_trailing_words"),
+    ),
+    f(
+        "reserved_trailing_surface",
+        Surface::Key("reserved_trailing_surface"),
     ),
 ];
 

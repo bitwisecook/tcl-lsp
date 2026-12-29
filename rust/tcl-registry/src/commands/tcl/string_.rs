@@ -1050,6 +1050,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         name: "compare",
         semantic_operation: Some(SemanticOperationId::Intrinsic(IntrinsicId::StringCompare)),
         arity: Arity::at_least(2),
+        reserved_trailing_words: 2,
         detail: "Compare two strings lexicographically.",
         synopsis: "string compare ?-nocase? ?-length length? string1 string2",
         pure: true,
@@ -1092,6 +1093,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         name: "equal",
         semantic_operation: Some(SemanticOperationId::Intrinsic(IntrinsicId::StringEqual)),
         arity: Arity::at_least(2),
+        reserved_trailing_words: 2,
         detail: "Test string equality.",
         synopsis: "string equal ?-nocase? ?-length length? string1 string2",
         pure: true,
@@ -1450,6 +1452,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
         name: "match",
         arity: Arity::at_least(2),
+        reserved_trailing_words: 2,
         detail: "Test glob-style pattern match.",
         synopsis: "string match ?-nocase? pattern string",
         pure: true,
