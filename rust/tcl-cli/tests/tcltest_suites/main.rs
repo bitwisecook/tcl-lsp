@@ -20,88 +20,50 @@
 //! programs for each rule of tcltest, and the test files of Tcl and Tcllib.
 //! Both keep today's faults in a table that a fix has to shorten.
 
-mod programs;
+#[path = "../common/real_tcl.rs"]
+mod real_tcl;
 mod suite_reports;
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::path::Path;
 
-struct Report {
-    file: PathBuf,
-    line: usize,
-    code: String,
-    severity: String,
-}
+use real_tcl::Programs;
 
-fn repository_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
+fn programs() -> Programs {
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tcltest/programs");
+    let texts = std::fs::read_dir(directory)
         .unwrap()
-}
-
-/// A new empty directory, removed when dropped.
-struct ScratchDirectory(PathBuf);
-
-impl ScratchDirectory {
-    fn new() -> Self {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let path = std::env::temp_dir().join(format!(
-            "tcltest-suites-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
-        std::fs::create_dir(&path).unwrap();
-        Self(path)
-    }
-}
-
-impl Drop for ScratchDirectory {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-/// Every diagnostic of the built `tcl` for `files`, read as Tcl `release`.
-fn diag(release: &str, files: &[PathBuf]) -> Vec<Report> {
-    let output = Command::new(env!("CARGO_BIN_EXE_tcl"))
-        .env(
-            "XDG_CONFIG_HOME",
-            std::env::temp_dir().join("tcltest-suites-no-config"),
-        )
-        .args(["diag", "--json", "--fail-on", "none", "--dialect"])
-        .arg(format!("tcl{release}"))
-        .args(files)
-        .output()
-        .expect("spawn tcl");
-    let parsed: serde_json::Value = serde_json::from_slice(&output.stdout)
-        .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&output.stderr)));
-    let parsed = parsed.as_array().expect("one entry per file");
-    assert_eq!(parsed.len(), files.len(), "every file is analysed");
-    let text = |value: &serde_json::Value| value.as_str().unwrap().to_owned();
-    parsed
-        .iter()
-        .flat_map(|entry| {
-            let file = PathBuf::from(text(&entry["file"]));
-            entry["diagnostics"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(move |row| Report {
-                    file: file.clone(),
-                    line: usize::try_from(row["line"].as_u64().unwrap()).unwrap(),
-                    code: text(&row["code"]),
-                    severity: text(&row["severity"]),
-                })
+        .map(|entry| {
+            let path = entry.unwrap().path();
+            let name = path.file_stem().unwrap().to_str().unwrap().to_owned();
+            (name, std::fs::read_to_string(path).unwrap())
         })
-        .collect()
+        .collect();
+    Programs {
+        texts,
+        outcomes: include_str!("../fixtures/tcltest/outcomes.tsv"),
+        reports: include_str!("../fixtures/tcltest/reports.tsv"),
+        arguments: &["-verbose", "ps"],
+        ignored: &[],
+    }
 }
 
-/// The tab-separated rows of a table, without its comment lines.
-fn rows(table: &str) -> impl Iterator<Item = Vec<&str>> {
-    table
-        .lines()
-        .filter(|line| !line.starts_with('#') && !line.is_empty())
-        .map(|line| line.split('\t').collect())
+#[test]
+fn every_program_has_one_outcome_per_release() {
+    programs().check_tables(&["8.4", "8.5", "8.6", "9.0", "9.1"]);
+}
+
+#[test]
+fn real_tcl_gives_the_recorded_outcomes() {
+    programs().check_outcomes(&["8.4", "8.5", "8.6", "9.0", "9.1"]);
+}
+
+#[test]
+fn the_reports_are_the_recorded_ones() {
+    programs().check_reports(&["8.4", "8.6", "9.0"], 15);
+}
+
+#[test]
+#[ignore = "analyses each program alone for each release; run explicitly with --ignored"]
+fn each_program_alone_gets_the_recorded_reports() {
+    programs().check_reports(&["8.4", "8.5", "8.6", "9.0", "9.1"], 1);
 }

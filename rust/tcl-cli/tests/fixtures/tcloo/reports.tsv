@@ -1,0 +1,241 @@
+# program	releases	line	code	severity	status	reason
+unknown_method_public	8.6-9.1	3	W308	warning	expected	the error
+unknown_method_named	8.6-9.1	3	W308	warning	expected	the error
+unknown_method_my	8.6-9.1	1	W308	warning	expected	the error
+unknown_method_self	8.6-9.1	1	W308	warning	expected	the error
+unknown_method_inline	8.6-9.1	2	W308	warning	expected	the error
+unexported_call	8.6-9.1	3	W308	warning	expected	the error
+class_unknown_sub	8.6-9.1	2	W308	warning	expected	the error
+class_unknown_sub2	8.6-9.1	2	W308	warning	expected	the error
+method_few_args	8.6-9.1	3	E002	error	expected	the error
+method_many_args	8.6-9.1	3	E003	error	expected	the error
+my_wrong_args	8.6-9.1	1	E002	error	expected	the error
+ctor_wrong_args	8.6-9.1	2	E002	error	expected	the error
+ctor_wrong_args_create	8.6-9.1	2	E002	error	expected	the error
+ctor_none_args_inherit	8.6-9.1	3	E002	error	expected	the error
+create_no_name	8.6-9.1	2	E002	error	expected	the error
+next_wrong_args	8.6-9.1	2	E002	error	expected	the error
+next_ctor_wrong_args	8.6-9.1	*	*	*	missing	no next constructor implementation
+next_none	8.6-9.1	*	*	*	missing	no next method implementation
+next_none_ctor	8.6-9.1	*	*	*	missing	no next constructor implementation
+nextto_not_super	8.6-9.1	*	*	*	missing	method has no non-filter implementation by "Z"
+nextto_unknown	8.6-9.1	*	*	*	missing	Zed does not refer to an object
+next_outside	8.6-9.1	1	W123	hint	expected	the error
+self_outside	8.6-9.1	1	W123	hint	expected	the error
+my_outside	8.6-9.1	1	W123	hint	expected	the error
+self_bad_sub	8.6-9.1	1	W127	warning	expected	the error
+superclass_unknown	8.6-9.1	1	W123	hint	expected	the error
+superclass_noclass	8.6-9.1	*	*	*	missing	only a class can be a superclass
+superclass_cycle	8.6-9.1	*	*	*	missing	attempt to form circular dependency graph
+superclass_self	8.6-9.1	*	*	*	missing	attempt to form circular dependency graph
+mixin_unknown	8.6-9.1	1	W123	hint	expected	the error
+mixin_self	8.6-9.1	*	*	*	missing	may not mix a class into itself
+superclass_dup	8.6-9.1	*	*	*	missing	class should only be a direct superclass once
+define_unknown_cmd	8.6-9.1	1	W123	hint	expected	the error
+define_unknown_class	8.6-9.1	1	W123	hint	expected	the error
+define_on_object	8.6-9.1	*	*	*	missing	obj does not refer to a class
+define_arity	8.6-9.1	1	E002	error	expected	the error
+define_ctor_arity	8.6-9.1	1	E002	error	expected	the error
+define_dtor_arity	8.6-9.1	1	E003	error	expected	the error
+method_bad_params	8.6-9.1	1	E006	error	expected	the error
+deletemethod_unknown	8.6-9.1	2	W315	warning	expected	the error
+renamemethod_unknown	8.6-9.1	2	W315	warning	expected	the error
+renamemethod_exists	8.6-9.1	2	W315	warning	expected	the error
+variable_qualified	8.6-9.1	*	*	*	missing	invalid declared variable name "a::b": must not contain namespace separators
+variable_array	8.6-9.1	*	*	*	missing	invalid declared variable name "a(b)": must not refer to an array element
+slot_badop	8.6	*	*	*	missing	unknown method "-frob": must be -append, -clear or -set
+slot_badop	9.0-9.1	*	*	*	missing	unknown method "-frob": must be -append, -appendifnew, -clear, -prepend, -remove or -set
+class_exists	8.6-9.1	*	*	*	missing	can't create object "B": command already exists with that name
+obj_exists	8.6-9.1	*	*	*	missing	can't create object "x": command already exists with that name
+use_after_destroy	8.6-9.1	*	*	*	missing	invalid command name "::oo::Obj#"
+use_after_destroy_named	8.6-9.1	4	W123	hint	expected	the error
+use_after_destroy_named	8.6-9.1	4	W128	warning	expected	the error
+class_destroy_new	8.6-9.1	3	W123	hint	expected	the error
+class_destroy_new	8.6-9.1	3	W128	warning	expected	the error
+forward_noargs	8.6-9.1	1	E002	error	expected	the error
+forward_target_missing	8.6-9.1	1	W123	hint	expected	the error
+forward_arity	8.6-9.1	*	*	*	missing	wrong # args: should be "::oo::Obj# f b"
+undeclared_ivar	8.6-9.1	1	W210	warning	expected	the error
+ivar_never_set	8.6-9.1	1	W210	warning	expected	the error
+method_local_unset	8.6-9.1	1	W210	warning	expected	the error
+param_shadow_ivar	8.6-9.1	*	*	*	missing	can't read "n": no such variable
+info_bad_sub	8.6	*	*	*	missing	unknown or ambiguous subcommand "methds": must be call, constructor, definition, destructor, filters, forward, instances, methods, methodtype, mixins, subclasses, superclasses, or variables
+info_bad_sub	9.0-9.1	*	*	*	missing	unknown or ambiguous subcommand "methds": must be call, constructor, definition, definitionnamespace, destructor, filters, forward, instances, methods, methodtype, mixins, properties, subclasses, superclasses, or variables
+info_not_class	8.6-9.1	*	*	*	missing	"o" is not a class
+info_arity	8.6-9.1	2	E002	error	expected	the error
+info_bad_opt	8.6	*	*	*	missing	bad option "-bogus": must be -all, -localprivate, or -private
+info_bad_opt	9.0-9.1	*	*	*	missing	bad option "-bogus": must be -all, -localprivate, -private, or -scope
+objdefine_unknown	8.6-9.1	1	W123	hint	expected	the error
+objdefine_badword	8.6-9.1	2	W123	hint	expected	the error
+objdefine_del_method	8.6-9.1	3	W315	warning	expected	the error
+class_copy_arity	8.6-9.1	1	E002	error	expected	the error
+copy_nonobj	8.6-9.1	*	*	*	missing	q does not refer to an object
+method_call_noarg	8.6-9.1	3	E001	error	expected	the error
+objdefine_unknown_method	8.6-9.1	*	*	*	missing	unknown method "bogus": must be destroy, e or m
+dtor_error	8.6-9.1	1	W210	warning	expected	the error
+return_in_body	8.6-9.1	*	*	*	missing	invoked "break" outside of a loop
+objtype_flow_param	8.6-9.1	4	W308	warning	expected	the error
+objtype_field	8.6-9.1	2	W308	warning	expected	the error
+dup_method_ok_shadow	8.6-9.1	*	*	*	missing	wrong # args: should be "::oo::Obj# m x"
+my_method_typo_ns	8.6-9.1	1	W308	warning	expected	the error
+varname_arity	8.6-9.1	*	*	*	missing	wrong # args: should be "my varname varName"
+class_method_via_instance	8.6-9.1	*	*	*	missing	unknown method "mk": must be destroy
+instance_method_on_class	8.6-9.1	2	W308	warning	expected	the error
+abstract_new	8.6	1	W002	warning	expected	not in this release
+abstract_new	8.6-9.1	2	W250	warning	expected	the error
+singleton_create	8.6	1	W002	warning	expected	not in this release
+singleton_create	9.0-9.1	*	*	*	missing	unknown method "create": must be destroy or new
+singleton_destroy	8.6	1	W002	warning	expected	not in this release
+singleton_destroy	9.0-9.1	*	*	*	missing	may not destroy a singleton object
+private_call	8.6	1	W002	warning	expected	not in this release
+private_call	8.6-9.1	2	W308	warning	expected	the error
+private_sub	8.6	1	W002	warning	expected	not in this release
+private_sub	8.6-9.1	2	W308	warning	expected	the error
+private_var_sub	8.6	1	W002	warning	expected	not in this release
+private_var_sub	9.0-9.1	*	*	*	missing	can't read "v": no such variable
+prop_unknown	8.6	1	W002	warning	expected	not in this release
+prop_unknown	9.0-9.1	*	*	*	missing	bad property "-beta": must be -alpha
+prop_readonly_write	8.6	1	W002	warning	expected	not in this release
+prop_readonly_write	9.0-9.1	*	*	*	missing	property "-alpha" is read only
+prop_badkind	8.6	1	W002	warning	expected	not in this release
+prop_badkind	9.0-9.1	*	*	*	missing	bad kind "readonly": must be readable, readwrite, or writable
+prop_badopt	8.6	1	W002	warning	expected	not in this release
+prop_badopt	9.0-9.1	*	*	*	missing	bad option "-gett": must be -get, -kind, or -set
+prop_plain_class	8.6	1	W002	warning	expected	not in this release
+prop_plain_class	9.0-9.1	*	*	*	missing	invalid command name "property"
+prop_name_dash	8.6	1	W002	warning	expected	not in this release
+prop_name_dash	9.0-9.1	*	*	*	missing	bad property name "-alpha": must not begin with -
+prop_unset_read	8.6	1	W002	warning	expected	not in this release
+prop_unset_read	9.0-9.1	*	*	*	missing	can't read "alpha": no such variable
+prop_odd	8.6	1	W002	warning	expected	not in this release
+prop_odd	9.0-9.1	*	*	*	missing	wrong # args: should be "::oo::Obj# configure ?-option value ...?"
+classvariable_arity	8.6	1	W120	warning	expected	a package has it in this release
+classvariable_arity	9.0-9.1	1	E002	error	expected	the error
+classvariable_undefined	8.6	1	W120	warning	expected	a package has it in this release
+classvariable_undefined	9.0-9.1	*	*	*	missing	can't read "nope": no such variable
+classmethod_unknown	8.6	1	W002	warning	expected	not in this release
+classmethod_unknown	8.6-9.1	2	W308	warning	expected	the error
+classmethod_args	8.6	1	W002	warning	expected	not in this release
+classmethod_args	9.0-9.1	*	*	*	missing	wrong # args: should be "C f x"
+link_unknown	8.6	1	W120	warning	expected	a package has it in this release
+link_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, destroy, eval, m, unknown, variable or varname
+callback_unknown	8.6	1	W002	warning	expected	not in this release
+callback_unknown	8.6	1	W123	hint	expected	the error
+callback_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, destroy, eval, m, unknown, variable or varname
+myclass_unknown	8.6	1	W123	hint	expected	the error
+myclass_unknown	9.0-9.1	1	W123	hint	false	myclass exists from 9.0
+myclass_unknown	9.0-9.1	*	*	*	missing	unknown method "nope": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname
+method_bad_flag	8.6-9.1	1	E003	error	expected	the error
+defns_badkind	8.6	1	W002	warning	expected	not in this release
+defns_badkind	9.0-9.1	1	E003	error	expected	the error
+defns_missing	8.6	1	W002	warning	expected	not in this release
+defns_missing	9.0-9.1	*	*	*	missing	namespace "::nonesuch" not found
+method_86_flag	8.6	1	W002	warning	expected	not in this release
+method_86_flag	8.6	2	W308	warning	expected	the error
+method_86_flag	9.0-9.1	2	W308	warning	expected	the error
+objdefine	8.6-9.1	7	W123	hint	false	my, as the target of a forward
+forward	8.6-9.1	4	W123	hint	false	my, as the target of a forward
+copy_class	8.6-9.1	3	W307	warning	expected	the command name is computed
+ns_class	8.6-9.1	2	W123	hint	false	found in the class's namespace
+ns_path	8.6-9.1	1	W123	hint	false	found through namespace path
+coroutine_method	8.6-9.1	2	W123	hint	false	the coroutine command
+coroutine_method	8.6-9.1	2	W123	hint	false	the coroutine command
+loops_define	8.6-9.1	3	W308	warning	false	method defined in a loop
+proc_factory	8.6-9.1	3	W307	warning	expected	the command name is computed
+proc_factory	8.6-9.1	3	W123	hint	false	class made by a procedure
+create_with_ns	8.6-9.1	3	W123	hint	false	object made by createWithNamespace
+dict_obj	8.6-9.1	2	W307	warning	expected	the command name is computed
+uplevel_method	8.6-9.1	2	W210	warning	false	set by the method through uplevel
+chain	8.6-9.1	2	W307	warning	expected	the command name is computed
+chain	8.6-9.1	2	W307	warning	expected	the command name is computed
+subst_name	8.6-9.1	3	W307	warning	expected	the command name is computed
+subst_name	8.6-9.1	3	W307	warning	expected	the command name is computed
+string_body	8.6-9.1	1	W105	warning	expected	a body that is not braced
+string_body	8.6-9.1	2	W308	warning	false	class body built as a string
+abbrev86	8.6-9.1	2	W308	warning	false	method defined with a shortened word
+prop_basic	8.6	1	W002	warning	expected	not in this release
+prop_inherit	8.6	1	W002	warning	expected	not in this release
+prop_var	8.6	1	W002	warning	expected	not in this release
+prop_info	8.6	1	W002	warning	expected	not in this release
+prop_info	8.6	2	W135	warning	expected	not in this release
+prop_info	8.6	2	W135	warning	expected	not in this release
+prop_info	8.6	2	W135	warning	expected	not in this release
+abstract	8.6	1	W002	warning	expected	not in this release
+singleton	8.6	1	W002	warning	expected	not in this release
+classmethod	8.6	1	W002	warning	expected	not in this release
+classmethod	8.6	1	W123	hint	expected	the error
+classmethod	9.0-9.1	1	W123	hint	false	myclass exists from 9.0
+classvariable	8.6	1	W002	warning	expected	not in this release
+classvariable	8.6	1	W120	warning	expected	a package has it in this release
+initialize	8.6	1	W002	warning	expected	not in this release
+initialize	8.6	1	W120	warning	expected	a package has it in this release
+link	8.6	1	W120	warning	expected	a package has it in this release
+callback9	8.6	1	W002	warning	expected	not in this release
+callback9	8.6	1	W123	hint	expected	the error
+callback9	8.6	1	W120	warning	expected	a package has it in this release
+private	8.6	1	W002	warning	expected	not in this release
+private	8.6	1	W002	warning	expected	not in this release
+private	8.6	1	W002	warning	expected	not in this release
+private	8.6-9.1	1	W211	hint	false	read through a private block variable
+private_flag	8.6	1	W002	warning	expected	not in this release
+private_flag	8.6	1	W002	warning	expected	not in this release
+private_flag	8.6	1	W002	warning	expected	not in this release
+private_flag	8.6	1	W308	warning	expected	the error
+private_flag	8.6	1	W308	warning	expected	the error
+private_flag	8.6	2	W308	warning	expected	the error
+definitionns	8.6	2	W002	warning	expected	not in this release
+oo_define_ctx	8.6-9.1	1	W123	hint	false	method is a definition word here
+objdefine_prop	8.6	1	W002	warning	expected	not in this release
+objdefine_prop	8.6	3	W002	warning	expected	not in this release
+objdefine_prop	8.6	3	W123	hint	expected	the error
+slots9	8.6	*	*	*	missing	unknown method "-appendifnew": must be -append, -clear or -set
+delegate_ns	8.6	*	*	*	missing	wrong # args: should be "self arg ?arg ...?"
+info_creationid	8.6	1	W135	warning	expected	not in this release
+info_creationid	8.6	1	W135	warning	expected	not in this release
+prop_err_opts	8.6	1	W002	warning	expected	not in this release
+prop_abbrev	8.6	1	W002	warning	expected	not in this release
+self_objdefine_ctor	8.6-9.1	6	W308	warning	false	method added by oo::objdefine [self]
+self_objdefine_ctor	8.6-9.1	6	W308	warning	false	method added by oo::objdefine [self]
+self_objdefine_ctor	8.6-9.1	8	W308	warning	false	method added by oo::objdefine [self]
+self_objdefine_ctor	8.6-9.1	8	W308	warning	false	method added by oo::objdefine [self]
+self_objdefine_mixin	8.6-9.1	2	W308	warning	false	method added by oo::objdefine [self]
+self_objdefine_mixin	8.6-9.1	3	W308	warning	false	method added by oo::objdefine [self]
+self_objdefine_method_inline	8.6-9.1	2	W308	warning	false	method added by oo::objdefine [self]
+body_var	8.6-9.1	3	W308	warning	false	class body in a variable
+define_expand	8.6-9.1	4	W308	warning	false	definition made with {*}
+define_self_class	8.6-9.1	2	W308	warning	false	method defined through [self class]
+define_info_class	8.6-9.1	1	W308	warning	false	method defined through info object class
+proc_adds_method	8.6-9.1	4	W308	warning	false	method defined by a procedure
+tailcall_next	8.6-9.1	*	*	*	missing	next may only be called from inside a method
+lambda	8.6-9.1	1	W307	warning	expected	the command name is computed
+metaclass_define_ext	8.6-9.1	2	W308	warning	false	method defined by a metaclass
+metaclass_define_ext	8.6-9.1	3	W308	warning	false	method defined by a metaclass
+proc_returning_obj	8.6-9.1	3	W307	warning	expected	the command name is computed
+proc_returning_obj	8.6-9.1	3	W307	warning	expected	the command name is computed
+create_auto	8.6-9.1	2	W123	hint	false	object made by the constructor
+next_varargs_ctor	8.6-9.1	*	*	*	missing	no next constructor implementation
+method_upvar_out	8.6-9.1	4	W210	warning	false	set by the method through upvar
+method_default_expr	8.6-9.1	2	W308	warning	expected	the error
+cfg_plain_class_use	8.6	1	W002	warning	expected	not in this release
+cfg_varlink	8.6	1	W002	warning	expected	not in this release
+log_nspath	8.6-9.1	2	W002	warning	false	the class's own log command
+log_nspath	8.6-9.1	2	W123	hint	false	the class's own log command
+classns_proc	8.6	1	W002	warning	expected	not in this release
+myclass_use	8.6	1	W123	hint	expected	the error
+myclass_use	9.0-9.1	1	W123	hint	false	myclass exists from 9.0
+callback_args	8.6	1	W002	warning	expected	not in this release
+callback_args	8.6	1	W123	hint	expected	the error
+objdef_private	8.6	2	W002	warning	expected	not in this release
+link_ctor	8.6	1	W120	warning	expected	a package has it in this release
+classvar_multi	8.6	1	W002	warning	expected	not in this release
+classvar_multi	8.6	1	W120	warning	expected	a package has it in this release
+sing_ctor_args	8.6	1	W002	warning	expected	not in this release
+abstract_sub	8.6	1	W002	warning	expected	not in this release
+store_changed_by_my	8.6-9.1	1	I230	info	false	my changes the variable
+ivar_vwait	8.6-9.1	1	W304	info	expected	vwait without --
+loop_my	8.6-9.1	1	W241	warning	false	#3605
+define_llength	8.6-9.1	1	W113	warning	expected	defines a procedure with this name
+forward_break	8.6-9.1	1	W220	hint	false	#3415
+unused_local	8.6-9.1	1	W211	hint	expected	never read
+unused_local	8.6-9.1	1	W211	hint	expected	never read
+minify_ivar_names	8.6-9.1	1	W212	warning	expected	the variable name is computed

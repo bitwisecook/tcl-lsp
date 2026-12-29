@@ -384,17 +384,7 @@ tcl9.0	while-old.test	85	E002	1	false
 tcl9.0	while-old.test	89	E003	1	false
 tcl9.0	while.test	69	E002	1	false
 tcllib2.0	modules/base64/base64.test	28	E003	1	unproven
-tcllib2.0	modules/bee/bee.test	182	E003	1	unproven
 tcllib2.0	modules/control/do.test	232	E003	1	unproven
-tcllib2.0	modules/fileutil/fileutil.test	40	E003	1	unproven
-tcllib2.0	modules/fileutil/fileutil.test	45	E003	1	unproven
-tcllib2.0	modules/fileutil/fileutil.test	97	E003	1	unproven
-tcllib2.0	modules/fileutil/fileutil.test	278	E003	1	unproven
-tcllib2.0	modules/fileutil/fileutil.test	284	E003	1	unproven
-tcllib2.0	modules/fileutil/fileutil.test	285	E003	1	unproven
-tcllib2.0	modules/fileutil/fileutil.test	286	E003	1	unproven
-tcllib2.0	modules/fileutil/fileutil.test	290	E003	1	unproven
-tcllib2.0	modules/grammar_fa/tests/faop_remeps.test	73	E002	1	unproven
 tcllib2.0	modules/math/linalg.test	272	E002	1	false
 tcllib2.0	modules/math/linalg.test	379	E002	1	false
 tcllib2.0	modules/math/linalg.test	491	E002	1	false

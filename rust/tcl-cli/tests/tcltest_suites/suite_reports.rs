@@ -38,6 +38,8 @@ use std::time::{Duration, Instant};
 
 use tcl_dialect::TclVersion;
 
+use super::real_tcl::{ScratchDirectory, diag, in_parallel, rows};
+
 const TABLE: &str = include_str!("../fixtures/tcltest/suite_reports.tsv");
 const UPDATE: &str = "TCLTEST_REPORTS_UPDATE";
 const TRUTH_LIMIT: Duration = Duration::from_secs(120);
@@ -66,9 +68,8 @@ struct Suite {
 
 impl Suite {
     fn tcl() -> Option<Self> {
-        let tree =
-            tcl_test_support::locate_source_tree(&super::repository_root(), TclVersion::V9_0, None)
-                .expect("Tcl 9.0 source tree");
+        let tree = tcl_test_support::locate_source_tree(&repository_root(), TclVersion::V9_0, None)
+            .expect("Tcl 9.0 source tree");
         if tree.is_none() {
             eprintln!("skipped: no Tcl 9.0 source tree (make ensure-tcl90-reference)");
         }
@@ -80,10 +81,8 @@ impl Suite {
     }
 
     fn tcllib() -> Option<Self> {
-        let root = std::env::var_os("TCLLIB_2_0_DIR").map_or_else(
-            || super::repository_root().join("tmp/tcllib-2.0"),
-            PathBuf::from,
-        );
+        let root = std::env::var_os("TCLLIB_2_0_DIR")
+            .map_or_else(|| repository_root().join("tmp/tcllib-2.0"), PathBuf::from);
         if !root.is_dir() {
             eprintln!("skipped: no Tcllib 2.0 under tmp/ (fetch it, or set TCLLIB_2_0_DIR)");
             return None;
@@ -119,28 +118,26 @@ impl Suite {
         found.into_iter().map(|(_, name)| name).collect()
     }
 
-    /// How often `tcl diag` reports an error at each place in `files`.
+    /// How often `tcl diag` reports an error at each place in `files`, each
+    /// analysed alone because the inputs of one run can change each other.
     fn errors(&self, files: &[String]) -> BTreeMap<Place, usize> {
         let mut found = BTreeMap::new();
-        for reports in in_parallel(files, |share| {
-            let paths: Vec<PathBuf> = share.iter().map(|file| self.root.join(file)).collect();
-            super::diag(self.version.version_string(), &paths)
+        for report in in_parallel(files, |file| {
+            diag(self.version.version_string(), &[self.root.join(file)])
         }) {
-            for report in reports {
-                if report.severity != "error" || !report.code.starts_with('E') {
-                    continue;
-                }
-                let file = report.file.strip_prefix(&self.root).unwrap();
-                let file = file.to_str().unwrap().replace('\\', "/");
-                *found.entry((file, report.line, report.code)).or_default() += 1;
+            if report.severity != "error" || !report.code.starts_with('E') {
+                continue;
             }
+            let file = report.file.strip_prefix(&self.root).unwrap();
+            let file = file.to_str().unwrap().replace('\\', "/");
+            *found.entry((file, report.line, report.code)).or_default() += 1;
         }
         found
     }
 
     /// The table's rows for `files`: the count and the status at each place.
     fn recorded(&self, files: &[String]) -> BTreeMap<Place, (usize, String)> {
-        super::rows(TABLE)
+        rows(TABLE)
             .filter(|row| row[0] == self.name && files.iter().any(|file| file == row[1]))
             .map(|row| {
                 (
@@ -182,7 +179,7 @@ impl Suite {
     /// The lines of `file` inside tests that passed under `tclsh`, without
     /// those a failed or skipped run of a test covers too.
     fn passed_lines(&self, tclsh: &Path, file: &str) -> BTreeSet<usize> {
-        let directory = super::ScratchDirectory::new();
+        let directory = ScratchDirectory::new();
         let output = directory.0.join("passed-tests.out");
         let driver =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tcltest/passed_tests.tcl");
@@ -232,14 +229,10 @@ impl Suite {
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect();
-        let passed: BTreeMap<String, BTreeSet<usize>> = in_parallel(&files, |share| {
-            share
-                .iter()
-                .map(|file| (file.clone(), self.passed_lines(&tclsh.path, file)))
-                .collect::<Vec<_>>()
+        let passed: BTreeMap<String, BTreeSet<usize>> = in_parallel(&files, |file| {
+            vec![(file.clone(), self.passed_lines(&tclsh.path, file))]
         })
         .into_iter()
-        .flatten()
         .collect();
         errors
             .into_iter()
@@ -255,30 +248,12 @@ impl Suite {
     }
 }
 
-/// Deal `files` out to one thread per processor and gather what each gives.
-fn in_parallel<T: Send>(files: &[String], work: impl Fn(&[String]) -> T + Sync) -> Vec<T> {
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    let shares: Vec<Vec<String>> = (0..threads)
-        .map(|offset| {
-            files
-                .iter()
-                .skip(offset)
-                .step_by(threads)
-                .cloned()
-                .collect()
-        })
-        .filter(|share: &Vec<String>| !share.is_empty())
-        .collect();
-    std::thread::scope(|scope| {
-        let running: Vec<_> = shares
-            .iter()
-            .map(|share| scope.spawn(|| work(share)))
-            .collect();
-        running
-            .into_iter()
-            .map(|thread| thread.join().unwrap())
-            .collect()
-    })
+/// The root of the checkout.
+fn repository_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap()
 }
 
 fn assert_unchanged(differences: &[String]) {
@@ -312,13 +287,13 @@ fn every_error_on_a_test_file_is_recorded() {
     let mut table = "# suite\tfile\tline\tcode\tcount\tstatus\n".to_owned();
     for suite in suites {
         let suite = suite.expect("an update needs both suites");
-        let rows = suite.table();
-        let now: usize = rows
+        let today = suite.table();
+        let now: usize = today
             .iter()
             .filter(|(_, _, status)| *status == "false")
             .map(|(_, count, _)| count)
             .sum();
-        let before: usize = super::rows(TABLE)
+        let before: usize = rows(TABLE)
             .filter(|row| row[0] == suite.name && row[5] == "false")
             .map(|row| row[4].parse::<usize>().unwrap())
             .sum();
@@ -328,7 +303,7 @@ fn every_error_on_a_test_file_is_recorded() {
             "{}: false reports may only fall, and rose from {before} to {now}",
             suite.name
         );
-        for ((file, line, code), count, status) in rows {
+        for ((file, line, code), count, status) in today {
             writeln!(
                 table,
                 "{}\t{file}\t{line}\t{code}\t{count}\t{status}",
