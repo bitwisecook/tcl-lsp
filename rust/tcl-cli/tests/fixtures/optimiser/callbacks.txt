@@ -8,3 +8,4 @@ proc c {a b} {proc ::string args {return X}; return 0}; puts [lsort -command c {
 proc c {a b} {proc ::string args {return X}; return 0}; proc p {} {return [string length abc]}; lsort -command c {b a}; puts [p]
 proc c {a b} {return [string compare $a $b]}; puts [lsort -command c {b a}]; puts [string length abc]
 proc c {a b} {incr ::n; return 0}; set n 0; lsort -command c {b a}; puts [string length abc]$n
+proc p {} {return [string range foobar 0 2]}; puts [p]; proc ::string args {return X}; puts [p]
