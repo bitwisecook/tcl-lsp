@@ -6681,16 +6681,17 @@ fn apply_command_stmt(
         }
         "self_receiver_words" => spec.self_receiver_words = leak_strs(&list_words(&value)),
         "expected_completion" => match list_words(&value).as_slice() {
-            [codes, script] => {
+            [codes, script, error_code @ ..] if error_code.len() <= 1 => {
                 spec.expected_completion = Some(tcl_registry::ExpectedCompletion {
                     codes_option: leak_str(codes),
                     script_option: leak_str(script),
+                    error_code_option: error_code.first().map(|option| leak_str(option)),
                 });
             }
             _ => log.say(
                 stmt.line,
                 format!(
-                    "expected_completion needs CODES-OPTION SCRIPT-OPTION, got `{value}`; dropped"
+                    "expected_completion needs CODES-OPTION SCRIPT-OPTION ?ERRORCODE-OPTION?, got `{value}`; dropped"
                 ),
             ),
         },

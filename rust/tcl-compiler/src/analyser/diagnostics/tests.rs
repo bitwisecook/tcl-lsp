@@ -17701,6 +17701,106 @@ fn an_error_a_test_expects_is_a_hint() {
 }
 
 #[test]
+fn an_error_code_a_test_asks_for_admits_an_error() {
+    // tcltest 2.5-2.6: `-errorCode` other than `*` makes code 1 the only one
+    // accepted, so these pass in tclsh 8.6-9.1.
+    for (options, severity) in [
+        ("-errorCode {TCL WRONGARGS}", "Hint"),
+        ("-errorCode {TCL WRONGARGS} -returnCodes ok", "Hint"),
+        ("-errorCode *", "Error"),
+        ("-errorCode $code", "Error"),
+    ] {
+        assert_eq!(
+            tcltest_sevs(
+                &format!("test t-1 {{}} -body {{set}} {options} -result x"),
+                "E002"
+            ),
+            [severity],
+            "{options}"
+        );
+    }
+}
+
+#[test]
+fn an_error_a_test_catches_is_a_hint() {
+    // tclsh 8.4-9.1 pass each of these: the caught message is the result.
+    for src in [
+        "test t-1 {} {list [catch {set} msg] $msg} {1 x}",
+        "test t-1 {} {catch {set}} 1",
+        "test t-1 {} -body {\n    catch {set} msg\n    set msg\n} -result x",
+        "test t-1 {} -setup {catch {set}} -body {} -result {}",
+        "test t-1 {} {if {[catch {set}]} {return 1}} 1",
+    ] {
+        assert_eq!(tcltest_sevs(src, "E002"), ["Hint"], "{src}");
+    }
+    for src in ["catch {set}", "proc p {} {catch {set}}\ntest t-1 {} {p} 1"] {
+        assert_eq!(tcltest_sevs(src, "E002"), ["Error"], "{src}");
+    }
+}
+
+#[test]
+fn an_imported_matcher_lambda_binds_its_parameters() {
+    for head in ["customMatch", "::tcltest::customMatch"] {
+        assert!(
+            tcltest_sevs(
+                &format!("{head} same {{apply {{{{e a}} {{string equal $e $a}}}}}}"),
+                "W210"
+            )
+            .is_empty(),
+            "{head}"
+        );
+    }
+}
+
+#[test]
+fn tcltest_entry_points_take_their_optional_argument() {
+    // `cleanupTests ?calledFromAllFile?` and `runAllTests ?shell?`, tcltest
+    // 2.2-2.6.
+    for src in [
+        "cleanupTests 1",
+        "cleanupTests",
+        "runAllTests tclsh",
+        "runAllTests",
+    ] {
+        assert!(tcltest_sevs(src, "E003").is_empty(), "{src}");
+    }
+    assert_eq!(tcltest_sevs("cleanupTests 1 2", "E003"), ["Error"]);
+}
+
+#[test]
+fn a_command_each_test_removes_does_not_reach_the_next_test() {
+    // tclsh 8.6-9.1 pass all three tests.
+    let tests = "test t-1 {} -body {proc foo {} {return 1}; foo} -cleanup {rename foo {}} -result 1\n\
+         test t-2 {} -setup {oo::class create foo} -body {foo create bar} -cleanup {foo destroy} -result ::bar\n\
+         test t-3 {} -setup {proc foo {x} {return $x}} -body {foo 3} -cleanup {rename foo {}} -result 3";
+    assert!(tcltest_sevs(tests, "E003").is_empty());
+    let plain = "proc foo {} {return 1}\nfoo\nrename foo {}\n\
+         oo::class create foo\nfoo create bar\nfoo destroy\n\
+         proc foo {x} {return $x}\nfoo 3\nrename foo {}\n";
+    assert!(code_sevs(plain, "E003").is_empty());
+    let wrong = "proc foo {} {return 1}\nfoo 2\nrename foo {}\nproc foo {x} {}\nrename foo {}\n";
+    assert_eq!(code_sevs(wrong, "E003"), ["Error"]);
+}
+
+#[test]
+fn a_test_written_as_one_word_is_checked_like_one_written_as_words() {
+    for (options, severity) in [
+        ("-body {set} -result x", "Error"),
+        ("-body {set} -returnCodes error -result x", "Hint"),
+        (
+            "\n  -setup {set a 1}\n  -body {\n    catch {set}\n  }\n  -result 1\n",
+            "Hint",
+        ),
+    ] {
+        for head in ["test", "::tcltest::test"] {
+            let src = format!("{head} t-1 {{}} {{{options}}}");
+            assert_eq!(tcltest_sevs(&src, "E002"), [severity], "{src}");
+        }
+    }
+    assert!(tcltest_sevs("test t-1 {} {-body {set x 1; set x} -result 1}", "W123").is_empty());
+}
+
+#[test]
 fn an_error_a_test_does_not_expect_stays_an_error() {
     for src in [
         "test t-1 {} -body {set} -result x",

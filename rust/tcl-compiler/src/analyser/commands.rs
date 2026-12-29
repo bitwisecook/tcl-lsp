@@ -286,6 +286,8 @@ impl NestedSyntax {
 struct NestedHeads<'a> {
     heads: Vec<CollectedHead>,
     expr_tokens: Vec<Token>,
+    /// Scripts whose errors a command turns into its result.
+    caught: Vec<Span>,
     syntax: &'a NestedSyntax,
     bindings: &'a crate::realm::CommandBindingRealm,
 }
@@ -295,6 +297,7 @@ impl<'a> NestedHeads<'a> {
         Self {
             heads: Vec::new(),
             expr_tokens: Vec::new(),
+            caught: Vec::new(),
             syntax,
             bindings,
         }
@@ -1486,6 +1489,23 @@ impl Analyser {
         if argv_texts.is_empty() || arg_tokens_in.is_empty() {
             return;
         }
+        if let Some(whole) = self.unpacked_options(
+            argv_texts,
+            arg_tokens_in,
+            single_token_word,
+            arg_expand_in,
+            scope_path,
+        ) {
+            self.process_command(
+                &whole.texts,
+                &whole.argv,
+                &whole.single_token_word,
+                whole.expand_word.as_deref().unwrap_or(&[]),
+                &whole.word_fragments,
+                scope_path,
+            );
+            return;
+        }
         // See `AnalyserState::presubstituted_args`: taken (and reset) so only
         // *this* command level skips the substitution re-walks below.
         let presubstituted_args = std::mem::take(&mut self.presubstituted_args);
@@ -1695,7 +1715,10 @@ impl Analyser {
         // callback-arity see the callback exactly like a direct call.
         let expanded = arg_expand_in.get(1..).unwrap_or(&[]);
         let words = CommandPrefixWords::source_less(args, arg_tokens, arg_single, expanded);
-        self.record_command_prefix_invocations(cmd_name, words, scope_path);
+        // An imported head names the same slots as its qualified spelling.
+        let imported = self.imported_registry_command(cmd_name, scope_path);
+        let head = imported.as_deref().unwrap_or(cmd_name);
+        self.record_command_prefix_invocations(head, words, scope_path);
 
         // Record `ArgRole::CommandName` arguments (`info body PROC`,
         // `namespace which -command NAME`) — a bare command name held as
@@ -3532,6 +3555,7 @@ impl Analyser {
         // `&mut self` body recursion below.
         let body_cmd: &str = body_cmd_owned.as_deref().unwrap_or(cmd_name);
         self.record_expected_failure_script(registry, body_cmd, args, arg_tokens);
+        self.record_caught_test_scripts(registry, body_cmd, &body_args, arg_tokens, &body_indices);
         let body_scope =
             self.record_scoped_sibling_definition(registry, body_cmd, &body_args, args);
         // The event handler carries `IS_EVENT_HANDLER` — `when` today, but
@@ -4054,7 +4078,8 @@ impl Analyser {
     /// Record the script a test-definition command expects to raise
     /// ([`tcl_registry::CommandSpec::expected_completion`]): its codes
     /// option's value is a literal list of completion-code selectors and one
-    /// of them is an error.  A dynamic or unreadable value records nothing.
+    /// of them is an error, or its error-code option asks for one.  A dynamic
+    /// or unreadable value records nothing.
     fn record_expected_failure_script(
         &mut self,
         registry: &tcl_registry::CommandRegistry,
@@ -4070,6 +4095,7 @@ impl Analyser {
         };
         let mut codes = None;
         let mut script = None;
+        let mut error_code = None;
         let mut i = 0;
         while i < args.len() {
             let Some(option) = spec.options.iter().find(|o| o.matches(&args[i])) else {
@@ -4082,28 +4108,39 @@ impl Analyser {
                     codes = Some(value);
                 } else if option.name == expected.script_option {
                     script = Some(value);
+                } else if Some(option.name) == expected.error_code_option {
+                    error_code = Some(value);
                 }
             }
             i = value + option.value_word_count(args, i);
         }
-        let (Some(codes), Some(script)) = (codes, script) else {
+        let Some(script) = script else {
             return;
         };
-        let literal = arg_tokens
-            .get(codes)
-            .is_some_and(|tok| !matches!(tok.kind, TokenType::Var | TokenType::Cmd))
-            && !args[codes].contains(['$', '[']);
+        let is_literal = |index: usize| {
+            arg_tokens
+                .get(index)
+                .is_some_and(|tok| !matches!(tok.kind, TokenType::Var | TokenType::Cmd))
+                && !args[index].contains(['$', '['])
+        };
+        let wants_error_code = error_code.is_some_and(|index| {
+            is_literal(index)
+                && tcl_registry::spec::ExpectedCompletion::error_code_asks_for_error(&args[index])
+        });
         let numbers = tcl_syntax::number::Numbers::of_profile(Some(self.profile));
-        let admits_error = literal
-            && self
-                .word_rules()
-                .split_list(&args[codes])
-                .is_ok_and(|words| {
-                    words.iter().any(|word| {
-                        tcl_registry::completion::completion_code_selector(word, numbers)
-                            == Some(tcl_registry::completion::CompletionCode::Error)
+        let codes_admit_error = codes.is_some_and(|codes| {
+            is_literal(codes)
+                && self
+                    .word_rules()
+                    .split_list(&args[codes])
+                    .is_ok_and(|words| {
+                        words.iter().any(|word| {
+                            tcl_registry::completion::completion_code_selector(word, numbers)
+                                == Some(tcl_registry::completion::CompletionCode::Error)
+                        })
                     })
-                });
+        });
+        let admits_error = codes_admit_error || wants_error_code;
         // Substitutions that build the script run before the test does, so
         // only a script written literally has its errors expected.
         let written_script = arg_tokens.get(script).filter(|tok| {
@@ -4112,6 +4149,66 @@ impl Analyser {
         });
         if admits_error && let Some(tok) = written_script {
             self.expected_failure_spans.push(tok.span);
+        }
+    }
+
+    /// The call with the options its last word holds written as words, when its
+    /// command takes them that way ([`crate::packed_options`]).
+    fn unpacked_options(
+        &self,
+        texts: &[String],
+        tokens: &[Token],
+        single: &[bool],
+        expand: &[bool],
+        scope_path: &[usize],
+    ) -> Option<SegmentedCommand> {
+        let head = texts.first()?;
+        if tokens.last()?.kind != TokenType::Str {
+            return None;
+        }
+        let registry = self.registry.as_deref()?;
+        let imported = self.imported_registry_command(head, scope_path);
+        let spec = registry.get(imported.as_deref().unwrap_or(head))?;
+        spec.packed_options_at?;
+        let span = Span::new(tokens.first()?.span.start(), tokens.last()?.span.end());
+        let command = SegmentedCommand {
+            span,
+            argv: tokens.to_vec(),
+            texts: texts.to_vec(),
+            word_fragments: Vec::new(),
+            single_token_word: single.to_vec(),
+            all_tokens: tokens.to_vec(),
+            is_partial: false,
+            partial_delimiter: None,
+            expand_word: Some(expand.to_vec()),
+            preceding_comment: None,
+        };
+        crate::packed_options::unpacked(&self.source, spec, &command, self.lexer_config())
+    }
+
+    /// Record the scripts of a test-definition command, and the scripts whose
+    /// errors a command turns into its result (`catch`): a test that catches
+    /// an error is about that error.
+    fn record_caught_test_scripts(
+        &mut self,
+        registry: &tcl_registry::CommandRegistry,
+        cmd: &str,
+        args: &[&str],
+        arg_tokens: &[Token],
+        body_indices: &[usize],
+    ) {
+        let is_test = registry
+            .get(cmd)
+            .is_some_and(|spec| spec.expected_completion.is_some());
+        for &index in body_indices {
+            let Some(token) = arg_tokens.get(index) else {
+                continue;
+            };
+            if is_test {
+                self.test_script_spans.push(token.span);
+            } else if catches_errors(registry, cmd, args, index) {
+                self.caught_script_spans.push(token.span);
+            }
         }
     }
 
@@ -4969,8 +5066,12 @@ impl Analyser {
             }
         }
         let NestedHeads {
-            heads, expr_tokens, ..
+            heads,
+            expr_tokens,
+            caught,
+            ..
         } = collected;
+        self.caught_script_spans.extend(caught);
         self.push_collected_heads(heads, scope_path);
         // Math-function applications inside any nested `[expr {…}]` dispatch
         // to `::tcl::mathfunc::<fn>` — recorded here (with `&mut self`) because
@@ -5781,8 +5882,12 @@ impl Analyser {
             );
         }
         let NestedHeads {
-            heads, expr_tokens, ..
+            heads,
+            expr_tokens,
+            caught,
+            ..
         } = collected;
+        self.caught_script_spans.extend(caught);
         self.push_collected_heads(heads, scope_path);
         // This expr's own math functions, plus any nested inside a `[expr {…}]`
         // substitution the collection surfaced (`if {[expr {Pi()}]}`).
@@ -7406,6 +7511,13 @@ fn record_command_invocations(
     }
 }
 
+/// Whether argument `index` is a script whose errors `name` turns into its
+/// result, as `catch` does.
+fn catches_errors(registry: &CommandRegistry, name: &str, args: &[&str], index: usize) -> bool {
+    registry.control_arm_semantics(name, args, index)
+        == Some(tcl_registry::registry::ControlArmSemantics::CompletionBoundary)
+}
+
 fn record_nested_body_invocations(
     sm: &SourceMap<'_>,
     registry: &CommandRegistry,
@@ -7416,6 +7528,12 @@ fn record_nested_body_invocations(
     collected: &mut NestedHeads<'_>,
 ) {
     let syntax = collected.syntax;
+    collected.caught.extend(
+        written_body_arguments(registry, name, args, seg.arg_tokens())
+            .into_iter()
+            .filter(|&(index, ..)| catches_errors(registry, name, args, index))
+            .map(|(.., token)| token.span),
+    );
     let mut record_script = |segments: NestedSegments| {
         for inner in segments.iter() {
             record_command_invocations(

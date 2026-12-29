@@ -1300,6 +1300,20 @@ append log $line",
         },
     ),
     (
+        "packed_options_at",
+        Example {
+            code: "::tcltest::test set-1.2 {one word} {\n    -body {set x 1}\n    -result 1\n}",
+            focuses: &[
+                focus(
+                    1,
+                    "-body {set x 1}",
+                    "an option, though the call has three words",
+                ),
+                focus(2, "-result 1", "and another from the same word"),
+            ],
+        },
+    ),
+    (
         "ordered_caller_scripts",
         Example {
             code: "::tcltest::test order {caller frame} -body {list $x} -setup {set x 7} -cleanup {unset x} -result 7",

@@ -1153,6 +1153,13 @@ enclosing method frame (`self`, the defining class), letting the \
 optimiser fold them. Leave unset outside the TclOO core.",
     ),
     (
+        "packed_options_at",
+        "The argument that, when it is the last one, holds all the options of the \
+call as one list (`tcltest::test`'s `test name description {-body {…} -result …}`). \
+The options in it are then checked and highlighted as if written as words. This \
+field is available in a Rust command spec.",
+    ),
+    (
         "ordered_caller_scripts",
         "A native resolver identifies which source arguments a command evaluates \
 as setup, body and cleanup in its caller's frame. For tcltest the option \
@@ -1163,8 +1170,9 @@ available in a Rust command spec.",
     (
         "expected_completion",
         "For a test-definition command: the option listing the completion \
-codes a script may finish with, then that script option (`tcltest::test`'s \
-`-returnCodes -body`). When the codes admit an error, the script's own \
+codes a script may finish with, then that script option, then optionally the \
+option whose pattern the error code must match (`tcltest::test`'s \
+`-returnCodes -body -errorCode`). When the codes or that pattern admit an error, the script's own \
 failures are what the test checks, so they are reported as hints.",
     ),
     (

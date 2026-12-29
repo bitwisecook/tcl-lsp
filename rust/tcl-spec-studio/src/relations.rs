@@ -219,6 +219,7 @@ pub const CLUSTERS: &[Cluster] = &[
             "body_arg_implicit_args",
             "body_scope",
             "ordered_caller_scripts",
+            "packed_options_at",
             "frame_effect",
             "creates_scope_alias",
             "variable_scope",

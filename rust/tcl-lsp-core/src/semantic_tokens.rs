@@ -4924,6 +4924,35 @@ fn emit_static_command_head(
     );
 }
 
+/// `seg` with the options its last word holds as one list written as words
+/// (`test name description {-body {…}}`), so each is coloured as it would be
+/// on its own.
+fn unpack_options(
+    ctx: ScriptCtx<'_>,
+    seg: tcl_compiler::segmenter::SegmentedCommand,
+) -> tcl_compiler::segmenter::SegmentedCommand {
+    if seg
+        .argv
+        .last()
+        .is_none_or(|word| word.kind != TokenType::Str)
+    {
+        return seg;
+    }
+    let head = realm_head_binding_of(ctx, &seg.texts[0], seg.argv[0]);
+    ctx.commands
+        .commands()
+        .get(head.spec_name())
+        .and_then(|spec| {
+            tcl_compiler::packed_options::unpacked(
+                ctx.full_source,
+                spec,
+                &seg,
+                tcl_lexer::LexerConfig::for_file_grammar(ctx.dialect.grammar),
+            )
+        })
+        .unwrap_or(seg)
+}
+
 /// Segment `text` (anchored at absolute byte `base_offset` within
 /// `full_source`) into commands and push a semantic-token [`Entry`] for each
 /// token, recursing into braced bodies (`ArgRole::Body`), braced expressions
@@ -4962,6 +4991,7 @@ fn collect_script(
         if seg.argv.is_empty() {
             continue;
         }
+        let seg = unpack_options(ctx, seg);
         // Classify the command-head token.  A head that resolves to a registry
         // built-in carries the `defaultLibrary` modifier.
         let head_tok = seg.argv[0];
@@ -7989,6 +8019,19 @@ mod tests {
             ),
             "the Tk scale -command callback head must highlight as a Function (script→prefix conversion)"
         );
+    }
+
+    #[test]
+    fn test_options_in_one_word_are_coloured_like_options_in_words() {
+        let options = "-setup {set a 1} -body {string length $a} -result 1";
+        let head = "package require tcltest\n::tcltest::test t-1 {} ";
+        let words = decode_full(&format!("{head}{options}\n"), tcl(), &reg());
+        let mut packed = decode_full(&format!("{head}{{{options}}}\n"), tcl(), &reg());
+        for token in packed.iter_mut().filter(|t| t.0 == 1 && t.1 > 23) {
+            token.1 -= 1;
+        }
+        assert!(words.iter().any(|t| t.3 == TokenKind::Variable as u32));
+        assert_eq!(packed, words);
     }
 
     #[test]
