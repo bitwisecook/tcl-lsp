@@ -36,6 +36,22 @@ when HTTP_REQUEST { pool main }
 
 The proc is commented out, not deleted, and a header line says why.
 
+## When other iRules may call the proc
+
+Another iRule can `call` a proc of this one. Without all the iRules, O124 only
+puts a comment above the proc:
+
+```tcl
+# O124: Proc 'helper' may be unused, but this can't be determined without access to all iRules
+proc helper {x} {
+    return [expr {$x + 1}]
+}
+```
+
+`tcl opt app.irul --all-irules PATH` gives it the others, and then it comments
+the proc out unless one of them names it. PATH is an iRule, a directory, a
+BIG-IP configuration, or `@FILE`, a list with one path per line.
+
 ## Safety conditions
 
 - Skipped when the proc is called from any `when` event block, directly or indirectly.

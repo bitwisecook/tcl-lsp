@@ -275,6 +275,42 @@ fn unused_procs_keeps_a_proc_called_inside_an_argument_substitution() {
     assert!(opt_fires(uncalled, IR, "O124"));
 }
 
+/// #3165: inside a command substitution too, a word's quoting decides whether
+/// the `[call p]` in it runs. O124 must keep `p` where it does, and may comment
+/// it out where it does not.
+#[test]
+fn unused_procs_reads_nested_words_by_their_quoting() {
+    let source =
+        |body: &str| format!("proc p {{}} {{ return 1 }}\nwhen HTTP_REQUEST {{\n    {body}\n}}\n");
+    for body in [
+        "log local0. \"{[call p]}\"",
+        "log local0. [string length \"{[call p]}\"]",
+        "log local0. [string length \"a {[call p]}\"]",
+        "log local0. [switch a {a {call p}}]",
+        "log local0. [switch a {b - a {log local0. [call p]}}]",
+        "log local0. [subst {[call p]}]",
+        "log local0. [subst {\" {[call p]}}]",
+        "log local0. [subst -nocommands {$a([call p])}]",
+        "subst {[call p]}",
+        "switch a [list a {log local0. [call p]}]",
+        "[call p] a",
+        "catch {[call p] a}",
+        "if {[catch {[call p] a}]} { log local0. b }",
+        "set body [list a {log local0. [call p]}]; switch a $body",
+    ] {
+        assert!(!opt_fires(&source(body), IR, "O124"), "{body}");
+    }
+    for body in [
+        "log local0. [string length {[call p]}]",
+        "log local0. [string length {$a([call p])}]",
+        "log local0. [switch {[call p]} {a {log local0. b}}]",
+        "log local0. [switch a {{[call p]} {log local0. b}}]",
+        "log local0. [subst -nocommands {[call p]}]",
+    ] {
+        assert!(opt_fires(&source(body), IR, "O124"), "{body}");
+    }
+}
+
 /// #2996: a read the SSA does not record (`$name` in a quoted `if` script) is
 /// kept alive by the textual harvest, which must end a bare name where the
 /// lexer does. tclsh 8.4.20-9.1.0 print `3` for each original. Before the fix
@@ -750,9 +786,9 @@ fn cross_event_direct_read_survives() {
         "cross-event store must survive"
     );
 
-    // Control: the later event does NOT read `start`, so within the single
-    // CLIENT_ACCEPTED handler it is a genuinely unused store ⇒ O126 fires on
-    // a value that cannot raise. A command substitution the analysis does not
+    // Control: the later event does NOT read `start`, so O126 fires on a value
+    // that cannot raise. Another iRule may still read it (#3453), so the store
+    // stays, with a comment. A command substitution the analysis does not
     // show completing (`[clock clicks]`, which raises for a bad option) keeps
     // its store whether or not a later event reads it.
     let control = "when CLIENT_ACCEPTED { set start 0 }\nwhen CLIENT_CLOSED { log local0. done }";
@@ -761,8 +797,8 @@ fn cross_event_direct_read_survives() {
         "control (value never read) must fire O126"
     );
     assert!(
-        !optimised(control, IR).contains("set start"),
-        "the genuinely-unused store is removed"
+        optimised(control, IR).contains("# O126: 'start' may be unused"),
+        "the unread store is noted"
     );
     let called = "when CLIENT_ACCEPTED { set start [clock clicks] }\nwhen CLIENT_CLOSED { log local0. done }";
     assert!(

@@ -3438,7 +3438,6 @@ pub fn function_optimisations<'db>(
         ia.procedures
             .insert(c.qname.clone(), opt_callee_to_summary(c));
     }
-    let redefined: HashSet<String> = deps.redefined(db).iter().cloned().collect();
 
     let body_len = u32::try_from(body_source.len()).unwrap_or(u32::MAX);
     let proc = tcl_compiler::ir::Procedure {
@@ -3490,7 +3489,7 @@ pub fn function_optimisations<'db>(
         methods: HashMap::new(),
         body_units: HashMap::new(),
         lambda_body_units: std::collections::BTreeSet::new(),
-        redefined_procedures: redefined,
+        redefined_procedures: deps.redefined(db).iter().cloned().collect(),
         redefined_methods: HashMap::new(),
         oo_unanalysed_classes: HashSet::new(),
         oo_evidence: tcl_compiler::ir::OoDefinitionEvidence::default(),
@@ -3525,7 +3524,7 @@ pub fn function_optimisations<'db>(
         ),
     );
     let cfg_procs = HashMap::from([(qname.clone(), fu.cfg.clone())]);
-    let fu_procs = HashMap::from([(qname, (*fu).clone())]);
+    let fu_procs = HashMap::from([(qname.clone(), (*fu).clone())]);
     let cu = CompilationUnit {
         source: body_source,
         ir_module,
@@ -3548,6 +3547,7 @@ pub fn function_optimisations<'db>(
         caller_scope: tcl_compiler::compilation_unit::UnitCallerScope::default(),
         declared_commands: tcl_registry::model::DeclaredSurface::new(),
         transfers: tcl_compiler::interprocedural::TransferSummaries::default(),
+        other_irules: tcl_compiler::other_irules::OtherIrules::default(),
         source_encoding: key.lexer_config(db).source.declared(),
         rewrite_unit: None,
     };
@@ -3821,6 +3821,7 @@ fn top_level_only_unit(
         caller_scope: cu.caller_scope.clone(),
         declared_commands: cu.declared_commands.clone(),
         transfers: cu.transfers.clone(),
+        other_irules: cu.other_irules.clone(),
         source_encoding: cu.source_encoding,
         rewrite_unit: None,
     }
@@ -4013,6 +4014,7 @@ fn unit_build_options<'a>(
         external_call_sites: external,
         declared_commands: Some(declared),
         source_binding_files,
+        other_irules: None,
     }
 }
 
@@ -4679,6 +4681,7 @@ pub fn compiler_check_diagnostics_uncached_with_version(
             external_call_sites,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     )
     .with_interprocedural(registry, dialect_opt);

@@ -39,11 +39,7 @@ pub fn spec() -> CommandSpec {
             return_value: "1 on success, 0 when done, -1 on error.",
         }),
         forms: FORMS,
-        arg_roles: &[
-            (0, ArgRole::VarWrite),
-            (2, ArgRole::VarWrite),
-            (3, ArgRole::VarWrite),
-        ],
+        arg_roles: &[(2, ArgRole::VarWrite), (3, ArgRole::VarWrite)],
         tcllib_package: Some("cmdline"),
         required_package: Some("cmdline"),
         semantics: SemanticsDeclaration::Declared(

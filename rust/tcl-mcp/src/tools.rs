@@ -702,10 +702,9 @@ fn optimize_with(args: &Value, inputs: &PolicyInputs) -> Value {
     let profile = policy.optimiser.profile;
     let optimised = optimise_under_policy(
         source,
-        &[],
+        tcl_compiler::optimiser::DocumentFacts::default(),
         &registry(&dialect),
         Some(dialect_profile),
-        None,
         profile.max_iterations(),
         &policy,
     );

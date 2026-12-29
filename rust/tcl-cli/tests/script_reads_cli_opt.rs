@@ -303,7 +303,9 @@ fn a_procedure_run_by_call_reads_its_callers_locals() {
                 "proc {procedure}\nwhen HTTP_REQUEST {{\n    set d 0\n{next}    {call}\n}}\n"
             );
             let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "f5-irules"]);
-            assert_eq!(optimised.contains("set d 0"), kept, "{source}\n{optimised}");
+            let unused = optimised.contains("# O126: 'd' may be unused");
+            assert_eq!(!unused, kept, "{source}\n{optimised}");
+            assert!(optimised.contains("set d 0"), "{source}\n{optimised}");
         }
     }
 }
@@ -393,6 +395,124 @@ fn a_store_no_script_reads_is_still_removed() {
     let source = "proc h {} {return [uplevel #0 {set k}]}\nset k 1\nproc p {} {set x 3; h}\np\n";
     let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
     assert!(!optimised.contains("set x 3"), "{source}\n{optimised}");
+}
+
+/// #3514: a package's command may use `upvar` on a name it is given, so the
+/// store before the call stays and no value crosses the call.
+#[test]
+fn a_store_a_package_command_is_given_by_name_is_kept_3514() {
+    for (store, body) in [
+        ("set argv {-v f}", "cmdline::getopt argv {v} o; puts $argv"),
+        (
+            "set argv {-v f}",
+            "while {[cmdline::getopt argv {v} o] > 0} {}; puts $argv",
+        ),
+        (
+            "set argv {-v f}",
+            "set r [cmdline::getopt argv {v} o]; puts $argv$r",
+        ),
+        (
+            "set argv {-v f}",
+            "catch {cmdline::getopt argv {v} o}; puts $argv",
+        ),
+        ("set argv {-v f}", "return [cmdline::getopt argv {v} o]"),
+        ("set a(k) 1", "cmdline::getopt a(k) {v} o; puts $a(k)"),
+        ("set d 101", "asn::asnGetBitString d b; puts $d"),
+        ("set a {-v f}", "cmdline::getKnownOpt a {v} o p; puts $a"),
+    ] {
+        let source = format!("proc p {{}} {{{store}; {body}}}\np\n");
+        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
+        assert!(optimised.contains(store), "{source}\n{optimised}");
+        assert!(!optimised.contains("puts 101"), "{source}\n{optimised}");
+        assert!(!optimised.contains("puts {-v f}"), "{source}\n{optimised}");
+    }
+    // A name the call is not given, and a value, are as they were.
+    for body in ["cmdline::getopt argv {v} o", "textutil::trim::trim $x"] {
+        let source = format!("proc p {{}} {{set x 3; {body}}}\np\n");
+        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
+        assert!(!optimised.contains("set x 3"), "{source}\n{optimised}");
+    }
+}
+
+/// #3506: the brackets of a quoted `subst` template may be escaped.
+#[test]
+fn a_command_in_an_escaped_template_writes_3506() {
+    let programs: Vec<String> = [
+        r#"subst "\[set i 7]""#,
+        r#"subst "x \[set i 7]""#,
+        r#"subst "x {\[set i 7]}""#,
+        r#"subst "\x5bset i 7]""#,
+        r"subst \[set\ i\ 7]",
+        r#"set r [subst "\[set i 7]"]"#,
+        r#"puts [subst "\[set i 7]"]"#,
+        r#"if {[subst "\[set i 7]"] == 7} {puts a}"#,
+    ]
+    .iter()
+    .map(|body| format!("proc p {{}} {{set i 0; {body}; puts $i}}\np\n"))
+    .collect();
+    behave_alike("8.4", &programs);
+}
+
+/// #3401: a link outlasts the `catch` or `try` whose script makes it.
+#[test]
+fn a_store_through_a_link_a_caught_script_makes_3401() {
+    let programs = |hosts: &[&str]| -> Vec<String> {
+        [
+            "upvar 0 n l; set l 6; eval {set z 3}",
+            "upvar 0 n l; if 1 {set l 6}",
+            "upvar 0 n l; foreach a {1 2} {incr l}; eval {set z 3}",
+            "if 1 {upvar 0 n l}; eval {set z 3}; set l 6",
+            "upvar 0 n l; eval {set z 3}",
+        ]
+        .iter()
+        .flat_map(|script| {
+            hosts.iter().map(move |host| {
+                let host = host.replace("SCRIPT", script);
+                format!("proc p {{}} {{set n 8; {host}; puts $n; set l 5; puts $n}}\np\n")
+            })
+        })
+        .collect()
+    };
+    behave_alike("8.4", &programs(&["catch {SCRIPT} m", "catch {SCRIPT}"]));
+    behave_alike(
+        "8.6",
+        &programs(&[
+            "try {SCRIPT} finally {set q 1}",
+            "try {error e} on error {} {SCRIPT}",
+        ]),
+    );
+}
+
+/// #3400: a name that a word has to quote is one variable in every spelling,
+/// and no rewrite prints it bare.
+#[test]
+fn a_name_that_needs_quoting_is_kept_as_written_3400() {
+    let mut programs: Vec<String> = [
+        r"set a\ b 5; set c 6; set d [expr {${a b}+$c}]; puts $d",
+        r"set {a b} 4; puts [incr a\ b]; puts ${a b}",
+        r"set {a b} 1; if {[catch {error q} a\ b]} {puts ${a b}}",
+        r"set {a b} 1; append {a b} c; puts ${a b}",
+        r"set a\-b 4; puts [incr a-b]; puts ${a-b}",
+        r"set a\$b 4; puts [incr {a$b}]; puts [set {a$b}]",
+        r"set {a(x y)} 4; puts [incr a(x\ y)]; puts $a(x y)",
+        r"set a\{b [expr {1+2}]; puts [set a\{b]",
+        r"foreach {{a b}} {1 2} {incr {a b}}; puts ${a b}",
+    ]
+    .iter()
+    .map(|body| format!("proc p {{}} {{{body}}}\np\n"))
+    .collect();
+    programs.extend(
+        [
+            "set {a b} 4; puts [incr a\\ b]; puts ${a b}\n",
+            "proc p {} {global {a b}; set {a b} 4; puts [incr a\\ b]}\np\nputs ${a b}\n",
+            "namespace eval n {set {a b} 4; puts [incr a\\ b]; puts ${a b}}\n",
+        ]
+        .map(String::from),
+    );
+    behave_alike("8.4", &programs);
+    let source = "proc p {} {set {a b} 4; puts ${a b}}\nproc q {} {set c 6; puts $c}\n";
+    let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
+    assert!(optimised.contains("puts 6"), "{optimised}");
 }
 
 /// Scripts that set `name` in branches on `$n`, some after a first store.

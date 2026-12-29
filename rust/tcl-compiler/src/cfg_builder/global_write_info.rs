@@ -58,6 +58,7 @@ use super::upvar_info::{
 use super::called_bodies::{
     LoweredScripts, ProcedureBody, procedure_bodies, spellings, with_called_bodies,
 };
+use super::stated_commands::StatedFrame;
 use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script, Statement};
 use crate::ir_helpers::{
@@ -202,6 +203,9 @@ pub struct GlobalWriteInfo {
     /// instead of trusting [`Self::names`] — otherwise O102 forwards a stale
     /// global constant straight across the call.
     pub opaque_global_frame: bool,
+    /// How far the body's own text shows that it writes only its own frame,
+    /// though it computes a command.
+    pub(crate) stated: StatedFrame,
     /// The names among [`Self::names`] only a call writes, through the
     /// callee's `upvar 1` link to a name argument (`bump ::g`, #2410). The
     /// interprocedural transfer states those from the callee's summary.
@@ -319,8 +323,15 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
         );
         observe_body(procedure_body, &mut substitutions);
         info.opaque_global_frame |= calls_opaque;
+        if info.opaque_global_frame {
+            info.stated = StatedFrame::of(proc, registry, aliases);
+        }
         for key in registered_keys(qname) {
-            own.entry(key.clone()).or_default().union_from(&info);
+            // Two procedures may share a short name, and so this summary.
+            let shared = own.contains_key(&key);
+            let summary = own.entry(key.clone()).or_default();
+            summary.union_from(&info);
+            summary.stated = if shared { StatedFrame::No } else { info.stated };
             direct_calls.entry(key).or_default().extend(calls.clone());
         }
     }
@@ -334,7 +345,9 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
             ..Default::default()
         };
         for key in registered_keys(qname) {
-            own.entry(key).or_default().union_from(&opaque);
+            let summary = own.entry(key).or_default();
+            summary.union_from(&opaque);
+            summary.stated = StatedFrame::No;
         }
     }
 
@@ -356,8 +369,9 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
                 projected.opaque_global_frame = true;
             }
         }
-        projected.opaque_global_frame |=
-            aliases.target_resolution_may_be_unknown(&binding_key, "::");
+        if aliases.target_resolution_may_be_unknown(&binding_key, "::") {
+            projected.opaque_global_frame = true;
+        }
         if projected.is_empty() && projected.observed.is_empty() {
             continue;
         }

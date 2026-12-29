@@ -596,3 +596,44 @@ fn bare_set_arity_not_flagged_on_bigip_conf() {
     let diags = lsp.await_diagnostics_version(&uri, Some(1), Duration::from_secs(30));
     assert!(!codes(&diags).contains("E002"), "{:?}", codes(&diags));
 }
+
+/// BIG-IP ends a rule at its own brace, whatever quotation marks it has. One
+/// mark alone must not hide the rules and objects after it.
+#[test]
+fn a_lone_quotation_mark_in_a_rule_hides_nothing_after_it() {
+    let source = |mark: &str| {
+        format!(
+            "ltm rule /Common/first {{\nwhen HTTP_REQUEST {{\n    # a {mark} here\n}}\n}}\n\
+             ltm rule /Common/second {{\nwhen HTTP_REQUEST {{\n    set a [expr $b + 1]\n}}\n}}\n\
+             ltm pool /Common/p1 {{ }}\n\
+             ltm virtual /Common/v {{\n    destination /Common/192.0.2.1:80\n    pool /Common/p1\n    \
+             rules {{ /Common/first /Common/second }}\n}}\n\
+             ltm pool /Common/p2 {{ }}\n"
+        )
+    };
+    let mut lsp = Lsp::bigip();
+    let mut read = |mark: &str| {
+        let uri = bigip_uri();
+        lsp.open_document(&uri, &source(mark));
+        let found = lsp.await_diagnostics_version(&uri, Some(1), Duration::from_secs(30));
+        let mut found: Vec<_> = found
+            .iter()
+            .map(|d| (d["range"].to_string(), d["code"].to_string()))
+            .collect();
+        found.sort();
+        let names = symbol_name_list(&lsp.document_symbols(&uri));
+        (found, names, fold_spans(&lsp.folding_range(&uri)))
+    };
+    let marked = read("\"");
+    assert!(
+        marked.0.iter().any(|(_, code)| code.contains("W100")),
+        "the second rule has a finding: {marked:?}"
+    );
+    for name in ["/Common/p1", "/Common/v", "/Common/p2"] {
+        assert!(
+            marked.1.iter().any(|n| n.as_deref() == Some(name)),
+            "{name}: {marked:?}"
+        );
+    }
+    assert_eq!(marked, read("x"));
+}

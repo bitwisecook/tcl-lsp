@@ -137,6 +137,7 @@ use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit, UnitBuildOpt
 use tcl_compiler::expr_ast::render_expr;
 use tcl_compiler::ir::Statement;
 use tcl_compiler::lambda_literal::{split_lambda_literal, split_lambda_literal_decoded};
+use tcl_compiler::other_irules::OtherIrules;
 use tcl_compiler::signature_scan::arity::is_variadic_binding;
 use tcl_compiler::ssa::Version;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
@@ -603,8 +604,20 @@ pub fn minify_tcl_aggressive_with(
 
     // Apply the optimiser's semantic-preserving rewrites.
     let profile = dialect;
-    let optimisations =
-        tcl_compiler::optimiser::optimise_with_dialect(source, registry, Some(profile));
+    let beside = if isolated {
+        OtherIrules::none()
+    } else {
+        OtherIrules::Unknown
+    };
+    let optimisations = tcl_compiler::optimiser::manager::optimise_declaring(
+        source,
+        tcl_compiler::optimiser::DocumentFacts {
+            other_irules: Some(&beside),
+            ..Default::default()
+        },
+        registry,
+        Some(profile),
+    );
     let opt_count = optimisations.iter().filter(|o| !o.hint_only).count();
     let opt_edits: Vec<Edit> = optimisations
         .iter()
@@ -1562,6 +1575,7 @@ fn compact_names(
             external_call_sites: None,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     );
     let env = MinifyEnv {

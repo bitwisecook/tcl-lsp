@@ -42,8 +42,24 @@ use crate::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use super::elimination::DeadStore;
 use super::helpers::select::select_non_overlapping;
 use super::helpers::spans::{full_rewrite_span, line_delete_span};
+use crate::other_irules::OtherIrules;
+
 use super::helpers::var_refs::{bareword_positions, count_var_refs};
 use super::{Optimisation, PassContext, PassId, run_passes};
+
+/// What a caller knows of a document besides its text.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct DocumentFacts<'a> {
+    /// The nearest stub sidecar's declarations
+    /// ([`scan_sidecar_stubs`](crate::analyser::utils::scan_sidecar_stubs)),
+    /// empty for a document with no path.
+    pub sidecar: &'a [StubCommandDef],
+    /// The iRules that can run beside it; `None` where they are not known.
+    pub other_irules: Option<&'a OtherIrules>,
+    /// The encoding the user declared, which the text was decoded with
+    /// (#2129).
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
+}
 
 /// Build a [`CompilationUnit`] for `source`, run every
 /// optimiser pass in canonical order, and return the overlap-
@@ -65,47 +81,43 @@ pub fn optimise_with_dialect(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
-    optimise_declaring(source, &[], registry, dialect, None)
+    optimise_declaring(source, DocumentFacts::default(), registry, dialect)
 }
 
 /// [`optimise_with_dialect`] for a document that also has a stub sidecar:
-/// the unit declares the document's inline stub block over `sidecar`, the
-/// nearest sidecar's declarations
-/// ([`scan_sidecar_stubs`](crate::analyser::utils::scan_sidecar_stubs)), the
-/// declarations `tcl diag` and the editor build their units from (#2366), and
-/// may have a declared encoding, which `source` was decoded with (#2129).
+/// the unit declares the document's inline stub block over the sidecar's, the
+/// declarations `tcl diag` and the editor build their units from (#2366).
 #[must_use]
 pub fn optimise_declaring(
     source: &str,
-    sidecar: &[StubCommandDef],
+    facts: DocumentFacts<'_>,
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    source_encoding: Option<tcl_dialect::DeclaredEncoding>,
 ) -> Vec<Optimisation> {
-    let cu = declaring_unit(source, sidecar, registry, dialect, source_encoding);
+    let cu = declaring_unit(source, facts, registry, dialect);
     optimise_unit(&cu, registry, dialect)
 }
 
 fn declaring_unit(
     source: &str,
-    sidecar: &[StubCommandDef],
+    facts: DocumentFacts<'_>,
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    source_encoding: Option<tcl_dialect::DeclaredEncoding>,
 ) -> CompilationUnit {
     let profile = dialect.unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
-    let declared = crate::analyser::utils::declared_surface_over(source, sidecar);
+    let declared = crate::analyser::utils::declared_surface_over(source, facts.sidecar);
     CompilationUnit::build_with_options(
         source,
         UnitBuildOptions {
             registry,
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar)
-                .declaring(source_encoding),
+                .declaring(facts.source_encoding),
             dialect: Some(profile),
             external_call_sites: None,
             source_binding_files: None,
             declared_commands: (!declared.is_empty()).then_some(&declared),
+            other_irules: facts.other_irules,
         },
     )
     .with_interprocedural(registry, dialect)
@@ -177,6 +189,7 @@ fn build_pass_context<'a>(
     ctx.ir_module = Some(&cu.ir_module);
     ctx.source_encoding = cu.source_encoding;
     ctx.command_mutations.clone_from(&cu.command_mutations);
+    ctx.other_irules.clone_from(&cu.other_irules);
     // This is a conservative whole-unit safety fact. Several source-walking
     // passes run before elimination and cannot recover the current handler
     // from a nested script, so protecting the union is sound; handler-local
@@ -1122,10 +1135,9 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
 ) -> (String, Vec<Optimisation>, usize) {
     optimise_source_multipass_admitting(
         source,
-        &[],
+        DocumentFacts::default(),
         registry,
         dialect,
-        None,
         max_iterations,
         |_, kept| {
             kept.into_iter()
@@ -1154,15 +1166,14 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
 /// A code-keyed rule has no such problem, which is why the `disabled`-set
 /// wrapper can ignore the text argument entirely.
 ///
-/// Every pass's unit declares the current text's inline stubs over `sidecar`
-/// ([`optimise_declaring`]); the sidecar is read once by the caller.
+/// Every pass's unit declares the current text's inline stubs over the
+/// sidecar's ([`optimise_declaring`]); the sidecar is read once by the caller.
 #[must_use]
 pub fn optimise_source_multipass_admitting<F>(
     source: &str,
-    sidecar: &[StubCommandDef],
+    facts: DocumentFacts<'_>,
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     max_iterations: usize,
     mut admit: F,
 ) -> (String, Vec<Optimisation>, usize)
@@ -1174,7 +1185,7 @@ where
     let mut iterations = 0;
     for _ in 0..max_iterations {
         iterations += 1;
-        let cu = declaring_unit(&current, sidecar, registry, dialect, source_encoding);
+        let cu = declaring_unit(&current, facts, registry, dialect);
         let raw = admit(&current, optimise_unit_raw(&cu, registry, dialect));
         let kept = admit(
             &current,

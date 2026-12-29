@@ -105,6 +105,19 @@ code may read it, so O109 keeps a store to a recorded version, as it does for a
 every place, so `[info exists]` after it decides nothing. A use before the call
 keeps its value, and a definition made after the call is decided again.
 
+A computed head that is a variable holding a widget path is not such a call
+where the CFG builder can prove what it reaches (`cfg_builder/receiver_calls.rs`,
+#2324). On every path to `$e get`, the last write of `e` must be
+`[ttk::entry .e …]`: a registry constructor the module does not rebind, with a
+literal path the module binds no other command to. The method must be one the
+registry states is pure and runs no script, or the query form of `configure`
+or `cget`. The marker then comes out, with the barrier beside it and the
+function's share of the caller-frame barrier. The variable must be an unlinked
+local of a procedure, or at the top level a name no callback or trace may
+write. A setting form (`$e configure -text x`), a method that may run a
+callback (`validate`, `insert`), a computed path, and a method or `namespace
+eval` body all keep the marker.
+
 ### Command values: the registry's routes
 
 A command's value reaches the lattice through the route the registry
