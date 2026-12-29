@@ -319,6 +319,7 @@ fn cmd_exit(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 
 /// `set varName ?newValue?` — read or write a scalar.
 pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let compiled = vm.pending.release_compiled.take().is_some();
     match args {
         [name] => {
             let n = name.to_str();
@@ -328,7 +329,14 @@ pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             // initialises a constraint this way).
             match vm.read_var_traced_or_miss(&n) {
                 Ok(Ok(value)) => ok(value),
-                Ok(Err(miss)) => vm.traced_read_miss(&n, miss),
+                Ok(Err(miss)) => {
+                    let lookup = if compiled {
+                        vm.compiled_variable_lookup(&n)
+                    } else {
+                        tcl_cmd_core::VarLookup::Name
+                    };
+                    vm.traced_read_miss(&n, miss, lookup)
+                }
                 Err(c) => c,
             }
         }
@@ -2691,6 +2699,7 @@ impl Vm {
 
 /// `unset ?-nocomplain? ?--? name ...` — remove variables / array elements.
 fn cmd_unset(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let compiled = vm.pending.release_compiled.take().is_some();
     let is = |word: Option<&Value>, option: &str| word.is_some_and(|w| &*w.to_str() == option);
     // Each option is read once, in this order: any other word is a name.
     let nocomplain = is(args.first(), "-nocomplain");
@@ -2698,7 +2707,12 @@ fn cmd_unset(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let rest = &rest[usize::from(is(rest.first(), "--"))..];
     for n in rest {
         let name = n.to_str();
-        if let Err(c) = vm.unset_one(&name, !nocomplain) {
+        let lookup = if compiled && looks_like_element(&name) {
+            vm.compiled_variable_lookup(&name)
+        } else {
+            tcl_cmd_core::VarLookup::Name
+        };
+        if let Err(c) = vm.unset_one_as(&name, !nocomplain, lookup) {
             return c;
         }
     }

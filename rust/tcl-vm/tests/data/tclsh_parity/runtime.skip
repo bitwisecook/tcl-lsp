@@ -2,10 +2,6 @@
 exec_child_failure
 # TclOO: the WASM runtime lacks `self filter` and `next` into the built-in `destroy`.
 tcloo_unknown_filter
-# Variable errors: the WASM runtime sets no C errorCode for a failed variable lookup or access, and words an unset of a missing element as a missing variable (#2342).
-variable_error_codes
-# Traced reads: the WASM runtime sets no C errorCode for a read its traces leave without a value (#2342).
-traced_read_miss
 # The WASM runtime stops at 128 nested native evaluations, which 30 nested method calls
 # pass (#3530).
 coroutine_methods

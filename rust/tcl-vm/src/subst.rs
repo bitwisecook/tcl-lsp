@@ -131,6 +131,7 @@ fn eval_subst(
     inner: &str,
     evaluation: CommandEvaluation,
     first_line: Option<u32>,
+    procedure_body: bool,
 ) -> Result<Value, TclError> {
     let display_file = if evaluation == CommandEvaluation::Direct && vm.direct_source_frame_active()
     {
@@ -138,7 +139,10 @@ fn eval_subst(
     } else {
         None
     };
-    let c = vm.eval_command_substitution(inner, evaluation, first_line, display_file)?;
+    let outer = std::mem::replace(&mut vm.pending.procedure_body.dispatch, procedure_body);
+    let c = vm.eval_command_substitution(inner, evaluation, first_line, display_file);
+    vm.pending.procedure_body.dispatch = outer;
+    let c = c?;
     if evaluation == CommandEvaluation::Compiled {
         settle_substitution(vm, &c, first_line);
     }
@@ -526,11 +530,14 @@ pub(crate) fn literal_word_value(word: &str, verbatim: bool) -> Option<&str> {
     whole_braced(word).or_else(|| (!word.contains("${") && !word.contains('[')).then_some(word))
 }
 
+/// Substitute a compiled word. `procedure_body` is for one compiled into a
+/// procedure body, whose command substitutions the release compiles with it.
 pub fn subst_word(
     word: &str,
     vm: &mut Vm,
     evaluation: CommandEvaluation,
     word_line: Option<u32>,
+    procedure_body: bool,
 ) -> Result<Value, TclError> {
     let b = word.as_bytes();
     let n = b.len();
@@ -552,7 +559,7 @@ pub fn subst_word(
         && let Ok(end) = command_end(b, 0, vm.lexer_config())
         && end == n - 1
     {
-        return eval_subst(vm, &word[1..end], evaluation, line_at(1));
+        return eval_subst(vm, &word[1..end], evaluation, line_at(1), procedure_body);
     }
     // Fast path: the whole word is one `${name}`.
     //
@@ -639,7 +646,7 @@ pub fn subst_word(
                 let offset = (script.as_ptr() as usize).saturating_sub(b.as_ptr() as usize);
                 let first_line = line_at(offset.min(n));
                 out.extend_from_slice(
-                    eval_subst(vm, &inner, evaluation, first_line)?
+                    eval_subst(vm, &inner, evaluation, first_line, procedure_body)?
                         .to_text()
                         .as_bytes(),
                 );

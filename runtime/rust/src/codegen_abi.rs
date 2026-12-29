@@ -878,8 +878,7 @@ pub unsafe extern "C" fn tcl_codegen_local_get(slot: i32) -> *mut TclObj {
         return ptr::null_mut();
     }
     let Some(value) = interp.var_get(&name) else {
-        let msg = interp.read_miss_msg(&name, None);
-        interp.set_error(&msg);
+        interp.report_read_miss(&name, None);
         return ptr::null_mut();
     };
     // SAFETY: the frame owns the existing reference; the stack claims another.
@@ -1189,8 +1188,7 @@ pub unsafe extern "C" fn tcl_codegen_var_get(name_ptr: *const u8, name_len: i32)
         return ptr::null_mut();
     }
     let Some(value) = interp.var_get(name) else {
-        let msg = interp.read_miss_msg(name, None);
-        interp.set_error(&msg);
+        interp.report_read_miss(name, None);
         return ptr::null_mut();
     };
     // SAFETY: variable storage owns the existing reference; the stack claims one.
@@ -1232,8 +1230,7 @@ pub unsafe extern "C" fn tcl_codegen_var_get_element(
         return ptr::null_mut();
     }
     let Some(value) = interp.var_get_elem(name, key) else {
-        let msg = interp.read_miss_msg(name, Some(key));
-        interp.set_error(&msg);
+        interp.report_read_miss(name, Some(key));
         return ptr::null_mut();
     };
     // SAFETY: the array cell owns the existing reference; the stack claims one.

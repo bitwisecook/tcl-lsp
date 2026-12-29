@@ -433,7 +433,12 @@ fn resume(
                 // in the (restored) resumer context and return its result.
                 YieldReq::YieldTo(words) => {
                     let name = words[0].to_str().to_string();
-                    vm.invoke_command(&name, &words[1..])
+                    let c = vm.invoke_command(&name, &words[1..]);
+                    if c.code == Code::Error {
+                        vm.log_callback_command(&words, &c.result.to_str());
+                        vm.clear_error_logged();
+                    }
+                    c
                 }
             }
         }

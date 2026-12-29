@@ -1,0 +1,256 @@
+==== 8.4 file ====
+invalid command name "coroutine"
+    while executing
+"coroutine c apply {{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldto set ::v 5]; puts "got <$r>"; set r [yield 9]; puts "y <$r>"; catch {y..."
+    (file "parity.tcl" line 3)
+==== 8.4 stdin ====
+
+invalid command name "d"
+1invalid command name "coroutine"
+invalid command name "coroutine"
+    while executing
+"coroutine e2 apply {{} {yieldto error boom}}"
+--
+--- stderr
+invalid command name "coroutine"
+invalid command name "c"
+invalid command name "coroutine"
+==== 8.5 file ====
+invalid command name "coroutine"
+    while executing
+"coroutine c apply {{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldto set ::v 5]; puts "got <$r>"; set r [yield 9]; puts "y <$r>"; catch {y..."
+    (file "parity.tcl" line 3)
+==== 8.5 stdin ====
+
+invalid command name "d"
+1invalid command name "coroutine"
+invalid command name "coroutine"
+    while executing
+"coroutine e2 apply {{} {yieldto error boom}}"
+--
+--- stderr
+invalid command name "coroutine"
+invalid command name "c"
+invalid command name "coroutine"
+==== 8.6 file ====
+got <1 2 3>
+5
+got <>
+9
+1wrong # args: should be "c ?arg?"
+y <>
+wrong # args: should be "yieldto command ?arg ...?"
+ok
+1end
+end
+    while executing
+"error end"
+    (lambda term "{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldt..." line 1)
+    invoked from within
+"apply {{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldto set ::v 5]; puts "got <$r>"; set r [yield 9]; puts "y <$r>"; catch {yieldto} m; p..."
+    invoked from within
+"c x y"
+--
+8
+1
+invalid command name "nosuch"
+invalid command name "nosuch"
+    while executing
+"nosuch q"
+    invoked from within
+"d"
+--
+d
+
+1boom
+boom
+    while executing
+"error boom"
+    invoked from within
+"coroutine e2 apply {{} {yieldto error boom}}"
+--
+==== 8.6 stdin ====
+got <1 2 3>
+5
+got <>
+9
+1wrong # args: should be "c ?arg?"
+y <>
+wrong # args: should be "yieldto command ?arg ...?"
+ok
+1end
+end
+    while executing
+"error end"
+    (lambda term "{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldt..." line 1)
+    invoked from within
+"apply {{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldto set ::v 5]; puts "got <$r>"; set r [yield 9]; puts "y <$r>"; catch {yieldto} m; p..."
+    invoked from within
+"c x y"
+--
+8
+1
+invalid command name "nosuch"
+invalid command name "nosuch"
+    while executing
+"nosuch q"
+    invoked from within
+"d"
+--
+d
+
+1boom
+boom
+    while executing
+"error boom"
+    invoked from within
+"coroutine e2 apply {{} {yieldto error boom}}"
+--
+==== 9.0 file ====
+got <1 2 3>
+5
+got <>
+9
+1wrong # args: should be "c ?arg?"
+y <>
+wrong # args: should be "yieldto command ?arg ...?"
+ok
+1end
+end
+    while executing
+"error end"
+    (lambda term "{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldt..." line 1)
+    invoked from within
+"apply {{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldto set ::v 5]; puts "got <$r>"; set r [yield 9]; puts "y <$r>"; catch {yieldto} m; p..."
+    invoked from within
+"c x y"
+--
+8
+1
+invalid command name "nosuch"
+invalid command name "nosuch"
+    while executing
+"nosuch q"
+    invoked from within
+"d"
+--
+d
+
+1boom
+boom
+    while executing
+"error boom"
+    invoked from within
+"coroutine e2 apply {{} {yieldto error boom}}"
+--
+==== 9.0 stdin ====
+got <1 2 3>
+5
+got <>
+9
+1wrong # args: should be "c ?arg?"
+y <>
+wrong # args: should be "yieldto command ?arg ...?"
+ok
+1end
+end
+    while executing
+"error end"
+    (lambda term "{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldt..." line 1)
+    invoked from within
+"apply {{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldto set ::v 5]; puts "got <$r>"; set r [yield 9]; puts "y <$r>"; catch {yieldto} m; p..."
+    invoked from within
+"c x y"
+--
+8
+1
+invalid command name "nosuch"
+invalid command name "nosuch"
+    while executing
+"nosuch q"
+    invoked from within
+"d"
+--
+d
+
+1boom
+boom
+    while executing
+"error boom"
+    invoked from within
+"coroutine e2 apply {{} {yieldto error boom}}"
+--
+==== 9.1 file ====
+got <1 2 3>
+5
+got <>
+9
+1wrong # args: should be "c ?arg?"
+y <>
+wrong # args: should be "yieldto command ?arg ...?"
+ok
+1end
+end
+    while executing
+"error end"
+    (lambda term "{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldt..." line 1)
+    invoked from within
+"apply {{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldto set ::v 5]; puts "got <$r>"; set r [yield 9]; puts "y <$r>"; catch {yieldto} m; p..."
+    invoked from within
+"c x y"
+--
+8
+1
+invalid command name "nosuch"
+invalid command name "nosuch"
+    while executing
+"nosuch q"
+    invoked from within
+"d"
+--
+d
+
+1boom
+boom
+    while executing
+"error boom"
+    invoked from within
+"coroutine e2 apply {{} {yieldto error boom}}"
+--
+==== 9.1 stdin ====
+got <1 2 3>
+5
+got <>
+9
+1wrong # args: should be "c ?arg?"
+y <>
+wrong # args: should be "yieldto command ?arg ...?"
+ok
+1end
+end
+    while executing
+"error end"
+    (lambda term "{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldt..." line 1)
+    invoked from within
+"apply {{} {set r [yieldto list a b]; puts "got <$r>"; set r [yieldto set ::v 5]; puts "got <$r>"; set r [yield 9]; puts "y <$r>"; catch {yieldto} m; p..."
+    invoked from within
+"c x y"
+--
+8
+1
+invalid command name "nosuch"
+invalid command name "nosuch"
+    while executing
+"nosuch q"
+    invoked from within
+"d"
+--
+d
+
+1boom
+boom
+    while executing
+"error boom"
+    invoked from within
+"coroutine e2 apply {{} {yieldto error boom}}"
+--

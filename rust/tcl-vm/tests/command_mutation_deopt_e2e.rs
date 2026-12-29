@@ -402,6 +402,15 @@ impl CompileService for CountingCompilerSvc {
         self.inner
             .compile_procedure_for_profile(target, profile, dispatch)
     }
+
+    fn compile_plain_script_for_profile(
+        &self,
+        target: ScriptCompileTarget<'_>,
+        profile: &'static DialectProfile,
+    ) -> Result<Self::Module, CompileError> {
+        self.plain_calls.set(self.plain_calls.get() + 1);
+        self.inner.compile_plain_script_for_profile(target, profile)
+    }
 }
 
 #[derive(Clone, Default)]
@@ -3073,7 +3082,7 @@ fn tcloo_method_reoptimises_after_running_plain_under_a_removed_step_trace() {
     eval_ok(
         &mut vm,
         "oo::class create C {method m {} {expr {1+2}}}; \
-         C create o; proc traced {} {}; proc step_callback args {}",
+         C create o; proc traced {} {o m}; proc step_callback args {}",
     );
     assert_eq!(
         vm.dispatch("o", &[Value::string("m")])
@@ -3094,13 +3103,7 @@ fn tcloo_method_reoptimises_after_running_plain_under_a_removed_step_trace() {
         fast_calls: Rc::clone(&fast_calls),
         plain_calls: Rc::clone(&plain_calls),
     }));
-    assert_eq!(
-        vm.dispatch("o", &[Value::string("m")])
-            .result
-            .to_str()
-            .as_ref(),
-        "3"
-    );
+    assert_eq!(vm.dispatch("traced", &[]).result.to_str().as_ref(), "3");
     assert!(
         plain_calls.get() > 0,
         "the active step trace must deopt the cached method"

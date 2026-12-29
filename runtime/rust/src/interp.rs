@@ -1211,6 +1211,9 @@ pub struct InterpState {
     compiled_literals: RefCell<Vec<(usize, usize)>>,
     /// Argument vector invoked through an execution trace.
     traced_argv: Cell<Option<usize>>,
+    /// The argument vector the current command's own source words were
+    /// substituted into, until its dispatch returns.
+    source_argv: Cell<Option<usize>>,
     /// The command that replaces the procedure that has just returned.
     ready_tailcall: RefCell<Option<crate::frame::TailCall>>,
     /// Whether the commands now running are compiled as part of a procedure
@@ -1603,6 +1606,7 @@ impl Interp {
             next_evaluation: Cell::new(None),
             compiled_literals: RefCell::new(Vec::new()),
             traced_argv: Cell::new(None),
+            source_argv: Cell::new(None),
             ready_tailcall: RefCell::new(None),
             proc_body: Cell::new(false),
             next_proc_body: Cell::new(false),
@@ -5129,6 +5133,7 @@ impl Interp {
     /// question is the registry's `safe_on_uninit` fact for `incr`.
     pub(crate) fn read_for_incr(
         &mut self,
+        argv: &[*mut TclObj],
         base: &[u8],
         elem: Option<&[u8]>,
     ) -> Result<Option<*mut TclObj>, Code> {
@@ -5158,7 +5163,8 @@ impl Interp {
                 } else {
                     miss
                 };
-                let code = self.report_variable_miss(VarOp::Read, base, elem, miss);
+                let lookup = self.variable_lookup(argv, 1, base);
+                let code = self.report_variable_miss_as(VarOp::Read, base, elem, miss, lookup);
                 self.append_frame_noline(READING_VALUE);
                 Err(code)
             }
@@ -5219,14 +5225,14 @@ impl Interp {
             Ok(()) | Err(tcl_cmd_core::VarMiss::UndefinedElement)
         );
         if let Some(home) = key.filter(|home| had_cell || home.detached.is_some()) {
-            let first_new_trace = self.traces.borrow().next_var_trace_id;
             let access = self.trace_access(name, &base, elem.as_deref(), &home, true);
             // Then, for a whole-array unset, each element cell in turn.
             let per_element: Vec<VarTeardownCallback> = elements
                 .iter()
                 .flat_map(|e| self.cell_unset_traces(&home, Some(e), &access.reported, e))
                 .collect();
-            self.fire_var_trace_resolved(&home, &access, b"unset");
+            let taken = self.take_unset_traces(&home, access.match_elem.as_deref());
+            self.fire_var_trace_resolved(&home, &access, b"unset", &taken);
             self.fire_unset_callbacks(per_element);
             // The variable (and its traces) go away — drop every trace on it
             // (C frees the Var's trace list on unset). Element unset drops only
@@ -5234,7 +5240,7 @@ impl Interp {
             // alias for an element (`upvar #0 a(k) e; unset e`) is an element
             // unset, so the element comes from the access shape, not the
             // spelling.
-            self.retire_unset_traces(&home, access.match_elem.as_deref(), first_new_trace);
+            self.retire_unset_traces(&taken);
         }
         result.is_ok()
     }
@@ -5286,27 +5292,35 @@ impl Interp {
                 spelling.push(b')');
                 self.trace_access(&spelling, name, Some(key), &home, true)
             };
-            let first_new_trace = self.traces.borrow().next_var_trace_id;
-            self.fire_var_trace_resolved(&home, &access, b"unset");
-            self.retire_unset_traces(&home, Some(key), first_new_trace);
+            let taken = self.take_unset_traces(&home, Some(key));
+            self.fire_var_trace_resolved(&home, &access, b"unset", &taken);
+            self.retire_unset_traces(&taken);
         }
         result
     }
 
+    /// Take the traces of the variable an `unset` removes, an array's elements'
+    /// with it, as C moves them to a dummy `Var` before it runs any: what the
+    /// callbacks do to a new variable of the name reaches none of them.
+    fn take_unset_traces(&self, home: &crate::vars::TraceHome, elem: Option<&[u8]>) -> Vec<u64> {
+        let mut traces = self.traces.borrow_mut();
+        let mut taken = Vec::new();
+        for trace in &mut traces.traces {
+            if crate::cmd_trace::same_trace_home(trace, home)
+                && (elem.is_none() || trace.elem.as_deref() == elem)
+            {
+                trace.taken = true;
+                taken.push(trace.id);
+            }
+        }
+        taken
+    }
+
     /// Retire registrations on the old binding after its unset callbacks run.
-    fn retire_unset_traces(
-        &self,
-        home: &crate::vars::TraceHome,
-        elem: Option<&[u8]>,
-        first_new_trace: u64,
-    ) {
+    fn retire_unset_traces(&self, taken: &[u64]) {
         let mut traces = self.traces.borrow_mut();
         let before = traces.traces.len();
-        traces.traces.retain(|trace| {
-            trace.id >= first_new_trace
-                || !crate::cmd_trace::same_trace_home(trace, home)
-                || elem.is_some_and(|key| trace.elem.as_deref() != Some(key))
-        });
+        traces.traces.retain(|trace| !taken.contains(&trace.id));
         let removed = traces.traces.len() != before;
         drop(traces);
         if removed {
@@ -5332,7 +5346,7 @@ impl Interp {
             return false;
         }
         let access = self.trace_access(base, base, elem, &home, false);
-        self.fire_var_trace_resolved(&home, &access, op)
+        self.fire_var_trace_resolved(&home, &access, op, &[])
     }
 
     /// How one access presents itself to the trace machinery: which cell's
@@ -5395,6 +5409,7 @@ impl Interp {
         home: &crate::vars::TraceHome,
         access: &TraceAccess,
         op: &[u8],
+        taken: &[u64],
     ) -> bool {
         let elem = access.match_elem.as_deref();
         let reported = access.reported.as_slice();
@@ -5406,8 +5421,9 @@ impl Interp {
         // variable, don't call them again" — C's early return on
         // `TclIsVarTraceActive(varPtr)` (tclTrace.c 9.0.4:2513). Per *cell*: a
         // callback writing a different element of the same array is a different
-        // `Var` and fires.
-        if self.active_var_trace_scopes.borrow().contains(&cell) {
+        // `Var` and fires. An unset takes the traces first and marks nothing.
+        let unset = op == b"unset";
+        if !unset && self.active_var_trace_scopes.borrow().contains(&cell) {
             return false;
         }
         let array_active = elem.is_some()
@@ -5418,7 +5434,8 @@ impl Interp {
         let whole_array = access.whole_array && !array_active;
         let any = traces.traces.iter().any(|trace| {
             (trace.elem.is_some() || whole_array)
-                && crate::cmd_trace::matches(trace, home, elem, op)
+                && (crate::cmd_trace::matches(trace, home, elem, op)
+                    || taken.contains(&trace.id) && crate::cmd_trace::fires_for(trace, elem, op))
         });
         drop(traces);
         if !(any || (whole_array && self.native_trace_reaches(home))) {
@@ -5427,7 +5444,7 @@ impl Interp {
         // C aborts the chain on the first callback error for every op *except*
         // unset — "ignore errors in unset traces" (tclTrace.c 9.0.4:2600). An
         // `array` trace's error therefore fails the `array` subcommand.
-        let propagate = op != b"unset";
+        let propagate = !unset;
         // Preserve the result object across the callbacks.
         let saved = self.result.get();
         unsafe { obj::incr_ref_count(saved) };
@@ -5435,7 +5452,9 @@ impl Interp {
 
         // The cell is marked active for the whole firing, as C marks `varPtr`
         // once on entry and clears it on the way out — not per callback.
-        self.active_var_trace_scopes.borrow_mut().push(cell.clone());
+        if !unset {
+            self.active_var_trace_scopes.borrow_mut().push(cell.clone());
+        }
 
         let mut errored = false;
         let op_name = String::from_utf8_lossy(op).into_owned();
@@ -5446,6 +5465,7 @@ impl Interp {
             // Resolve each group only when Tcl reaches it. A whole-array
             // callback can therefore add or remove the selected element's
             // trace before the element group begins.
+            let own = unset && (elem.is_none() || !whole_array_group);
             let order: Vec<u64> = self
                 .traces
                 .borrow()
@@ -5453,7 +5473,13 @@ impl Interp {
                 .iter()
                 .rev()
                 .filter(|trace| trace.elem.is_none() == whole_array_group)
-                .filter(|trace| crate::cmd_trace::matches(trace, home, elem, op))
+                .filter(|trace| {
+                    if own {
+                        taken.contains(&trace.id) && crate::cmd_trace::fires_for(trace, elem, op)
+                    } else {
+                        crate::cmd_trace::matches(trace, home, elem, op)
+                    }
+                })
                 .map(|trace| trace.id)
                 .collect();
             for id in order {
@@ -5494,7 +5520,7 @@ impl Interp {
             // the element's own (tclsh 8.4-9.1). Re-checked here because a
             // callback may have unset the array.
             if whole_array_group {
-                let refused = self.run_native_trace(home, elem, op);
+                let refused = self.run_native_trace(home, reported, elem, op);
                 if let Some(message) = refused.filter(|_| propagate) {
                     self.error(message.as_bytes());
                     self.var_trace_failed(op, reported, access);
@@ -5503,8 +5529,10 @@ impl Interp {
                 }
             }
         }
-        let popped = self.active_var_trace_scopes.borrow_mut().pop();
-        debug_assert_eq!(popped, Some(cell));
+        if !unset {
+            let popped = self.active_var_trace_scopes.borrow_mut().pop();
+            debug_assert_eq!(popped, Some(cell));
+        }
         // Restore the saved result (release the trace's, adopt our held +1).
         unsafe {
             obj::decr_ref_count(self.result.get());
@@ -6035,7 +6063,13 @@ impl Interp {
     /// `<prefix> {cmd args} enter`. Returns `Some(code)` if a callback completed
     /// non-OK — the command is then aborted with that code and the callback's
     /// result (C's `TclEvalObjvInternal`: `traceCode != TCL_OK ⇒ return`).
-    fn fire_exec_enter(&mut self, fqn: &[u8], token: Option<u64>, cmd_word: &[u8]) -> Option<Code> {
+    fn fire_exec_enter(
+        &mut self,
+        fqn: &[u8],
+        token: Option<u64>,
+        cmd_word: &[u8],
+        source: &[u8],
+    ) -> Option<Code> {
         use crate::cmd_trace::ops;
         // C fires `enter` newest-first (the trace list is prepended; the loop
         // walks it head→tail). Our Vec pushes newest-last, so iterate reversed.
@@ -6075,7 +6109,7 @@ impl Interp {
             let c = self.eval_str(&line);
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
-                self.exec_trace_failed("enter", cmd_word, c);
+                self.exec_trace_failed("enter", source, false, c);
                 // The callback's result becomes the command's result; abort.
                 abort = Some(c);
                 break;
@@ -6095,12 +6129,25 @@ impl Interp {
         abort
     }
 
-    /// An `enter` or `leave` execution trace on `command` completed with `code`.
-    /// From 8.6 C names a failed one in a frame of its own and the command is
-    /// not logged again.
-    fn exec_trace_failed(&mut self, op: &str, command: &[u8], code: Code) {
+    /// An execution trace called before (`enter`) or after (`leave`) the
+    /// command `command` spells completed with `code`. From 8.6 C names a failed one in
+    /// a frame of its own and the command is not logged again; before, the
+    /// failure is the command's, which logs it as any other. 8.4 then drops the
+    /// trace's own frames, unless the command had failed already.
+    fn exec_trace_failed(&mut self, op: &str, command: &[u8], command_failed: bool, code: Code) {
         const LIMIT: usize = 55;
-        if code != Code::Error || !self.runtime_version().has_execution_trace_error_frames() {
+        if code != Code::Error {
+            return;
+        }
+        let version = self.runtime_version();
+        if !version.has_execution_trace_error_frames() {
+            let mut exception = self.exc.borrow_mut();
+            exception.pass_procedure();
+            if !command_failed && !version.has_return_options_dictionary() {
+                exception.info = None;
+                exception.code.clear();
+                exception.code_explicit = false;
+            }
             return;
         }
         let mut end = command.len().min(LIMIT);
@@ -6115,6 +6162,8 @@ impl Interp {
         frame.push(b'"');
         self.append_frame_noline(&frame);
         self.exc.borrow_mut().already_logged = true;
+        // The command is not logged, so its line is the callback's.
+        self.error_line.set(1);
     }
 
     /// Fire `leave` execution traces on `fqn` (reverse creation order), invoking
@@ -6125,6 +6174,7 @@ impl Interp {
         fqn: &[u8],
         token: Option<u64>,
         cmd_word: &[u8],
+        source: &[u8],
         code: Code,
     ) -> Option<Code> {
         use crate::cmd_trace::ops;
@@ -6144,6 +6194,7 @@ impl Interp {
         let keep_result = self.runtime_version().leave_traces_keep_command_result();
         let saved = self.result.get();
         unsafe { obj::incr_ref_count(saved) };
+        self.publish_unwinding_error(Some(code));
         let saved_state = self.save_trace_completion();
         let code_str = code.as_int().to_string().into_bytes();
 
@@ -6178,7 +6229,7 @@ impl Interp {
             let c = self.eval_str(&line);
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
-                self.exec_trace_failed("leave", cmd_word, c);
+                self.exec_trace_failed("leave", source, code == Code::Error, c);
                 override_code = Some(c);
                 break;
             }
@@ -8406,6 +8457,23 @@ impl Interp {
         self.end_error_episode();
     }
 
+    /// Publish the error `code` stands for as far as it has been logged, as C
+    /// keeps `errorInfo` and `errorCode` current while an error unwinds.
+    fn publish_unwinding_error(&mut self, code: Option<Code>) {
+        if code != Some(Code::Error) || self.exc.borrow().info.is_none() {
+            return;
+        }
+        for (name, value) in [
+            (&b"::errorInfo"[..], self.error_info()),
+            (b"::errorCode", self.error_code()),
+        ] {
+            let value = new_string(&value);
+            if self.var_set(name, value).is_err() {
+                drop_fresh(value);
+            }
+        }
+    }
+
     /// Forget an error whose completion has been consumed.
     pub(crate) fn end_error_episode(&mut self) {
         *self.exc.borrow_mut() = ExceptionState::default();
@@ -9462,11 +9530,13 @@ impl Interp {
         if pushed > 0 {
             self.push_arg_locations(&argv, &arg_lines, file.as_ref(), located);
         }
+        self.source_argv.set(Some(argv.as_ptr() as usize));
         let code = if literals.is_empty() {
             self.dispatch(&argv)
         } else {
             self.dispatch_with_literals(&argv, literals.into_iter().chain(elements))
         };
+        self.source_argv.set(None);
         if pushed > 0 {
             let mut locs = self.arg_locs.borrow_mut();
             let keep = locs.len() - pushed;
@@ -9683,6 +9753,12 @@ impl Interp {
             return None;
         }
         Some((call.inline_codegen_hook?, literal))
+    }
+
+    /// Whether the active variable frame activates a procedure body, whose
+    /// locals a script the release compiles in it finds.
+    pub(crate) fn in_compiled_frame(&self) -> bool {
+        self.frames.borrow().active_unit().is_some()
     }
 
     /// Whether each of `names` is a compiled local of the procedure body the
@@ -10007,16 +10083,24 @@ impl Interp {
             drop_fresh(lst);
             bytes
         };
+        let source = self
+            .cmd_frames
+            .borrow()
+            .last()
+            .filter(|_| self.source_argv.get() == Some(argv.as_ptr() as usize))
+            .map_or_else(|| cmd_word.clone(), |frame| frame.cmd.clone());
         // (A) enterstep for active step traces (interp traces fire on enter
         // before per-command enter); a non-OK enterstep aborts the command.
         if stepping {
-            if let Some(c) = self.fire_step(&cmd_word, ops::ENTERSTEP, None) {
+            if let Some(c) = self.fire_step(&cmd_word, &source, ops::ENTERSTEP, None) {
                 return c;
             }
         }
         // (B) per-command enter; a non-OK enter aborts with the callback result.
         if has_enter {
-            if let Some(c) = self.fire_exec_enter(fqn.as_deref().unwrap(), token, &cmd_word) {
+            if let Some(c) =
+                self.fire_exec_enter(fqn.as_deref().unwrap(), token, &cmd_word, &source)
+            {
                 return c;
             }
         }
@@ -10039,12 +10123,14 @@ impl Interp {
         // (E) per-command leave (before interp/step leave), then (F) leavestep.
         let replacement = self.ready_tailcall.take();
         if has_leave {
-            if let Some(c) = self.fire_exec_leave(fqn.as_deref().unwrap(), token, &cmd_word, code) {
+            if let Some(c) =
+                self.fire_exec_leave(fqn.as_deref().unwrap(), token, &cmd_word, &source, code)
+            {
                 return c;
             }
         }
         if stepping {
-            if let Some(c) = self.fire_step(&cmd_word, ops::LEAVESTEP, Some(code)) {
+            if let Some(c) = self.fire_step(&cmd_word, &source, ops::LEAVESTEP, Some(code)) {
                 return c;
             }
         }
@@ -10086,7 +10172,13 @@ impl Interp {
     /// reverse install order with `<prefix> {cmd args} enterstep` (a non-OK code
     /// aborts); `LEAVESTEP` fires in install order with `<prefix> {cmd args}
     /// <code> <result> leavestep` (a non-OK code overrides).
-    fn fire_step(&mut self, cmd_word: &[u8], op_bit: u8, code: Option<Code>) -> Option<Code> {
+    fn fire_step(
+        &mut self,
+        cmd_word: &[u8],
+        source: &[u8],
+        op_bit: u8,
+        code: Option<Code>,
+    ) -> Option<Code> {
         use crate::cmd_trace::ops;
         let is_enter = op_bit == ops::ENTERSTEP;
         let mut ids: Vec<u64> = self
@@ -10105,6 +10197,7 @@ impl Interp {
         }
         let saved = self.result.get();
         unsafe { obj::incr_ref_count(saved) };
+        self.publish_unwinding_error(code);
         let saved_state = self.save_trace_completion();
         let keep_result = self.runtime_version().leave_traces_keep_command_result();
         let code_str = code.map(|c| c.as_int().to_string().into_bytes());
@@ -10138,6 +10231,8 @@ impl Interp {
             self.clear_return_options();
             let c = self.eval_str(&line);
             if c != Code::Ok {
+                let op = if is_enter { "enter" } else { "leave" };
+                self.exec_trace_failed(op, source, code == Some(Code::Error), c);
                 outcome = Some(c);
                 break;
             }
@@ -12984,50 +13079,130 @@ impl Interp {
     }
 
     fn no_such_variable(&mut self, name: &[u8], index: Option<&[u8]>) -> Code {
-        let msg = self.read_miss_msg(name, index);
-        self.error(&msg)
+        self.report_read_miss(name, index)
     }
 
-    /// Build the C-faithful `can't read "NAME": …` message for a failed variable
-    /// read, distinguishing the three cases `tclVar.c` reports: a scalar read of
-    /// an array (`variable is array`), a missing element of an *existing* array
-    /// (`no such element in array`), and a wholly missing variable (`no such
-    /// variable`). `base`/`index` are the split reference (`base(index)`).
-    pub(crate) fn read_miss_msg(&self, base: &[u8], index: Option<&[u8]>) -> Vec<u8> {
+    /// The message and `errorCode` of a failed variable read, distinguishing the
+    /// cases `tclVar.c` reports: a scalar read of an array, a missing element of
+    /// an *existing* array, an element of a scalar and a wholly missing
+    /// variable. `base`/`index` are the split reference (`base(index)`).
+    pub(crate) fn read_miss(&self, base: &[u8], index: Option<&[u8]>) -> (Vec<u8>, Vec<u8>) {
         let miss = match self.var_read_or_miss(base, index) {
             Ok(_) | Err(VarMiss::ParentNamespace) => VarMiss::NoSuchVariable,
             Err(miss) => miss,
         };
-        miss.message_bytes(VarOp::Read, base, index)
+        tcl_cmd_core::CmdError::variable_bytes(VarOp::Read, base, index, miss, VarLookup::Name)
+    }
+
+    /// Raise [`Self::read_miss`].
+    pub(crate) fn report_read_miss(&mut self, base: &[u8], index: Option<&[u8]>) -> Code {
+        let (message, code) = self.read_miss(base, index);
+        self.error_with_code(&message, &code)
+    }
+
+    /// How the release finds the variable `base` the word at `index` of `argv`
+    /// names: by its slot where a procedure body, or a script compiled in its
+    /// frame, names a compiled local.
+    pub(crate) fn variable_lookup(
+        &self,
+        argv: &[*mut TclObj],
+        index: usize,
+        base: &[u8],
+    ) -> VarLookup {
+        let compiled = self
+            .compiled_variable_words(argv)
+            .is_some_and(|named| named[index]);
+        if compiled
+            && !crate::compiled_locals::is_qualified(base)
+            && (self.compiles_locals() || self.frame_compiled_locals(&[base.to_vec()]))
+        {
+            VarLookup::Slot
+        } else {
+            VarLookup::Name
+        }
     }
 
     fn var_read_or_miss(&self, base: &[u8], index: Option<&[u8]>) -> Result<*mut TclObj, VarMiss> {
-        crate::vars::read_or_miss(
+        let read = crate::vars::read_or_miss(
             &self.frames.borrow(),
             &self.namespaces.borrow(),
             self.current_ns.get(),
             base,
             index,
-        )
+        );
+        // C keeps an unset compiled local, so the lookup finds it.
+        match read {
+            Err(VarMiss::NoSuchVariable)
+                if index.is_none() && self.frame_compiled_locals(&[base.to_vec()]) =>
+            {
+                Err(VarMiss::Undefined)
+            }
+            read => read,
+        }
     }
 
-    /// Read a `set` argument after its trace and publish the result.
-    pub(crate) fn read_variable_result(&mut self, base: &[u8], index: Option<&[u8]>) -> Code {
-        if let Some(code) = self.fire_read_trace(base, index) {
-            return code;
+    /// Unset `base`, or say why there was nothing to unset: a link or compiled
+    /// local without a value is still found.
+    pub(crate) fn unset_miss(&mut self, base: &[u8]) -> Option<VarMiss> {
+        if self.var_unset(base) {
+            return None;
         }
-        match self.var_read_or_miss(base, index) {
+        Some(match self.var_read_or_miss(base, None) {
+            Err(VarMiss::Undefined) => VarMiss::Undefined,
+            _ => VarMiss::NoSuchVariable,
+        })
+    }
+
+    /// [`Self::var_read_or_miss`] once the read traces have run. C keeps what
+    /// the read selected alive across them, so a callback that deletes or
+    /// retypes the variable cannot turn the read into a lookup failure.
+    fn var_read_traced_or_miss(
+        &mut self,
+        base: &[u8],
+        index: Option<&[u8]>,
+    ) -> Result<Result<*mut TclObj, VarMiss>, Code> {
+        let selected = self.traces_may_observe(base)
+            && match self.var_read_or_miss(base, index) {
+                Ok(_) => true,
+                Err(VarMiss::NoSuchElement | VarMiss::UndefinedElement) => index.is_some(),
+                Err(VarMiss::Undefined | VarMiss::IsArray) => index.is_none(),
+                Err(_) => false,
+            };
+        if let Some(code) = self.fire_read_trace(base, index) {
+            return Err(code);
+        }
+        Ok(self
+            .var_read_or_miss(base, index)
+            .map_err(|miss| match miss {
+                VarMiss::ParentNamespace if !selected => VarMiss::NoSuchVariable,
+                VarMiss::NoSuchVariable | VarMiss::ParentNamespace if selected => {
+                    VarMiss::Undefined
+                }
+                VarMiss::NotArray if selected => VarMiss::NoSuchElement,
+                miss => miss,
+            }))
+    }
+
+    /// Read the variable `set` names in `argv`, already split, after its trace
+    /// and publish the result.
+    pub(crate) fn read_variable_result(
+        &mut self,
+        argv: &[*mut TclObj],
+        base: &[u8],
+        index: Option<&[u8]>,
+    ) -> Code {
+        let read = match self.var_read_traced_or_miss(base, index) {
+            Ok(read) => read,
+            Err(code) => return code,
+        };
+        match read {
             Ok(value) => {
                 self.set_result(value);
                 Code::Ok
             }
             Err(miss) => {
-                let miss = if miss == VarMiss::ParentNamespace {
-                    VarMiss::NoSuchVariable
-                } else {
-                    miss
-                };
-                self.report_variable_miss(VarOp::Read, base, index, miss)
+                let lookup = self.variable_lookup(argv, 1, base);
+                self.report_variable_miss_as(VarOp::Read, base, index, miss, lookup)
             }
         }
     }

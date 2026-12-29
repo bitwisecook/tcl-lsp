@@ -898,6 +898,24 @@ impl TclVersion {
         matches!(self, Self::V9_0)
     }
 
+    /// Whether a read of an `env` element the host lacks removes the stale
+    /// element (`EnvTraceProc`), as only 9.0 does. Measured on tclsh 8.4.20,
+    /// 8.5.19, 8.6.18, 9.0.5 and 9.1.
+    #[must_use]
+    pub const fn env_reads_drop_stale_elements(self) -> bool {
+        matches!(self, Self::V9_0)
+    }
+
+    /// Whether a script evaluated in a procedure's frame compiles `lappend`
+    /// with one value to the instruction a procedure body gets, which stores
+    /// without firing a read trace (`TclCompileLappendCmd`, 9.1's
+    /// `EnvHasLVT`). Before, only a procedure body does. Measured on tclsh
+    /// 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.
+    #[must_use]
+    pub const fn evaluated_scripts_compile_lappend(self) -> bool {
+        matches!(self, Self::V9_1)
+    }
+
     /// Whether an error from an `enter` or `leave` execution trace adds an
     /// `(enter trace on "cmd")` frame in place of logging the traced command
     /// (`TEOV_RunEnterTraces`, 8.6). Measured on tclsh 8.5.19 and 8.6.18.

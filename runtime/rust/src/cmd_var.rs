@@ -90,7 +90,7 @@ fn set_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         2 => {
             let name = obj_bytes(argv[1]);
             let (base, elem) = split_array_ref(&name);
-            interp.read_variable_result(&base, elem.as_deref())
+            interp.read_variable_result(argv, &base, elem.as_deref())
         }
         3 => {
             let name = obj_bytes(argv[1]);
@@ -99,7 +99,15 @@ fn set_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             match interp.store_var_result(&base, elem.as_deref(), value) {
                 Ok(()) => Code::Ok,
                 Err(e) => {
-                    crate::builtins::split_store_error(interp, &name, &base, elem.as_deref(), e)
+                    let lookup = interp.variable_lookup(argv, 1, &base);
+                    crate::builtins::split_store_error(
+                        interp,
+                        lookup,
+                        &name,
+                        &base,
+                        elem.as_deref(),
+                        e,
+                    )
                 }
             }
         }
@@ -118,10 +126,7 @@ fn incr_constant_error(
     name: &[u8],
 ) -> Option<Code> {
     if elem.is_none() && interp.is_constant(base) {
-        let mut msg = b"can't incr \"".to_vec();
-        msg.extend_from_slice(name);
-        msg.extend_from_slice(b"\": variable is a constant");
-        return Some(interp.set_error(&msg));
+        return Some(interp.report_variable_miss(VarOp::Incr, name, None, VarMiss::Constant));
     }
     None
 }
@@ -212,7 +217,7 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     });
     let inline = ((classic && compiled.is_some()) || local_immediate.is_some())
         && !interp.incr_has_traces(&base, elem.as_deref(), classic);
-    let cur = match interp.read_for_incr(&base, elem.as_deref()) {
+    let cur = match interp.read_for_incr(argv, &base, elem.as_deref()) {
         Ok(cur) => cur,
         Err(code) => return code,
     };
@@ -256,7 +261,10 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
     match interp.store_var_result(&base, elem.as_deref(), sum) {
         Ok(()) => Code::Ok,
-        Err(e) => crate::builtins::split_store_error(interp, &name, &base, elem.as_deref(), e),
+        Err(e) => {
+            let lookup = interp.variable_lookup(argv, 1, &base);
+            crate::builtins::split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+        }
     }
 }
 

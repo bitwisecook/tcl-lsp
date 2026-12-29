@@ -1,0 +1,440 @@
+==== 8.4 file ====
+1:can't set "a(k)": variable isn't array
+t1  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1 j 2}"
+1 {can't set "a(k)": variable isn't array}
+t2  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 can't set "a(k)": variable isn't array
+t3  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+x1:can't set "a(k)": variable isn't array
+t4  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't set "a(k)": variable isn't array}
+t5  can't set "a(k)": variable isn't array|    while executing|"array set a $k"
+can't set "a(k)": variable isn't array
+t6  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t7  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t8  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t9  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t10  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't set "a(k)": variable isn't array}
+t11  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t12  can't set "a(k)": variable isn't array|    while executing|"array set $n {k 1}"
+1:can't array set "a": variable isn't array
+1:list must have an even number of elements
+t13  list must have an even number of elements|    while executing|"array set a x"
+1:can't set "a(k)": variable isn't array
+t14  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"|    ("eval" body line 1)|    invoked from within|"eval {array set a {k 1}}"
+t15 x1:can't set "a(k)": variable isn't array can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't set "a(k)": variable isn't array}
+t16  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+2:can't set "a(k)": variable isn't array
+t17  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "::zz(k)": variable isn't array
+t18  can't set "::zz(k)": variable isn't array|    while executing|"array set ::zz {k 1}"
+1:can't set "a(k)": variable isn't array
+t19  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t20  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t21  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "zz(k)": variable isn't array
+==== 8.4 stdin ====
+1:can't set "a(k)": variable isn't array
+t1  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1 j 2}"
+1 {can't set "a(k)": variable isn't array}
+t2  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 can't set "a(k)": variable isn't array
+t3  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+x1:can't set "a(k)": variable isn't array
+t4  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't set "a(k)": variable isn't array}
+t5  can't set "a(k)": variable isn't array|    while executing|"array set a $k"
+can't set "a(k)": variable isn't array
+t6  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t7  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t8  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t9  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t10  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't set "a(k)": variable isn't array}
+t11  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t12  can't set "a(k)": variable isn't array|    while executing|"array set $n {k 1}"
+1:can't array set "a": variable isn't array
+1:list must have an even number of elements
+t13  list must have an even number of elements|    while executing|"array set a x"
+1:can't set "a(k)": variable isn't array
+t14  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"|    ("eval" body line 1)|    invoked from within|"eval {array set a {k 1}}"
+t15 x1:can't set "a(k)": variable isn't array can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't set "a(k)": variable isn't array}
+t16  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+2:can't set "a(k)": variable isn't array
+t17  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "::zz(k)": variable isn't array
+t18  can't set "::zz(k)": variable isn't array|    while executing|"array set ::zz {k 1}"
+1:can't set "a(k)": variable isn't array
+t19  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t20  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t21  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "zz(k)": variable isn't array
+==== 8.5 file ====
+1:can't set "a(k)": variable isn't array
+t1  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1 j 2}"
+1 {can't set "a(k)": variable isn't array}
+t2  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 can't set "a(k)": variable isn't array
+t3  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+x1:can't set "a(k)": variable isn't array
+t4  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't set "a(k)": variable isn't array}
+t5  can't set "a(k)": variable isn't array|    while executing|"array set a $k"
+can't set "a(k)": variable isn't array
+t6  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t7  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t8  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t9  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t10  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't set "a(k)": variable isn't array}
+t11  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t12  can't set "a(k)": variable isn't array|    while executing|"array set $n {k 1}"
+1:can't array set "a": variable isn't array
+1:list must have an even number of elements
+t13  list must have an even number of elements|    while executing|"array set a x"
+1:can't set "a(k)": variable isn't array
+t14  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"|    ("eval" body line 1)|    invoked from within|"eval {array set a {k 1}}"
+t15 x1:can't set "a(k)": variable isn't array can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't set "a(k)": variable isn't array}
+t16  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+2:can't set "a(k)": variable isn't array
+t17  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "::zz(k)": variable isn't array
+t18  can't set "::zz(k)": variable isn't array|    while executing|"array set ::zz {k 1}"
+1:can't set "a(k)": variable isn't array
+t19  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t20  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t21  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "zz(k)": variable isn't array
+==== 8.5 stdin ====
+1:can't set "a(k)": variable isn't array
+t1  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1 j 2}"
+1 {can't set "a(k)": variable isn't array}
+t2  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 can't set "a(k)": variable isn't array
+t3  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+x1:can't set "a(k)": variable isn't array
+t4  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't set "a(k)": variable isn't array}
+t5  can't set "a(k)": variable isn't array|    while executing|"array set a $k"
+can't set "a(k)": variable isn't array
+t6  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t7  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t8  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t9  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t10  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't set "a(k)": variable isn't array}
+t11  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t12  can't set "a(k)": variable isn't array|    while executing|"array set $n {k 1}"
+1:can't array set "a": variable isn't array
+1:list must have an even number of elements
+t13  list must have an even number of elements|    while executing|"array set a x"
+1:can't set "a(k)": variable isn't array
+t14  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"|    ("eval" body line 1)|    invoked from within|"eval {array set a {k 1}}"
+t15 x1:can't set "a(k)": variable isn't array can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't set "a(k)": variable isn't array}
+t16  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+2:can't set "a(k)": variable isn't array
+t17  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "::zz(k)": variable isn't array
+t18  can't set "::zz(k)": variable isn't array|    while executing|"array set ::zz {k 1}"
+1:can't set "a(k)": variable isn't array
+t19  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t20  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+can't set "a(k)": variable isn't array
+t21  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "zz(k)": variable isn't array
+==== 8.6 file ====
+1:can't array set "a": variable isn't array
+t1  can't array set "a": variable isn't array|    while executing|"array set a {k 1 j 2}"
+1 {can't array set "a": variable isn't array}
+t2  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 can't array set "a": variable isn't array
+t3  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+x1:can't array set "a": variable isn't array
+t4  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t5  can't array set "a": variable isn't array|    while executing|"array set a $k"
+can't array set "a": variable isn't array
+t6  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t7  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t8  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t9  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't array set "a": variable isn't array
+t10  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t11  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t12  can't set "a(k)": variable isn't array|    while executing|"array set $n {k 1}"
+1:can't array set "a": variable isn't array
+1:list must have an even number of elements
+t13  list must have an even number of elements|    while executing|"array set a x"
+1:can't set "a(k)": variable isn't array
+t14  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"|    ("eval" body line 1)|    invoked from within|"eval {array set a {k 1}}"
+t15 x1:can't array set "a": variable isn't array can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t16  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+2:can't array set "a": variable isn't array
+t17  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't array set "::zz": variable isn't array
+t18  can't array set "::zz": variable isn't array|    while executing|"array set ::zz {k 1}"
+1:can't array set "a": variable isn't array
+t19  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t20  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t21  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "zz(k)": variable isn't array
+==== 8.6 stdin ====
+1:can't array set "a": variable isn't array
+t1  can't array set "a": variable isn't array|    while executing|"array set a {k 1 j 2}"
+1 {can't array set "a": variable isn't array}
+t2  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 can't array set "a": variable isn't array
+t3  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+x1:can't array set "a": variable isn't array
+t4  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t5  can't array set "a": variable isn't array|    while executing|"array set a $k"
+can't array set "a": variable isn't array
+t6  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t7  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t8  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t9  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't array set "a": variable isn't array
+t10  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t11  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t12  can't set "a(k)": variable isn't array|    while executing|"array set $n {k 1}"
+1:can't array set "a": variable isn't array
+1:list must have an even number of elements
+t13  list must have an even number of elements|    while executing|"array set a x"
+1:can't set "a(k)": variable isn't array
+t14  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"|    ("eval" body line 1)|    invoked from within|"eval {array set a {k 1}}"
+t15 x1:can't array set "a": variable isn't array can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t16  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+2:can't array set "a": variable isn't array
+t17  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't array set "::zz": variable isn't array
+t18  can't array set "::zz": variable isn't array|    while executing|"array set ::zz {k 1}"
+1:can't array set "a": variable isn't array
+t19  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t20  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t21  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "zz(k)": variable isn't array
+==== 9.0 file ====
+1:can't array set "a": variable isn't array
+t1  can't array set "a": variable isn't array|    while executing|"array set a {k 1 j 2}"
+1 {can't array set "a": variable isn't array}
+t2  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 can't array set "a": variable isn't array
+t3  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+x1:can't array set "a": variable isn't array
+t4  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t5  can't array set "a": variable isn't array|    while executing|"array set a $k"
+can't array set "a": variable isn't array
+t6  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t7  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t8  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t9  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't array set "a": variable isn't array
+t10  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t11  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t12  can't set "a(k)": variable isn't array|    while executing|"array set $n {k 1}"
+1:can't array set "a": variable isn't array
+1:list must have an even number of elements
+t13  list must have an even number of elements|    while executing|"array set a x"
+1:can't set "a(k)": variable isn't array
+t14  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"|    ("eval" body line 1)|    invoked from within|"eval {array set a {k 1}}"
+t15 x1:can't array set "a": variable isn't array can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t16  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+2:can't array set "a": variable isn't array
+t17  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't array set "::zz": variable isn't array
+t18  can't array set "::zz": variable isn't array|    while executing|"array set ::zz {k 1}"
+1:can't array set "a": variable isn't array
+t19  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t20  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t21  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "zz(k)": variable isn't array
+==== 9.0 stdin ====
+1:can't array set "a": variable isn't array
+t1  can't array set "a": variable isn't array|    while executing|"array set a {k 1 j 2}"
+1 {can't array set "a": variable isn't array}
+t2  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 can't array set "a": variable isn't array
+t3  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+x1:can't array set "a": variable isn't array
+t4  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t5  can't array set "a": variable isn't array|    while executing|"array set a $k"
+can't array set "a": variable isn't array
+t6  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t7  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t8  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t9  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't array set "a": variable isn't array
+t10  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t11  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t12  can't set "a(k)": variable isn't array|    while executing|"array set $n {k 1}"
+1:can't array set "a": variable isn't array
+1:list must have an even number of elements
+t13  list must have an even number of elements|    while executing|"array set a x"
+1:can't set "a(k)": variable isn't array
+t14  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"|    ("eval" body line 1)|    invoked from within|"eval {array set a {k 1}}"
+t15 x1:can't array set "a": variable isn't array can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t16  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+2:can't array set "a": variable isn't array
+t17  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't array set "::zz": variable isn't array
+t18  can't array set "::zz": variable isn't array|    while executing|"array set ::zz {k 1}"
+1:can't array set "a": variable isn't array
+t19  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t20  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t21  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "zz(k)": variable isn't array
+==== 9.1 file ====
+1:can't array set "a": variable isn't array
+t1  can't array set "a": variable isn't array|    while executing|"array set a {k 1 j 2}"
+1 {can't array set "a": variable isn't array}
+t2  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 can't array set "a": variable isn't array
+t3  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+x1:can't array set "a": variable isn't array
+t4  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t5  can't array set "a": variable isn't array|    while executing|"array set a $k"
+can't array set "a": variable isn't array
+t6  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t7  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t8  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t9  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't array set "a": variable isn't array
+t10  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t11  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t12  can't set "a(k)": variable isn't array|    while executing|"array set $n {k 1}"
+1:can't array set "a": variable isn't array
+1:list must have an even number of elements
+t13  list must have an even number of elements|    while executing|"array set a x"
+1:can't set "a(k)": variable isn't array
+t14  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"|    ("eval" body line 1)|    invoked from within|"eval {array set a {k 1}}"
+t15 x1:can't array set "a": variable isn't array can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t16  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+2:can't array set "a": variable isn't array
+t17  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't array set "::zz": variable isn't array
+t18  can't array set "::zz": variable isn't array|    while executing|"array set ::zz {k 1}"
+1:can't array set "a": variable isn't array
+t19  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t20  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t21  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "zz(k)": variable isn't array
+==== 9.1 stdin ====
+1:can't array set "a": variable isn't array
+t1  can't array set "a": variable isn't array|    while executing|"array set a {k 1 j 2}"
+1 {can't array set "a": variable isn't array}
+t2  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 can't array set "a": variable isn't array
+t3  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+x1:can't array set "a": variable isn't array
+t4  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t5  can't array set "a": variable isn't array|    while executing|"array set a $k"
+can't array set "a": variable isn't array
+t6  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t7  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t8  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t9  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't array set "a": variable isn't array
+t10  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t11  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "a(k)": variable isn't array
+t12  can't set "a(k)": variable isn't array|    while executing|"array set $n {k 1}"
+1:can't array set "a": variable isn't array
+1:list must have an even number of elements
+t13  list must have an even number of elements|    while executing|"array set a x"
+1:can't set "a(k)": variable isn't array
+t14  can't set "a(k)": variable isn't array|    while executing|"array set a {k 1}"|    ("eval" body line 1)|    invoked from within|"eval {array set a {k 1}}"
+t15 x1:can't array set "a": variable isn't array can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1 {can't array set "a": variable isn't array}
+t16  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+2:can't array set "a": variable isn't array
+t17  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't array set "::zz": variable isn't array
+t18  can't array set "::zz": variable isn't array|    while executing|"array set ::zz {k 1}"
+1:can't array set "a": variable isn't array
+t19  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t20  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+can't array set "a": variable isn't array
+t21  can't array set "a": variable isn't array|    while executing|"array set a {k 1}"
+1:can't set "zz(k)": variable isn't array

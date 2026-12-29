@@ -43,7 +43,8 @@ use crate::cmd_frames::{CommandFrame, FrameOwner, ScriptFrame};
 use crate::command::{Command, ProcDef, command_lookup_error};
 use crate::expr;
 use crate::interp::{
-    CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, IncrDispatch, Vm, err, ok,
+    CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, DispatchedWords, IncrDispatch, Vm, err,
+    ok,
 };
 use crate::value::Value;
 
@@ -295,10 +296,12 @@ pub(crate) struct Frame {
 }
 
 /// One traced dispatch's leave-side state: the invoked command string, the
+/// text a failing trace's frame names it by, the
 /// still-attached owner eligible for live leave lookup, and how many step
 /// scopes the dispatch pushed (popped before firing).
 pub(crate) struct ExecLeaveCtx {
     cmd_string: String,
+    source: String,
     leave_owner: Option<CommandSidecarHandle>,
     step_scopes: usize,
 }
@@ -783,6 +786,16 @@ impl Frame {
         } else {
             self.part_of_procedure
         }
+    }
+
+    /// Whether the scripts this driver activation runs belong to the unit it
+    /// does: a compiled loop's body, and the substitutions of a compiled word.
+    fn hands_on_procedure_body(&self) -> bool {
+        self.each_loop.is_some()
+            || self
+                .control
+                .as_deref()
+                .is_some_and(|(control, _)| matches!(control, crate::cmd_control::Control::Word(_)))
     }
 
     /// Take the innermost literal command token whose substitution region ends
@@ -1721,9 +1734,12 @@ impl Vm {
         if let Some(unit) = self.pending.release_dispatch {
             initial.inherit_release_unit(unit);
         }
-        initial.part_of_procedure = self.pending.procedure_body.dispatch && !initial.is_proc;
+        let procedure_body = std::mem::take(&mut self.pending.procedure_body.dispatch);
+        initial.part_of_procedure = procedure_body && !initial.is_proc;
         let mut acts: Vec<Frame> = vec![initial];
-        match self.drive(&mut acts, DriveMode::Plain) {
+        let exit = self.drive(&mut acts, DriveMode::Plain);
+        self.pending.procedure_body.dispatch = procedure_body;
+        match exit {
             RunExit::Done(c) => c,
             // A `yield` reached at top level (outside a coroutine driver) is
             // rejected by the `yield` builtin before it sets `coro.pending`, so
@@ -1799,7 +1815,7 @@ impl Vm {
         let procedure_body = std::mem::take(&mut self.pending.procedure_body.deferred)
             || acts
                 .last()
-                .is_some_and(|parent| parent.each_loop.is_some() && parent.part_of_procedure);
+                .is_some_and(|parent| parent.hands_on_procedure_body() && parent.part_of_procedure);
         frame.part_of_procedure = procedure_body && !frame.is_proc;
         acts.push(frame);
     }
@@ -1832,6 +1848,32 @@ impl Vm {
             if let Some(replacement) = self.finish_exec_leave(&ctx, &completion) {
                 completion = replacement;
             }
+        }
+        completion
+    }
+
+    /// [`Self::settle_exec_leaves`] as the activation `act` completes. A trace
+    /// failure that is the command's is logged for it.
+    fn settle_frame_exec_leaves(
+        &mut self,
+        act: &mut Frame,
+        acts: &[Frame],
+        mut completion: Completion<Value>,
+    ) -> Completion<Value> {
+        let mut failed = false;
+        for ctx in std::mem::take(&mut act.exec_leave).iter().rev() {
+            if let Some(replacement) = self.finish_exec_leave(ctx, &completion) {
+                failed = replacement.code == Code::Error;
+                completion = replacement;
+            }
+        }
+        if failed
+            && !self.error_logged()
+            && let Some((text, line, enclosing)) = acts.last().and_then(Self::current_command_text)
+        {
+            let message = completion.result.to_str().to_string();
+            let context = Value::string(text.as_str());
+            self.log_command_with_enclosing(&text, context, &enclosing, &message, line);
         }
         completion
     }
@@ -2381,6 +2423,17 @@ impl Vm {
         }
     }
 
+    /// How the release finds the array `base` of the element `instruction`
+    /// names: by its slot where a script compiled in a procedure's frame names
+    /// a compiled local of it.
+    fn element_lookup(&self, instruction: &Instruction, base: &str) -> VarLookup {
+        if instruction.evaluation == CommandEvaluation::Compiled {
+            self.compiled_variable_lookup(base)
+        } else {
+            VarLookup::Name
+        }
+    }
+
     /// C's TIP 348 `INNER` context for `instruction` failing with `c`
     /// (`TclGetInnerContext`): its name and the stack operands it consumed,
     /// a constant fold's `syntax` failure, or the command's text where the
@@ -2802,8 +2855,9 @@ impl Vm {
             // apply-cleanup ordering.
             let defer_exec_leave = act.has_completion_work();
             if !defer_exec_leave && !act.exec_leave.is_empty() {
-                c = self.settle_exec_leaves(&mut act.exec_leave, c);
+                c = self.settle_frame_exec_leaves(&mut act, acts, c);
             }
+            self.pending.leaving_error_info = crate::interp::LeavingErrorInfo::Current;
             // `apply`'s temporary lambda proc is torn down here, once its script
             // activation completes — on every completion code, matching a
             // nested-drive `cmd_apply`'s unconditional `vm.take_command` after
@@ -2844,7 +2898,7 @@ impl Vm {
             // now escapes the completed control command instead of being
             // caught or handled by that same command.
             if defer_exec_leave && !act.exec_leave.is_empty() {
-                c = self.settle_exec_leaves(&mut act.exec_leave, c);
+                c = self.settle_frame_exec_leaves(&mut act, acts, c);
             }
             // Crossing an activation boundary is itself a provenance
             // consumption point. In particular, a freshly compiled computed-
@@ -3240,6 +3294,7 @@ impl Vm {
         call_words: &[Value],
         message: &str,
     ) {
+        self.note_leaving_error_info();
         // A lambda runs through `apply`'s internal call script, which is
         // transparent: the command C logs is the one that ran `apply`, or the
         // `apply` invocation itself when only an internal launcher (a
@@ -3955,12 +4010,18 @@ impl Vm {
                     f.stack.push(Value::string(raw));
                 } else {
                     let word_line = Some(instr.nested_script_line).filter(|line| *line != 0);
+                    // A substitution in a compiled word is compiled with it.
+                    let procedure_body = instr.evaluation == CommandEvaluation::Compiled
+                        && (f.is_proc || f.part_of_procedure);
                     if instr.evaluation == CommandEvaluation::Compiled
                         && let Some(script) = crate::subst::lone_command(raw, self)
                     {
                         let started = self.enter_command_substitution(script, word_line);
                         return match self.pending.activation.take() {
-                            Some(frame) => Tick::PushActivation(frame),
+                            Some(frame) => {
+                                self.pending.procedure_body.deferred = procedure_body;
+                                Tick::PushActivation(frame)
+                            }
                             None => Tick::Return(started),
                         };
                     }
@@ -3969,9 +4030,16 @@ impl Vm {
                         && let Some(word) = crate::subst::Word::new(raw, self, word_line)
                     {
                         let word = crate::cmd_control::Control::Word(word);
+                        self.pending.procedure_body.deferred = procedure_body;
                         return Tick::PushActivation(Box::new(self.control_frame(word)));
                     }
-                    match crate::subst::subst_word(raw, self, instr.evaluation, word_line) {
+                    match crate::subst::subst_word(
+                        raw,
+                        self,
+                        instr.evaluation,
+                        word_line,
+                        procedure_body,
+                    ) {
                         Ok(v) => f.stack.push(v),
                         // A `break`/`continue`/`return` carried out of a `[…]`
                         // substitution propagates with its own code (an enclosing
@@ -4113,7 +4181,9 @@ impl Vm {
                 let name = pop(f).to_str();
                 match try_op!(self.read_var_traced_or_miss(&name)) {
                     Ok(v) => f.stack.push(v),
-                    Err(miss) => return Tick::Return(self.traced_read_miss(&name, miss)),
+                    Err(miss) => {
+                        return Tick::Return(self.traced_read_miss(&name, miss, VarLookup::Name));
+                    }
                 }
             }
             Op::STORE_STK | Op::STORE_SCALAR_STK => {
@@ -4240,7 +4310,7 @@ impl Vm {
                             &name,
                             Some(&key),
                             miss,
-                            VarLookup::Name,
+                            self.element_lookup(instr, &name),
                         );
                         return Tick::Return(crate::command::completion_from_cmd_error(error));
                     }
@@ -4437,7 +4507,8 @@ impl Vm {
                 let complain = imm0(instr) != 0;
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                try_op!(self.unset_array_elem_checked(&name, &key, complain, VarLookup::Name));
+                let lookup = self.element_lookup(instr, &name);
+                try_op!(self.unset_array_elem_checked(&name, &key, complain, lookup));
             }
 
             // Append / lappend (LVT scalar + array forms)
@@ -5528,6 +5599,7 @@ impl Vm {
                 let procedure_body = in_procedure_body && release_compiled.is_some();
                 let outer_body =
                     std::mem::replace(&mut self.pending.procedure_body.dispatch, procedure_body);
+                self.pending.dispatched_words = DispatchedWords::Source;
                 let dispatched = self.dispatch_words_in_unit(f, &words, entered.as_ref(), unit);
                 self.pending.procedure_body.dispatch = outer_body;
                 if matches!(dispatched, Ok(Some(_))) {
@@ -5611,6 +5683,7 @@ impl Vm {
                 } else {
                     let entered = f.take_entered_command();
                     self.pending.release_compiled = None;
+                    self.pending.dispatched_words = DispatchedWords::Source;
                     match self.dispatch_words_in_unit(f, &words, entered.as_ref(), None) {
                         Ok(Some(call)) => return call,
                         Ok(None) => {}
@@ -6384,6 +6457,7 @@ impl Vm {
         words: &[Value],
         entered: Option<&EnteredCommand>,
     ) -> Result<Option<Tick>, Completion<Value>> {
+        let dispatched_words = std::mem::take(&mut self.pending.dispatched_words);
         // Every dispatched command is charged against the `commands` limit
         // before anything runs, so an armed budget bounds the work exactly.
         if let Some(exceeded) = self.charge_command() {
@@ -6396,7 +6470,12 @@ impl Vm {
         if !self.exec_traces_can_fire() {
             return self.dispatch_words_inner(f, words, None, entered);
         }
-        self.dispatch_words_traced(f, words, entered)
+        let source = (dispatched_words == DispatchedWords::Source)
+            .then(|| Self::current_command_text(f))
+            .flatten()
+            .map(|(text, ..)| text)
+            .filter(|text| !text.is_empty());
+        self.dispatch_words_traced(f, words, entered, source)
     }
 
     /// Resolve the trace owner and take the own-trace snapshot for one invoke.
@@ -6481,6 +6560,9 @@ impl Vm {
                 continue;
             }
             if entry.has_op("enterstep") || entry.has_op("leavestep") {
+                if self.exec_step_scopes.is_empty() {
+                    self.bump_trace_deopt_epoch();
+                }
                 self.exec_step_scopes.push(ExecStepScope {
                     entry: Rc::clone(entry),
                     key: sidecar.clone(),
@@ -6532,11 +6614,13 @@ impl Vm {
         f: &mut Frame,
         words: &[Value],
         entered: Option<&EnteredCommand>,
+        source: Option<String>,
     ) -> Result<Option<Tick>, Completion<Value>> {
         let name = words[0].to_str();
         // The complete current command, list-merged (tclsh-pinned shape:
         // `p one {t w o}`).
         let cmd_string = Value::list(words.to_vec()).to_str().to_string();
+        let source = source.unwrap_or_else(|| cmd_string.clone());
         for scope in self.step_scopes_to_fire() {
             if scope.active_for("enterstep") && self.exec_trace_entry_live(&scope.key, &scope.entry)
             {
@@ -6548,6 +6632,7 @@ impl Vm {
                     ],
                 );
                 if !r.code.is_ok() {
+                    let r = self.exec_trace_failed("enter", &source, false, r);
                     return Err(r);
                 }
             }
@@ -6574,7 +6659,7 @@ impl Vm {
                     &[Value::string(cmd_string.clone()), Value::string("enter")],
                 );
                 if !r.code.is_ok() {
-                    self.exec_trace_failed("enter", &cmd_string, &r);
+                    let r = self.exec_trace_failed("enter", &source, false, r);
                     return Err(r);
                 }
             }
@@ -6586,6 +6671,7 @@ impl Vm {
             self.push_exec_step_scopes(&sidecar, post_enter.as_deref().unwrap_or_default());
         let ctx = ExecLeaveCtx {
             cmd_string,
+            source,
             leave_owner,
             step_scopes: pushed,
         };
@@ -6636,39 +6722,51 @@ impl Vm {
         }
     }
 
+    /// An execution trace called before (`enter`) or after (`leave`) the
+    /// command `source` spells completed with `c`. From 8.6 C names a failed
+    /// one in a frame of its own and the command is not logged again; before,
+    /// the failure is the command's, which logs it as any other. 8.4 then
+    /// drops the trace's own frames and `errorCode`, unless the command had failed already.
+    fn exec_trace_failed(
+        &mut self,
+        op: &str,
+        source: &str,
+        command_failed: bool,
+        mut c: Completion<Value>,
+    ) -> Completion<Value> {
+        if c.code != Code::Error {
+            return c;
+        }
+        let version = self.runtime_version();
+        if version.has_execution_trace_error_frames() {
+            const LIMIT: usize = 55;
+            let mut end = source.len().min(LIMIT);
+            while !source.is_char_boundary(end) {
+                end -= 1;
+            }
+            let marker = if end < source.len() { "..." } else { "" };
+            let message = c.result.to_str().to_string();
+            self.seed_error_info_frame(
+                &message,
+                &format!("\n    ({op} trace on \"{}{marker}\")", &source[..end]),
+            );
+            self.mark_error_logged();
+            return c;
+        }
+        self.clear_error_logged();
+        if !command_failed && !version.has_return_options_dictionary() {
+            self.drop_error_info();
+            c.options = crate::command::options_dict(Code::Error, 0, &[]);
+        }
+        c
+    }
+
     /// Settle the leave side of one traced dispatch: pop the step scopes it
     /// pushed, fire its own `leave` traces, then the still-active outer
     /// scopes' `leavestep` — each as `callback cmd-string code result op`
     /// (tclsh-pinned shapes).  Returns `Some(error)` when a trace errored —
     /// the error REPLACES the command's completion (tclsh-pinned) — else
     /// `None`.
-    /// An `enter` or `leave` execution trace on `command` failed with `c`.
-    /// From 8.6 C names the trace in a frame of its own and the command is
-    /// not logged again; before, the failure is the command's, which a leave
-    /// trace's caller logs as the error leaves it.
-    fn exec_trace_failed(&mut self, op: &str, command: &str, c: &Completion<Value>) {
-        if c.code != Code::Error {
-            return;
-        }
-        if self.runtime_version().has_execution_trace_error_frames() {
-            const LIMIT: usize = 55;
-            let mut end = command.len().min(LIMIT);
-            while !command.is_char_boundary(end) {
-                end -= 1;
-            }
-            let marker = if end < command.len() { "..." } else { "" };
-            let message = c.result.to_str().to_string();
-            self.seed_error_info_frame(
-                &message,
-                &format!("\n    ({op} trace on \"{}{marker}\")", &command[..end]),
-            );
-            self.mark_error_logged();
-        } else if op == "leave" {
-            self.clear_error_logged();
-            self.log_command_info(command, &c.result.to_str(), 0);
-        }
-    }
-
     pub(crate) fn finish_exec_leave(
         &mut self,
         ctx: &ExecLeaveCtx,
@@ -6677,9 +6775,13 @@ impl Vm {
         for _ in 0..ctx.step_scopes {
             self.exec_step_scopes.pop();
         }
+        if ctx.step_scopes > 0 && self.exec_step_scopes.is_empty() {
+            self.bump_trace_deopt_epoch();
+        }
         if self.exec_traces.is_empty() && self.exec_step_scopes.is_empty() {
             return None;
         }
+        self.publish_unwinding_error(c);
         let args = |result: Value, op: &str| {
             [
                 Value::string(ctx.cmd_string.clone()),
@@ -6709,7 +6811,8 @@ impl Vm {
                     let r =
                         self.run_cmd_trace_callback(&entry, &args(trace_result.clone(), "leave"));
                     if !r.code.is_ok() {
-                        self.exec_trace_failed("leave", &ctx.cmd_string, &r);
+                        let r =
+                            self.exec_trace_failed("leave", &ctx.source, c.code == Code::Error, r);
                         return Some(r);
                     }
                     if !keep_result {
@@ -6728,6 +6831,7 @@ impl Vm {
                 let r = self
                     .run_cmd_trace_callback(&scope.entry, &args(trace_result.clone(), "leavestep"));
                 if !r.code.is_ok() {
+                    let r = self.exec_trace_failed("leave", &ctx.source, c.code == Code::Error, r);
                     return Some(r);
                 }
                 if !keep_result {
@@ -7103,6 +7207,7 @@ impl Vm {
         words.push(Value::string(name));
         words.extend_from_slice(argv);
         let cmd_string = Value::list(words).to_str().to_string();
+        let source = cmd_string.clone();
         for scope in self.step_scopes_to_fire() {
             if scope.active_for("enterstep") && self.exec_trace_entry_live(&scope.key, &scope.entry)
             {
@@ -7114,6 +7219,7 @@ impl Vm {
                     ],
                 );
                 if !r.code.is_ok() {
+                    let r = self.exec_trace_failed("enter", &source, false, r);
                     return r;
                 }
             }
@@ -7140,6 +7246,7 @@ impl Vm {
                     &[Value::string(cmd_string.clone()), Value::string("enter")],
                 );
                 if !r.code.is_ok() {
+                    let r = self.exec_trace_failed("enter", &source, false, r);
                     return r;
                 }
             }
@@ -7151,6 +7258,7 @@ impl Vm {
             self.push_exec_step_scopes(&sidecar, post_enter.as_deref().unwrap_or_default());
         let ctx = ExecLeaveCtx {
             cmd_string,
+            source,
             leave_owner,
             step_scopes: pushed,
         };
@@ -7187,6 +7295,7 @@ impl Vm {
         words.push(Value::string(display_name));
         words.extend_from_slice(argv);
         let cmd_string = Value::list(words).to_str().to_string();
+        let source = cmd_string.clone();
         // As in `dispatch_words_traced`: a rename window moved the trace list
         // to the destination key, and both names reach it.
         let trace_key = self.renamed_command_key(trace_key);
@@ -7201,6 +7310,7 @@ impl Vm {
                     ],
                 );
                 if !r.code.is_ok() {
+                    let r = self.exec_trace_failed("enter", &source, false, r);
                     return r;
                 }
             }
@@ -7224,6 +7334,7 @@ impl Vm {
                     &[Value::string(cmd_string.clone()), Value::string("enter")],
                 );
                 if !r.code.is_ok() {
+                    let r = self.exec_trace_failed("enter", &source, false, r);
                     return r;
                 }
             }
@@ -7235,6 +7346,7 @@ impl Vm {
             self.push_exec_step_scopes(&sidecar, post_enter.as_deref().unwrap_or_default());
         let ctx = ExecLeaveCtx {
             cmd_string,
+            source,
             leave_owner,
             step_scopes: pushed,
         };

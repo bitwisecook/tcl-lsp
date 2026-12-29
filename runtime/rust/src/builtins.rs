@@ -183,31 +183,26 @@ pub(crate) fn var_error(interp: &mut Interp, name: &[u8], e: VarError) -> Code {
             .unwrap_or_default();
         return interp.var_trace_error(name, b"write", &reason);
     }
-    if e == VarError::Confined {
-        return interp.confined_store_error(name);
-    }
-    if e == VarError::DetachedElement {
-        return interp.report_variable_miss(VarOp::Set, name, None, VarMiss::DetachedElement);
-    }
-    let verb = match e {
-        VarError::IsArray => &b"\": variable is array"[..],
-        VarError::IsScalar => &b"\": variable isn't array"[..],
-        VarError::NoSuchNamespace => &b"\": parent namespace doesn't exist"[..],
-        VarError::IsConstant => &b"\": variable is a constant"[..],
-        VarError::TraceError | VarError::Confined | VarError::DetachedElement => {
-            unreachable!("handled above")
+    let (base, elem) = split_array_ref(name);
+    let miss = match e {
+        VarError::Confined => return interp.confined_store_error(name),
+        VarError::DetachedElement => {
+            return interp.report_variable_miss(VarOp::Set, name, None, VarMiss::DetachedElement);
         }
+        VarError::IsArray => VarMiss::IsArray,
+        VarError::IsScalar => VarMiss::NotArray,
+        VarError::NoSuchNamespace => VarMiss::ParentNamespace,
+        VarError::IsConstant => VarMiss::Constant,
+        VarError::TraceError => unreachable!("handled above"),
     };
-    let mut msg = b"can't set \"".to_vec();
-    msg.extend_from_slice(name);
-    msg.extend_from_slice(verb);
-    interp.set_error(&msg)
+    interp.report_variable_miss(VarOp::Set, &base, elem.as_deref(), miss)
 }
 
 /// Publish a failed `set`/`incr` store from the split spelling already used by
 /// the lookup. Trace and confinement errors retain their existing metadata.
 pub(crate) fn split_store_error(
     interp: &mut Interp,
+    lookup: VarLookup,
     name: &[u8],
     base: &[u8],
     index: Option<&[u8]>,
@@ -221,7 +216,7 @@ pub(crate) fn split_store_error(
         VarError::DetachedElement => VarMiss::DetachedElement,
         VarError::TraceError | VarError::Confined => return var_error(interp, name, error),
     };
-    interp.report_variable_miss(VarOp::Set, base, index, miss)
+    interp.report_variable_miss_as(VarOp::Set, base, index, miss, lookup)
 }
 
 /// `can't incr "name": variable is a constant` when `incr` targets a `const`
@@ -233,10 +228,7 @@ fn incr_constant_error(
     name: &[u8],
 ) -> Option<Code> {
     if elem.is_none() && interp.is_constant(base) {
-        let mut msg = b"can't incr \"".to_vec();
-        msg.extend_from_slice(name);
-        msg.extend_from_slice(b"\": variable is a constant");
-        return Some(interp.set_error(&msg));
+        return Some(interp.report_variable_miss(VarOp::Incr, name, None, VarMiss::Constant));
     }
     None
 }
@@ -295,7 +287,7 @@ pub(crate) fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         2 => {
             let name = obj_bytes(argv[1]);
             let (base, elem) = split_array_ref(&name);
-            interp.read_variable_result(&base, elem.as_deref())
+            interp.read_variable_result(argv, &base, elem.as_deref())
         }
         3 => {
             let name = obj_bytes(argv[1]);
@@ -310,7 +302,10 @@ pub(crate) fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     interp.set_result(value);
                     Code::Ok
                 }
-                Err(e) => split_store_error(interp, &name, &base, elem.as_deref(), e),
+                Err(e) => {
+                    let lookup = interp.variable_lookup(argv, 1, &base);
+                    split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+                }
             }
         }
         _ => interp.wrong_args(b"set varName ?newValue?"),
@@ -343,7 +338,7 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `read` and then `write`. A read trace that *errors* leaves
     // the fetch NULL, which C counts as 0 — so the error is swallowed here too,
     // exactly as `lappend` does.
-    let cur = match interp.read_for_incr(&base, elem.as_deref()) {
+    let cur = match interp.read_for_incr(argv, &base, elem.as_deref()) {
         Ok(cur) => cur,
         Err(code) => return code,
     };
@@ -369,7 +364,10 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // caller (the codegen ABI was one) must not be able to reach a use-after-free.
     match interp.store_var_result(&base, elem.as_deref(), sum) {
         Ok(()) => Code::Ok,
-        Err(e) => split_store_error(interp, &name, &base, elem.as_deref(), e),
+        Err(e) => {
+            let lookup = interp.variable_lookup(argv, 1, &base);
+            split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+        }
     }
 }
 
@@ -386,7 +384,7 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return c;
     }
 
-    let cur = match interp.read_for_incr(&base, elem.as_deref()) {
+    let cur = match interp.read_for_incr(argv, &base, elem.as_deref()) {
         Ok(cur) => cur.map(obj_bytes),
         Err(code) => return code,
     };
@@ -418,7 +416,10 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                                           // what C returns.
     match interp.store_var_result(&base, elem.as_deref(), obj) {
         Ok(()) => Code::Ok,
-        Err(e) => split_store_error(interp, &name, &base, elem.as_deref(), e),
+        Err(e) => {
+            let lookup = interp.variable_lookup(argv, 1, &base);
+            split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+        }
     }
 }
 
@@ -688,13 +689,11 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let name = obj_bytes(a);
         let (base, elem) = split_array_ref(&name);
         let compiled = named.as_ref().is_some_and(|named| named[index]);
-        let lookup =
-            if compiled && interp.compiles_locals() && !crate::compiled_locals::is_qualified(&base)
-            {
-                VarLookup::Slot
-            } else {
-                VarLookup::Name
-            };
+        let lookup = if elem.is_some() || compiled {
+            interp.variable_lookup(argv, index, &base)
+        } else {
+            VarLookup::Name
+        };
         // Confined stores refuse the removal of a variable outside the
         // activation; `-nocomplain` quiets only a missing one.
         if interp.store_escapes(&base) {
@@ -707,7 +706,7 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             let reported = compiled.then_some(base.as_slice());
             interp.var_unset_elem_result(&base, reported, key).err()
         } else {
-            (!interp.var_unset(&base)).then_some(VarMiss::NoSuchVariable)
+            interp.unset_miss(&base)
         };
         if let Some(miss) = missing.filter(|_| !nocomplain) {
             return interp.report_variable_miss_as(
@@ -888,8 +887,8 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
         match obj {
             Some(o) => Ok(crate::expr::Owned::retain(o)),
             None => {
-                let m = self.interp.read_miss_msg(&base, elem.as_deref());
-                Err(crate::expr::ExprError::from_bytes(m))
+                let (message, code) = self.interp.read_miss(&base, elem.as_deref());
+                Err(crate::expr::ExprError::from_parts(message, code))
             }
         }
     }

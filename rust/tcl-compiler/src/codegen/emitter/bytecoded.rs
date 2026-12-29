@@ -691,7 +691,18 @@ fn invoke_array_implementation(ctx: &mut CodegenCtx, sub: &str, rest: &[String])
     if !ctx.vm_release().has_array_ensemble() || rest.is_empty() {
         return false;
     }
-    ctx.push_lit(&format!("::tcl::array::{sub}"));
+    let implementation = format!("::tcl::array::{sub}");
+    let words: Vec<(&str, bool)> = rest
+        .iter()
+        .enumerate()
+        .map(|(i, word)| {
+            let braced = ctx.cmd_arg_braced.get(i + 1).copied().unwrap_or(false);
+            (word.as_str(), braced)
+        })
+        .collect();
+    // The script may be a substitution the release compiles in a procedure.
+    let release_compiled = ctx.release_compiled(&implementation, &words);
+    ctx.push_lit(&implementation);
     for (i, a) in rest.iter().enumerate() {
         ctx.emit_word_arg(i + 1, a);
     }
@@ -701,7 +712,8 @@ fn invoke_array_implementation(ctx: &mut CodegenCtx, sub: &str, rest: &[String])
     } else {
         Op::INVOKE_STK4
     };
-    ctx.emit(op, vec![Operand::Imm(n_args)]);
+    let invoke = ctx.emit(op, vec![Operand::Imm(n_args)]);
+    ctx.instructions[invoke].release_compiled = release_compiled;
     ctx.emit(Op::POP, vec![]);
     ctx.seen_generic_invoke = true;
     true
