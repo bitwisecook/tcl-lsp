@@ -1048,11 +1048,7 @@ impl NestedScript {
             &module, false, registry, config,
         )
         .top_level;
-        let function = known.host.cfg;
-        cfg.top_level = function.top_level;
-        cfg.root_frame = function.root_frame;
-        cfg.variable_namespace
-            .clone_from(&function.variable_namespace);
+        run_in_frame_of(&mut cfg, known.host.cfg);
         if crate::ssa::is_complexity_guarded(&cfg) {
             return None;
         }
@@ -1253,6 +1249,14 @@ impl NestedScript {
             _ => stored(),
         }
     }
+}
+
+/// Give the script of `cfg` the frame and the namespace of `function`.
+pub(crate) fn run_in_frame_of(cfg: &mut CfgFunction, function: &CfgFunction) {
+    cfg.top_level = function.top_level;
+    cfg.root_frame = function.root_frame;
+    cfg.variable_namespace
+        .clone_from(&function.variable_namespace);
 }
 
 /// The constants, and the set or unset places, known where a script starts.
