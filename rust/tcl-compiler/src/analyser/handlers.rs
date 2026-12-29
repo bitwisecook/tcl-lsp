@@ -6950,6 +6950,9 @@ impl Analyser {
                 state.exports.remove(name);
             }
             state.conditional |= block_conditional;
+            state.members_unread |= object_class.member_set_incomplete
+                || !object_class.mixins.is_empty()
+                || !object_class.filters.is_empty();
         }
     }
 
@@ -11844,6 +11847,7 @@ impl Analyser {
         // ``class_methods`` from the OO-define subcommands.
         if let (Some(body_text), Some(body_tok)) = (args.get(layout.body_arg), body_tok_opt) {
             let definer_disabled = self.command_dialect_disabled(cmd_name);
+            class.member_set_incomplete |= body_tok.kind != TokenType::Str;
             let owner = completion_owner.filter(|_| user_factory.is_none() && !definer_disabled);
             let enclosing = self.set_event_control_body(owner, body_tok);
             self.parse_oo_definition_body(
@@ -12138,7 +12142,12 @@ impl Analyser {
         let dynamic_key = crate::naming::is_dynamic_word(raw).then(|| {
             arg_tokens.first().map_or_else(
                 || raw.clone(),
-                |token| self.mint_synthetic_offset_name("@dynclass@", token.span.start()),
+                |token| {
+                    self.mint_synthetic_offset_name(
+                        super::state::DYNAMIC_CLASS_MARKER,
+                        token.span.start(),
+                    )
+                },
             )
         });
         let namespace = self.command_resolution_namespace(scope_path);
@@ -12165,6 +12174,8 @@ impl Analyser {
         let Some(&token) = arg_tokens.get(1) else {
             return;
         };
+        class_def.member_set_incomplete |=
+            super::oo::definition_words_are_unread(&args[1..], token);
         let definer_disabled = self.command_dialect_disabled(cmd_name);
         if args.len() == 2 && token.kind == TokenType::Str {
             self.parse_oo_definition_body(
@@ -12216,6 +12227,9 @@ impl Analyser {
             &tokens[1..],
             definer_disabled,
         );
+        class_def.member_set_incomplete |=
+            super::oo::member_name_is_computed(grammar, &words, dialect)
+                || super::oo::changes_object_class(member, side);
         super::oo::parse_oo_define_inline_in(
             self,
             grammar,
