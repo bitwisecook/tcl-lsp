@@ -38,6 +38,7 @@ use tcl_registry::usage::CompiledCall;
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, FatalTail, ScriptCompileTarget};
 use tcl_syntax::expr::{BinOp, UnaryOp};
 
+use crate::arity::Rewrite;
 use crate::cmd_control::ControlStep;
 use crate::cmd_frames::{CommandFrame, FrameOwner, ScriptFrame};
 use crate::command::{Command, ProcDef, command_lookup_error};
@@ -5824,9 +5825,12 @@ impl Vm {
                 let removed = opnd.min(words.len());
                 rewritten.extend_from_slice(&words[removed..]);
                 self.pending.release_compiled = None;
-                let source = invoke_replace_source(&words[..removed], &rewritten[0]);
+                let rewrite = Rewrite {
+                    source: invoke_replace_source(&words[..removed], &rewritten[0]),
+                    inserted: 1,
+                };
                 let outer = std::mem::take(&mut self.pending.release_dispatch);
-                let outcome = self.dispatch_rewritten(f, &rewritten, None, source, 1);
+                let outcome = self.dispatch_rewritten(f, &rewritten, None, vec![rewrite]);
                 self.pending.release_dispatch = outer;
                 if matches!(outcome, Ok(Some(_))) {
                     self.pending.release_unit = None;
@@ -6546,6 +6550,7 @@ impl Vm {
         // Every dispatched command is charged against the `commands` limit
         // before anything runs, so an armed budget bounds the work exactly.
         if let Some(exceeded) = self.charge_command() {
+            self.rewrites.clear();
             return Err(exceeded);
         }
         // M16.3 fast path: nothing registered that could fire — dispatch
@@ -6644,7 +6649,12 @@ impl Vm {
             if !self.exec_trace_entry_live(sidecar, entry) {
                 continue;
             }
-            if entry.has_op("enterstep") || entry.has_op("leavestep") {
+            // A recursive call finds the trace stepping already.
+            let stepping = self
+                .exec_step_scopes
+                .iter()
+                .any(|scope| Rc::ptr_eq(&scope.entry, entry));
+            if !stepping && (entry.has_op("enterstep") || entry.has_op("leavestep")) {
                 if self.exec_step_scopes.is_empty() {
                     self.bump_trace_deopt_epoch();
                 }
@@ -6664,7 +6674,7 @@ impl Vm {
     /// callback is running, so the callback's own commands are never
     /// step-observed. Scopes are still *pushed* while one runs, as C still
     /// installs its interp trace; only the firing is gated.
-    fn step_scopes_can_fire(&self) -> bool {
+    pub(crate) fn step_scopes_can_fire(&self) -> bool {
         !self.exec_step_scopes.is_empty() && !self.trace_in_progress.get()
     }
 
@@ -6688,6 +6698,61 @@ impl Vm {
         !self.exec_traces.is_empty() || self.step_scopes_can_fire()
     }
 
+    /// Fire `enterstep` for every active step scope.
+    fn fire_enter_steps(
+        &mut self,
+        cmd_string: &str,
+        source: &str,
+    ) -> Result<(), Completion<Value>> {
+        for scope in self.step_scopes_to_fire() {
+            if scope.active_for("enterstep") && self.exec_trace_entry_live(&scope.key, &scope.entry)
+            {
+                self.fire_enter(&scope.entry, "enterstep", cmd_string, source)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Fire the command's own `enter` traces, newest first.
+    fn fire_enter_traces(
+        &mut self,
+        sidecar: &CommandSidecarHandle,
+        own: &[Rc<CmdTraceEntry>],
+        cmd_string: &str,
+        source: &str,
+    ) -> Result<(), Completion<Value>> {
+        for entry in own.iter().rev() {
+            if !sidecar.is_attached() {
+                break;
+            }
+            if entry.has_op("enter") && self.exec_trace_entry_live(sidecar, entry) {
+                self.fire_enter(entry, "enter", cmd_string, source)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Run one callback before a command, which a failure keeps from running.
+    /// The callback's own commands make C forget which words the command
+    /// stands for (`TclResetRewriteEnsemble`).
+    fn fire_enter(
+        &mut self,
+        entry: &CmdTraceEntry,
+        op: &str,
+        cmd_string: &str,
+        source: &str,
+    ) -> Result<(), Completion<Value>> {
+        if entry.firing() {
+            return Ok(());
+        }
+        self.rewrites.clear();
+        let c = self.run_cmd_trace_callback(entry, &[Value::string(cmd_string), Value::string(op)]);
+        if c.code.is_ok() {
+            return Ok(());
+        }
+        Err(self.exec_trace_failed("enter", source, false, c))
+    }
+
     /// The traced dispatch path (M16.3): fire `enterstep` for every active
     /// step scope and `enter` for the command's own execution traces (a trace
     /// error aborts the command with that error — tclsh-pinned), push the
@@ -6702,26 +6767,15 @@ impl Vm {
         source: Option<String>,
     ) -> Result<Option<Tick>, Completion<Value>> {
         let name = words[0].to_str();
+        // C looks for the handler of an unknown command before any trace.
+        if entered.is_none() && self.lookup_command(&name).is_none() {
+            return self.dispatch_words_inner(f, words, None, None);
+        }
         // The complete current command, list-merged (tclsh-pinned shape:
         // `p one {t w o}`).
         let cmd_string = Value::list(words.to_vec()).to_str().to_string();
         let source = source.unwrap_or_else(|| cmd_string.clone());
-        for scope in self.step_scopes_to_fire() {
-            if scope.active_for("enterstep") && self.exec_trace_entry_live(&scope.key, &scope.entry)
-            {
-                let r = self.run_cmd_trace_callback(
-                    &scope.entry,
-                    &[
-                        Value::string(cmd_string.clone()),
-                        Value::string("enterstep"),
-                    ],
-                );
-                if !r.code.is_ok() {
-                    let r = self.exec_trace_failed("enter", &source, false, r);
-                    return Err(r);
-                }
-            }
-        }
+        self.fire_enter_steps(&cmd_string, &source)?;
         // A retained entry represents a command that was specialised while it
         // had no execution trace. A trace installed by one of its argument
         // substitutions applies only to later invocations in C Tcl; consulting
@@ -6731,24 +6785,7 @@ impl Vm {
         // resolver also follows an open rename window to the command's moved
         // trace list while leaving `cmd_string` in the caller's spelling.
         let (sidecar, own_at_entry) = self.dispatch_trace_owner(&name, entered);
-        for entry in own_at_entry.iter().rev() {
-            if !sidecar.is_attached() {
-                break;
-            }
-            if !self.exec_trace_entry_live(&sidecar, entry) {
-                continue;
-            }
-            if entry.has_op("enter") {
-                let r = self.run_cmd_trace_callback(
-                    entry,
-                    &[Value::string(cmd_string.clone()), Value::string("enter")],
-                );
-                if !r.code.is_ok() {
-                    let r = self.exec_trace_failed("enter", &source, false, r);
-                    return Err(r);
-                }
-            }
-        }
+        self.fire_enter_traces(&sidecar, &own_at_entry, &cmd_string, &source)?;
         let post_enter = self.post_enter_trace_snapshot(Some(&name), &sidecar, entered.is_some());
         let leave_owner =
             (!own_at_entry.is_empty() && post_enter.is_some()).then(|| sidecar.clone());
@@ -7071,6 +7108,7 @@ impl Vm {
         sidecar_handle: Option<&CommandSidecarHandle>,
         entered: Option<&EnteredCommand>,
     ) -> Result<Option<Tick>, Completion<Value>> {
+        let rewrites = std::mem::take(&mut self.rewrites);
         let name = entered.map_or_else(
             || words[0].to_str().to_string(),
             |entered| entered.name.clone(),
@@ -7078,6 +7116,54 @@ impl Vm {
         let command = entered
             .map(|entered| entered.command.clone())
             .or_else(|| self.lookup_command(&name));
+        let dispatched = match command {
+            Some(Command::Alias(target)) => {
+                return self.dispatch_alias(f, &target, words, rewrites);
+            }
+            Some(Command::Builtin(_))
+                if let Some(ensemble) = self.traced_ensemble(&name, &words[1..]) =>
+            {
+                return self.dispatch_ensemble_words(f, &name, &ensemble, words, rewrites);
+            }
+            Some(Command::Ensemble(ensemble)) => {
+                return self.dispatch_ensemble_words(f, &name, &ensemble, words, rewrites);
+            }
+            command => self.dispatch_target(f, words, &name, command, sidecar_handle, entered),
+        };
+        self.rewritten_dispatch(rewrites, dispatched)
+    }
+
+    /// Dispatch the member command of an ensemble invoked as `words`.
+    fn dispatch_ensemble_words(
+        &mut self,
+        f: &mut Frame,
+        name: &str,
+        ensemble: &crate::cmd_ensemble::Token,
+        words: &[Value],
+        mut rewrites: Vec<Rewrite>,
+    ) -> Result<Option<Tick>, Completion<Value>> {
+        let call = match self.resolve_ensemble(name, ensemble, &words[1..]) {
+            Ok(call) => call,
+            Err(c) => return Err(self.rewritten_answer(rewrites, c)),
+        };
+        if call.missing.is_some() {
+            let res = self.run_ensemble_call(call, rewrites);
+            return Self::deliver_sync(f, res);
+        }
+        rewrites.push(call.rewrite);
+        self.dispatch_rewritten(f, &call.words, None, rewrites)
+    }
+
+    /// Dispatch a command that is neither an alias nor an ensemble.
+    fn dispatch_target(
+        &mut self,
+        f: &mut Frame,
+        words: &[Value],
+        name: &str,
+        command: Option<Command>,
+        sidecar_handle: Option<&CommandSidecarHandle>,
+        entered: Option<&EnteredCommand>,
+    ) -> Result<Option<Tick>, Completion<Value>> {
         match command {
             Some(Command::Proc(p)) => {
                 let p = if let Some(entered) = entered {
@@ -7092,7 +7178,7 @@ impl Vm {
                     }
                 } else {
                     let sidecar = self
-                        .resolve_command_fqn(self.current_ns(), &name)
+                        .resolve_command_fqn(self.current_ns(), name)
                         .map(CommandSidecarKey::visible);
                     // A traced dispatch re-resolves after its callbacks. Keep the
                     // handle only when it still identifies that resolved binding;
@@ -7109,20 +7195,19 @@ impl Vm {
                 }))
             }
             Some(Command::Builtin(bf)) => {
-                self.set_invoked_name(&name);
+                self.set_invoked_name(name);
                 let res = bf(self, &words[1..]);
-                let compiled = Self::compiled_call(f, &name, &res);
-                let res = self.builtin_answer(&name, &words[1..], compiled, res);
+                let compiled = Self::compiled_call(f, name, &res);
+                let res = self.builtin_answer(name, &words[1..], compiled, res);
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Native(cmd)) => {
-                self.set_invoked_name(&name);
+                self.set_invoked_name(name);
                 let res = cmd.invoke(self, &words[1..]);
-                let compiled = Self::compiled_call(f, &name, &res);
-                let res = self.builtin_answer(&name, &words[1..], compiled, res);
+                let compiled = Self::compiled_call(f, name, &res);
+                let res = self.builtin_answer(name, &words[1..], compiled, res);
                 self.settle_native_dispatch(f, res)
             }
-            Some(Command::Alias(target)) => self.dispatch_alias(f, &target, words),
             Some(Command::CrossAlias {
                 target: target_interp,
                 words: target,
@@ -7137,24 +7222,19 @@ impl Vm {
                 // the stack: there is no shared C stack to be busy.
                 let mut argv: Vec<Value> = (*target).clone();
                 argv.extend_from_slice(&words[1..]);
-                let res = self.invoke_cross_alias_words(target_interp, &name, target.len(), &argv);
+                let res = self.invoke_cross_alias_words(target_interp, name, target.len(), &argv);
                 Self::deliver_sync(f, res)
             }
             Some(Command::ChildInterp(child)) => {
-                let res = self.dispatch_child(&name, child, &words[1..]);
+                let res = self.dispatch_child(name, child, &words[1..]);
                 Self::deliver_sync(f, res)
             }
-            Some(Command::Ensemble(e)) => {
-                let call = self.resolve_ensemble(&name, &e, &words[1..])?;
-                if call.missing.is_some() {
-                    let res = self.run_ensemble_call(call);
-                    return Self::deliver_sync(f, res);
-                }
-                self.dispatch_rewritten(f, &call.words, None, call.source, call.inserted)
-            }
             Some(Command::Object(key)) => {
-                let res = crate::cmd_oo::oo_dispatch(self, key, &name, &words[1..]);
+                let res = crate::cmd_oo::oo_dispatch(self, key, name, &words[1..]);
                 self.settle_native_dispatch(f, res)
+            }
+            Some(Command::Alias(_) | Command::Ensemble(_)) => {
+                unreachable!("`dispatch_words_inner` dispatches these")
             }
             // Resolution miss fallback chain: a `namespace unknown` handler
             // (current namespace's own, else the global namespace's — TIP
@@ -7166,10 +7246,10 @@ impl Vm {
             None => {
                 let (dispatched, added) = if let Some(handler) = self.ns_unknown_handler() {
                     let Some(head) = handler.first() else {
-                        return Err(command_lookup_error(&name));
+                        return Err(command_lookup_error(name));
                     };
                     if self.lookup_command(&head.to_str()).is_none() {
-                        return Err(command_lookup_error(&name));
+                        return Err(command_lookup_error(name));
                     }
                     let added = handler.len();
                     let mut handler_words = handler;
@@ -7183,7 +7263,7 @@ impl Vm {
                     unknown_words.extend_from_slice(words);
                     (self.dispatch_words(f, &unknown_words), 1)
                 } else {
-                    return Err(command_lookup_error(&name));
+                    return Err(command_lookup_error(name));
                 };
                 if matches!(dispatched, Ok(Some(Tick::Call { .. }))) {
                     self.pending.handler_words = added;
@@ -7193,23 +7273,37 @@ impl Vm {
         }
     }
 
-    /// Dispatch `words`, whose first `inserted` words stand for the words
-    /// `source` of an invocation (C's `TclInitRewriteEnsemble`), which an
-    /// argument-count error then names. A procedure is entered after the
-    /// dispatch, so the error of its call is left for that.
+    /// Dispatch `words`, whose first words stand for those of an invocation as
+    /// `rewrites` tell (C's `TclInitRewriteEnsemble`), which an argument-count
+    /// error then names.
     fn dispatch_rewritten(
         &mut self,
         f: &mut Frame,
         words: &[Value],
         entered: Option<&EnteredCommand>,
-        source: Vec<String>,
-        inserted: usize,
+        rewrites: Vec<Rewrite>,
     ) -> Result<Option<Tick>, Completion<Value>> {
-        let mut dispatched = self.dispatch_words_with_entered(f, words, entered);
+        self.rewrites = rewrites;
+        self.dispatch_words_with_entered(f, words, entered)
+    }
+
+    /// Name the words of the invocation that `rewrites` tell of in what its
+    /// command's dispatch answered. A procedure is entered after the dispatch,
+    /// so the error of its call is left for that.
+    fn rewritten_dispatch(
+        &mut self,
+        rewrites: Vec<Rewrite>,
+        mut dispatched: Result<Option<Tick>, Completion<Value>>,
+    ) -> Result<Option<Tick>, Completion<Value>> {
+        if rewrites.is_empty() {
+            return dispatched;
+        }
         if let Ok(Some(Tick::PushActivation(activation))) = &mut dispatched
             && let Some(exit) = activation.method_exit()
         {
-            exit.redirect(source, inserted);
+            for rewrite in rewrites.into_iter().rev() {
+                exit.redirect(rewrite);
+            }
             return dispatched;
         }
         if let Ok(Some(Tick::Call {
@@ -7223,11 +7317,10 @@ impl Vm {
                 .call_error
                 .take()
                 .or_else(|| self.procedure_arity_error(proc, &invoked.to_str(), argv.len()));
-            self.pending.call_error =
-                error.map(|error| self.redirected_answer(source, inserted, error));
+            self.pending.call_error = error.map(|error| self.rewritten_answer(rewrites, error));
             return dispatched;
         }
-        dispatched.map_err(|error| self.redirected_answer(source, inserted, error))
+        dispatched.map_err(|error| self.rewritten_answer(rewrites, error))
     }
 
     /// Dispatch the target of a same-interpreter alias invoked as `words`.
@@ -7238,21 +7331,21 @@ impl Vm {
         f: &mut Frame,
         target: &[Value],
         words: &[Value],
+        mut rewrites: Vec<Rewrite>,
     ) -> Result<Option<Tick>, Completion<Value>> {
         let mut full = target.to_vec();
         full.extend_from_slice(&words[1..]);
         let entered = self.tailcall_entered("", &full[0]);
         if entered.is_none() && !self.qualify_alias_target(&mut full[0]) {
-            let res = self.invoke_alias(&words[0].to_str(), target, &words[1..]);
+            let res = self.invoke_alias(&words[0].to_str(), target, &words[1..], rewrites);
             return Self::deliver_sync(f, res);
         }
         // The alias starts a fresh option scope, which the target replaces.
         f.last_options = crate::command::options_dict(Code::Ok, 0, &[]);
-        if !self.runtime_version().alias_usage_names_alias() {
-            return self.dispatch_words_with_entered(f, &full, entered.as_ref());
+        if self.runtime_version().alias_usage_names_alias() {
+            rewrites.push(Rewrite::of_alias(&words[0].to_str(), target.len()));
         }
-        let source = vec![words[0].to_str().to_string()];
-        self.dispatch_rewritten(f, &full, entered.as_ref(), source, target.len())
+        self.dispatch_rewritten(f, &full, entered.as_ref(), rewrites)
     }
 
     /// Make `head` name from the current namespace the command it names in
@@ -7279,16 +7372,14 @@ impl Vm {
     /// to completion in a nested `is_proc` activation (so its call-frame and
     /// `return` are handled), and an alias re-evaluates its target prefix.
     pub fn invoke_command(&mut self, name: &str, argv: &[Value]) -> Completion<Value> {
-        if let Some(completion) = self.poll_cancellation() {
+        if let Some(completion) = self.poll_cancellation().or_else(|| self.charge_command()) {
+            self.rewrites.clear();
             return completion;
-        }
-        if let Some(exceeded) = self.charge_command() {
-            return exceeded;
         }
         // M16.3: mirror `dispatch_words`' trace wrapper on this native path —
         // enter/enterstep before, leave/leavestep after (synchronously: the
         // completion is known when the inner call returns).
-        if !self.exec_traces_can_fire() {
+        if !self.exec_traces_can_fire() || self.lookup_command(name).is_none() {
             return self.invoke_command_inner(name, argv, None);
         }
         let key = self
@@ -7299,21 +7390,8 @@ impl Vm {
         words.extend_from_slice(argv);
         let cmd_string = Value::list(words).to_str().to_string();
         let source = cmd_string.clone();
-        for scope in self.step_scopes_to_fire() {
-            if scope.active_for("enterstep") && self.exec_trace_entry_live(&scope.key, &scope.entry)
-            {
-                let r = self.run_cmd_trace_callback(
-                    &scope.entry,
-                    &[
-                        Value::string(cmd_string.clone()),
-                        Value::string("enterstep"),
-                    ],
-                );
-                if !r.code.is_ok() {
-                    let r = self.exec_trace_failed("enter", &source, false, r);
-                    return r;
-                }
-            }
+        if let Err(c) = self.fire_enter_steps(&cmd_string, &source) {
+            return c;
         }
         // Inside a rename's callbacks the vacating name still resolves, but the
         // one command's trace list has already moved to the destination key —
@@ -7324,23 +7402,8 @@ impl Vm {
         let key = self.renamed_command_key(CommandSidecarKey::visible(key));
         let sidecar = self.active_sidecar(key.clone());
         let own_at_entry = self.exec_traces.get(&key).cloned().unwrap_or_default();
-        for entry in own_at_entry.iter().rev() {
-            if !sidecar.is_attached() {
-                break;
-            }
-            if !self.exec_trace_entry_live(&sidecar, entry) {
-                continue;
-            }
-            if entry.has_op("enter") {
-                let r = self.run_cmd_trace_callback(
-                    entry,
-                    &[Value::string(cmd_string.clone()), Value::string("enter")],
-                );
-                if !r.code.is_ok() {
-                    let r = self.exec_trace_failed("enter", &source, false, r);
-                    return r;
-                }
-            }
+        if let Err(c) = self.fire_enter_traces(&sidecar, &own_at_entry, &cmd_string, &source) {
+            return c;
         }
         let post_enter = self.post_enter_trace_snapshot(Some(name), &sidecar, false);
         let leave_owner =
@@ -7390,21 +7453,8 @@ impl Vm {
         // As in `dispatch_words_traced`: a rename window moved the trace list
         // to the destination key, and both names reach it.
         let trace_key = self.renamed_command_key(trace_key);
-        for scope in self.step_scopes_to_fire() {
-            if scope.active_for("enterstep") && self.exec_trace_entry_live(&scope.key, &scope.entry)
-            {
-                let r = self.run_cmd_trace_callback(
-                    &scope.entry,
-                    &[
-                        Value::string(cmd_string.clone()),
-                        Value::string("enterstep"),
-                    ],
-                );
-                if !r.code.is_ok() {
-                    let r = self.exec_trace_failed("enter", &source, false, r);
-                    return r;
-                }
-            }
+        if let Err(c) = self.fire_enter_steps(&cmd_string, &source) {
+            return c;
         }
         let sidecar = self.active_sidecar(trace_key.clone());
         let own_at_entry = self
@@ -7412,23 +7462,8 @@ impl Vm {
             .get(&trace_key)
             .cloned()
             .unwrap_or_default();
-        for entry in own_at_entry.iter().rev() {
-            if !sidecar.is_attached() {
-                break;
-            }
-            if !self.exec_trace_entry_live(&sidecar, entry) {
-                continue;
-            }
-            if entry.has_op("enter") {
-                let r = self.run_cmd_trace_callback(
-                    entry,
-                    &[Value::string(cmd_string.clone()), Value::string("enter")],
-                );
-                if !r.code.is_ok() {
-                    let r = self.exec_trace_failed("enter", &source, false, r);
-                    return r;
-                }
-            }
+        if let Err(c) = self.fire_enter_traces(&sidecar, &own_at_entry, &cmd_string, &source) {
+            return c;
         }
         let post_enter = self.post_enter_trace_snapshot(None, &sidecar, false);
         let leave_owner =
@@ -7556,34 +7591,44 @@ impl Vm {
         argv: &[Value],
         sidecar_handle: Option<&CommandSidecarHandle>,
     ) -> Completion<Value> {
-        match self.lookup_command(name) {
-            Some(command) => {
-                let sidecar = self
-                    .resolve_command_fqn(self.current_ns(), name)
-                    .map(CommandSidecarKey::visible);
-                let sidecar_handle =
-                    sidecar_handle.filter(|handle| handle.key().as_ref() == sidecar.as_ref());
-                self.invoke_resolved_command_inner(name, command, argv, sidecar, sidecar_handle)
+        if let Some(command) = self.lookup_command(name) {
+            let sidecar = self
+                .resolve_command_fqn(self.current_ns(), name)
+                .map(CommandSidecarKey::visible);
+            let sidecar_handle =
+                sidecar_handle.filter(|handle| handle.key().as_ref() == sidecar.as_ref());
+            return self.invoke_resolved_command_inner(
+                name,
+                command,
+                argv,
+                sidecar,
+                sidecar_handle,
+            );
+        }
+        let rewrites = std::mem::take(&mut self.rewrites);
+        let completion = self.invoke_unknown(name, argv);
+        self.rewritten_answer(rewrites, completion)
+    }
+
+    /// Offer the command `name`, which there is not, to the handlers of
+    /// unknown commands.
+    fn invoke_unknown(&mut self, name: &str, argv: &[Value]) -> Completion<Value> {
+        if let Some(handler) = self.ns_unknown_handler() {
+            let mut handler_words = handler;
+            handler_words.push(Value::string(name));
+            handler_words.extend_from_slice(argv);
+            let head = handler_words[0].to_str();
+            if self.lookup_command(&head).is_none() {
+                return command_lookup_error(name);
             }
-            None => {
-                if let Some(handler) = self.ns_unknown_handler() {
-                    let mut handler_words = handler;
-                    handler_words.push(Value::string(name));
-                    handler_words.extend_from_slice(argv);
-                    let head = handler_words[0].to_str();
-                    if self.lookup_command(&head).is_none() {
-                        return command_lookup_error(name);
-                    }
-                    self.with_ns_unknown_guard(|vm| vm.invoke_command(&head, &handler_words[1..]))
-                } else if self.lookup_command("::unknown").is_some() {
-                    let mut full = Vec::with_capacity(argv.len() + 1);
-                    full.push(Value::string(name));
-                    full.extend_from_slice(argv);
-                    self.invoke_command("::unknown", &full)
-                } else {
-                    command_lookup_error(name)
-                }
-            }
+            self.with_ns_unknown_guard(|vm| vm.invoke_command(&head, &handler_words[1..]))
+        } else if self.lookup_command("::unknown").is_some() {
+            let mut full = Vec::with_capacity(argv.len() + 1);
+            full.push(Value::string(name));
+            full.extend_from_slice(argv);
+            self.invoke_command("::unknown", &full)
+        } else {
+            command_lookup_error(name)
         }
     }
 
@@ -7595,7 +7640,15 @@ impl Vm {
         sidecar: Option<CommandSidecarKey>,
         sidecar_handle: Option<&CommandSidecarHandle>,
     ) -> Completion<Value> {
-        match command {
+        let rewrites = std::mem::take(&mut self.rewrites);
+        let completion = match command {
+            Command::Alias(target) => return self.invoke_alias(name, &target, argv, rewrites),
+            Command::Builtin(_) if let Some(ensemble) = self.traced_ensemble(name, argv) => {
+                return self.dispatch_ensemble(name, &ensemble, argv, rewrites);
+            }
+            Command::Ensemble(ensemble) => {
+                return self.dispatch_ensemble(name, &ensemble, argv, rewrites);
+            }
             Command::Builtin(bf) => {
                 self.set_invoked_name(name);
                 let saved = std::mem::replace(&mut self.invoked_sidecar, sidecar);
@@ -7622,7 +7675,6 @@ impl Vm {
                     Err(c) => c,
                 }
             }
-            Command::Alias(target) => self.invoke_alias(name, &target, argv),
             // Cross-interp alias: switch to the target interp and run the words
             // there.  Identical to the bytecode path — a cross-interp alias
             // works from a native re-entry (coroutine resume, `lsort
@@ -7638,13 +7690,12 @@ impl Vm {
                 self.invoke_cross_alias_words(target_interp, name, target.len(), &full)
             }
             Command::ChildInterp(child) => self.dispatch_child(name, child, argv),
-            Command::Ensemble(e) => self.dispatch_ensemble(name, &e, argv),
             Command::Object(key) => {
                 let res = crate::cmd_oo::oo_dispatch(self, key, name, argv);
                 self.settle_native_invoke(res)
-            } // Miss fallback chain (see `dispatch_words`): `namespace unknown`
-              // handler first, then the global `::unknown` proc, then a hard error.
-        }
+            }
+        };
+        self.rewritten_answer(rewrites, completion)
     }
 
     /// Step an `if`, `while` or `for` run as a command until it pushes a

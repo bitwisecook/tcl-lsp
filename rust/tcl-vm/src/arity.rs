@@ -30,6 +30,24 @@ pub(crate) fn texts(words: &[Value]) -> Vec<String> {
     words.iter().map(|word| word.to_str().to_string()).collect()
 }
 
+/// Words put in place of those a caller wrote (C's `TclInitRewriteEnsemble`).
+pub(crate) struct Rewrite {
+    /// The caller's words.
+    pub(crate) source: Vec<String>,
+    /// How many words of the command stand for them.
+    pub(crate) inserted: usize,
+}
+
+impl Rewrite {
+    /// An alias that puts `inserted` words in place of its name.
+    pub(crate) fn of_alias(alias: &str, inserted: usize) -> Self {
+        Self {
+            source: vec![alias.to_owned()],
+            inserted,
+        }
+    }
+}
+
 impl Vm {
     /// Raise `error`, which the commands the call went through may reword.
     pub(crate) fn raise_arity_error(&mut self, error: ArityError) -> Completion<Value> {
@@ -87,40 +105,26 @@ impl Vm {
         completion
     }
 
-    /// What a call answered that a command made by putting `inserted` words in
-    /// place of its caller's words `removed`.
-    pub(crate) fn redirected_answer(
+    /// What the command that `rewrites`, outermost first, made answered.
+    pub(crate) fn rewritten_answer(
         &mut self,
-        removed: Vec<String>,
-        inserted: usize,
+        rewrites: Vec<Rewrite>,
         mut completion: Completion<Value>,
     ) -> Completion<Value> {
-        if completion.code != Code::Error {
+        if rewrites.is_empty() || completion.code != Code::Error {
             return completion;
         }
         let release = self.runtime_version();
         if let Some(error) = self.arity_error.take()
             && error.message(release) == *completion.result.to_str()
         {
-            let error = error.redirected(removed, inserted);
+            let error = rewrites.into_iter().rev().fold(*error, |error, rewrite| {
+                error.redirected(rewrite.source, rewrite.inserted)
+            });
             completion.result = Value::string(error.message(release));
             self.arity_error = Some(Box::new(error));
         }
         completion
-    }
-
-    /// What the target of the alias `alias` answered, `inserted` words of the
-    /// call being the alias's own.
-    pub(crate) fn alias_answer(
-        &mut self,
-        alias: &str,
-        inserted: usize,
-        completion: Completion<Value>,
-    ) -> Completion<Value> {
-        if self.runtime_version() == tcl_dialect::TclVersion::V8_4 {
-            return completion;
-        }
-        self.redirected_answer(vec![alias.to_owned()], inserted, completion)
     }
 
     /// The argument-count error of calling `proc`, as `invoked`, with `count`
