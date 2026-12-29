@@ -36,7 +36,6 @@
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
-use tcl_registry::ArgRole;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_registry::f5::IruleModule;
@@ -1094,8 +1093,7 @@ impl Analyser {
     /// ::oo::Helpers::callback`).
     fn member_helpers_are_reachable(&self, call_off: u32) -> bool {
         let covers = |span: &Span| span.start() <= call_off && call_off < span.end();
-        self.nested_namespace_scripts.iter().any(covers)
-            || self.helper_namespace_may_be_on_path()
+        self.helper_namespace_may_be_on_path()
             // A lambda may name the object's namespace as its own.
             || self
                 .result
@@ -1123,34 +1121,28 @@ impl Analyser {
         })
     }
 
-    /// The command substitutions that run a script where the member helpers may
-    /// resolve: in their own namespace or a computed one (`[namespace eval $ns
-    /// {…}]`). Such a script has no scope of its own.
-    pub(in crate::analyser) fn nested_namespace_scripts(&self) -> Vec<Span> {
-        let Some(registry) = self.registry.as_deref() else {
-            return Vec::new();
-        };
-        let source = self.source.as_bytes();
-        self.result
-            .command_invocations
-            .iter()
-            .filter_map(|call| {
-                let start = call.range.start();
-                let open = (start as usize).checked_sub(1)?;
-                if source.get(open) != Some(&b'[') || call.subcommand_word.is_none() {
-                    return None;
-                }
-                let command = self.command_written_at(start)?;
-                let args: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
-                let at = |role| registry.arg_indices_for_role(&call.name, &args, role);
-                let script = *at(ArgRole::Body).last()?;
-                let namespace = args[*at(ArgRole::NamespaceName).first()?];
-                let reaches_helpers = crate::naming::is_dynamic_word(namespace)
-                    || tcl_registry::definer::TCLOO_MEMBER_BODY_NAMESPACE_PATH
-                        .contains(&crate::naming::normalise_qualified_name(namespace).as_str());
-                reaches_helpers.then(|| command.argv[script + 1].span)
+    /// What the user definitions say of a call of `name` at `call_off` that
+    /// looks up `candidates`. Only a definition the lookup reaches proves the
+    /// name. The namespace of `uplevel 1 {…}` or `namespace eval $ns {…}` may
+    /// be the one that holds a definition the candidates do not name.
+    fn user_definition_knowledge(
+        &self,
+        known: &KnownNameTiers,
+        name: &str,
+        call_off: u32,
+        candidates: &[String],
+    ) -> Option<BindingKnowledge> {
+        let reachable = (!candidates.is_empty()).then_some(candidates);
+        self.live_user_definition_knowledge(known, name, call_off, reachable)
+            .or_else(|| {
+                crate::analyser::scope::runs_in_unknown_namespace(
+                    &self.result.global_scope,
+                    call_off,
+                )
+                .then(|| self.live_user_definition_knowledge(known, name, call_off, None))
+                .flatten()
+                .map(|_| BindingKnowledge::Unknown)
             })
-            .collect()
     }
 
     fn math_function_document_binding(
@@ -1364,10 +1356,8 @@ impl Analyser {
                 resolution_candidates,
             );
         }
-        // Only a definition the call's own lookup reaches proves the name.
-        let reachable = (!resolution_candidates.is_empty()).then_some(resolution_candidates);
         if let Some(knowledge) =
-            self.live_user_definition_knowledge(known, name, range.start(), reachable)
+            self.user_definition_knowledge(known, name, range.start(), resolution_candidates)
         {
             return knowledge;
         }
