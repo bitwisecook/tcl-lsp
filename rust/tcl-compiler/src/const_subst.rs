@@ -173,6 +173,14 @@ impl ConstSubstCtx<'_> {
     /// analysis-only consumers can continue using [`Self::fold_cmd_subst`].
     #[must_use]
     pub fn fold_cmd_subst_resolved(&self, inner: &str) -> Option<ResolvedConstSubst> {
+        // The engine computes Tcl's results; Jim's own commands can differ.
+        if self
+            .registry
+            .profile()
+            .is_some_and(tcl_dialect::DialectProfile::reimplements_its_ancestor)
+        {
+            return None;
+        }
         self.fold_at_depth(inner, 0)
     }
 

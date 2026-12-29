@@ -218,8 +218,32 @@ pub fn optimise_unit_raw(
     ctx.optimisations
 }
 
+/// Whether `opt` changes how the braces of its text count towards the braced
+/// word around it: a body closes elsewhere once `append "a{b" 2` is gone.
+fn unbalances_its_body(opt: &Optimisation, source: &str) -> bool {
+    // The net depth after `text` and the lowest it reaches.
+    let depths = |text: &str| {
+        let mut escaped = false;
+        text.bytes().fold((0_i64, 0_i64), |(net, low), byte| {
+            let net = match byte {
+                _ if escaped => net,
+                b'{' => net + 1,
+                b'}' => net - 1,
+                _ => net,
+            };
+            escaped = byte == b'\\' && !escaped;
+            (net, low.min(net))
+        })
+    };
+    let span = opt.span.start() as usize..opt.span.end() as usize;
+    source.get(span).is_some_and(|text| {
+        let (before, after) = (depths(text), depths(&opt.replacement));
+        !opt.hint_only && (before.0 != after.0 || after.1 < before.1)
+    })
+}
+
 /// `raw` less the rewrites, and the groups they are in, that hold for one
-/// procedure read alone and not for its module.
+/// procedure read alone and not for its module, or that unbalance a body.
 fn without_rewrites_the_module_forbids(
     raw: &[Optimisation],
     cu: &CompilationUnit,
@@ -239,7 +263,9 @@ fn without_rewrites_the_module_forbids(
         Vec::new()
     };
     let forbidden = |opt: &Optimisation| {
-        within(opt.span, &shared) || (changes_recursion(opt) && within(opt.span, &framed))
+        within(opt.span, &shared)
+            || (changes_recursion(opt) && within(opt.span, &framed))
+            || unbalances_its_body(opt, &cu.source)
     };
     let groups: HashSet<u32> = raw
         .iter()
@@ -252,9 +278,19 @@ fn without_rewrites_the_module_forbids(
         .collect()
 }
 
+/// Whether `source` ends inside a brace, bracket or quote, so that Tcl stops
+/// at the open command. A rewrite there could balance it and make it run
+/// (#3489).
+#[must_use]
+pub fn is_cut_short(source: &str) -> bool {
+    // A continuation at the end of the file is only an open line.
+    !tcl_lexer::script_is_complete(source.trim_end()) && !tcl_lexer::script_is_complete(source)
+}
+
 /// The second half of [`optimise_unit`]: the **whole-module tail** over a
 /// canonicalised raw optimisation set — overlap selection, const-propagation/dead-store
-/// coupling, the resurrected-reference guard, and group renumbering.  Reads
+/// coupling, the resurrected-reference guard, and group renumbering. A script
+/// that does not parse to its end gets no rewrite.  Reads
 /// `cu.source` (absolute span slices) and iterates `cu.procedures` / `cu.methods`,
 /// so it always runs over the **real whole-module unit** with the assembled,
 /// rebased raw set — never a single-procedure unit.
@@ -265,6 +301,9 @@ pub fn finalise_optimisations(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
+    if is_cut_short(&cu.source) {
+        return Vec::new();
+    }
     let raw = without_rewrites_the_module_forbids(raw, cu, registry);
     let mut selected = select_non_overlapping(&raw);
     // Couple constant propagation with dead-store removal: a `set x <const>`
@@ -274,6 +313,7 @@ pub fn finalise_optimisations(
     // the group mechanism is not application-gating, so a survival check is
     // the safe coupling primitive.
     couple_propagated_const_dead_stores(cu, registry, dialect, &mut selected);
+    selected.retain(|opt| !unbalances_its_body(opt, &cu.source));
     // **Resurrected-reference guard (FP-OPT-08).** A def-elimination (an empty
     // replacement removing `set b 0`) is computed on the SSA, which may treat a
     // use as dead — e.g. `if {$b}` whose const-false condition makes the body

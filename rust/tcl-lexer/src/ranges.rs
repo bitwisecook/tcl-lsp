@@ -865,6 +865,8 @@ pub fn word_end_position(sm: &SourceMap<'_>, tok: Token) -> SourcePosition {
 ///   belong to the substituted command, not to this word — with brackets
 ///   nesting and a `]` inside a braced or quoted word of the inner
 ///   command left inert;
+/// * a `$` reference is skipped whole under `config`'s grammar, so a `"` in
+///   `${a "b}` or `$a(x"y)` is part of the name (#3359);
 /// * a `#` at *command position* inside that substitution opens a Tcl
 ///   comment, so a `]` written in the comment is inert and does not end
 ///   the substitution early.
@@ -875,14 +877,19 @@ pub fn word_end_position(sm: &SourceMap<'_>, tok: Token) -> SourcePosition {
 /// The offset is the closer itself, so an exclusive end is one past it.
 ///
 /// ```
-/// use tcl_lexer::close_quote_offset;
+/// use tcl_lexer::{LexerConfig, close_quote_offset};
+/// let config = LexerConfig::default();
 /// let src = r#"set x "a[foo "b"]c""#;
-/// assert_eq!(close_quote_offset(src, 6), Some(src.len() - 1));
-/// assert_eq!(close_quote_offset(r#""""#, 0), Some(1));
-/// assert_eq!(close_quote_offset(r#""abc"#, 0), None);
+/// assert_eq!(close_quote_offset(src, 6, config), Some(src.len() - 1));
+/// assert_eq!(close_quote_offset(r#""""#, 0, config), Some(1));
+/// assert_eq!(close_quote_offset(r#""abc"#, 0, config), None);
 /// ```
 #[must_use]
-pub fn close_quote_offset(source: &str, open_quote: usize) -> Option<usize> {
+pub fn close_quote_offset(
+    source: &str,
+    open_quote: usize,
+    config: crate::LexerConfig,
+) -> Option<usize> {
     let bytes = source.as_bytes();
     if bytes.get(open_quote) != Some(&b'"') {
         return None;
@@ -893,6 +900,13 @@ pub fn close_quote_offset(source: &str, open_quote: usize) -> Option<usize> {
             b'"' => return Some(pos),
             b'\\' => pos = backslash_escape_end(source, pos),
             b'[' => pos = command_substitution_end(source, pos)?,
+            // A `"` in a name or an index is part of it. One that never ends
+            // is still being typed, and the quote after it closes the word.
+            b'$' => {
+                pos = var_ref_extent(bytes, pos, config)
+                    .filter(|reference| reference.fault.is_none())
+                    .map_or(pos + 1, |reference| reference.end);
+            }
             _ => pos += 1,
         }
     }
@@ -1979,20 +1993,29 @@ mod tests {
     #[test]
     fn close_quote_plain_word() {
         let src = "\"abc\"";
-        assert_eq!(close_quote_offset(src, 0), Some(4));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(4)
+        );
     }
 
     #[test]
     fn close_quote_empty_word() {
         // `""` — the closer is the very next byte.
-        assert_eq!(close_quote_offset("\"\"", 0), Some(1));
+        assert_eq!(
+            close_quote_offset("\"\"", 0, crate::LexerConfig::default()),
+            Some(1)
+        );
     }
 
     #[test]
     fn close_quote_skips_escaped_quote() {
         // `"a\"b"` — the `\"` is content, not the closer.
         let src = "\"a\\\"b\"";
-        assert_eq!(close_quote_offset(src, 0), Some(5));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(5)
+        );
         assert_eq!(src.as_bytes()[5], b'"');
     }
 
@@ -2000,7 +2023,10 @@ mod tests {
     fn close_quote_skips_multi_byte_escape() {
         // `\x41` is one escape unit; a naive "+2" would resume on `4`.
         let src = "\"\\x41\"";
-        assert_eq!(close_quote_offset(src, 0), Some(5));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(5)
+        );
     }
 
     #[test]
@@ -2008,7 +2034,7 @@ mod tests {
         // The `"b"` belongs to the substituted
         // command, so the word closes at the final `"`.
         let src = "\"a[foo \"b\"]c\"";
-        let close = close_quote_offset(src, 0).unwrap();
+        let close = close_quote_offset(src, 0, crate::LexerConfig::default()).unwrap();
         assert_eq!(close, src.len() - 1);
         assert_eq!(&src[..=close], src);
     }
@@ -2017,7 +2043,7 @@ mod tests {
     fn close_quote_skips_nested_command_substitutions() {
         // `[a [b "c"] d]` — brackets nest and the inner quote is inert.
         let src = "\"x[a [b \"c\"] d]y\"";
-        let close = close_quote_offset(src, 0).unwrap();
+        let close = close_quote_offset(src, 0, crate::LexerConfig::default()).unwrap();
         assert_eq!(close, src.len() - 1);
     }
 
@@ -2026,7 +2052,10 @@ mod tests {
         // `\[` is a literal `[`, so it opens no substitution and the
         // following `"` closes the word.
         let src = "\"a\\[b\" tail";
-        assert_eq!(close_quote_offset(src, 0), Some(5));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(5)
+        );
     }
 
     #[test]
@@ -2034,7 +2063,7 @@ mod tests {
         // `[puts {]}]` — the `]` inside the braced word is inert, so the
         // substitution ends at the final `]`.
         let src = "\"a[puts {]}]b\"";
-        let close = close_quote_offset(src, 0).unwrap();
+        let close = close_quote_offset(src, 0, crate::LexerConfig::default()).unwrap();
         assert_eq!(close, src.len() - 1);
     }
 
@@ -2046,7 +2075,7 @@ mod tests {
         // the inner `"b"` would make O129 and the minifier rewrite over the
         // middle of valid source.
         let src = "\"a[\n# ] comment\nset y \"b\"\n]c\"";
-        let close = close_quote_offset(src, 0).unwrap();
+        let close = close_quote_offset(src, 0, crate::LexerConfig::default()).unwrap();
         assert_eq!(close, src.len() - 1);
         assert_eq!(&src[..=close], src);
     }
@@ -2056,7 +2085,10 @@ mod tests {
         // Minimal form of the same bug: the only `]` before `format` is
         // commented out.
         let src = "\"a[\n# ]\nformat b]c\"";
-        assert_eq!(close_quote_offset(src, 0), Some(src.len() - 1));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(src.len() - 1)
+        );
     }
 
     #[test]
@@ -2064,7 +2096,10 @@ mod tests {
         // `[` puts the scanner at command position, so a `#` immediately
         // after it comments.
         let src = "\"a[# ]\nformat b]c\"";
-        assert_eq!(close_quote_offset(src, 0), Some(src.len() - 1));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(src.len() - 1)
+        );
     }
 
     #[test]
@@ -2073,7 +2108,10 @@ mod tests {
         // the `]` after it closes normally and the word ends at offset 13 —
         // not at the quote opening `"tail"`.
         let src = "\"a[foo #bar]c\" \"tail\"";
-        assert_eq!(close_quote_offset(src, 0), Some(13));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(13)
+        );
         assert_eq!(&src[..=13], "\"a[foo #bar]c\"");
     }
 
@@ -2082,7 +2120,10 @@ mod tests {
         // A comment line ending in `\` swallows the next line too, so the
         // `]` opening that continuation line stays inert.
         let src = "\"a[\n# one \\\n] still comment\nformat b]c\"";
-        assert_eq!(close_quote_offset(src, 0), Some(src.len() - 1));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(src.len() - 1)
+        );
     }
 
     #[test]
@@ -2094,7 +2135,10 @@ mod tests {
         // the substitution on that `]`, so O129 would anchor on the `"`
         // opening the inner `"b"` and rewrite over valid source.
         let src = "\"x[string length abc]a[\n\\\n# ] comment\nset y \"b\"\n]c\"";
-        assert_eq!(close_quote_offset(src, 0), Some(src.len() - 1));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(src.len() - 1)
+        );
     }
 
     #[test]
@@ -2104,7 +2148,10 @@ mod tests {
         // `"b"` is what makes the assertion bite: closing on the commented
         // `]` would report the quote opening it as this word's closer.
         let src = "\"a[\\\r\n  # ]\nset y \"b\"\n]c\"";
-        assert_eq!(close_quote_offset(src, 0), Some(src.len() - 1));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(src.len() - 1)
+        );
     }
 
     #[test]
@@ -2114,7 +2161,10 @@ mod tests {
         // the substitution as usual — the word must not run on to the quote
         // opening `"tail"`.
         let src = "\"a[\\q#bar]c\" \"tail\"";
-        assert_eq!(close_quote_offset(src, 0), Some(11));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(11)
+        );
         assert_eq!(&src[..=11], "\"a[\\q#bar]c\"");
     }
 
@@ -2124,7 +2174,10 @@ mod tests {
         // swallow the `}` that closes it, leaving the substitution
         // unterminated.
         let src = "\"a[string length {x\n# y}]c\"";
-        assert_eq!(close_quote_offset(src, 0), Some(src.len() - 1));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(src.len() - 1)
+        );
     }
 
     #[test]
@@ -2133,7 +2186,10 @@ mod tests {
         // command boundary, so the following `#` is literal text and the
         // `]` beside it is inert.
         let src = "\"a[string cat \"x\n#]\" ]c\"";
-        assert_eq!(close_quote_offset(src, 0), Some(src.len() - 1));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(src.len() - 1)
+        );
     }
 
     #[test]
@@ -2142,25 +2198,54 @@ mod tests {
         // comment; the word must reach the final `"`, not the one opening
         // the inner `"x"`.
         let src = "\"a[foo; # ]\nbar \"x\"]c\"";
-        assert_eq!(close_quote_offset(src, 0), Some(src.len() - 1));
+        assert_eq!(
+            close_quote_offset(src, 0, crate::LexerConfig::default()),
+            Some(src.len() - 1)
+        );
     }
 
     #[test]
     fn close_quote_substitution_commented_to_end_of_input_is_none() {
         // The only `]` is commented out and none follows: unterminated, so
         // no offset can be trusted.
-        assert_eq!(close_quote_offset("\"a[\n# ]\nfoo", 0), None);
+        assert_eq!(
+            close_quote_offset("\"a[\n# ]\nfoo", 0, crate::LexerConfig::default()),
+            None
+        );
     }
 
     #[test]
     fn close_quote_unterminated_word_is_none() {
-        assert_eq!(close_quote_offset("\"abc", 0), None);
+        assert_eq!(
+            close_quote_offset("\"abc", 0, crate::LexerConfig::default()),
+            None
+        );
+    }
+
+    #[test]
+    fn close_quote_skips_a_reference_that_holds_a_quote() {
+        let closes = |src: &str, profile: &str| {
+            let config =
+                crate::LexerConfig::for_profile(tcl_dialect::DialectProfile::find(profile));
+            close_quote_offset(src, 0, config)
+        };
+        for profile in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+            assert_eq!(closes(r#""${o "p}z""#, profile), Some(9));
+            assert_eq!(closes(r#""${o "#, profile), None);
+            assert_eq!(closes(r#""${o" x"#, profile), Some(4));
+        }
+        assert_eq!(closes(r#""$a(x"y)z""#, "tcl8.6"), Some(9));
+        assert_eq!(closes(r#""$a(x"y)z""#, "tcl9.0"), Some(5));
+        assert_eq!(closes(r#""$a(x" y"#, "tcl8.6"), Some(5));
     }
 
     #[test]
     fn close_quote_unterminated_command_substitution_is_none() {
         // No trustworthy closer exists once the `[` never closes.
-        assert_eq!(close_quote_offset("\"a[foo \"", 0), None);
+        assert_eq!(
+            close_quote_offset("\"a[foo \"", 0, crate::LexerConfig::default()),
+            None
+        );
     }
 
     #[test]
@@ -2173,15 +2258,24 @@ mod tests {
 
     #[test]
     fn close_quote_requires_an_opening_quote() {
-        assert_eq!(close_quote_offset("plain", 0), None);
-        assert_eq!(close_quote_offset("\"abc\"", 99), None);
+        assert_eq!(
+            close_quote_offset("plain", 0, crate::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            close_quote_offset("\"abc\"", 99, crate::LexerConfig::default()),
+            None
+        );
     }
 
     #[test]
     fn close_quote_from_a_mid_source_offset() {
         // The optimiser/minifier call shape: an offset into a larger script.
         let src = "puts \"$a $b\" ; puts done";
-        assert_eq!(close_quote_offset(src, 5), Some(11));
+        assert_eq!(
+            close_quote_offset(src, 5, crate::LexerConfig::default()),
+            Some(11)
+        );
     }
 
     #[test]
@@ -2192,7 +2286,12 @@ mod tests {
         for src in ["puts \"ab\"", "puts \"a\\\"b\"", "puts \"\""] {
             let sm = SourceMap::new(src);
             let tok = nth_word(src, 1);
-            let by_offset = close_quote_offset(src, tok.span.start() as usize).unwrap();
+            let by_offset = close_quote_offset(
+                src,
+                tok.span.start() as usize,
+                crate::LexerConfig::default(),
+            )
+            .unwrap();
             assert_eq!(
                 word_closer_offset(&sm, tok),
                 Some(u32::try_from(by_offset).unwrap()),

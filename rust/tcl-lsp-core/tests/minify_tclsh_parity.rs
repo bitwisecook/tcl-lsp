@@ -41,6 +41,7 @@ enum Tier {
     Compact,
     Isolated,
     Aggressive,
+    AggressiveIsolated,
 }
 
 const EVERY: &[Tier] = &[
@@ -48,6 +49,7 @@ const EVERY: &[Tier] = &[
     Tier::Compact,
     Tier::Isolated,
     Tier::Aggressive,
+    Tier::AggressiveIsolated,
 ];
 const RENAMES: &[Tier] = &[Tier::Compact, Tier::Isolated];
 const AGGRESSIVE: &[Tier] = &[Tier::Aggressive];
@@ -72,6 +74,9 @@ fn assert_same_behaviour(tiers: &[Tier], programs: &[Program]) {
                     Tier::Isolated => minify_tcl_compact(source, dialect, true, registry).0,
                     Tier::Aggressive => {
                         minify_tcl_aggressive(source, dialect, false, registry).source
+                    }
+                    Tier::AggressiveIsolated => {
+                        minify_tcl_aggressive(source, dialect, true, registry).source
                     }
                 };
                 let rewritten = run(&minified);
@@ -926,4 +931,131 @@ fn procedure_names_in_callbacks_are_kept() {
             (V8_6, "proc gen {x} {puts $x}\ncoroutine {*}{zz gen 1}\n"),
         ],
     );
+}
+
+/// #3327: a script Tcl rejects is still rejected, for the same reason.
+#[test]
+fn invalid_input_stays_invalid() {
+    use TclVersion::V8_4;
+    assert_same_behaviour(
+        EVERY,
+        &[
+            (V8_4, "puts [catch {expr {1 . 5}} m]:$m\n"),
+            (V8_4, "puts [catch {expr {1 2}} m]:$m\n"),
+            (V8_4, "puts [catch {expr {1 + }} m]:$m\n"),
+            (V8_4, "puts [catch {if {1 . 5} {puts yes}} m]:$m\n"),
+            (V8_4, "set a 1\nputs [catch {eval {puts \"$a(b\"}} m]:$m\n"),
+        ],
+    );
+}
+
+/// #3491, #3492: a constant put into a quoted word keeps the text around it.
+#[test]
+fn a_constant_in_a_quoted_word_keeps_its_neighbours() {
+    use TclVersion::V8_4;
+    assert_same_behaviour(
+        EVERY,
+        &[
+            (
+                V8_4,
+                "proc p {} {set k \"日本\"; puts \"é$k\\}\"; puts z}\np\n",
+            ),
+            (
+                V8_4,
+                "proc p {} {set k \"日本\"; puts \"$k\\}\"; puts z}\np\n",
+            ),
+            (
+                V8_4,
+                "proc p {} {set k \"é b\"; puts \"x$k\\}\"; puts \"a b\"}\np\n",
+            ),
+            (
+                V8_4,
+                "proc p {} {set k \"日本\"; puts \"$k\\{ a\"; puts \"b c\"}\np\n",
+            ),
+            (
+                V8_4,
+                "proc p {} {set k \"日本\"; set v \"$k\\{ a\"; puts $v}\np\n",
+            ),
+            (V8_4, "set l 1\nputs \"\\x4$l\"\n"),
+            (V8_4, "proc p {} {set l 1; puts \"\\x4$l\"}\np\n"),
+            (V8_4, "proc p {} {set l 1; puts \"\\u4$l\"}\np\n"),
+            (V8_4, "proc p {} {set l 1; puts \"\\6$l\"}\np\n"),
+            (
+                V8_4,
+                "proc p {} {set l 1; puts \"\\x41$l\\a\\v\\r|\\101\"}\np\n",
+            ),
+            (V8_4, "proc p {} {set l 1; puts \"a\\\n   b$l\"}\np\n"),
+            (V8_4, "proc p {} {set l 1; puts \"\\u00e9$l\"}\np\n"),
+        ],
+    );
+}
+
+/// #3493: a name keeps its spelling when a use spells it another way.
+#[test]
+fn a_name_with_several_spellings_is_kept() {
+    use TclVersion::V8_4;
+    // The aggressive tiers run the optimiser, which still reads these two
+    // spellings as two variables (#3383).
+    assert_same_behaviour(
+        &[Tier::Default, Tier::Compact, Tier::Isolated],
+        &[(V8_4, "proc f {} {set {a\\\nb} 1; puts [set {a b}]}\nf\n")],
+    );
+    assert_same_behaviour(
+        EVERY,
+        &[
+            (
+                V8_4,
+                "proc f {} {set \"a{b\" 1; append \"a{b\" 2; puts [set \"a{b\"]; puts \"}}}\"}\nf\n",
+            ),
+            (V8_4, "proc f {} {set long 1; puts [set lon\\x67]}\nf\n"),
+            (V8_4, "proc hid {} {return 1}\nputs [hi\\x64]\n"),
+            (V8_4, "proc hid {} {return 1}\nputs [eval \"hi\\144\"]\n"),
+            (V8_4, "proc hid {} {puts 1}\nforeach c {hi\\x64} {$c}\n"),
+        ],
+    );
+}
+
+/// #3494: a backslash that ends the file stands for itself, also when the
+/// minified script is written with a newline after it.
+#[test]
+fn a_backslash_at_the_end_of_a_script_is_kept() {
+    let (dialect, registry) = (
+        DialectProfile::find("tcl8.6").expect("release dialect"),
+        static_context_for("tcl8.6").commands(),
+    );
+    let source = "puts \"a b\"; puts a\\";
+    for minified in [
+        minify_tcl(source, dialect, registry),
+        minify_tcl_compact(source, dialect, false, registry).0,
+        minify_tcl_aggressive(source, dialect, false, registry).source,
+    ] {
+        assert!(minified.ends_with(r"puts a\\"), "{minified}");
+    }
+    assert_eq!(minify_tcl(r"puts a\\", dialect, registry), r"puts a\\");
+}
+
+/// #3455: two files minified on their own share an interpreter.
+#[test]
+fn the_aliases_of_two_files_do_not_collide() {
+    let file = |name: &str, word: &str| {
+        let calls = format!("puts {word}_a_long_repeated_word\n").repeat(3);
+        format!("proc {name} {{}} {{\n{calls}}}\n")
+    };
+    let (one, two) = (file("one", "alpha"), file("two", "omega"));
+    let original = format!("{one}\n{two}\none\ntwo\n");
+    for version in RELEASES {
+        let Some(tclsh) = witness_tclsh(version) else {
+            continue;
+        };
+        let name = format!("tcl{}", version.version_string());
+        let dialect = DialectProfile::find(&name).expect("release dialect");
+        let registry = static_context_for(&name).commands();
+        let [first, second] =
+            [&one, &two].map(|text| minify_tcl_aggressive(text, dialect, false, registry).source);
+        assert!(first.contains("set ::"), "{first}");
+        let minified = format!("{first}\n{second}\none\ntwo\n");
+        let run =
+            |script: &str| run_script_utf8(&tclsh.path, script.as_bytes()).expect("run program");
+        assert_eq!(run(&minified).stdout, run(&original).stdout, "{minified}");
+    }
 }

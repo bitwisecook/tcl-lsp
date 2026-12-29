@@ -835,6 +835,16 @@ impl FoldOps<'_> {
         op == BinOp::Mod && wide(left) == Some(i64::MIN) && wide(right) == Some(-1)
     }
 
+    /// Whether `op` shifts by `right` places, none of them in a wide. Jim takes
+    /// the count modulo 64: `1 >> 64` is `1` under jimsh 0.82, not `0`.
+    fn shifts_past_a_wide(&self, op: BinOp, right: &FoldValue) -> bool {
+        matches!(op, BinOp::LShift | BinOp::RShift)
+            && !matches!(
+                strict_number_for_dialect(right, self.octal, self.numbers),
+                Some(TclValue::Int(0..64))
+            )
+    }
+
     /// A dialect-only fold has no BIG-IP build to select. Preserve runtime
     /// dispatch for functions measured unavailable on TMM.
     fn math_requires_tmm_release(&self, name: &str) -> bool {
@@ -943,11 +953,17 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
         // omits the boolean coercion `to_number`/`parse_literal` add, and
         // additionally honours the dialect's leading-zero rule (see its doc).
         self.within_tower(&[&left, &right])?;
-        if self.tower != Tower::Widens && self.is_trapping_wide_remainder(op, &left, &right) {
+        if self.tower != Tower::Widens
+            && (self.is_trapping_wide_remainder(op, &left, &right)
+                || self.shifts_past_a_wide(op, &right))
+        {
             return Err(());
         }
         let a = strict_number_for_dialect(&left, self.octal, self.numbers).ok_or(())?;
         let b = strict_number_for_dialect(&right, self.octal, self.numbers).ok_or(())?;
+        if op == BinOp::Pow && b == TclValue::Int(1) && respells_an_integer(&left, &a) {
+            return Err(());
+        }
         let value = apply_binary(op, a, b).map(FoldValue::from_tcl).ok_or(())?;
         self.within_tower(&[&value])?;
         Ok(value)
@@ -1573,6 +1589,17 @@ fn tcl_mod(a: &TclValue, b: &TclValue) -> Option<TclValue> {
     }
 }
 
+/// Whether `value`, read from `operand`, would print another spelling. C Tcl
+/// returns the base of `** 1` itself (`expr {0x10 ** 1}` is `0x10` under
+/// tclsh 8.5 to 9.1) where Jim computes `16`.
+fn respells_an_integer(operand: &FoldValue, value: &TclValue) -> bool {
+    match (operand, value) {
+        (FoldValue::Str(text), TclValue::Int(value)) => value.to_string() != *text,
+        (FoldValue::Str(text), TclValue::Big(value)) => value.to_string() != *text,
+        _ => false,
+    }
+}
+
 fn tcl_pow(a: &TclValue, b: &TclValue) -> Option<TclValue> {
     if matches!(a, TclValue::Float(_)) || matches!(b, TclValue::Float(_)) {
         let fa = a.as_f64();
@@ -2109,7 +2136,10 @@ impl tcl_syntax::expr::ExprOps for ExprServices<'_> {
         right: FoldValue,
     ) -> Result<FoldValue, ExprStop> {
         self.tower(&[&left, &right])?;
-        if self.widens != Some(true) && self.fold.is_trapping_wide_remainder(op, &left, &right) {
+        if self.widens != Some(true)
+            && (self.fold.is_trapping_wide_remainder(op, &left, &right)
+                || self.fold.shifts_past_a_wide(op, &right))
+        {
             return Err(ExprStop::Declined(self.tower_reason()));
         }
         if matches!(op, BinOp::Div | BinOp::Mod) && self.divides_integers_by_zero(&left, &right) {
@@ -2256,13 +2286,26 @@ fn unanimous_answer(
     })
 }
 
+/// Whether `node` may be a lone number in parentheses that prints another
+/// spelling: compiled `expr {(0x10)}` is `0x10` under tclsh 8.5 to 9.1, and
+/// `expr {0x10}` is `16`. The tree has no parentheses, but the number does
+/// not start the text.
+fn may_keep_its_spelling(node: &ExprNode) -> bool {
+    let (ExprNode::Literal { text, start, .. } | ExprNode::String { text, start, .. }) = node
+    else {
+        return false;
+    };
+    let spelling = text.trim_matches(['"', '{', '}']);
+    *start > 0 && parse_literal(spelling).is_some_and(|value| format_tcl_value(&value) != spelling)
+}
+
 fn evaluate_under_policy(
     node: &ExprNode,
     services: &mut ExprServices<'_>,
     policy: FoldPolicy,
 ) -> ExprAnswer {
     services.configure(policy);
-    if !operators_in_release(node, policy) {
+    if !operators_in_release(node, policy) || may_keep_its_spelling(node) {
         return ExprAnswer::Declined(DeclineReason::WrongRepresentation);
     }
     if let Err(reason) = services.budget.charge_work(node_count(node)) {
@@ -3609,6 +3652,17 @@ mod tests {
             eval_str("1.0 / -0.0"),
             Some(TclValue::Float(f64::NEG_INFINITY))
         );
+    }
+
+    #[test]
+    fn pow_one_keeps_the_spelling_of_its_base() {
+        for source in ["0x10 ** 1", "0b11 ** 0x1", "0xffffffffffffffffff ** 1"] {
+            assert_eq!(eval_str(source), None, "{source}");
+        }
+        assert_eq!(eval_str("16 ** 1"), Some(TclValue::Int(16)));
+        assert_eq!(eval_str("(0x10 + 0) ** 1"), Some(TclValue::Int(16)));
+        assert_eq!(eval_str("0x10 ** 2"), Some(TclValue::Int(256)));
+        assert_eq!(eval_str("1.50 ** 1"), Some(TclValue::Float(1.5)));
     }
 
     #[test]
