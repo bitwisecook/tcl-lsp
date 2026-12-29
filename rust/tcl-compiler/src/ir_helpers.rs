@@ -479,8 +479,16 @@ pub(crate) fn condition_command_out_vars(
             .strip_prefix('[')
             .and_then(|s| s.strip_suffix(']'))
             .unwrap_or(trimmed);
-        cmd_substitution_out_vars(&tokenise_to_words(inner, registry), registry, &mut out, 0);
+        out.extend(condition_script_out_vars(inner, registry));
     }
+    out
+}
+
+/// The names that the script of one command substitution in a condition
+/// assigns, as [`condition_command_out_vars`] finds them.
+pub(crate) fn condition_script_out_vars(script: &str, registry: &CommandRegistry) -> Vec<String> {
+    let mut out = Vec::new();
+    cmd_substitution_out_vars(&tokenise_to_words(script, registry), registry, &mut out, 0);
     out
 }
 
@@ -987,6 +995,15 @@ pub(crate) enum WordStep {
     Read(String),
     /// The script of a `[…]`, which the expression around it may skip.
     Script { text: String, may_skip: bool },
+}
+
+impl WordStep {
+    pub(crate) fn script(&self) -> Option<&str> {
+        match self {
+            Self::Script { text, .. } => Some(text),
+            Self::Read(_) => None,
+        }
+    }
 }
 
 /// The [`WordStep`]s of `stmt`'s own words, in evaluation order. Empty where
@@ -2049,10 +2066,26 @@ fn walk_text(
                 out.protect_from(first);
             }
         }
+        let inner = source_map.token_text(*token);
+        if token.kind == TokenType::ExprSugar {
+            if let Some(observe) = context.observe_source {
+                observe(SourceSubstitutionEvent::Incomplete);
+            }
+            let reach = match reach {
+                Reach::Protected => Reach::Protected,
+                Reach::Statement | Reach::InFrame => Reach::InFrame,
+            };
+            FrameExpressionWalk {
+                context,
+                depth,
+                reach,
+            }
+            .walk(inner, out);
+            continue;
+        }
         if token.kind != TokenType::Cmd {
             continue;
         }
-        let inner = source_map.token_text(*token);
         let origin = base.filter(|_| !context.conditional && reach == Reach::Statement);
         let observed = context
             .observe_source

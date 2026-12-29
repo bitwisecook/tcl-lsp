@@ -266,7 +266,7 @@ fn literal_int(node: &ExprNode, numbers: NumberSyntax) -> Option<i64> {
 /// different dialects in one process, so ambient state would let one document's
 /// grammar decide another document's constants.
 #[must_use]
-fn parse_whole_int(t: &str, numbers: NumberSyntax) -> Option<i64> {
+pub(crate) fn parse_whole_int(t: &str, numbers: NumberSyntax) -> Option<i64> {
     let flags = ParseFlags {
         integer_only: true,
         ..ParseFlags::for_syntax(numbers)

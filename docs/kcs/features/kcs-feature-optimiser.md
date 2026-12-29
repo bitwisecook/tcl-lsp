@@ -67,6 +67,7 @@ folds from it; under a named release it folds as that release reads it.
 
 - Optimisation produces semantically different code.
 - O-code suppression not respected.
+- A script that ends inside a brace, bracket or quote gets no rewrite, because Tcl stops there and a rewrite could balance it. `tcl opt` prints it unchanged and says so on stderr.
 
 ## Screenshots
 

@@ -297,7 +297,7 @@ fn command_cut(
     src: &str,
     config: LexerConfig,
 ) -> Option<(u32, u32, &'static str)> {
-    let jobs = word_jobs(&command.words, tokens, src, 0);
+    let jobs = word_jobs(&command.words, tokens, src, 0, config);
     let mut stack = vec![Frame::Words {
         jobs,
         next: 0,
@@ -313,10 +313,11 @@ fn word_jobs<'s>(
     tokens: &[Token],
     src: &'s str,
     base: u32,
+    config: LexerConfig,
 ) -> Vec<WordJob<'s>> {
     words
         .iter()
-        .map(|word| word_job(word, tokens, src, base))
+        .map(|word| word_job(word, tokens, src, base, config))
         .collect()
 }
 
@@ -326,6 +327,7 @@ fn word_job<'s>(
     tokens: &[Token],
     src: &'s str,
     base: u32,
+    config: LexerConfig,
 ) -> WordJob<'s> {
     let at = |offset: u32| offset.saturating_add(base);
     // A brace group that closed but has content welded to it — `{a}b`,
@@ -371,7 +373,7 @@ fn word_job<'s>(
                 WordJob::Literal
             }
         }
-        WordKind::Quoted => match quoted_word_close(src, start) {
+        WordKind::Quoted => match quoted_word_close(src, start, config) {
             // The quote never closed — but that is not necessarily why C
             // stopped.  `quoted_word_close` steps over complete `[…]`
             // substitutions to find the closer, so an *incomplete* one makes
@@ -572,7 +574,7 @@ fn body_frame(
     let (tokens, commands) = lex_and_group(body, config)?;
     let jobs = commands
         .iter()
-        .flat_map(|command| word_jobs(&command.words, &tokens, body, base))
+        .flat_map(|command| word_jobs(&command.words, &tokens, body, base, config))
         .collect();
     Some(Frame::Words {
         jobs,

@@ -1166,6 +1166,7 @@ impl<'a> ModuleProcedures<'a> {
                     SyntheticMarker::UnseenCall
                     | SyntheticMarker::GlobalFrameScript
                     | SyntheticMarker::CallerFrameOpaque
+                    | SyntheticMarker::GlobalFrameOpaque
                     | SyntheticMarker::ArmWrites
                     | SyntheticMarker::FrameLink,
                 ) => return None,

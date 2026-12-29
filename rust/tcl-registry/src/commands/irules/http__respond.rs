@@ -45,68 +45,67 @@ const RESPOND_OPTION_VALUES: &[ArgValue] = &[
     },
 ];
 
+/// `-status` is the positional status argument, not an option.
+const RESPOND_OPTIONS: &[OptionSpec] = &[
+    OptionSpec {
+        name: "-version",
+        value: OptionValue::value("1.0 | 1.1"),
+        detail: "Protocol version on the synthesised response.",
+        surface: None,
+        aliases: &[],
+        lifecycle: Lifecycle::UNSPECIFIED,
+        min_abbrev: None,
+        effect: None,
+    },
+    OptionSpec {
+        name: "-content",
+        value: OptionValue::value("CONTENT"),
+        detail: "Response body content.",
+        surface: None,
+        aliases: &[],
+        lifecycle: Lifecycle::UNSPECIFIED,
+        min_abbrev: None,
+        effect: None,
+    },
+    OptionSpec {
+        name: "-ifile",
+        value: OptionValue::value("IFILE_OBJ"),
+        detail: "Serve the response body from an iFile object.",
+        surface: None,
+        aliases: &[],
+        lifecycle: Lifecycle::UNSPECIFIED,
+        min_abbrev: None,
+        effect: None,
+    },
+    OptionSpec {
+        name: "-noserver",
+        value: OptionValue::flag(),
+        detail: "Suppress the auto-injected `Server` response header.",
+        surface: None,
+        aliases: &[],
+        lifecycle: Lifecycle::UNSPECIFIED,
+        min_abbrev: None,
+        effect: None,
+    },
+    OptionSpec {
+        name: "-reset",
+        value: OptionValue::flag(),
+        detail: "Reset the connection after sending the response.",
+        surface: None,
+        aliases: &[],
+        lifecycle: Lifecycle::UNSPECIFIED,
+        min_abbrev: None,
+        effect: None,
+    },
+];
+
 pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "HTTP::respond",
         traits: Traits::DIAGRAM_ACTION,
         surface: Some(SpecSurface::IRULES),
         arity: Arity::at_least(1),
-        // Option set: `-version`/`-content`/`-ifile`/`-noserver`/`-reset`.
-        // (`-status` is the positional status arg, not an option.)
-        options: const {
-            &[
-                OptionSpec {
-                    name: "-version",
-                    value: OptionValue::value("1.0 | 1.1"),
-                    detail: "Protocol version on the synthesised response.",
-                    surface: None,
-                    aliases: &[],
-                    lifecycle: Lifecycle::UNSPECIFIED,
-                    min_abbrev: None,
-                    effect: None,
-                },
-                OptionSpec {
-                    name: "-content",
-                    value: OptionValue::value("CONTENT"),
-                    detail: "Response body content.",
-                    surface: None,
-                    aliases: &[],
-                    lifecycle: Lifecycle::UNSPECIFIED,
-                    min_abbrev: None,
-                    effect: None,
-                },
-                OptionSpec {
-                    name: "-ifile",
-                    value: OptionValue::value("IFILE_OBJ"),
-                    detail: "Serve the response body from an iFile object.",
-                    surface: None,
-                    aliases: &[],
-                    lifecycle: Lifecycle::UNSPECIFIED,
-                    min_abbrev: None,
-                    effect: None,
-                },
-                OptionSpec {
-                    name: "-noserver",
-                    value: OptionValue::flag(),
-                    detail: "Suppress the auto-injected `Server` response header.",
-                    surface: None,
-                    aliases: &[],
-                    lifecycle: Lifecycle::UNSPECIFIED,
-                    min_abbrev: None,
-                    effect: None,
-                },
-                OptionSpec {
-                    name: "-reset",
-                    value: OptionValue::flag(),
-                    detail: "Reset the connection after sending the response.",
-                    surface: None,
-                    aliases: &[],
-                    lifecycle: Lifecycle::UNSPECIFIED,
-                    min_abbrev: None,
-                    effect: None,
-                },
-            ]
-        },
+        options: RESPOND_OPTIONS,
         hover: Some(HoverSnippet {
             summary: "Send an immediate HTTP response from an iRule.",
             synopsis: &["HTTP::respond <status> ?option value ...?"],
@@ -151,6 +150,7 @@ pub const fn spec() -> CommandSpec {
             connection_side: ConnectionSide::Client,
             ..SideEffect::DEFAULT
         }],
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }
