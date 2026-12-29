@@ -1843,6 +1843,16 @@ impl Interp {
             .insert(owner, registry_name.to_vec());
     }
 
+    /// Whether the emulated release has this object: a script's own always, an
+    /// installed one from the release its [root](Self::declare_registry_object_root)
+    /// is dated to.
+    pub(crate) fn release_has_object(&self, object: OoId) -> bool {
+        let roots = self.0.registry_object_roots.borrow();
+        roots
+            .get(&object)
+            .is_none_or(|name| self.builtin_command_visible_for_surface(name))
+    }
+
     /// Drop an engine-installed root marking with the OO identity it described.
     pub(crate) fn forget_registry_object_root(&self, owner: OoId) {
         self.0.registry_object_roots.borrow_mut().remove(&owner);
@@ -1920,12 +1930,7 @@ impl Interp {
             Command::Ensemble(token) => token
                 .shipped_name()
                 .is_none_or(|name| self.builtin_command_visible_for_surface(name.as_bytes())),
-            Command::OoObject(id) => self
-                .0
-                .registry_object_roots
-                .borrow()
-                .get(id)
-                .is_none_or(|name| self.builtin_command_visible_for_surface(name)),
+            Command::OoObject(id) => self.release_has_object(*id),
             _ => true,
         }
     }
@@ -2019,10 +2024,25 @@ impl Interp {
             (&b"::tcl_version"[..], version.version_string()),
             (b"::tcl_patchLevel", version.patchlevel()),
         ] {
-            let o = new_string(val.as_bytes());
-            if self.var_set(name, o).is_err() {
-                drop_fresh(o);
-            }
+            self.write_release_global(name, val);
+        }
+        self.write_tcloo_versions();
+    }
+
+    /// Set `::oo::version` and `::oo::patchlevel`, once TclOO is installed.
+    pub(crate) fn write_tcloo_versions(&mut self) {
+        let installed = self.resolve_namespace_name(b"::oo").is_some();
+        let versions = self.runtime_version().tcloo_versions();
+        if let Some((version, patchlevel)) = versions.filter(|_| installed) {
+            self.write_release_global(b"::oo::version", version);
+            self.write_release_global(b"::oo::patchlevel", patchlevel);
+        }
+    }
+
+    fn write_release_global(&mut self, name: &[u8], val: &str) {
+        let o = new_string(val.as_bytes());
+        if self.var_set(name, o).is_err() {
+            drop_fresh(o);
         }
     }
 
@@ -2628,6 +2648,19 @@ impl Interp {
         };
         let raw = if recreated {
             RenameOutcome::Deleted
+        } else if let Some(object) = oo_object {
+            // The object's destructor still finds its command (C's
+            // `deleteProc` runs ahead of the table removal).
+            if let Some(of) = &old_fqn {
+                self.remove_cmd_traces_of_token(of, dying_token);
+            }
+            self.oo_command_renamed(object, None);
+            if self.resolve_cmd_token(old) == dying_token {
+                self.namespaces
+                    .borrow_mut()
+                    .delete(self.current_ns.get(), old);
+            }
+            RenameOutcome::Deleted
         } else if import_token.is_some() {
             if removed_import_fqn.is_some() {
                 RenameOutcome::Deleted
@@ -2667,9 +2700,6 @@ impl Interp {
                 origins.push(removed_generation);
             }
             self.remove_imports_for_deleted_origins(origins, &tokens);
-            if let Some(object) = oo_object {
-                self.oo_command_renamed(object, None);
-            }
         }
         outcome
     }
@@ -3087,10 +3117,8 @@ impl Interp {
         let displaced = self.namespaces.borrow().command_in(ns, tail);
         self.on_bound_command_replaced(ns, tail);
         if let Some(owner) = displaced.as_ref().and_then(Command::oo_object) {
-            // The old object command's delete trace has run while the token was
-            // still visible. Unlink that exact binding before TclOO teardown so
-            // identity-based cleanup cannot remove the replacement installed
-            // below, then run the displaced owner's destructor and cascades.
+            // Its destructor still finds the displaced command.
+            self.oo_command_renamed(owner, None);
             let still_displaced =
                 self.namespaces
                     .borrow()
@@ -3103,7 +3131,6 @@ impl Interp {
             if still_displaced {
                 self.namespaces.borrow_mut().remove_in(ns, tail);
             }
-            self.oo_command_renamed(owner, None);
         }
         self.namespaces.borrow_mut().bind(ns, tail, command);
         if displaced.is_some() {
@@ -3128,7 +3155,7 @@ impl Interp {
     /// so a trace the callback adds to the command being deleted dies with it,
     /// while one it registers on a replacement it bound at the same name lives
     /// on that new token.
-    fn on_command_replaced(&mut self, fqn: &[u8]) {
+    pub(crate) fn on_command_replaced(&mut self, fqn: &[u8]) {
         let dying = self.resolve_cmd_token(fqn);
         self.fire_delete_traces_of_token(fqn, dying);
     }
@@ -6314,15 +6341,13 @@ impl Interp {
     /// when the object is destroyed.
     pub(crate) fn delete_namespace_by_id(&mut self, ns: NsId) {
         self.on_namespace_event(NamespaceEvent::Deleted);
+        // An object goes even while its namespace is in use (C's
+        // `earlyDeleteProc`).
+        self.oo_namespace_deleted(ns);
         if self.defer_namespace_teardown(ns) {
             return;
         }
         let teardown_ids = self.namespaces.borrow().descendant_ids(ns);
-        // TclOO state follows the exact namespace token. This must happen only
-        // once deletion is no longer deferred: an active old token can coexist
-        // with fresh objects at the same Tcl-facing name. Descendants receive
-        // the same check when recursion reaches their own token.
-        self.oo_namespace_deleted(ns);
         self.delete_namespace_token(ns);
         self.sweep_dying_namespace(ns, &teardown_ids);
         self.namespaces.borrow_mut().finish_namespace_teardown(ns);
@@ -6347,10 +6372,10 @@ impl Interp {
     /// `TclDeleteNamespaceChildren` enters it — through `Tcl_DeleteNamespace`,
     /// so a child with its own live frame defers in turn.
     fn delete_namespace_token_checked(&mut self, ns: NsId) {
+        self.oo_namespace_deleted(ns);
         if self.defer_namespace_teardown(ns) {
             return;
         }
-        self.oo_namespace_deleted(ns);
         self.delete_namespace_token(ns);
     }
 
@@ -6472,11 +6497,13 @@ impl Interp {
                     Some(Command::Ensemble(token)) => vec![Rc::clone(token)],
                     _ => Vec::new(),
                 };
-                let oo_owner = command.as_ref().and_then(Command::oo_object);
-                self.namespaces.borrow_mut().remove_in(ns, &tail);
                 self.remove_imports_for_deleted_origins([generation], &ensemble_tokens);
-                if let Some(owner) = oo_owner {
+                if let Some(owner) = command.as_ref().and_then(Command::oo_object) {
+                    // Its destructor still finds the command.
                     self.oo_command_renamed(owner, None);
+                }
+                if self.namespaces.borrow().command_generation(ns, &tail) == Some(generation) {
+                    self.namespaces.borrow_mut().remove_in(ns, &tail);
                 }
                 retired_any = true;
             }

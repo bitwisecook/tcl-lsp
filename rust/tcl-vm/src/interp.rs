@@ -2839,6 +2839,7 @@ impl Vm {
             Value::string(self.runtime_version.patchlevel()),
         );
         self.install_precision_hook();
+        crate::cmd_oo::write_versions(self);
     }
 
     /// Populate the predefined global variables a fresh interpreter exposes:
@@ -3643,6 +3644,18 @@ impl Vm {
             key: key.clone(),
             generation: *generation,
         })
+    }
+
+    /// The identity, stable across renames, of the command stored under `key`.
+    pub(crate) fn command_generation(&self, key: &str) -> Option<u64> {
+        self.visible_command_generation(key).copied()
+    }
+
+    /// Delete the command with this identity, wherever it is now.
+    pub(crate) fn delete_command_of_generation(&mut self, generation: u64) {
+        if let Some(token) = self.command_token_at_generation(generation) {
+            self.retire_command_lifecycle_key(&token.key);
+        }
     }
 
     /// Where the command `token` names is now, if it still exists: looked for

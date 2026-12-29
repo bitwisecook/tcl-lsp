@@ -42,6 +42,8 @@
 //! convention); [`display`] renders the `::`-qualified form used in results and
 //! messages.
 
+mod edit_methods;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use std::rc::Rc;
@@ -117,6 +119,15 @@ struct Class {
     configurable: bool,
 }
 
+/// What of an object went first.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Deletion {
+    /// Its command, which then goes after the namespace's variables.
+    Command,
+    /// Its namespace: the command goes ahead of the variables.
+    Namespace,
+}
+
 /// The object facet of an entity: its own (per-instance) state.
 #[derive(Clone)]
 struct Object {
@@ -143,8 +154,12 @@ struct Object {
     writable_properties: BTreeSet<String>,
     /// Set once the destructor chain has started (re-entrancy guard).
     destroyed: bool,
-    /// Its descendants are being destroyed ahead of it.
-    deleting: bool,
+    /// Set once its command or namespace goes: nothing starts that again.
+    deletion: Option<Deletion>,
+    /// Set once its destructor is done: its methods can't be called.
+    torn_down: bool,
+    /// The identities of its [`PRIVATE_COMMANDS`], which it outlives by none.
+    private_commands: [Option<u64>; PRIVATE_COMMANDS.len()],
     /// Per-object filter method names (`oo::objdefine … filter`).
     filters: Vec<String>,
     /// Set while one of this object's filters runs, so the filter's own calls
@@ -249,6 +264,16 @@ enum DefTarget {
     Object(OoId),
 }
 
+impl DefTarget {
+    const fn new(is_class: bool, target: OoId) -> Self {
+        if is_class {
+            Self::Class(target)
+        } else {
+            Self::Object(target)
+        }
+    }
+}
+
 /// The whole object system's runtime state, held by the [`Vm`].
 #[derive(Default)]
 pub(crate) struct OoState {
@@ -310,7 +335,9 @@ impl Object {
             readable_properties: BTreeSet::new(),
             writable_properties: BTreeSet::new(),
             destroyed: false,
-            deleting: false,
+            deletion: None,
+            torn_down: false,
+            private_commands: [None; PRIVATE_COMMANDS.len()],
             filters: Vec::new(),
             filter_handling: false,
         }
@@ -367,7 +394,11 @@ fn resolve_class(vm: &Vm, name: &str) -> Option<OoId> {
 }
 
 fn display_oo(vm: &Vm, id: OoId) -> String {
-    display(vm.oo.name(id))
+    match vm.oo.name(id) {
+        // A deleted object, in a method that still runs.
+        "" => String::new(),
+        name => display(name),
+    }
 }
 
 /// The current name of an object, empty once it is destroyed.
@@ -407,6 +438,8 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register("mixin", |v, a| def_body_cmd(v, "mixin", a));
     vm.register("forward", |v, a| def_body_cmd(v, "forward", a));
     vm.register("filter", |v, a| def_body_cmd(v, "filter", a));
+    vm.register("deletemethod", |v, a| def_body_cmd(v, "deletemethod", a));
+    vm.register("renamemethod", |v, a| def_body_cmd(v, "renamemethod", a));
     // The method-context commands. tclsh exposes these only inside a method
     // body; the VM registers them globally but each reports the tclsh
     // `invalid command name "…"` when invoked with no active method (the call
@@ -960,8 +993,7 @@ fn bootstrap(vm: &mut Vm) {
     // (and any real TclOO script) aborts with `can't find package tcl::oo`.
     vm.provide_package("tcl::oo", "1.3.1");
     vm.declare_namespace("::oo");
-    let _ = vm.set_var("::oo::version", Value::string("1.3"));
-    let _ = vm.set_var("::oo::patchlevel", Value::string("1.3.1"));
+    write_versions(vm);
 
     let object_root = vm.oo.allocate("oo::object".to_string());
     let class_root = vm.oo.allocate("oo::class".to_string());
@@ -1230,7 +1262,7 @@ fn cmd_oo_copy(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         ns,
         creation_id,
         destroyed: false,
-        deleting: false,
+        deletion: None,
         filter_handling: false,
         ..original
     };
@@ -1296,7 +1328,7 @@ impl AfterMethod {
                 }
                 vm.keeping_error_trace(|vm| {
                     let _ = vm.take_error_info();
-                    destroy_in_background(vm, object);
+                    destroy_in_background(vm, object, Deletion::Command);
                     ((), true)
                 });
                 c
@@ -1730,7 +1762,16 @@ fn oo_invoke(
     invoked: &str,
 ) -> Completion<Value> {
     if !vm.oo.objects.contains_key(&obj_key) {
-        return crate::command::command_lookup_error(&display_oo(vm, obj_key));
+        return crate::command::command_lookup_error(invoked);
+    }
+    if vm.oo.objects.get(&obj_key).is_some_and(|o| o.torn_down) {
+        return lookup_error(
+            format!(
+                "impossible to invoke method \"{method}\": no defined method or unknown method"
+            ),
+            "METHOD",
+            method,
+        );
     }
     let precedence = vm.oo.object_precedence(obj_key);
     let chain = vm.oo.impl_chain(&precedence, method);
@@ -2094,7 +2135,13 @@ fn link_variables(vm: &mut Vm, ns: &str, names: &[Value]) -> Completion<Value> {
                 "variable name \"{name}\" illegal: must not contain namespace separator"
             ));
         }
-        let storage = display(&frame_storage_name(vm, ns, &name));
+        let key = frame_storage_name(vm, ns, &name);
+        let in_current = key.strip_prefix(ns).and_then(|k| k.strip_prefix("::"));
+        let storage = match in_current {
+            // Relative, which finds a deleted namespace that still runs.
+            Some(relative) if vm.current_ns() == ns => relative.to_owned(),
+            _ => display(&key),
+        };
         if let Err(error) = vm.link_namespace_variable(&name, &storage) {
             return crate::command::upvar_link_error(error, &storage, &name);
         }
@@ -2169,6 +2216,16 @@ impl crate::command::NativeCommand for ObjectMyClass {
 /// The commands every object's namespace gets.
 pub(crate) const PRIVATE_COMMANDS: [&str; 2] = ["my", "myclass"];
 
+/// Set `::oo::version` and `::oo::patchlevel`, once `TclOO` is installed.
+pub(crate) fn write_versions(vm: &mut Vm) {
+    let installed = live_namespace(vm, "::oo");
+    let versions = vm.runtime_version().tcloo_versions();
+    if let Some((version, patchlevel)) = versions.filter(|_| installed) {
+        let _ = vm.set_var("::oo::version", Value::string(version));
+        let _ = vm.set_var("::oo::patchlevel", Value::string(patchlevel));
+    }
+}
+
 /// Whether `key` names one of [`PRIVATE_COMMANDS`] in an object's namespace.
 pub(crate) fn is_private_command(vm: &Vm, key: &str) -> bool {
     key.rsplit_once("::").is_some_and(|(namespace, name)| {
@@ -2179,10 +2236,30 @@ pub(crate) fn is_private_command(vm: &Vm, key: &str) -> bool {
 fn register_private_commands(vm: &mut Vm, object: OoId, namespace: &str) {
     let namespace = display(namespace);
     let my = Command::Native(Rc::new(ObjectMy(object)));
-    vm.register_written_command(&format!("{namespace}::my"), my);
+    let my = vm.register_written_command(&format!("{namespace}::my"), my);
+    let mut generations = [vm.command_generation(&my), None];
     if vm.runtime_version().tcloo_objects_per_class() > 1 {
         let myclass = Command::Native(Rc::new(ObjectMyClass(object)));
-        vm.register_written_command(&format!("{namespace}::myclass"), myclass);
+        let myclass = vm.register_written_command(&format!("{namespace}::myclass"), myclass);
+        generations[1] = vm.command_generation(&myclass);
+    }
+    if let Some(object) = vm.oo.objects.get_mut(&object) {
+        object.private_commands = generations;
+    }
+}
+
+/// Delete those private commands of an object that a script has moved out of
+/// its namespace `ns`; the others go with the namespace.
+fn delete_moved_private_commands(vm: &mut Vm, object: OoId, ns: &str) {
+    let Some(generations) = vm.oo.objects.get(&object).map(|o| o.private_commands) else {
+        return;
+    };
+    for (name, generation) in PRIVATE_COMMANDS.iter().zip(generations) {
+        if let Some(generation) = generation
+            && vm.command_generation(&format!("{ns}::{name}")) != Some(generation)
+        {
+            vm.delete_command_of_generation(generation);
+        }
     }
 }
 
@@ -2281,14 +2358,8 @@ fn cmd_self(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let name = |id: OoId| Value::string(display_oo(vm, id));
     match sub {
         "object" => ok(frame_object_name(vm, fr)),
-        "namespace" => {
-            let ns = vm
-                .oo
-                .objects
-                .get(&fr.object)
-                .map_or_default(|o| o.ns.clone());
-            ok(Value::string(display(&ns)))
-        }
+        // The namespace of the method's frame, which outlives the object.
+        "namespace" => ok(Value::string(display(vm.current_ns()))),
         // The class that declares the running method (its step provider).
         "class" if step.is_object => unmatched_context("method not defined by a class"),
         "class" => ok(name(step.provider)),
@@ -2517,7 +2588,12 @@ pub(crate) fn cmd_nextto(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// descendants) down.
 fn oo_destroy(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
     match vm.oo.objects.get_mut(&obj_key) {
-        Some(o) if o.destroyed => return ok(Value::empty()),
+        Some(o) if o.deletion.is_some() && o.destroyed => return ok(Value::empty()),
+        Some(o) if o.destroyed => {
+            // Called again by its own destructor.
+            teardown(vm, obj_key);
+            return ok(Value::empty());
+        }
         Some(o) => o.destroyed = true,
         None => return ok(Value::empty()),
     }
@@ -2557,15 +2633,20 @@ fn oo_destroy(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
 
 /// Destroy an object where no command waits for its destructor, whose failure
 /// is then a background error.
-fn destroy_in_background(vm: &mut Vm, object: OoId) {
+fn destroy_in_background(vm: &mut Vm, object: OoId, deletion: Deletion) {
     // A class can descend from itself: `oo::object` is an `oo::class`, which
     // inherits from it.
     match vm.oo.objects.get_mut(&object) {
-        Some(o) if !o.destroyed && !o.deleting => o.deleting = true,
+        Some(o) if o.deletion.is_none() => o.deletion = Some(deletion),
         _ => return,
     }
     // Here, unlike under `destroy`, the descendants go first.
     destroy_descendants(vm, object);
+    if vm.oo.objects.get(&object).is_some_and(|o| o.destroyed) {
+        // Its destructor is running and has deleted the command or namespace.
+        teardown(vm, object);
+        return;
+    }
     let destroyed = oo_destroy(vm, object);
     let completion = vm.settle_native_invoke(destroyed);
     report_destructor(vm, completion);
@@ -2585,7 +2666,7 @@ fn destroy_descendants(vm: &mut Vm, class: OoId) {
     descendants.extend(instances.map(|(id, _)| *id));
     for object in descendants {
         if object != class {
-            destroy_in_background(vm, object);
+            destroy_in_background(vm, object, Deletion::Command);
         }
     }
 }
@@ -2593,26 +2674,39 @@ fn destroy_descendants(vm: &mut Vm, class: OoId) {
 /// Destroy the object whose namespace `namespace` is going.
 pub(crate) fn oo_namespace_deleting(vm: &mut Vm, namespace: &str) {
     if let Some(&object) = vm.oo.namespace_owners.get(namespace) {
-        destroy_in_background(vm, object);
+        destroy_in_background(vm, object, Deletion::Namespace);
     }
 }
 
 /// Remove an object's namespace, command and records (no destructor run).
 fn teardown(vm: &mut Vm, obj_key: OoId) {
+    if let Some(object) = vm.oo.objects.get_mut(&obj_key) {
+        object.deletion.get_or_insert(Deletion::Command);
+        object.torn_down = true;
+    }
     destroy_descendants(vm, obj_key);
-    let Some(ns) = vm.oo.objects.get(&obj_key).map(|o| o.ns.clone()) else {
+    let object = vm.oo.objects.get(&obj_key);
+    let Some((ns, deletion)) = object.map(|o| (o.ns.clone(), o.deletion)) else {
         return;
     };
+    if deletion == Some(Deletion::Namespace) {
+        delete_object_command(vm, obj_key);
+    }
+    delete_moved_private_commands(vm, obj_key, &ns);
     if vm.oo.namespace_owners.get(&ns) == Some(&obj_key) {
         vm.oo.namespace_owners.remove(&ns);
         vm.delete_namespace_written(&display(&ns));
     }
-    if let Some(command_key) = vm.oo.command_keys.remove(&obj_key) {
-        vm.retire_command_lifecycle_key(&command_key);
-    }
+    delete_object_command(vm, obj_key);
     vm.oo.objects.remove(&obj_key);
     vm.oo.classes.remove(&obj_key);
     vm.oo.names.remove(&obj_key);
+}
+
+fn delete_object_command(vm: &mut Vm, object: OoId) {
+    if let Some(command_key) = vm.oo.command_keys.remove(&object) {
+        vm.retire_command_lifecycle_key(&command_key);
+    }
 }
 
 /// Move the mutable command-name projection attached to one stable `TclOO`
@@ -2644,7 +2738,7 @@ pub(crate) fn oo_command_exposed(vm: &mut Vm, object: OoId, new_key: String) {
 /// [`Vm::remove_command_exact`]; [`teardown`] reaches that same exact-key seam.
 pub(crate) fn oo_command_deleted(vm: &mut Vm, object: OoId) {
     vm.oo.command_keys.remove(&object);
-    destroy_in_background(vm, object);
+    destroy_in_background(vm, object, Deletion::Command);
 }
 
 /// Report a destructor's failure in the background, where no command waits for
@@ -2954,6 +3048,16 @@ fn def_body_cmd(vm: &mut Vm, verb: &str, args: &[Value]) -> Completion<Value> {
         "mixin" => def_mixin(vm, is_class, target, args),
         "forward" => def_forward(vm, is_class, target, args),
         "filter" => def_filter(vm, is_class, target, args),
+        "deletemethod" => match args {
+            [] => err_wrong_args("deletemethod name ?name ...?"),
+            names => edit_methods::delete_methods(vm, &DefTarget::new(is_class, target), names),
+        },
+        "renamemethod" => match args {
+            [from, to] => {
+                edit_methods::rename_method(vm, &DefTarget::new(is_class, target), from, to)
+            }
+            _ => err_wrong_args("renamemethod oldName newName"),
+        },
         _ => err(format!("unknown definition command \"{verb}\"")),
     }
 }

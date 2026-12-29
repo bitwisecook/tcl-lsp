@@ -535,6 +535,16 @@ impl TclVersion {
         }
     }
 
+    /// What `::oo::version` and `::oo::patchlevel` hold, from 8.6.
+    #[must_use]
+    pub const fn tcloo_versions(self) -> Option<(&'static str, &'static str)> {
+        match self {
+            Self::V8_4 | Self::V8_5 => None,
+            Self::V8_6 => Some(("1.1.0", "1.1.0")),
+            Self::V9_0 | Self::V9_1 => Some(("1.3", "1.3.1")),
+        }
+    }
+
     /// Whether a bare `tclsh` of this release already provides `package`.
     ///
     /// [`Self::core_provided_packages`] plus the three packages our engines
