@@ -1064,14 +1064,11 @@ fn oo_frame_for(
 /// as a dead store.  The propagation lattice needs the same model, or this
 /// walk can only carry an empty constants map.
 ///
-/// SCCP is therefore **re-run** for the method with those names in its
-/// escaping set, rather than the shared [`FunctionUnit::sccp`] being rebuilt
-/// that way: forcing them `Overdefined` also poisons everything *derived*
-/// from them (`set a $ivar ; set b $a`), which no filter on a projected map
-/// could do — but it is a deliberately propagation-only view.  The unit's own
-/// lattice stays as built, because other consumers read facts an instance
-/// variable legitimately carries (object-collection element typing harvests
-/// `dict set pins $k [Pin new]` out of exactly such a name).
+/// The unit's own [`FunctionUnit::sccp`] already has those names in its
+/// escaping set, which also keeps everything *derived* from them
+/// (`set a $ivar ; set b $a`) `Overdefined`.  SCCP is **re-run** here with the
+/// same set because the frame's defining class makes `[self class]` a
+/// constant, and only this walk has proven that class.
 ///
 /// What survives the projection is provably method-local: a name the class
 /// never declares as state, never aliased by `variable` / `my variable` /
