@@ -151,7 +151,10 @@ impl Stops {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Next {
     Runs,
+    /// Not where a condition stopped the script.
     MayRun,
+    /// Not where an error stopped the script.
+    MayFail,
     Never,
 }
 
@@ -545,6 +548,7 @@ impl<'a> Scan<'a> {
     /// {return NS}; format %b 5}` answers `NS`).
     fn script(&mut self, segments: &[SegmentedCommand], walk: Walk<'_>) -> Next {
         let mut fork: Option<Fork> = None;
+        let mut guarded = false;
         let mut next = Next::Runs;
         let mut end = 0;
         for seg in segments {
@@ -554,8 +558,9 @@ impl<'a> Scan<'a> {
             end = seg.span.end();
             match self.statement(seg, walk) {
                 Next::Runs => {}
-                Next::MayRun => {
-                    next = Next::MayRun;
+                may @ (Next::MayRun | Next::MayFail) => {
+                    guarded |= may == Next::MayRun;
+                    next = if guarded { Next::MayRun } else { may };
                     if fork.is_none() {
                         fork = Some(self.fork());
                     }
@@ -569,7 +574,7 @@ impl<'a> Scan<'a> {
             }
         }
         if let Some(fork) = fork {
-            let outcome = self.outcome(&fork, true);
+            let outcome = self.outcome(&fork, guarded);
             self.settle(fork, vec![outcome], true, end);
         }
         next
@@ -621,7 +626,10 @@ impl<'a> Scan<'a> {
             self.bodies(seg, &resolved, walk)
         };
         self.track_literal(seg, &resolved);
-        self.completion(seg, &resolved, walk).unwrap_or(next)
+        match self.completion(seg, &resolved, walk) {
+            Some(Next::MayFail) if next == Next::MayRun => next,
+            completion => completion.unwrap_or(next),
+        }
     }
 
     fn rebind(
@@ -1167,7 +1175,7 @@ impl<'a> Scan<'a> {
     }
 
     fn body(&mut self, seg: &SegmentedCommand, word: usize, walk: Walk<'_>) -> Next {
-        let Some((text, start)) = script_word(seg, word) else {
+        let Some((text, start)) = script_word(seg, word).or_else(|| plain_script(seg, word)) else {
             return Next::Runs;
         };
         self.literals.clear();
@@ -1624,7 +1632,7 @@ impl<'a> Scan<'a> {
                 walk.stops.stops(code).then_some(Next::Never)
             }
             Some(ExactInvocationCompletion::ProcessExit) => Some(Next::Never),
-            None => walk.stops.errors.then_some(Next::MayRun),
+            None => walk.stops.errors.then_some(Next::MayFail),
         }
     }
 }
@@ -1664,6 +1672,13 @@ fn script_word(seg: &SegmentedCommand, word: usize) -> Option<(&str, u32)> {
                 token.span.start() + u32::from(token.content_offset),
             )
         })
+}
+
+/// The script of a word without braces, such as `change` in `catch change`.
+fn plain_script(seg: &SegmentedCommand, word: usize) -> Option<(&str, u32)> {
+    let text = literal_word(seg, word)?;
+    let token = seg.argv[word];
+    Some((text, token.span.start() + u32::from(token.content_offset)))
 }
 
 /// A word whose value is its text.
@@ -1951,6 +1966,11 @@ mod tests {
                 format!("{taker}\nif {{$x}} {{rename q {{}}}}\ncatch {{p}}"),
                 "",
             ),
+            (format!("{taker}\nif {{$x}} {{rename q {{}}}}\ncatch p"), ""),
+            (format!("{taker}\ncatch p"), ""),
+            (format!("{taker}\ncatch \"list a; p\""), ""),
+            (format!("{taker}\ncatch {{puts a; p}}"), ""),
+            (format!("catch {{puts a; {taker}}}\np"), ""),
             (
                 format!("{taker}\nif {{$x}} {{interp alias {{}} q {{}} list}}\np"),
                 "",
