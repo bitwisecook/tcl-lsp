@@ -1103,6 +1103,13 @@ executable/world facts unavailable until that ingress rebuilds them. Symbol and
 version numbers remain stable; physical cell, activation, store, trace and exact
 read provenance must all agree with the current source before publication.
 
+The same relocation joins two calls of one procedure. The walk enters the body
+once for each call, in a new activation, and records every command of the body
+at its one source site. `ResolveContext::activation_alignment` reads the second
+activation as the first before the two records join, so a local cell keeps its
+identity. It gives no relocation while either activation is still open below
+the other: in a recursive call the outer frame's cells are other cells.
+
 Native numeric values retain their selected engine policy until their first string representation is generated. `InvocationDialect::double_string_policy` and `number::format_double_selected` own formatting; a VM numeric producer uses `Value::native_double` or `with_native_double_format`. C8.x doubles observe the thread-shared precision at first materialisation, including a later child-interpreter write. Cached strings remain stable. Numeric consumers check `double_representation` before requesting a string, so arithmetic does not round an existing double through its display representation. C9 and Jim select immutable formatting policies.
 
 `SpecialVariableHook::DoublePrecision.name_in(dialect)` identifies the native precision observer. Attach it to the resolved global storage cell, rather than to every same-spelled local. The observer runs after user traces on the whole-variable group and before element traces. Tcl8.x element aliases suppress the whole-variable group. Reads may canonicalise or recreate the stored precision value; a raw slot write is not a proof of the value a later read produces. Extension tests must cover first versus repeated string materialisation, child sharing, invalid and safe writes, unset/read recreation, array group ordering, and local-name isolation.

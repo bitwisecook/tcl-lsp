@@ -66,15 +66,21 @@ fn rename_edits_every_mention_or_none() {
 /// `[wor\u006b]` calls `work`: tclsh 8.6 and 9.0 print 1 for it.
 #[test]
 fn rename_never_leaves_an_escaped_spelling_behind() {
-    let source =
-        format!("proc work {{}} {{ return 1 }}\n{UNKNOWN_CALL}puts [work]\nputs [wor\\u006b]\n");
-    let result = renamed(&source, 0, 6, "job");
-    assert!(
-        result
-            .as_deref()
-            .is_none_or(|after| !after.contains("wor\\u006b")),
-        "{result:?}"
-    );
+    let escaped = "puts [wor\\u006b]\n";
+    for calls in [
+        format!("{UNKNOWN_CALL}puts [work]\n{escaped}"),
+        format!("{escaped}puts [work]\n{UNKNOWN_CALL}"),
+        format!("{escaped}puts [work]\n"),
+    ] {
+        let source = format!("proc work {{}} {{ return 1 }}\n{calls}");
+        let result = renamed(&source, 0, 6, "job");
+        assert!(
+            result
+                .as_deref()
+                .is_none_or(|after| !after.contains("wor\\u006b")),
+            "{calls}: {result:?}"
+        );
+    }
 }
 
 #[test]

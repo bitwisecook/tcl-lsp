@@ -27,6 +27,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use tcl_binding::signature_scan::types::EnsembleSubcommandProvenance;
 use tcl_diagnostics::analyser::ensemble_exports::exports_in_force_at;
+use tcl_ide_workspace::workspace_index::displaced_procedure_at;
 use tcl_syntax::glob;
 use tcl_syntax::naming::{
     ends_with_separator, key_holder_and_tail, key_tail, qualify, unroot_rooted_key,
@@ -75,6 +76,8 @@ struct CommandWords {
     simple: String,
     documents: Vec<OriginalDocumentSnapshot>,
     tails: BTreeMap<String, BTreeSet<(u32, u32)>>,
+    /// Calls that reach a later procedure of the same name.
+    apart: BTreeSet<(String, u32)>,
 }
 
 /// The qualified name `analysis` declares with a name word inside `spans`.
@@ -163,12 +166,18 @@ impl CommandWords {
                                     .iter()
                                     .any(|name| same_name(name, &self.qualified)));
                         (escaped || written)
+                            && !self.apart.contains(&(uri.clone(), word.start()))
                             && !tails.is_some_and(|tails| {
                                 tails
                                     .iter()
                                     .any(|&(start, end)| word.start() <= start && end <= word.end())
                             })
-                            && invocation.resolved_definition.is_none()
+                            && (invocation.resolved_definition.is_none()
+                                || escaped
+                                    && invocation
+                                        .resolved_qualified_name
+                                        .as_deref()
+                                        .is_some_and(|name| same_name(name, &self.qualified)))
                             && invocation.ensemble_dispatch
                                 != Some(EnsembleSubcommandProvenance::Map)
                     })
@@ -470,11 +479,32 @@ impl Backend {
             simple,
             documents,
             tails,
+            apart: BTreeSet::new(),
         };
         if words.simple.is_empty() {
             return Ok(None);
         }
         words.add_export_words();
+        if let Some(key) = line_col_to_byte_offset(&doc.text, pos.line, pos.character)
+            .and_then(|at| u32::try_from(at).ok())
+            .and_then(|at| displaced_procedure_at(analysis, at))
+        {
+            let index = self.session.workspace.workspace_index.read().await;
+            for (owner, _, other) in words
+                .documents
+                .iter()
+                .filter(|(owner, _, _)| owner != uri.as_str())
+            {
+                words.apart.extend(
+                    other
+                        .command_invocations
+                        .iter()
+                        .filter(|call| key_tail(&call.name) == words.simple)
+                        .filter(|call| index.call_misses_displaced(owner, call.range, &key))
+                        .map(|call| (owner.clone(), call.range.start())),
+                );
+            }
+        }
         Ok(Some(
             match words.missed_word().or_else(|| words.unexplained_word()) {
                 Some(word) => Listing::Blocked(words.blocked_by(word)),

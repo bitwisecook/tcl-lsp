@@ -399,16 +399,7 @@ impl WorkspaceIndex {
     /// for find-references on a release profile; rename does not read it.
     #[must_use]
     pub fn linked_declaration_names_of_call(&self, uri: &str, range: Span) -> Vec<String> {
-        let Some(document) = self.slots.get(uri).and_then(|slot| self.docs.get(*slot)) else {
-            return Vec::new();
-        };
-        let Some(invocation) = document.invocations.iter().find(|inv| inv.range == range) else {
-            return Vec::new();
-        };
-        let defined = self.defined_command_names(true);
-        let links = self.command_link_map();
-        let wci = WildcardImportIndex::build(self);
-        match self.settle_invocation(invocation, &defined, Some(&links), &wci) {
+        match self.linked_target_of_call(uri, range) {
             Some(SettledCommandTarget::Authored(name)) => {
                 vec![tcl_syntax::naming::root_unrooted_key(&name)]
             }
@@ -418,22 +409,48 @@ impl WorkspaceIndex {
                     .filter(|(_, declaration)| {
                         declaration.name().slot() == &slot && declaration.name().policy() == policy
                     })
-                    .map(|(_, declaration)| declaration.metadata().qualified_name.clone())
+                    .map(|(uri, declaration)| (uri, declaration.metadata().qualified_name.clone()))
                     .chain(
                         self.original_class_declarations()
                             .filter(|(_, declaration)| {
                                 declaration.name().slot() == &slot
                                     && declaration.name().policy() == policy
                             })
-                            .map(|(_, declaration)| declaration.metadata().qualified_name.clone()),
+                            .map(|(uri, declaration)| {
+                                (uri, declaration.metadata().qualified_name.clone())
+                            }),
                     )
-                    .collect::<Vec<_>>();
+                    .collect::<HashSet<_>>();
                 // Two documents publishing the slot leave the call's owner
                 // unknown; the listing abstains rather than pick one.
-                if names.len() == 1 { names } else { Vec::new() }
+                if names.len() > 1 {
+                    return Vec::new();
+                }
+                names.into_iter().map(|(_, name)| name).collect()
             }
             None => Vec::new(),
         }
+    }
+
+    fn linked_target_of_call(&self, uri: &str, range: Span) -> Option<SettledCommandTarget> {
+        let document = self.docs.get(*self.slots.get(uri)?)?;
+        let invocation = document.invocations.iter().find(|inv| inv.range == range)?;
+        self.settle_invocation(
+            invocation,
+            &self.defined_command_names(true),
+            Some(&self.command_link_map()),
+            &WildcardImportIndex::build(self),
+        )
+    }
+
+    /// Whether the call at `range` of `uri` reaches a known command other than
+    /// the displaced procedure `key` (see [`super::displaced_procedure_at`]).
+    #[must_use]
+    pub fn call_misses_displaced(&self, uri: &str, range: Span, key: &str) -> bool {
+        let key = unroot_rooted_key(key).unwrap_or(key);
+        self.linked_target_of_call(uri, range).is_some_and(
+            |target| !matches!(target, SettledCommandTarget::Authored(name) if name == key),
+        )
     }
 
     /// Shared core of [`Self::invocations_of`] / [`Self::linked_invocations_of`]:
@@ -564,6 +581,46 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// The document and name of each declaration of the procedure that a call
+    /// by `name` runs, outside `exclude_uri`. `name` may be the key of a
+    /// displaced procedure (see [`super::displaced_procedure_at`]).
+    #[must_use]
+    pub fn proc_definitions_in_effect(&self, name: &str, exclude_uri: &str) -> Vec<(String, Span)> {
+        let Some((former, _)) = super::displaced::key_parts(name) else {
+            return self
+                .proc_definitions_qualified(name, exclude_uri)
+                .into_iter()
+                .map(|proc| (proc.uri.clone(), proc.name_span))
+                .collect();
+        };
+        let key = unroot_rooted_key(name).unwrap_or(name);
+        // The procedure records keep the last declaration of each name.
+        self.original_procedure_declarations()
+            .filter(|(uri, declaration)| {
+                *uri != exclude_uri
+                    && unroot_rooted_key(&declaration.metadata().qualified_name)
+                        .unwrap_or(&declaration.metadata().qualified_name)
+                        == unroot_rooted_key(former).unwrap_or(former)
+                    && self.displaced_target(uri, former, declaration.declaration_site().offset)
+                        == Some(SettledCommandTarget::Authored(key.to_owned()))
+            })
+            .map(|(uri, declaration)| (uri.to_owned(), declaration.name_input().span()))
+            .collect()
+    }
+
+    /// The target of the procedure `name` declared at `offset` of `uri`, where
+    /// a later one there took its name.
+    fn displaced_target(&self, uri: &str, name: &str, offset: u32) -> Option<SettledCommandTarget> {
+        let document = self.docs.get(*self.slots.get(uri)?)?;
+        let name = unroot_rooted_key(name).unwrap_or(name);
+        document.command_links.iter().find_map(|link| {
+            let key = unroot_rooted_key(&link.target_qname).unwrap_or(&link.target_qname);
+            let (displaced, at) = super::displaced::key_parts(key)?;
+            (displaced == name && offset < at)
+                .then(|| SettledCommandTarget::Authored(key.to_owned()))
+        })
+    }
+
     fn original_definition_target(
         &self,
         definition: &tcl_binding::command_binding::SourceCommandDefinition,
@@ -571,11 +628,14 @@ impl WorkspaceIndex {
         let site = &definition.allocation().site;
         self.original_procedure_declarations()
             .find(|(_, declaration)| declaration.declaration_site() == site)
-            .map(|(_, declaration)| {
-                SettledCommandTarget::OriginalSlot(
-                    declaration.name().slot().clone(),
-                    declaration.name().policy(),
-                )
+            .map(|(uri, declaration)| {
+                self.displaced_target(uri, &declaration.metadata().qualified_name, site.offset)
+                    .unwrap_or_else(|| {
+                        SettledCommandTarget::OriginalSlot(
+                            declaration.name().slot().clone(),
+                            declaration.name().policy(),
+                        )
+                    })
             })
             .or_else(|| {
                 self.original_class_declarations()
@@ -622,15 +682,26 @@ impl WorkspaceIndex {
                     document
                         .original_procedure_source_candidates()
                         .into_iter()
-                        .map(|(declaration, slot, policy)| {
-                            (
-                                slot,
-                                policy,
-                                Some(SettledCommandTarget::OriginalSlot(
-                                    declaration.name().slot().clone(),
-                                    declaration.name().policy(),
-                                )),
-                            )
+                        .filter_map(|(declaration, slot, policy)| {
+                            let authored = declaration.name();
+                            let displaced = follow_links
+                                .then(|| {
+                                    self.displaced_target(
+                                        &document.uri,
+                                        &declaration.metadata().qualified_name,
+                                        declaration.declaration_site().offset,
+                                    )
+                                })
+                                .flatten();
+                            (displaced.is_none() || slot != authored.slot()).then(|| {
+                                let target = displaced.unwrap_or_else(|| {
+                                    SettledCommandTarget::OriginalSlot(
+                                        authored.slot().clone(),
+                                        authored.policy(),
+                                    )
+                                });
+                                (slot, policy, Some(target))
+                            })
                         }),
                 );
                 candidates.extend(document.original_class_source_candidates().into_iter().map(
@@ -956,8 +1027,10 @@ impl WorkspaceIndex {
         let name = unroot_rooted_key(name).unwrap_or(name);
         links.contains_key(name).then_some(())?;
         let target = Self::follow_links(links, name);
+        let declared =
+            super::displaced::key_parts(&target).map_or(target.as_str(), |(name, _)| name);
         defined
-            .contains(&target)
+            .contains(declared)
             .then_some(SettledCommandTarget::Authored(target))
     }
 

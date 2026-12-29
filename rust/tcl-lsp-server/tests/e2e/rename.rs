@@ -1014,3 +1014,46 @@ fn a_refused_rename_names_the_word_that_stops_it_3539() {
     let message = error["message"].as_str().unwrap_or_default();
     assert!(message.contains("line 5"), "{error}");
 }
+
+/// A document that names no Tcl version proves less about its calls. An edit
+/// of the declaration alone would break this program.
+#[test]
+fn a_rename_never_skips_the_word_it_starts_from_3569() {
+    let mut lsp = Lsp::with_config(json!({ "dialect": "tcl" }));
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, "proc p {} {return old}\nputs [p]\nputs [p]\n");
+    for line in [1, 2] {
+        if lsp.rename_error(&uri, line, 6, "fresh").is_null() {
+            let edits = rename_edits(&lsp.rename(&uri, line, 6, "fresh"));
+            assert_eq!(edits[&uri].len(), 3, "{edits:?}");
+        }
+    }
+}
+
+/// tclsh 8.6 and 9.0 print `old`, `newold`, `newold` before and after either
+/// rename: each edits one of the two procedures that `p` names in turn.
+#[test]
+fn renaming_one_of_two_successive_procedures_leaves_the_other_3569() {
+    let mut lsp = Lsp::tcl();
+    let lib = unique_uri("tcl");
+    let app = unique_uri("tcl");
+    let source =
+        "proc p {} {return old}\nputs [p]\nrename p oldp\nproc p {} {return new}\nputs [p][oldp]\n";
+    lsp.open_ready(&lib, source);
+    lsp.open_ready(&app, "puts [p][oldp]\n");
+    let mut edited = |line: u32| {
+        let edits = rename_edits(&lsp.rename(&lib, line, 5, "fresh"));
+        [&lib, &app].map(|uri| {
+            edits
+                .get(uri)
+                .into_iter()
+                .flatten()
+                .map(|edit| edit["range"]["start"]["line"].as_u64().unwrap())
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(edited(0), [vec![0, 1, 2], vec![]]);
+    assert_eq!(edited(3), [vec![3, 4], vec![0]]);
+}

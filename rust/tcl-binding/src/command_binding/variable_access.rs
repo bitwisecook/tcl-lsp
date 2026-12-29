@@ -553,6 +553,20 @@ impl SourceCommandBindings {
             access.source == *source && access.original_spelling == original_spelling
         }) {
             access.owner.join(owner);
+            let aligned = access
+                .variable_context
+                .activation_alignment(context)
+                .map(|alignment| {
+                    (
+                        Arc::new(context.relocated(&alignment)),
+                        alignment.place(selected_place),
+                    )
+                });
+            let (context, selected_place) = aligned
+                .as_ref()
+                .map_or((context, selected_place), |(context, place)| {
+                    (context, place)
+                });
             if access.retain_selected_place(context, selected_place) {
                 access.context_alternatives.push(Arc::clone(context));
             }

@@ -387,6 +387,7 @@ impl DefinitionBodyGrammar {
     #[must_use]
     pub fn member(&self, keyword: &str) -> Option<&'static MemberSpec> {
         // `members` is `&'static`, so the borrow can be handed back as static.
+        let keyword = self.unqualified_member_keyword(keyword);
         let idx = self.members.iter().position(|m| m.keyword == keyword)?;
         Some(&self.members[idx])
     }

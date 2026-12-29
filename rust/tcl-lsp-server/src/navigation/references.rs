@@ -23,6 +23,9 @@ use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_ide_names::receiver_identity::ConstructedReceiver;
 use tcl_ide_nav::references as core_references;
+use tcl_ide_workspace::workspace_index::{
+    displaced_procedure_at, displaced_procedure_at_new_name, displaced_procedure_sites,
+};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
@@ -32,6 +35,57 @@ use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
 
 use super::{LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, dedup_locations};
 use crate::Backend;
+
+/// The key of the displaced procedure named at `position`, if one is.
+fn displaced_at(source: &str, analysis: &AnalysisResult, position: Position) -> Option<String> {
+    let offset = line_col_to_byte_offset(source, position.line, position.character)
+        .and_then(|offset| u32::try_from(offset).ok())?;
+    displaced_procedure_at(analysis, offset).or_else(|| {
+        let (word, _, _) = tcl_ide_model::positions::find_word_span_at_position(
+            source,
+            position.line,
+            position.character,
+        )?;
+        displaced_procedure_at_new_name(analysis, &word, offset)
+    })
+}
+
+/// `locations` of the one procedure at `position`, where a `rename` freed its
+/// name and a later `proc` of this document took it (#3569).
+fn without_other_procedure(
+    uri: &Uri,
+    doc: &DocumentState,
+    analysis: &AnalysisResult,
+    position: Position,
+    include_declaration: bool,
+    mut locations: Vec<Location>,
+) -> Vec<Location> {
+    if analysis.renamed_commands.is_empty() {
+        return locations;
+    }
+    let displaced = |position: Position| displaced_at(&doc.text, analysis, position);
+    let Some(key) = displaced(position) else {
+        locations
+            .retain(|location| location.uri != *uri || displaced(location.range.start).is_none());
+        return locations;
+    };
+    locations.retain(|location| location.uri != *uri);
+    locations.extend(
+        displaced_procedure_sites(analysis, &key)
+            .into_iter()
+            .filter(|(_, declares)| include_declaration || !declares)
+            .map(|(span, _)| Location {
+                uri: uri.clone(),
+                range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
+                    &doc.text,
+                    &doc.line_index,
+                    span,
+                )),
+            }),
+    );
+    dedup_locations(&mut locations);
+    locations
+}
 
 /// `locations`, or none for a call after the `rename` that took its command
 /// away: nothing this file declares is live there.
@@ -126,6 +180,8 @@ impl Backend {
         let (rehoming_guard, symbols) = self
             .resolved_symbol_index_snapshot(uri, source, analysis, pos)
             .await?;
+        let symbols =
+            displaced_at(source, analysis, pos).map_or(symbols, |displaced| vec![displaced]);
         if symbols.is_empty() {
             return Ok(Vec::new());
         }
@@ -152,9 +208,7 @@ impl Backend {
                     // Match the declaration sites by *qualified* name — a same
                     // simple name in an unrelated namespace/file is a different
                     // symbol and must not be surfaced as this one's declaration.
-                    for p in index.proc_definitions_qualified(qualified, exclude_uri) {
-                        t.push((p.uri.clone(), p.name_span));
-                    }
+                    t.extend(index.proc_definitions_in_effect(qualified, exclude_uri));
                     for c in index.class_definitions_qualified(qualified, exclude_uri) {
                         t.push((c.uri.clone(), c.name_span));
                     }
@@ -424,6 +478,29 @@ impl Backend {
     }
 
     pub(in super::super) async fn reference_locations(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        position: Position,
+        include_declaration: bool,
+    ) -> DocumentSourceResult<Vec<Location>> {
+        let locations = self
+            .mixed_reference_locations(uri, doc, analysis, position, include_declaration)
+            .await?;
+        Ok(without_other_procedure(
+            uri,
+            doc,
+            analysis,
+            position,
+            include_declaration,
+            locations,
+        ))
+    }
+
+    /// [`Self::reference_locations`], where two procedures that had one name
+    /// in turn still share a listing.
+    async fn mixed_reference_locations(
         &self,
         uri: &Uri,
         doc: &DocumentState,
