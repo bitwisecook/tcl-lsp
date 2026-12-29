@@ -1904,21 +1904,29 @@ pub(super) fn build_undef_suppression(
 
 /// Add to `out` each phi that joins such a loop's exit with a
 /// [possible jump](crate::cfg::Function::possible_jumps) out of it: apart from
-/// that jump it holds what the exit does. Whether any was added.
+/// that jump it holds what the exit does. So does a later phi of one in
+/// `extended`, where the added ones are noted. Whether any was added.
 fn extend_over_possible_jumps(
     fu: &crate::compilation_unit::FunctionUnit,
     can_undef: &FxHashSet<(String, crate::ssa::Version)>,
     ctx: &PhiUndefCtx<'_>,
     memo: &mut PhiUndefMemo,
+    extended: &mut FxHashSet<(crate::ssa::Symbol, crate::ssa::Version)>,
     out: &mut FxHashMap<(String, crate::ssa::Version), FxHashSet<String>>,
 ) -> bool {
+    if ctx.possible_jumps.is_empty() {
+        return false;
+    }
     let joins: FxHashSet<BlockId> = ctx.possible_jumps.iter().map(|edge| edge.1).collect();
     let mut changed = false;
-    for join in joins {
-        let Some(block) = fu.ssa.blocks.get(&join) else {
-            continue;
-        };
+    for (&join, block) in &fu.ssa.blocks {
         for phi in &block.phis {
+            let carries = |&version: &crate::ssa::Version| {
+                extended.contains(&(phi.name, fu.ssa.binding_version(phi.name, version)))
+            };
+            if !joins.contains(&join) && !phi.incoming.values().any(carries) {
+                continue;
+            }
             let name = fu.ssa.var_name(phi.name);
             let key = (name.to_owned(), phi.version);
             if out.contains_key(&key) || !can_undef.contains(&key) {
@@ -1937,6 +1945,7 @@ fn extend_over_possible_jumps(
                 !phi_can_undef(name, version, ctx, memo)
             });
             if all && !body.is_empty() && !body.contains(fu.cfg.block_name(join)) {
+                extended.insert((phi.name, phi.version));
                 out.insert(key, body);
                 changed = true;
             }
@@ -1974,6 +1983,7 @@ fn build_loop_entry_only_undef(
     // loops run). Innermost loops are marked first; a pass that marks nothing
     // new terminates. Bounded by the forest size (each pass marks ≥1 phi or
     // stops), so at most `loops.len()` passes.
+    let mut extended = FxHashSet::default();
     loop {
         let mut changed = false;
         for natural in &forest.loops {
@@ -2025,7 +2035,7 @@ fn build_loop_entry_only_undef(
                 }
             }
         }
-        changed |= extend_over_possible_jumps(fu, can_undef, ctx, memo, &mut out);
+        changed |= extend_over_possible_jumps(fu, can_undef, ctx, memo, &mut extended, &mut out);
         if !changed {
             break;
         }
