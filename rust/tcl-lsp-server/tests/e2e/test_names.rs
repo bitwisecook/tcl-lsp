@@ -114,3 +114,42 @@ fn completion_offers_what_the_helper_defines() {
     let labels = completion_labels(&lsp.completion(&suite, 5, 28));
     assert_eq!(labels, ["net"]);
 }
+
+#[test]
+fn a_rename_names_the_file_it_would_leave_behind() {
+    let (mut lsp, helper, suite, _) = suite();
+    let runner = unique_uri("tcl");
+    lsp.open_ready(
+        &runner,
+        "package require tcltest\ntcltest::configure -constraints net -skip a-1.1\n\
+         tcltest::runAllTests\n",
+    );
+    lsp.await_diagnostics(&runner);
+    for (uri, line, column, new_name) in [
+        (&helper, 1, 25, "network"),
+        (&suite, 3, 36, "network"),
+        (&suite, 3, 6, "a-2.1"),
+    ] {
+        let error = lsp.rename_error(uri, line, column, new_name);
+        let message = error["message"].as_str().unwrap_or_default();
+        assert!(message.contains("line 2 may name"), "{error}");
+        assert!(message.contains(&runner), "{error}");
+    }
+    let edits = rename_edits(&lsp.rename(&suite, 4, 6, "a-2.2"));
+    assert_eq!(edits.get(&suite).map(Vec::len), Some(1));
+
+    let lost = unique_uri("tcl");
+    lsp.open_ready(
+        &lost,
+        "package require tcltest\nsource $helper\n\
+         tcltest::test b-1 d -match near -body {}\n",
+    );
+    lsp.await_diagnostics(&lost);
+    let error = lsp.rename_error(&helper, 2, 22, "close");
+    let message = error["message"].as_str().unwrap_or_default();
+    assert!(
+        message.contains("not known where that file gets it from"),
+        "{error}"
+    );
+    assert!(message.contains(&lost), "{error}");
+}

@@ -91,6 +91,8 @@ const TEST_CALL: TestCallSpec = TestCallSpec {
     ],
     packed: true,
     constraints: CONSTRAINTS,
+    constraint_array: "testConstraints",
+    name_filters: &["match", "skip"],
 };
 
 /// The constraints `tcltest::DefineConstraintInitializers` sets up. `extensive`

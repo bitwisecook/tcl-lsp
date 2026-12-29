@@ -20,13 +20,15 @@
 //! `source`. The rules are [`tcl_lsp_core::test_symbol`]'s.
 
 use std::collections::HashMap;
+use std::fmt::Write as _;
 
 use tcl_compiler::analyser::{AnalysisResult, TestNameUse};
 use tcl_lexer::Span;
 use tcl_lsp_core::hover::{Hover, HoverKind};
 use tcl_lsp_core::rename_safety::RenameRefusal;
-use tcl_lsp_core::test_symbol::{self, NameInFile};
+use tcl_lsp_core::test_symbol::{self, FileText, NameInFile};
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
+use tcl_registry::CommandRegistry;
 use tower_lsp_server::ls_types::{Location, Position, TextEdit, Uri};
 
 use crate::{Backend, DocumentState, lift_span};
@@ -199,6 +201,8 @@ impl Backend {
                     }
                     _ => refusal(reason),
                 })?;
+        self.nothing_left_behind(uri, doc, &registry, target, new_name, (analysis, index))
+            .await?;
         let mut spans: HashMap<&str, Vec<Span>> = HashMap::new();
         for (file, span) in targets {
             spans.entry(file).or_default().push(span);
@@ -235,5 +239,64 @@ impl Backend {
             changes.insert(file_uri, edits);
         }
         Ok(changes)
+    }
+
+    /// Refuse when a file of the workspace names `target` where the rename
+    /// does not reach.
+    async fn nothing_left_behind(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        registry: &CommandRegistry,
+        target: &TestNameUse,
+        new_name: &str,
+        (analysis, index): (&AnalysisResult, &WorkspaceIndex),
+    ) -> Result<(), RenameRefusal> {
+        let mut by_document = index.test_names_by_document();
+        by_document.insert(uri.as_str(), analysis.test_names.iter().collect());
+        let order = index.source_order();
+        let linked = order.component(uri.as_str()).unwrap_or_default();
+        let mut files = index.document_uris();
+        files.extend(by_document.keys().map(|&file| file.to_owned()));
+        files.sort_unstable();
+        files.dedup();
+        for file in files {
+            let own = file == uri.as_str();
+            let other = if own {
+                Some(doc.clone())
+            } else if let Ok(parsed) = file.parse() {
+                self.read_document(&parsed).await
+            } else {
+                None
+            };
+            let Some(other) = other else {
+                continue;
+            };
+            let names = by_document
+                .get(file.as_str())
+                .map_or(&[][..], Vec::as_slice);
+            let is_linked = own || linked.contains(&file);
+            let text = FileText {
+                text: &other.text,
+                names,
+                linked: is_linked,
+            };
+            let mut left = test_symbol::place_left_behind(registry, target, new_name, text)
+                .map(|(reason, _)| reason);
+            if left.is_none() && !is_linked {
+                let known = index.linked_test_names(&file);
+                left = test_symbol::use_without_definition(target, names, &known);
+            }
+            if let Some(mut reason) = left {
+                if !own {
+                    let _ = write!(reason, " The file is {file}.");
+                }
+                return Err(RenameRefusal {
+                    reason,
+                    range: None,
+                });
+            }
+        }
+        Ok(())
     }
 }

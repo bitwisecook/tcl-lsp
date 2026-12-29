@@ -148,6 +148,58 @@ fn a_rename_that_would_change_the_suite_is_refused() {
 }
 
 #[test]
+fn a_rename_that_would_leave_a_place_behind_is_refused() {
+    for place in [
+        "set ::tcltest::testConstraints(net) 1",
+        "if {$::tcltest::testConstraints(net)} {}",
+        "array set ::tcltest::testConstraints {net 1 web 0}",
+        "tcltest::configure -verbose p -constraints {web net}",
+        "exec tclsh all.tcl -constraints net",
+        "foreach c {web net} {testConstraint $c 1}",
+        "foreach c {web net} {test x$c d -constraints $c -body {}}",
+    ] {
+        let source = format!("{SUITE}{place}\n");
+        let refused = rename(&source, "net", 0, "network").unwrap_err();
+        assert!(refused.contains("line 11 may name"), "{place}: {refused}");
+        assert!(refused.contains(place), "{place}: {refused}");
+    }
+    for place in [
+        "tcltest::configure -skip {chan-* io-1.1}",
+        "tcltest::configure -match io-1.*",
+        "::tcltest::skip io-1.1",
+    ] {
+        let source = format!("{SUITE}{place}\n");
+        let refused = rename(&source, "io-1.1", 0, "io-2.1").unwrap_err();
+        assert!(refused.contains("line 11 may name"), "{place}: {refused}");
+    }
+}
+
+#[test]
+fn a_place_that_names_something_else_stops_no_rename() {
+    for place in [
+        "# set ::tcltest::testConstraints(net) 1",
+        "set ::tcltest::testConstraints(network) 1",
+        "tcltest::configure -constraints {web net.up}",
+        "puts net",
+        "foreach c {web} {testConstraint $c 1}",
+        "tcltest::configure -skip net",
+    ] {
+        let source = format!("{SUITE}{place}\n");
+        let renamed = rename(&source, "net", 0, "lan").expect(place);
+        assert!(renamed.contains("testConstraint lan"), "{place}");
+        assert!(renamed.ends_with(&format!("{place}\n")), "{place}");
+    }
+    // The patterns take the test under both names, or under neither.
+    for place in [
+        "tcltest::configure -match io-*",
+        "tcltest::configure -skip chan-*",
+    ] {
+        let source = format!("{SUITE}{place}\n");
+        assert!(rename(&source, "io-1.1", 0, "io-2.1").is_ok(), "{place}");
+    }
+}
+
+#[test]
 fn prepare_and_highlights_use_the_name_alone() {
     let analysis = analyse(SUITE);
     let (line, character) = at(SUITE, "io-1.2", 0);

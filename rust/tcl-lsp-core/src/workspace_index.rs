@@ -5268,6 +5268,16 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// The words that name a test, a constraint or a match mode, by document.
+    #[must_use]
+    pub fn test_names_by_document(&self) -> HashMap<&str, Vec<&TestNameUse>> {
+        let mut names: HashMap<&str, Vec<&TestNameUse>> = HashMap::new();
+        for row in self.docs.iter().flat_map(|doc| doc.test_names.iter()) {
+            names.entry(&row.uri).or_default().push(&row.name);
+        }
+        names
+    }
+
     /// The words that name a constraint or a match mode in the files linked to
     /// `uri` by `source`, without those of `uri` itself.
     #[must_use]

@@ -82,7 +82,11 @@ without such a link do not share them. A test belongs to its own file.
 
 Rename refuses, and says why, when it would change what the suite does: the name
 is tcltest's own (`unix`, `glob`), the new name exists already, no definition is
-known, or a word names it without spelling it (`testConstraint $c 1`). A new
+known, or a word names it without spelling it (`testConstraint $c 1`). It also
+refuses when a file of the workspace names it in a place the rename does not
+change, such as `::tcltest::testConstraints(net)`, `configure -constraints net`,
+or a `configure -match` or `-skip` pattern that takes the test under one of the
+two names only. The message gives the file and the line. A new
 name for a constraint can have letters, digits, `_` and `.`. If two tests in a
 file have the same name, only the one at the cursor is renamed.
 

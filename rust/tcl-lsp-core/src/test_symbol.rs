@@ -34,6 +34,10 @@ use tcl_lexer::{LineIndex, Span};
 use tcl_registry::test_call::{TestCallSpec, TestPart};
 use tcl_registry::{CommandRegistry, CommandSpec, DefinedSymbolKind};
 
+mod other_places;
+
+pub use other_places::{FileText, place_left_behind};
+
 use crate::completion::{CompletionEdit, CompletionItem, CompletionKind};
 use crate::rename_safety::RenameRefusal;
 
@@ -244,6 +248,31 @@ pub fn rename_targets<'a>(
         .collect())
 }
 
+/// Why a rename of `target` has to stop at a file it is not known to be linked
+/// to: the file uses the name, and nothing known to it defines it. `names` are
+/// those of the file, `linked` those of the files linked to it.
+#[must_use]
+pub fn use_without_definition(
+    target: &TestNameUse,
+    names: &[&TestNameUse],
+    linked: &[NameInFile<'_>],
+) -> Option<String> {
+    let used = names.iter().any(|name| same_name(target, name));
+    let defined = names
+        .iter()
+        .copied()
+        .chain(linked.iter().map(|&(_, name)| name))
+        .any(|name| same_name(target, name) && name.defines);
+    (is_shared(target.kind) && used && !defined).then(|| {
+        let old = &target.name;
+        let kind = noun(target.kind);
+        format!(
+            "cannot rename `{old}`: another file uses a {kind} `{old}`, and it is not known \
+             where that file gets it from."
+        )
+    })
+}
+
 /// Why `name` can't be written as a name of `kind` wherever one stands.
 fn unusable(kind: DefinedSymbolKind, name: &str) -> Option<&'static str> {
     if name.is_empty() {
@@ -276,12 +305,22 @@ pub(crate) fn rename_in_document(
     new_name: &str,
     line_index: &LineIndex,
 ) -> Result<Vec<Span>, RenameRefusal> {
-    let program: Vec<NameInFile<'_>> = analysis.test_names.iter().map(|name| ("", name)).collect();
-    rename_targets(analysis, registry, target, new_name, &program)
-        .map(|spans| spans.into_iter().map(|(_, span)| span).collect())
-        .map_err(|(reason, about)| {
-            RenameRefusal::at(reason, source, line_index, about.map(|(_, name)| name.span))
-        })
+    let names: Vec<&TestNameUse> = analysis.test_names.iter().collect();
+    let program: Vec<NameInFile<'_>> = names.iter().map(|&name| ("", name)).collect();
+    let refusal = |reason, span| RenameRefusal::at(reason, source, line_index, span);
+    let spans = rename_targets(analysis, registry, target, new_name, &program)
+        .map_err(|(reason, about)| refusal(reason, about.map(|(_, name)| name.span)))?;
+    let file = FileText {
+        text: source,
+        names: &names,
+        linked: true,
+    };
+    if let Some((reason, span)) =
+        registry.and_then(|registry| place_left_behind(registry, target, new_name, file))
+    {
+        return Err(refusal(reason, Some(span)));
+    }
+    Ok(spans.into_iter().map(|(_, span)| span).collect())
 }
 
 fn noun(kind: DefinedSymbolKind) -> &'static str {
