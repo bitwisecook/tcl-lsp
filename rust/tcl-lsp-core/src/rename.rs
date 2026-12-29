@@ -1636,10 +1636,21 @@ fn rename_proc(
         let replacement =
             invocation_replacement(namespace_prefix, &new_qualified, new_name, &inv.name);
         edits.push(TextEdit {
-            range: span_to_range(source, line_index, inv.range),
+            range: span_to_range(source, line_index, name_in_word(source, inv.range)),
             new_text: replacement,
         });
     }
+    edits.extend(crate::import_rename::edits(
+        source,
+        analysis,
+        resolution,
+        line_index,
+        crate::import_rename::Renamed {
+            qualified: qname,
+            proc_def: Some(proc_def),
+            new_name,
+        },
+    )?);
     dedup_edits(&mut edits);
     crate::loop_names::refuse_several_namespaces(source, analysis, line_index, &edits)?;
     Ok(Some(edits))
@@ -1673,7 +1684,7 @@ fn definition_edits(
         edits.insert(
             0,
             TextEdit {
-                range: span_to_range(source, line_index, name_span),
+                range: span_to_range(source, line_index, name_in_word(source, name_span)),
                 new_text: new_decl_text,
             },
         );
@@ -1771,10 +1782,21 @@ fn rename_class(
         let replacement =
             invocation_replacement(namespace_prefix, &new_qualified, new_name, &inv.name);
         edits.push(TextEdit {
-            range: span_to_range(source, line_index, inv.range),
+            range: span_to_range(source, line_index, name_in_word(source, inv.range)),
             new_text: replacement,
         });
     }
+    edits.extend(crate::import_rename::edits(
+        source,
+        analysis,
+        resolution,
+        line_index,
+        crate::import_rename::Renamed {
+            qualified: qname,
+            proc_def: None,
+            new_name,
+        },
+    )?);
     dedup_edits(&mut edits);
     crate::loop_names::refuse_several_namespaces(source, analysis, line_index, &edits)?;
     Ok(Some(edits))
@@ -2089,9 +2111,9 @@ pub fn cross_document_symbol_edits(
     // names the renamed command and must follow it to stay bound; the new
     // fully-qualified name is always a valid replacement for a qualified
     // reference.  (The `interp alias` `TARGET` word is already a call site
-    // rewritten above, so it is not among these spans.)  The local imported /
-    // aliased *usages* are deliberately left alone — they name the local
-    // command, which keeps its own name.
+    // rewritten above, so it is not among these spans.)  Calls through an alias
+    // keep the alias's name; the caller adds the calls through an import
+    // ([`crate::import_rename`]).
     for (link_uri, span) in index.link_target_spans(qualified_name, current_uri) {
         edits.push(WorkspaceTextEdit {
             uri: link_uri,
@@ -2424,7 +2446,28 @@ fn namespace_prefix_of(qualified: &str) -> &str {
     if holder == "::" { "" } else { holder }
 }
 
-fn span_to_range(source: &str, line_index: &LineIndex, span: tcl_lexer::Span) -> LspRange {
+/// The name in the word at `span`, without the braces or quotes around it.
+/// The span of a word may end before its closing one.
+#[must_use]
+pub fn name_in_word(source: &str, span: tcl_lexer::Span) -> tcl_lexer::Span {
+    let written = source
+        .get(span.start() as usize..span.end() as usize)
+        .unwrap_or_default();
+    let close = match written.as_bytes().first() {
+        Some(b'{') => '}',
+        Some(b'"') => '"',
+        _ => return span,
+    };
+    let inner = &written[1..];
+    let closing = u32::from(inner.ends_with(close));
+    tcl_lexer::Span::new(span.start() + 1, span.end() - closing)
+}
+
+pub(crate) fn span_to_range(
+    source: &str,
+    line_index: &LineIndex,
+    span: tcl_lexer::Span,
+) -> LspRange {
     let start = line_index.position_at_utf16(span.start(), source);
     let end = line_index.position_at_utf16(span.end(), source);
     LspRange {
@@ -2870,20 +2913,11 @@ mod tests {
     }
 
     #[test]
-    fn rename_leaves_wildcard_imported_bareword_call_site_untouched_same_document() {
-        // Same-document analogue of
-        // `cross_document_symbol_edits_leaves_wildcard_imported_call_site_untouched`:
-        // renaming `proc bar` (reached bare elsewhere only through a
-        // wildcard `namespace import`) must rewrite the declaration but
-        // leave the imported bareword call site alone — it names the
-        // *local* imported command, which keeps its own spelling.
-        // `rename_proc` calls `invocation_references_proc` directly (not
-        // the wildcard-aware `proc_reference_spans`), so it is unaffected
-        // by `references()`'s newly widened same-document reference set
-        // (see `references::tests::references_include_wildcard_imported_bareword_call_same_document`).
+    fn rename_follows_a_wildcard_import_and_the_export_same_document() {
+        // tclsh 8.6.18 and 9.0.5: without the edit of the call it fails with
+        // `invalid command name "bar"`, an import takes the current name.
         let src = "namespace eval Foo {\n    proc bar {} { return 1 }\n    namespace export bar\n}\nnamespace import ::Foo::*\nbar\n";
         let analysis = analyse(src);
-        // Cursor on the `bar` declaration (line 1, col 9).
         let edits = rename(
             src,
             tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
@@ -2893,9 +2927,11 @@ mod tests {
             &analysis,
             None,
         );
-        assert_eq!(edits.len(), 1, "{edits:?}");
-        assert_eq!(edits[0].range.start_line, 1);
-        assert_eq!(edits[0].new_text, "baz");
+        assert_eq!(
+            apply_edits(src, &edits),
+            src.replace("bar", "baz"),
+            "{edits:?}"
+        );
     }
 
     #[test]
@@ -3069,13 +3105,8 @@ mod tests {
     #[test]
     fn cross_document_symbol_edits_leaves_wildcard_imported_call_site_untouched() {
         use crate::workspace_index::WorkspaceIndex;
-        // A wildcard `namespace import ::mymod::*` creates no textual link to
-        // rewrite (unlike the exact-import case tested
-        // above): renaming `::mymod::helper` must rewrite its own
-        // declaration but leave `app.tcl`'s bareword call site untouched —
-        // it names the *local* imported command, which keeps its own
-        // spelling, and a glob pattern has no literal occurrence of
-        // `helper` to rewrite in the first place.
+        // These edits hold no call through an import: the server adds them
+        // from `WorkspaceIndex::calls_through_imports`.
         let mymod =
             analyse("namespace eval ::mymod { proc helper {} {}\n namespace export helper }\n");
         let app = analyse(

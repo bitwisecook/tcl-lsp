@@ -198,6 +198,7 @@ pub(crate) fn proc_reference_spans(
                     inv,
                     &proc_def.name,
                     &proc_def.qualified_name,
+                    Some(proc_def),
                 )
                 || invocation_references_via_indirection(analysis, inv, &indirect, Some(proc_def))
         })
@@ -378,6 +379,7 @@ fn invocation_references_via_wildcard_import(
     inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
     def_name: &str,
     def_qualified: &str,
+    proc_def: Option<&tcl_compiler::analyser::ProcDef>,
 ) -> bool {
     // An alias or a rename of the import runs what the import names (#3196).
     let moved = moved_onto_an_import(analysis, inv);
@@ -395,7 +397,24 @@ fn invocation_references_via_wildcard_import(
         &analysis.namespace_overrides,
     );
     crate::definition::import_chain_target(analysis, ctx, &call_ns, word, inv.range.start())
-        .is_some_and(|source_ns| source_ns.trim_start_matches("::") == target_ns)
+        .is_some_and(|(source_ns, captured_at)| {
+            source_ns.trim_start_matches("::") == target_ns
+                && proc_def.is_none_or(|def| names_at(analysis, def, captured_at))
+        })
+}
+
+/// Whether `inv` spells the name of `qualified` and reaches it only through a
+/// `namespace import` of this document.
+pub(crate) fn calls_through_import(
+    analysis: &AnalysisResult,
+    ctx: crate::definition::CallResolution<'_>,
+    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    qualified: &str,
+    proc_def: Option<&tcl_compiler::analyser::ProcDef>,
+) -> bool {
+    let name = tcl_syntax::naming::key_tail(qualified);
+    moved_onto_an_import(analysis, inv).is_none()
+        && invocation_references_via_wildcard_import(analysis, ctx, inv, name, qualified, proc_def)
 }
 
 /// The command that `inv` reaches through this document's `interp alias` and
@@ -610,8 +629,17 @@ pub(crate) fn invocation_references_proc(
         qname,
         &proc_def.name,
         &proc_def.qualified_name,
-    ) && NameLives::of(analysis, &proc_def.qualified_name)
-        .is_none_or(|lives| !lives.another_proc_at(proc_def, inv.range.start()))
+    ) && names_at(analysis, proc_def, inv.range.start())
+}
+
+/// Whether `def`'s name stands for `def`'s procedure at `at`, and not for one
+/// that had the name before or after it.
+pub(crate) fn names_at(
+    analysis: &AnalysisResult,
+    def: &tcl_compiler::analyser::ProcDef,
+    at: u32,
+) -> bool {
+    NameLives::of(analysis, &def.qualified_name).is_none_or(|lives| !lives.another_proc_at(def, at))
 }
 
 /// The name word of every declaration of `def`'s procedure, `def`'s own first:
@@ -1282,6 +1310,7 @@ pub(crate) fn class_reference_spans(
                     inv,
                     &class_def.name,
                     &class_def.qualified_name,
+                    None,
                 )
                 || invocation_references_via_indirection(analysis, inv, &indirect, None)
         })
@@ -1392,7 +1421,9 @@ fn proc_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
     for span in proc_reference_spans(analysis, ctx.resolution, qname, proc_def) {
         out.push(span_to_range(source, line_index, span));
     }
-    for span in exact_import_words(analysis, &proc_def.qualified_name) {
+    for span in exact_import_words(analysis, &proc_def.qualified_name)
+        .filter(|word| names_at(analysis, proc_def, word.start()))
+    {
         out.push(span_to_range(source, line_index, span));
     }
     dedup_ranges(&mut out);

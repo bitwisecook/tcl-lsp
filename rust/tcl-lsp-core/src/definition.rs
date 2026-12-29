@@ -440,8 +440,14 @@ pub fn definition_with(
         // A proc redefined later in the document is two definitions sharing
         // one name; the call reaches whichever was in effect where it is
         // written, not unconditionally the last.
+        // An import answered with the one it captured.
+        let captured = analysis
+            .all_procs
+            .get(&proc_def.qualified_name)
+            .is_none_or(|last| last.name_span != proc_def.name_span);
         let in_effect = analysis
             .proc_def_in_effect_at(&proc_def.qualified_name, cursor_offset)
+            .filter(|_| !captured)
             .unwrap_or(proc_def);
         return vec![span_to_range(source, &line_index, in_effect.name_span)];
     }
@@ -2755,6 +2761,11 @@ pub(crate) fn lookup_var_in_scope_chain<'a>(
         if let Some(v) = ns.variables.get(name) {
             return Some(v);
         }
+        // Another `namespace eval` of the same namespace may have set it.
+        let here = innermost_namespace_at(scope, byte_offset, &[]);
+        if let Some(v) = tcl_compiler::analyser::lookup_var_in_namespace(scope, &here, name) {
+            return Some(v);
+        }
         return ns_global_fallback
             .then(|| {
                 chain
@@ -2817,6 +2828,7 @@ pub(crate) fn linked_var_reference_spans(
                 out.push(canonical.definition_span);
                 out.extend(canonical.references.iter().copied());
             }
+            collect_reopened_cell(scope, target, var_def.definition_span, &mut out);
         }
         None if !var_def.definition_span.is_empty() => {
             collect_shared_span_refs(scope, var_def.definition_span, &mut out, 0);
@@ -2830,11 +2842,30 @@ pub(crate) fn linked_var_reference_spans(
                 tcl_compiler::analyser::qualified_name_for_var_decl(scope, var_def.definition_span)
             {
                 collect_alias_spans(scope, &own_qualified, var_def.definition_span, &mut out, 0);
+                collect_reopened_cell(scope, &own_qualified, var_def.definition_span, &mut out);
             }
         }
         None => out.extend(var_def.references.iter().copied()),
     }
+    let mut seen = std::collections::HashSet::new();
+    out.retain(|span| seen.insert(*span));
     out
+}
+
+/// Declarations (other than `own_decl`) and uses of the namespace variable
+/// `target` in every `namespace eval` that sets it.
+fn collect_reopened_cell(
+    scope: &tcl_compiler::analyser::Scope,
+    target: &str,
+    own_decl: tcl_lexer::Span,
+    out: &mut Vec<tcl_lexer::Span>,
+) {
+    for (qualified, var) in tcl_compiler::analyser::namespace_variables(scope) {
+        if qualified == target && var.link_target.is_none() && var.definition_span != own_decl {
+            out.push(var.definition_span);
+            out.extend(var.references.iter().copied());
+        }
+    }
 }
 
 /// Declarations (other than `own_decl`) and uses of every variable aliasing the
@@ -3682,11 +3713,19 @@ fn proc_visible_via_wildcard_import<'a>(
     word: &str,
     call_off: u32,
 ) -> Option<&'a tcl_compiler::analyser::ProcDef> {
-    let source_ns = wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)?;
-    analysis.all_procs.get(&tcl_syntax::naming::qualify(
-        &source_ns,
-        tcl_syntax::naming::key_tail(word),
-    ))
+    let (source_ns, captured_at) =
+        wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)?;
+    let (qualified, last) = analysis
+        .all_procs
+        .get_key_value(&tcl_syntax::naming::qualify(
+            &source_ns,
+            tcl_syntax::naming::key_tail(word),
+        ))?;
+    // The import keeps the procedure it was made from when a `rename` frees
+    // the name for another one (#3649).
+    let captured = crate::references::NameLives::of(analysis, qualified)
+        .and_then(|lives| lives.proc_at(captured_at));
+    Some(captured.unwrap_or(last))
 }
 
 /// Whether a live `namespace import -force` covering `word` has taken the
@@ -3921,13 +3960,15 @@ fn namespace_exports_observable(analysis: &AnalysisResult, source_ns: &str) -> b
 /// a forget anywhere along it kills the call (oracle: forgetting `::C::p`
 /// inside `::B` makes `::A::p` an `invalid command name` too, because
 /// deleting an imported command deletes the commands imported *from* it).
+///
+/// The offset is where the last import of the chain captured the command.
 fn wildcard_import_source_namespace(
     analysis: &AnalysisResult,
     ctx: CallResolution<'_>,
     namespace: &str,
     word: &str,
     call_off: u32,
-) -> Option<String> {
+) -> Option<(String, u32)> {
     // A qualified call (`dst::p`) names the importing namespace itself, so
     // only its first hop reads the qualifier, and `namespace path` never
     // applies to it (#3109).
@@ -4022,7 +4063,7 @@ fn wildcard_import_source_namespace(
             && (analysis.all_procs.contains_key(&qualified)
                 || analysis.all_classes.contains_key(&qualified))
         {
-            return Some(hop);
+            return Some((hop, captured_at));
         }
         current = hop;
         lookup = tail;
@@ -4615,14 +4656,15 @@ fn slot_events<'a>(
 /// go-to-definition so the two cannot disagree about an import's lifecycle.
 ///
 /// Returns the terminal source namespace the chain lands on, which the caller
-/// compares against the definition it is gathering references for.
+/// compares against the definition it is gathering references for, and the
+/// offset where the import captured the command there.
 pub(crate) fn import_chain_target(
     analysis: &AnalysisResult,
     ctx: CallResolution<'_>,
     namespace: &str,
     word: &str,
     call_off: u32,
-) -> Option<String> {
+) -> Option<(String, u32)> {
     wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)
 }
 
@@ -4981,7 +5023,7 @@ fn only_route_is_a_dead_import(
     });
     covered
         && wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)
-            .is_none_or(|live| !same_namespace(&live, target_ns))
+            .is_none_or(|(live, _)| !same_namespace(&live, target_ns))
 }
 
 /// Namespace-name equality, ignoring the leading `::` one spelling carries and
@@ -5157,7 +5199,7 @@ pub(crate) fn resolve_class_target_at<'a>(
     // callable bare — see [`proc_visible_via_wildcard_import`] for the full
     // rationale; classes never consult `namespace path`,
     // matching `bareword_resolution_candidates` above.
-    let source_ns = wildcard_import_source_namespace(analysis, ctx, &ns, word, cursor_off)?;
+    let (source_ns, _) = wildcard_import_source_namespace(analysis, ctx, &ns, word, cursor_off)?;
     analysis
         .all_classes
         .get_key_value(&tcl_syntax::naming::qualify(

@@ -448,6 +448,43 @@ pub fn lookup_var_in_namespace<'a>(
     walk("::", root, target_ns, base_name)
 }
 
+/// The path of the first scope that binds `name` in the namespace whose
+/// `namespace eval` body is at `path`, or `None` when no body of it does.
+fn path_of_reopened_variable(root: &Scope, path: &[usize], name: &str) -> Option<Vec<usize>> {
+    fn walk(
+        (ns, node): (&str, &Scope),
+        (target, name): (&str, &str),
+        path: &mut Vec<usize>,
+    ) -> bool {
+        if ns == target
+            && matches!(node.kind, ScopeKind::Namespace | ScopeKind::Global)
+            && node.variables.contains_key(name)
+        {
+            return true;
+        }
+        node.children.iter().enumerate().any(|(index, child)| {
+            path.push(index);
+            let child_ns = advance_command_resolution_namespace(ns, child);
+            let found = walk((&child_ns, child), (target, name), path);
+            if !found {
+                path.pop();
+            }
+            found
+        })
+    }
+    let mut node = root;
+    let mut target = "::".to_owned();
+    for &index in path {
+        node = node.children.get(index)?;
+        target = advance_command_resolution_namespace(&target, node);
+    }
+    if node.kind != ScopeKind::Namespace {
+        return None;
+    }
+    let mut found = Vec::new();
+    walk(("::", root), (&target, name), &mut found).then_some(found)
+}
+
 /// One recursive step of [`Analyser::attach_qualified_var_references`]:
 /// append the occurrence spans `by_cell` holds for each namespace cell in
 /// `node`'s subtree to that cell's [`VarDef`].  `ns` is `node`'s accumulated
@@ -1882,6 +1919,7 @@ impl Analyser {
             && self.result.ns_var_global_fallback()
             && scope_at(&self.result.global_scope, &path)
                 .is_some_and(|s| s.kind == ScopeKind::Namespace)
+            && path_of_reopened_variable(&self.result.global_scope, &path, &base_owned).is_none()
             && let Some(var) = self.result.global_scope.variables.get_mut(&base_owned)
         {
             // TIP 278 — at a **namespace frame**, Tcl 8.x resolves a bare
@@ -1907,11 +1945,17 @@ impl Analyser {
     }
 
     /// Attach each read written above the first command that binds its
-    /// variable (`if {[info exists v]} {…}; set v 1` in a loop), once the walk
-    /// has bound every variable of the frame.
+    /// variable (`if {[info exists v]} {…}; set v 1` in a loop), or in another
+    /// `namespace eval` than the one that does, once the walk has bound every
+    /// variable of the frame.
     pub(super) fn attach_early_var_reads(&mut self) {
         for read in std::mem::take(&mut self.early_var_reads) {
-            if let Some(var) = scope_at_mut(&mut self.result.global_scope, &read.scope_path)
+            let root = &self.result.global_scope;
+            let path = scope_at(root, &read.scope_path)
+                .filter(|scope| !scope.variables.contains_key(&read.name))
+                .and_then(|_| path_of_reopened_variable(root, &read.scope_path, &read.name))
+                .unwrap_or(read.scope_path);
+            if let Some(var) = scope_at_mut(&mut self.result.global_scope, &path)
                 .and_then(|scope| scope.variables.get_mut(&read.name))
             {
                 var.push_reference(read.span);

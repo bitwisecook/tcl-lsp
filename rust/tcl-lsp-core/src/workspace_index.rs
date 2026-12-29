@@ -73,6 +73,7 @@
 //! not written anywhere.
 
 mod ensembles;
+mod imports;
 #[cfg(not(target_family = "wasm"))]
 pub mod persistence;
 #[cfg(not(target_family = "wasm"))]
@@ -5355,9 +5356,8 @@ impl WorkspaceIndex {
     /// in a namespace that `namespace import`ed `::mod::helper` counts as a
     /// reference to `::mod::helper`, and a call through an alias counts as a
     /// reference to the aliased command.  Used by find-references, which shows
-    /// every use; **not** by rename, which must not text-rewrite a call that
-    /// names the local imported / aliased command (the token follows the
-    /// source rename at runtime, it is not edited).
+    /// every use; rename reads [`Self::calls_through_imports`] instead, since a
+    /// call through an alias keeps the alias's name.
     #[must_use]
     pub fn linked_invocations_of<'a>(
         &'a self,
@@ -5691,81 +5691,6 @@ impl WorkspaceIndex {
                 ))
             })
             .collect()
-    }
-
-    /// Live exact imports of this command. Explicit aliases and `rename`
-    /// links keep their own names and do not participate in this query.
-    #[must_use]
-    pub fn exact_imports_of(&self, qualified: &str) -> Vec<&WorkspaceCommandLink> {
-        let target = qualified.trim_start_matches("::");
-        self.live_command_links()
-            .into_iter()
-            .filter(|link| {
-                link.import_gate.is_some() && link.target_qname.trim_start_matches("::") == target
-            })
-            .collect()
-    }
-
-    /// Whether changing the tail of this import would overwrite a command.
-    #[must_use]
-    pub fn import_name_conflicts(&self, link: &WorkspaceCommandLink, new_name: &str) -> bool {
-        let destination =
-            tcl_syntax::naming::qualify(importing_namespace_of(&link.linked_qname), new_name);
-        self.workspace_command_exists(&destination)
-            || self
-                .registry_for(&link.uri)
-                .is_some_and(|registry| registry.declares_command_at(&destination))
-    }
-
-    /// Resolve calls to the package symbol and mark the ones proven to use
-    /// one of its exact imports.
-    #[must_use]
-    pub fn calls_with_exact_import(
-        &self,
-        qualified: &str,
-        imports: &[&WorkspaceCommandLink],
-    ) -> Vec<(&WorkspaceInvocation, bool)> {
-        let lifecycle = WildcardImportIndex::build(self);
-        self.linked_invocations_of(qualified, "")
-            .into_iter()
-            .map(|call| {
-                let reaches = imports.iter().any(|link| {
-                    link.import_gate.as_ref().is_some_and(|gate| {
-                        link.uri == call.uri
-                            && (gate.enclosing_body.is_none()
-                                || gate.enclosing_body == call.enclosing_body)
-                            && call.resolution_candidates.iter().any(|candidate| {
-                                candidate.trim_start_matches("::")
-                                    == link.linked_qname.trim_start_matches("::")
-                            })
-                            && lifecycle.alias_live_at(
-                                importing_namespace_of(&link.linked_qname),
-                                &gate.source_ns,
-                                &gate.name,
-                                gate.site(&link.uri),
-                                CallSite {
-                                    uri: &call.uri,
-                                    at: call.range.start(),
-                                    enclosing_body: call.enclosing_body,
-                                },
-                            )
-                    })
-                });
-                (call, reaches)
-            })
-            .collect()
-    }
-
-    /// Export patterns capable of exposing this command's current name.
-    pub fn exports_of<'a>(
-        &'a self,
-        qualified: &'a str,
-    ) -> impl Iterator<Item = &'a WorkspaceNamespaceExport> {
-        let (namespace, name) = tcl_syntax::naming::key_holder_and_tail(qualified);
-        self.namespace_exports().filter(move |export| {
-            export.ns.trim_start_matches("::") == namespace.trim_start_matches("::")
-                && export.matches(name)
-        })
     }
 
     /// The fully-qualified names of every indexed class — the workspace class
@@ -6169,7 +6094,7 @@ impl WorkspaceIndex {
             let hop = self.import_hop(&current, word, call, wci)?;
             let target = tcl_syntax::naming::qualify(&hop, word);
             if self.workspace_command_exists(&target) {
-                return Some(target);
+                return Some(self.resolve_command_target(&target));
             }
             current = hop;
         }

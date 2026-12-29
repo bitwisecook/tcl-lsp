@@ -18566,7 +18566,8 @@ impl Backend {
                             new_text: new_name.to_owned(),
                         }),
                 );
-                let Some(edits) = navigation.filter_rename(qualified, new_name, origin, edits)
+                let Some(edits) =
+                    navigation.filter_rename(qualified, new_name, origin, covered, edits)?
                 else {
                     return Ok(true);
                 };
@@ -18644,7 +18645,7 @@ impl Backend {
                     return Ok(());
                 };
                 let Some(edits) =
-                    navigation.filter_rename(qualified, new_name, origin, symbol_intents)
+                    navigation.filter_rename(qualified, new_name, origin, "", symbol_intents)?
                 else {
                     return Ok(());
                 };
@@ -18760,8 +18761,9 @@ impl Backend {
                 });
             }
             let line_index = target_doc.line_index.clone();
-            let start = line_index.position_at_utf16(intent.span.start(), &target_doc.text);
-            let end = line_index.position_at_utf16(intent.span.end(), &target_doc.text);
+            let span = core_rename::name_in_word(&target_doc.text, intent.span);
+            let start = line_index.position_at_utf16(span.start(), &target_doc.text);
+            let end = line_index.position_at_utf16(span.end(), &target_doc.text);
             let edit = TextEdit {
                 range: Range {
                     start: Position {
