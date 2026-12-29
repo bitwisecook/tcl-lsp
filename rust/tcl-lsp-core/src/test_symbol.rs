@@ -14,6 +14,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! Tests, test constraints and match modes as **navigable symbols** — the one
 //! entry point every provider resolves such a name through.
 //!

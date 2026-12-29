@@ -14,6 +14,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 use super::{hover_text, test_name_at};
 use crate::definition::CallResolution;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
