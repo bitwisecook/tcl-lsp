@@ -142,10 +142,8 @@ coroutine_method	8.6-9.1	2	W123	hint	false	the coroutine command
 coroutine_method	8.6-9.1	2	W123	hint	false	the coroutine command
 loops_define	8.6-9.1	3	W308	warning	false	method defined in a loop
 proc_factory	8.6-9.1	3	W307	warning	expected	the command name is computed
-proc_factory	8.6-9.1	3	W123	hint	false	class made by a procedure
 create_with_ns	8.6-9.1	3	W123	hint	false	object made by createWithNamespace
 dict_obj	8.6-9.1	2	W307	warning	expected	the command name is computed
-uplevel_method	8.6-9.1	2	W210	warning	false	set by the method through uplevel
 chain	8.6-9.1	2	W307	warning	expected	the command name is computed
 chain	8.6-9.1	2	W307	warning	expected	the command name is computed
 subst_name	8.6-9.1	3	W307	warning	expected	the command name is computed
