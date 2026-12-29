@@ -1535,6 +1535,8 @@ pub struct Analyser {
     /// def — one of the divergences the per-item path must reproduce.  `None` on
     /// the whole-file `analyse` path (reads resolve against the populated scope).
     pub(super) capture_global_reads: Option<Vec<(String, tcl_lexer::Span)>>,
+    /// Reads that found no binding, for [`Self::attach_early_var_reads`].
+    pub(super) early_var_reads: Vec<super::scope::EarlyVarRead>,
     /// The write-side twin of [`Self::capture_global_reads`].  When `Some`,
     /// an isolated proc-body analysis (the per-item path) records every
     /// variable the body defines **directly in the global scope** — a body
@@ -2163,6 +2165,7 @@ impl Analyser {
             minted_synthetic_names: std::collections::HashSet::new(),
             cu_override: None,
             capture_global_reads: None,
+            early_var_reads: Vec::new(),
             capture_global_defs: None,
             pending_disabled_commands: Vec::new(),
             pending_w143: Vec::new(),
@@ -3870,6 +3873,7 @@ impl Analyser {
         // — a qualified read can precede its declaring `namespace eval`
         // textually and still resolve at run time.
         self.attach_qualified_var_references();
+        self.attach_early_var_reads();
     }
 
     /// Canonicalise the order of the walk-populated, order-sensitive result

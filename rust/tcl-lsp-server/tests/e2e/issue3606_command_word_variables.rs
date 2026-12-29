@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! #3606: Find References, Rename and the hover count find every place that
-//! reads a variable, the command word, an array index and a `subst` template
-//! included. tclsh 8.6.18 and 9.0.4 run every program here, and print the same
-//! after the rename.
+//! #3606 and #3630: Find References, Rename and the hover count find every place
+//! that names a variable, the command word, an array index, `unset` and a `subst`
+//! template included. tclsh 8.6.18 and 9.0.4 run every program here, and print
+//! the same after the rename.
 
 use crate::common::{Lsp, unique_uri};
 use crate::issue2992_ensembles::{edit_sites, reference_sites};
@@ -34,6 +34,12 @@ const PROGRAMS: &[&str] = &[
     // An array index.
     "array set a {k 1 k,k 2 1,2 3}\nset @i k\nputs $a(@$i)\nputs $a(@$i,@${i})\nputs \"<$a(@$i)>\"\nputs [set a(@$i)]\nputs [expr {$a(@$i) + 1}]\nputs $a([string trim @$i])\nset @i 0\nputs $a([set b [incr @i]],[incr @i])\n",
     "array set a {1 2 2 3 3 4}\nset @i 1\nputs $a($a($a(@$i)))\nset c(1) puts\n$c(@$i) x\n",
+    // #3630: `unset`, in a script, a substitution and beside other names.
+    "proc p {} {\n    set @v 1\n    puts @$v\n    unset @v\n    catch {unset @v}\n    set w [catch {unset -nocomplain -- @v w}]\n    return [info exists @v]\n}\nputs [p]\n",
+    "set @a(x) 1\nunset @a(x)\nputs [array size @a][unset @a]\nset b 1\n",
+    // Reads above the first command that binds the name.
+    "proc p {l} {\n    foreach x $l {\n        if {[info exists @v]} {puts @$v}\n        set @v $x\n    }\n    unset -nocomplain @v\n}\np {1 2 3}\n",
+    "proc p {s} {\n    switch -regexp -matchvar @m -indexvar i -- $s {\n        a(.) {puts @$m$i}\n    }\n    return @$m\n}\nputs [p abc]\n",
     // A `subst` template.
     "set @x 5\nset a(5) y\nputs [subst {@$x [incr @x] \\$x $a(5) @${x}}]\nputs [subst -nocommands {[f @$x]}]\nputs [subst -novariables {$x [set @x]}]\nputs {$x}\n",
 ];
