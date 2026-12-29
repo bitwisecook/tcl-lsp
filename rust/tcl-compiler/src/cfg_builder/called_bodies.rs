@@ -42,6 +42,7 @@ use super::upvar_info::lower_frame_body;
 use crate::command_binding::{ModuleCommandBindings, ResolvedCommandTarget};
 use crate::ir::{Procedure, Script, Statement};
 use crate::ir_helpers::{ExecutionNamespace, nested_execution_bodies};
+use crate::read_scripts::ReadScripts;
 use crate::registry_invocation::{EffectiveInvocationWord, effective_command_arguments};
 use crate::segmenter::segment_commands_local;
 
@@ -102,6 +103,7 @@ pub(super) fn procedure_bodies<'m>(
     module: &'m crate::ir::Module,
     registry: &CommandRegistry,
     aliases: &ModuleCommandBindings,
+    read: &ReadScripts,
 ) -> Vec<ProcedureBody<'m>> {
     let lowered = LoweredScripts::default();
     let mut entries: Vec<_> = module.procedures.iter().collect();
@@ -111,6 +113,7 @@ pub(super) fn procedure_bodies<'m>(
         .map(|(name, procedure)| {
             let (called, mut script_params) =
                 Frame::new(registry, aliases, &lowered, &procedure.body)
+                    .reading(read)
                     .called(&ExecutionNamespace::exact(&procedure.execution_namespace));
             script_params.retain(|name| procedure.params.contains(name));
             ProcedureBody {
@@ -152,6 +155,7 @@ struct Frame<'r> {
     aliases: &'r ModuleCommandBindings,
     lowered: &'r LoweredScripts,
     substitutions: BodySubstitutions<'r>,
+    read: Option<ReadScripts>,
     /// Scripts still to be lowered.
     pending: Vec<String>,
     /// The same scripts as statements, and what enclosed `uplevel` bodies run
@@ -223,12 +227,19 @@ impl<'r> Frame<'r> {
             aliases,
             lowered,
             substitutions: BodySubstitutions::new(registry),
+            read: None,
             pending: Vec::new(),
             called: Vec::new(),
             body,
             held: None,
             script_variables: BTreeSet::new(),
         }
+    }
+
+    fn reading(mut self, read: &ReadScripts) -> Self {
+        self.substitutions = self.substitutions.reading(read);
+        self.read = Some(read.clone());
+        self
     }
 
     /// The scripts, and the variables that hold one.
@@ -250,6 +261,9 @@ impl<'r> Frame<'r> {
             // The cache is keyed by statement address, so it must not outlive
             // the script it describes.
             self.substitutions = BodySubstitutions::new(self.registry);
+            if let Some(read) = &self.read {
+                self.substitutions = BodySubstitutions::new(self.registry).reading(read);
+            }
             let script = self.lowered.get(&source, self.registry);
             self.collect(&script, namespace);
             self.called.extend(script.statements.iter().cloned());

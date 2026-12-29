@@ -63,9 +63,10 @@ use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script, Statement};
 use crate::ir_helpers::{
     EvaluatedCommandSubstitutions, ExecutionNamespace, evaluated_command_substitutions,
-    nested_execution_bodies,
+    evaluated_command_substitutions_reading, nested_execution_bodies,
 };
 use crate::naming::normalise_var_name;
+use crate::read_scripts::ReadScripts;
 use crate::signature_scan::arity::is_variadic_formal_name;
 use crate::var_observability::{State, stmt_gen};
 
@@ -75,6 +76,7 @@ pub(super) struct BodySubstitutions<'a> {
     registry: &'a tcl_registry::CommandRegistry,
     entries: FxHashMap<*const Statement, EvaluatedCommandSubstitutions>,
     links: Option<CallerLinks<'a>>,
+    read: Option<ReadScripts>,
     /// How many applied lambdas enclose the body.
     depth: u32,
 }
@@ -138,8 +140,15 @@ impl<'a> BodySubstitutions<'a> {
             registry,
             entries: FxHashMap::default(),
             links: None,
+            read: None,
             depth: 0,
         }
+    }
+
+    /// Split only the text `read` has not.
+    pub(super) fn reading(mut self, read: &ReadScripts) -> Self {
+        self.read = Some(read.clone());
+        self
     }
 
     fn with_links(
@@ -182,7 +191,9 @@ impl<'a> BodySubstitutions<'a> {
     pub(super) fn get(&mut self, stmt: &Statement) -> &EvaluatedCommandSubstitutions {
         self.entries
             .entry(std::ptr::from_ref(stmt))
-            .or_insert_with(|| evaluated_command_substitutions(stmt, self.registry))
+            .or_insert_with(|| {
+                evaluated_command_substitutions_reading(stmt, self.registry, self.read.as_ref())
+            })
     }
 }
 
@@ -287,8 +298,17 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
 ) -> HashMap<String, GlobalWriteInfo> {
-    let bodies = procedure_bodies(module, registry, aliases);
-    detect_global_write_procs_observing_bodies(module, &bodies, registry, aliases, None, |_, _| {})
+    let read = ReadScripts::default();
+    let bodies = procedure_bodies(module, registry, aliases, &read);
+    detect_global_write_procs_observing_bodies(
+        module,
+        &bodies,
+        registry,
+        aliases,
+        None,
+        &read,
+        |_, _| {},
+    )
 }
 
 /// Share each original procedure's recovered substitutions with the
@@ -299,6 +319,7 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
     links: Option<CallerLinks<'_>>,
+    read: &ReadScripts,
     mut observe_body: impl FnMut(&'m ProcedureBody<'m>, &mut BodySubstitutions<'_>),
 ) -> HashMap<String, GlobalWriteInfo> {
     let mut own: HashMap<String, GlobalWriteInfo> = HashMap::new();
@@ -314,7 +335,7 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
             body,
             ..
         } = procedure_body;
-        let mut substitutions = BodySubstitutions::with_links(registry, links);
+        let mut substitutions = BodySubstitutions::with_links(registry, links).reading(read);
         let (mut info, calls, calls_opaque) = body_global_writes_and_calls(
             body,
             &mut substitutions,
@@ -566,6 +587,7 @@ fn body_global_writes_and_calls(
         );
         let mut inner = BodySubstitutions {
             depth: substitutions.depth + 1,
+            read: substitutions.read.clone(),
             ..BodySubstitutions::with_links(substitutions.registry, substitutions.links)
         };
         let (writes, targets, unknown) =
@@ -754,7 +776,8 @@ fn own_body_global_writes(
     // transition executed by this body itself, can reach an arbitrary
     // procedure that writes the global frame. Unrelated module-wide opacity
     // is runtime-provenance state, not a per-call variable effect.
-    if aliases.script_has_opaque_binding_effect(body, registry, namespace)
+    let read = substitutions.read.clone().unwrap_or_default();
+    if aliases.script_has_opaque_binding_effect(body, registry, namespace, &read)
         || script_invokes_unknown_binding(body, aliases, namespace)
     {
         info.opaque_global_frame = true;

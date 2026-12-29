@@ -72,7 +72,8 @@ use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::ir::{DeferredWrites, Module, Script, Statement, WordExpr};
 use crate::ir_helpers::{
     CommandWord, EvaluatedCommandSubstitutions, evaluated_command_substitutions,
-    expression_command_substitutions, tokenise_command_words,
+    evaluated_command_substitutions_reading, expression_command_substitutions,
+    tokenise_command_words,
 };
 use crate::registry_invocation::EffectiveInvocationWord;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
@@ -439,7 +440,9 @@ impl<'r> Scan<'r> {
 
     fn statement(&mut self, stmt: &Statement) {
         self.registered_command(stmt);
-        for words in evaluated_command_substitutions(stmt, self.registry).all_commands() {
+        let read = self.prepared.map(|prepared| &prepared.read_scripts);
+        let embedded = evaluated_command_substitutions_reading(stmt, self.registry, read);
+        for words in embedded.all_commands() {
             self.embedded(words);
         }
     }
@@ -1109,6 +1112,19 @@ mod tests {
             registry.profile(),
         );
         scan_module(&module, &registry, None)
+    }
+
+    #[test]
+    fn a_context_the_caller_prepared_gives_the_same_writes() {
+        let registry = CommandRegistry::build_default();
+        let source = "proc bump {n} {upvar 1 $n v; incr v}\n\
+                      proc tick {} {bump ::count; set ::seen [clock seconds]}\n\
+                      after 10 tick; trace add variable x write {set ::t 1;#}";
+        let module = crate::lowering::lower_to_ir(source, &registry);
+        let prepared = prepare_cfg_context_bundle(&module, &registry);
+        let own = scan_module(&module, &registry, None);
+        assert!(own.names.contains("count"), "{:?}", own.names);
+        assert_eq!(own, scan_module(&module, &registry, Some(&prepared)));
     }
 
     fn names(source: &str) -> Vec<String> {

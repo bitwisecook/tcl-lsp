@@ -1014,6 +1014,7 @@ fn count_expression_self_calls(
             self_names.registry,
             None,
             None,
+            None,
         ),
         self_names,
     );
