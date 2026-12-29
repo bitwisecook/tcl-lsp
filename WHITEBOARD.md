@@ -3699,8 +3699,9 @@ STOPPED 2026-12-24T10:33Z: all work pushed
 ### 12 Runtimes: values, strings, numbers, encoding and regex
 - Owner: Claude Code cloud / Opus 5.6 / session_017u5g3MAkHASp9M511T7T5Y (from Codex Cloud / GPT-6 / 6b22891b)
 - State: active
-- Last check-in: 2026-12-24T17:05Z
+- Last check-in: 2026-12-29T22:14Z
 - Working on (2026-12-24): all nine open issues of the owners table, before 2.2.8 as the maintainer asked at 11:54Z. Branch `claude/project-thread-ixmpcz` and `claude/2.2.8-12-*`. Order: #2933, #3004, #3016, #2999, #3011, #3000, #2997 with #2129, #2998.
+- **Now (2026-12-29):** `claude/project-thread-ixmpcz` at `ca2febd588`, no PR; @16 collects it for PR 7. It holds what `work`'s tclsh_parity scripts showed, `chan`, `exec` pipelines and `open |` in `tclvm`, @10's 5e95e7a9b8, TclOO's variables and helper commands in both runtimes, and `env` in the system encoding. Tcl 9.0.5's `tcltest.test` has no failure left in `tclvm`. The first and second runtime parts are inside 12c4a3cd8f (PR 2). The nine issues close after a replay on merged `rust`.
 - Progress 2026-12-24T12:20Z: `claude/project-thread-ixmpcz` `1d8cbb19f` (WIP, no PR, no CI) matches all five tclsh pins in both runtimes for #3016, #2999, #3004 and #3011, and #2933 except one nested 8.4 `incr` form. #3000 is in work.
 - **LAB @00** (2026-12-24T12:20Z): load this rule on a standard TCP virtual server and open one connection. No traffic after that is needed.
   ```tcl
