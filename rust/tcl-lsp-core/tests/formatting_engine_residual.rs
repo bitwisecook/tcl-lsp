@@ -892,3 +892,25 @@ fn range_formatting_reports_no_edit_for_an_already_formatted_crlf_slice() {
     );
     assert!(edits.is_empty(), "{edits:?}");
 }
+
+#[test]
+fn a_long_command_breaks_at_its_outermost_separators_3596() {
+    // The places the formatter chose before it read them from the tokens: as
+    // late as fits, outside `[…]` where that is possible.
+    for (line, laid_out) in [
+        (
+            "error \"Config args must be -name val -name val\" \"\" [list S3 usage [lindex $args end] \"Odd number of config args\"]",
+            "error \"Config args must be -name val -name val\" \"\" \\\n    [list S3 usage [lindex $args end] \"Odd number of config args\"]",
+        ),
+        (
+            "set code [string map [list @NAME@ $gname @PACKAGE@ $package @COPYRIGHT@ $copyright @CODE@ $mcode] [Template one]]",
+            "set code \\\n    [string map \\\n    [list @NAME@ $gname @PACKAGE@ $package @COPYRIGHT@ $copyright @CODE@ $mcode] \\\n    [Template one]]",
+        ),
+    ] {
+        let config = FormatterConfig {
+            max_line_length: 90,
+            ..FormatterConfig::default()
+        };
+        assert_eq!(fmt_with(line, &config).trim_end(), laid_out);
+    }
+}
