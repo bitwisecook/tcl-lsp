@@ -497,7 +497,7 @@ pub fn push_taint_checks(
         let taints = crate::taint::apply_module_variable_traces(
             solved.taints_for(identity, &fu.taints).clone(),
             &fu.ssa,
-            module_traces,
+            &cu.ir_module.stated_variable_traces,
         );
         // A namespace-scoped proc of the same name shadows a builtin for
         // every call made from that namespace (`proc ::myns::puts {...}`

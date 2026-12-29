@@ -33,6 +33,7 @@ pub fn spec() -> CommandSpec {
             return_value: "",
         }),
         required_package: Some("tcltest"),
+        is_namespace_exported: true,
         // 0 = the constraint name being queried / set.
         arg_roles: &[(0, ArgRole::Name)],
         // The setter form `testConstraint NAME value` names a constraint the

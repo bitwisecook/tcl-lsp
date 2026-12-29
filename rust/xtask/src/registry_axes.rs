@@ -234,7 +234,7 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-compiler/src/interval_bounds.rs", 5),
     ("rust/tcl-compiler/src/ir.rs", 2),
     ("rust/tcl-compiler/src/irules_checks.rs", 5),
-    ("rust/tcl-compiler/src/lowering/mod.rs", 18),
+    ("rust/tcl-compiler/src/lowering/mod.rs", 16),
     ("rust/tcl-compiler/src/lowering/structured.rs", 8),
     ("rust/tcl-compiler/src/lowering_hooks.rs", 2),
     ("rust/tcl-compiler/src/object_types.rs", 2),

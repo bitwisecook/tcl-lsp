@@ -36,9 +36,9 @@ use std::collections::{BTreeSet, HashSet};
 
 use tcl_registry::CommandRegistry;
 
-use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::compilation_unit::FunctionUnit;
-use crate::ir::Statement;
+use crate::ir::{Statement, SyntheticMarker};
 use crate::ssa::SsaFunction;
 use crate::unseen_effects::{Policy, UnseenReach};
 
@@ -260,15 +260,17 @@ impl<'a> StoreObservers<'a> {
     /// Whether code the module cannot see may tell the store spanning `store`
     /// from the same store moved to just before each statement spanning one
     /// of `targets`: a write trace it added fires on the store, or it may run
-    /// after the store on a path that reaches no target first. A span the CFG
-    /// does not hold answers that it may.
+    /// after the store on a path that reaches no target first. So may a callee
+    /// whose summary writes a name it cannot state (`if {[w g]}` where `w` runs
+    /// `set ::$nm 7`), which the CFG marks. A span the CFG does not hold answers
+    /// that it may.
     #[must_use]
     pub(crate) fn unseen_observes_move(
         &self,
         store: tcl_lexer::Span,
         targets: &[tcl_lexer::Span],
     ) -> bool {
-        if !self.unseen.may_run() {
+        if !self.unseen.may_run() && !self.runs_an_opaque_callee() {
             return false;
         }
         if self.unseen.is_unknown() {
@@ -288,7 +290,8 @@ impl<'a> StoreObservers<'a> {
     }
 
     /// The block and index of the statement spanning `span`, the one `pick`
-    /// chooses where a marker shares the host's span.
+    /// chooses where a marker shares the host's span. A `return` is its block's
+    /// terminator, which comes after every statement.
     fn position(
         &self,
         span: tcl_lexer::Span,
@@ -301,12 +304,26 @@ impl<'a> StoreObservers<'a> {
                 .enumerate()
                 .filter(|(_, stmt)| stmt.span() == span)
                 .map(|(index, _)| index);
-            pick(&mut indices).map(|index| (id, index))
+            let returns = matches!(
+                &block.terminator,
+                Some(Terminator::Return { span: Some(at), .. }) if *at == span
+            );
+            pick(&mut indices)
+                .or_else(|| returns.then_some(block.statements.len()))
+                .map(|index| (id, index))
         })
     }
 
-    /// Whether a site kept lies after statement `from` on a path that meets
-    /// none of `stops` before it.
+    fn runs_an_opaque_callee(&self) -> bool {
+        self.fu
+            .cfg
+            .blocks
+            .values()
+            .any(|block| block.statements.iter().any(marks_an_opaque_callee))
+    }
+
+    /// Whether a site kept, or an opaque callee, lies after
+    /// statement `from` on a path that meets none of `stops` before it.
     fn unseen_runs_from(&self, from: (BlockId, usize), stops: &[(BlockId, usize)]) -> bool {
         let mut seen = HashSet::new();
         let mut work = vec![(from.0, from.1 + 1)];
@@ -316,11 +333,20 @@ impl<'a> StoreObservers<'a> {
                 .filter(|(at, index)| *at == block && *index >= start)
                 .map(|&(_, index)| index)
                 .min();
-            if self.unseen.sites().iter().any(|site| {
-                site.block == block
-                    && site.index >= start
-                    && stop.is_none_or(|stop| site.index < stop)
-            }) {
+            let between = |index: usize| index >= start && stop.is_none_or(|stop| index < stop);
+            let marked = self.fu.cfg.blocks.get(&block).is_some_and(|body| {
+                body.statements
+                    .iter()
+                    .enumerate()
+                    .any(|(index, stmt)| between(index) && marks_an_opaque_callee(stmt))
+            });
+            if marked
+                || self
+                    .unseen
+                    .sites()
+                    .iter()
+                    .any(|site| site.block == block && between(site.index))
+            {
                 return true;
             }
             if stop.is_some() {
@@ -334,6 +360,15 @@ impl<'a> StoreObservers<'a> {
         }
         false
     }
+}
+
+/// Whether `stmt` marks a callee that may read or write a name of this frame,
+/// or a global, that its summary does not state.
+fn marks_an_opaque_callee(stmt: &Statement) -> bool {
+    matches!(
+        stmt.synthetic_marker(),
+        Some(SyntheticMarker::GlobalFrameScript | SyntheticMarker::CallerFrameOpaque)
+    )
 }
 
 /// The procedures of the module a function may call that change nothing and

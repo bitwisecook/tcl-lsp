@@ -52,7 +52,7 @@
 use tcl_lexer::Token;
 
 use super::state::{Analyser, PendingInstanceCreation};
-use super::types::AnalysisResult;
+use super::types::{AnalysisResult, EnsembleRecord, EnsembleSubcommandTarget, EnsembleTable};
 
 /// Largest proc / method body (in bytes of body text) the per-item
 /// decomposition will take on.  Above this the document falls back to a whole-
@@ -132,13 +132,6 @@ pub enum PerItemFallback {
     /// read walk-level state the isolated-body memo key does not carry,
     /// so a declared document takes the full path rather than diverge.
     DeclaredTargets,
-    /// The document invokes a definer only the workspace's packs declare.
-    /// The shell reads the un-overlaid store (`per_item_setup`),
-    /// where that command has no definition-body grammar, so the class it
-    /// makes — and every member its body declares — would be invisible;
-    /// the full path reads the overlaid store, until the per-body memo key
-    /// carries the pack overlay.
-    PackDefiner,
 }
 
 impl PerItemFallback {
@@ -162,7 +155,6 @@ impl PerItemFallback {
             Self::ClassFactsCollide => "class-facts-collide",
             Self::MethodInstanceReplay => "method-instance-replay",
             Self::DeclaredTargets => "declared-targets",
-            Self::PackDefiner => "pack-definer",
         }
     }
 }
@@ -261,6 +253,11 @@ pub struct DeferredBody {
     /// whole-file walk (and real Tcl) refuse — so the two are seeded and
     /// merged at one site each, never separately.
     pub prefixless_ensembles: Vec<String>,
+    /// The command identities the body sees: the document's imports, renames,
+    /// aliases and shadowing definitions of the names it mentions. Attached
+    /// by [`Analyser::fill_deferred_bodies`]; part of `tcl-lsp-db`'s
+    /// `ItemBodyKey`, so a rebinding re-analyses the bodies that name it.
+    pub identities: Option<std::sync::Arc<crate::realm::BodyIdentities>>,
     /// Mirrors [`super::types::Scope::oo_defining_class`] for the isolated
     /// rebuild: the fully-qualified defining class when this is an
     /// instance-side `TclOO` method body of a statically-named class,
@@ -295,6 +292,7 @@ impl Analyser {
         let disabled = self.disabled_diagnostics.clone();
         let non_ascii = self.non_ascii_mode;
         let factories = self.workspace_class_factories.clone();
+        let pack_overlay = self.pack_overlay;
         let no_declarations = tcl_registry::model::DeclaredSurface::new();
         let mut body_fn = |db: &DeferredBody| {
             analyse_proc_body_isolated(
@@ -304,6 +302,7 @@ impl Analyser {
                 non_ascii,
                 Some(no_declarations.clone()),
                 factories.clone(),
+                pack_overlay,
             )
         };
         self.analyse_per_item_with(source, dialect, &mut body_fn)
@@ -395,15 +394,10 @@ impl Analyser {
         self.pending_instances = Some(Vec::new());
         self.pending_bareword_dispatch_sites = Some(Vec::new());
         self.defer_proc_bodies = true;
-        self.pack_definer_seen = false;
         self.walk_commands_top_level(&commands, false, original_command_count);
         self.defer_proc_bodies = false;
         if file_env_pushed {
             self.body_scope_stack.pop();
-        }
-        if self.pack_definer_seen {
-            self.per_item_fallback = Some(PerItemFallback::PackDefiner);
-            return self.fresh_full_analyse(source, dialect);
         }
 
         // Tk activation, first opportunity.  A `package require
@@ -522,22 +516,7 @@ impl Analyser {
         ));
         self.record_noqa_line_suppressions(source);
 
-        // The per-item walk deliberately reads the **un-overlaid**
-        // generation's store here, as it always has
-        // (`registry_handle_for_profile`, not `profile_registry`);
-        // [`super::state::Analyser::analysis_context`] keeps carrying the
-        // pack overlay for the queries that thread it.
-        self.registry = Some(std::sync::Arc::clone(
-            self.environment
-                .as_ref()
-                .expect("resolved at the top of per_item_setup")
-                .plain_context_registry(
-                    &crate::environment_ingress::DocumentEnvironment::keyed_versions(
-                        &self.library_versions,
-                    ),
-                )
-                .commands(),
-        ));
+        self.registry = Some(std::sync::Arc::clone(self.analysis_context().commands()));
         self.refresh_line_index(source);
         // Same recovery known-command universe as `Analyser::analyse` — see
         // `recovery_known_commands` — so per-item analysis matches the
@@ -626,9 +605,13 @@ impl Analyser {
             )> = all
                 .iter()
                 .filter(|(k, _)| {
-                    self.ensemble_record_offsets
-                        .get(*k)
-                        .is_some_and(|&off| off < body_start)
+                    self.result
+                        .ensembles
+                        .iter()
+                        .filter(|r| r.ensemble == **k)
+                        .map(|r| r.at)
+                        .max()
+                        .is_some_and(|at| at < body_start)
                         && db.body_text.contains(crate::naming::key_tail(k))
                 })
                 .map(|(k, subs)| {
@@ -728,7 +711,15 @@ impl Analyser {
                 }
             }
         }
+        self.file_export_tables();
         self.attach_ensemble_facts(&mut deferred);
+        for db in &mut deferred {
+            let start = db.body_tok.span.start() + u32::from(db.body_tok.content_offset);
+            db.identities = self
+                .head_identities
+                .body_identities(&db.body_text, start)
+                .map(std::sync::Arc::new);
+        }
         let deferred = deferred;
         // **Proc duplicates take the fast path.**  A whole-file walk's
         // `all_variables` for a duplicated proc is the *union* of every
@@ -752,14 +743,7 @@ impl Analyser {
             // the shell.  Methods reconstruct a `Method` scope with the class's
             // instance variables pre-bound (see `analyse_proc_body_isolated`).
             let frag = body_fn(db);
-            let fallback = if frag.creates_named_interpreter {
-                Some(PerItemFallback::InterpreterCreation)
-            } else if !frag.proven_scopes_attached {
-                Some(PerItemFallback::ExternalProvenScope)
-            } else {
-                None
-            };
-            if let Some(fallback) = fallback {
+            if let Some(fallback) = frag.fallback {
                 self.per_item_fallback = Some(fallback);
                 return Err(Box::new(self.fresh_full_analyse(source, dialect)));
             }
@@ -979,6 +963,44 @@ impl Analyser {
             }));
     }
 
+    fn merge_created_commands(
+        &mut self,
+        names: std::collections::HashSet<String>,
+        bindings: Vec<super::types::InstanceCommandBinding>,
+        sites: std::collections::BTreeSet<(String, u32)>,
+    ) {
+        self.result.created_instance_commands.extend(names);
+        for binding in bindings {
+            self.record_qualified_instance_command(binding);
+        }
+        self.result.created_command_sites.extend(sites);
+    }
+
+    /// Merge the ensembles one grafted body creates or configures.
+    ///
+    /// The subcommand tables are a union per ensemble, because a flat extend
+    /// would replace a whole table. The `-prefixes 0` set travels with them, or
+    /// an ensemble configured in a body would accept abbreviations again.
+    fn merge_ensembles(
+        result: &mut AnalysisResult,
+        records: Vec<EnsembleRecord>,
+        targets: std::collections::HashMap<
+            String,
+            std::collections::HashMap<String, EnsembleSubcommandTarget>,
+        >,
+        prefixless: std::collections::HashSet<String>,
+    ) {
+        result.ensembles.extend(records);
+        for (ensemble, subs) in targets {
+            result
+                .ensemble_subcommand_targets
+                .entry(ensemble)
+                .or_default()
+                .extend(subs);
+        }
+        result.prefixless_ensembles.extend(prefixless);
+    }
+
     /// The [`Self::graft_proc_body`] half that merges a rebased fragment's
     /// `AnalysisResult` collections into the shell's.  Split out only to
     /// keep each function within the line budget.
@@ -1015,23 +1037,12 @@ impl Analyser {
                 .extend(offsets);
         }
         self.result.object_copies.extend(r.object_copies);
-        // Per-ensemble union, not a flat `.extend()` — the outer key is the
-        // ensemble's own name, and a flat extend would replace one grafted
-        // body's whole inner subcommand map instead of merging into it.
-        for (ensemble, subs) in r.ensemble_subcommand_targets {
-            self.result
-                .ensemble_subcommand_targets
-                .entry(ensemble)
-                .or_default()
-                .extend(subs);
-        }
-        // A body may *create* an ensemble as well as call one, so the
-        // `-prefixes 0` opt-out merges back on the same seam its subcommand
-        // map does — otherwise an ensemble configured inside a body would
-        // come back abbreviation-matching for every later reader.
-        self.result
-            .prefixless_ensembles
-            .extend(r.prefixless_ensembles);
+        Self::merge_ensembles(
+            &mut self.result,
+            r.ensembles,
+            r.ensemble_subcommand_targets,
+            r.prefixless_ensembles,
+        );
         Self::merge_per_object_records(&mut self.result, r.object_methods, r.object_member_state);
         self.result.instance_classes.extend(r.instance_classes);
         // `object_handle_facts` is deliberately **not** merged here.  It has
@@ -1049,12 +1060,11 @@ impl Analyser {
         // it rests on, so a future change that starts producing facts inside a
         // body fragment fails loudly here instead of silently dropping them.
         assert_no_body_object_facts(&r.object_handle_facts);
-        self.result
-            .created_instance_commands
-            .extend(r.created_instance_commands);
-        for binding in r.instance_command_bindings {
-            self.record_qualified_instance_command(binding);
-        }
+        self.merge_created_commands(
+            r.created_instance_commands,
+            r.instance_command_bindings,
+            r.created_command_sites,
+        );
         self.result
             .ambiguous_instance_names
             .extend(r.ambiguous_instance_names);
@@ -1173,11 +1183,6 @@ impl Analyser {
             .extend(frag.instance_class_sites);
         self.pending_var_literal_checks
             .extend(frag.var_literal_checks);
-        // Ensembles declared *inside* this body: the shell needs their
-        // absolute recording offsets to apply the whole-file DFS visibility
-        // rule when it replays the call sites it deferred.
-        // `rebase_fragment_pending` has already shifted them.
-        self.ensemble_record_offsets.extend(frag.ensemble_offsets);
         self.deferred_diagnostics.append(frag.deferred_diagnostics);
         // Replay the body's qualified global reads against the shell's real
         // global scope (rebased to the body's position): a `$::g` read lands as
@@ -1338,7 +1343,8 @@ pub struct BodyFragment {
     class_sites: Vec<super::state::VarCommandSite>,
     /// Literal checks awaiting the document's proven word values.
     proven_sites: Vec<super::diagnostics::ProvenSite>,
-    proven_scopes_attached: bool,
+    /// Why this body has to be walked with its document, if it does.
+    fallback: Option<PerItemFallback>,
     /// Qualified (`::`/`static::`) reads that missed the isolated body's empty
     /// enclosing global scope; replayed on the shell's real globals at graft.
     global_reads: Vec<(String, tcl_lexer::Span)>,
@@ -1413,13 +1419,6 @@ pub struct BodyFragment {
     /// The body used a dynamic interp path ([`super::state::Analyser::dynamic_interp_ops`]).
     dynamic_interp_ops: bool,
     creates_named_interpreter: bool,
-    /// Where inside this body each ensemble the body declares was recorded
-    /// (`super::state::Analyser::ensemble_record_offsets`), body-relative.
-    /// The graft rebases these to absolute and merges them into the shell so
-    /// the tail's `flush_pending_ensemble_subcommand_invocations` can apply
-    /// the whole-file DFS's "declaration precedes the call site" visibility
-    /// rule to an ensemble created inside a proc body.
-    ensemble_offsets: std::collections::HashMap<String, u32>,
     /// Deferred diagnostic sites, body-relative until the graft rebases them.
     deferred_diagnostics: super::state::DeferredDiagnostics,
     /// Every offset-keyed synthetic identity the isolated pass minted
@@ -1459,7 +1458,7 @@ fn seed_ensemble_facts(a: &mut super::state::Analyser, db: &DeferredBody) {
 
 /// Analyse one `proc` **or method** body as an isolated unit at **offset 0** — a
 /// pure function of `(body_text, namespace, scope_name, params, is_method,
-/// seeded_variables)`, so a shifted-but-unedited body is a cache hit
+/// seeded_variables, pack_overlay)`, so a shifted-but-unedited body is a cache hit
 /// (offset-invariant).  The enclosing namespace + params are reconstructed
 /// (a `Method` scope with instance variables pre-bound for methods, a `Proc`
 /// scope otherwise); params / instance vars get a placeholder definition span
@@ -1474,6 +1473,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     non_ascii: super::state::NonAsciiMode,
     declared_commands: Option<tcl_registry::model::DeclaredSurface>,
     workspace_class_factories: Option<std::sync::Arc<super::types::ClassFactoryIndex>>,
+    pack_overlay: u64,
 ) -> BodyFragment {
     // Rebuild into the default-hasher set `Analyser` stores.
     let disabled: std::collections::HashSet<String> = disabled.iter().cloned().collect();
@@ -1485,12 +1485,16 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     // `the_per_item_walk_agrees_with_the_whole_file_walk_cross_file`.
     let mut a = Analyser::with_disabled_diagnostics(disabled)
         .with_non_ascii_mode(non_ascii)
-        .with_workspace_class_factories(workspace_class_factories);
+        .with_workspace_class_factories(workspace_class_factories)
+        .with_pack_overlay(pack_overlay);
     a.profile = crate::environment_ingress::resolve_environment(dialect).analyser_profile();
     a.declared_commands = declared_commands;
     // Offset 0: the body content is the whole source; a synthetic `Str` body
     // token spans it with `content_offset = 0` (no `{` to skip).
     a.source = db.body_text.to_string();
+    if let Some(identities) = &db.identities {
+        a.head_identities = identities.realm();
+    }
     // The isolated pass has no whole-file view, so the constant
     // command-substitution fold may trust only the snapshot
     // the shell attached — and must distrust EVERYTHING when none was
@@ -1504,9 +1508,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     // representable (and never occurs), so clamp to `u32::MAX`.
     let body_len = u32::try_from(db.body_text.len()).unwrap_or(u32::MAX);
     let body_tok = Token::new(tcl_lexer::TokenType::Str, tcl_lexer::Span::new(0, body_len));
-    a.registry = Some(std::sync::Arc::clone(
-        tcl_registry::model::ingress::static_context_for_profile(a.profile).commands(),
-    ));
+    a.registry = Some(std::sync::Arc::clone(a.analysis_context().commands()));
     a.refresh_line_index(&db.body_text);
     // Capture qualified (`::`/`static::`) reads that miss the (empty) enclosing
     // global scope, so the graft can replay them on the shell's real globals.
@@ -1564,12 +1566,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     } else {
         a.analyse_irules_proc_body(&db.body_text, body_tok, &proc_path);
     }
-    // A nested lambda can be rooted in its own namespace. A path outside
-    // this procedure's scope cannot be rebased into the procedure graft.
-    let proven_scopes_attached = a
-        .proven_sites
-        .iter_mut()
-        .all(|site| site.relativise_scope(&proc_path));
+    let fallback = body_fallback(&mut a, &proc_path);
     let proc_scope = super::scope::scope_at_mut(&mut a.result.global_scope, &proc_path)
         .expect("reconstructed proc scope")
         .clone();
@@ -1586,7 +1583,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         cmd_sites: a.cmd_command_sites,
         class_sites: a.class_command_sites,
         proven_sites: a.proven_sites,
-        proven_scopes_attached,
+        fallback,
         global_reads: a.capture_global_reads.unwrap_or_default(),
         global_defs: a.capture_global_defs.unwrap_or_default(),
         disabled_commands: a.pending_disabled_commands,
@@ -1607,9 +1604,25 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         var_literal_checks: a.pending_var_literal_checks,
         dynamic_interp_ops: a.dynamic_interp_ops,
         creates_named_interpreter: !a.possible_interp_creates.is_empty(),
-        ensemble_offsets: a.ensemble_record_offsets,
         deferred_diagnostics: a.deferred_diagnostics,
         minted_synthetics: a.minted_synthetic_names,
+    }
+}
+
+/// Why the body `a` walked in isolation has to be walked with its document.
+fn body_fallback(a: &mut Analyser, proc_path: &[usize]) -> Option<PerItemFallback> {
+    // A nested lambda can be rooted in its own namespace. A path outside
+    // this procedure's scope cannot be rebased into the procedure graft.
+    let proven_scopes_attached = a
+        .proven_sites
+        .iter_mut()
+        .all(|site| site.relativise_scope(proc_path));
+    if !a.possible_interp_creates.is_empty() {
+        Some(PerItemFallback::InterpreterCreation)
+    } else if a.rename_source_is_relative {
+        Some(PerItemFallback::EnclosingContext)
+    } else {
+        (!proven_scopes_attached).then_some(PerItemFallback::ExternalProvenScope)
     }
 }
 
@@ -1838,6 +1851,7 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     }
     for inv in &mut r.command_invocations {
         inv.range = shift(inv.range, d);
+        inv.subcommand_word = inv.subcommand_word.map(|word| shift(word, d));
     }
     r.detached_braced_body_candidates = std::mem::take(&mut r.detached_braced_body_candidates)
         .into_iter()
@@ -1860,6 +1874,10 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     for binding in &mut r.instance_command_bindings {
         binding.creation_offset += d;
     }
+    r.created_command_sites = std::mem::take(&mut r.created_command_sites)
+        .into_iter()
+        .map(|(name, offset)| (name, offset + d))
+        .collect();
     for offset in r.command_replacements.values_mut().flatten() {
         *offset += d;
     }
@@ -1930,6 +1948,9 @@ fn rebase_load_sites(r: &mut AnalysisResult, d: u32) {
     }
     for x in &mut r.namespace_exports {
         x.range = shift(x.range, d);
+    }
+    for x in &mut r.ensembles {
+        x.at += d;
     }
 }
 
@@ -2051,6 +2072,29 @@ fn rebase_scope_names(s: &mut super::types::Scope, fix: &impl Fn(&mut String)) {
     }
 }
 
+/// The ensemble tables of [`rebase_result_names`].
+fn rebase_ensemble_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
+    fix_string_keys(&mut r.ensemble_subcommand_targets, fix);
+    // Same key space as the map's outer keys, so it rebases with it.
+    fix_string_set(&mut r.prefixless_ensembles, fix);
+    for subs in r.ensemble_subcommand_targets.values_mut() {
+        for entry in subs.values_mut() {
+            fix(&mut entry.target);
+        }
+    }
+    for record in &mut r.ensembles {
+        fix(&mut record.ensemble);
+        match &mut record.table {
+            EnsembleTable::Exports(ns) => fix(ns),
+            EnsembleTable::Explicit(entries) => {
+                for (_, entry) in entries {
+                    fix(&mut entry.target);
+                }
+            }
+        }
+    }
+}
+
 /// [`rebase_fragment_synthetic_names`] over the fragment's `AnalysisResult`
 /// fields the graft merges into the shell.
 fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
@@ -2102,14 +2146,7 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
     }
     fix_string_keys(&mut r.rename_offsets, fix);
     fix_string_keys(&mut r.object_copies, fix);
-    fix_string_keys(&mut r.ensemble_subcommand_targets, fix);
-    // Same key space as the map's outer keys, so it rebases with it.
-    fix_string_set(&mut r.prefixless_ensembles, fix);
-    for subs in r.ensemble_subcommand_targets.values_mut() {
-        for entry in subs.values_mut() {
-            fix(&mut entry.target);
-        }
-    }
+    rebase_ensemble_names(r, fix);
     for imp in &mut r.namespace_imports {
         fix(&mut imp.ns);
         fix(&mut imp.pattern);
@@ -2142,6 +2179,13 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
         fix(&mut binding.qualified_name);
         fix(&mut binding.class_q);
     }
+    r.created_command_sites = std::mem::take(&mut r.created_command_sites)
+        .into_iter()
+        .map(|(mut name, offset)| {
+            fix(&mut name);
+            (name, offset)
+        })
+        .collect();
     fix_string_set(&mut r.ambiguous_instance_names, fix);
     fix_string_keys(&mut r.object_methods, fix);
 }
@@ -2198,7 +2242,6 @@ fn rebase_pending_names(frag: &mut BodyFragment, fix: &impl Fn(&mut String)) {
     for site in &mut frag.const_dispatches {
         fix(&mut site.ns);
     }
-    fix_string_keys(&mut frag.ensemble_offsets, fix);
     fix_string_keys(&mut frag.walk_aliases, fix);
     for (target, _) in frag.walk_aliases.values_mut() {
         fix(target);
@@ -2281,15 +2324,17 @@ fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
         tok.span = shift(tok.span, d);
         *span = shift(*span, d);
     }
-    for off in frag.ensemble_offsets.values_mut() {
-        *off += d;
-    }
     let deferred = &mut frag.deferred_diagnostics;
     for candidate in &mut deferred.loop_candidates {
         candidate.condition_span = shift(candidate.condition_span, d);
     }
     for site in &mut deferred.pending_w140 {
         site.span = shift(site.span, d);
+        site.evaluated_arguments_at += d;
+    }
+    for event in &mut deferred.interp_events {
+        event.offset += d;
+        event.end += d;
     }
     for (token, _, fixes, diagnostic_span) in &mut deferred.pending_w304 {
         token.span = shift(token.span, d);
@@ -2780,6 +2825,25 @@ mod tests {
     }
 
     #[test]
+    fn a_relative_rename_in_a_namespace_body_matches_3097() {
+        for (old, new) in [("moved", "kept"), ("other", "kept")] {
+            let src = format!(
+                "proc moved {{}} {{}}\nproc other {{}} {{}}\n\
+                 namespace eval n {{proc moved {{}} {{}}\n\
+                 proc go {{}} {{rename {old} {new}; {new}}}\ngo}}\n"
+            );
+            eq(&src);
+            let result = Analyser::new().analyse_per_item(&src, "tcl8.6");
+            let source = if old == "moved" {
+                "::n::moved"
+            } else {
+                "::other"
+            };
+            assert_eq!(result.renamed_commands["::n::kept"], source, "{src}");
+        }
+    }
+
+    #[test]
     fn renamed_away_builtin_w123_matches() {
         // A top-level rename-away of a builtin plus a later call — the W123
         // deleted-builtin gate reads shell-pass state (`deleted_commands`),
@@ -3035,6 +3099,41 @@ mod tests {
         // `Dog` when it walks the body, so no instance may be recorded
         // (tcllib `halfpipe.tcl` / `fifo2.tcl` shape).
         eq("proc make {} { set d [Dog new] }\noo::class create Dog {}\n");
+    }
+
+    /// A procedure body analysed on its own reads the document's command
+    /// identities, so a replaced or shadowed definer declares no class there
+    /// (tclsh 8.6.18: `info object isa class Ghost` is 0 after each call).
+    #[test]
+    fn a_body_reads_the_documents_command_identities_3176() {
+        const MK: &str = "proc mk {} {\n    clay::define Ghost {method m {} {return 1}}\n}\nmk\n";
+        for (src, declares) in [
+            (format!("proc ::clay::define {{n b}} {{}}\n{MK}"), false),
+            (format!("rename ::clay::define {{}}\n{MK}"), false),
+            (
+                format!(
+                    "namespace eval a {{\nnamespace eval clay {{proc define args {{}}}}\n{MK}}}"
+                ),
+                false,
+            ),
+            (
+                "proc mk {} {\n    rename ::clay::define {}\n    \
+                 clay::define Ghost {method m {} {return 1}}\n}\n"
+                    .to_owned(),
+                false,
+            ),
+            (MK.to_owned(), true),
+            (
+                format!("namespace eval a {{namespace eval clay {{proc define args {{}}}}}}\n{MK}"),
+                true,
+            ),
+        ] {
+            let whole = Analyser::new().analyse(&src, "tcl8.6");
+            let split = Analyser::new().analyse_per_item(&src, "tcl8.6");
+            for result in [&whole, &split] {
+                assert_eq!(!result.all_classes.is_empty(), declares, "{src}");
+            }
+        }
     }
 
     #[test]

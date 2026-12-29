@@ -532,6 +532,13 @@ pub fn split_list_jim(s: &str) -> Vec<Cow<'_, str>> {
 /// `in` estimates) that would rather see a partial list than nothing.
 #[must_use]
 pub fn split_list_lenient(s: &str) -> Vec<Cow<'_, str>> {
+    split_list_lenient_in(s, EscapeSyntax::default())
+}
+
+/// [`split_list_lenient`] under the escape grammar of the release, as
+/// [`split_list_in`] reads it.
+#[must_use]
+pub fn split_list_lenient_in(s: &str, escapes: EscapeSyntax) -> Vec<Cow<'_, str>> {
     let mut out = Vec::new();
     let mut pos = 0;
     while let Ok(Some(el)) = find_element(s, pos) {
@@ -539,7 +546,7 @@ pub fn split_list_lenient(s: &str) -> Vec<Cow<'_, str>> {
         out.push(if el.literal {
             Cow::Borrowed(raw)
         } else {
-            Cow::Owned(backslash_subst(raw).into_owned())
+            Cow::Owned(backslash_subst_in(raw, escapes).into_owned())
         });
         pos = el.next;
     }

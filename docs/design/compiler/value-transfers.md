@@ -1266,6 +1266,15 @@ script that runs a computed script, and a command that is neither a procedure
 of the module nor one of the registry (`after 100 finish`, an `interp alias`),
 whose code the module does not contain.
 
+A callback cannot have run before the command that stores it. The proven-word
+re-run therefore reads the top level a second time, without `any`, up to where
+the script first stores a callback the scan cannot read
+(`CompilationUnit::top_level_before_unread_callback`): in `set o
+-recordcommand; ::bibtex::parse -command handle $o rec` the parse call reads
+the proven `$o` although `handle` is unknown. It does not when a procedure,
+method or other body stores such a callback, since a call may run it anywhere,
+and a loop that stores one is unread from its start.
+
 `incr` of `010` is the release row in one line: it answers 11 under
 Tcl 9.1 and 9.0 and 9 under 8.6, 8.5, and 8.4, so a profile that names no
 release declines.
@@ -1569,10 +1578,9 @@ the existence rung computes as it sweeps.
   since it leaves a scalar and every element its pattern misses in
   place; so `proc p {} { incr n; if {[info exists n]} { puts yes } }`
   keeps its `incr n`, and `collect_rmw_hidden_reads` keeps only the
-  names the SSA does not record. A read inside a script body nested in a
-  substitution other than the protected script of a `catch` and the body of
-  a `try` (`[eval {info exists x}]`, #2323) or an `uplevel 0` body is not
-  recorded, for existence and value reads alike.
+  names the SSA does not record. A read inside a script of known text that a
+  substitution runs in this frame (`[eval {info exists x}]`) is recorded by
+  name.
 - **I230 and O101**: the existence branch fact is an ordinary
   `ConstantBranch` with applied reachability.
 - **S100** (`shimmer/`): an unbind is not a typed value, so a phi that

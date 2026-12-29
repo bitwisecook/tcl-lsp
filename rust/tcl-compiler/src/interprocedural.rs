@@ -37,7 +37,7 @@ mod eager;
 mod transfer;
 
 pub(crate) use completion::CompletionWalk;
-pub(crate) use eager::{DefinitionReach, EagerInvocations};
+pub(crate) use eager::{DefinitionReach, EagerInvocations, Reach, RunWindow};
 pub use transfer::TransferSummaries;
 pub(crate) use transfer::components as procedure_components;
 pub(crate) use transfer::{CallTransfer, ModuleInputs, ModuleProcedures, Rerun, RerunStance};

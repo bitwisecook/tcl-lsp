@@ -41,6 +41,12 @@ right-hand side of a `set` — the same rewrite is reported as
 - Skipped when the exponent is not a small compile-time constant.
 - Skipped for modulo reduction (`x%N` to `x&(N-1)`) when the divisor is not a power of two or the operand may be negative.
 
+## Known difference: the operator in an error message
+
+An operand that is not a number still raises an error, but the message names
+the operator that ran: `"&"` for a `%`, `"*"` for a `**`. See
+[O110](kcs-optimisation-o110-expression-canonicalisation.md#known-difference-the-operator-in-an-error-message).
+
 ## How to disable
 
 Toggle the optimiser profile in your editor settings. See the [optimiser feature](../features/kcs-feature-optimiser.md) for profile options.

@@ -105,7 +105,7 @@ const AXES: &[Axis] = &[
     },
     Axis {
         name: "escapes",
-        values: &["tcl84", "tcl86", "tcl90", "jim"],
+        values: &["tcl84", "f5", "tcl86", "tcl90", "jim"],
     },
     Axis {
         name: "irules_brace_separator",
@@ -231,6 +231,7 @@ impl PackDialect {
         };
         let escapes = match self.axis("escapes") {
             Some("tcl84") => EscapeSyntax::Tcl84,
+            Some("f5") => EscapeSyntax::F5,
             Some("tcl86") => EscapeSyntax::Tcl86,
             Some("tcl90") | None => EscapeSyntax::Tcl90,
             Some("jim") => EscapeSyntax::Jim,

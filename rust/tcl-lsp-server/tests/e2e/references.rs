@@ -1063,3 +1063,29 @@ fn find_references_reaches_an_unopened_tcltest_file_923_idx27() {
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+// A request sent straight after the file is opened must not list only what has
+// been indexed so far: nothing tells the user that the list is short.
+#[test]
+fn references_wait_for_the_startup_scan_3459() {
+    let root = std::env::temp_dir().join(format!("tcl-lsp-refs-3459-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("workspace");
+    let declaring_text = "namespace eval ::pkg { proc helper {} {} }\n";
+    let declaring = root.join("a.tcl");
+    let calling = root.join("b.tcl");
+    std::fs::write(&declaring, declaring_text).expect("declaring file");
+    std::fs::write(&calling, "puts [::pkg::helper]\n").expect("calling file");
+    let declaring = format!("file://{}", declaring.display());
+    let calling = format!("file://{}", calling.display());
+
+    let mut lsp = Lsp::at_workspace_root(&root);
+    lsp.open_document(&declaring, declaring_text);
+    for attempt in ["cold", "settled"] {
+        let found = lsp.references(&declaring, 0, 30, true).to_string();
+        assert!(
+            found.contains(&declaring) && found.contains(&calling),
+            "{attempt}: {found}"
+        );
+    }
+    std::fs::remove_dir_all(&root).ok();
+}

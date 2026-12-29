@@ -2077,34 +2077,30 @@ fn family_control_flow_shapes() {
     }
 }
 
-/// `resolve_option_terminator` must accept a unique subcommand prefix the same
-/// way ensemble dispatch (and `arg_indices_for_role`) does, so an abbreviated
-/// subcommand keeps its subcommand-scoped `--` terminator profile.
+/// `resolve_option_terminator` resolves a subcommand word the way the command
+/// does: `file del` is `file delete`, and BIG-IP refuses `class ma` (#3490).
 #[test]
 fn terminator_resolves_subcommand_prefix() {
-    let reg = registry_for_dialect("f5-irules");
-    // `class match` (F5 iRules) declares a subcommand-scoped `--` terminator.
-    let exact = reg
-        .resolve_option_terminator(
-            "class",
-            &["match", "-nocase", "--"],
-            Some(SurfaceQuery::any_release(Family::F5Irules)),
-        )
-        .expect("class match declares a -- terminator");
-    assert_eq!(exact.subcommand, Some("match"));
-    assert!(exact.options.iter().any(|o| o.name == "--"));
-
-    // The unique prefix `ma` must resolve to the same `match` profile.
-    let abbrev = reg
-        .resolve_option_terminator(
-            "class",
-            &["ma", "-nocase", "--"],
-            Some(SurfaceQuery::any_release(Family::F5Irules)),
-        )
-        .expect("abbreviated `class ma` must keep the -- terminator");
-    assert_eq!(abbrev.subcommand, Some("match"));
-    assert_eq!(abbrev.scan_start, exact.scan_start);
-    assert!(abbrev.options.iter().any(|o| o.name == "--"));
+    let tcl = registry_for_dialect("tcl8.6");
+    let irules = registry_for_dialect("f5-irules");
+    let tcl_query = SurfaceQuery::core(Family::Tcl, "8.6");
+    let irules_query = SurfaceQuery::any_release(Family::F5Irules);
+    for (reg, query, command, word, subcommand) in [
+        (&tcl, tcl_query, "file", "delete", Some("delete")),
+        (&tcl, tcl_query, "file", "del", Some("delete")),
+        (&irules, irules_query, "class", "match", Some("match")),
+        (&irules, irules_query, "class", "ma", None),
+    ] {
+        let found = reg.resolve_option_terminator(command, &[word, "--"], Some(query));
+        assert_eq!(
+            found.as_ref().and_then(|t| t.subcommand),
+            subcommand,
+            "{command} {word}"
+        );
+        if let Some(found) = found {
+            assert!(found.options.iter().any(|o| o.name == "--"));
+        }
+    }
 }
 
 /// String / dict / list operations: subcommand-bearing ensemble shape.

@@ -40,6 +40,7 @@ pub fn spec() -> CommandSpec {
             return_value: "",
         }),
         required_package: Some("tcltest"),
+        is_namespace_exported: true,
         // 0 = the new mode name; 1 = a command prefix invoked as
         // `command expected actual` → 2 appended args (`Exactly(2)`).
         arg_roles: &[(0, ArgRole::Name)],

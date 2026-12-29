@@ -496,15 +496,23 @@ fn sink_for_condition_use_after_decision_suppresses() {
 #[test]
 fn sink_assign_expr_and_assign_value_shapes_are_sinkable() {
     // `sinkable_assignment`'s `AssignExpr` (no cmd-sub) and `AssignValue` (no
-    // `[`) arms: both side-effect-free RHS shapes are sinkable. Isolated so the
+    // `[`) arms: both side-effect-free RHS shapes are sinkable when they cannot
+    // raise, as an `expr` of a known value cannot (#3386). Isolated so the
     // expr-fold / DSE passes don't rewrite the `set` first.
     let ae = sink_only(
-        "proc ::ae {flag y} { set x [expr {$y + 2}]; if {$flag} { puts $x } else { puts no } }",
+        "proc ::ae {flag} { set y 4; set x [expr {$y + 2}]; if {$flag} { puts $x } else { puts no } }",
     );
     assert!(
         ae.iter()
             .any(|(_, r)| r == "set x [expr {$y + 2}]; puts $x"),
         "AssignExpr RHS must be sinkable, got {ae:?}",
+    );
+    let raises = sink_only(
+        "proc ::ae {flag y} { set x [expr {$y + 2}]; if {$flag} { puts $x } else { puts no } }",
+    );
+    assert!(
+        raises.is_empty(),
+        "`$y` may not be a number, got {raises:?}"
     );
 
     let av =

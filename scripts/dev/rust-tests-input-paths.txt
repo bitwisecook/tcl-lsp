@@ -32,6 +32,7 @@ scripts/dev/rust-test-binary-shard.sh
 scripts/dev/rust-test-binary-shards.tsv
 scripts/dev/select-rust-tests-runner.sh
 scripts/dev/persistent-cargo-target.sh
+scripts/dev/enable-tank-mbx.sh
 scripts/dev/test-already-green.sh
 scripts/dev/test-nextest-binary-shards.sh
 scripts/dev/test-rust-tests-paths.sh

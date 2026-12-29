@@ -830,6 +830,10 @@ pub struct ExistenceEntry<'a> {
     /// transfer summary and for a re-run of it under one call
     /// ([`CallerPlaces`]).
     pub caller_places: Option<&'a CallerPlaces>,
+    /// For a script a statement of another function holds, the fact each of
+    /// its names enters with, where one is known: it runs in that function's
+    /// frame. A name without one is linked to a place unknown here.
+    pub host_places: Option<&'a HashMap<String, Existence>>,
 }
 
 impl<'a> ExistenceEntry<'a> {
@@ -850,6 +854,7 @@ impl<'a> ExistenceEntry<'a> {
             dynamic_trace: trace.writes_any_variable(),
             config,
             caller_places: None,
+            host_places: None,
         }
     }
 }
@@ -3173,6 +3178,9 @@ fn entry_fact(
     registry: &CommandRegistry,
     dialect: Option<tcl_dialect::model::SurfaceQuery<'static>>,
 ) -> Existence {
+    if let Some(&fact) = entry.host_places.and_then(|places| places.get(name)) {
+        return fact;
+    }
     let linked = |name: &str| linked_to_state(name, entry);
     let special = |name: &str| special_at_entry(name, entry, registry, dialect);
     let base = place_base(name);
@@ -3226,6 +3234,9 @@ fn linked_to_state(name: &str, entry: ExistenceEntry<'_>) -> bool {
         || entry
             .connection_scoped
             .is_some_and(|scoped| scoped.holds(name))
+        || entry
+            .host_places
+            .is_some_and(|places| !places.contains_key(name))
 }
 
 /// The registry's special variable `name`, when the body is the document's

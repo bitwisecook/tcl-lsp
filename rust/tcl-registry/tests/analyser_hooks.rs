@@ -168,6 +168,9 @@ fn analyser_hook_stamps_match_the_former_guard_list() {
         // without matching the command name.
         ("interp", "create", H::InterpCreate),
         ("interp", "delete", H::InterpDelete),
+        ("interp", "exists", H::InterpQuery),
+        ("interp", "children", H::InterpQuery),
+        ("interp", "slaves", H::InterpQuery),
         ("interp", "hide", H::InterpHide),
         ("interp", "expose", H::InterpExpose),
         ("rename", "", H::Rename),

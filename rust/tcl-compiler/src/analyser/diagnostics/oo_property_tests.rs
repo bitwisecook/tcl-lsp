@@ -235,3 +235,52 @@ fn a_written_configure_behind_the_support_mixin_is_still_judged() {
         ],
     );
 }
+
+#[test]
+fn only_a_mixin_that_can_run_first_silences_the_property_check_2993() {
+    // tclsh 9.0.5 / 9.1.0: `App`, `AppF` and `Rem` fail with bad property
+    // "-zz": must be -p, because the support mixin still comes first. `Pre`
+    // answers `f` and `Set` answers `own`.
+    let src = "oo::class create M { method other {} {} }\n\
+               oo::class create F { method configure args { return f } }\n\
+               oo::configurable create App { property p; mixin -append M; method configure args { return own } }\n\
+               oo::configurable create AppF { property p; mixin -append F }\n\
+               oo::configurable create Pre { property p; mixin -prepend F }\n\
+               oo::configurable create Rem { property p; mixin -append M; mixin -remove M; method configure args { return own } }\n\
+               oo::configurable create Set { property p; mixin -set M; method configure args { return own } }\n\
+               set o0 [App new]\n\
+               $o0 configure -zz 1\n\
+               set o1 [AppF new]\n\
+               $o1 configure -zz 1\n\
+               set o2 [Pre new]\n\
+               $o2 configure -zz 1\n\
+               set o3 [Rem new]\n\
+               $o3 configure -zz 1\n\
+               set o4 [Set new]\n\
+               $o4 configure -zz 1\n";
+    assert_on(
+        &TCL9,
+        src,
+        &[
+            ("W127", 9, 15, "must be -p"),
+            ("W127", 11, 15, "must be -p"),
+            ("W127", 15, 15, "must be -p"),
+        ],
+    );
+}
+
+#[test]
+fn a_mixin_met_before_the_inherited_support_mixin_silences_the_property_check_2993() {
+    // tclsh 9.0.5 / 9.1.0: both calls return `mix`, because the support mixin
+    // `K` shares with its superclass runs at its last place, after `M`.
+    let src = "oo::class create M {method configure args {return mix}}\n\
+               oo::configurable create C {property p}\n\
+               oo::class create J {superclass C; mixin M}\n\
+               oo::configurable create K {superclass J; property q}\n\
+               set k [K new]\n\
+               $k configure -zz 1\n\
+               oo::configurable create L {superclass C; property q; mixin -append M}\n\
+               set l [L new]\n\
+               $l configure -zz 1\n";
+    assert_on(&TCL9, src, &[]);
+}

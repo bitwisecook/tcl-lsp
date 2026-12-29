@@ -308,6 +308,8 @@ pub fn describe_analysis_divergence(
     vec_field!(parts, got, want, namespace_forgets);
     map_field!(parts, got, want, destroyed_commands);
     vec_field!(parts, got, want, namespace_exports);
+    vec_field!(parts, got, want, ensembles);
+    vec_field!(parts, got, want, open_ensemble_dispatches);
     map_field!(parts, got, want, namespace_paths);
     vec_field!(parts, got, want, auto_path_entries);
     vec_field!(parts, got, want, qualified_var_refs);
@@ -324,6 +326,7 @@ pub fn describe_analysis_divergence(
     }
     vec_field!(parts, got, want, created_instance_commands);
     vec_field!(parts, got, want, instance_command_bindings);
+    vec_field!(parts, got, want, created_command_sites);
     vec_field!(parts, got, want, ambiguous_instance_names);
     map_field!(parts, got, want, object_methods);
     vec_field!(parts, got, want, unresolved_command_sites);

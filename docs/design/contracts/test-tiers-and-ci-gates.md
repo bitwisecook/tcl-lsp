@@ -311,8 +311,9 @@ registrations, and the `rust-tests-v2` dependency-cache generation excludes
 Cargo targets so old target-heavy archives cannot be restored; the
 per-registration Cargo target Tank does retain lives outside the checkout and
 is validated on every run
-([tank-persistent-cargo-target.md](tank-persistent-cargo-target.md)). sccache v0.17 is
-measured across registrations rather than assumed to normalise differing
+([tank-persistent-cargo-target.md](tank-persistent-cargo-target.md)). On Tank the
+compiler cache is mbx, as that contract describes; hosted shards use sccache,
+which is measured across registrations rather than assumed to normalise differing
 absolute checkout roots. Its setup, compiler cache, and statistics are
 performance-only: an unavailable cache falls back to direct rustc, while
 failed statistics and non-zero cache-write errors emit workflow warnings

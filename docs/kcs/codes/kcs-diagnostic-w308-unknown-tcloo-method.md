@@ -103,6 +103,25 @@ run time and `W308` is right to report them:
   with a single `-property` argument is how you read one. `$p cget -y`
   above would fail with `unknown method "cget"`.
 
+## Classes that come from a package
+
+Some library classes are described in the command registry rather than
+written in your workspace: Tcllib's `tcl::chan::core`, `tcl::chan::events` and
+`tcl::transform::core`. Their instances are checked like your own, and so are
+your subclasses of them:
+
+```tcl
+package require tcl::chan::events
+oo::class create Source { superclass ::tcl::chan::events }
+set s [Source new]
+$s finalise ch               ;# W308: did you mean 'finalize'?
+$s watch ch                  ;# E002: watch needs thechannel and eventmask
+```
+
+A method you add with `method`, `export` or `oo::objdefine` counts, and `my`
+calls are not checked, because the library's own unexported methods are
+reachable that way.
+
 ## Template methods a subclass supplies
 
 An abstract base class may `my`-dispatch a method it never defines, leaving

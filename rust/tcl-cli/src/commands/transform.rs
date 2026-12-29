@@ -217,7 +217,7 @@ pub fn run_opt(
                 .map(|o| format!("# {}  {}", o.code, o.message))
                 .collect(),
         ));
-        sections.push(out.text);
+        sections.push(ending_in_a_whole_word(out.text));
     }
 
     // A single input keeps the pre-#2120 bytes exactly — no trim, no join.
@@ -267,6 +267,16 @@ pub fn run_opt(
         );
     }
     Ok(0)
+}
+
+/// `text` as it can take a newline after it: a last backslash is a character
+/// at the end of a script and continues the line before a newline.
+fn ending_in_a_whole_word(mut text: String) -> String {
+    let backslashes = text.len() - text.trim_end_matches('\\').len();
+    if backslashes % 2 == 1 {
+        text.push('\\');
+    }
+    text
 }
 
 /// Which minification tier `tcl minify` runs.

@@ -457,7 +457,8 @@ pub enum SyntheticMarker {
     /// A callee that may write any global: it writes a name the source does
     /// not show (`set $target 1`) or runs an unreadable script at the global
     /// frame. The site widens as it does for [`Self::CallerFrameOpaque`], but
-    /// the callee reads no local of its caller.
+    /// the callee reads no local of its caller. A caught script that may write
+    /// any name (`catch {return {*}$opts}`) has the same marker.
     GlobalFrameOpaque,
     /// A call to code the module cannot see — a head the module cannot name
     /// (a literal it neither defines nor the registry ships, an alias to the
@@ -975,60 +976,70 @@ fn for_each_statement_inner(script: &Script, visit: &mut impl FnMut(&Statement),
         return;
     }
     for stmt in &script.statements {
-        visit(stmt);
-        match stmt {
-            Statement::Block { body, .. }
-            | Statement::UpFrame { body, .. }
-            | Statement::While { body, .. }
-            | Statement::Catch { body, .. }
-            | Statement::Foreach { body, .. } => {
-                for_each_statement_inner(body, visit, depth + 1);
-            }
-            Statement::If {
-                clauses, else_body, ..
-            } => {
-                for c in clauses {
-                    for_each_statement_inner(&c.body, visit, depth + 1);
-                }
-                if let Some(b) = else_body {
-                    for_each_statement_inner(b, visit, depth + 1);
-                }
-            }
-            Statement::For {
-                init, next, body, ..
-            } => {
-                for_each_statement_inner(init, visit, depth + 1);
-                for_each_statement_inner(next, visit, depth + 1);
-                for_each_statement_inner(body, visit, depth + 1);
-            }
-            Statement::Try {
-                body,
-                handlers,
-                finally_body,
-                ..
-            } => {
-                for_each_statement_inner(body, visit, depth + 1);
-                for h in handlers {
-                    for_each_statement_inner(&h.body, visit, depth + 1);
-                }
-                if let Some(fb) = finally_body {
-                    for_each_statement_inner(fb, visit, depth + 1);
-                }
-            }
-            Statement::Switch {
-                arms, default_body, ..
-            } => {
-                for a in arms {
-                    if let Some(b) = &a.body {
-                        for_each_statement_inner(b, visit, depth + 1);
-                    }
-                }
-                if let Some(b) = default_body {
-                    for_each_statement_inner(b, visit, depth + 1);
-                }
-            }
-            _ => {}
+        for_each_statement_at(stmt, visit, depth);
+    }
+}
+
+/// `stmt` and every statement nested in it, as [`for_each_statement`] reads
+/// those of a script.
+pub(crate) fn for_each_statement_in(stmt: &Statement, visit: &mut impl FnMut(&Statement)) {
+    for_each_statement_at(stmt, visit, 0);
+}
+
+fn for_each_statement_at(stmt: &Statement, visit: &mut impl FnMut(&Statement), depth: u32) {
+    visit(stmt);
+    match stmt {
+        Statement::Block { body, .. }
+        | Statement::UpFrame { body, .. }
+        | Statement::While { body, .. }
+        | Statement::Catch { body, .. }
+        | Statement::Foreach { body, .. } => {
+            for_each_statement_inner(body, visit, depth + 1);
         }
+        Statement::If {
+            clauses, else_body, ..
+        } => {
+            for c in clauses {
+                for_each_statement_inner(&c.body, visit, depth + 1);
+            }
+            if let Some(b) = else_body {
+                for_each_statement_inner(b, visit, depth + 1);
+            }
+        }
+        Statement::For {
+            init, next, body, ..
+        } => {
+            for_each_statement_inner(init, visit, depth + 1);
+            for_each_statement_inner(next, visit, depth + 1);
+            for_each_statement_inner(body, visit, depth + 1);
+        }
+        Statement::Try {
+            body,
+            handlers,
+            finally_body,
+            ..
+        } => {
+            for_each_statement_inner(body, visit, depth + 1);
+            for h in handlers {
+                for_each_statement_inner(&h.body, visit, depth + 1);
+            }
+            if let Some(fb) = finally_body {
+                for_each_statement_inner(fb, visit, depth + 1);
+            }
+        }
+        Statement::Switch {
+            arms, default_body, ..
+        } => {
+            for a in arms {
+                if let Some(b) = &a.body {
+                    for_each_statement_inner(b, visit, depth + 1);
+                }
+            }
+            if let Some(b) = default_body {
+                for_each_statement_inner(b, visit, depth + 1);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -1500,6 +1511,10 @@ pub enum Statement {
         /// loop vars) while codegen barriers it to the `::tcl::array::for`
         /// ensemble invoke — see `lower_foreach_dispatch`.
         is_array_iteration: bool,
+        /// Whether this is `foreachLine var file body` (Tcl 9.0), whose word is
+        /// a file's name and not a list: the values are unknown and there may be
+        /// none. Codegen calls the command.
+        is_file_iteration: bool,
         /// Per-word source token metadata for the generic runtime fallback
         /// (the `dict for`/`map` barrier and the runtime `foreach`/`lmap`
         /// call), so braced var-lists / bodies are pushed verbatim and
@@ -1638,6 +1653,26 @@ impl Statement {
             tokens: Some(CommandTokens::marker(SyntheticMarker::UnseenCall)),
             foreach_groups: None,
         }
+    }
+
+    /// The array an `array for` reads. Its word names the array and substitutes
+    /// nothing, so no `$` scan sees the read.
+    #[must_use]
+    pub fn iterated_array(&self) -> Option<&str> {
+        let Self::Foreach {
+            iterators,
+            is_array_iteration: true,
+            ..
+        } = self
+        else {
+            return None;
+        };
+        let word = iterators.first()?;
+        Some(crate::naming::element_var_name_braced(
+            &word.list_arg,
+            word.list_braced,
+        ))
+        .filter(|name| !name.is_empty())
     }
 
     /// The definition point of what the `[…]` substitutions in a statement's
@@ -2008,6 +2043,27 @@ impl DeferredWrites {
     }
 }
 
+/// The variable traces that commands of the module's bodies install or remove.
+///
+/// Lowering also finds traces in scripts the module only spells, such as
+/// `uplevel 1 [list trace add variable $v read cb]`. Those stop a rewrite, but
+/// they are too weak a sign to call the variables' values tainted.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StatedVariableTraces {
+    /// The literal names, the leading `::` stripped.
+    pub names: std::collections::BTreeSet<String>,
+    /// A command traces a name computed at run time.
+    pub any: bool,
+}
+
+impl StatedVariableTraces {
+    /// Whether one of these traces may watch `name`.
+    #[must_use]
+    pub fn may_watch(&self, name: &str) -> bool {
+        self.any || self.names.contains(name)
+    }
+}
+
 /// The fact of a build with no module to scan: no callback writes anything.
 pub static NO_DEFERRED_WRITES: DeferredWrites = DeferredWrites {
     names: std::collections::BTreeSet::new(),
@@ -2181,6 +2237,10 @@ pub struct Module {
     /// Forces the propagation optimiser to treat *every* variable as
     /// potentially traced.
     pub has_dynamic_variable_trace: bool,
+    /// The part of [`Self::traced_variables`] and
+    /// [`Self::has_dynamic_variable_trace`] that the module's own commands
+    /// state, see [`StatedVariableTraces`].
+    pub stated_variable_traces: StatedVariableTraces,
     /// The variables the scripts the module stores as callbacks write — see
     /// [`DeferredWrites`]. Populated after lowering, beside
     /// [`Self::traced_variables`].
@@ -2807,6 +2867,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: true,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         };
         if let Statement::Foreach {

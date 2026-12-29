@@ -88,8 +88,8 @@ const DOCTOOLS_CMDS: &[Row] = &[
 const VIRTCHAN_CMDS: &[Row] = &[
     (
         "tcl::chan::cat",
-        Arity::at_least(1),
-        &["tcl::chan::cat chan..."],
+        Arity::at_least(0),
+        &["tcl::chan::cat ?chan ...?"],
         "This command creates the concatenation channel using all the provided channels, and returns its handle.",
     ),
     (

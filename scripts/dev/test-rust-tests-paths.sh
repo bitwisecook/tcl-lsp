@@ -61,6 +61,7 @@ expect_relevant scripts/dev/rust-test-binary-shard.sh
 expect_relevant scripts/dev/rust-test-binary-shards.tsv
 expect_relevant scripts/dev/select-rust-tests-runner.sh
 expect_relevant scripts/dev/persistent-cargo-target.sh
+expect_relevant scripts/dev/enable-tank-mbx.sh
 expect_relevant scripts/dev/test-already-green.sh
 expect_relevant scripts/dev/test-nextest-binary-shards.sh
 expect_relevant scripts/dev/test-rust-tests-paths.sh

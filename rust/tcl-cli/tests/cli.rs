@@ -2325,6 +2325,102 @@ fn diag_accepts_tcllib_virtchannel_class_constructors() {
     }
 }
 
+/// A callback the document does not define may write any variable, but not
+/// before the command that stores it has read its own words (#2453).
+#[test]
+fn diag_reads_a_proven_option_before_an_unread_callback_is_stored() {
+    let option = "set o [string range -recordcommandxx 0 13]\n";
+    let parse = "::bibtex::parse -command handle $o rec\n";
+    let conflicts = |body: &str| {
+        let source = format!("package require bibtex\n{body}");
+        diag_messages(&["diag", "--json", "--dialect", "tcl8.6", "--source", &source])
+            .iter()
+            .filter(|m| m.starts_with("W147") || m.starts_with("W152"))
+            .count()
+    };
+    let written = conflicts("::bibtex::parse -command handle -recordcommand rec\n");
+    assert!(written > 0);
+    assert_eq!(conflicts(&format!("{option}{parse}")), written);
+    // The callback, a loop's earlier turn or a called body may have changed it.
+    for unknown in [
+        format!("{option}after 100 other\nupdate\n{parse}"),
+        format!("{option}while {{[incr n] < 3}} {{\n{parse}update\n}}\n"),
+        format!("proc arm {{}} {{after 1 other; update}}\n{option}arm\n{parse}"),
+    ] {
+        assert_eq!(conflicts(&unknown), 0, "{unknown}");
+    }
+}
+
+/// tclsh 8.6.18 / 9.0.5: `unknown method "frobnicate": must be create, destroy
+/// or new`; `events` has `constructor {}` and rejects extra words, `core` and
+/// `transform` ignore them; a method added with `oo::define` keeps its own
+/// arity (#3138).
+#[test]
+fn diag_checks_tcllib_virtchannel_class_calls() {
+    let wrong = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         ::tcl::chan::core frobnicate a b\n\
+         ::tcl::transform::core cre X\n\
+         ::tcl::chan::events create ::E1 extra\n\
+         ::tcl::chan::events new extra\n"
+    );
+    let extended = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         oo::define ::tcl::chan::core method extra {{}} {{return 1}}\n\
+         set o [::tcl::chan::core new]\n\
+         $o extra 1 2\n\
+         $o initialize a b\n"
+    );
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let errors = |source: &str| {
+            let mut found: Vec<String> =
+                diag_messages(&["diag", "--json", "--dialect", dialect, "--source", source])
+                    .into_iter()
+                    .filter(|m| {
+                        m.starts_with("E0") || m.starts_with("W001") || m.starts_with("W308")
+                    })
+                    .map(|m| m[..4].to_owned())
+                    .collect();
+            found.sort();
+            found
+        };
+        assert_eq!(
+            errors(&wrong),
+            ["E003", "E003", "W001", "W001"],
+            "{dialect}"
+        );
+        assert_eq!(errors(&extended), ["E003"], "{dialect}");
+    }
+}
+
+/// tclsh 8.6.18 / 9.0.5 run each call: a class object extended in place
+/// answers to more than its registry table lists (#3138).
+#[test]
+fn diag_accepts_methods_added_to_a_virtchannel_class_object() {
+    let source = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         oo::objdefine ::tcl::chan::core method made {{}} {{return 1}}\n\
+         ::tcl::chan::core made\n\
+         oo::define ::tcl::chan::events self method built {{}} {{return 1}}\n\
+         ::tcl::chan::events built\n\
+         foreach c {{::tcl::transform::core}} {{oo::objdefine $c method put {{}} {{}}}}\n\
+         ::tcl::transform::core put\n\
+         ::tcl::chan::core create ::Named extra\n"
+    );
+    let messages = diag_messages(&["diag", "--json", "--dialect", "tcl9.0", "--source", &source]);
+    assert_eq!(messages, Vec::<String>::new());
+}
+
+/// `tcl::chan::cat` takes any number of channels, none included; tcllib 2.0
+/// `cat.tcl` declares `args` (#3140).
+#[test]
+fn diag_accepts_tcl_chan_cat_without_channels() {
+    let source =
+        "package require tcl::chan::cat\nputs [tcl::chan::cat]\nputs [tcl::chan::cat a b]\n";
+    let messages = diag_messages(&["diag", "--json", "--dialect", "tcl9.0", "--source", source]);
+    assert_eq!(messages, Vec::<String>::new());
+}
+
 #[test]
 fn diag_suggests_actual_tcllib_provider_requirements() {
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
@@ -3232,6 +3328,23 @@ fn opt_keeps_a_proc_whose_nested_ensemble_implementation_was_replaced() {
         "binary encode base64 abc",
     );
     assert!(out.contains("puts ok\n"), "{out}");
+}
+
+/// #3014: `binary encode` came with Tcl 8.6, so before it a procedure that calls
+/// it raises and has no constant result.
+#[test]
+fn opt_keeps_a_proc_that_calls_a_subcommand_its_release_lacks() {
+    let source = "proc f {} {binary encode base64 abc; return ok}\nputs [f]\n";
+    for (dialect, call) in [
+        ("tcl8.4", "puts [f]\n"),
+        ("tcl8.5", "puts [f]\n"),
+        ("tcl8.6", "puts ok\n"),
+        ("tcl9.1", "puts ok\n"),
+    ] {
+        let out = String::from_utf8(run_tcl(&["opt", "--dialect", dialect, "--source", source]))
+            .expect("utf-8 output");
+        assert!(out.contains(call), "{dialect}: {out}");
+    }
 }
 
 /// Run `tcl diag --json` over one `.sslictcl` document written to a scratch
@@ -6100,6 +6213,45 @@ fn diag_interval_w230_reads_only_substituted_words_in_order_2954() {
             1,
             "{dialect} control"
         );
+    }
+}
+
+/// `-dict` takes the place of the name and value words of `set_property` and
+/// `add_hw_probe_enum`, and of the objects of `apply_bd_automation` (UG835).
+/// The calls are the guide's own (#3546).
+#[test]
+fn a_vivado_dict_option_replaces_positional_words_3546() {
+    let missing = |call: &str| {
+        let out = run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            "xilinx-eda-tcl",
+            "--source",
+            call,
+        ]);
+        String::from_utf8_lossy(&out).contains("\"E002\"")
+    };
+    for call in [
+        "set_property -dict \"POST_CRC enable POST_CRC_ACTION correct_and_continue\" [current_design]",
+        "set_property -dict {PACKAGE_PIN W5 IOSTANDARD LVCMOS33} [get_ports clk]",
+        "set_property -quiet -dict {PACKAGE_PIN W5} [get_ports clk]",
+        "set_property internal_vref {0.75} [get_iobanks 0]",
+        "add_hw_probe_enum -dict {ZERO eq5'h00 RED eq5'h12} [get_hw_probes op1]",
+        "add_hw_probe_enum -no_gui_update -dict {ZERO eq5'h00} [get_hw_probes op1]",
+        "apply_bd_automation -rule xilinx.com:bd_rule:board -dict {/net1 {WIDTH 32}}",
+    ] {
+        assert!(!missing(call), "{call}");
+    }
+    for call in [
+        "set_property -dict {PACKAGE_PIN W5}",
+        "set_property PACKAGE_PIN [get_ports clk]",
+        "set_property -quiet PACKAGE_PIN W5",
+        "add_hw_probe_enum -dict {ZERO eq5'h00}",
+        "add_hw_probe_enum ZERO [get_hw_probes op1]",
+        "apply_bd_automation -rule xilinx.com:bd_rule:board",
+    ] {
+        assert!(missing(call), "{call}");
     }
 }
 

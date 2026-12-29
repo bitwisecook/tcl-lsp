@@ -520,6 +520,25 @@ impl TclVersion {
         }
     }
 
+    /// Whether a bare `tclsh` of this release already provides `package`.
+    ///
+    /// [`Self::core_provided_packages`] plus the three packages our engines
+    /// leave out: `tcl::tommath` (8.5 on), `zlib` (8.6) and `tcl::zlib` (9.0
+    /// on). Measured with `package names` on 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
+    /// 9.1.0.
+    #[must_use]
+    pub fn interpreter_provides_package(self, package: &str) -> bool {
+        self.core_provided_packages()
+            .iter()
+            .any(|core| core.name == package)
+            || match package {
+                "tcl::tommath" => self >= Self::V8_5,
+                "zlib" => self == Self::V8_6,
+                "tcl::zlib" => self >= Self::V9_0,
+                _ => false,
+            }
+    }
+
     /// Whether this core retains Tcl 8's namespace-scope lookup fallback.
     ///
     /// At namespace scope, an unqualified variable name first probes the
@@ -2384,6 +2403,19 @@ mod tests {
         for version in [TclVersion::V9_0, TclVersion::V9_1] {
             assert_eq!(names(version), ["Tcl", "tcl", "TclOO", "tcl::oo"]);
         }
+    }
+
+    #[test]
+    fn interpreter_packages_follow_the_release_3178() {
+        let provided = |package: &str| {
+            TclVersion::ALL.map(|version| version.interpreter_provides_package(package))
+        };
+        assert_eq!(provided("Tcl"), [true; 5]);
+        assert_eq!(provided("tcl::tommath"), [false, true, true, true, true]);
+        assert_eq!(provided("TclOO"), [false, false, true, true, true]);
+        assert_eq!(provided("zlib"), [false, false, true, false, false]);
+        assert_eq!(provided("tcl::zlib"), [false, false, false, true, true]);
+        assert_eq!(provided("Tk"), [false; 5]);
     }
 
     #[test]

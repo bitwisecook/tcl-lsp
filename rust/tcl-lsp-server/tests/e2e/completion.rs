@@ -946,7 +946,10 @@ fn tcl_subcommands_complete_inside_root_and_proc_control_bodies() {
 }
 
 fn string_subcommand_in_written_body(source: &str) -> Option<String> {
-    let mut lsp = irule_completion_server_2733();
+    string_subcommand_at_needle(&mut irule_completion_server_2733(), source)
+}
+
+fn string_subcommand_at_needle(lsp: &mut Lsp, source: &str) -> Option<String> {
     let uri = unique_uri("tcl");
     lsp.open_ready(&uri, source);
     let needle = "string le";
@@ -957,7 +960,7 @@ fn string_subcommand_in_written_body(source: &str) -> Option<String> {
         .unwrap();
     let column = text.find(needle).unwrap() + needle.len();
     let items = by_label(
-        &mut lsp,
+        lsp,
         &uri,
         u32::try_from(line).unwrap(),
         u32::try_from(column).unwrap(),
@@ -1077,6 +1080,335 @@ proc ::oo::define::method {name args body} {puts ignored}
             "{source}"
         );
     }
+}
+
+/// Each source holds one `string le`; the completions that offer the registry
+/// `length` there must be exactly `expected`.
+fn assert_string_length_offered(expected: bool, sources: &[&str]) {
+    let mut lsp = irule_completion_server_2733();
+    for source in sources {
+        let offered = string_subcommand_at_needle(&mut lsp, source).as_deref()
+            == Some("Return number of characters.");
+        assert_eq!(offered, expected, "{source}");
+    }
+}
+
+#[test]
+fn completion_3019_inside_nested_procedures() {
+    assert_string_length_offered(
+        true,
+        &[
+            "proc outer {} {proc inner {} {return [string le abc]}; return [inner]}\nputs [outer]\n",
+            "proc a {} {if {1} {proc b {} {return [string le abc]}}}\n",
+            "namespace eval n {proc a {} {proc b {} {return [string le abc]}}}\n",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "namespace eval n {proc string {a b} {return local}\nproc a {} {proc b {} {return [string le abc]}}}\n",
+            "proc outer {} {proc inner {} {return [string le abc]}}\nrename proc {}\n",
+        ],
+    );
+}
+
+#[test]
+fn completion_3458_inside_a_procedure_defined_in_a_method() {
+    assert_string_length_offered(
+        true,
+        &[
+            "oo::class create C {method m {} {proc z {} {return [string le abc]}}}\n",
+            "oo::class create C {constructor {} {proc z {} {return [string le abc]}}}\n",
+            "oo::class create C {method m {} {proc a {} {proc b {} {return [string le abc]}}}}\n",
+            "namespace eval n {oo::class create C {method m {} {proc z {} {return [string le abc]}}}}\n",
+        ],
+    );
+    // `proc string` in a method makes `string` of the object's namespace, so
+    // the procedures defined there call it.
+    assert_string_length_offered(
+        false,
+        &[
+            "oo::class create C {method m {} {proc string {a b} {return local}\nproc z {} {return [string le abc]}}}\n",
+            "oo::class create C {constructor {} {proc string {a b} {return local}}\nmethod m {} {proc z {} {return [string le abc]}}}\n",
+            "proc ::oo::Helpers::string {a b} {return local}\noo::class create C {method m {} {proc z {} {return [string le abc]}}}\n",
+        ],
+    );
+}
+
+#[test]
+fn completion_3278_inside_a_quoted_word_still_being_written() {
+    assert_string_length_offered(
+        true,
+        &[
+            "puts \"x [string le\"\n",
+            "puts \"x [string le\nset y 1\n",
+            "puts \"x [string le\"\nset y 1\n",
+            "puts [string le\nset y 1\n",
+            "puts \"$a([string le\"\n",
+            "puts \"$a([string le)\"\n",
+            "expr {\"$b [string le\"}\n",
+            "if {\"$b [string le\" eq \"q\"} {puts 1}\n",
+            "proc p {} {\n  puts \"x [string le\"\n  puts \"y\"\n}\n",
+            "puts \"x [format \"a b\" [string le\"\n",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "puts \"x \\[string le\"\nset y 1\n",
+            "puts {x [string le\"}\nset y 1\n",
+            "# x [string le\"\nset y 1\n",
+            "expr {{$b [string le\"}}\n",
+            "proc string {a b} {return local}\nputs \"x [string le\"\nset y 1\n",
+        ],
+    );
+}
+
+#[test]
+fn completion_3278_inside_a_bracketed_namespace_script() {
+    assert_string_length_offered(
+        true,
+        &[
+            "puts [namespace eval n {set c [string le abc]}]\n",
+            "puts [namespace eval n {namespace eval m {set c [string le abc]}}]\n",
+            "proc p {} {return [namespace eval n {set c [string le abc]}]}\n",
+        ],
+    );
+    // `n::string` answers `local` on Tcl 8.4 to 9.1, wherever it is defined.
+    assert_string_length_offered(
+        false,
+        &[
+            "namespace eval n {proc string {a b} {return local}}\nputs [namespace eval n {set c [string le abc]}]\n",
+            "puts [namespace eval n {proc string {a b} {return local}; set c [string le abc]}]\n",
+            "namespace eval m {puts [namespace eval n {set c [string le abc]}]}\nproc ::m::n::string {a b} {return local}\n",
+            "puts [namespace eval n [set c {[string le abc]}]]\n",
+        ],
+    );
+}
+
+#[test]
+fn completion_3019_inside_apply_bodies() {
+    assert_string_length_offered(
+        true,
+        &[
+            "puts [apply {{} {return [string le abc]}}]\n",
+            "apply {{} {return [string le abc]}}\n",
+            "proc p {} {return [apply {{x} {return [string le abc]}} 1]}\n",
+            "namespace eval n {}\napply {{} {return [string le abc]} n}\n",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "namespace eval n {proc string {a b} {return local}}\nputs [apply {{} {return [string le abc]} n}]\n",
+            "proc apply {args} {}\nputs [apply {{} {return [string le abc]}}]\n",
+            "apply {{[string le]} {return 1}} 1\n",
+            "apply {\n{}\n# c\n{set r [string le abc]}}\n",
+            "apply {{} {set r [string le abc]};}\n",
+            "apply {{} {set r [string le abc]} n extra}\n",
+        ],
+    );
+}
+
+#[test]
+fn completion_3019_inside_uplevel_bodies() {
+    assert_string_length_offered(
+        true,
+        &[
+            "proc p {} {uplevel 0 {set r [string le abc]}; return $r}\nputs [p]\n",
+            "proc p {} {uplevel {set r [string le abc]}}\np\n",
+            "proc p {} {return [uplevel #0 {set r [string le abc]}]}\np\n",
+        ],
+    );
+    // The body runs in the caller's namespace, so any shadow may be the one
+    // it reaches: `n::go` answers `local` on Tcl 8.4 to 9.1.
+    assert_string_length_offered(
+        false,
+        &[
+            "namespace eval n {proc string {a b} {return local}\nproc go {} {::p}}\nproc p {} {uplevel 1 {set r [string le abc]}}\nn::go\n",
+            "namespace eval n {proc string {a b} {return local}\nproc go {} {::p}}\nproc p {} {return [uplevel 1 {set r [string le abc]}]}\nn::go\n",
+            "proc uplevel {args} {}\nproc p {} {uplevel 1 {set r [string le abc]}}\n",
+        ],
+    );
+}
+
+#[test]
+fn completion_3019_inside_expressions() {
+    assert_string_length_offered(
+        true,
+        &[
+            "set a(3) 7\nputs [expr {$a([string le abc])}]\n",
+            "if {[string le abc] > 1} {}\n",
+            "proc p {} {while {$a([string le abc]) > 9} {}}\n",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "puts [expr {{[string le]} eq 1}]\n",
+            "rename expr {}\nproc expr {a} {}\nputs [expr {[string le abc]}]\n",
+        ],
+    );
+}
+
+#[test]
+fn completion_3019_inside_unfinished_array_indices() {
+    assert_string_length_offered(
+        true,
+        &[
+            "set c $a([string le",
+            "set c $a([string le\nputs hi\n",
+            "set c $a([string le]\n",
+            "set c $a($b([string le\n",
+            "proc p {} {set c $a([string le}\n",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "set c $a(\\[string le\n",
+            "set c {$a([string le}\n",
+            // An open index swallows the lines below it.
+            "set c $a(x\n# old: [string le abc]\nputs hi\n",
+            "set c $a(\nregexp {^[string le]$} $x\n",
+            "set c $a([list 1\nproc string {a b} {}\nputs [string le abc]\n",
+            "proc p {} {set c $a(\nif {$y} {puts {usage: [string le]}}}\n",
+        ],
+    );
+}
+
+#[test]
+fn completion_3019_inside_unfinished_expression_indices() {
+    assert_string_length_offered(
+        true,
+        &[
+            "if {$a([string le) > 1} {}\n",
+            "if {$a([string le} {}\n",
+            "puts [expr {1 + $a([string le}]\n",
+            "if {$x && ($y || $a([string le} {}\n",
+            "puts [expr {max(1, $a([string le}]\n",
+            "puts [expr {$x ? $a([string le}]\n",
+            "puts [expr {\"$a([string le}]\n",
+            "proc p {} {while {$a([string le} {}}\n",
+            "if {(((($a([string le} {}\n",
+            "if {$x?$y:$a([string le} {}\n",
+            "puts [expr {max(1, min(2, (abs($a([string le}]\n",
+            "puts [expr {($x ? $a([string le}]\n",
+            "puts [expr {$x ? \"$a([string le}]\n",
+            "puts [expr {$x ? $y ? $a([string le}]\n",
+            "puts [expr {((\"x $a([string le}]\n",
+            "puts [expr {$::n::x == [llength \")\"] + $a([string le}]\n",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "puts [expr {1 == {$a([string le}}]\n",
+            "puts [expr {$a(\\[string le}]\n",
+            "puts [expr {1 1 $a([string le}]\n",
+            "if {$x$a([string le} {}\n",
+            "if {1$a([string le} {}\n",
+            "if {$x == 1$a([string le} {}\n",
+            "if {$x$a([string le])} {}\n",
+            "if {1$a([string le])} {}\n",
+            "if {$a(x\n# old: [string le abc]\n} {}\n",
+        ],
+    );
+}
+
+#[test]
+fn completion_3019_inside_eval_bodies() {
+    assert_string_length_offered(
+        true,
+        &[
+            "eval {set c [string le abc]}\n",
+            "proc p {} {eval {set c [string le abc]}}\n",
+            "puts [eval {set c [string le abc]}]\n",
+            "if {1} {eval {if {1} {set c [string le abc]}}}\n",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "proc eval {args} {}\neval {set c [string le abc]}\n",
+            "eval {set c [string le abc]} {}\n",
+            "eval set c {[string le abc]}\n",
+            "namespace eval n {proc string {a b} {}\neval {set c [string le abc]}}\n",
+            "proc string {a b} {}\neval {set c [string le abc]}\n",
+        ],
+    );
+}
+
+/// One command whose script or target is computed does not withhold
+/// completion from the rest of the file.
+#[test]
+fn completion_3019_beside_a_dynamic_command() {
+    assert_string_length_offered(
+        true,
+        &[
+            "proc p {x} {uplevel 1 $x}\nset c [string le abc]\n",
+            "puts [apply {{} {set x 1}}]\nset c $a([string le])\n",
+            "proc p {} {uplevel {set x 1}}\nproc q {} {return [string le abc]}\n",
+            "proc p {x} {eval $x}\nif {1} {set c [string le abc]}\n",
+            "proc p {x} {eval $x}\noo::class create C {method n {} {set c [string le abc]}}\n",
+            "oo::class create C {method m {} {eval $x}\nmethod n {} {set c [string le abc]}}\n",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "proc p {x} {uplevel 1 $x}\nrename string {}\nset c [string le abc]\n",
+            "eval {rename string {}}\nset c [string le abc]\n",
+            "oo::class create C {method n {} {set c [string le abc]}}\nproc [info object namespace [C new]]::string {a b} {}\n",
+            "oo::class create C {constructor {} {interp alias {} [self namespace]::string {} list}\nmethod n {} {set c [string le abc]}}\n",
+            "oo::class create C {constructor {} {namespace path ::other}\nmethod n {} {set c [string le abc]}}\n",
+            "oo::class create C {constructor {} {foreach n {string} {proc [self namespace]::$n args {}}}\nmethod n {} {set c [string le abc]}}\n",
+            "namespace eval m {proc string {a b} {}}\neval $x\noo::class create C {method n {} {set c [string le abc]}}\n",
+            "uplevel #0 {proc string {a b} {}}\nset c [string le abc]\n",
+        ],
+    );
+    // A rebinding the file spells out counts wherever it is written.
+    for rebinding in [
+        "puts [eval {rename string {}}]",
+        "eval \"proc string {a b} {}\"",
+        "eval \"rename string {}\"",
+        "eval \"rename \\\"string\\\" {}\"",
+        "uplevel #0 \"rename string {}\"",
+        "puts [namespace eval :: {rename string {}}]",
+        "puts [apply {{} {rename string {}}}]",
+        "proc p {} {puts [uplevel 1 {rename string {}}]}",
+        "oo::class create C {method m {} {rename ::string {}}}",
+        "interp eval {} rename string {{}}",
+        "{*}{rename string {}}",
+        "puts [eval [list rename string {}]]",
+        "namespace eval n {eval \"proc string {a b} {}\"}",
+        "set s {rename string {}}; eval $s",
+        "eval {interp alias {} string {} list}; eval $s",
+    ] {
+        assert_string_length_offered(false, &[&format!("{rebinding}\nset c [string le abc]\n")]);
+    }
+    // The same words where they rebind something else.
+    assert_string_length_offered(
+        true,
+        &[
+            "proc p {string} {uplevel 1 $string}\nset c [string le abc]\n",
+            "eval {rename foo {}}; eval $x\nset c [string le abc]\n",
+            "eval \"proc f {string} {}\"\nset c [string le abc]\n",
+            "# rename string elements\neval $x\nset c [string le abc]\n",
+            "puts \"usage: proc string args body\"\nset c [string le abc]\n",
+        ],
+    );
+}
+
+#[test]
+fn irule_clock_completes_inside_expression_3019() {
+    assert_irule_clock_subcommands("when CLIENT_DATA {\n    if {[clock s] > 1} {}\n}\n", 1, 16);
+    assert_irule_clock_subcommands(
+        "when CLIENT_DATA {\n    if {$a([clock s]) > 1} {}\n}\n",
+        1,
+        19,
+    );
+    assert_irule_clock_subcommands("when CLIENT_DATA {\n    set c $a([clock s", 1, 21);
 }
 
 #[test]

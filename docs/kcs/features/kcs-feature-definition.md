@@ -19,7 +19,7 @@ all-editors, MCP, analyser
 
 ## Operational context
 
-Resolves proc calls, variable references, namespace-qualified names, and BIG-IP cross-object references to their definition locations. Proc-reference matching is shared with Find References, so the two always agree.
+Resolves proc calls, variable references, namespace-qualified names, and BIG-IP cross-object references to their definition locations. Proc-reference matching is shared with Find References, so the two always agree. The subcommand of an ensemble call (`tool work`) jumps to the proc the ensemble runs, also when the ensemble is in another file.
 
 ## Failure modes
 

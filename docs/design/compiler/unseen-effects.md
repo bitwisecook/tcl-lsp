@@ -229,6 +229,19 @@ Each was unsound before S12, as tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
 | `FunctionUnit::dynamic_barrier_blocks_value_motion` | — | already one function-wide owner over `dynamic_names`; reads the same by-name fact | O102, O104, O119, O125, O130, IRULE3103 |
 | `same_frame_links` (`dynamic_names.destroys`), `irules_checks` (`dynamic_names.is_clear()`), `uri_split` (any marker), `unresolved` (marker spans), `interprocedural::collect_opaque_callee_name_args` (marker after a call) | — | whole-function abstentions or span lookups that already count every marker; no frame-reach policy to choose | W2xx link checks, IRULE checks, W123 |
 
+### A store in a branch ahead of an unseen call
+
+`if {$c} {set q 1}; other $c` may read `q` in `other`, through a merge of the
+store with the version before it. The two consumers ask different questions of
+the SSA form (#3516):
+
+- The optimiser asks `SsaFunction::is_observed_by_unseen_call`, which counts
+  every version the merge brings to the call, so the store stays.
+- W211, W214 and W220 ask `SsaFunction::is_apparently_read_by_unseen_call`. A
+  merge placed only for the call is no read there, so the store is reported,
+  unless the call names the variable (`other q`) or runs a procedure whose
+  `upvar` alias the call does not place.
+
 ## Related
 
 - [frame-effect-summaries.md](frame-effect-summaries.md) — what a *known*

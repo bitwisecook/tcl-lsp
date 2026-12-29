@@ -202,6 +202,16 @@ lookup (so `interp alias {} new` can introspect the redirect), whereas imports
 **are**. Chains (`a→b`, `b→expr`) are literal and resolved per call — never
 pre-flattened.
 
+### coroutine and interp create
+
+`coroutine NAME …` and `interp create NAME` bind NAME as `proc` does: a builtin
+or a procedure of that name is replaced (tclsh 8.6 to 9.1, and 8.4 on for
+`interp create`), and it does not come back when the coroutine ends. The
+registry states both as a `CommandBindingTransition::Define` of kind
+`Command`, so no call of NAME is trusted as what it was (#3262). A computed
+NAME may be any command, as for `rename $a b`. A child's path of several
+elements, `interp create {kid sub}`, names a command of `kid`.
+
 ### namespace import / export / forget
 `export` only *gates* what `import` may pull; it installs nothing. `import`
 installs a transparent `CMD_IMPORTED` redirect that lookups unwrap to the
@@ -234,6 +244,20 @@ compiled `dict for` and `dict map` paths check the live ensemble and target
 before using the built-in loop. A configured target otherwise runs through
 ordinary ensemble dispatch. The same check keeps intrinsic guards tied to
 the shipped map and its live backing commands.
+
+An ensemble reads its table when it is **called**, so static analysis settles
+an ensemble call where the call runs, not where the walk meets it
+(`tcl_compiler::analyser::ensemble_dispatch`, #2992). The analyser logs each
+`namespace ensemble create|configure` and settles the document's calls once
+the walk is over. A proc body therefore sees an ensemble created below it, a
+load-level call sees only what is above it, and a `namespace export -clear` in
+a proc that may never run removes nothing. The head goes through ordinary
+command resolution first, so `tool work` inside `::tool` reaches the ensemble
+`::tool` unless `::tool::tool` exists. A call whose head no definition in its
+document explains is published as an `OpenEnsembleDispatch`; the workspace
+index settles it with the same `DispatchTable` against the ensembles, exports
+and procs of every document. Where no `source` or `package require` orders two
+documents, the other one's load-level commands count as run.
 
 ## AOT compiler implications — the binding lattice
 

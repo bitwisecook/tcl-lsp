@@ -1920,6 +1920,14 @@ fn a_workspace_pack_subcommand_arity_error_is_published() {
     assert_eq!(arity.len(), 1, "{diagnostics:#?}");
     assert_eq!(arity[0]["range"]["start"]["line"], 2, "{arity:#?}");
 
+    // #2957: a pack command without authored hover text still says what it is.
+    let command = hover_text(&lsp.hover(&uri, 2, 0));
+    assert!(command.contains("`cad`"), "{command}");
+    assert!(command.contains("`cad` pack"), "{command}");
+    assert!(command.contains("Arguments: 1 or more"), "{command}");
+    let subcommand = hover_text(&lsp.hover(&uri, 2, 4));
+    assert!(subcommand.contains("cad box x y z"), "{subcommand}");
+
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -1976,6 +1984,49 @@ fn a_workspace_proc_implementing_a_pack_command_keeps_the_pack_spec() {
     assert_pack_tokens(&mut lsp, "before the library is open");
     lsp.open_ready(&file_uri(&root.join("lib.tcl")), library);
     assert_pack_tokens(&mut lsp, "after the library is indexed");
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// #2955: the formals and body of a pack procedure-definer are one frame, as
+/// `proc`'s are. A name the body never receives is still reported.
+#[test]
+fn a_pack_procedure_definer_binds_its_formal_parameters() {
+    let root = workspace("pack-formals");
+    write(&root.join(".tcl-lsp/definer.tclspec"), KEYWORD_DEFINER_PACK);
+    let source = "MyDef foo {a {b 2} args} { puts $a$b$args }\n\
+                  MyDef bar {a} { puts $a$absent }\n\
+                  set c 1\nputs $c\nMyDef baz {} { puts $c }\n";
+    let doc = root.join("use.tcl");
+    write(&doc, source);
+
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    await_pack_named(&mut lsp, "definer");
+    let uri = file_uri(&doc);
+    lsp.open_ready(&uri, source);
+    let unset = |diagnostics: &[Value]| -> Vec<(u64, String)> {
+        diagnostics
+            .iter()
+            .filter(|d| d["code"] == "W210")
+            .map(|d| {
+                (
+                    d["range"]["start"]["line"].as_u64().unwrap_or_default(),
+                    d["message"].as_str().unwrap_or_default().to_owned(),
+                )
+            })
+            .collect()
+    };
+    let diagnostics =
+        lsp.await_diagnostics_settled(&uri, std::time::Duration::from_secs(5), |diagnostics| {
+            unset(diagnostics).len() >= 2
+        });
+    let found = unset(&diagnostics);
+    assert_eq!(found.len(), 2, "{diagnostics:#?}");
+    assert!(
+        found[0].0 == 1 && found[0].1.contains("'absent'"),
+        "{found:?}"
+    );
+    assert!(found[1].0 == 4 && found[1].1.contains("'c'"), "{found:?}");
 
     let _ = std::fs::remove_dir_all(&root);
 }
