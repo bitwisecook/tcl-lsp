@@ -8,7 +8,7 @@
 # --- Readability candidates (O111, O114, O115, O117, O120) ---
 
 # O114: incr idiom
-set count 0
+set count [llength $argv]
 set count [expr {$count + 1}]
 puts $count
 
@@ -27,10 +27,7 @@ proc greet {name} {
     }
 }
 
-# O115: redundant nested expr.  O115 unwraps this `return` body — it is not
-# limited to branch conditions.  Only `aggressive` rewrites it *here*, and the
-# reason is elsewhere in this file: the `factorial` stanza below stops O115
-# being reported at all in a single pass (see README.md).
+# O115: redundant nested expr, in a `return` body as in a branch condition.
 proc double_expr {x} {
     return [expr {[expr {$x * 2}]}]
 }
@@ -46,6 +43,7 @@ proc passthrough {x} {
 }
 
 set timeout 30
+set request_count [llength $argv]
 set half [expr {$timeout / 2}]
 set threshold [expr {$timeout + 10}]
 set candidate [expr {$request_count + 1 + 2}]
@@ -114,9 +112,7 @@ proc format_name {first last} {
 # --- Recursion transforms (O121, O122, O123) ---
 
 # O122: every self-call is in tail position and passes one argument per
-# parameter, so the whole proc becomes a `while {1}` loop. Overlap selection
-# prefers it over the per-site O121 `tailcall` rewrite covering the same
-# range. See README.md and `tail_call_loop_conversion_o122`.
+# parameter. See README.md for why it is left as written.
 proc factorial {n {acc 1}} {
     if {$n <= 1} {
         return $acc

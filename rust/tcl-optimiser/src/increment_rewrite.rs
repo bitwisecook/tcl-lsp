@@ -342,16 +342,17 @@ fn prospective_increment(
         segment,
     );
     proposed.facts.source_binding = Some(increment_binding);
-    let native =
-        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
-            registry, metadata, &proposed,
-        )?;
-    native.numeric_store_production()?;
-    let outputs = native.mutation_places(&binding.variable_context, registry);
     let original =
         tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
             registry, metadata, tokens,
         )?;
+    let native =
+        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+            registry, metadata, &proposed,
+        )?
+        .with_variable_word_of(&original)?;
+    native.numeric_store_production()?;
+    let outputs = native.mutation_places(&binding.variable_context, registry);
     if outputs != original.mutation_places(&binding.variable_context, registry)
         || !binding
             .sole_rhs_read_store_observations()?

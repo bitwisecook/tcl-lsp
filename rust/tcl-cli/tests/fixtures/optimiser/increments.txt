@@ -1,0 +1,40 @@
+=== tcl8.4
+proc p {n} {set x [llength $n]; set x [expr {$x + 1}]; puts $x}
+p {1 2}
+=== tcl8.5
+proc p {n} {set x [llength $n]; set x [expr {$x - 1}]; return $x}
+puts [p {1 2}]
+=== tcl8.6
+proc p {n} {set x [llength $n]; set x [expr {$x - 3}]; puts $x}
+p 3
+=== tcl9.0
+proc p {n} {set x [llength $n]; set x [expr {5 + $x}]; puts $x}
+p 3
+=== tcl8.6
+proc p {n} {for {set x 0} {$x < $n} {incr x} {set x [expr {$x + 1}]; puts $x}}
+p 3
+=== tcl8.4
+proc p {n} {set x 010; set x [expr {$x + 1}]; puts $x}
+p 1
+=== tcl9.0
+proc p {n} {set x 010; set x [expr {$x + 1}]; puts $x}
+p 1
+=== tcl8.6
+proc p {n} {set x $n; set x [expr {$x + 1}]; puts $x}
+p 1.5; p 010; p 0x10
+=== tcl8.6
+proc p {n} {set x [llength $n]; set x [expr {$x + 1.0}]; puts $x}
+p {1 2}
+=== tcl8.6
+proc p {n} {upvar 1 $n g; set g [llength $n]; set g [expr {$g + 1}]; puts $g}
+set q 5; p q; puts $q
+=== tcl8.6
+proc p {n} {set x [llength $n]; trace add variable x read {uplevel 1 set x 9 ;#}; set x [expr {$x + 1}]; puts $x}
+p {1 2}
+=== tcl9.0
+proc p {n} {set a(k) [llength $n]; set a(k) [expr {$a(k) + 1}]; puts $a(k)}
+p {1 2}
+=== tcl8.6
+proc incr args {puts mine}
+proc p {n} {set x [llength $n]; set x [expr {$x + 1}]; puts $x}
+p {1 2}

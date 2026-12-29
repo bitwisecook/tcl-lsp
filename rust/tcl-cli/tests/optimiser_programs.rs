@@ -435,3 +435,15 @@ fn a_store_outlives_reads_whose_rewrite_is_disabled() {
         assert!(common::run_tcl(&args).contains("set n 41"), "{flags:?}");
     }
 }
+
+/// A step of an integer variable becomes `incr`, and runs as it did. Integers
+/// of 8.4 have a fixed width, so a step there needs its range proved as well.
+#[test]
+fn steps_of_a_variable_become_incr() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/increments.txt"));
+    let program = "proc p {n} {set x [llength $n]; set x [expr {$x + 1}]; puts $x}\np {1 2}\n";
+    for release in ["8.5", "8.6", "9.0", "9.1"] {
+        let out = optimised(program, &format!("tcl{release}")).unwrap_or_default();
+        assert!(out.contains("; incr x; "), "{release}: {out}");
+    }
+}

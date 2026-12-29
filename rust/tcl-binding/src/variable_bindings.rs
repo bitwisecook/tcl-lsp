@@ -124,6 +124,20 @@ impl OriginalVariableInvocation {
         self
     }
 
+    /// The first operand alone, in a command of `count` arguments.
+    pub(crate) fn first_of(&self, count: usize) -> Self {
+        fn first<T: Clone>(operands: &[Option<T>], count: usize) -> Vec<Option<T>> {
+            let mut kept = operands.iter().take(1).cloned().collect::<Vec<_>>();
+            kept.resize(count, None);
+            kept
+        }
+        Self {
+            compiled_operands: first(&self.compiled_operands, count),
+            inputs: first(&self.inputs, count),
+            compiled_locals: first(&self.compiled_locals, count),
+        }
+    }
+
     /// What two runs of one invocation agree on: an operand whose bytes differ
     /// between them, such as a value a loop changes, names no place, and the
     /// others keep theirs. `None` where the runs disagree on the operand count

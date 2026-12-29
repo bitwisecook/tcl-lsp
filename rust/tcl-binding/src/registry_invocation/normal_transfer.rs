@@ -425,6 +425,21 @@ impl NormalTransferInvocation {
         Some(origin)
     }
 
+    /// A proposed command whose first argument is the first argument of
+    /// `original`: both words name the variable in the same frame, so the
+    /// proposal addresses it as `original` did.
+    #[must_use]
+    pub fn with_variable_word_of(mut self, original: &Self) -> Option<Self> {
+        if self.argument_literal(0)? != original.argument_literal(0)? {
+            return None;
+        }
+        self.original_operands = original
+            .original_operands
+            .as_deref()
+            .map(|operands| std::sync::Arc::new(operands.first_of(self.argument_count())));
+        Some(self)
+    }
+
     /// Bound contents changes, including destruction; no runtime dispatch licence.
     #[must_use]
     pub fn mutation_places(

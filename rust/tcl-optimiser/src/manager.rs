@@ -185,6 +185,26 @@ pub fn optimise_unit_raw(
     ctx.optimisations
 }
 
+/// `raw` without the `incr` rewrites that need a conversion beside them, where
+/// the stored value itself folds to a constant.
+fn without_steps_of_known_values(raw: &[Optimisation]) -> std::borrow::Cow<'_, [Optimisation]> {
+    let folds = |step: &Optimisation| {
+        raw.iter().any(|other| {
+            other.code == DiagCode::O101
+                && !other.hint_only
+                && step.span.start() <= other.span.start()
+                && other.span.end() <= step.span.end()
+        })
+    };
+    let replaced = |step: &Optimisation| {
+        step.code == DiagCode::O114 && !step.replacement.starts_with("incr ") && folds(step)
+    };
+    if !raw.iter().any(replaced) {
+        return std::borrow::Cow::Borrowed(raw);
+    }
+    raw.iter().filter(|step| !replaced(step)).cloned().collect()
+}
+
 /// The second half of [`optimise_unit`]: the **whole-module tail** over a
 /// canonicalised raw optimisation set — overlap selection, const-propagation/dead-store
 /// coupling, the resurrected-reference guard, and group renumbering.  Reads
@@ -216,6 +236,7 @@ pub fn finalise_optimisations(
         without_introduced_characters(raw, &cu.source)
     };
     let readable = without_replaced_builtins(&readable, cu);
+    let readable = without_steps_of_known_values(&readable);
     let mut selected = select_non_overlapping(&readable);
     // Couple constant propagation with dead-store removal: a `set x <const>`
     // whose every use was propagated away by a *surviving* O100/O101/O102/O103

@@ -25,6 +25,7 @@ use super::{
 };
 use std::collections::HashMap;
 use std::sync::Arc;
+use tcl_binding::command_binding::SourceVariableReadResidual;
 use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -224,18 +225,23 @@ enum PreparedProcedureBuild<'a> {
 }
 
 /// Whether several activations entered `body`: their join names no procedure
-/// frame for any of its commands.
+/// frame for any of its commands. A command that ran code out of sight also
+/// loses its frame, but each of its reads still has the one activation.
 fn joins_activations(body: &tcl_binding::command_binding::ir::Script) -> bool {
     !body
         .statements
         .iter()
         .filter_map(|statement| body.retained_source_tokens_for_statement(statement))
-        .filter_map(CommandTokensBinding::source_binding)
-        .any(|binding| {
-            matches!(
-                binding.variable_frame.layout(),
-                VariableExecutionFrame::Procedure { .. }
-            )
+        .any(|tokens| {
+            tokens.source_binding().is_some_and(|binding| {
+                matches!(
+                    binding.variable_frame.layout(),
+                    VariableExecutionFrame::Procedure { .. }
+                )
+            }) || tokens.facts.variable_accesses.iter().any(|access| {
+                access.context_alternatives().len() == 1
+                    && access.context_residual() == SourceVariableReadResidual::Closed
+            })
         })
 }
 
