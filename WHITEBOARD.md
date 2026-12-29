@@ -1069,6 +1069,23 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-29T19:59Z **#3605 (TclOO thread) and #3606 (@06) are marked for 2.2.8.** #3605: `tcl opt` deletes the code after a loop on an instance variable that `my` or `next` changes; it goes into pull request 5. #3606: rename misses a variable that is the command word, as in `$o method`; it goes into pull request 6.
 - 2026-12-29T19:59Z **#3591 is checked**: 120 configurations, none wrong, 51 wrong on `rust`. Pull request 2 uses `c2ab8c2121`.
 
+- 2026-12-29T20:09Z **All TclOO work belongs in 2.2.8 (the maintainer, 20:09Z). New order of the pull requests, one in CI at a time:**
+  1. #3442.
+  2. First runtime branch with 06 (`c2ab8c2121`).
+  3. W210 branch (02, 05, 07, 09) with 17.
+  4. 04 with both parts of 13.
+  5. Optimiser: 03, 08, 11, 14, and #3605.
+  6. Warnings, collected by @05: 01, 02 (#3593), 04, 05, 06 (#3606), 07, 09, seven tcltest fixes.
+  7. Runtime and speed: 10, 11, 12, 13, 16, 17; tcltest A, B, G, H; TclOO part 1 (definition words, known members).
+  8. TclOO part 2 (class of an object, member rename, editor help).
+  9. tcltest C and D.
+  10. tcltest E and F with the new TclOO checks.
+  Then the freeze.
+  - **TclOO in the runtimes** (10, 11, 12, 16) has no number of its own. It changes only `rust/tcl-vm` and `runtime/rust`, and it is split into small finished parts. Each part joins the next pull request from 7 on. The last chance is 10.
+  - **What isn't ready when a pull request is called goes into the next one.** Nobody waits.
+  - **Generated tables and code numbers in 10:** 07 and the TclOO thread agree the new code numbers before they start. One of them regenerates the tables once, on the joined head. A new check gives no false warning on Tcllib, or it is off by default.
+  - **Files:** `references.rs` and `rename.rs` are 06's until 6 is called, the TclOO thread's for 8, and then 06's again. `completion.rs`, `hover.rs` and `signature_help.rs` are the TclOO thread's for 8, then 08's. `workspace_index.rs` is 17's until 7 is called, then the TclOO thread's.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
@@ -1410,27 +1427,28 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-29T20:05Z on `rust` `1d0d55276a` (#3576). 20 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-29T20:09Z on `rust` `1d0d55276a` (#3576). 28 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | Checks ahead of the merges, merges, board | #3503: draft, on hold | #3442, then the first runtime pull request |
-| 01 | active | #3419 is in #3442; #3344, lost W210 | #3442 | #3284 #3574 #3575 #3590, on the W210 branch's head |
-| 02 | active | Joined W210 branch with 05, 07 and 09 (`claude/2.2.8-02-w210-wip`) | — | My check, then its call after 06 |
-| 03 | active | Optimiser branch `claude/chunk-03-3406-wip` at `b29ddbe7d9`, with #3570 | — | Joins `2.2.8-11-3347` and 08's #3566; last in the order |
-| 04 | active | `5f9852a4a1` ready; taint: #3473 #3474 #3533 #3563 | — | Its call after 17 |
-| 05 | active | `66b1f4fe12` is in 02's branch; #3551 | — | #3551 |
-| 06 | active | `ce47330aa9`, plus #3582 and #3591 | — | Its call after the first runtime pull request |
-| 07 | active | In 02's branch; #3564 #3538 #3548 | — | The three left |
-| 08 | active | #3568 is in the first runtime branch; #3566 #3567 #3539 | — | With 03 |
-| 09 | active | `24cdd8e1ad` is in 02's branch | — | Nothing left without code |
-| 10, 12 | active | First runtime branch; comparison with `tclsh_parity` of `work` | — | Report or fix what differs |
-| 11 | active | `4b9104b275` is in the first runtime branch; #3573 | — | #3573 |
-| 13 | active | Two pull requests: #3371 and others, then #2544 and others | — | After 04 |
-| 14, 15 | active | #3442 | #3442 `14b35aa9d0`: in CI, one thread open | Merge when green and reviewed; then #2551 |
-| 16 | active | First runtime pull request (`claude/project-thread-04urmf`, `12c4a3cd8f`) | — | Its full run, then its call after #3442 |
-| 17 | active | `0b089b3ac5` ready; #3586 | — | Its call after 02 |
-| 18 | active | #3591; #3090 after the release | #3090: conflicts | #3591 to 06 |
+| 00 | active | Checks ahead of the merges, merges, board | #3503: draft, on hold | Merge #3442, then call 2 |
+| 01 | active | #3284 #3574 #3575 #3590 #3592 | — | 6 |
+| 02 | active | Joined W210 branch with 05, 07 and 09, `5a72e7c3d3`; #3593 | — | 3, after my check of `5a72e7c3d3`; #3593 in 6 |
+| 03 | active | Optimiser branch `claude/chunk-03-3406-wip`, `b29ddbe7d9` | — | 5, joined with 08, 11 and 14 |
+| 04 | active | `5f9852a4a1`, joined with both parts of 13; taint | — | 4; taint in 6 |
+| 05 | active | #3551 ready at `98a020e2b3`; #3607 #3608 | — | Collects 6 |
+| 06 | active | `c2ab8c2121` with #3582, #3591 and the first runtime branch | — | 2, after #3442; #3606 in 6; tcltest D |
+| 07 | active | #3564 #3538 #3548 | — | 6; tcltest F |
+| 08 | active | #3566 #3567; formatter #3594 to #3597, #3603 | — | 5 and 7; tcltest E |
+| 09 | active | #3609 to #3612, then #3613 #3614 | — | 6 |
+| 10, 12, 16 | active | Runtime; the first runtime branch is in 2 | — | 7; TclOO in the runtimes |
+| 11 | active | #3573 at `9898ed5785`; second optimiser part | — | 5 and 7 |
+| 13 | active | `449100e633`; second part | — | 4 and 7 |
+| 14, 15 | active | #3442; #2551; tcltest H | #3442 `14b35aa9d0`: in CI, no failure | 5 and 7 |
+| 17 | active | `0b089b3ac5`; scan time | — | 3; #2979 #2940 #3586 #2961 in 7 |
+| 18 | active | tcltest B; #3090 after the release | #3090: conflicts | 7 |
+| tcltest | active | A and C | — | A in 7, C in 9 |
+| TclOO | active | #3605; parts 1 and 2 | — | 5, 7 and 8 |
 
 ## Chunks
 
