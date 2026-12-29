@@ -188,8 +188,9 @@ impl CodegenCtx<'_> {
                 // Decoded here, so this is the operand's finished value and
                 // must not be read back as source: `expr {"{abc}"}` answered
                 // `abc` because the value `{abc}` was pushed substituting and
-                // the VM took it for a braced literal.
-                self.push_word_value(&backslash_subst_in(inner, self.escapes));
+                // the VM took it for a braced literal. A `${` or `[` in it came
+                // from an escape (`"\x24{a}"`), so it is text too.
+                self.push_lit_exact(&backslash_subst_in(inner, self.escapes));
                 return false;
             }
             match super::helpers::parse_subst_template(inner, self.word_config()) {
