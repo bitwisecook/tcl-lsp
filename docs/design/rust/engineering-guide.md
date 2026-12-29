@@ -348,6 +348,7 @@ rust/
   # --- tooling ---
   tcl-explorer/           compiler-explorer pipeline + serialiser (CLI/TUI/WASM consume this)
   tcl-diagram/            flow/diagram extraction              tcl-spec-studio/  registry spec studio
+  tcl-test-runner/        runs tcltest files in a real shell, JSON lines out (CLI + server)
   tcl-cli-support/        shared CLI plumbing for the native tcl / f5 CLIs
   tcl-cli/                native `tcl` CLI (incl. `tcl explore --serve`)   f5-cli/  native `f5-query` CLI
   tcl-pkg/                package manager (manifest/resolver/lockfile/CAS/venv/docker)

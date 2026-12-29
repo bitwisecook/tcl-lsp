@@ -47,5 +47,6 @@ pub mod report;
 pub mod spec;
 pub mod spec_probe;
 pub mod spec_test;
+pub mod test;
 pub mod transform;
 pub mod venv;

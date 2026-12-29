@@ -26,9 +26,8 @@
 //! added alongside. New flags slot into the existing structs without reshaping
 //! the tree.
 
+use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
-
-use std::ffi::OsStr;
 
 use clap::builder::{NonEmptyStringValueParser, PossibleValue, TypedValueParser};
 use clap::{Arg, Args, Command as ClapCommand, Parser, Subcommand};
@@ -666,6 +665,13 @@ pub enum Command {
         action: PkgCommand,
     },
 
+    /// Run tcltest files in a real Tcl shell and report each test.
+    ///
+    /// The files run with your permissions, as `tclsh FILE` would run them.
+    /// Exit status: 0 when every test passed or was skipped, 1 when one failed
+    /// or a file stopped early, 2 when nothing could be run.
+    Test(TestArgs),
+
     /// Manage isolated Tcl package virtual environments.
     Venv {
         #[command(subcommand)]
@@ -831,6 +837,59 @@ pub enum SpecCommand {
     /// package in is the operator's project's, found from the working
     /// directory. Nothing here runs at editor load.
     Test(SpecTestArgs),
+}
+
+/// Flags of `tcl test`.
+#[derive(Debug, Args)]
+pub struct TestArgs {
+    /// Test files, or directories whose `*.test` files to run.
+    #[arg(value_name = "PATH", required = true)]
+    pub paths: Vec<PathBuf>,
+
+    /// The kind of shell to run the tests in: the newest one in `TCL_VENV` or
+    /// on `PATH`. `tcltest` and `tktest` are the shells `make tcltest` and
+    /// `make tktest` build from the Tcl and Tk sources, with the C test
+    /// commands (`testobj`, …) that Tcl's own tests use.
+    #[arg(
+        long,
+        value_name = "NAME",
+        value_parser = ["tclsh", "tcltest", "wish", "tktest"],
+        default_value = "tclsh"
+    )]
+    pub shell: String,
+
+    /// Run the tests in this shell, of any of the four kinds.
+    #[arg(long, value_name = "PATH", conflicts_with = "shell")]
+    pub tclsh: Option<PathBuf>,
+
+    /// Start the shell in this directory.
+    #[arg(long, value_name = "DIR")]
+    pub cwd: Option<PathBuf>,
+
+    /// Run only the test with this exact name. Repeatable.
+    #[arg(long, value_name = "NAME")]
+    pub name: Vec<String>,
+
+    /// Run only the tests whose name matches this glob pattern. Repeatable.
+    #[arg(long = "match", value_name = "PATTERN")]
+    pub matching: Vec<String>,
+
+    /// Leave out the tests whose name matches this glob pattern. Repeatable.
+    #[arg(long, value_name = "PATTERN")]
+    pub skip: Vec<String>,
+
+    /// Write one JSON object per line, as each test ends.
+    #[arg(long)]
+    pub json: bool,
+
+    /// Stop the shell and exit when standard input closes, for a program that
+    /// starts this one.
+    #[arg(long)]
+    pub stop_on_eof: bool,
+
+    /// Further tcltest options, such as `-- -constraints knownBug`.
+    #[arg(last = true, value_name = "TCLTEST-OPTION")]
+    pub tcltest: Vec<OsString>,
 }
 
 /// Flags of `tcl spec test`.

@@ -97,6 +97,8 @@ tower = { version = "0.5", features = ["util"] }
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 tokio = { version = "1", features = ["io-std", "io-util", "rt-multi-thread", "sync", "macros", "time"] }
 tower-lsp-server = "0.23"
+# `--tcltest`, for the editors' test panels.
+tcl-test-runner = { path = "../tcl-test-runner" }
 
 # Evidence-only extension of the native Tokio dependency. Cargo evaluates the
 # custom cfg from RUSTFLAGS, so the taskdump feature is absent from ordinary
@@ -141,6 +143,7 @@ tokio = { version = "1", default-features = false, features = ["sync", "macros",
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 redb = "5"
+tcl-test-support = { path = "../tcl-test-support" }
 
 [dev-dependencies]
 temp-env = "0.3"
