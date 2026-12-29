@@ -53,7 +53,7 @@ use tcl_runtime_api::guard::{
 };
 use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 
-use crate::arity::UsageWords;
+use crate::arity::{Rewrite, UsageWords};
 use crate::builtins;
 use crate::frame::{FrameStack, Link, VarError};
 use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
@@ -1119,6 +1119,8 @@ pub struct InterpState {
     cancellation: RefCell<tcl_cmd_core::interp::Cancellation>,
     /// The frame whose inline exception range consumes an ordinary cancellation.
     cancellation_handler_frame: Cell<Option<usize>>,
+    /// The rewrites, outermost first, that made the command to dispatch next.
+    pub(crate) rewrites: RefCell<Vec<Rewrite>>,
     /// A nested compiled range bypassed its handler and is returning through
     /// the same bytecode unit, even if it consumed the ordinary cancel flag.
     skip_inline_handlers: Cell<bool>,
@@ -1534,6 +1536,7 @@ impl Interp {
             recursion_limit: Cell::new(RECURSION_LIMIT),
             cancellation: RefCell::default(),
             cancellation_handler_frame: Cell::new(None),
+            rewrites: RefCell::default(),
             skip_inline_handlers: Cell::new(false),
             packages: RefCell::new(crate::cmd_package::PackageState::with_core(
                 DEFAULT_RUNTIME_VERSION,
@@ -6083,6 +6086,9 @@ impl Interp {
             drop_fresh(args);
             self.traces.borrow_mut().firing_exec_traces.push(id);
             self.clear_return_options();
+            // The callback's own commands make C forget which words the
+            // command stands for (`TclResetRewriteEnsemble`).
+            self.rewrites.take();
             let c = self.eval_str(&line);
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
@@ -10058,6 +10064,7 @@ impl Interp {
         // the prior result here cannot invalidate an argument.
         self.set_result_bytes(b"");
         if let Some(code) = self.poll_cancellation() {
+            self.rewrites.take();
             return code;
         }
         self.cmd_count.set(self.cmd_count.get() + 1);
@@ -10067,6 +10074,7 @@ impl Interp {
             .charge_dispatch()
             .or_else(|| self.charge_script_limits())
         {
+            self.rewrites.take();
             return code;
         }
         // Fast path: nothing is registered, so nothing can fire. Being inside a
@@ -10151,7 +10159,12 @@ impl Interp {
             let t = self.traces.borrow();
             !t.step_active.is_empty() && t.exec_firing == 0
         };
-        if !has_enter && !has_leave && !has_step && !stepping {
+        // C looks for the handler of an unknown command before any trace.
+        let unknown = prebound_command.is_none()
+            && self
+                .resolve_dispatchable(self.current_ns.get(), &name)
+                .is_none();
+        if unknown || (!has_enter && !has_leave && !has_step && !stepping) {
             return match prebound_command {
                 Some(command) => self.invoke(command, argv),
                 None => self.dispatch_inner(argv),
@@ -10220,7 +10233,8 @@ impl Interp {
         code
     }
 
-    /// Push a `StepActive` for each step trace on `fqn` not already live (dedup
+    /// Push a `StepActive` for each step trace on `fqn`, newest first as C
+    /// installs them, that is not already live (dedup
     /// by registration ID handles recursion: only the outermost installs). Returns
     /// how many were pushed (the last `n` of `step_active`, popped on exit).
     fn install_step_traces(&mut self, fqn: &[u8], token: Option<u64>) -> usize {
@@ -10229,6 +10243,7 @@ impl Interp {
             let t = self.traces.borrow();
             t.cmd_traces
                 .iter()
+                .rev()
                 .filter(|c| c.name == fqn && c.token == token && (c.ops & ops::STEP_ANY) != 0)
                 .filter(|c| !t.step_active.iter().any(|s| s.id == c.id))
                 .map(|c| (c.ops & ops::STEP_ANY, c.id))
@@ -10251,8 +10266,8 @@ impl Interp {
     }
 
     /// Fire active step traces for the current command. `ENTERSTEP` fires in
-    /// reverse install order with `<prefix> {cmd args} enterstep` (a non-OK code
-    /// aborts); `LEAVESTEP` fires in install order with `<prefix> {cmd args}
+    /// install order with `<prefix> {cmd args} enterstep` (a non-OK code
+    /// aborts); `LEAVESTEP` fires in reverse install order with `<prefix> {cmd args}
     /// <code> <result> leavestep` (a non-OK code overrides).
     fn fire_step(
         &mut self,
@@ -10271,7 +10286,7 @@ impl Interp {
             .filter(|s| (s.ops & op_bit) != 0)
             .map(|s| s.id)
             .collect();
-        if is_enter {
+        if !is_enter {
             ids.reverse();
         }
         if ids.is_empty() {
@@ -10311,6 +10326,8 @@ impl Interp {
             line.extend_from_slice(&obj_bytes(args));
             drop_fresh(args);
             self.clear_return_options();
+            // As in `fire_exec_enter`.
+            self.rewrites.take();
             let c = self.eval_str(&line);
             if c != Code::Ok {
                 let op = if is_enter { "enter" } else { "leave" };
@@ -10346,11 +10363,18 @@ impl Interp {
         if let Some(cmd) = self.resolve_dispatchable(self.current_ns.get(), &name) {
             return self.invoke(cmd, argv);
         }
+        let rewrites = self.rewrites.take();
+        let code = self.dispatch_unknown(&name, argv);
+        self.rewritten_answer(rewrites, code)
+    }
+
+    /// Offer the command `name`, which there is not, to what may stand in for it.
+    fn dispatch_unknown(&mut self, name: &[u8], argv: &[*mut TclObj]) -> Code {
         // Inside an `oo::define`/`oo::objdefine` body, an unresolved leading word
         // may be a definition subcommand (an abbreviation, or one without a
         // global builtin); resolve it as C's define ensemble would.
         if self.in_oo_define() {
-            if let Some(code) = self.oo_define_command(&name, argv) {
+            if let Some(code) = self.oo_define_command(name, argv) {
                 return code;
             }
         }
@@ -10373,7 +10397,7 @@ impl Interp {
                     self.resolve_dispatchable(self.current_ns.get(), head)
                         .is_some()
                 }) {
-                    return self.invalid_command(&name);
+                    return self.invalid_command(name);
                 }
                 let mut new_argv: Vec<*mut TclObj> = Vec::with_capacity(prefix.len() + argv.len());
                 for w in &prefix {
@@ -10401,22 +10425,32 @@ impl Interp {
                 unsafe { obj::incr_ref_count(a) };
                 new_argv.push(a);
             }
-            let code = self.invoke(unk, &new_argv);
+            let code = if self.traces.borrow().cmd_traces.is_empty() {
+                self.invoke(unk, &new_argv)
+            } else {
+                self.dispatch_traced(&new_argv, None)
+            };
             release_all(&new_argv);
             return code;
         }
-        self.invalid_command(&name)
+        self.invalid_command(name)
     }
 
     /// Invoke an already-resolved command handle with `argv`.
     fn invoke(&mut self, cmd: Command, argv: &[*mut TclObj]) -> Code {
-        match cmd {
+        let rewrites = self.rewrites.take();
+        let code = match cmd {
             Command::Builtin(f) => {
+                if let Some(token) = self.traced_ensemble(argv) {
+                    return self.dispatch_ensemble(&token, argv, rewrites);
+                }
                 let code = f(self, argv);
                 self.builtin_answer(argv, code)
             }
             Command::ObjCmd(command) => self.invoke_obj_cmd(&command, argv),
-            Command::Alias { target, prefix, .. } => self.dispatch_alias(&target, &prefix, argv),
+            Command::Alias { target, prefix, .. } => {
+                return self.dispatch_alias(&target, &prefix, argv, rewrites);
+            }
             Command::Imported {
                 source,
                 source_generation,
@@ -10425,16 +10459,19 @@ impl Interp {
             } => {
                 if let Some(token) = ensemble {
                     if !token.is_deleted() {
-                        return self.dispatch_ensemble(&token, argv);
+                        return self.dispatch_ensemble(&token, argv, rewrites);
                     }
                 }
                 match self.resolve_import_source(&source, source_generation) {
                     // Transparent redirect: forward argv unchanged to the source.
-                    Some(cmd) => self.invoke(cmd, argv),
+                    Some(cmd) => {
+                        self.rewrites.replace(rewrites);
+                        return self.invoke(cmd, argv);
+                    }
                     None => self.invalid_command(&source),
                 }
             }
-            Command::Ensemble(token) => self.dispatch_ensemble(&token, argv),
+            Command::Ensemble(token) => return self.dispatch_ensemble(&token, argv, rewrites),
             Command::Proc(def) => self.call_proc(&def, argv),
             Command::ChildInterp(name) => self.dispatch_child(&name, argv),
             Command::OoObject(id) => self.oo_dispatch(id, argv),
@@ -10446,7 +10483,40 @@ impl Interp {
                 prefix,
                 ..
             } => self.dispatch_interp_alias(&interp, &target, &prefix, argv),
-        }
+        };
+        self.rewritten_answer(rewrites, code)
+    }
+
+    /// The ensemble that C has where this has the builtin called by `argv`,
+    /// when an execution trace sees the member command that it calls.
+    fn traced_ensemble(&self, argv: &[*mut TclObj]) -> Option<Rc<crate::ensemble::EnsembleToken>> {
+        use crate::cmd_trace::ops;
+        let stepping = {
+            let traces = self.traces.borrow();
+            if traces.cmd_traces.is_empty() {
+                return None;
+            }
+            !traces.step_active.is_empty() && traces.exec_firing == 0
+        };
+        let token = self.ensemble_config_at(&obj_bytes(argv[0]))?;
+        let config = token.config_for(self.runtime_version());
+        let map = config.map.as_ref()?;
+        let members: Vec<&[u8]> = map.iter().map(|(name, _)| name.as_slice()).collect();
+        let index = tcl_cmd_core::ensemble::resolve_subcommand(
+            &members,
+            &obj_bytes(*argv.get(1)?),
+            config.prefixes,
+        )?;
+        let target = map[index].1.first()?;
+        self.shipped_builtin_generation(target)?;
+        let traced = stepping
+            || self
+                .traces
+                .borrow()
+                .cmd_traces
+                .iter()
+                .any(|trace| trace.name == *target && (trace.ops & ops::EXEC_ANY) != 0);
+        traced.then_some(token)
     }
 
     /// Call an extension's `Tcl_ObjCmdProc` with `argv` as its `objv`, and
@@ -11879,8 +11949,11 @@ impl Interp {
         // The command is an evaluation of its own: an error leaving a body it
         // runs has not reached the top level.
         callee.eval_depth.set(callee.eval_depth.get() + 1);
+        if callee.runtime_version().alias_usage_names_alias() {
+            let rewrite = Rewrite::new(&[obj_bytes(argv[0])], prefix.len() + 1);
+            callee.rewrites.replace(vec![rewrite]);
+        }
         let code = callee.dispatch(&new_argv);
-        let code = callee.alias_answer(argv[0], prefix.len() + 1, code);
         callee.eval_depth.set(callee.eval_depth.get() - 1);
         let res = callee.result_bytes();
         let mut options = callee.pending_return_options();
@@ -12333,6 +12406,7 @@ impl Interp {
         &mut self,
         token: &crate::ensemble::EnsembleToken,
         argv: &[*mut TclObj],
+        mut rewrites: Vec<Rewrite>,
     ) -> Code {
         let mut current = token.config_for(self.runtime_version());
         let mut reparsed = false;
@@ -12344,7 +12418,8 @@ impl Interp {
             let Some(layout) =
                 tcl_cmd_core::ensemble::invocation_layout(argv.len(), 1, cfg.parameters.len())
             else {
-                return self.ensemble_wrong_args(argv[0], &cfg.parameters);
+                let code = self.ensemble_wrong_args(argv[0], &cfg.parameters);
+                return self.rewritten_answer(rewrites, code);
             };
             let sub = obj_bytes(argv[layout.subcommand]);
             let subs = self.ensemble_subcommands(cfg);
@@ -12368,11 +12443,17 @@ impl Interp {
                     t.extend_from_slice(resolved);
                     vec![t]
                 });
+                rewrites.push(ensemble_rewrite(
+                    argv,
+                    &layout,
+                    prefix.len(),
+                    Some(resolved),
+                ));
                 return self.dispatch_ensemble_target(
                     &prefix,
                     argv,
                     &layout,
-                    Some(resolved),
+                    rewrites,
                     default_target.then_some(resolved.as_slice()),
                     accepts_compiled_target,
                 );
@@ -12388,13 +12469,15 @@ impl Interp {
                             1,
                             live.parameters.len(),
                         ) else {
-                            return self.ensemble_wrong_args(argv[0], &live.parameters);
+                            let code = self.ensemble_wrong_args(argv[0], &live.parameters);
+                            return self.rewritten_answer(rewrites, code);
                         };
+                        rewrites.push(ensemble_rewrite(argv, &live_layout, prefix.len(), None));
                         return self.dispatch_ensemble_target(
                             &prefix,
                             argv,
                             &live_layout,
-                            None,
+                            rewrites,
                             None,
                             false,
                         );
@@ -12444,7 +12527,7 @@ impl Interp {
         prefix: &[Vec<u8>],
         argv: &[*mut TclObj],
         layout: &tcl_cmd_core::ensemble::InvocationLayout,
-        resolved_subcommand: Option<&[u8]>,
+        rewrites: Vec<Rewrite>,
         default_name: Option<&[u8]>,
         accepts_compiled_target: bool,
     ) -> Code {
@@ -12478,6 +12561,7 @@ impl Interp {
             }
             _ => None,
         };
+        self.rewrites.replace(rewrites);
         let code = if let Some(literals) = literals {
             // The source ensemble's compiler and its implementation command
             // share the callback rules. Carry the original literal arguments
@@ -12512,15 +12596,8 @@ impl Interp {
                 }
             }
         }
-        let mut source: Vec<Vec<u8>> = argv[..layout.arguments]
-            .iter()
-            .map(|&word| obj_bytes(word))
-            .collect();
-        if let Some(resolved) = resolved_subcommand {
-            source[layout.subcommand] = resolved.to_vec();
-        }
         release_all(&new_argv);
-        self.redirected_answer(&source, prefix.len() + layout.parameters.len(), code)
+        code
     }
 
     /// Invoke an ensemble's `-unknown` handler on a subcommand miss
@@ -12652,7 +12729,13 @@ impl Interp {
     /// definition-time gate errors instead of exhausting the native stack. The
     /// wrapper begins a fresh completion-option scope before invoking its
     /// target, including across an interpreter boundary.
-    fn dispatch_alias(&mut self, target: &[u8], prefix: &[Vec<u8>], argv: &[*mut TclObj]) -> Code {
+    fn dispatch_alias(
+        &mut self,
+        target: &[u8],
+        prefix: &[Vec<u8>],
+        argv: &[*mut TclObj],
+        mut rewrites: Vec<Rewrite>,
+    ) -> Code {
         self.begin_control_options(
             tcl_runtime_api::completion_options::ControlOptionPolicy::FRESH_FORWARDED,
         );
@@ -12683,7 +12766,11 @@ impl Interp {
         ALIAS_DISPATCH_DEPTH.with(|d| d.set(d.get() + 1));
         let code = match target_cmd {
             Some(command) => {
-                let code = match target_binding {
+                if self.runtime_version().alias_usage_names_alias() {
+                    rewrites.push(Rewrite::new(&[obj_bytes(argv[0])], prefix.len() + 1));
+                }
+                self.rewrites.replace(rewrites);
+                match target_binding {
                     Some((fqn, generation)) => {
                         let binding = CommandBinding {
                             generation,
@@ -12692,8 +12779,7 @@ impl Interp {
                         self.dispatch_traced(&new_argv, Some((fqn, binding)))
                     }
                     None => self.invoke(command, &new_argv),
-                };
-                self.alias_answer(argv[0], prefix.len() + 1, code)
+                }
             }
             None => {
                 // Lazily bound: the target was deleted, never existed, or is
@@ -12706,6 +12792,7 @@ impl Interp {
                 // too; in particular, do not let a caller namespace's
                 // `namespace unknown` intercept this path.
                 let saved_ns = self.current_ns.replace(GLOBAL);
+                self.rewrites.replace(rewrites);
                 let code = self.dispatch(&new_argv);
                 self.current_ns.set(saved_ns);
                 code
@@ -13350,6 +13437,24 @@ impl Drop for CompiledArgv {
     fn drop(&mut self) {
         release_all(&self.fresh);
     }
+}
+
+/// How the member command that an ensemble runs for `argv` stands for its
+/// words, up to the member's name in full.
+fn ensemble_rewrite(
+    argv: &[*mut TclObj],
+    layout: &tcl_cmd_core::ensemble::InvocationLayout,
+    prefix: usize,
+    member: Option<&[u8]>,
+) -> Rewrite {
+    let mut source: Vec<Vec<u8>> = argv[..layout.arguments]
+        .iter()
+        .map(|&word| obj_bytes(word))
+        .collect();
+    if let Some(member) = member {
+        source[layout.subcommand] = member.to_vec();
+    }
+    Rewrite::new(&source, prefix + layout.parameters.len())
 }
 
 /// Release each object in `objs` (each holds a `+1` taken by `eval_command`).

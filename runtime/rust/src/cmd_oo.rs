@@ -4904,9 +4904,10 @@ impl Interp {
                 frame: None,
                 head: head.clone(),
             });
+            self.rewrites
+                .replace(vec![crate::arity::Rewrite::new(&head, prefix.len())]);
             let code = self.dispatch(&new_argv);
             self.oo.borrow_mut().call_stack.pop();
-            let code = self.redirected_answer(&head, prefix.len(), code);
             for a in new_argv {
                 unsafe { obj::decr_ref_count(a) };
             }

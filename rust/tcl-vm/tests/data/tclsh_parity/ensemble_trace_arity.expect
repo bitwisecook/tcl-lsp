@@ -1,0 +1,5600 @@
+==== 8.4 file ====
+none
+==== 8.4 stdin ====
+none
+==== 8.5 file ====
+== none a
+wrong # args: should be "E one a"
+== none b
+wrong # args: should be "string length string"
+== none c
+wrong # args: should be "AL a"
+== none d
+wrong # args: should be "AS string"
+== none e
+wrong # args: should be "dict get dictionary ?key key ...?"
+== none g
+unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep a
+T {E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep c
+T AL enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"
+== enterstep g
+T {string nosuch} enterstep
+unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== leavestep a
+T ::E::one 1 {wrong # args: should be "E one a"} leavestep
+T {E one} 1 {wrong # args: should be "E one a"} leavestep
+wrong # args: should be "E one a"
+== leavestep b
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+== leavestep c
+T ::E::one 1 {wrong # args: should be "AL a"} leavestep
+T AL 1 {wrong # args: should be "AL a"} leavestep
+wrong # args: should be "AL a"
+== leavestep d
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leavestep
+T {string length} 1 {wrong # args: should be "AS string"} leavestep
+T AS 1 {wrong # args: should be "AS string"} leavestep
+wrong # args: should be "AS string"
+== leavestep e
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key key ...?"} leavestep
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leavestep g
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep leavestep a
+T {E one} enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T {E one} 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep c
+T AL enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T AL 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T AS 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+T ::tcl::dict::get 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} leavestep
+wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"
+== enterstep leavestep g
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enter ::E::one
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "string length string"
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== enter ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== enter ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get enter
+wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"
+== enter string
+wrong # args: should be "E one a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== enter E
+T {E one} enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== enter dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} enter
+wrong # args: should be "dict get dictionary ?key key ...?"
+== enter AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL enter
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== enter AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS enter
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave ::E::one
+T ::E::one 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T ::E::one 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key key ...?"} leave
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave string
+wrong # args: should be "E one a"
+T {string length} 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave E
+T {E one} 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key key ...?"} leave
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== unrelated
+T N enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== nested
+== W e none
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e leavestep
+T ::E::one 1 {wrong # args: should be "W e a"} leavestep
+T {::E one} 1 {wrong # args: should be "W e a"} leavestep
+T {W e} 1 {wrong # args: should be "W e a"} leavestep
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l none
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l enterstep
+T {W l} enterstep
+T {::string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l leavestep
+T ::tcl::string::length 1 {wrong # args: should be "W l string"} leavestep
+T {::string length} 1 {wrong # args: should be "W l string"} leavestep
+T {W l} 1 {wrong # args: should be "W l string"} leavestep
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW none
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW enterstep
+T AW enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW leavestep
+T ::E::one 1 {wrong # args: should be "AW a"} leavestep
+T {::E one} 1 {wrong # args: should be "AW a"} leavestep
+T {W e} 1 {wrong # args: should be "AW a"} leavestep
+T AW 1 {wrong # args: should be "AW a"} leavestep
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W none
+wrong # args: should be "W subcommand ?argument ...?"
+wrong # args: should be "W subcommand ?argument ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W enterstep
+T W enterstep
+wrong # args: should be "W subcommand ?argument ...?"
+wrong # args: should be "W subcommand ?argument ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W leavestep
+T W 1 {wrong # args: should be "W subcommand ?argument ...?"} leavestep
+wrong # args: should be "W subcommand ?argument ...?"
+wrong # args: should be "W subcommand ?argument ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length enterstep
+T {eval string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {eval string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} enterstep
+T {lsort -command {string length} {a b}} enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {lsort -command {string length} {a b}} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} none
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} enterstep
+T {lsort -command E {a b}} enterstep
+T {E a b} enterstep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} leavestep
+T {E a b} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+T {lsort -command E {a b}} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== catch {string length} none
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== catch {string length} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+== catch {string length} leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== string len none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len enterstep
+T {string len} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string len} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size none
+wrong # args: should be "array option arrayName ?arg ...?"
+wrong # args: should be "array option arrayName ?arg ...?"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size enterstep
+T {array size} enterstep
+wrong # args: should be "array option arrayName ?arg ...?"
+wrong # args: should be "array option arrayName ?arg ...?"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size leavestep
+T {array size} 1 {wrong # args: should be "array option arrayName ?arg ...?"} leavestep
+wrong # args: should be "array option arrayName ?arg ...?"
+wrong # args: should be "array option arrayName ?arg ...?"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists none
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists enterstep
+T {info exists} enterstep
+T ::tcl::info::exists enterstep
+wrong # args: should be "::tcl::info::exists varName"
+wrong # args: should be "::tcl::info::exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists leavestep
+T ::tcl::info::exists 1 {wrong # args: should be "info exists varName"} leavestep
+T {info exists} 1 {wrong # args: should be "info exists varName"} leavestep
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length enterstep
+T {uplevel 1 string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {uplevel 1 string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+==== 8.5 stdin ====
+== none a
+wrong # args: should be "E one a"
+== none b
+wrong # args: should be "string length string"
+== none c
+wrong # args: should be "AL a"
+== none d
+wrong # args: should be "AS string"
+== none e
+wrong # args: should be "dict get dictionary ?key key ...?"
+== none g
+unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep a
+T {E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep c
+T AL enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"
+== enterstep g
+T {string nosuch} enterstep
+unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== leavestep a
+T ::E::one 1 {wrong # args: should be "E one a"} leavestep
+T {E one} 1 {wrong # args: should be "E one a"} leavestep
+wrong # args: should be "E one a"
+== leavestep b
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+== leavestep c
+T ::E::one 1 {wrong # args: should be "AL a"} leavestep
+T AL 1 {wrong # args: should be "AL a"} leavestep
+wrong # args: should be "AL a"
+== leavestep d
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leavestep
+T {string length} 1 {wrong # args: should be "AS string"} leavestep
+T AS 1 {wrong # args: should be "AS string"} leavestep
+wrong # args: should be "AS string"
+== leavestep e
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key key ...?"} leavestep
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leavestep g
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep leavestep a
+T {E one} enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T {E one} 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep c
+T AL enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T AL 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T AS 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+T ::tcl::dict::get 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"} leavestep
+wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"
+== enterstep leavestep g
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enter ::E::one
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "string length string"
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== enter ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== enter ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get enter
+wrong # args: should be "::tcl::dict::get dictionary ?key key ...?"
+== enter string
+wrong # args: should be "E one a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== enter E
+T {E one} enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== enter dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} enter
+wrong # args: should be "dict get dictionary ?key key ...?"
+== enter AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL enter
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== enter AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS enter
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave ::E::one
+T ::E::one 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T ::E::one 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key key ...?"} leave
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave string
+wrong # args: should be "E one a"
+T {string length} 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave E
+T {E one} 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key key ...?"} leave
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== leave AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== unrelated
+T N enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key key ...?"
+== nested
+== W e none
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e leavestep
+T ::E::one 1 {wrong # args: should be "W e a"} leavestep
+T {::E one} 1 {wrong # args: should be "W e a"} leavestep
+T {W e} 1 {wrong # args: should be "W e a"} leavestep
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l none
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l enterstep
+T {W l} enterstep
+T {::string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l leavestep
+T ::tcl::string::length 1 {wrong # args: should be "W l string"} leavestep
+T {::string length} 1 {wrong # args: should be "W l string"} leavestep
+T {W l} 1 {wrong # args: should be "W l string"} leavestep
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW none
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW enterstep
+T AW enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW leavestep
+T ::E::one 1 {wrong # args: should be "AW a"} leavestep
+T {::E one} 1 {wrong # args: should be "AW a"} leavestep
+T {W e} 1 {wrong # args: should be "AW a"} leavestep
+T AW 1 {wrong # args: should be "AW a"} leavestep
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W none
+wrong # args: should be "W subcommand ?argument ...?"
+wrong # args: should be "W subcommand ?argument ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W enterstep
+T W enterstep
+wrong # args: should be "W subcommand ?argument ...?"
+wrong # args: should be "W subcommand ?argument ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W leavestep
+T W 1 {wrong # args: should be "W subcommand ?argument ...?"} leavestep
+wrong # args: should be "W subcommand ?argument ...?"
+wrong # args: should be "W subcommand ?argument ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length enterstep
+T {eval string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {eval string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} enterstep
+T {lsort -command {string length} {a b}} enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {lsort -command {string length} {a b}} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} none
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} enterstep
+T {lsort -command E {a b}} enterstep
+T {E a b} enterstep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} leavestep
+T {E a b} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+T {lsort -command E {a b}} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== catch {string length} none
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== catch {string length} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+== catch {string length} leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== string len none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len enterstep
+T {string len} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string len} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size none
+wrong # args: should be "array option arrayName ?arg ...?"
+wrong # args: should be "array option arrayName ?arg ...?"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size enterstep
+T {array size} enterstep
+wrong # args: should be "array option arrayName ?arg ...?"
+wrong # args: should be "array option arrayName ?arg ...?"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size leavestep
+T {array size} 1 {wrong # args: should be "array option arrayName ?arg ...?"} leavestep
+wrong # args: should be "array option arrayName ?arg ...?"
+wrong # args: should be "array option arrayName ?arg ...?"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists none
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists enterstep
+T {info exists} enterstep
+T ::tcl::info::exists enterstep
+wrong # args: should be "::tcl::info::exists varName"
+wrong # args: should be "::tcl::info::exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists leavestep
+T ::tcl::info::exists 1 {wrong # args: should be "info exists varName"} leavestep
+T {info exists} 1 {wrong # args: should be "info exists varName"} leavestep
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length enterstep
+T {uplevel 1 string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {uplevel 1 string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+==== 8.6 file ====
+== none a
+wrong # args: should be "E one a"
+== none b
+wrong # args: should be "string length string"
+== none c
+wrong # args: should be "AL a"
+== none d
+wrong # args: should be "AS string"
+== none e
+wrong # args: should be "dict get dictionary ?key ...?"
+== none g
+unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep a
+T {E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep c
+T AL enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enterstep g
+T {string nosuch} enterstep
+unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== leavestep a
+T ::E::one 1 {wrong # args: should be "E one a"} leavestep
+T {E one} 1 {wrong # args: should be "E one a"} leavestep
+wrong # args: should be "E one a"
+== leavestep b
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+== leavestep c
+T ::E::one 1 {wrong # args: should be "AL a"} leavestep
+T AL 1 {wrong # args: should be "AL a"} leavestep
+wrong # args: should be "AL a"
+== leavestep d
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leavestep
+T {string length} 1 {wrong # args: should be "AS string"} leavestep
+T AS 1 {wrong # args: should be "AS string"} leavestep
+wrong # args: should be "AS string"
+== leavestep e
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key ...?"} leavestep
+wrong # args: should be "dict get dictionary ?key ...?"
+== leavestep g
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep leavestep a
+T {E one} enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T {E one} 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep c
+T AL enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T AL 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T AS 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+T ::tcl::dict::get 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} leavestep
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enterstep leavestep g
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enter ::E::one
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "string length string"
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get enter
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enter string
+wrong # args: should be "E one a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter E
+T {E one} enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} enter
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL enter
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS enter
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::E::one
+T ::E::one 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T ::E::one 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key ...?"} leave
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave string
+wrong # args: should be "E one a"
+T {string length} 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave E
+T {E one} 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key ...?"} leave
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== unrelated
+T N enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== nested
+== W e none
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e leavestep
+T ::E::one 1 {wrong # args: should be "W e a"} leavestep
+T {::E one} 1 {wrong # args: should be "W e a"} leavestep
+T {W e} 1 {wrong # args: should be "W e a"} leavestep
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l none
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l enterstep
+T {W l} enterstep
+T {::string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l leavestep
+T ::tcl::string::length 1 {wrong # args: should be "W l string"} leavestep
+T {::string length} 1 {wrong # args: should be "W l string"} leavestep
+T {W l} 1 {wrong # args: should be "W l string"} leavestep
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW none
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW enterstep
+T AW enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW leavestep
+T ::E::one 1 {wrong # args: should be "AW a"} leavestep
+T {::E one} 1 {wrong # args: should be "AW a"} leavestep
+T {W e} 1 {wrong # args: should be "AW a"} leavestep
+T AW 1 {wrong # args: should be "AW a"} leavestep
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W none
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W enterstep
+T W enterstep
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W leavestep
+T W 1 {wrong # args: should be "W subcommand ?arg ...?"} leavestep
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 none
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 enterstep
+T {PP 1 l 2} enterstep
+T {::string length 1 2} enterstep
+T {::tcl::string::length 1 2} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 leavestep
+T {::tcl::string::length 1 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {::string length 1 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {PP 1 l 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e none
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e enterstep
+T {PP 1 e} enterstep
+T {::E one 1} enterstep
+T {::E::one 1} enterstep
+T {return 1} enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e leavestep
+T {return 1} 2 1 leavestep
+T {::E::one 1} 0 1 leavestep
+T {::E one 1} 0 1 leavestep
+T {PP 1 e} 0 1 leavestep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 none
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 enterstep
+T {PP 1} enterstep
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 leavestep
+T {PP 1} 1 {wrong # args: should be "PP p subcommand ?arg ...?"} leavestep
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length enterstep
+T {eval string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {eval string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} enterstep
+T {lsort -command {string length} {a b}} enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {lsort -command {string length} {a b}} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} none
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} enterstep
+T {lsort -command E {a b}} enterstep
+T {E a b} enterstep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} leavestep
+T {E a b} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+T {lsort -command E {a b}} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== catch {string length} none
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== catch {string length} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+== catch {string length} leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== string len none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len enterstep
+T {string len} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string len} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size none
+wrong # args: should be "array size arrayName"
+wrong # args: should be "array size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size enterstep
+T {array size} enterstep
+T ::tcl::array::size enterstep
+wrong # args: should be "::tcl::array::size arrayName"
+wrong # args: should be "::tcl::array::size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size leavestep
+T ::tcl::array::size 1 {wrong # args: should be "array size arrayName"} leavestep
+T {array size} 1 {wrong # args: should be "array size arrayName"} leavestep
+wrong # args: should be "array size arrayName"
+wrong # args: should be "array size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists none
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists enterstep
+T {info exists} enterstep
+T ::tcl::info::exists enterstep
+wrong # args: should be "::tcl::info::exists varName"
+wrong # args: should be "::tcl::info::exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists leavestep
+T ::tcl::info::exists 1 {wrong # args: should be "info exists varName"} leavestep
+T {info exists} 1 {wrong # args: should be "info exists varName"} leavestep
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length enterstep
+T {uplevel 1 string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {uplevel 1 string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+==== 8.6 stdin ====
+== none a
+wrong # args: should be "E one a"
+== none b
+wrong # args: should be "string length string"
+== none c
+wrong # args: should be "AL a"
+== none d
+wrong # args: should be "AS string"
+== none e
+wrong # args: should be "dict get dictionary ?key ...?"
+== none g
+unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep a
+T {E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep c
+T AL enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enterstep g
+T {string nosuch} enterstep
+unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== leavestep a
+T ::E::one 1 {wrong # args: should be "E one a"} leavestep
+T {E one} 1 {wrong # args: should be "E one a"} leavestep
+wrong # args: should be "E one a"
+== leavestep b
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+== leavestep c
+T ::E::one 1 {wrong # args: should be "AL a"} leavestep
+T AL 1 {wrong # args: should be "AL a"} leavestep
+wrong # args: should be "AL a"
+== leavestep d
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leavestep
+T {string length} 1 {wrong # args: should be "AS string"} leavestep
+T AS 1 {wrong # args: should be "AS string"} leavestep
+wrong # args: should be "AS string"
+== leavestep e
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key ...?"} leavestep
+wrong # args: should be "dict get dictionary ?key ...?"
+== leavestep g
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep leavestep a
+T {E one} enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T {E one} 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep c
+T AL enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T AL 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T AS 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+T ::tcl::dict::get 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} leavestep
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enterstep leavestep g
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enter ::E::one
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "string length string"
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get enter
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enter string
+wrong # args: should be "E one a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter E
+T {E one} enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} enter
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL enter
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS enter
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::E::one
+T ::E::one 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T ::E::one 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key ...?"} leave
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave string
+wrong # args: should be "E one a"
+T {string length} 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave E
+T {E one} 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key ...?"} leave
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== unrelated
+T N enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== nested
+== W e none
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e leavestep
+T ::E::one 1 {wrong # args: should be "W e a"} leavestep
+T {::E one} 1 {wrong # args: should be "W e a"} leavestep
+T {W e} 1 {wrong # args: should be "W e a"} leavestep
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l none
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l enterstep
+T {W l} enterstep
+T {::string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l leavestep
+T ::tcl::string::length 1 {wrong # args: should be "W l string"} leavestep
+T {::string length} 1 {wrong # args: should be "W l string"} leavestep
+T {W l} 1 {wrong # args: should be "W l string"} leavestep
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW none
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW enterstep
+T AW enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW leavestep
+T ::E::one 1 {wrong # args: should be "AW a"} leavestep
+T {::E one} 1 {wrong # args: should be "AW a"} leavestep
+T {W e} 1 {wrong # args: should be "AW a"} leavestep
+T AW 1 {wrong # args: should be "AW a"} leavestep
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W none
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W enterstep
+T W enterstep
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W leavestep
+T W 1 {wrong # args: should be "W subcommand ?arg ...?"} leavestep
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 none
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 enterstep
+T {PP 1 l 2} enterstep
+T {::string length 1 2} enterstep
+T {::tcl::string::length 1 2} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 leavestep
+T {::tcl::string::length 1 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {::string length 1 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {PP 1 l 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e none
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e enterstep
+T {PP 1 e} enterstep
+T {::E one 1} enterstep
+T {::E::one 1} enterstep
+T {return 1} enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e leavestep
+T {return 1} 2 1 leavestep
+T {::E::one 1} 0 1 leavestep
+T {::E one 1} 0 1 leavestep
+T {PP 1 e} 0 1 leavestep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 none
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 enterstep
+T {PP 1} enterstep
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 leavestep
+T {PP 1} 1 {wrong # args: should be "PP p subcommand ?arg ...?"} leavestep
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length enterstep
+T {eval string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {eval string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} enterstep
+T {lsort -command {string length} {a b}} enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {lsort -command {string length} {a b}} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} none
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} enterstep
+T {lsort -command E {a b}} enterstep
+T {E a b} enterstep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} leavestep
+T {E a b} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+T {lsort -command E {a b}} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== catch {string length} none
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== catch {string length} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+== catch {string length} leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== string len none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len enterstep
+T {string len} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string len} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size none
+wrong # args: should be "array size arrayName"
+wrong # args: should be "array size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size enterstep
+T {array size} enterstep
+T ::tcl::array::size enterstep
+wrong # args: should be "::tcl::array::size arrayName"
+wrong # args: should be "::tcl::array::size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size leavestep
+T ::tcl::array::size 1 {wrong # args: should be "array size arrayName"} leavestep
+T {array size} 1 {wrong # args: should be "array size arrayName"} leavestep
+wrong # args: should be "array size arrayName"
+wrong # args: should be "array size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists none
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists enterstep
+T {info exists} enterstep
+T ::tcl::info::exists enterstep
+wrong # args: should be "::tcl::info::exists varName"
+wrong # args: should be "::tcl::info::exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists leavestep
+T ::tcl::info::exists 1 {wrong # args: should be "info exists varName"} leavestep
+T {info exists} 1 {wrong # args: should be "info exists varName"} leavestep
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length enterstep
+T {uplevel 1 string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {uplevel 1 string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+==== 9.0 file ====
+== none a
+wrong # args: should be "E one a"
+== none b
+wrong # args: should be "string length string"
+== none c
+wrong # args: should be "AL a"
+== none d
+wrong # args: should be "AS string"
+== none e
+wrong # args: should be "dict get dictionary ?key ...?"
+== none g
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep a
+T {E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep c
+T AL enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enterstep g
+T {string nosuch} enterstep
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== leavestep a
+T ::E::one 1 {wrong # args: should be "E one a"} leavestep
+T {E one} 1 {wrong # args: should be "E one a"} leavestep
+wrong # args: should be "E one a"
+== leavestep b
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+== leavestep c
+T ::E::one 1 {wrong # args: should be "AL a"} leavestep
+T AL 1 {wrong # args: should be "AL a"} leavestep
+wrong # args: should be "AL a"
+== leavestep d
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leavestep
+T {string length} 1 {wrong # args: should be "AS string"} leavestep
+T AS 1 {wrong # args: should be "AS string"} leavestep
+wrong # args: should be "AS string"
+== leavestep e
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key ...?"} leavestep
+wrong # args: should be "dict get dictionary ?key ...?"
+== leavestep g
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep leavestep a
+T {E one} enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T {E one} 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep c
+T AL enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T AL 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T AS 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+T ::tcl::dict::get 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} leavestep
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enterstep leavestep g
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enter ::E::one
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "string length string"
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get enter
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enter string
+wrong # args: should be "E one a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter E
+T {E one} enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} enter
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL enter
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS enter
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::E::one
+T ::E::one 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T ::E::one 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key ...?"} leave
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave string
+wrong # args: should be "E one a"
+T {string length} 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave E
+T {E one} 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key ...?"} leave
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== unrelated
+T N enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== nested
+== W e none
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e leavestep
+T ::E::one 1 {wrong # args: should be "W e a"} leavestep
+T {::E one} 1 {wrong # args: should be "W e a"} leavestep
+T {W e} 1 {wrong # args: should be "W e a"} leavestep
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l none
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l enterstep
+T {W l} enterstep
+T {::string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l leavestep
+T ::tcl::string::length 1 {wrong # args: should be "W l string"} leavestep
+T {::string length} 1 {wrong # args: should be "W l string"} leavestep
+T {W l} 1 {wrong # args: should be "W l string"} leavestep
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW none
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW enterstep
+T AW enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW leavestep
+T ::E::one 1 {wrong # args: should be "AW a"} leavestep
+T {::E one} 1 {wrong # args: should be "AW a"} leavestep
+T {W e} 1 {wrong # args: should be "AW a"} leavestep
+T AW 1 {wrong # args: should be "AW a"} leavestep
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W none
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W enterstep
+T W enterstep
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W leavestep
+T W 1 {wrong # args: should be "W subcommand ?arg ...?"} leavestep
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 none
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 enterstep
+T {PP 1 l 2} enterstep
+T {::string length 1 2} enterstep
+T {::tcl::string::length 1 2} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 leavestep
+T {::tcl::string::length 1 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {::string length 1 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {PP 1 l 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e none
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e enterstep
+T {PP 1 e} enterstep
+T {::E one 1} enterstep
+T {::E::one 1} enterstep
+T {return 1} enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e leavestep
+T {return 1} 2 1 leavestep
+T {::E::one 1} 0 1 leavestep
+T {::E one 1} 0 1 leavestep
+T {PP 1 e} 0 1 leavestep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 none
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 enterstep
+T {PP 1} enterstep
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 leavestep
+T {PP 1} 1 {wrong # args: should be "PP p subcommand ?arg ...?"} leavestep
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length enterstep
+T {eval string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {eval string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} enterstep
+T {lsort -command {string length} {a b}} enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {lsort -command {string length} {a b}} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} none
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} enterstep
+T {lsort -command E {a b}} enterstep
+T {E a b} enterstep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} leavestep
+T {E a b} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+T {lsort -command E {a b}} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== catch {string length} none
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== catch {string length} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+== catch {string length} leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== string len none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len enterstep
+T {string len} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string len} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size none
+wrong # args: should be "array size arrayName"
+wrong # args: should be "array size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size enterstep
+T {array size} enterstep
+T ::tcl::array::size enterstep
+wrong # args: should be "::tcl::array::size arrayName"
+wrong # args: should be "::tcl::array::size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size leavestep
+T ::tcl::array::size 1 {wrong # args: should be "array size arrayName"} leavestep
+T {array size} 1 {wrong # args: should be "array size arrayName"} leavestep
+wrong # args: should be "array size arrayName"
+wrong # args: should be "array size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists none
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists enterstep
+T {info exists} enterstep
+T ::tcl::info::exists enterstep
+wrong # args: should be "::tcl::info::exists varName"
+wrong # args: should be "::tcl::info::exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists leavestep
+T ::tcl::info::exists 1 {wrong # args: should be "info exists varName"} leavestep
+T {info exists} 1 {wrong # args: should be "info exists varName"} leavestep
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length enterstep
+T {uplevel 1 string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {uplevel 1 string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+==== 9.0 stdin ====
+== none a
+wrong # args: should be "E one a"
+== none b
+wrong # args: should be "string length string"
+== none c
+wrong # args: should be "AL a"
+== none d
+wrong # args: should be "AS string"
+== none e
+wrong # args: should be "dict get dictionary ?key ...?"
+== none g
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep a
+T {E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep c
+T AL enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enterstep g
+T {string nosuch} enterstep
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== leavestep a
+T ::E::one 1 {wrong # args: should be "E one a"} leavestep
+T {E one} 1 {wrong # args: should be "E one a"} leavestep
+wrong # args: should be "E one a"
+== leavestep b
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+== leavestep c
+T ::E::one 1 {wrong # args: should be "AL a"} leavestep
+T AL 1 {wrong # args: should be "AL a"} leavestep
+wrong # args: should be "AL a"
+== leavestep d
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leavestep
+T {string length} 1 {wrong # args: should be "AS string"} leavestep
+T AS 1 {wrong # args: should be "AS string"} leavestep
+wrong # args: should be "AS string"
+== leavestep e
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key ...?"} leavestep
+wrong # args: should be "dict get dictionary ?key ...?"
+== leavestep g
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep leavestep a
+T {E one} enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T {E one} 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep c
+T AL enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T AL 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T AS 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+T ::tcl::dict::get 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} leavestep
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enterstep leavestep g
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enter ::E::one
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "string length string"
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get enter
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enter string
+wrong # args: should be "E one a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter E
+T {E one} enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} enter
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL enter
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS enter
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::E::one
+T ::E::one 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T ::E::one 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key ...?"} leave
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave string
+wrong # args: should be "E one a"
+T {string length} 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave E
+T {E one} 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key ...?"} leave
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== unrelated
+T N enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== nested
+== W e none
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e leavestep
+T ::E::one 1 {wrong # args: should be "W e a"} leavestep
+T {::E one} 1 {wrong # args: should be "W e a"} leavestep
+T {W e} 1 {wrong # args: should be "W e a"} leavestep
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l none
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l enterstep
+T {W l} enterstep
+T {::string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l leavestep
+T ::tcl::string::length 1 {wrong # args: should be "W l string"} leavestep
+T {::string length} 1 {wrong # args: should be "W l string"} leavestep
+T {W l} 1 {wrong # args: should be "W l string"} leavestep
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW none
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW enterstep
+T AW enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW leavestep
+T ::E::one 1 {wrong # args: should be "AW a"} leavestep
+T {::E one} 1 {wrong # args: should be "AW a"} leavestep
+T {W e} 1 {wrong # args: should be "AW a"} leavestep
+T AW 1 {wrong # args: should be "AW a"} leavestep
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W none
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W enterstep
+T W enterstep
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W leavestep
+T W 1 {wrong # args: should be "W subcommand ?arg ...?"} leavestep
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 none
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 enterstep
+T {PP 1 l 2} enterstep
+T {::string length 1 2} enterstep
+T {::tcl::string::length 1 2} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 leavestep
+T {::tcl::string::length 1 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {::string length 1 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {PP 1 l 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e none
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e enterstep
+T {PP 1 e} enterstep
+T {::E one 1} enterstep
+T {::E::one 1} enterstep
+T {return 1} enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e leavestep
+T {return 1} 2 1 leavestep
+T {::E::one 1} 0 1 leavestep
+T {::E one 1} 0 1 leavestep
+T {PP 1 e} 0 1 leavestep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 none
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 enterstep
+T {PP 1} enterstep
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 leavestep
+T {PP 1} 1 {wrong # args: should be "PP p subcommand ?arg ...?"} leavestep
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length enterstep
+T {eval string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {eval string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} enterstep
+T {lsort -command {string length} {a b}} enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {lsort -command {string length} {a b}} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} none
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} enterstep
+T {lsort -command E {a b}} enterstep
+T {E a b} enterstep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} leavestep
+T {E a b} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+T {lsort -command E {a b}} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== catch {string length} none
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== catch {string length} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+== catch {string length} leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== string len none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len enterstep
+T {string len} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string len} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size none
+wrong # args: should be "array size arrayName"
+wrong # args: should be "array size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size enterstep
+T {array size} enterstep
+T ::tcl::array::size enterstep
+wrong # args: should be "::tcl::array::size arrayName"
+wrong # args: should be "::tcl::array::size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size leavestep
+T ::tcl::array::size 1 {wrong # args: should be "array size arrayName"} leavestep
+T {array size} 1 {wrong # args: should be "array size arrayName"} leavestep
+wrong # args: should be "array size arrayName"
+wrong # args: should be "array size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists none
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists enterstep
+T {info exists} enterstep
+T ::tcl::info::exists enterstep
+wrong # args: should be "::tcl::info::exists varName"
+wrong # args: should be "::tcl::info::exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists leavestep
+T ::tcl::info::exists 1 {wrong # args: should be "info exists varName"} leavestep
+T {info exists} 1 {wrong # args: should be "info exists varName"} leavestep
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length enterstep
+T {uplevel 1 string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {uplevel 1 string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+==== 9.1 file ====
+== none a
+wrong # args: should be "E one a"
+== none b
+wrong # args: should be "string length string"
+== none c
+wrong # args: should be "AL a"
+== none d
+wrong # args: should be "AS string"
+== none e
+wrong # args: should be "dict get dictionary ?key ...?"
+== none g
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep a
+T {E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep c
+T AL enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enterstep g
+T {string nosuch} enterstep
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== leavestep a
+T ::E::one 1 {wrong # args: should be "E one a"} leavestep
+T {E one} 1 {wrong # args: should be "E one a"} leavestep
+wrong # args: should be "E one a"
+== leavestep b
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+== leavestep c
+T ::E::one 1 {wrong # args: should be "AL a"} leavestep
+T AL 1 {wrong # args: should be "AL a"} leavestep
+wrong # args: should be "AL a"
+== leavestep d
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leavestep
+T {string length} 1 {wrong # args: should be "AS string"} leavestep
+T AS 1 {wrong # args: should be "AS string"} leavestep
+wrong # args: should be "AS string"
+== leavestep e
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key ...?"} leavestep
+wrong # args: should be "dict get dictionary ?key ...?"
+== leavestep g
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep leavestep a
+T {E one} enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T {E one} 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep c
+T AL enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T AL 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T AS 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+T ::tcl::dict::get 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} leavestep
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enterstep leavestep g
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enter ::E::one
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "string length string"
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get enter
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enter string
+wrong # args: should be "E one a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter E
+T {E one} enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} enter
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL enter
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS enter
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::E::one
+T ::E::one 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T ::E::one 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key ...?"} leave
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave string
+wrong # args: should be "E one a"
+T {string length} 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave E
+T {E one} 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key ...?"} leave
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== unrelated
+T N enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== nested
+== W e none
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e leavestep
+T ::E::one 1 {wrong # args: should be "W e a"} leavestep
+T {::E one} 1 {wrong # args: should be "W e a"} leavestep
+T {W e} 1 {wrong # args: should be "W e a"} leavestep
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l none
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l enterstep
+T {W l} enterstep
+T {::string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l leavestep
+T ::tcl::string::length 1 {wrong # args: should be "W l string"} leavestep
+T {::string length} 1 {wrong # args: should be "W l string"} leavestep
+T {W l} 1 {wrong # args: should be "W l string"} leavestep
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW none
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW enterstep
+T AW enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW leavestep
+T ::E::one 1 {wrong # args: should be "AW a"} leavestep
+T {::E one} 1 {wrong # args: should be "AW a"} leavestep
+T {W e} 1 {wrong # args: should be "AW a"} leavestep
+T AW 1 {wrong # args: should be "AW a"} leavestep
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W none
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W enterstep
+T W enterstep
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W leavestep
+T W 1 {wrong # args: should be "W subcommand ?arg ...?"} leavestep
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 none
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 enterstep
+T {PP 1 l 2} enterstep
+T {::string length 1 2} enterstep
+T {::tcl::string::length 1 2} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 leavestep
+T {::tcl::string::length 1 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {::string length 1 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {PP 1 l 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e none
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e enterstep
+T {PP 1 e} enterstep
+T {::E one 1} enterstep
+T {::E::one 1} enterstep
+T {return 1} enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e leavestep
+T {return 1} 2 1 leavestep
+T {::E::one 1} 0 1 leavestep
+T {::E one 1} 0 1 leavestep
+T {PP 1 e} 0 1 leavestep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 none
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 enterstep
+T {PP 1} enterstep
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 leavestep
+T {PP 1} 1 {wrong # args: should be "PP p subcommand ?arg ...?"} leavestep
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length enterstep
+T {eval string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {eval string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} enterstep
+T {lsort -command {string length} {a b}} enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {lsort -command {string length} {a b}} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} none
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} enterstep
+T {lsort -command E {a b}} enterstep
+T {E a b} enterstep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} leavestep
+T {E a b} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+T {lsort -command E {a b}} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== catch {string length} none
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== catch {string length} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+== catch {string length} leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== string len none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len enterstep
+T {string len} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string len} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size none
+wrong # args: should be "array size arrayName"
+wrong # args: should be "array size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size enterstep
+T {array size} enterstep
+T ::tcl::array::size enterstep
+wrong # args: should be "::tcl::array::size arrayName"
+wrong # args: should be "::tcl::array::size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size leavestep
+T ::tcl::array::size 1 {wrong # args: should be "array size arrayName"} leavestep
+T {array size} 1 {wrong # args: should be "array size arrayName"} leavestep
+wrong # args: should be "array size arrayName"
+wrong # args: should be "array size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists none
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists enterstep
+T {info exists} enterstep
+T ::tcl::info::exists enterstep
+wrong # args: should be "::tcl::info::exists varName"
+wrong # args: should be "::tcl::info::exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists leavestep
+T ::tcl::info::exists 1 {wrong # args: should be "info exists varName"} leavestep
+T {info exists} 1 {wrong # args: should be "info exists varName"} leavestep
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length enterstep
+T {uplevel 1 string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {uplevel 1 string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+==== 9.1 stdin ====
+== none a
+wrong # args: should be "E one a"
+== none b
+wrong # args: should be "string length string"
+== none c
+wrong # args: should be "AL a"
+== none d
+wrong # args: should be "AS string"
+== none e
+wrong # args: should be "dict get dictionary ?key ...?"
+== none g
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep a
+T {E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep c
+T AL enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+== enterstep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+== enterstep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enterstep g
+T {string nosuch} enterstep
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== leavestep a
+T ::E::one 1 {wrong # args: should be "E one a"} leavestep
+T {E one} 1 {wrong # args: should be "E one a"} leavestep
+wrong # args: should be "E one a"
+== leavestep b
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+== leavestep c
+T ::E::one 1 {wrong # args: should be "AL a"} leavestep
+T AL 1 {wrong # args: should be "AL a"} leavestep
+wrong # args: should be "AL a"
+== leavestep d
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leavestep
+T {string length} 1 {wrong # args: should be "AS string"} leavestep
+T AS 1 {wrong # args: should be "AS string"} leavestep
+wrong # args: should be "AS string"
+== leavestep e
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key ...?"} leavestep
+wrong # args: should be "dict get dictionary ?key ...?"
+== leavestep g
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enterstep leavestep a
+T {E one} enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T {E one} 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep b
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep c
+T AL enterstep
+T ::E::one enterstep
+T ::E::one 1 {wrong # args: should be "::E::one a"} leavestep
+T AL 1 {wrong # args: should be "::E::one a"} leavestep
+wrong # args: should be "::E::one a"
+== enterstep leavestep d
+T AS enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+T ::tcl::string::length 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {string length} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T AS 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+== enterstep leavestep e
+T {dict get} enterstep
+T ::tcl::dict::get enterstep
+T ::tcl::dict::get 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} leavestep
+T {dict get} 1 {wrong # args: should be "::tcl::dict::get dictionary ?key ...?"} leavestep
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enterstep leavestep g
+T {string nosuch} enterstep
+T {string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} leavestep
+unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+== enter ::E::one
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "string length string"
+T ::E::one enter
+wrong # args: should be "::E::one a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length enter
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get enter
+wrong # args: should be "::tcl::dict::get dictionary ?key ...?"
+== enter string
+wrong # args: should be "E one a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} enter
+wrong # args: should be "string length string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter E
+T {E one} enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} enter
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL enter
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== enter AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS enter
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::E::one
+T ::E::one 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T ::E::one 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::tcl::string::length
+wrong # args: should be "E one a"
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T ::tcl::string::length 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave ::tcl::dict::get
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T ::tcl::dict::get 1 {wrong # args: should be "dict get dictionary ?key ...?"} leave
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave string
+wrong # args: should be "E one a"
+T {string length} 1 {wrong # args: should be "string length string"} leave
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T {string length} 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave E
+T {E one} 1 {wrong # args: should be "E one a"} leave
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave dict
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+T {dict get} 1 {wrong # args: should be "dict get dictionary ?key ...?"} leave
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave AL
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+T AL 1 {wrong # args: should be "AL a"} leave
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== leave AS
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+T AS 1 {wrong # args: should be "AS string"} leave
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== unrelated
+T N enter
+wrong # args: should be "E one a"
+wrong # args: should be "string length string"
+wrong # args: should be "AL a"
+wrong # args: should be "AS string"
+wrong # args: should be "dict get dictionary ?key ...?"
+== nested
+== W e none
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W e leavestep
+T ::E::one 1 {wrong # args: should be "W e a"} leavestep
+T {::E one} 1 {wrong # args: should be "W e a"} leavestep
+T {W e} 1 {wrong # args: should be "W e a"} leavestep
+wrong # args: should be "W e a"
+wrong # args: should be "W e a"
+    while executing
+"W e"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l none
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l enterstep
+T {W l} enterstep
+T {::string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W l leavestep
+T ::tcl::string::length 1 {wrong # args: should be "W l string"} leavestep
+T {::string length} 1 {wrong # args: should be "W l string"} leavestep
+T {W l} 1 {wrong # args: should be "W l string"} leavestep
+wrong # args: should be "W l string"
+wrong # args: should be "W l string"
+    while executing
+"W l"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW none
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW enterstep
+T AW enterstep
+T {W e} enterstep
+T {::E one} enterstep
+T ::E::one enterstep
+wrong # args: should be "::E::one a"
+wrong # args: should be "::E::one a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== AW leavestep
+T ::E::one 1 {wrong # args: should be "AW a"} leavestep
+T {::E one} 1 {wrong # args: should be "AW a"} leavestep
+T {W e} 1 {wrong # args: should be "AW a"} leavestep
+T AW 1 {wrong # args: should be "AW a"} leavestep
+wrong # args: should be "AW a"
+wrong # args: should be "AW a"
+    while executing
+"AW"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W none
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W enterstep
+T W enterstep
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== W leavestep
+T W 1 {wrong # args: should be "W subcommand ?arg ...?"} leavestep
+wrong # args: should be "W subcommand ?arg ...?"
+wrong # args: should be "W subcommand ?arg ...?"
+    while executing
+"W"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 none
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 enterstep
+T {PP 1 l 2} enterstep
+T {::string length 1 2} enterstep
+T {::tcl::string::length 1 2} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 l 2 leavestep
+T {::tcl::string::length 1 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {::string length 1 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+T {PP 1 l 2} 1 {wrong # args: should be "::tcl::string::length string"} leavestep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e none
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e enterstep
+T {PP 1 e} enterstep
+T {::E one 1} enterstep
+T {::E::one 1} enterstep
+T {return 1} enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 e leavestep
+T {return 1} 2 1 leavestep
+T {::E::one 1} 0 1 leavestep
+T {::E one 1} 0 1 leavestep
+T {PP 1 e} 0 1 leavestep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"PP 1 l 2"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 none
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 enterstep
+T {PP 1} enterstep
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== PP 1 leavestep
+T {PP 1} 1 {wrong # args: should be "PP p subcommand ?arg ...?"} leavestep
+wrong # args: should be "PP p subcommand ?arg ...?"
+wrong # args: should be "PP p subcommand ?arg ...?"
+    while executing
+"PP 1"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length enterstep
+T {eval string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== eval string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {eval string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("eval" body line 1)
+    invoked from within
+"eval string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} enterstep
+T {lsort -command {string length} {a b}} enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command {string length} {a b} leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {lsort -command {string length} {a b}} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} none
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} enterstep
+T {lsort -command E {a b}} enterstep
+T {E a b} enterstep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== lsort -command E {a b} leavestep
+T {E a b} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+T {lsort -command E {a b}} 1 {unknown or ambiguous subcommand "a": must be one} leavestep
+unknown or ambiguous subcommand "a": must be one
+unknown or ambiguous subcommand "a": must be one
+    while executing
+"E a b"
+    (-compare command)
+    invoked from within
+"lsort -command E {a b}"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== catch {string length} none
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== catch {string length} enterstep
+T {catch {string length}} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+1
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+== catch {string length} leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {catch {string length}} 0 1 leavestep
+1
+wrong # args: should be "string length string"
+    while executing
+"string length"
+== string len none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len enterstep
+T {string len} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string len leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string len} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string len"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b enterstep
+T {string length a b} enterstep
+T {::tcl::string::length a b} enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== string length a b leavestep
+T {::tcl::string::length a b} 1 {wrong # args: should be "string length string"} leavestep
+T {string length a b} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length a b"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size none
+wrong # args: should be "array size arrayName"
+wrong # args: should be "array size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size enterstep
+T {array size} enterstep
+T ::tcl::array::size enterstep
+wrong # args: should be "::tcl::array::size arrayName"
+wrong # args: should be "::tcl::array::size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== array size leavestep
+T ::tcl::array::size 1 {wrong # args: should be "array size arrayName"} leavestep
+T {array size} 1 {wrong # args: should be "array size arrayName"} leavestep
+wrong # args: should be "array size arrayName"
+wrong # args: should be "array size arrayName"
+    while executing
+"array size"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists none
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists enterstep
+T {info exists} enterstep
+T ::tcl::info::exists enterstep
+wrong # args: should be "::tcl::info::exists varName"
+wrong # args: should be "::tcl::info::exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== info exists leavestep
+T ::tcl::info::exists 1 {wrong # args: should be "info exists varName"} leavestep
+T {info exists} 1 {wrong # args: should be "info exists varName"} leavestep
+wrong # args: should be "info exists varName"
+wrong # args: should be "info exists varName"
+    while executing
+"info exists"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length none
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length enterstep
+T {uplevel 1 string length} enterstep
+T {string length} enterstep
+T ::tcl::string::length enterstep
+wrong # args: should be "::tcl::string::length string"
+wrong # args: should be "::tcl::string::length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+== uplevel 1 string length leavestep
+T ::tcl::string::length 1 {wrong # args: should be "string length string"} leavestep
+T {string length} 1 {wrong # args: should be "string length string"} leavestep
+T {uplevel 1 string length} 1 {wrong # args: should be "string length string"} leavestep
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+    while executing
+"string length"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 string length"
+    (procedure "t" line 1)
+    invoked from within
+"t"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"
+wrong # args: should be "string length string"

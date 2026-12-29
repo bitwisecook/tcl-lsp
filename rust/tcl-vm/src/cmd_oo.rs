@@ -1214,7 +1214,7 @@ enum AfterMethod {
     Destroyed(OoId),
     /// The forward's: an argument-count error names the words of the call in
     /// place of the forward's own, whose number is given.
-    Forwarded(Vec<String>, usize),
+    Forwarded(crate::arity::Rewrite),
 }
 
 impl AfterMethod {
@@ -1258,7 +1258,7 @@ impl AfterMethod {
                 teardown(vm, object);
                 if failed { c } else { ok(c.result) }
             }
-            Self::Forwarded(words, inserted) => vm.redirected_answer(words, inserted, c),
+            Self::Forwarded(rewrite) => vm.rewritten_answer(vec![rewrite], c),
         }
     }
 }
@@ -1295,8 +1295,8 @@ impl MethodExit {
 
     /// Have an argument-count error name `source` in place of the call's first
     /// `inserted` words.
-    pub(crate) fn redirect(&mut self, source: Vec<String>, inserted: usize) {
-        self.after.push(AfterMethod::Forwarded(source, inserted));
+    pub(crate) fn redirect(&mut self, rewrite: crate::arity::Rewrite) {
+        self.after.push(AfterMethod::Forwarded(rewrite));
     }
 
     /// Go back to the frame of the method that ran this one with `next`, once
@@ -1762,7 +1762,10 @@ fn run_step_inner(
         return after_method(
             vm,
             ok(Value::empty()),
-            AfterMethod::Forwarded(source, prefix.len()),
+            AfterMethod::Forwarded(crate::arity::Rewrite {
+                source,
+                inserted: prefix.len(),
+            }),
         );
     }
 

@@ -466,6 +466,8 @@ pub struct Vm {
     chan_counter: u32,
     /// The argument-count error now unwinding, until a command logs it.
     pub(crate) arity_error: Option<Box<tcl_registry::usage::ArityError>>,
+    /// The rewrites, outermost first, that made the command to dispatch next.
+    pub(crate) rewrites: Vec<crate::arity::Rewrite>,
     /// The event loop is shared by the interpreter tree. Each callback records
     /// the interpreter in which it was scheduled.
     pub(crate) events: crate::cmd_event::EventQueue,
@@ -1900,9 +1902,7 @@ pub(crate) struct EnsembleCall {
     pub(crate) words: Vec<Value>,
     /// The invocation's words up to the member's name, which the member's
     /// usage message starts with.
-    pub(crate) source: Vec<String>,
-    /// How many of `words` stand for them.
-    pub(crate) inserted: usize,
+    pub(crate) rewrite: crate::arity::Rewrite,
     /// The member's name where the ensemble's namespace has no such command.
     pub(crate) missing: Option<String>,
 }
@@ -2295,6 +2295,7 @@ impl Vm {
             standard_channels,
             chan_counter: 2,
             arity_error: None,
+            rewrites: Vec::new(),
             events: crate::cmd_event::EventQueue::new(0),
             system_encoding,
             alias_backrefs: Vec::new(),
@@ -5426,6 +5427,47 @@ impl Vm {
 
     /// Whether the builtin bound at `key` is an embedder's handler
     /// ([`Self::register_guarded_builtin`]) and not one this VM registered.
+    /// The ensemble that C has where this has the builtin `name`, when an
+    /// execution trace sees the member command that `args` call.
+    pub(crate) fn traced_ensemble(
+        &self,
+        name: &str,
+        args: &[Value],
+    ) -> Option<Rc<crate::cmd_ensemble::Token>> {
+        let stepping = self.step_scopes_can_fire();
+        if !stepping && self.exec_traces.is_empty() {
+            return None;
+        }
+        let ensemble = crate::cmd_ensemble::find(self, name)?;
+        let config = ensemble.config_for(self.runtime_version());
+        let members: Vec<&str> = config.map.iter().map(|(name, _)| name.as_str()).collect();
+        let word = args.first()?.to_str();
+        let index =
+            tcl_cmd_core::ensemble::resolve_subcommand(&members, word.as_bytes(), config.prefixes)?;
+        let target = config.map[index].1.first()?.to_str();
+        let key = target.trim_start_matches("::");
+        let runs = matches!(
+            self.commands.get(key),
+            Some(Command::Builtin(_) | Command::Native(_))
+        );
+        (runs && (stepping || self.command_has_execution_trace(&CommandSidecarKey::visible(key))))
+            .then_some(ensemble)
+    }
+
+    /// Whether a member command of the builtin `ensemble` has an execution
+    /// trace: the one the word `member` can name, or any.
+    fn member_has_execution_trace(&self, ensemble: &str, member: Option<&str>) -> bool {
+        !self.exec_traces.is_empty()
+            && tcl_registry::shipped_ensembles::shipped_ensemble_members(ensemble).any(
+                |(name, target)| {
+                    member.is_none_or(|word| name.starts_with(word))
+                        && self.command_has_execution_trace(&CommandSidecarKey::visible(
+                            target.trim_start_matches("::"),
+                        ))
+                },
+            )
+    }
+
     fn is_host_builtin(&self, key: &str) -> bool {
         self.visible_command_generation(key)
             .is_some_and(|generation| self.guarded_commands.host.contains(generation))
@@ -5540,7 +5582,11 @@ impl Vm {
                     return !self.is_host_builtin(&key)
                         && self
                             .builtin_identity_for_key(&key)
-                            .is_some_and(|found| found == binding.identity);
+                            .is_some_and(|found| found == binding.identity)
+                        && !self.member_has_execution_trace(
+                            &binding.identity,
+                            binding.member.as_deref(),
+                        );
                 }
                 Some(Command::Ensemble(token)) => {
                     return self.shipped_ensemble_identity(token, binding.member.as_deref())
@@ -6053,9 +6099,14 @@ impl Vm {
         name: &str,
         target: &[Value],
         argv: &[Value],
+        mut rewrites: Vec<crate::arity::Rewrite>,
     ) -> Completion<Value> {
         let mut words = target.to_vec();
         words.extend_from_slice(argv);
+        if self.runtime_version().alias_usage_names_alias() {
+            rewrites.push(crate::arity::Rewrite::of_alias(name, target.len()));
+        }
+        self.rewrites = rewrites;
         let found = self.qualify_alias_target(&mut words[0]);
         let head = words[0].to_str();
         let arguments = &words[1..];
@@ -6067,7 +6118,6 @@ impl Vm {
             self.pop_ns();
             completion
         };
-        let completion = self.alias_answer(name, target.len(), completion);
         settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
     }
 
@@ -6107,7 +6157,10 @@ impl Vm {
                 .unwrap_or_else(|e| err(e.message))
             };
             vm.pop_ns();
-            completion = vm.alias_answer(alias, inserted, completion);
+            if vm.runtime_version().alias_usage_names_alias() {
+                let rewrite = crate::arity::Rewrite::of_alias(alias, inserted);
+                completion = vm.rewritten_answer(vec![rewrite], completion);
+            }
             if completion.code == Code::Error {
                 let options = vm.publish_leaving_error(&completion);
                 if !redact_trace {
@@ -6241,23 +6294,28 @@ impl Vm {
         ens_name: &str,
         token: &tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>,
         argv: &[Value],
+        rewrites: Vec<crate::arity::Rewrite>,
     ) -> Completion<Value> {
         match self.resolve_ensemble(ens_name, token, argv) {
-            Ok(call) => self.run_ensemble_call(call),
-            Err(completion) => completion,
+            Ok(call) => self.run_ensemble_call(call, rewrites),
+            Err(completion) => self.rewritten_answer(rewrites, completion),
         }
     }
 
     /// Run an ensemble's member to its completion.
-    pub(crate) fn run_ensemble_call(&mut self, call: EnsembleCall) -> Completion<Value> {
+    pub(crate) fn run_ensemble_call(
+        &mut self,
+        call: EnsembleCall,
+        mut rewrites: Vec<crate::arity::Rewrite>,
+    ) -> Completion<Value> {
         let EnsembleCall {
             words,
-            source,
-            inserted,
+            rewrite,
             missing,
         } = call;
-        let completion = self.invoke_command(&words[0].to_str(), &words[1..]);
-        let mut completion = self.redirected_answer(source, inserted, completion);
+        rewrites.push(rewrite);
+        self.rewrites = rewrites;
+        let mut completion = self.invoke_command(&words[0].to_str(), &words[1..]);
         if let Some(member) = missing
             && completion.code == Code::Error
         {
@@ -6330,8 +6388,7 @@ impl Vm {
                 let inserted = full.len() - rest.len();
                 return Ok(EnsembleCall {
                     words: full,
-                    source,
-                    inserted,
+                    rewrite: crate::arity::Rewrite { source, inserted },
                     missing,
                 });
             }
@@ -6367,8 +6424,7 @@ impl Vm {
                 let inserted = replacement.len() - (argv.len() - live_layout.arguments);
                 return Ok(EnsembleCall {
                     words: replacement,
-                    source,
-                    inserted,
+                    rewrite: crate::arity::Rewrite { source, inserted },
                     missing: None,
                 });
             }
