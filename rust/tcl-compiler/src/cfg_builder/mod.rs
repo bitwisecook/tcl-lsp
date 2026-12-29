@@ -2253,9 +2253,8 @@ impl<'a> CfgBuilder<'a> {
             return false;
         };
         let bindings = self.bindings_before_call(stmt.span());
-        let resolver =
-            |head: &str| bindings.resolved_embedded_head(head, &self.invocation_namespace);
-        let resolved = resolver(head);
+        let heads = |head: &str| bindings.resolved_embedded_head(head, &self.invocation_namespace);
+        let resolved = heads(head);
         let supplied = words.iter().any(|word| word.expanded)
             || resolved
                 .as_ref()
@@ -2274,7 +2273,7 @@ impl<'a> CfgBuilder<'a> {
         if !supplied && !assembles && !unread_cases {
             return false;
         }
-        let own = crate::ir_helpers::own_script_commands(stmt, self.registry, Some(&resolver));
+        let own = crate::ir_helpers::own_script_commands(stmt, self.registry, Some(&heads));
         own.opaque || own.all_commands().next().is_some()
     }
 

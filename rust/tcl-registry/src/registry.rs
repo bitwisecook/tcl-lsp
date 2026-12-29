@@ -5890,9 +5890,9 @@ impl CommandRegistry {
         let Some(spec) = self.get(name) else {
             return false;
         };
-        let evaluates = Traits::PERFORMS_SUBSTITUTION | Traits::EXPR_CONCATENATES_ARGS;
+        let assembles = Traits::PERFORMS_SUBSTITUTION | Traits::EXPR_CONCATENATES_ARGS;
         if spec.case_list.is_some()
-            || spec.traits.intersects(evaluates)
+            || spec.traits.intersects(assembles)
             || spec.frame_effect.is_some_and(|effect| {
                 matches!(
                     effect.layout,

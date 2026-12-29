@@ -2335,6 +2335,17 @@ fn runs_in_a_child<'w>(
     matches!(interpreter, tcl_registry::InterpreterScope::Named(_))
 }
 
+/// The arguments of a command that are scripts it catches the failure of.
+fn protected_bodies(registry: &CommandRegistry, command: &str, args: &[&str]) -> Vec<usize> {
+    registry.clause_plan(command, args).map_or_default(|plan| {
+        plan.clauses
+            .iter()
+            .filter(|clause| clause.timing == tcl_registry::ClauseTiming::Protected)
+            .flat_map(|clause| clause.operands(tcl_registry::ArgRole::Body))
+            .collect()
+    })
+}
+
 /// Descend the scripts a recovered command runs in this frame: a protected
 /// script, any other plain body (`if`, `foreach`, `time`), the words `eval`
 /// and `uplevel 0` join, and the command regions of a `subst` template. Any
@@ -2352,13 +2363,7 @@ fn walk_frame_scripts(
     out: &mut EvaluatedCommandSubstitutions,
 ) {
     let registry = context.registry;
-    let protected: Vec<usize> = registry.clause_plan(lookup, args).map_or_default(|plan| {
-        plan.clauses
-            .iter()
-            .filter(|clause| clause.timing == tcl_registry::ClauseTiming::Protected)
-            .flat_map(|clause| clause.operands(tcl_registry::ArgRole::Body))
-            .collect()
-    });
+    let protected = protected_bodies(registry, lookup, args);
     let written = |index: usize| words.get(index.checked_sub(shift)? + 1);
     let first = args.first().copied().filter(|word| !word.is_empty());
     if !unresolved
@@ -2430,9 +2435,7 @@ fn walk_frame_scripts(
     let case = registry
         .case_invocation(lookup, &case_args, registry.own_surface_query())
         .filter(|_| !unresolved);
-    if !unresolved && !case_layout_is_known(registry, lookup, &case_args, words, shift) {
-        out.opaque = true;
-    }
+    out.opaque |= !unresolved && !case_layout_is_known(registry, lookup, &case_args, words, shift);
     bodies.extend(case.as_ref().and_then(|(_, call)| call.clause_list_index));
     bodies.sort_unstable();
     bodies.dedup();
