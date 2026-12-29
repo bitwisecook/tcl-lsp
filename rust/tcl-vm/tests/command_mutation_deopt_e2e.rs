@@ -3389,6 +3389,29 @@ fn a_manifest_disagreeing_on_packs_refuses_only_rung_one_sites() {
     assert_eq!(plain_calls.get(), 1, "agreeing manifests are admitted");
 }
 
+/// #2940: a child interpreter runs the parent's compiler, so it holds the
+/// parent's packs and admits a unit that rests on them as it was compiled.
+#[test]
+fn a_child_interpreter_holds_its_parents_packs() {
+    let held = pack_stamp("held", 1);
+    let other = pack_stamp("other", 2);
+    let plain_calls = Rc::new(Cell::new(0));
+    let mut vm = Vm::new();
+    vm.set_compiler(Box::new(PackRestingCompilerSvc {
+        inner: BytecodeCompileService::default(),
+        claimed: held.clone(),
+        also_listed: other.clone(),
+        plain_calls: Rc::clone(&plain_calls),
+    }));
+    vm.set_pack_facts(vec![held, other]);
+    let completion = vm
+        .eval_source("interp create c; c eval {# rests-on-pack\nset x 1}")
+        .expect("compiles");
+    assert_eq!(completion.code, Code::Ok, "{completion:?}");
+    assert_eq!(completion.result.to_str().as_ref(), "1");
+    assert_eq!(plain_calls.get(), 0, "admitted as compiled");
+}
+
 /// A unit that rests on no pack states none, so no pack set the VM holds can
 /// refuse it: it is admitted under no facts, one pack set's, and a changed
 /// set's, and never turns plain.
