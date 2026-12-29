@@ -22,6 +22,7 @@
 //! reads `puts MARK` runs that line. A procedure nothing calls is judged as if
 //! something did.
 
+use std::fmt::Write as _;
 use std::process::Command;
 
 /// The `line:column` of each T100 finding.
@@ -511,4 +512,34 @@ fn issue_3563_input_in_a_global_linked_by_a_computed_name_is_followed() {
     ] {
         check(&source(store, read), &[]);
     }
+}
+
+/// tcllib's `graphops.tcl` copies a parameter after a computed `upvar`.
+#[test]
+fn a_parameter_copied_after_a_computed_upvar_is_clean() {
+    let linked = |value: &str| {
+        format!(
+            "proc cut {{G Uvar param}} {{\n    upvar $Uvar U\n    set max {value}\n    \
+             if {{$max > 3}} {{puts a}}\n}}\n"
+        )
+    };
+    check(&linked("$param"), &[]);
+    check_line(&linked("[gets stdin]"), "4");
+
+    let copies = |value: &str| {
+        let mut source = format!(
+            "namespace eval ::graph {{}}\nproc ::graph::cut {{G Uvar param}} {{\n    \
+             upvar $Uvar U\n    set v0 {value}\n    foreach v [$G nodes] {{}}\n"
+        );
+        for at in 1..8 {
+            let _ = writeln!(
+                source,
+                "    set v{at} $v{}\n    foreach v [$G nodes] {{}}",
+                at - 1
+            );
+        }
+        source + "    if {$v7 > $param} {puts a}\n}\n"
+    };
+    check(&copies("$param"), &[]);
+    check_line(&copies("[gets stdin]"), "20");
 }
