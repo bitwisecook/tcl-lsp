@@ -428,10 +428,9 @@ impl<'a> TaintSourceContext<'a> {
         Some(&self.solved?.summaries)
     }
 
-    /// Whether some body stores input under the name that `reference` reads,
-    /// in a global that it links by a computed name.
-    pub(super) fn reads_linked_input(self, reference: &str) -> bool {
-        let name = super::linked_globals::access_name(reference);
+    /// Whether some body stores input under `name` in a global that it links by
+    /// a computed name.
+    pub(super) fn stores_linked_input(self, name: &str) -> bool {
         self.solved
             .is_some_and(|solved| solved.linked_input.contains(name))
     }

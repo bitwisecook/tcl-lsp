@@ -512,6 +512,24 @@ fn issue_3563_input_in_a_global_linked_by_a_computed_name_is_followed() {
     ] {
         check(&source(store, read), &[]);
     }
+    let reader = |link: &str, before: &str| {
+        format!(
+            "proc reader {{tok}} {{upvar #0 $tok state; set state(code) [gets stdin]}}\n\
+             proc caller {{tok}} {{{link}\n{before}\n{read}\n}}\n"
+        )
+    };
+    let linked = "upvar #0 $tok state";
+    for before in [
+        "",
+        "set state(code) {}; vwait ${tok}(state)",
+        "set state(code) [gets stdin]",
+        "set state(code) 200; set x [reader $tok]",
+    ] {
+        check_line(&reader(linked, before), "4");
+    }
+    check(&reader(linked, "set state(code) 200; set x 1"), &[]);
+    check(&reader("upvar 1 $tok state", ""), &[]);
+    check(&reader("upvar 1 $tok state", "set state(code) 200"), &[]);
 }
 
 /// tcllib's `graphops.tcl` copies a parameter after a computed `upvar`.

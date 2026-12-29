@@ -25,13 +25,15 @@
 
 use super::withdrawn_writes::Write;
 use super::word_taint::word_taint;
-use super::{TaintCtx, TaintLattice, dialect_to_point};
+use super::{TaintCtx, TaintLattice, TaintSourceContext, dialect_to_point};
 use crate::compilation_unit::FunctionUnit;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::word_subst::parse_command_substitution_with_config;
-use tcl_lowering::ssa::{SsaStatement, ValueKey};
+use tcl_lowering::ssa::{SsaSourceView, SsaStatement, ValueKey};
+use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::FrameArgLayout;
+use tcl_registry::hooks::LoweringHookId;
 
 /// The written names under which `fu` stores input in a global it links by a
 /// computed name.
@@ -48,7 +50,7 @@ pub(crate) fn linked_global_input(
             .flat_map(|(_, block)| &block.statements)
     };
     let links: HashSet<String> = statements()
-        .flat_map(|statement| linked_names(&statement.statement, ctx))
+        .flat_map(|statement| linked_names(&statement.statement, ctx.registry))
         .collect();
     if links.is_empty() {
         return Vec::new();
@@ -62,20 +64,92 @@ pub(crate) fn linked_global_input(
     names
 }
 
+/// Whether the read of `reference` at `point` may see input that some body
+/// stored. The reader must link the name to a global in the same way, and must
+/// not have just stored another value there.
+pub(super) fn reads_linked_input<S: std::hash::BuildHasher>(
+    reference: &str,
+    point: SsaSourceView<'_>,
+    registry: FactView<'_>,
+    source: TaintSourceContext<'_>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+) -> bool {
+    let name = access_name(reference);
+    let root = name.split('(').next().unwrap_or(name);
+    let ssa = point.function();
+    let is_linked = || {
+        ssa.blocks
+            .values()
+            .flat_map(|block| &block.statements)
+            .flat_map(|statement| linked_names(&statement.statement, registry))
+            .any(|local| local == root)
+    };
+    if !source.stores_linked_input(name) || !is_linked() {
+        return false;
+    }
+    let ctx = TaintCtx {
+        registry,
+        ssa,
+        interproc: None,
+        known_procs: None,
+        dialect: source.dialect(),
+        source,
+        taint_summaries: source.procedure_summaries(),
+        instance_classes: source.instance_classes(),
+        source_position: None,
+        source_tokens: None,
+        word_offset: None,
+        source_word: None,
+    };
+    let before = point.point().and_then(|(block, index)| {
+        let statements = &ssa.blocks.get(&block)?.statements;
+        statements.get(..index.min(statements.len()))
+    });
+    for statement in before.into_iter().flatten().rev() {
+        let Some((stored, value)) = plain_store(&statement.statement, registry) else {
+            break;
+        };
+        if stored == name {
+            return !input_stores(statement, taints, ctx).is_empty();
+        }
+        if value.contains('[') {
+            break;
+        }
+    }
+    true
+}
+
+/// The name and value of a `set`. Any other command may let the event loop or
+/// another procedure store input.
+fn plain_store<'a>(statement: &'a Statement, registry: FactView<'_>) -> Option<(&'a str, &'a str)> {
+    match statement {
+        Statement::AssignConst { name, value, .. } | Statement::AssignValue { name, value, .. } => {
+            Some((name, value))
+        }
+        Statement::Call { command, args, .. } => {
+            let spec = registry.get(tcl_syntax::naming::without_leading_colons(command))?;
+            let [name, value] = args.as_slice() else {
+                return None;
+            };
+            (spec.lowering_hook == Some(LoweringHookId::Set)).then_some((name, value))
+        }
+        _ => None,
+    }
+}
+
 /// The locals that `statement` links to globals with computed names.
-fn linked_names(statement: &Statement, ctx: TaintCtx<'_>) -> Vec<String> {
+fn linked_names(statement: &Statement, registry: FactView<'_>) -> Vec<String> {
     let Statement::Call { command, args, .. } = statement else {
         return Vec::new();
     };
     let head = tcl_syntax::naming::without_leading_colons(command);
-    let Some(effect) = ctx
-        .registry
+    let Some(effect) = registry
         .frame_effect(head)
         .filter(|effect| effect.layout == FrameArgLayout::AliasPairs)
     else {
         return Vec::new();
     };
-    let (level, pairs) = effect.resolve_in(args, ctx.registry);
+    let (level, pairs) = effect.resolve_in(args, registry);
     if !level.is_global_frame() {
         return Vec::new();
     }
@@ -87,9 +161,9 @@ fn linked_names(statement: &Statement, ctx: TaintCtx<'_>) -> Vec<String> {
 }
 
 /// The names in which `statement` stores a value that must be input.
-fn input_stores(
+fn input_stores<S: std::hash::BuildHasher>(
     statement: &SsaStatement,
-    taints: &HashMap<ValueKey, TaintLattice>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
 ) -> Vec<String> {
     let is_source = |head: &str, args: &[String]| {

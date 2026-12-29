@@ -18,6 +18,7 @@
 
 //! T100: tainted operands an expression or a command argument coerces to a number.
 
+use super::super::linked_globals::reads_linked_input;
 use super::super::propagation::read_reference_taint;
 use super::super::{
     DiagCode, ExprNode, FxHashSet, HashMap, HashSet, MAX_EXPR_NODE_DEPTH, SinkCall, Span, Symbol,
@@ -232,9 +233,11 @@ pub(super) fn expression_read_taint<S: std::hash::BuildHasher>(
         let ExprNode::Var { text, .. } = node else {
             return None;
         };
-        return context.reads_linked_input(text).then(|| CoercionTaint {
-            symbol: None,
-            value: TaintLattice::tainted(),
+        return reads_linked_input(text, source, registry, context, taints).then(|| {
+            CoercionTaint {
+                symbol: None,
+                value: TaintLattice::tainted(),
+            }
         });
     };
     if let Some(version) = reference.version {
