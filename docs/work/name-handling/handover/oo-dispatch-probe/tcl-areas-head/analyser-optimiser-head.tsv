@@ -168,9 +168,9 @@ O	encodings-channels	e02-unrepresentable.tcl	tcl8.6
 D	encodings-channels	e02-unrepresentable.tcl	tcl9.0	W155@3:'<' binds tighter than '?:', so this parses as `([string length $r] < 10) ? [hex $r] : $r`; if you meant `[string length $r] < (10 ? [hex $r] : $r)`, add parentheses. | W155@4:'<' binds tighter than '?:', so this parses as `([string length $r] < 10) ? [hex $r] : $r`; if you meant `[string length $r] < (10 ? [hex $r] : $r)`, add parentheses.
 O	encodings-channels	e02-unrepresentable.tcl	tcl9.0	
 D	encodings-channels	e03-invalid-utf8-from.tcl	tcl8.6	
-O	encodings-channels	e03-invalid-utf8-from.tcl	tcl8.6	O116
+O	encodings-channels	e03-invalid-utf8-from.tcl	tcl8.6	
 D	encodings-channels	e03-invalid-utf8-from.tcl	tcl9.0	
-O	encodings-channels	e03-invalid-utf8-from.tcl	tcl9.0	O116
+O	encodings-channels	e03-invalid-utf8-from.tcl	tcl9.0	
 D	encodings-channels	e04-profiles-90.tcl	tcl8.6	W002@2:'encoding profiles' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1) | W004@5:Option '-profile' on 'encoding' convertfrom is not available in the active dialect (tcl8.6). | W004@9:Option '-profile' on 'encoding' convertto is not available in the active dialect (tcl8.6). | W004@13:Option '-failindex' on 'encoding' convertfrom is not available in the active dialect (tcl8.6). | W004@15:Option '-failindex' on 'encoding' convertto is not available in the active dialect (tcl8.6). | W004@17:Option '-failindex' on 'encoding' convertfrom is not available in the active dialect (tcl8.6).
 O	encodings-channels	e04-profiles-90.tcl	tcl8.6	
 D	encodings-channels	e04-profiles-90.tcl	tcl9.0	

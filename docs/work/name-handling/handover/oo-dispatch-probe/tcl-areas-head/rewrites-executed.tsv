@@ -15,8 +15,6 @@ same	comments-continuations	c23-hash-word-in-list.tcl	tcl8.6
 same	comments-continuations	c23-hash-word-in-list.tcl	tcl9.0
 same	coroutines	co09-tailcall-catch.tcl	tcl8.6
 same	coroutines	co09-tailcall-catch.tcl	tcl9.0
-same	encodings-channels	e03-invalid-utf8-from.tcl	tcl8.6
-same	encodings-channels	e03-invalid-utf8-from.tcl	tcl9.0
 same	encodings-channels	e15-lone-surrogate-scan.tcl	tcl8.6
 same	encodings-channels	e15-lone-surrogate-scan.tcl	tcl9.0
 same	errors-returns	e14-dead-after-control.tcl	tcl8.6
