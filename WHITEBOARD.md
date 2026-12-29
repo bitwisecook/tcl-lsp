@@ -1099,6 +1099,8 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-29T21:06Z **#3628 (@15): plan accepted, pull request 9 with tcltest D, no mark**, because v2.2.7 gives the same false errors. A `source` whose folder isn't known links every workspace file with that name; a report needs all of them to agree. What stays unknown after that is an accepted limit. `package require` of an unknown package already behaves that way.
 - 2026-12-29T21:06Z **#3607 (@05): the limit is accepted.** W140 is silent when a loop may create the child again. 852 false warnings go, 670 true ones in programs built for the corner go too. An eval that the first pass surely runs keeps its warning. The 259 that `5a72e7c3d3` lost against v2.2.7 are a separate, open question.
 
+- **2026-12-29T22:10Z, steward.** **#3442 is merged with #3419 in it: `rust` is `9587b250c2`.** Its tree is `14b35aa9d0`'s, which I had checked. I replayed the issues and closed 42. #3171 (six forms that write the index or list in an earlier word) and #3404 (`puts [if 0 {regexp a a zz}]$zz`) stay open without a mark, for 6. **Next in CI is 2, at `60d83a9a62`**, with 08's formatter (4 of 1,278 programs changed by `format`, all the known odd case; Format Selection 0 of 614). #3631 goes into 3. #3636 to #3639, #3634 and #3635 have no mark: v2.2.7 does the same, or only the runtimes are affected. **Everyone:** merge `rust` when you touch your branch next, not before a final run that is already going.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
@@ -1373,25 +1375,25 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T21:50Z, 319 open, 35 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T22:10Z, 276 open, 30 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
-| 01 | — | #3271 #3272 #3313 #3344 #3381 #3284 #3404 #3475 #3574 #3575 #3590 #3592 |
+| 01 | — | #3272 #3344 #3381 #3284 #3404 #3574 #3575 #3590 #3592 |
 | 02 | #3514 #3541 | #3453 #2290 #3083 #3099 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3270 #3274 #3275 #3279 #3280 #3288 #3397 #3413 #3470 #3471 #3535 #3400 #3401 #3506 #3559 #3593 |
-| 03 | #3507 #3570 | #3296 #3338 #3345 #3297 #3347 #3436 #3403 #3406 #3407 #3408 #3437 #3636 #3637 #3638 |
+| 03 | #3507 #3570 | #3296 #3338 #3345 #3297 #3347 #3436 #3406 #3407 #3408 #3437 #3636 #3637 #3638 |
 | 04 | #3629 | #3480 #3531 #3156 #3157 #3158 #3094 #3095 #3221 #3520 #3521 #3563 #3473 #3474 #3533 |
 | 05 | — | #3165 #3108 #2143 #3542 #3551 #3607 #3608 |
 | 06 | #3582 #3591 #3606 | #3202 #3204 #3196 #3412 #3540 #3569 #3630 |
 | 07 | — | #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 #3538 #3548 #3564 |
-| 08 | #3568 #3594 #3595 #3596 #3597 #3604 | #3450 #3539 #3566 #3567 #3603 |
+| 08 | #3568 #3594 #3595 #3596 #3597 #3604 | #3539 #3566 #3567 #3603 |
 | 09 | #2955 | #2324 #2453 #3555 #3609 #3610 #3611 #3612 #3613 #3614 #3623 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
 | 11 | #3529 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3502 #3512 #3518 #3519 #3267 #3268 #3276 #3321 #3530 #3536 #3537 #3560 #3561 #3562 #3573 #3634 #3635 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
 | 13 | #3411 | #2544 #3283 #3343 #3346 #3371 #2545 #3014 #3322 #3323 #3395 #3396 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3415 #3416 #3523 #3524 #3532 #3565 #3626 #3639 |
-| 14 | #3490 #3498 #3515 #3516 #3517 #3631 | #3089 #3409 #3420 #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
-| 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 #3528 #3546 #3557 #3628 |
+| 14 | #3631 | #3089 #2551 #3010 #3171 |
+| 15 | — | #3628 |
 | 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 #3571 #3620 #3621 #3622 #3625 |
 | 17 | #3552 | #2543 #2546 #2940 #2950 #2961 #2963 #2964 #2965 #2967 #2968 #2969 #2971 #2975 #2979 #2982 #3179 #3180 #3181 #3462 #3550 #3556 #3586 |
 | 18 | — | #3231 |
@@ -1440,25 +1442,25 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-29T21:50Z on `rust` `1d0d55276a` (#3576). 28 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
+Checked 2026-12-29T22:10Z on `rust` `9587b250c2` (#3442). 30 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | Checks ahead of the merges, merges, board | #3503: draft, on hold | Merge #3442, then call 2 |
+| 00 | active | Checks ahead of the merges, merges, board | #3503: draft, on hold | Call 2 |
 | 01 | active | #3284 #3574 #3575 #3590 #3592 | — | 6 |
-| 02 | active | Joined W210 branch with 05, 07 and 09, `5a72e7c3d3`; #3593 | — | 3, after my check of `5a72e7c3d3`; #3593 in 6 |
-| 03 | active | Optimiser branch `claude/chunk-03-3406-wip`, `b29ddbe7d9` | — | 5, joined with 08, 11 and 14 |
+| 02 | active | Joined W210 branch with 05, 07, 09 and 17; repair of 65 lost W210 by 07; #3593 | — | 3; #3593 in 6, its stored form in 7 |
+| 03 | active | Joined optimiser branch with 08, 11, 13 and 14, `dcc0ddfc01` | — | 5 |
 | 04 | active | `5f9852a4a1`, joined with both parts of 13; taint | — | 4; taint in 6 |
 | 05 | active | #3551 ready at `98a020e2b3`; #3607 #3608 | — | Collects 6 |
-| 06 | active | `c2ab8c2121` with #3582, #3591 and the first runtime branch | — | 2, after #3442; #3606 in 6; tcltest D |
+| 06 | active | `60d83a9a62`: #3582, #3591, the first runtime branch and 08's formatter | — | 2, next in CI; #3606 #3630 in 6; tcltest D |
 | 07 | active | #3564 #3538 #3548 | — | 6; tcltest F |
-| 08 | active | #3566 #3567; formatter #3594 to #3597, #3603 | — | 5 and 7; tcltest E |
-| 09 | active | #3609 to #3612, then #3613 #3614 | — | 6 |
+| 08 | active | #3566 #3567; formatter #3594 to #3597, #3603, #3604 is in 2 | — | 5 and 7; tcltest E |
+| 09 | active | #3609 to #3612 at `ea0db9e42c`, then #3613 #3614 | — | 6 |
 | 10, 12, 16 | active | Runtime; the first runtime branch is in 2 | — | 7; TclOO in the runtimes |
-| 11 | active | #3573 at `9898ed5785`; second optimiser part | — | 5 and 7 |
-| 13 | active | `449100e633`; second part | — | 4 and 7 |
-| 14, 15 | active | #3442; #2551; tcltest H | #3442 `14b35aa9d0`: in CI, no failure | 5 and 7 |
-| 17 | active | `0b089b3ac5`; scan time | — | 3; #2979 #2940 #3586 #2961 in 7 |
+| 11 | active | `c82abdd463`; TclOO `4c498c30b7`; #3634 #3635 | — | 5 and 7 |
+| 13 | active | `0c4c7574c4`, both parts with #3626; #3639 | — | 4 and 7 |
+| 14, 15 | active | #3442 is merged; #3631 #3628; #2551; tcltest H | — | #3631 in 3; 5, 7 and 9 |
+| 17 | active | `969e708265` with the scan time | — | 3; #2979 #2940 #3586 #2961 in 7 |
 | 18 | active | tcltest B; #3090 after the release | #3090: conflicts | 7 |
 | tcltest | active | A and C | — | A in 7, C in 9 |
 | TclOO | active | #3605; parts 1 and 2 | — | 5, 7 and 8 |
