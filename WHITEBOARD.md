@@ -4225,15 +4225,16 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 18 BIG-IP extraction
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3KsJmN9ovTVGRNyWho
 - State: active
-- Last check-in: 2026-12-24T17:18Z
+- Last check-in: 2026-12-29T19:08Z
 - Synced to rust at: `08636d0f1`
-- Claimed: #3090 (preparation only; the merge hold stands). Also, from the maintainer on 2026-12-24: move the iRule test driver, the `f5-query` CLI and the Distributed Cloud translator to their own repositories. #3231 stays parked until `bigip-control-rs` is complete.
-- Branches & PRs: [#3090](https://github.com/bitwisecook/tcl-lsp/pull/3090) at `4f9c19927`, held until 2.2.8 is released. Companions, all merged on 2026-12-24 at the maintainer's request: [bigip-conf-rs#2](https://github.com/bitwisecook/bigip-conf-rs/pull/2), [bigip-irule-testing#2](https://github.com/bitwisecook/bigip-irule-testing/pull/2), [f5-cli#1](https://github.com/bitwisecook/f5-cli/pull/1), [bigip-report#2](https://github.com/bitwisecook/bigip-report/pull/2), and `main` of [f5-xc-rs](https://github.com/bitwisecook/f5-xc-rs). Draft #3023 is superseded by #3090.
-- Touching: nothing on `rust`. The #3090 line removes `rust/tcl-bigip*`, `rust/tcl-f5mku`, `rust/f5-cli`, `rust/bigip-*`, `rust/tcl-irule-test` and `rust/f5-xc`, and changes `rust/*.rev`, `Cargo.toml`, the lockfiles, CI and the installer.
+- Claimed: #3090 (preparation only; the merge hold stands). Also, from the maintainer on 2026-12-24: move the iRule test driver, the `f5-query` CLI and the Distributed Cloud translator to their own repositories. #3591, for 2.2.8. #3231 stays parked until `bigip-control-rs` is complete.
+- Branches & PRs: `claude/lone-quotation-mark` at `377acc8fd` (#3591, one commit on `rust` `1d0d55276`, no PR; chunk 06 cherry-picks it). [#3090](https://github.com/bitwisecook/tcl-lsp/pull/3090) at `4f9c19927`, held until 2.2.8 is released. Companions, all merged on 2026-12-24 at the maintainer's request: [bigip-conf-rs#2](https://github.com/bitwisecook/bigip-conf-rs/pull/2), [bigip-irule-testing#2](https://github.com/bitwisecook/bigip-irule-testing/pull/2), [f5-cli#1](https://github.com/bitwisecook/f5-cli/pull/1), [bigip-report#2](https://github.com/bitwisecook/bigip-report/pull/2), and `main` of [f5-xc-rs](https://github.com/bitwisecook/f5-xc-rs). Draft #3023 is superseded by #3090.
+- Touching: for #3591 `rust/bigip-conf-tree-rs.rev`, `tcl-lsp-core/src/bigip.rs`, `bigip-report-gen/rust/src/apm.rs` and tests. The #3090 line removes `rust/tcl-bigip*`, `rust/tcl-f5mku`, `rust/f5-cli`, `rust/bigip-*`, `rust/tcl-irule-test` and `rust/f5-xc`, and changes `rust/*.rev`, `Cargo.toml`, the lockfiles, CI and the installer.
 - Merged & replayed:
 - Questions:
 - Answers:
 - Notes / handoff: 
+  - 2026-12-29T19:08Z: #3591: one quotation mark alone in an iRule hid all later BIG-IP objects. The fix pins bigip-conf-tree-rs `fc1ffd9`; run `scripts/dev/sync-bigip-control-rs.sh` after the cherry-pick. #3090 and the next f5-cli release need `fc1ffd9` too, and `main` of bigip-conf-tree-rs does not have it.
   - 2026-12-24T17:18Z: f5-cli v2.2.8 is published. Its signature is good, and the installers of f5-cli and #3090 both install it on x86-64 Linux.
   - 2026-12-24T14:03Z: The companion PRs are merged. #3090 now pins f5q-rs and bigip-control-rs at `bigip-control-v3`.
   - 2026-12-24T13:01Z: A chunk that changes `rust/tcl-irule-test`, `rust/f5-xc`, `rust/f5-cli` or `rust/tcl-bigip*` on `rust` before the release: please say so here, because I must carry the change to the companion repository.
