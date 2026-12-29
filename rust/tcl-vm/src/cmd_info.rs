@@ -92,7 +92,7 @@ fn canonical_info_sub<'a>(subs: &[&'a str], sub: &str) -> Option<&'a str> {
 #[allow(clippy::too_many_lines)] // One subcommand-dispatch match; splitting obscures it.
 fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"info subcommand ?arg ...?\"");
+        return vm.cmd_error(tcl_cmd_core::info::usage(vm.runtime_version()));
     };
     let sub_str = sub.to_str();
     // `cmdtype`, `constant` and `consts` are Tcl 9 (`class`, `coroutine`,
@@ -150,7 +150,8 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 [n] => Some(n),
                 _ => return err("wrong # args: should be \"info level ?number?\""),
             };
-            match tcl_cmd_core::info::level(vm, number) {
+            let release = vm.runtime_version();
+            match tcl_cmd_core::info::level(vm, number, release) {
                 Ok(v) => ok(v),
                 Err(e) => vm.cmd_error(e),
             }
@@ -304,7 +305,12 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             }
             _ => err_wrong_args("info script ?filename?"),
         },
-        "nameofexecutable" => ok(Value::empty()),
+        "nameofexecutable" => ok(Value::string(
+            vm.host().env().current_exe().unwrap_or_default(),
+        )),
+        "hostname" => ok(Value::string(
+            vm.host().env().host_name().unwrap_or_default(),
+        )),
         // TclOO introspection — dispatched into the object system.
         "object" => crate::cmd_oo::info_object(vm, rest),
         "class" => crate::cmd_oo::info_class(vm, rest),

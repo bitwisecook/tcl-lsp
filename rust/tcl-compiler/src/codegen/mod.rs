@@ -298,6 +298,10 @@ pub struct CodegenCtx<'r> {
     /// compiles an expression, and the commands in it, even in a command it
     /// evaluates without compiling.
     expr_depth: u32,
+    /// Where the text of the condition being emitted starts in the source.
+    condition_base: Option<u32>,
+    /// Whether the release runs the command holding that condition.
+    condition_runs_apart: bool,
     /// Per command span, under a release that keeps the commands running
     /// bytecode compiled: where it compiled every command whose binding the
     /// command's specialised instructions retain
@@ -391,6 +395,8 @@ impl<'r> CodegenCtx<'r> {
             direct_body: false,
             direct_body_commands: Vec::new(),
             expr_depth: 0,
+            condition_base: None,
+            condition_runs_apart: false,
             release_holds: HashMap::new(),
             current_command_namespace: String::new(),
             cmd_arg_braced: Vec::new(),
@@ -1177,12 +1183,13 @@ impl<'r> CodegenCtx<'r> {
         self.instructions[instruction].completion_option_scope = Some(policy.activation);
     }
 
-    /// Generate a unique label name with the given prefix.
+    /// Generate a unique label name with the given prefix. The `.` keeps it apart
+    /// from the CFG's block names, `<prefix>_<n>`, which are labels too.
     #[must_use]
     pub fn fresh_label(&mut self, prefix: &str) -> String {
         let n = self.label_counter;
         self.label_counter += 1;
-        format!("{prefix}_{n}")
+        format!("{prefix}.{n}")
     }
 
     /// Record that a label points to the *next* instruction to be emitted.

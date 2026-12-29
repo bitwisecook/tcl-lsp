@@ -1126,6 +1126,14 @@ struct Frame {
     /// script the release compiles in the frame can reach (C's
     /// `localCachePtr`).
     unit: Option<Rc<crate::compiled_locals::ProcUnit>>,
+    tailcall: Option<TailCall>,
+}
+
+/// A command that replaces the procedure that scheduled it.
+pub(crate) struct TailCall {
+    /// The namespace its name is resolved in.
+    pub(crate) ns: NsId,
+    pub(crate) words: Vec<crate::obj::Owned>,
 }
 
 impl Frame {
@@ -1139,6 +1147,7 @@ impl Frame {
             is_proc: false,
             saved_active: 0,
             unit: None,
+            tailcall: None,
         }
     }
 }
@@ -1249,6 +1258,18 @@ impl FrameStack {
         self.frames.push(f);
         self.active_level = level;
         level
+    }
+
+    /// Schedule `call` in place of the active procedure, or drop what is
+    /// scheduled there.
+    pub(crate) fn set_tailcall(&mut self, call: Option<TailCall>) {
+        let index = self.current_frame_index();
+        self.frames[index].tailcall = call;
+    }
+
+    /// What was scheduled in place of the frame about to be popped.
+    pub(crate) fn take_tailcall(&mut self) -> Option<TailCall> {
+        self.frames.last_mut()?.tailcall.take()
     }
 
     /// Pop the current (top) frame, releasing its locals (via `VarTable::drop`),

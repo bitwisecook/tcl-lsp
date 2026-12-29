@@ -38,6 +38,7 @@ use tcl_registry::usage::CompiledCall;
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, FatalTail, ScriptCompileTarget};
 use tcl_syntax::expr::{BinOp, UnaryOp};
 
+use crate::cmd_control::ControlStep;
 use crate::cmd_frames::{CommandFrame, FrameOwner, ScriptFrame};
 use crate::command::{Command, ProcDef, command_lookup_error};
 use crate::expr;
@@ -260,11 +261,16 @@ pub(crate) struct Frame {
     /// `cmd_package::finish_phase`, which pushes the next script or delivers
     /// the require's own completion — the `try_ctx` pattern.
     package: Option<Box<crate::cmd_package::RequireState>>,
-    /// Set on the activation running a file a coroutine `source`d.
-    sourced: Option<Box<SourcedFile>>,
     /// Set on the body of a `dict with` or `dict update`: the variables it
     /// writes back to the dictionary when it completes, however it does.
     dict_body: Option<Box<crate::cmd_dict::WriteBack>>,
+    /// Set on the activation of an `if`, `while` or `for` run as a command:
+    /// its state, and what the condition or body it last pushed completed
+    /// with.
+    control: Option<Box<(crate::cmd_control::Control, Option<Completion<Value>>)>>,
+    /// What the command that pushed this activation still does once it
+    /// completes ([`CommandExit`]).
+    exit: Option<Box<CommandExit>>,
     /// The call frames set aside while this activation runs at a lower level
     /// (a package script runs at `#0`), re-attached when it completes. Kept
     /// on the activation so it survives a coroutine suspension.
@@ -321,6 +327,51 @@ pub(crate) struct CatchCtx {
     evaluates_word: bool,
 }
 
+/// The end of a command whose body runs as an activation of its own, settled
+/// when that activation completes, however it does.
+pub(crate) enum CommandExit {
+    Method(crate::cmd_oo::MethodExit),
+    Namespace(crate::cmd_namespace::ScriptExit),
+    Source(crate::interp::SourceExit),
+    /// Nothing more, but the command is logged for an error.
+    Command,
+    Expression,
+    Switch(crate::cmd_switch::SwitchExit),
+    /// A compiled word's command substitution, and the line it starts on.
+    Substitution(Option<u32>),
+}
+
+impl CommandExit {
+    pub(crate) fn settle(self, vm: &mut Vm, c: Completion<Value>) -> Completion<Value> {
+        match self {
+            Self::Method(exit) => exit.settle(vm, c),
+            Self::Namespace(exit) => exit.settle(vm, c),
+            Self::Source(exit) => exit.settle(vm, c),
+            Self::Switch(exit) => exit.settle(vm, c),
+            Self::Command => c,
+            Self::Expression => {
+                if c.code == Code::Error {
+                    vm.clear_error_logged();
+                }
+                c
+            }
+            Self::Substitution(first_line) => {
+                crate::subst::settle_substitution(vm, &c, first_line);
+                c
+            }
+        }
+    }
+
+    /// End the method that issued a `tailcall`; what its callers still do is
+    /// left for the command that replaces it.
+    fn pass_on(self, vm: &mut Vm) -> Option<Box<Self>> {
+        match self {
+            Self::Method(exit) => exit.pass_on(vm).map(|exit| Box::new(Self::Method(exit))),
+            _ => Some(Box::new(self)),
+        }
+    }
+}
+
 /// An `eval`/`uplevel`/`apply`-style body deferred to the explicit stack.
 ///
 /// Parked in `Vm.pending.eval` by the builtin and drained into a transparent
@@ -341,21 +392,6 @@ pub(crate) struct EvalReq {
     /// frames above it set aside until it completes; `None` runs it in the
     /// current frame.
     pub(crate) level: Option<usize>,
-}
-
-/// A `source` deferred to the explicit stack of the coroutine that runs it.
-pub(crate) struct SourceReq {
-    pub(crate) script: crate::compiled::CompiledUnit,
-    pub(crate) fatal_tail: Option<FatalTail>,
-    pub(crate) location: ScriptFrame,
-    pub(crate) file: SourcedFile,
-}
-
-/// What `source` settles once its file's script completes.
-pub(crate) struct SourcedFile {
-    pub(crate) path: String,
-    /// `info script` as `source` found it, which it puts back.
-    pub(crate) previous_filename: Option<Value>,
 }
 
 /// A `catch` body deferred to the explicit stack: the compiled body plus the
@@ -522,8 +558,9 @@ impl Frame {
             each_loop: None,
             try_ctx: None,
             package: None,
-            sourced: None,
             dict_body: None,
+            control: None,
+            exit: None,
             level_restore: None,
             exec_leave: Vec::new(),
             cleanup_proc: None,
@@ -560,6 +597,10 @@ impl Frame {
     /// Build a bytecode frame from the generations owned by its compiled
     /// script. Keeping this extraction here prevents individual deferred
     /// consumers from accidentally substituting the VM's current generations.
+    pub(crate) fn set_fatal_tail(&mut self, tail: Option<FatalTail>) {
+        self.fatal_tail = tail;
+    }
+
     fn from_compiled_unit(unit: crate::compiled::CompiledUnit) -> Self {
         Self::new(unit, false)
     }
@@ -696,14 +737,6 @@ impl Frame {
         f
     }
 
-    fn new_sourced(req: SourceReq) -> Self {
-        let mut f = Self::from_compiled_unit(req.script);
-        f.location = req.location;
-        f.fatal_tail = req.fatal_tail;
-        f.sourced = Some(Box::new(req.file));
-        f
-    }
-
     /// The body of a `dict with` or `dict update` ([`Frame::dict_body`]).
     fn new_dict_body(req: crate::cmd_dict::DictBodyReq, caller: Option<&Self>) -> Self {
         let mut f = Self::new_script(req.script, None);
@@ -729,6 +762,16 @@ impl Frame {
     fn inlined_eval_region(&self) -> Option<&ErrorRegion> {
         let instruction = self.asm.instructions.get(self.pc.wrapping_sub(1))?;
         crate::cmd_frames::inlined_eval_region(&self.asm, instruction)
+    }
+
+    /// Whether the command that owns this activation still acts on its
+    /// completion, before the command's leave traces run.
+    fn has_completion_work(&self) -> bool {
+        self.catch.is_some()
+            || self.try_ctx.is_some()
+            || self.package.is_some()
+            || self.dict_body.is_some()
+            || self.exit.is_some()
     }
 
     /// Whether an abnormal return remains in the caller's bytecode unit.
@@ -840,12 +883,12 @@ enum Tick {
     /// (yieldable) via a package activation ([`Vm::package_frame`]). Drained
     /// from `Vm.pending.package`.
     PushPackage(crate::cmd_package::PackageReq),
-    /// Run a file a coroutine `source`d on its explicit stack (yieldable).
-    /// Drained from `Vm.pending.source`.
-    PushSource(Box<SourceReq>),
     /// Push the body of a `dict with` or `dict update`, drained from
     /// `Vm.pending.dict_body`.
     PushDictBody(crate::cmd_dict::DictBodyReq),
+    /// Push an activation its command has already prepared, drained from
+    /// `Vm.pending.activation`.
+    PushActivation(Box<Frame>),
     /// `tailcall cmd ?arg …?` — the current proc finishes and `cmd args` runs in
     /// its place (in the caller's activation), its result becoming the proc's.
     /// `words` is `[cmd, arg, …]` (the `tailcall` prefix word already dropped).
@@ -1029,6 +1072,14 @@ pub(crate) fn dict_parse_err(message: &str) -> Completion<Value> {
 /// `chunks_exact(2)` pairs instead would leave both values of a duplicate key
 /// in the list, so every `find` would read or rewrite the *first* one instead
 /// of the canonical last.
+/// The innermost activation that has code: a loop's or a control command's own
+/// has none.
+fn code_holder(acts: &[Frame]) -> Option<&Frame> {
+    acts.iter()
+        .rev()
+        .find(|holder| !holder.asm.instructions.is_empty())
+}
+
 impl Vm {
     /// The dict's canonical ordered `(key-string, value)` pairs.
     ///
@@ -1573,12 +1624,23 @@ impl Vm {
         words: Option<Vec<Value>>,
         location: ScriptFrame,
     ) -> Completion<Value> {
-        if let Err(error) = self.validate_module_profile(module) {
-            return crate::command::completion_from_tcl_error(error);
+        match self.module_activation(module, role, words, location) {
+            Ok(activation) => self.run_activation(activation),
+            Err(refused) => refused,
         }
-        if let Err(error) = Self::validate_module_namespace(module, self.current_ns()) {
-            return crate::command::completion_from_tcl_error(error);
-        }
+    }
+
+    /// The activation [`Self::run_current_module_as`] runs.
+    pub(crate) fn module_activation(
+        &mut self,
+        module: &ModuleAsm,
+        role: ActivationRole,
+        words: Option<Vec<Value>>,
+        location: ScriptFrame,
+    ) -> Result<Frame, Completion<Value>> {
+        self.validate_module_profile(module)
+            .and_then(|()| Self::validate_module_namespace(module, self.current_ns()))
+            .map_err(crate::command::completion_from_tcl_error)?;
         self.claim_number_grammar();
         self.merge_procs(module);
         let unit = self
@@ -1596,7 +1658,20 @@ impl Vm {
         let mut initial = Frame::new(unit, false);
         initial.role = role;
         initial.location = location;
-        self.run_activation(initial)
+        Ok(initial)
+    }
+
+    /// Leave `activation` for the command running now to push, its deferred
+    /// parse error and the command's own `exit` settled when it completes.
+    pub(crate) fn defer_activation(
+        &mut self,
+        mut activation: Frame,
+        fatal_tail: Option<FatalTail>,
+        exit: CommandExit,
+    ) {
+        activation.fatal_tail = fatal_tail;
+        activation.exit = Some(Box::new(exit));
+        self.pending.activation = Some(Box::new(activation));
     }
 
     /// Run one profile-less bytecode function to completion via the NRE
@@ -1642,7 +1717,7 @@ impl Vm {
     /// call (so `unwind` pops a call-frame + namespace and absorbs `return`):
     /// `false` for a module top-level,
     /// `true` for [`invoke_command`](Self::invoke_command) running a proc body.
-    fn run_activation(&mut self, mut initial: Frame) -> Completion<Value> {
+    pub(crate) fn run_activation(&mut self, mut initial: Frame) -> Completion<Value> {
         if let Some(unit) = self.pending.release_dispatch {
             initial.inherit_release_unit(unit);
         }
@@ -1856,36 +1931,49 @@ impl Vm {
                 self.push_frame(acts, frame);
                 TickAction::Resume
             }
-            Tick::PushSource(req) => {
-                self.push_frame(acts, Frame::new_sourced(*req));
-                TickAction::Resume
-            }
             Tick::PushDictBody(req) => {
                 let frame = Frame::new_dict_body(req, acts.last());
                 self.push_frame(acts, frame);
                 TickAction::Resume
             }
+            Tick::PushActivation(frame) => self.install_activation(acts, *frame),
             Tick::Tailcall(words) => TickAction::Tailcall(words),
             Tick::Suspend(req) => TickAction::Suspend(req),
         }
     }
 
+    fn install_activation(&mut self, acts: &mut Vec<Frame>, frame: Frame) -> TickAction {
+        if frame.control.is_some()
+            && acts.iter().filter(|act| act.control.is_some()).count() >= self.recursion_limit()
+        {
+            let refused = err("too many nested evaluations (infinite loop?)");
+            return TickAction::Complete(self.settle_pending_exec_leave(refused));
+        }
+        self.push_frame(acts, frame);
+        TickAction::Resume
+    }
+
     fn substitution_location(&self, parent: &Frame, line_base: u32) -> ScriptFrame {
-        let direct_subst = parent
-            .asm
-            .instructions
-            .get(parent.pc.saturating_sub(1))
-            .is_some_and(|instruction| {
-                instruction.op == Op::EVAL_STK
-                    && instruction.evaluation == CommandEvaluation::Direct
-            });
+        let instruction = parent.asm.instructions.get(parent.pc.saturating_sub(1));
+        if let Some(line) = instruction
+            .map(|instruction| instruction.expression_line)
+            .filter(|line| *line != 0)
+        {
+            return ScriptFrame::Expression(line);
+        }
+        let direct_subst = instruction.is_some_and(|instruction| {
+            instruction.op == Op::EVAL_STK && instruction.evaluation == CommandEvaluation::Direct
+        });
         let display_file = if direct_subst && self.direct_source_frame_active() {
             self.normalised_script_filename()
         } else {
             None
         };
         ScriptFrame::Substitution {
-            first_line: Some(line_base.saturating_add(1)),
+            first_line: Some(crate::cmd_frames::body_line(
+                &parent.asm,
+                line_base.saturating_add(1),
+            )),
             display_file,
         }
     }
@@ -1959,10 +2047,14 @@ impl Vm {
                 let top = acts.last_mut().expect("activation stack is non-empty");
                 self.tick(top)
             };
-            match self.unwind_stale_compilation_frame(acts) {
-                Ok(false) => {}
-                Ok(true) => continue,
-                Err(exit) => return exit,
+            // A prepared activation has already entered its own namespace; the
+            // frame below it is checked when that activation completes.
+            if !matches!(tick, Tick::PushActivation(_)) {
+                match self.unwind_stale_compilation_frame(acts) {
+                    Ok(false) => {}
+                    Ok(true) => continue,
+                    Err(exit) => return exit,
+                }
             }
             match self.install_tick(acts, tick) {
                 TickAction::Resume => {}
@@ -2149,8 +2241,12 @@ impl Vm {
             if let Some(state) = frame.package.take() {
                 crate::cmd_package::abandon_require(self, &state);
             }
-            if let Some(file) = frame.sourced.take() {
-                self.restore_script_filename(file.previous_filename);
+            match frame.exit.take().map(|exit| *exit) {
+                Some(CommandExit::Method(exit)) => {
+                    let _ = exit.settle(self, err("coroutine deleted"));
+                }
+                Some(CommandExit::Source(exit)) => exit.restore(self),
+                _ => {}
             }
         }
         self.finish_coroutine_flow();
@@ -2208,6 +2304,37 @@ impl Vm {
             return None;
         }
         self.unwind(acts, c, skip_handlers)
+    }
+
+    /// Log the commands around the substitution `instruction` failed in. In a
+    /// statement evaluated directly they are levels of their own, which log
+    /// after the command inside it logged; 8.4's `Tcl_ExprObj` keeps the error
+    /// logged past them.
+    fn log_direct_substitution(
+        &mut self,
+        asm: &FunctionAsm,
+        instruction: &Instruction,
+        message: &str,
+    ) {
+        if instruction.error_info_enclosing().is_empty() && instruction.expression_line == 0 {
+            return;
+        }
+        if self
+            .runtime_version()
+            .keeps_expression_substitution_errors_logged()
+        {
+            self.mark_error_logged_through_frames();
+            return;
+        }
+        let (text, line, enclosing) = asm.error_info(instruction);
+        self.clear_error_logged();
+        self.log_command_with_enclosing(
+            &text,
+            Value::string(text.as_str()),
+            &enclosing,
+            message,
+            line,
+        );
     }
 
     /// Log an error completion against the command `frame` just dispatched
@@ -2470,14 +2597,9 @@ impl Vm {
             self.append_body_frame(label);
         } else {
             if self.error_line_logged() && act.script_line_base > 0 {
-                // A loop's own activation has no code.
-                let base = acts
-                    .iter()
-                    .rev()
-                    .find(|holder| !holder.asm.instructions.is_empty())
-                    .map_or(act.script_line_base, |holder| {
-                        holder.asm.body_line(act.script_line_base + 1) - 1
-                    });
+                let base = code_holder(acts).map_or(act.script_line_base, |holder| {
+                    holder.asm.body_line(act.script_line_base + 1) - 1
+                });
                 self.set_error_line(self.error_line() + base);
             }
             // A command substitution's script in a directly evaluated
@@ -2571,6 +2693,47 @@ impl Vm {
         }
     }
 
+    /// Settle the [`CommandExit`] of the procedure `act` that completed with
+    /// `c`, or pass it to the command that replaces the procedure.
+    fn leave_method(
+        &mut self,
+        act: &mut Frame,
+        acts: &[Frame],
+        replaced: bool,
+        c: Completion<Value>,
+    ) -> Completion<Value> {
+        let Some(exit) = act.exit.take() else {
+            return c;
+        };
+        if replaced {
+            act.exit = exit.pass_on(self);
+            return c;
+        }
+        let failed = c.code == Code::Error;
+        let c = exit.settle(self, c);
+        if !failed {
+            self.log_failed_command(acts.last(), &c);
+        }
+        c
+    }
+
+    /// Hand `c` to the control command that evaluated the script it completes,
+    /// or give it back where there is none.
+    fn deliver_to_control(
+        &mut self,
+        acts: &mut [Frame],
+        c: Completion<Value>,
+    ) -> Option<Completion<Value>> {
+        let Some(state) = acts.last_mut().and_then(|p| p.control.as_deref_mut()) else {
+            return Some(c);
+        };
+        if c.code == Code::Error && !matches!(state.0, crate::cmd_control::Control::Word(_)) {
+            self.clear_error_logged();
+        }
+        state.1 = Some(c);
+        None
+    }
+
     fn unwind(
         &mut self,
         acts: &mut Vec<Frame>,
@@ -2626,6 +2789,7 @@ impl Vm {
             let mut scheduled_tailcall = None;
             if act.is_proc {
                 scheduled_tailcall = self.unwind_proc_frame(&act, acts, &mut c);
+                c = self.leave_method(&mut act, acts, scheduled_tailcall.is_some(), c);
             } else if let Some(previous) = act.replay_namespace_restore.take() {
                 self.leave_replay_namespace(previous);
             }
@@ -2636,11 +2800,7 @@ impl Vm {
             // settle only after that work is complete. Every other activation
             // settles here, preserving the established proc-boundary and
             // apply-cleanup ordering.
-            let defer_exec_leave = act.catch.is_some()
-                || act.try_ctx.is_some()
-                || act.package.is_some()
-                || act.sourced.is_some()
-                || act.dict_body.is_some();
+            let defer_exec_leave = act.has_completion_work();
             if !defer_exec_leave && !act.exec_leave.is_empty() {
                 c = self.settle_exec_leaves(&mut act.exec_leave, c);
             }
@@ -2654,7 +2814,9 @@ impl Vm {
             // A `tailcall` an `uplevel`ed body scheduled on this procedure
             // runs in its place, its result delivered as the procedure's.
             if let Some((namespace, words)) = scheduled_tailcall {
-                acts.push(self.scheduled_tailcall_frame(namespace, words));
+                let mut replacement = self.scheduled_tailcall_frame(namespace, words);
+                replacement.exit = act.exit.take();
+                acts.push(replacement);
                 return None;
             }
             // A `catch` activation absorbs the body's completion of *any* code:
@@ -2704,6 +2866,9 @@ impl Vm {
                     }
                 }
             }
+            // A control command takes every completion of its condition or
+            // body. Leaving the script is a frame boundary for the trace.
+            c = self.deliver_to_control(acts, c)?;
             // An `each_loop` (`foreach`/`lmap` runtime-fallback) activation's body
             // child (`act`) just completed: fold its result into the enclosing
             // loop's iteration state — this is what makes a
@@ -2810,11 +2975,6 @@ impl Vm {
                 crate::cmd_try::TryOutcome::Deliver(fc) => c = fc,
             }
         }
-        if let Some(file) = act.sourced.take() {
-            self.clear_error_logged();
-            self.settle_sourced_file(*file, &mut c);
-            self.log_failed_command(acts.last(), &c);
-        }
         // A require runs its loader after its `package unknown` callback. A
         // failed require is the parent's failed command, which no inner frame
         // has logged.
@@ -2837,6 +2997,26 @@ impl Vm {
         }
         if let Some(write_back) = act.dict_body.take() {
             c = write_back.settle(self, c);
+            self.log_failed_command(acts.last(), &c);
+        }
+        if let Some(exit) = act.exit.take() {
+            let substitution = matches!(*exit, CommandExit::Substitution(_));
+            let located = matches!(*exit, CommandExit::Substitution(Some(_)));
+            c = exit.settle(self, c);
+            if located
+                && c.code == Code::Error
+                && let Some(holder) = code_holder(acts)
+            {
+                self.set_error_line(holder.asm.body_line(self.error_line()));
+            }
+            if substitution
+                && c.code == Code::Error
+                && let Some(frame) = acts.last()
+                && let Some(instruction) = frame.asm.instructions.get(frame.pc.saturating_sub(1))
+                && matches!(instruction.op, Op::PUSH1 | Op::PUSH4)
+            {
+                self.log_direct_substitution(&frame.asm, instruction, &c.result.to_str());
+            }
             self.log_failed_command(acts.last(), &c);
         }
         std::ops::ControlFlow::Continue(c)
@@ -2903,6 +3083,10 @@ impl Vm {
                     Some((lambda, key)) => {
                         self.append_lambda_frame(&lambda.to_str(), n);
                         lambda_call = Some(key);
+                    }
+                    None if act.exit.is_some() => {
+                        let text = crate::cmd_oo::method_frame_text(self);
+                        self.append_frame_text(&format!("{text} line {n}"));
                     }
                     // C names the procedure by the word that invoked it.
                     None => match call_words.first() {
@@ -3507,6 +3691,9 @@ impl Vm {
         if f.each_loop.is_some() {
             return self.tick_each_loop(f);
         }
+        if f.control.is_some() {
+            return self.tick_control(f);
+        }
         if let Some((namespace, words)) = f.deferred_tailcall.take() {
             return self.tick_deferred_tailcall(f, &namespace, &words);
         }
@@ -3768,6 +3955,22 @@ impl Vm {
                     f.stack.push(Value::string(raw));
                 } else {
                     let word_line = Some(instr.nested_script_line).filter(|line| *line != 0);
+                    if instr.evaluation == CommandEvaluation::Compiled
+                        && let Some(script) = crate::subst::lone_command(raw, self)
+                    {
+                        let started = self.enter_command_substitution(script, word_line);
+                        return match self.pending.activation.take() {
+                            Some(frame) => Tick::PushActivation(frame),
+                            None => Tick::Return(started),
+                        };
+                    }
+                    if instr.evaluation == CommandEvaluation::Compiled
+                        && crate::cmd_coro::in_coroutine(self)
+                        && let Some(word) = crate::subst::Word::new(raw, self, word_line)
+                    {
+                        let word = crate::cmd_control::Control::Word(word);
+                        return Tick::PushActivation(Box::new(self.control_frame(word)));
+                    }
                     match crate::subst::subst_word(raw, self, instr.evaluation, word_line) {
                         Ok(v) => f.stack.push(v),
                         // A `break`/`continue`/`return` carried out of a `[…]`
@@ -3781,27 +3984,8 @@ impl Vm {
                             {
                                 self.set_error_line(f.asm.body_line(self.error_line()));
                             }
-                            // Evaluated directly, the commands enclosing the
-                            // substitution are levels of their own, which log
-                            // after the command inside it logged; 8.4's
-                            // `Tcl_ExprObj` keeps the error logged past them.
-                            if code == Code::Error && !instr.error_info_enclosing().is_empty() {
-                                if self
-                                    .runtime_version()
-                                    .keeps_expression_substitution_errors_logged()
-                                {
-                                    self.mark_error_logged_through_frames();
-                                } else {
-                                    let (text, line, enclosing) = f.asm.error_info(instr);
-                                    self.clear_error_logged();
-                                    self.log_command_with_enclosing(
-                                        &text,
-                                        Value::string(text.as_str()),
-                                        &enclosing,
-                                        &e.message,
-                                        line,
-                                    );
-                                }
+                            if code == Code::Error {
+                                self.log_direct_substitution(&f.asm, instr, &e.message);
                             }
                             return Tick::Return(crate::command::completion_from_tcl_error(e));
                         }
@@ -5515,6 +5699,9 @@ impl Vm {
             }
             Op::EXPR_STK => {
                 let s = pop(f).to_str();
+                if let Some(expression) = self.expression_activation(&s) {
+                    return Tick::PushActivation(expression);
+                }
                 match self.eval_expr(&s) {
                     Ok(v) => f.stack.push(v),
                     // Through `completion_from_tcl_error`, not `err`: a syntax
@@ -5853,7 +6040,7 @@ impl Vm {
                 let v = pop(f);
                 let text = v.to_str();
                 let release = self.runtime_version();
-                let code = match parse_whole(text.trim()) {
+                let code = match parse_whole(&text) {
                     Some(Number::Int(_) | Number::Big { .. })
                         if release.numeric_type_tells_c_int() =>
                     {
@@ -5985,13 +6172,15 @@ impl Vm {
             Op::CURRENT_NAMESPACE => {
                 f.stack.push(tcl_cmd_core::namespace::current(self));
             }
-            Op::INFO_LEVEL_NUM => match tcl_cmd_core::info::level(self, None) {
-                Ok(v) => f.stack.push(v),
-                Err(e) => return Tick::Return(err(e.message())),
-            },
+            Op::INFO_LEVEL_NUM => {
+                match tcl_cmd_core::info::level(self, None, self.runtime_version()) {
+                    Ok(v) => f.stack.push(v),
+                    Err(e) => return Tick::Return(err(e.message())),
+                }
+            }
             Op::INFO_LEVEL_ARGS => {
                 let n = pop(f);
-                match tcl_cmd_core::info::level(self, Some(&n)) {
+                match tcl_cmd_core::info::level(self, Some(&n), self.runtime_version()) {
                     Ok(v) => f.stack.push(v),
                     Err(e) => return Tick::Return(err(e.message())),
                 }
@@ -6110,8 +6299,12 @@ impl Vm {
                     Err(c) => return Tick::Return(c),
                 }
             }
-            Op::TCLOO_NEXT => try_op!(self.tcloo_next(f, instr, false)),
-            Op::TCLOO_NEXT_CLASS => try_op!(self.tcloo_next(f, instr, true)),
+            Op::TCLOO_NEXT | Op::TCLOO_NEXT_CLASS => {
+                let nextto = instr.op == Op::TCLOO_NEXT_CLASS;
+                if let Some(tick) = try_op!(self.tcloo_next(f, instr, nextto)) {
+                    return tick;
+                }
+            }
         }
 
         Tick::Continue
@@ -6130,7 +6323,7 @@ impl Vm {
         f: &mut Frame,
         instr: &Instruction,
         nextto: bool,
-    ) -> Result<(), Completion<Value>> {
+    ) -> Result<Option<Tick>, Completion<Value>> {
         let (mnemonic, verb) = if nextto {
             ("tclooNextClass", "nextto")
         } else {
@@ -6148,10 +6341,7 @@ impl Vm {
         } else {
             crate::cmd_oo::cmd_next(self, args)
         };
-        // `deliver_sync` pushes the result on `OK` and hands the completion back
-        // otherwise; the chained method runs on the native stack, so there is
-        // never a `Tick` to propagate from here.
-        Self::deliver_sync(f, res).map(|_| ())
+        self.settle_native_dispatch(f, res)
     }
 
     /// Dispatch a fully-assembled command word list. Returns `Some(Tick::Call)`
@@ -6411,8 +6601,8 @@ impl Vm {
                     | Tick::PushEachLoop { .. }
                     | Tick::PushTry { .. }
                     | Tick::PushPackage(_)
-                    | Tick::PushSource(_)
-                    | Tick::PushDictBody(_) => {
+                    | Tick::PushDictBody(_)
+                    | Tick::PushActivation(_) => {
                         // An alias or ensemble adds its own around its
                         // target's, which settles first.
                         self.pending_exec_leave.insert(0, ctx);
@@ -6654,11 +6844,11 @@ impl Vm {
         if let Some(req) = self.pending.package.take() {
             return Ok(Some(Tick::PushPackage(req)));
         }
-        if let Some(req) = self.pending.source.take() {
-            return Ok(Some(Tick::PushSource(req)));
-        }
         if let Some(req) = self.pending.dict_body.take() {
             return Ok(Some(Tick::PushDictBody(req)));
+        }
+        if let Some(frame) = self.pending.activation.take() {
+            return Ok(Some(Tick::PushActivation(frame)));
         }
         Self::deliver_sync(f, res)
     }
@@ -6775,7 +6965,7 @@ impl Vm {
             }
             Some(Command::Object(key)) => {
                 let res = crate::cmd_oo::oo_dispatch(self, key, &name, &words[1..]);
-                Self::deliver_sync(f, res)
+                self.settle_native_dispatch(f, res)
             }
             // Resolution miss fallback chain: a `namespace unknown` handler
             // (current namespace's own, else the global namespace's — TIP
@@ -7070,7 +7260,7 @@ impl Vm {
     /// [`dispatch_words`](Self::dispatch_words) twin is
     /// [`settle_native_dispatch`](Self::settle_native_dispatch); the two differ
     /// only in having a trampoline to push onto.
-    fn settle_native_invoke(&mut self, res: Completion<Value>) -> Completion<Value> {
+    pub(crate) fn settle_native_invoke(&mut self, res: Completion<Value>) -> Completion<Value> {
         // An `eval`/`uplevel`/`apply`-style builtin deferred its body to
         // the pending eval request. This call site is on the native Rust stack (no
         // trampoline to push onto), so run the body via a nested drive —
@@ -7137,11 +7327,19 @@ impl Vm {
             let frame = self.package_frame(req);
             return self.run_activation(frame);
         }
-        if let Some(req) = self.pending.source.take() {
-            return self.run_activation(Frame::new_sourced(*req));
-        }
         if let Some(req) = self.pending.dict_body.take() {
             return self.run_activation(Frame::new_dict_body(req, None));
+        }
+        if let Some(frame) = self.pending.activation.take() {
+            if !matches!(frame.exit.as_deref(), Some(CommandExit::Method(_))) {
+                return self.run_activation(*frame);
+            }
+            if let Err(refused) = self.enter_oo_dispatch() {
+                return self.abandon_activation(*frame, refused);
+            }
+            let comp = self.run_activation(*frame);
+            self.exit_oo_dispatch();
+            return comp;
         }
         res
     }
@@ -7236,23 +7434,108 @@ impl Vm {
             }
             Command::ChildInterp(child) => self.dispatch_child(name, child, argv),
             Command::Ensemble(e) => self.dispatch_ensemble(name, &e, argv),
-            Command::Object(key) => crate::cmd_oo::oo_dispatch(self, key, name, argv),
-            // Miss fallback chain (see `dispatch_words`): `namespace unknown`
-            // handler first, then the global `::unknown` proc, then a hard error.
+            Command::Object(key) => {
+                let res = crate::cmd_oo::oo_dispatch(self, key, name, argv);
+                self.settle_native_invoke(res)
+            } // Miss fallback chain (see `dispatch_words`): `namespace unknown`
+              // handler first, then the global `::unknown` proc, then a hard error.
         }
     }
 
-    /// Run a `TclOO` method body: enter the proc activation, link the object's
-    /// instance variables into the fresh frame, push the OO call context, run
-    /// the body to completion, then pop the context. This is the OO analogue of
-    /// [`invoke_command`](Self::invoke_command)'s `Proc` arm plus the
-    /// instance-variable linking the runtime's `run_proc` does.
+    /// Step an `if`, `while` or `for` run as a command until it pushes a
+    /// condition or a body, or completes.
+    fn tick_control(&mut self, f: &mut Frame) -> Tick {
+        let (control, completed) = f.control.as_deref_mut().expect("control state");
+        let mut step = match completed.take() {
+            Some(c) => control.resume(self, c),
+            None => control.start(self),
+        };
+        loop {
+            let completed = match step {
+                ControlStep::Done(c) => {
+                    f.control = None;
+                    return Tick::Return(c);
+                }
+                ControlStep::Body(body) => {
+                    let evaluation = self.script_evaluation(std::slice::from_ref(&body));
+                    match self.body_activation(&body.to_str(), evaluation) {
+                        Ok(activation) => return Tick::PushActivation(activation),
+                        Err(c) => {
+                            self.clear_error_logged();
+                            c
+                        }
+                    }
+                }
+                ControlStep::Substitute(script, line) => {
+                    let started = self.enter_command_substitution(&script, line);
+                    match self.pending.activation.take() {
+                        Some(activation) => return Tick::PushActivation(activation),
+                        None => started,
+                    }
+                }
+                ControlStep::Test(condition) => {
+                    let text = condition.to_str();
+                    self.set_error_line(1);
+                    if let Some(expression) = self.expression_activation(&text) {
+                        return Tick::PushActivation(expression);
+                    }
+                    self.eval_expr(&text)
+                        .map_or_else(crate::command::completion_from_tcl_error, ok)
+                }
+            };
+            let (control, _) = f.control.as_deref_mut().expect("control state");
+            step = control.resume(self, completed);
+        }
+    }
+
+    /// Leave a control command for the command running now to push.
+    pub(crate) fn defer_control(&mut self, control: crate::cmd_control::Control) {
+        let activation = self.control_frame(control);
+        self.defer_activation(activation, None, CommandExit::Command);
+    }
+
+    fn control_frame(&self, control: crate::cmd_control::Control) -> Frame {
+        let mut activation = Frame::new_script(self.current_placeholder_unit(), None);
+        activation.location = ScriptFrame::Transparent;
+        activation.control = Some(Box::new((control, None)));
+        activation
+    }
+
+    /// The activation of an expression whose command substitutions may
+    /// suspend: inside a coroutine, one that has any. Its instructions name no
+    /// command, as the command that evaluates it is the one logged.
+    pub(crate) fn expression_activation(&mut self, text: &str) -> Option<Box<Frame>> {
+        if !crate::cmd_coro::in_coroutine(self)
+            || !text.contains('[')
+            || !self.expression_is_valid(text)
+        {
+            return None;
+        }
+        let braced = format!("{{{text}}}");
+        tcl_syntax::word_rules::whole_braced_word(&braced)?;
+        let mut unit = self.compile_script_cached(&format!("expr {braced}")).ok()?;
+        let mut asm = (*unit.asm).clone();
+        for instruction in &mut asm.instructions {
+            instruction.source_cmd_text.clear();
+            instruction.error_info_command = None;
+        }
+        unit.asm = Rc::new(asm);
+        let mut activation = Frame::new_script(unit, None);
+        activation.location = ScriptFrame::Transparent;
+        activation.exit = Some(Box::new(CommandExit::Expression));
+        Some(Box::new(activation))
+    }
+
+    /// Prepare a `TclOO` method body's activation: enter its procedure frame,
+    /// link the object's instance variables into it and push the method's
+    /// context. The command that called the method pushes the activation
+    /// ([`Tick::PushActivation`]); its [`CommandExit`] pops the context.
     ///
     /// `link_vars` are `(local, storage-fqn)` pairs: each links a method-local
     /// name to the object namespace's variable of that FQN. The `frame` carries
     /// the resolved method chain that `self`/`my`/
     /// `next` consult while the body runs.
-    pub(crate) fn oo_run_method(
+    pub(crate) fn oo_enter_method(
         &mut self,
         proc: &ProcDef,
         argv: &[Value],
@@ -7276,9 +7559,73 @@ impl Vm {
         }
         let owner = frame.command_frame_owner();
         self.oo.call_stack.push(frame);
-        let result = self.run_activation(Frame::new_procedure(proc, Some(owner)));
-        self.oo.call_stack.pop();
-        result
+        let mut activation = Frame::new_procedure(proc, Some(owner));
+        activation.exit = Some(Box::new(CommandExit::Method(
+            crate::cmd_oo::MethodExit::default(),
+        )));
+        self.pending.activation = Some(Box::new(activation));
+        ok(Value::empty())
+    }
+
+    /// Prepare the activation that calls a forwarded method's target: `words`
+    /// in the object's namespace, which the caller has entered with the
+    /// method's context.
+    pub(crate) fn oo_enter_forward(&mut self, words: Vec<Value>) {
+        let namespace = self.current_ns().to_owned();
+        let mut activation = self.scheduled_tailcall_frame(namespace, words);
+        activation.role = ActivationRole::Plain;
+        activation.body_invocation = None;
+        activation.exit = Some(Box::new(CommandExit::Method(
+            crate::cmd_oo::MethodExit::forward(),
+        )));
+        self.pending.activation = Some(Box::new(activation));
+    }
+
+    /// The method call just prepared, whose completion its caller still has
+    /// work for.
+    pub(crate) fn pending_method_exit(&mut self) -> Option<&mut crate::cmd_oo::MethodExit> {
+        match self.pending.activation.as_mut()?.exit.as_deref_mut()? {
+            CommandExit::Method(exit) => Some(exit),
+            _ => None,
+        }
+    }
+
+    /// Settle a prepared activation that is not going to run with `c`.
+    fn abandon_activation(
+        &mut self,
+        mut frame: Frame,
+        mut c: Completion<Value>,
+    ) -> Completion<Value> {
+        if frame.is_proc {
+            self.pop_call_frame();
+            self.pop_ns();
+        }
+        if let Some(exit) = frame.exit.take() {
+            c = exit.settle(self, c);
+        }
+        c
+    }
+
+    /// Run `replacement` in the place of a method that completed with `c`.
+    fn replace_method(
+        &mut self,
+        acts: &mut Vec<Frame>,
+        mut replacement: Frame,
+        c: Completion<Value>,
+    ) -> Option<RunExit> {
+        let runs = c.code.is_ok()
+            && replacement
+                .deferred_tailcall
+                .as_ref()
+                .is_some_and(|(_, words)| !words.is_empty());
+        if !runs {
+            replacement.deferred_tailcall = None;
+        }
+        acts.push(replacement);
+        if runs {
+            return None;
+        }
+        self.unwind(acts, c, false).map(RunExit::Done)
     }
 
     /// Run a `tailcall` in the place of the proc that issued it. The proc's
@@ -7342,26 +7689,15 @@ impl Vm {
         let mut issuer = self.pop_tailcall_activation(acts);
         self.pop_call_frame();
         self.pop_ns();
+        let exit = issuer.exit.take().and_then(|exit| exit.pass_on(self));
         let issuer_completion = self.settle_exec_leaves(&mut issuer.exec_leave, ok(Value::empty()));
-        if !issuer_completion.code.is_ok() {
-            return if acts.is_empty() {
-                Some(RunExit::Done(issuer_completion))
-            } else {
-                self.unwind(acts, issuer_completion, false)
-                    .map(RunExit::Done)
-            };
+        if exit.is_some() {
+            let mut replacement = self.scheduled_tailcall_frame(namespace, words.to_vec());
+            replacement.exit = exit;
+            return self.replace_method(acts, replacement, issuer_completion);
         }
-
-        if words.is_empty() {
-            // `tailcall` with no command is a plain return of "".
-            return match acts.last_mut() {
-                None => Some(RunExit::Done(issuer_completion)),
-                Some(parent) => {
-                    parent.last_options = issuer_completion.options;
-                    parent.stack.push(issuer_completion.result);
-                    None
-                }
-            };
+        if words.is_empty() || !issuer_completion.code.is_ok() {
+            return self.finish_without_replacement(acts, issuer_completion);
         }
         let name = words[0].to_str().to_string();
         // The issuing proc was the outermost activation: run the tailcall to
@@ -7419,6 +7755,24 @@ impl Vm {
                 self.unwind(acts, completion, false).map(RunExit::Done)
             }
         }
+    }
+
+    /// Deliver the completion of a procedure whose `tailcall` runs nothing: it
+    /// named no command, or the procedure's leave trace failed.
+    fn finish_without_replacement(
+        &mut self,
+        acts: &mut Vec<Frame>,
+        c: Completion<Value>,
+    ) -> Option<RunExit> {
+        let Some(parent) = acts.last_mut() else {
+            return Some(RunExit::Done(c));
+        };
+        if !c.code.is_ok() {
+            return self.unwind(acts, c, false).map(RunExit::Done);
+        }
+        parent.last_options = c.options;
+        parent.stack.push(c.result);
+        None
     }
 
     fn pop_tailcall_activation(&mut self, acts: &mut Vec<Frame>) -> Frame {
@@ -7544,6 +7898,12 @@ impl Vm {
             return None;
         }
         let sidecar = self.active_sidecar(sidecar_key);
+        // `my` belongs to the object whose method issued the tailcall, which
+        // has ended by the time it runs.
+        let command = match crate::cmd_oo::my_in_namespace(self, namespace, &command) {
+            Some(my) => Command::Native(my),
+            None => command,
+        };
         Some(EnteredCommand {
             resume: 0,
             continuation: 0,

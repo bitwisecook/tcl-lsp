@@ -20,6 +20,8 @@
 //! three-valued policy type for behaviours a non-Tcl profile has no
 //! opinion on.
 
+use tcl_core_types::Characters;
+
 use crate::DialectProfile;
 
 mod reference_toolchains {
@@ -571,6 +573,19 @@ impl TclVersion {
     #[must_use]
     pub const fn regex_z_anchor(self) -> bool {
         matches!(self, Self::V9_1)
+    }
+
+    /// The Unicode tables behind the release's character classes and case
+    /// conversions.
+    #[must_use]
+    pub const fn characters(self) -> Characters {
+        match self {
+            Self::V8_4 => Characters::Tcl84,
+            Self::V8_5 => Characters::Tcl85,
+            Self::V8_6 => Characters::Tcl86,
+            Self::V9_0 => Characters::Tcl90,
+            Self::V9_1 => Characters::Tcl91,
+        }
     }
 
     /// How an ARE reads its numeric escapes.

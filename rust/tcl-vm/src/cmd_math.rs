@@ -328,11 +328,16 @@ fn classic_mathfunc(vm: &mut Vm, name: &str, args: &[Value]) -> Completion<Value
             to_long(d.trunc()).map_or_else(overflow, |i| ok(Value::int(i)))
         }
         ("round", [NumValue::Float(d)]) => {
-            let rounded = if *d < 0.0 { d - 0.5 } else { d + 0.5 };
+            let away = if d.fract().abs() >= 0.5 {
+                d.signum()
+            } else {
+                0.0
+            };
+            let rounded = d.trunc() + away;
             if rounded <= -LIMIT - 1.0 || rounded >= LIMIT {
                 return overflow();
             }
-            to_long(rounded.trunc()).map_or_else(overflow, |i| ok(Value::int(i)))
+            to_long(rounded).map_or_else(overflow, |i| ok(Value::int(i)))
         }
         ("double", [NumValue::Int(i)]) =>
         {
@@ -467,6 +472,11 @@ fn m_abs(args: &[Value]) -> Completion<Value> {
         Ok(v) => v,
         Err(c) => return c,
     };
+    if read_number(x)
+        .is_some_and(|n| tcl_syntax::expr::mathfunc::abs_returns_operand(&n, &x.to_str()))
+    {
+        return ok(x.clone());
+    }
     if let Ok(n) = x.as_int() {
         return ok(crate::expr::int_value(i128::from(n).abs()));
     }

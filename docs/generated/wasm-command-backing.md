@@ -236,7 +236,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `load` | none | unsupported | absent | registered as an explicit not-supported stub |
 | `lpop` | shipped-builtin | builtin | builtin |  |
 | `lrange` | shipped-builtin | builtin | builtin |  |
-| `lremove` | shipped-builtin | builtin | absent |  |
+| `lremove` | shipped-builtin | builtin | builtin |  |
 | `lrepeat` | shipped-builtin | builtin | builtin |  |
 | `lreplace` | shipped-builtin | builtin | builtin |  |
 | `lreverse` | shipped-builtin | builtin | builtin |  |
@@ -272,7 +272,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `open` | shipped-builtin | builtin | builtin |  |
 | `package` | shipped-builtin | builtin | builtin |  |
 | `parray` | tcl-body parray.tcl | stdlib parray.tcl | absent |  |
-| `pid` | shipped-builtin | builtin | absent |  |
+| `pid` | shipped-builtin | builtin | builtin |  |
 | `pkg::create` | tcl-body package.tcl | stdlib package.tcl | absent |  |
 | `pkg_mkindex` | none | absent | absent |  |
 | `proc` | shipped-builtin | builtin | builtin |  |
@@ -403,7 +403,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `throw` | shipped-builtin | builtin | builtin |  |
 | `time` | shipped-builtin | builtin | builtin |  |
 | `timer` | shipped-builtin | builtin | builtin |  |
-| `timerate` | shipped-builtin | builtin | absent |  |
+| `timerate` | shipped-builtin | builtin | builtin |  |
 | `trace` | shipped-builtin | builtin | builtin |  |
 | `try` | shipped-builtin | builtin | builtin |  |
 | `unicode` | shipped-builtin | builtin | builtin |  |

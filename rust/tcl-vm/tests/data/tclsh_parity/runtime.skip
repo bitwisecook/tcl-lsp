@@ -6,14 +6,9 @@ tcloo_unknown_filter
 variable_error_codes
 # Traced reads: the WASM runtime sets no C errorCode for a read its traces leave without a value (#2342).
 traced_read_miss
-# tcl_precision: the WASM runtime prints every double at the release's default
-# precision, and its foreach reads the list's string without converting it.
-double_string_reread_precision
-# Dict bodies and alias calls: the WASM runtime keeps the original `dict map` key and lacks
-# the dict body frames and the alias in usage errors (#3519).
-dict_body_and_alias_frames
-# Unset traces: the WASM runtime divides an element name whose parenthesis or key is escaped otherwise (#3519).
-escaped_element_traces
-# Compiled calls: the WASM runtime names a renamed command as it was called where Tcl 8.4
-# compiled the call and prints the original name (#3519).
-compiled_command_names
+# The WASM runtime stops at 128 nested native evaluations, which 30 nested method calls
+# pass (#3530).
+coroutine_methods
+method_errors
+# `regexp` in a procedure: the WASM runtime runs the command where C compiles it, and so reads a dynamic pattern's dash as a switch.
+regexp_switch_words

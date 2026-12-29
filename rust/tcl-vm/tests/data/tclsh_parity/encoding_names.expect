@@ -1,5 +1,5 @@
 ==== 8.4 file ====
-1
+ascii big5 cp1250 cp1251 cp1252 cp1253 cp1254 cp1255 cp1256 cp1257 cp1258 cp437 cp737 cp775 cp850 cp852 cp855 cp857 cp860 cp861 cp862 cp863 cp864 cp865 cp866 cp869 cp874 cp932 cp936 cp949 cp950 dingbats ebcdic euc-cn euc-jp euc-kr gb12345 gb1988 gb2312 gb2312-raw identity iso2022 iso2022-jp iso2022-kr iso8859-1 iso8859-10 iso8859-13 iso8859-14 iso8859-15 iso8859-16 iso8859-2 iso8859-3 iso8859-4 iso8859-5 iso8859-6 iso8859-7 iso8859-8 iso8859-9 jis0201 jis0208 jis0212 koi8-r koi8-u ksc5601 macCentEuro macCroatian macCyrillic macDingbats macGreek macIceland macJapan macRoman macRomania macThai macTurkish macUkraine shiftjis symbol tis-620 unicode utf-8
 to 616263
 to 636166c3a9
 to e282ac
@@ -28,7 +28,7 @@ zz 1 {bad option "zz": must be convertfrom, convertto, names, or system} utf-8
 {system bogus} 1 {unknown encoding "bogus"} utf-8
 {system unicode} 0 {} unicode
 ==== 8.4 stdin ====
-1
+ascii big5 cp1250 cp1251 cp1252 cp1253 cp1254 cp1255 cp1256 cp1257 cp1258 cp437 cp737 cp775 cp850 cp852 cp855 cp857 cp860 cp861 cp862 cp863 cp864 cp865 cp866 cp869 cp874 cp932 cp936 cp949 cp950 dingbats ebcdic euc-cn euc-jp euc-kr gb12345 gb1988 gb2312 gb2312-raw identity iso2022 iso2022-jp iso2022-kr iso8859-1 iso8859-10 iso8859-13 iso8859-14 iso8859-15 iso8859-16 iso8859-2 iso8859-3 iso8859-4 iso8859-5 iso8859-6 iso8859-7 iso8859-8 iso8859-9 jis0201 jis0208 jis0212 koi8-r koi8-u ksc5601 macCentEuro macCroatian macCyrillic macDingbats macGreek macIceland macJapan macRoman macRomania macThai macTurkish macUkraine shiftjis symbol tis-620 unicode utf-8
 to 616263
 to 636166c3a9
 to e282ac
@@ -57,7 +57,7 @@ zz 1 {bad option "zz": must be convertfrom, convertto, names, or system} utf-8
 {system bogus} 1 {unknown encoding "bogus"} utf-8
 {system unicode} 0 {} unicode
 ==== 8.5 file ====
-1
+ascii big5 cp1250 cp1251 cp1252 cp1253 cp1254 cp1255 cp1256 cp1257 cp1258 cp437 cp737 cp775 cp850 cp852 cp855 cp857 cp860 cp861 cp862 cp863 cp864 cp865 cp866 cp869 cp874 cp932 cp936 cp949 cp950 dingbats ebcdic euc-cn euc-jp euc-kr gb12345 gb1988 gb2312 gb2312-raw identity iso2022 iso2022-jp iso2022-kr iso8859-1 iso8859-10 iso8859-13 iso8859-14 iso8859-15 iso8859-16 iso8859-2 iso8859-3 iso8859-4 iso8859-5 iso8859-6 iso8859-7 iso8859-8 iso8859-9 jis0201 jis0208 jis0212 koi8-r koi8-u ksc5601 macCentEuro macCroatian macCyrillic macDingbats macGreek macIceland macJapan macRoman macRomania macThai macTurkish macUkraine shiftjis symbol tis-620 unicode utf-8
 to 616263
 to 636166c3a9
 to e282ac
@@ -86,7 +86,7 @@ zz 1 {bad option "zz": must be convertfrom, convertto, dirs, names, or system} u
 {system bogus} 1 {unknown encoding "bogus"} utf-8
 {system unicode} 0 {} unicode
 ==== 8.5 stdin ====
-1
+ascii big5 cp1250 cp1251 cp1252 cp1253 cp1254 cp1255 cp1256 cp1257 cp1258 cp437 cp737 cp775 cp850 cp852 cp855 cp857 cp860 cp861 cp862 cp863 cp864 cp865 cp866 cp869 cp874 cp932 cp936 cp949 cp950 dingbats ebcdic euc-cn euc-jp euc-kr gb12345 gb1988 gb2312 gb2312-raw identity iso2022 iso2022-jp iso2022-kr iso8859-1 iso8859-10 iso8859-13 iso8859-14 iso8859-15 iso8859-16 iso8859-2 iso8859-3 iso8859-4 iso8859-5 iso8859-6 iso8859-7 iso8859-8 iso8859-9 jis0201 jis0208 jis0212 koi8-r koi8-u ksc5601 macCentEuro macCroatian macCyrillic macDingbats macGreek macIceland macJapan macRoman macRomania macThai macTurkish macUkraine shiftjis symbol tis-620 unicode utf-8
 to 616263
 to 636166c3a9
 to e282ac
@@ -115,7 +115,7 @@ zz 1 {bad option "zz": must be convertfrom, convertto, dirs, names, or system} u
 {system bogus} 1 {unknown encoding "bogus"} utf-8
 {system unicode} 0 {} unicode
 ==== 8.6 file ====
-1
+ascii big5 cns11643 cp1250 cp1251 cp1252 cp1253 cp1254 cp1255 cp1256 cp1257 cp1258 cp165 cp437 cp737 cp775 cp850 cp852 cp855 cp857 cp860 cp861 cp862 cp863 cp864 cp865 cp866 cp869 cp874 cp932 cp936 cp949 cp950 dingbats ebcdic euc-cn euc-jp euc-kr gb12345 gb1988 gb2312 gb2312-raw identity iso2022 iso2022-jp iso2022-kr iso8859-1 iso8859-10 iso8859-11 iso8859-13 iso8859-14 iso8859-15 iso8859-16 iso8859-2 iso8859-3 iso8859-4 iso8859-5 iso8859-6 iso8859-7 iso8859-8 iso8859-9 jis0201 jis0208 jis0212 koi8-r koi8-ru koi8-t koi8-u ksc5601 macCentEuro macCroatian macCyrillic macDingbats macGreek macIceland macJapan macRoman macRomania macThai macTurkish macUkraine shiftjis symbol tis-620 unicode utf-8
 to 616263
 to 636166c3a9
 to e282ac
@@ -144,7 +144,7 @@ zz 1 {unknown or ambiguous subcommand "zz": must be convertfrom, convertto, dirs
 {system bogus} 1 {unknown encoding "bogus"} utf-8
 {system unicode} 0 {} unicode
 ==== 8.6 stdin ====
-1
+ascii big5 cns11643 cp1250 cp1251 cp1252 cp1253 cp1254 cp1255 cp1256 cp1257 cp1258 cp165 cp437 cp737 cp775 cp850 cp852 cp855 cp857 cp860 cp861 cp862 cp863 cp864 cp865 cp866 cp869 cp874 cp932 cp936 cp949 cp950 dingbats ebcdic euc-cn euc-jp euc-kr gb12345 gb1988 gb2312 gb2312-raw identity iso2022 iso2022-jp iso2022-kr iso8859-1 iso8859-10 iso8859-11 iso8859-13 iso8859-14 iso8859-15 iso8859-16 iso8859-2 iso8859-3 iso8859-4 iso8859-5 iso8859-6 iso8859-7 iso8859-8 iso8859-9 jis0201 jis0208 jis0212 koi8-r koi8-ru koi8-t koi8-u ksc5601 macCentEuro macCroatian macCyrillic macDingbats macGreek macIceland macJapan macRoman macRomania macThai macTurkish macUkraine shiftjis symbol tis-620 unicode utf-8
 to 616263
 to 636166c3a9
 to e282ac
@@ -173,7 +173,7 @@ zz 1 {unknown or ambiguous subcommand "zz": must be convertfrom, convertto, dirs
 {system bogus} 1 {unknown encoding "bogus"} utf-8
 {system unicode} 0 {} unicode
 ==== 9.0 file ====
-0
+ascii big5 cesu-8 cns11643 cp1250 cp1251 cp1252 cp1253 cp1254 cp1255 cp1256 cp1257 cp1258 cp165 cp437 cp737 cp775 cp850 cp852 cp855 cp857 cp860 cp861 cp862 cp863 cp864 cp865 cp866 cp869 cp874 cp932 cp936 cp949 cp950 dingbats ebcdic euc-cn euc-jp euc-kr gb12345 gb1988 gb2312 gb2312-raw iso2022 iso2022-jp iso2022-kr iso8859-1 iso8859-10 iso8859-11 iso8859-13 iso8859-14 iso8859-15 iso8859-16 iso8859-2 iso8859-3 iso8859-4 iso8859-5 iso8859-6 iso8859-7 iso8859-8 iso8859-9 jis0201 jis0208 jis0212 koi8-r koi8-ru koi8-t koi8-u ksc5601 macCentEuro macCroatian macCyrillic macDingbats macGreek macIceland macJapan macRoman macRomania macThai macTurkish macUkraine shiftjis symbol tis-620 ucs-2 ucs-2be ucs-2le unicode utf-16 utf-16be utf-16le utf-32 utf-32be utf-32le utf-8
 E:unknown encoding "identity"
 E:unknown encoding "identity"
 E:unknown encoding "identity"
@@ -202,7 +202,7 @@ zz 1 {unknown or ambiguous subcommand "zz": must be convertfrom, convertto, dirs
 {system bogus} 1 {unknown encoding "bogus"} utf-8
 {system unicode} 0 {} unicode
 ==== 9.0 stdin ====
-0
+ascii big5 cesu-8 cns11643 cp1250 cp1251 cp1252 cp1253 cp1254 cp1255 cp1256 cp1257 cp1258 cp165 cp437 cp737 cp775 cp850 cp852 cp855 cp857 cp860 cp861 cp862 cp863 cp864 cp865 cp866 cp869 cp874 cp932 cp936 cp949 cp950 dingbats ebcdic euc-cn euc-jp euc-kr gb12345 gb1988 gb2312 gb2312-raw iso2022 iso2022-jp iso2022-kr iso8859-1 iso8859-10 iso8859-11 iso8859-13 iso8859-14 iso8859-15 iso8859-16 iso8859-2 iso8859-3 iso8859-4 iso8859-5 iso8859-6 iso8859-7 iso8859-8 iso8859-9 jis0201 jis0208 jis0212 koi8-r koi8-ru koi8-t koi8-u ksc5601 macCentEuro macCroatian macCyrillic macDingbats macGreek macIceland macJapan macRoman macRomania macThai macTurkish macUkraine shiftjis symbol tis-620 ucs-2 ucs-2be ucs-2le unicode utf-16 utf-16be utf-16le utf-32 utf-32be utf-32le utf-8
 E:unknown encoding "identity"
 E:unknown encoding "identity"
 E:unknown encoding "identity"
@@ -231,7 +231,7 @@ zz 1 {unknown or ambiguous subcommand "zz": must be convertfrom, convertto, dirs
 {system bogus} 1 {unknown encoding "bogus"} utf-8
 {system unicode} 0 {} unicode
 ==== 9.1 file ====
-0
+ascii big5 cesu-8 cns11643 cp1250 cp1251 cp1252 cp1253 cp1254 cp1255 cp1256 cp1257 cp1258 cp165 cp437 cp737 cp775 cp850 cp852 cp855 cp857 cp860 cp861 cp862 cp863 cp864 cp865 cp866 cp869 cp874 cp932 cp936 cp949 cp950 dingbats ebcdic euc-cn euc-jp euc-kr gb12345 gb1988 gb2312 gb2312-raw iso2022 iso2022-jp iso2022-kr iso8859-1 iso8859-10 iso8859-11 iso8859-13 iso8859-14 iso8859-15 iso8859-16 iso8859-2 iso8859-3 iso8859-4 iso8859-5 iso8859-6 iso8859-7 iso8859-8 iso8859-9 jis0201 jis0208 jis0212 koi8-r koi8-ru koi8-t koi8-u ksc5601 macCentEuro macCroatian macCyrillic macDingbats macGreek macIceland macJapan macRoman macRomania macThai macTurkish macUkraine shiftjis symbol tis-620 ucs-2 ucs-2be ucs-2le unicode utf-16 utf-16be utf-16le utf-32 utf-32be utf-32le utf-8
 E:unknown encoding "identity"
 E:unknown encoding "identity"
 E:unknown encoding "identity"
@@ -260,7 +260,7 @@ zz 1 {unknown or ambiguous subcommand "zz": must be convertfrom, convertto, dirs
 {system bogus} 1 {unknown encoding "bogus"} utf-8
 {system unicode} 0 {} unicode
 ==== 9.1 stdin ====
-0
+ascii big5 cesu-8 cns11643 cp1250 cp1251 cp1252 cp1253 cp1254 cp1255 cp1256 cp1257 cp1258 cp165 cp437 cp737 cp775 cp850 cp852 cp855 cp857 cp860 cp861 cp862 cp863 cp864 cp865 cp866 cp869 cp874 cp932 cp936 cp949 cp950 dingbats ebcdic euc-cn euc-jp euc-kr gb12345 gb1988 gb2312 gb2312-raw iso2022 iso2022-jp iso2022-kr iso8859-1 iso8859-10 iso8859-11 iso8859-13 iso8859-14 iso8859-15 iso8859-16 iso8859-2 iso8859-3 iso8859-4 iso8859-5 iso8859-6 iso8859-7 iso8859-8 iso8859-9 jis0201 jis0208 jis0212 koi8-r koi8-ru koi8-t koi8-u ksc5601 macCentEuro macCroatian macCyrillic macDingbats macGreek macIceland macJapan macRoman macRomania macThai macTurkish macUkraine shiftjis symbol tis-620 ucs-2 ucs-2be ucs-2le unicode utf-16 utf-16be utf-16le utf-32 utf-32be utf-32le utf-8
 E:unknown encoding "identity"
 E:unknown encoding "identity"
 E:unknown encoding "identity"

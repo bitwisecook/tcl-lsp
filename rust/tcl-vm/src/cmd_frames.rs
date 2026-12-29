@@ -28,7 +28,6 @@ use tcl_runtime_api::Completion;
 use tcl_syntax::text::TclText;
 use tcl_syntax::word_rules::WordValueRules;
 
-use crate::command::completion_from_tcl_error;
 use crate::interp::{Vm, err_wrong_args, ok};
 use crate::value::Value;
 
@@ -72,6 +71,9 @@ pub(crate) enum ScriptFrame {
         first_line: Option<u32>,
         display_file: Option<Rc<[u8]>>,
     },
+    /// A substitution in an expression evaluated apart from its command, with
+    /// its line in the expression.
+    Expression(u32),
 }
 
 impl ScriptFrame {
@@ -90,6 +92,9 @@ impl ScriptFrame {
         };
         match self {
             Self::Eval => {}
+            Self::Expression(line) => {
+                context.origin.line_base = line.saturating_sub(1);
+            }
             Self::Source(origin) => context.origin = origin.clone(),
             Self::DirectSource(origin) => {
                 context.origin = origin.clone();
@@ -282,6 +287,16 @@ fn expanded_words<'src>(
     Some(words)
 }
 
+/// `line`, which the instructions of `asm` count, as a line of its body. A
+/// procedure compiled with its file counts the file's lines.
+pub(crate) fn body_line(asm: &FunctionAsm, line: u32) -> u32 {
+    let line = match asm.body_base_line {
+        0 => line,
+        base => line.saturating_sub(base).saturating_add(1),
+    };
+    line.max(1)
+}
+
 impl CommandFrame {
     pub(crate) fn new(
         asm: Rc<FunctionAsm>,
@@ -374,6 +389,14 @@ impl CommandFrame {
                 .any(|frame| in_region(&frame))
     }
 
+    /// The operand line of the instruction being executed
+    /// ([`Instruction::expression_line`]).
+    pub(crate) fn expression_line(&self) -> Option<u32> {
+        self.instruction()
+            .map(|instruction| instruction.expression_line)
+            .filter(|line| *line != 0)
+    }
+
     fn position(&self) -> (&str, u32) {
         let (command, line) = self
             .instruction()
@@ -382,13 +405,13 @@ impl CommandFrame {
     }
 
     fn reported_line(&self, line: u32) -> u32 {
-        let line = if self.asm.body_base_line == 0 {
-            line
-        } else {
-            line.saturating_sub(self.asm.body_base_line)
-                .saturating_add(1)
-        };
-        self.context.origin.line_base.saturating_add(line.max(1))
+        let line = body_line(&self.asm, line);
+        self.context.origin.line_base.saturating_add(line)
+    }
+
+    /// `line`, which the frame's instructions count, as a line of its body.
+    pub(crate) fn body_line(&self, line: u32) -> u32 {
+        body_line(&self.asm, line)
     }
 
     pub(crate) fn literal_argument_at_index(
@@ -419,7 +442,38 @@ impl CommandFrame {
         value: Option<&Value>,
     ) -> Option<FrameOrigin> {
         let file = self.effective_file()?;
-        let (command, line) = self.position();
+        let (_, line) = self.position();
+        let line_offset = self.literal_word_lines(config, position, value)?;
+        Some(FrameOrigin {
+            line_base: line.saturating_add(line_offset).saturating_sub(1),
+            file: Some(file),
+        })
+    }
+
+    /// The line the word at `index` of the `argc` words of the current command
+    /// starts on, as its instructions count lines: the command's own line
+    /// where the word is no literal.
+    pub(crate) fn argument_line(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        index: usize,
+        argc: usize,
+    ) -> u32 {
+        let line = self
+            .instruction()
+            .map_or(1, |instruction| instruction.error_info_text().1.max(1));
+        let word = CommandWord::Index { index, argc };
+        line.saturating_add(self.literal_word_lines(config, word, None).unwrap_or(0))
+    }
+
+    /// The lines of the current command ahead of a literal word of it.
+    fn literal_word_lines(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        position: CommandWord,
+        value: Option<&Value>,
+    ) -> Option<u32> {
+        let (command, _) = self.position();
         let tokens = Lexer::with_config(command, config).tokenise_all().ok()?;
         let grouped = group_commands(&tokens, command, config);
         let [entry] = grouped.as_slice() else {
@@ -468,11 +522,7 @@ impl CommandFrame {
         if value.is_some_and(|value| text.as_ref() != value.to_str().as_ref()) {
             return None;
         }
-        let line_offset = source_map.position_at(*start).line;
-        Some(FrameOrigin {
-            line_base: line.saturating_add(line_offset).saturating_sub(1),
-            file: Some(file),
-        })
+        Some(source_map.position_at(*start).line)
     }
 
     /// The frame's dictionary. `evaluation` selects the command around one of
@@ -546,7 +596,7 @@ impl CommandFrame {
     }
 }
 
-pub(crate) fn info_frame(vm: &Vm, args: &[Value]) -> Completion<Value> {
+pub(crate) fn info_frame(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let mut frames = Vec::new();
     let mut current = vm.command_frame.clone();
     let mut replaced = false;
@@ -563,9 +613,10 @@ pub(crate) fn info_frame(vm: &Vm, args: &[Value]) -> Completion<Value> {
     match args {
         [] => ok(Value::int(depth)),
         [number] => {
-            let number_value = match number.as_c_int() {
+            let release = vm.runtime_version();
+            let number_value = match tcl_cmd_core::index::read_c_int(vm, number, release) {
                 Ok(n) => i64::from(n),
-                Err(error) => return completion_from_tcl_error(error),
+                Err(error) => return vm.cmd_error(error),
             };
             let distance = if number_value > 0 {
                 depth - number_value

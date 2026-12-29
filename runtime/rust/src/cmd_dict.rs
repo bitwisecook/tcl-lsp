@@ -377,7 +377,7 @@ fn filter(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         // The body's completion code drives the loop (C's `DictFilterCmd` script
         // case): OK ⇒ keep iff its result is true; CONTINUE ⇒ skip; BREAK ⇒ stop,
         // return what's kept; ERROR / RETURN / other ⇒ propagate.
-        match interp.eval_control_body(argv[5]) {
+        match crate::cmd_coro::without_yield(|| interp.eval_compiled_control_body(argv[5], false)) {
             Code::Ok => {
                 // The body result is coerced with the interpreter's canonical
                 // Tcl boolean parser (the one `if`/`while`/`expr` use), so a
@@ -392,6 +392,11 @@ fn filter(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
             }
             Code::Continue => {}
             Code::Break => break,
+            Code::Error => {
+                interp.append_frame_line(b"\"dict filter\" script");
+                interp.clear_error_logged();
+                return Code::Error;
+            }
             other => return other,
         }
     }
@@ -876,7 +881,8 @@ fn for_(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool)
 
 /// `dict map {keyVar valueVar} dictValue body` — like `dict for`, but each
 /// iteration's body result becomes the new value for that key; returns the
-/// transformed dict. `continue` drops the key, `break` stops.
+/// transformed dict. `continue` drops the key; `break` gives what is
+/// collected so far where the release compiles the command, and else nothing.
 fn map(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool) -> Code {
     use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
@@ -906,11 +912,28 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool) 
             return cant_set(interp, &vars[0]);
         }
         match interp.eval_compiled_control_body(argv[4], compiled) {
+            // The key is what the body left in its variable.
             Code::Ok => {
-                let _ = dict::dict_set(acc, k, interp.get_obj_result());
+                let value = interp.get_obj_result();
+                unsafe { obj::incr_ref_count(value) };
+                let key = interp.read_variable(&vars[0]);
+                if let Ok(key) = key {
+                    let _ = dict::dict_set(acc, key, value);
+                }
+                unsafe { obj::decr_ref_count(value) };
+                if let Err(code) = key {
+                    unsafe { obj::decr_ref_count(acc) };
+                    return code;
+                }
             }
             Code::Continue => {}
-            Code::Break => break,
+            Code::Break if compiled => break,
+            Code::Break => {
+                unsafe { obj::decr_ref_count(acc) };
+                interp.set_result_bytes(b"");
+                interp.settle_control_options(policy, Code::Ok);
+                return Code::Ok;
+            }
             Code::Error => {
                 unsafe { obj::decr_ref_count(acc) };
                 if !compiled {
@@ -970,33 +993,56 @@ fn update(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: boo
     }
 
     let code = interp.eval_compiled_control_body(body_obj, compiled);
-    if code == Code::Error && !compiled {
-        interp.append_frame_noline(b"body of \"dict update\"");
-    }
-
-    // Write-back: re-read the dict (the body may have replaced it), then apply
-    // each local var (set if it exists, drop the key if it was unset).
-    if let Some(cur) = dict_var_get(interp, &dict_var) {
-        if let Some(acc) = copy_dict(interp, cur) {
-            for c in pairs_args.chunks_exact(2) {
-                let var = obj_bytes(c[1]);
-                match interp.var_get(&var) {
-                    Some(val) => {
-                        let _ = dict::dict_set(acc, c[0], val);
-                    }
-                    None => {
-                        let _ = dict::dict_unset(acc, &obj_bytes(c[0]));
-                    }
+    finish_body(interp, "update", compiled, code, |interp| {
+        // Re-read the dict (the body may have replaced it), then apply each
+        // local var (set if it exists, drop the key if it was unset).
+        let Some(cur) = dict_var_get(interp, &dict_var) else {
+            return Code::Ok;
+        };
+        let Some(acc) = copy_dict(interp, cur) else {
+            return Code::Error;
+        };
+        for c in pairs_args.chunks_exact(2) {
+            match dict_var_get(interp, &obj_bytes(c[1])) {
+                Some(val) => {
+                    let _ = dict::dict_set(acc, c[0], val);
+                }
+                None => {
+                    let _ = dict::dict_unset(acc, &obj_bytes(c[0]));
                 }
             }
-            if dict_var_set(interp, &dict_var, acc).is_err() {
-                unsafe { obj::decr_ref_count(acc) };
-                return cant_set(interp, &dict_var);
-            }
-            unsafe { obj::decr_ref_count(acc) };
         }
+        let stored = dict_var_set(interp, &dict_var, acc);
+        unsafe { obj::decr_ref_count(acc) };
+        if stored.is_err() {
+            return cant_set(interp, &dict_var);
+        }
+        Code::Ok
+    })
+}
+
+/// Complete a `dict update` or `dict with` whose body gave `code`: the
+/// variables are written back however the body ended, and an error in that
+/// replaces the body's outcome but keeps the trace of an error in the body.
+fn finish_body(
+    interp: &mut Interp,
+    subcommand: &str,
+    compiled: bool,
+    code: Code,
+    write_back: impl FnOnce(&mut Interp) -> Code,
+) -> Code {
+    let mut trace = None;
+    if code == Code::Error {
+        if !compiled {
+            interp.append_frame_noline(format!("body of \"dict {subcommand}\"").as_bytes());
+        }
+        trace = interp.error_trace();
     }
-    code
+    if write_back(interp) == Code::Ok {
+        return code;
+    }
+    interp.keep_error_trace(trace);
+    Code::Error
 }
 
 /// `dict with dictVarName ?key ...? script` — map every key of the (sub-)dict to a
@@ -1034,69 +1080,67 @@ fn with(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool)
     }
 
     let code = interp.eval_compiled_control_body(body_obj, compiled);
-    if code == Code::Error && !compiled {
-        interp.append_frame_noline(b"body of \"dict with\"");
-    }
-
-    // Write-back: rebuild the (sub-)dict at the key path from the mapped locals,
-    // then store it back through the path. The body may have replaced the dict,
-    // so re-read it; if the path no longer resolves, skip the write-back.
-    if let Some(cur) = dict_var_get(interp, &dict_var) {
-        // A malformed current/sub dict is a write-back error, not a silent
-        // skip (the `copy_dict` call has already set the result).
-        let Some(acc) = copy_dict(interp, cur) else {
-            return Code::Error;
-        };
-        // Navigate `acc` to the sub-dict at `path`.
-        let mut sub_src = acc;
-        let mut reached = true;
-        for &k in path {
-            match dict::dict_get(sub_src, &obj_bytes(k)) {
-                Ok(Some(v)) => sub_src = v,
-                _ => {
-                    reached = false;
-                    break;
-                }
-            }
-        }
-        if reached {
-            let Some(newsub) = copy_dict(interp, sub_src) else {
-                unsafe { obj::decr_ref_count(acc) };
+    finish_body(interp, "with", compiled, code, |interp| {
+        // Write-back: rebuild the (sub-)dict at the key path from the mapped locals,
+        // then store it back through the path. The body may have replaced the dict,
+        // so re-read it; if the path no longer resolves, skip the write-back.
+        if let Some(cur) = dict_var_get(interp, &dict_var) {
+            // A malformed current/sub dict is a write-back error, not a silent
+            // skip (the `copy_dict` call has already set the result).
+            let Some(acc) = copy_dict(interp, cur) else {
                 return Code::Error;
             };
-            for key in &keys {
-                let kobj = crate::interp::new_string(key);
-                unsafe { obj::incr_ref_count(kobj) };
-                match interp.var_get(key) {
-                    Some(val) => {
-                        let _ = dict::dict_set(newsub, kobj, val);
-                    }
-                    None => {
-                        let _ = dict::dict_unset(newsub, key);
+            // Navigate `acc` to the sub-dict at `path`.
+            let mut sub_src = acc;
+            let mut reached = true;
+            for &k in path {
+                match dict::dict_get(sub_src, &obj_bytes(k)) {
+                    Ok(Some(v)) => sub_src = v,
+                    _ => {
+                        reached = false;
+                        break;
                     }
                 }
-                unsafe { obj::decr_ref_count(kobj) };
             }
-            // The rebuilt sub is the whole dict (no path) or is set back
-            // at the path within `acc`.
-            let store = if path.is_empty() {
-                newsub
-            } else {
-                let _ = dict_path_set(acc, path, newsub);
-                acc
-            };
-            if dict_var_set(interp, &dict_var, store).is_err() {
-                unsafe {
-                    obj::decr_ref_count(newsub);
-                    obj::decr_ref_count(acc);
+            if reached {
+                let Some(newsub) = copy_dict(interp, sub_src) else {
+                    unsafe { obj::decr_ref_count(acc) };
+                    return Code::Error;
+                };
+                for key in &keys {
+                    let kobj = crate::interp::new_string(key);
+                    unsafe { obj::incr_ref_count(kobj) };
+                    match interp.var_get(key) {
+                        Some(val) => {
+                            let _ = dict::dict_set(newsub, kobj, val);
+                        }
+                        None => {
+                            let _ = dict::dict_unset(newsub, key);
+                        }
+                    }
+                    unsafe { obj::decr_ref_count(kobj) };
                 }
-                return cant_set(interp, &dict_var);
+                // The rebuilt sub is the whole dict (no path) or is set back
+                // at the path within `acc`.
+                let store = if path.is_empty() {
+                    newsub
+                } else {
+                    let _ = dict_path_set(acc, path, newsub);
+                    acc
+                };
+                if dict_var_set(interp, &dict_var, store).is_err() {
+                    unsafe {
+                        obj::decr_ref_count(newsub);
+                        obj::decr_ref_count(acc);
+                    }
+                    return cant_set(interp, &dict_var);
+                }
+                unsafe { obj::decr_ref_count(newsub) };
             }
-            unsafe { obj::decr_ref_count(newsub) };
+            unsafe { obj::decr_ref_count(acc) };
         }
-        unsafe { obj::decr_ref_count(acc) };
-    }
-    code
+        Code::Ok
+    })
 }
 
 // helpers

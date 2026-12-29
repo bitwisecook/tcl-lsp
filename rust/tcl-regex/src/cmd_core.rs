@@ -28,8 +28,8 @@ use crate::{
     SyntaxFacts, defs,
 };
 use tcl_cmd_core::regex::{
-    EngineIdentity, MatchLimits, PrecisionDecline, RegMatch, RegexEngine, RegexEscapes, RegexFlags,
-    RegexpPrecision,
+    Characters, EngineIdentity, MatchLimits, PrecisionDecline, RegMatch, RegexEngine, RegexEscapes,
+    RegexFlags, RegexpPrecision,
 };
 
 /// The ARE engine as the shared plumbing's provider.
@@ -68,6 +68,18 @@ impl AreEngine {
         }
     }
 
+    /// The compile flags that select `characters`.
+    #[must_use]
+    pub const fn character_flags(characters: Characters) -> i32 {
+        match characters {
+            Characters::Tcl84 => defs::REG_CHARS84,
+            Characters::Tcl85 => defs::REG_CHARS85,
+            Characters::Tcl86 => defs::REG_CHARS86,
+            Characters::Tcl90 => defs::REG_CHARS90,
+            Characters::Tcl91 => 0,
+        }
+    }
+
     fn compile_flags(flags: RegexFlags) -> i32 {
         let mut cflags = defs::REG_ADVANCED;
         if flags.nocase {
@@ -86,6 +98,7 @@ impl AreEngine {
             cflags |= defs::REG_ZANCHOR;
         }
         cflags |= Self::escape_flags(flags.escapes);
+        cflags |= Self::character_flags(flags.characters);
         cflags
     }
 }

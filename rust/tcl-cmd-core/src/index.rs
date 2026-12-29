@@ -600,6 +600,9 @@ pub fn settle_string_replace(
 pub struct IndexPathError {
     pub message: Vec<u8>,
     pub code: Option<&'static [u8]>,
+    /// The `errorInfo` line, without its parentheses, C adds for an element
+    /// it refuses while it reads the options.
+    pub frame: Option<String>,
 }
 
 /// Why `TclIndexEncode` refuses an `-index` path element.
@@ -624,11 +627,27 @@ impl PathEncoding {
     /// `0..=INT_MAX`, `end+N`, or `end-N` with `N` at or past `INT_MAX`
     /// (measured on 64-bit tclsh 9.0.4). End-relativity is told apart by
     /// resolving against two different lengths.
-    fn of(spec: &str) -> Result<Self, Refusal> {
+    ///
+    /// 8.4 and 8.5 refuse none of those: `lsort` reads the index against an
+    /// `end` of -2, and one below -1 then counts from the end however it was
+    /// written, so `-2` is `end` and `end+2` is `0`.
+    fn of(spec: &str, release: TclVersion) -> Result<Self, Refusal> {
         const BIG: usize = 1 << 20;
         let r_big = resolve_opt(spec, BIG + 1).ok_or(Refusal::Bad)?;
         let r_small = resolve_opt(spec, 1).ok_or(Refusal::Bad)?;
         let int_max = i64::from(i32::MAX);
+        if release < TclVersion::V8_6 {
+            let encoded = if r_big == r_small {
+                r_big
+            } else {
+                r_big - i64::try_from(BIG).unwrap_or(i64::MAX) - 2
+            };
+            return Ok(if encoded < -1 {
+                Self::FromEnd(encoded.saturating_add(2))
+            } else {
+                Self::At(encoded)
+            });
+        }
         if r_big == r_small {
             return if (0..=int_max).contains(&r_big) {
                 Ok(Self::At(r_big))
@@ -659,27 +678,53 @@ impl PathEncoding {
 ///
 /// # Errors
 /// The first element that does not encode.
-pub fn check_index_path(path: &[Vec<u8>]) -> Result<(), IndexPathError> {
-    for spec in path {
-        PathEncoding::of(&String::from_utf8_lossy(spec))
-            .map_err(|refusal| path_error(spec, refusal))?;
+pub fn check_index_path(path: &[Vec<u8>], release: TclVersion) -> Result<(), IndexPathError> {
+    for (item, spec) in path.iter().enumerate() {
+        PathEncoding::of(&String::from_utf8_lossy(spec), release).map_err(|refusal| {
+            IndexPathError {
+                frame: (release >= TclVersion::V8_5)
+                    .then(|| format!("-index option item number {item}")),
+                ..path_error(spec, refusal, release)
+            }
+        })?;
     }
     Ok(())
 }
 
-fn path_error(spec: &[u8], refusal: Refusal) -> IndexPathError {
+/// Whether 8.4's `lsort` reads `spec` as no index at all (`SORTIDX_NONE`).
+#[must_use]
+pub fn is_no_sort_index(spec: &str, release: TclVersion) -> bool {
+    release == TclVersion::V8_4 && PathEncoding::of(spec, release) == Ok(PathEncoding::At(-1))
+}
+
+fn path_error(spec: &[u8], refusal: Refusal, release: TclVersion) -> IndexPathError {
     match refusal {
         Refusal::Bad => {
             let (message, code) = bad_index_parts(spec);
-            IndexPathError { message, code }
+            IndexPathError {
+                message,
+                code,
+                frame: None,
+            }
         }
         Refusal::OutOfRange => {
             let mut message = b"index \"".to_vec();
             message.extend_from_slice(spec);
-            message.extend_from_slice(b"\" out of range");
+            let old = release < TclVersion::V9_0;
+            message.extend_from_slice(if old {
+                b"\" cannot select an element from any list"
+            } else {
+                b"\" out of range"
+            });
             IndexPathError {
                 message,
-                code: Some(b"TCL VALUE INDEX OUTOFRANGE"),
+                // 8.6's two last words run together in its source.
+                code: Some(if old {
+                    b"TCL VALUE INDEXOUTOFRANGE"
+                } else {
+                    b"TCL VALUE INDEX OUTOFRANGE"
+                }),
+                frame: None,
             }
         }
     }
@@ -703,11 +748,12 @@ pub fn drill<O: ValueOps>(
     let mut cur = value.clone();
     for spec in path {
         let len = ops.list_len(&cur).map_err(|e| IndexPathError {
+            frame: None,
             message: e.message().into_bytes(),
             code: e.error_code().map(str::as_bytes),
         })?;
-        let encoded = PathEncoding::of(&String::from_utf8_lossy(spec))
-            .map_err(|refusal| path_error(spec, refusal))?;
+        let encoded = PathEncoding::of(&String::from_utf8_lossy(spec), release)
+            .map_err(|refusal| path_error(spec, refusal, release))?;
         let idx = encoded.decode(len);
         if idx < 0 || usize::try_from(idx).unwrap_or(usize::MAX) >= len {
             let named = failed_step_name(encoded, idx, release);
@@ -715,6 +761,7 @@ pub fn drill<O: ValueOps>(
             message.extend_from_slice(&ops.as_bytes(&cur));
             message.push(b'"');
             return Err(IndexPathError {
+                frame: None,
                 message,
                 code: (release >= TclVersion::V8_6).then_some(b"TCL OPERATION LSORT INDEXFAILED"),
             });
@@ -750,7 +797,7 @@ fn failed_step_name(step: PathEncoding, decoded: i64, release: TclVersion) -> St
 /// range, and `None` for a syntactically bad spec.
 #[must_use]
 pub fn encodable(spec: &str) -> Option<bool> {
-    match PathEncoding::of(spec) {
+    match PathEncoding::of(spec, TclVersion::V9_0) {
         Ok(_) => Some(true),
         Err(Refusal::OutOfRange) => Some(false),
         Err(Refusal::Bad) => None,
@@ -1171,7 +1218,7 @@ mod tests {
             TclVersion::V9_1,
         ];
         for (spec, names) in rows {
-            let step = PathEncoding::of(spec).expect("encodes");
+            let step = PathEncoding::of(spec, TclVersion::V9_0).expect("encodes");
             let decoded = step.decode(2);
             for (release, name) in releases.iter().zip(names) {
                 assert_eq!(

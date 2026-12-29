@@ -25,11 +25,23 @@
 //! Family-B role trait. Both runtimes (`tcl-vm`, `runtime/rust`) satisfy the
 //! bound and wrap the `Result<V, CmdError>` in their own command ABI.
 
+use tcl_dialect::TclVersion;
 use tcl_runtime_api::{Frames, Introspect, Namespaces, NsId, Procs, ROOT_NS, VarStore};
 use tcl_syntax::glob::{is_literal_bytes, string_match, string_match_bytes};
 use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
+
+/// The error of `info` without a subcommand, as `release` words it.
+#[must_use]
+pub fn usage(release: TclVersion) -> CmdError {
+    let words = match release {
+        TclVersion::V8_4 => "option ?arg arg ...?",
+        TclVersion::V8_5 => "subcommand ?argument ...?",
+        _ => "subcommand ?arg ...?",
+    };
+    CmdError::new(format!("wrong # args: should be \"info {words}\""))
+}
 
 /// `info level ?number?` — with no argument, the current call-stack depth; with
 /// `number`, the command words (proc name + args) of that level. A positive
@@ -39,7 +51,7 @@ use crate::error::CmdError;
 ///
 /// A non-integer `number` is the standard coercion error (`expected integer but
 /// got "x"`); a level outside `1..=current` is `bad level "x"`.
-pub fn level<O, V>(ops: &mut O, number: Option<&V>) -> Result<V, CmdError>
+pub fn level<O, V>(ops: &mut O, number: Option<&V>, release: TclVersion) -> Result<V, CmdError>
 where
     O: ValueOps<Value = V> + Introspect<Value = V>,
 {
@@ -49,7 +61,7 @@ where
     };
     // C reads a C `int`: non-integer → `expected integer but got "x"`, past
     // `UINT_MAX` → the overflow (via `ValueError`).
-    let requested = i64::from(ops.as_c_int(n)?);
+    let requested = i64::from(crate::index::read_c_int(ops, n, release)?);
     let target = if requested <= 0 {
         cur + requested
     } else {

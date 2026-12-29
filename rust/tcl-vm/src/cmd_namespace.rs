@@ -47,14 +47,46 @@ use tcl_dialect::model::surface_admits;
 /// The `errorInfo` frame a script evaluated in a namespace reports: a
 /// `namespace` subcommand's (naming the namespace), or a fixed label.
 #[derive(Clone, Copy)]
-pub(crate) enum ScriptLabel<'a> {
-    Namespace(&'a str),
-    Fixed(&'a str),
+pub(crate) enum ScriptLabel {
+    Namespace(&'static str),
+    Fixed(&'static str),
+}
+
+/// How a script evaluated in a namespace ends: its frame and namespace are
+/// left, and an error names the script.
+pub(crate) struct ScriptExit {
+    label: ScriptLabel,
+    namespace: String,
+}
+
+impl ScriptExit {
+    pub(crate) fn settle(self, vm: &mut Vm, completion: Completion<Value>) -> Completion<Value> {
+        vm.leave_ns_script();
+        vm.pop_ns();
+        vm.pop_call_frame();
+        if completion.code == Code::Error {
+            let text = match self.label {
+                ScriptLabel::Namespace(command) => {
+                    let fqn = display_ns(&self.namespace);
+                    String::from_utf8_lossy(&tcl_cmd_core::namespace::script_frame_text(
+                        command,
+                        fqn.as_bytes(),
+                        vm.runtime_version(),
+                    ))
+                    .into_owned()
+                }
+                ScriptLabel::Fixed(text) => text.to_owned(),
+            };
+            vm.clear_error_logged();
+            vm.append_frame_line(&text);
+        }
+        settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
+    }
 }
 
 pub(crate) fn eval_in_ns(
     vm: &mut Vm,
-    label: ScriptLabel<'_>,
+    label: ScriptLabel,
     written: &str,
     body: &str,
     evaluation: CommandEvaluation,
@@ -76,6 +108,9 @@ pub(crate) fn eval_in_ns(
             display_ns(&target)
         ));
     }
+    if vm.recursion_depth() >= vm.recursion_limit() {
+        return err("too many nested evaluations (infinite loop?)");
+    }
     // `TclGetNamespaceForQualName` walks a *relative* name from the frame's own
     // namespace, so from a retained token it reaches that token's retained
     // children; an *absolute* one is rooted at the global namespace, where a
@@ -93,30 +128,16 @@ pub(crate) fn eval_in_ns(
         vm.push_ns_token(target, id);
     }
     vm.enter_ns_script();
-    let result = vm.eval_source_with_location(body, evaluation, location);
-    vm.leave_ns_script();
-    vm.pop_ns();
-    vm.pop_call_frame();
-    let completion = match result {
-        Ok(c) => c,
-        Err(e) => err(e.message),
+    let exit = ScriptExit {
+        label,
+        namespace: frame_ns,
     };
-    if completion.code == Code::Error {
-        let text = match label {
-            ScriptLabel::Namespace(command) => {
-                let fqn = display_ns(&frame_ns);
-                String::from_utf8_lossy(&tcl_cmd_core::namespace::script_frame_text(
-                    command,
-                    fqn.as_bytes(),
-                    vm.runtime_version(),
-                ))
-                .into_owned()
-            }
-            ScriptLabel::Fixed(text) => text.to_owned(),
-        };
-        vm.append_frame_line(&text);
-    }
-    settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
+    vm.enter_script(
+        body,
+        evaluation,
+        location,
+        crate::exec::CommandExit::Namespace(exit),
+    )
 }
 
 pub(crate) fn register(vm: &mut Vm) {

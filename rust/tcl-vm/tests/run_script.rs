@@ -2074,7 +2074,7 @@ fn encoding_command() {
     assert!(
         run("encoding names")
             .1
-            .starts_with("utf-8 unicode ascii iso8859-1 cp1250 ")
+            .starts_with("utf-8 unicode ascii iso8859-1 cesu-8 ")
     );
     assert_eq!(run("encoding convertto utf-8 abc").1, "abc");
     assert_eq!(run("encoding convertfrom utf-8 hello").1, "hello");
