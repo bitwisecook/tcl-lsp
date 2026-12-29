@@ -37,16 +37,21 @@ use super::{LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, d
 use crate::Backend;
 
 /// The key of the displaced procedure named at `position`, if one is.
-fn displaced_at(source: &str, analysis: &AnalysisResult, position: Position) -> Option<String> {
+fn displaced_at(
+    uri: &Uri,
+    source: &str,
+    analysis: &AnalysisResult,
+    position: Position,
+) -> Option<String> {
     let offset = line_col_to_byte_offset(source, position.line, position.character)
         .and_then(|offset| u32::try_from(offset).ok())?;
-    displaced_procedure_at(analysis, offset).or_else(|| {
+    displaced_procedure_at(analysis, uri.as_str(), offset).or_else(|| {
         let (word, _, _) = tcl_ide_model::positions::find_word_span_at_position(
             source,
             position.line,
             position.character,
         )?;
-        displaced_procedure_at_new_name(analysis, &word, offset)
+        displaced_procedure_at_new_name(analysis, uri.as_str(), &word, offset)
     })
 }
 
@@ -63,7 +68,7 @@ fn without_other_procedure(
     if analysis.renamed_commands.is_empty() {
         return locations;
     }
-    let displaced = |position: Position| displaced_at(&doc.text, analysis, position);
+    let displaced = |position: Position| displaced_at(uri, &doc.text, analysis, position);
     let Some(key) = displaced(position) else {
         locations
             .retain(|location| location.uri != *uri || displaced(location.range.start).is_none());
@@ -71,7 +76,7 @@ fn without_other_procedure(
     };
     locations.retain(|location| location.uri != *uri);
     locations.extend(
-        displaced_procedure_sites(analysis, &key)
+        displaced_procedure_sites(analysis, uri.as_str(), &key)
             .into_iter()
             .filter(|(_, declares)| include_declaration || !declares)
             .map(|(span, _)| Location {
@@ -181,7 +186,7 @@ impl Backend {
             .resolved_symbol_index_snapshot(uri, source, analysis, pos)
             .await?;
         let symbols =
-            displaced_at(source, analysis, pos).map_or(symbols, |displaced| vec![displaced]);
+            displaced_at(uri, source, analysis, pos).map_or(symbols, |displaced| vec![displaced]);
         if symbols.is_empty() {
             return Ok(Vec::new());
         }

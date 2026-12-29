@@ -487,7 +487,7 @@ impl Backend {
         words.add_export_words();
         if let Some(key) = line_col_to_byte_offset(&doc.text, pos.line, pos.character)
             .and_then(|at| u32::try_from(at).ok())
-            .and_then(|at| displaced_procedure_at(analysis, at))
+            .and_then(|at| displaced_procedure_at(analysis, uri.as_str(), at))
         {
             let index = self.session.workspace.workspace_index.read().await;
             for (owner, _, other) in words

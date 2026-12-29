@@ -1268,3 +1268,55 @@ fn a_sourcing_file_keeps_two_successive_procedures_apart_3569() {
     assert_eq!(declared(9), [0].into(), "`oldp` is the first `p`");
     assert_eq!(declared(6), [3].into(), "`p` is the second one");
 }
+
+/// A bare `p` in a namespace with a `p` of its own is not the global one.
+#[test]
+fn a_displaced_procedure_leaves_another_namespaces_calls_alone_3569() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        "proc p {} {return old}\nnamespace eval other {\n    proc p {} {return own}\n    p\n}\n\
+        rename p oldp\nproc p {} {return new}\nputs [p][oldp]\n",
+    );
+    let mut lines = |line: u32, character: u32| -> Vec<i64> {
+        starts(&lsp.references(&uri, line, character, true))
+            .into_iter()
+            .map(|(line, _)| line)
+            .collect()
+    };
+    assert_eq!(lines(0, 5), [0, 5, 7], "the displaced `::p`");
+    assert_eq!(lines(2, 9), [2, 3], "`::other::p`");
+    assert_eq!(lines(3, 4), [2, 3], "its own call");
+}
+
+/// Two files that displace their own `p` at the same offset.
+#[test]
+fn displaced_procedures_of_two_files_stay_apart_3569() {
+    let mut lsp = Lsp::tcl();
+    let app = unique_uri("tcl");
+    let [first, second] = ["olda", "oldb"].map(|new| {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(
+            &uri,
+            &format!("proc p {{}} {{return 1}}\nrename p {new}\nproc p {{}} {{return 2}}\n"),
+        );
+        uri
+    });
+    lsp.open_ready(&app, "olda\noldb\n");
+    for (line, expected) in [(0, &first), (1, &second)] {
+        let found = lsp.definition(&app, line, 1);
+        assert_eq!(start_lines(&found), [0].into(), "{found}");
+        assert_eq!(found.as_array().map(Vec::len), Some(1), "{found}");
+        assert_eq!(found[0]["uri"], **expected, "{found}");
+        let listed = lsp.references(expected, 0, 5, true);
+        let in_app: Vec<_> = listed
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|location| location["uri"] == app.as_str())
+            .map(|location| location["range"]["start"]["line"].as_u64())
+            .collect();
+        assert_eq!(in_app, [Some(u64::from(line))], "{listed}");
+    }
+}
