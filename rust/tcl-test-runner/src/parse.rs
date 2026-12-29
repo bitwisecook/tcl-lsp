@@ -22,22 +22,21 @@
 //! the same shape in tcltest 2.2 to 2.6, except that a test can print anything
 //! in between, also without a newline at the end.
 
-use std::collections::HashMap;
 use std::time::Instant;
 
-use crate::Written;
-use crate::event::{Counts, Event, Failure, FailureKind, Status, Stream, TestEvent};
+use crate::event::{Counts, Event, Failure, FailureKind, Status, Stream, TestEvent, Totals};
 use crate::shell::ShellKind;
+use crate::written::WrittenTests;
 
 const LOCATION: &str = ": error: test failed: ";
 
 pub struct Parser<'r> {
     file: &'r str,
     shell: ShellKind,
-    written: &'r HashMap<String, Written>,
-    /// The test that started and has not ended.
-    current: Option<String>,
-    started: Instant,
+    written: &'r WrittenTests,
+    /// The tests that started and have not ended, the innermost last. A test can
+    /// run others, and it can print lines like tcltest's own.
+    running: Vec<Running>,
     /// When the line being read was printed.
     now: Instant,
     line: Option<u32>,
@@ -52,6 +51,11 @@ pub struct Parser<'r> {
     summarised: bool,
 }
 
+struct Running {
+    name: String,
+    started: Instant,
+}
+
 /// A failure being read, up to its closing `==== NAME FAILED`.
 struct Heading {
     text: String,
@@ -59,13 +63,12 @@ struct Heading {
 }
 
 impl<'r> Parser<'r> {
-    pub fn new(file: &'r str, shell: ShellKind, written: &'r HashMap<String, Written>) -> Self {
+    pub fn new(file: &'r str, shell: ShellKind, written: &'r WrittenTests) -> Self {
         Self {
             file,
             shell,
             written,
-            current: None,
-            started: Instant::now(),
+            running: Vec::new(),
             now: Instant::now(),
             line: None,
             blank: 0,
@@ -87,10 +90,27 @@ impl<'r> Parser<'r> {
         }
     }
 
+    /// tcltest's own count, when the tests read do not add up to it.
+    pub fn differing_counts(&self) -> Option<Totals> {
+        let Counts { passed, failed, .. } = self.summary;
+        let same = (passed, failed) == (self.counts.passed, self.counts.failed);
+        (self.summarised && !same).then_some(Totals { passed, failed })
+    }
+
+    fn current(&self) -> Option<String> {
+        self.running.last().map(|test| test.name.clone())
+    }
+
+    /// Whether a result for `name` can be tcltest's: with tests running, only
+    /// one of them can end.
+    fn can_end(&self, name: &str) -> bool {
+        self.running.is_empty() || self.running.iter().any(|test| test.name == name)
+    }
+
     pub fn stderr_line(&self, text: String) -> Event {
         Event::Output {
             file: self.file.to_owned(),
-            test: self.current.clone(),
+            test: self.current(),
             stream: Stream::Stderr,
             text,
         }
@@ -116,7 +136,7 @@ impl<'r> Parser<'r> {
     pub fn finish(&mut self) -> Vec<Event> {
         let mut events = Vec::new();
         if let Some(heading) = self.failure.take() {
-            let name = self.current.take().unwrap_or_else(|| heading.text.clone());
+            let name = self.current().unwrap_or_else(|| heading.text.clone());
             self.failed(&name, &heading, &mut events);
         }
         events
@@ -126,12 +146,16 @@ impl<'r> Parser<'r> {
     fn own_line(&mut self, line: &str, events: &mut Vec<Event>) -> bool {
         if let Some((printed, name)) = marked(line, "---- ", " start") {
             self.output(printed, events);
-            self.current = Some(name.to_owned());
-            self.started = self.now;
+            self.running.push(Running {
+                name: name.to_owned(),
+                started: self.now,
+            });
             self.line = None;
             return true;
         }
-        if let Some((printed, name)) = marked(line, "++++ ", " PASSED") {
+        if let Some((printed, name)) =
+            marked(line, "++++ ", " PASSED").filter(|(_, name)| self.can_end(name))
+        {
             self.output(printed, events);
             let event = self.test(name, Status::Passed);
             events.push(event);
@@ -161,11 +185,11 @@ impl<'r> Parser<'r> {
         }
         if let Some(rest) = line.strip_prefix("==== ") {
             let heading = rest.strip_suffix(" FAILED");
-            let ours = self.current.as_ref().is_some_and(|name| {
-                rest.strip_prefix(name.as_str())
-                    .is_some_and(|r| r.starts_with(' '))
+            let ours = self.running.iter().any(|test| {
+                rest.strip_prefix(test.name.as_str())
+                    .is_some_and(|rest| rest.starts_with(' '))
             });
-            if heading.is_some() || ours {
+            if ours || (heading.is_some() && self.running.is_empty()) {
                 self.blank = 0;
                 self.failure = Some(Heading {
                     text: heading.unwrap_or(rest).to_owned(),
@@ -174,13 +198,15 @@ impl<'r> Parser<'r> {
                 return true;
             }
         }
-        if let Some(counts) = summary_counts(line) {
+        if self.running.is_empty()
+            && let Some(counts) = summary_counts(line)
+        {
             self.summary.add(counts);
             self.summarised = true;
             self.blank = 0;
             return true;
         }
-        self.summarised && self.current.is_none() && is_summary_detail(line)
+        self.summarised && self.running.is_empty() && is_summary_detail(line)
     }
 
     fn failure_line(&mut self, line: &str, events: &mut Vec<Event>) {
@@ -190,9 +216,10 @@ impl<'r> Parser<'r> {
         let closing = line
             .strip_prefix("==== ")
             .and_then(|rest| rest.strip_suffix(" FAILED"))
-            .filter(|name| match &self.current {
-                Some(current) => current == name,
-                None => heading.text.starts_with(name),
+            .filter(|name| {
+                let ours = heading.text.strip_prefix(name);
+                ours.is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+                    && (self.running.is_empty() || self.running.iter().any(|t| t.name == *name))
             });
         let Some(name) = closing else {
             heading.message.push(line.to_owned());
@@ -221,7 +248,7 @@ impl<'r> Parser<'r> {
         let lines = std::iter::repeat_n("", blank).chain((!text.is_empty()).then_some(text));
         events.extend(lines.map(|text| Event::Output {
             file: self.file.to_owned(),
-            test: self.current.clone(),
+            test: self.current(),
             stream: Stream::Stdout,
             text: text.to_owned(),
         }));
@@ -229,7 +256,12 @@ impl<'r> Parser<'r> {
 
     fn test(&mut self, name: &str, status: Status) -> Event {
         let written = self.written.get(name);
-        let started = self.current.take().is_some_and(|current| current == name);
+        let started = self.running.iter().rposition(|test| test.name == name);
+        let started = started.map(|at| {
+            let started = self.running[at].started;
+            self.running.truncate(at);
+            started
+        });
         match status {
             Status::Passed => self.counts.passed += 1,
             Status::Failed => self.counts.failed += 1,
@@ -241,7 +273,7 @@ impl<'r> Parser<'r> {
             name: name.to_owned(),
             description: written.and_then(|test| test.description.clone()),
             status,
-            duration_ms: started.then(|| milliseconds(self.now.duration_since(self.started))),
+            duration_ms: started.map(|at| milliseconds(self.now.duration_since(at))),
             constraints: None,
             needs_shell: None,
             failures: Vec::new(),
@@ -396,16 +428,17 @@ fn unquote(text: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
     use std::time::{Duration, Instant};
 
     use super::Parser;
     use crate::event::{Counts, Event, FailureKind, Status, TestEvent};
     use crate::shell::ShellKind;
+    use crate::written::WrittenTests;
 
-    fn read(stdout: &str) -> (Vec<TestEvent>, Vec<(Option<String>, String)>, Counts) {
-        let written = HashMap::new();
+    type Output = Vec<(Option<String>, String)>;
+
+    fn read(stdout: &str) -> (Vec<TestEvent>, Output, Counts) {
+        let written = WrittenTests::default();
         let mut parser = Parser::new("/t/a.test", ShellKind::Tclsh, &written);
         let mut now = Instant::now();
         let mut events = Vec::new();
@@ -495,5 +528,35 @@ mod tests {
         let (tests, _, counts) = read("---- a-1 start\n==== a-1 x FAILED\n---- Result was:\n1\n");
         assert_eq!(tests[0].name, "a-1");
         assert_eq!(counts.failed, 1);
+    }
+
+    #[test]
+    fn a_test_can_print_what_tcltest_prints() {
+        let (tests, output, counts) = read(concat!(
+            "---- a-1 start\n==== b-1 FAILED\n++++ b-2 PASSED\n",
+            "b.test:\tTotal\t9\tPassed\t0\tSkipped\t0\tFailed\t9\n++++ a-1 PASSED\n",
+            "---- a-2 start\n---- inner start\n++++ inner PASSED\n++++ a-2 PASSED\n",
+        ));
+        let names: Vec<_> = tests.iter().map(|test| test.name.as_str()).collect();
+        assert_eq!(names, ["a-1", "inner", "a-2"]);
+        assert_eq!(tests[2].duration_ms, Some(9.0));
+        assert_eq!(output.len(), 3);
+        assert_eq!((counts.passed, counts.failed), (3, 0));
+    }
+
+    #[test]
+    fn a_total_that_differs_is_told() {
+        let written = WrittenTests::default();
+        let mut parser = Parser::new("/t/a.test", ShellKind::Tclsh, &written);
+        let total = "a.test:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0";
+        for line in ["---- a-1 start", "++++ a-1 PASSED", total] {
+            parser.line(line, Instant::now());
+        }
+        assert_eq!(parser.differing_counts(), None);
+        parser.line(total, Instant::now());
+        assert_eq!(
+            parser.differing_counts().map(|t| (t.passed, t.failed)),
+            Some((2, 0))
+        );
     }
 }

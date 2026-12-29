@@ -28,22 +28,20 @@ mod event;
 mod options;
 mod parse;
 mod shell;
+mod written;
 
-use std::collections::HashMap;
 use std::io::{BufRead as _, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
-use tcl_compiler::analyser::Analyser;
-use tcl_lexer::LineIndex;
-
 pub use options::{Options, USAGE};
 
 use event::{Counts, Event, Stream, Writer};
 use parse::Parser;
 use shell::Shell;
+use written::WrittenTests;
 
 /// Every test passed or was skipped.
 pub const PASSED: u8 = 0;
@@ -51,21 +49,6 @@ pub const PASSED: u8 = 0;
 pub const FAILED: u8 = 1;
 /// Nothing could be run.
 pub const NOT_RUN: u8 = 2;
-
-/// Sourcing the file, rather than naming it to the shell, is what lets its
-/// output reach us line by line: a shell buffers a pipe in blocks. An error is
-/// shown as the shell would show it, without this script in the trace.
-const DRIVER: &str = r#"
-fconfigure stdout -buffering line
-set argv0 [lindex $argv 0]
-set argv [lrange $argv 1 end]
-set argc [llength $argv]
-if {[catch {source $argv0}] == 1} {
-    regsub {\n    invoked from within\n"source \$argv0"$} $errorInfo {} errorInfo
-    puts stderr $errorInfo
-    exit 1
-}
-"#;
 
 /// Run the files `options` names, writing the report to `out`, and return the
 /// exit code. What could not be run at all is the error.
@@ -76,7 +59,6 @@ if {[catch {source $argv0}] == 1} {
 pub fn run(options: &Options, out: &mut dyn Write) -> Result<u8, String> {
     let files = test_files(&options.paths)?;
     let shell = Shell::find(options)?;
-    let driver = driver_file()?;
     let mut writer = Writer::new(out, options.json);
     writer.write(&Event::Start {
         version: 1,
@@ -95,7 +77,6 @@ pub fn run(options: &Options, out: &mut dyn Write) -> Result<u8, String> {
         let run = FileRun {
             options,
             shell: &shell,
-            driver: driver.path(),
             path,
             child: &child,
         };
@@ -105,19 +86,6 @@ pub fn run(options: &Options, out: &mut dyn Write) -> Result<u8, String> {
     }
     writer.write(&Event::End { counts: total })?;
     Ok(if clean { PASSED } else { FAILED })
-}
-
-fn driver_file() -> Result<tempfile::NamedTempFile, String> {
-    let write = || {
-        let mut file = tempfile::Builder::new()
-            .prefix("tcl-test-")
-            .suffix(".tcl")
-            .tempfile()?;
-        file.write_all(DRIVER.as_bytes())?;
-        file.flush()?;
-        std::io::Result::Ok(file)
-    };
-    write().map_err(|error| format!("cannot write a temporary file: {error}"))
 }
 
 /// The files `paths` name, absolute. A directory stands for its own `*.test`
@@ -197,7 +165,6 @@ fn forward(pipe: impl Read + Send + 'static, stream: Stream, lines: mpsc::Sender
 struct FileRun<'r> {
     options: &'r Options,
     shell: &'r Shell,
-    driver: &'r Path,
     path: &'r Path,
     child: &'r Running,
 }
@@ -221,7 +188,7 @@ impl FileRun<'_> {
         if let Ok(mut running) = self.child.lock() {
             *running = Some(child);
         }
-        let written = written_tests(self.path);
+        let written = WrittenTests::read(self.path);
         let mut parser = Parser::new(&file, self.shell.kind, &written);
         let mut stderr = String::new();
         for Printed { stream, at, text } in lines {
@@ -244,20 +211,24 @@ impl FileRun<'_> {
             text => text.to_owned(),
         });
         let counts = parser.counts();
+        let tcltest_counts = parser.differing_counts();
         let whole = error.is_none();
         writer.write(&Event::FileEnd {
             file,
             counts,
+            tcltest_counts,
             error,
         })?;
         Ok((counts, whole))
     }
 
+    /// The shell with the file named to it, as a person runs it: a test can see
+    /// anything put around the file, in `info frame` and `info level`. Tcl
+    /// writes standard output line by line, to a pipe too.
     fn command(&self) -> Command {
         let options = self.options;
         let mut command = Command::new(&self.shell.path);
         command
-            .arg(self.driver)
             .arg(self.path)
             .args(["-verbose", &verbose_words(&self.shell.tcltest)])
             .stdin(Stdio::null())
@@ -326,35 +297,6 @@ fn exact_pattern(name: &str) -> String {
         pattern.push(ch);
     }
     pattern
-}
-
-/// Where a file writes a test, and what it says of it.
-#[derive(Debug, Clone, Default)]
-struct Written {
-    line: u32,
-    description: Option<String>,
-}
-
-/// The tests `path` writes with a constant name.
-fn written_tests(path: &Path) -> HashMap<String, Written> {
-    let Ok(bytes) = std::fs::read(path) else {
-        return HashMap::new();
-    };
-    let source = String::from_utf8_lossy(&bytes);
-    let index = LineIndex::new(&source);
-    let mut tests = HashMap::new();
-    for symbol in Analyser::new()
-        .analyse(&source, tcl_dialect::model::DEFAULT_ENVIRONMENT_ID)
-        .all_defined_symbols
-    {
-        if symbol.kind == tcl_registry::DefinedSymbolKind::Test {
-            tests.entry(symbol.name).or_insert_with(|| Written {
-                line: index.line_at(symbol.full_span.start()) + 1,
-                description: symbol.detail,
-            });
-        }
-    }
-    tests
 }
 
 #[cfg(test)]

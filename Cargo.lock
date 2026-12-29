@@ -6108,7 +6108,6 @@ dependencies = [
  "tcl-lexer",
  "tcl-registry",
  "tcl-syntax",
- "tempfile",
 ]
 
 [[package]]
