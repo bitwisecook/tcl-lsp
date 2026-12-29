@@ -3466,7 +3466,6 @@ pub fn function_optimisations<'db>(
         ia.procedures
             .insert(c.qname.clone(), opt_callee_to_summary(c));
     }
-    let redefined: HashSet<String> = deps.redefined(db).iter().cloned().collect();
 
     let body_len = u32::try_from(body_source.len()).unwrap_or(u32::MAX);
     let proc = tcl_compiler::ir::Procedure {
@@ -3518,7 +3517,7 @@ pub fn function_optimisations<'db>(
         methods: HashMap::new(),
         body_units: HashMap::new(),
         lambda_body_units: std::collections::BTreeSet::new(),
-        redefined_procedures: redefined,
+        redefined_procedures: deps.redefined(db).iter().cloned().collect(),
         redefined_methods: HashMap::new(),
         oo_unanalysed_classes: HashSet::new(),
         oo_evidence: tcl_compiler::ir::OoDefinitionEvidence::default(),

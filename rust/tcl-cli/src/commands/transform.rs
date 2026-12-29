@@ -29,7 +29,7 @@ use tcl_cli_support::{
     write_text_output,
 };
 use tcl_compiler::other_irules::OtherIrules;
-use tcl_dialect::DialectProfile;
+use tcl_dialect::{DeclaredEncoding, DialectProfile};
 use tcl_lsp_core::bigip::{irules_in, is_bigip_dialect};
 use tcl_lsp_core::formatting::{FormatterConfig, IndentStyle, formatting_with};
 use tcl_lsp_core::minify::{
@@ -125,7 +125,11 @@ pub fn run_format(
 }
 
 /// The iRules that `--all-irules` names, or `None` without the option.
-fn read_all_irules(paths: &[String], recursive: bool) -> anyhow::Result<Option<Vec<String>>> {
+fn read_all_irules(
+    paths: &[String],
+    recursive: bool,
+    encoding: Option<DeclaredEncoding>,
+) -> anyhow::Result<Option<Vec<String>>> {
     if paths.is_empty() {
         return Ok(None);
     }
@@ -156,7 +160,7 @@ fn read_all_irules(paths: &[String], recursive: bool) -> anyhow::Result<Option<V
     // A configuration may have any name.
     let bigip = Some(tcl_lsp_core::profile_for_dialect("f5-bigip"));
     let mut irules = Vec::new();
-    for document in read_diagnostic_documents(&files, &[], recursive, &[], bigip)? {
+    for document in read_diagnostic_documents(&files, &[], recursive, &[], encoding, bigip)? {
         let source = document.analysis_source();
         if let Some(rules) = irules_in(&source) {
             irules.extend(rules);
@@ -236,7 +240,7 @@ pub fn run_opt(
     colour: &ColourArgs,
 ) -> anyhow::Result<u8> {
     let documents = input.read_documents()?;
-    let listed = read_all_irules(all_irules, !input.no_recursive)?;
+    let listed = read_all_irules(all_irules, !input.no_recursive, input.declared_encoding())?;
     let explicit_dialect = input.dialect_profile()?;
 
     let requested = profile.map(OptimisationProfile::parse);

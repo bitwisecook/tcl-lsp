@@ -47,7 +47,6 @@ use tcl_compiler::analyser::{Analyser, AnalysisResult, bidi_control_diagnostics}
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::compiler_checks::run_all_checks_with_options;
 use tcl_compiler::optimiser::{DocumentFacts, Optimisation, optimise_source_multipass_admitting};
-use tcl_compiler::other_irules::OtherIrules;
 use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::{DeclaredEncoding, DialectProfile};
