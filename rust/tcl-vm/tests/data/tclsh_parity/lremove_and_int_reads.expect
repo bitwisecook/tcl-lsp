@@ -1,0 +1,157 @@
+==== 8.4 file ====
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {uplevel 1 $s} m o"
+    (compiling body of proc "c", line 1)
+    invoked from within
+"c $s"
+    ("foreach" body line 1)
+    invoked from within
+"foreach s {{lremove} {lremove {a b c}} {lremove {a b c} 1} {lremove {a b c} 0 end} {lremove {a b c} -1 5 end+3} {lremove {a b c} 1 1 0x1} {lremove {a ..."
+    (file "parity.tcl" line 3)
+==== 8.4 stdin ====
+invalid command name "lrepeat" NONE
+invalid command name "lrepeat" NONE
+expected integer but got "x" NONE
+expected integer but got "x" NONE
+bad argument "x": must be cancel, idle, info, or a number NONE
+bad option "limit": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer NONE
+integer value too large to represent as non-long integer NONE
+--- stderr
+wrong # args: should be "catch command ?varName?"
+==== 8.5 file ====
+lremove: invalid command name "lremove" NONE
+lremove {a b c}: invalid command name "lremove" NONE
+lremove {a b c} 1: invalid command name "lremove" NONE
+lremove {a b c} 0 end: invalid command name "lremove" NONE
+lremove {a b c} -1 5 end+3: invalid command name "lremove" NONE
+lremove {a b c} 1 1 0x1: invalid command name "lremove" NONE
+lremove {a b c} x: invalid command name "lremove" NONE
+lremove "a \{" 0: invalid command name "lremove" NONE
+lremove {a  b	c}: invalid command name "lremove" NONE
+lremove [lseq 5] 1 end-1: invalid command name "lseq" NONE
+integer value too large to represent as non-long integer ARITH IOVERFLOW {integer value too large to represent as non-long integer}
+expected integer but got "x" TCL VALUE NUMBER
+expected integer but got "x" TCL VALUE NUMBER
+expected integer but got "x" TCL VALUE NUMBER
+bad argument "x": must be cancel, idle, info, or an integer NONE
+limits on current interpreter inaccessible NONE
+integer value too large to represent as non-long integer ARITH IOVERFLOW {integer value too large to represent as non-long integer}
+==== 8.5 stdin ====
+lremove: invalid command name "lremove" NONE
+lremove {a b c}: invalid command name "lremove" NONE
+lremove {a b c} 1: invalid command name "lremove" NONE
+lremove {a b c} 0 end: invalid command name "lremove" NONE
+lremove {a b c} -1 5 end+3: invalid command name "lremove" NONE
+lremove {a b c} 1 1 0x1: invalid command name "lremove" NONE
+lremove {a b c} x: invalid command name "lremove" NONE
+lremove "a \{" 0: invalid command name "lremove" NONE
+lremove {a  b	c}: invalid command name "lremove" NONE
+lremove [lseq 5] 1 end-1: invalid command name "lseq" NONE
+integer value too large to represent as non-long integer ARITH IOVERFLOW {integer value too large to represent as non-long integer}
+expected integer but got "x" TCL VALUE NUMBER
+expected integer but got "x" TCL VALUE NUMBER
+expected integer but got "x" TCL VALUE NUMBER
+bad argument "x": must be cancel, idle, info, or an integer NONE
+limits on current interpreter inaccessible NONE
+integer value too large to represent as non-long integer ARITH IOVERFLOW {integer value too large to represent as non-long integer}
+==== 8.6 file ====
+lremove: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a b c}: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a b c} 1: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a b c} 0 end: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a b c} -1 5 end+3: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a b c} 1 1 0x1: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a b c} x: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove "a \{" 0: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a  b	c}: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove [lseq 5] 1 end-1: invalid command name "lseq" TCL LOOKUP COMMAND lseq
+integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+expected integer but got "x" TCL VALUE INTEGER
+expected integer but got "x" TCL VALUE INTEGER
+expected integer but got "x" TCL VALUE INTEGER
+bad argument "x": must be cancel, idle, info, or an integer TCL LOOKUP INDEX argument x
+limits on current interpreter inaccessible TCL OPERATION INTERP SELF
+integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+==== 8.6 stdin ====
+lremove: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a b c}: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a b c} 1: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a b c} 0 end: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a b c} -1 5 end+3: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a b c} 1 1 0x1: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a b c} x: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove "a \{" 0: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove {a  b	c}: invalid command name "lremove" TCL LOOKUP COMMAND lremove
+lremove [lseq 5] 1 end-1: invalid command name "lseq" TCL LOOKUP COMMAND lseq
+integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+expected integer but got "x" TCL VALUE INTEGER
+expected integer but got "x" TCL VALUE INTEGER
+expected integer but got "x" TCL VALUE INTEGER
+bad argument "x": must be cancel, idle, info, or an integer TCL LOOKUP INDEX argument x
+limits on current interpreter inaccessible TCL OPERATION INTERP SELF
+integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+==== 9.0 file ====
+lremove: wrong # args: should be "lremove list ?index ...?" TCL WRONGARGS
+lremove {a b c}: a b c 
+lremove {a b c} 1: a c 
+lremove {a b c} 0 end: b 
+lremove {a b c} -1 5 end+3: a b c 
+lremove {a b c} 1 1 0x1: a c 
+lremove {a b c} x: bad index "x": must be integer?[+-]integer? or end?[+-]integer? TCL VALUE INDEX
+lremove "a \{" 0: unmatched open brace in list TCL VALUE LIST BRACE
+lremove {a  b	c}: a  b	c 
+lremove [lseq 5] 1 end-1: 0 2 4 
+expected integer but got "x" TCL VALUE NUMBER
+expected integer but got "x" TCL VALUE NUMBER
+expected integer but got "x" TCL VALUE NUMBER
+bad argument "x": must be cancel, idle, info, or an integer TCL LOOKUP INDEX argument x
+limits on current interpreter inaccessible TCL OPERATION INTERP SELF
+==== 9.0 stdin ====
+lremove: wrong # args: should be "lremove list ?index ...?" TCL WRONGARGS
+lremove {a b c}: a b c 
+lremove {a b c} 1: a c 
+lremove {a b c} 0 end: b 
+lremove {a b c} -1 5 end+3: a b c 
+lremove {a b c} 1 1 0x1: a c 
+lremove {a b c} x: bad index "x": must be integer?[+-]integer? or end?[+-]integer? TCL VALUE INDEX
+lremove "a \{" 0: unmatched open brace in list TCL VALUE LIST BRACE
+lremove {a  b	c}: a  b	c 
+lremove [lseq 5] 1 end-1: 0 2 4 
+expected integer but got "x" TCL VALUE NUMBER
+expected integer but got "x" TCL VALUE NUMBER
+expected integer but got "x" TCL VALUE NUMBER
+bad argument "x": must be cancel, idle, info, or an integer TCL LOOKUP INDEX argument x
+limits on current interpreter inaccessible TCL OPERATION INTERP SELF
+==== 9.1 file ====
+lremove: wrong # args: should be "lremove list ?index ...?" TCL WRONGARGS
+lremove {a b c}: a b c 
+lremove {a b c} 1: a c 
+lremove {a b c} 0 end: b 
+lremove {a b c} -1 5 end+3: a b c 
+lremove {a b c} 1 1 0x1: a c 
+lremove {a b c} x: bad index "x": must be integer?[+-]integer? or end?[+-]integer? TCL VALUE INDEX
+lremove "a \{" 0: unmatched open brace in list TCL VALUE LIST BRACE
+lremove {a  b	c}: a  b	c 
+lremove [lseq 5] 1 end-1: 0 2 4 
+expected integer but got "x" TCL VALUE NUMBER
+expected integer but got "x" TCL VALUE NUMBER
+expected integer but got "x" TCL VALUE NUMBER
+bad argument "x": must be cancel, idle, info, or an integer TCL LOOKUP INDEX argument x
+limits on current interpreter inaccessible TCL OPERATION INTERP SELF
+==== 9.1 stdin ====
+lremove: wrong # args: should be "lremove list ?index ...?" TCL WRONGARGS
+lremove {a b c}: a b c 
+lremove {a b c} 1: a c 
+lremove {a b c} 0 end: b 
+lremove {a b c} -1 5 end+3: a b c 
+lremove {a b c} 1 1 0x1: a c 
+lremove {a b c} x: bad index "x": must be integer?[+-]integer? or end?[+-]integer? TCL VALUE INDEX
+lremove "a \{" 0: unmatched open brace in list TCL VALUE LIST BRACE
+lremove {a  b	c}: a  b	c 
+lremove [lseq 5] 1 end-1: 0 2 4 
+expected integer but got "x" TCL VALUE NUMBER
+expected integer but got "x" TCL VALUE NUMBER
+expected integer but got "x" TCL VALUE NUMBER
+bad argument "x": must be cancel, idle, info, or an integer TCL LOOKUP INDEX argument x
+limits on current interpreter inaccessible TCL OPERATION INTERP SELF

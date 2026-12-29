@@ -1,0 +1,196 @@
+==== 8.4 file ====
+divmod 1 2 -> 1 invalid command name "divmod" | NONE
+frexp 1 2 -> 1 invalid command name "frexp" | NONE
+modf 1 2 -> 1 invalid command name "modf" | NONE
+remquo 1 2 -> 1 invalid command name "remquo" | NONE
+==== 8.4 stdin ====
+divmod 1 2 -> 1 invalid command name "divmod" | NONE
+frexp 1 2 -> 1 invalid command name "frexp" | NONE
+modf 1 2 -> 1 invalid command name "modf" | NONE
+remquo 1 2 -> 1 invalid command name "remquo" | NONE
+==== 8.5 file ====
+divmod 1 2 -> 1 invalid command name "divmod" | NONE
+frexp 1 2 -> 1 invalid command name "frexp" | NONE
+modf 1 2 -> 1 invalid command name "modf" | NONE
+remquo 1 2 -> 1 invalid command name "remquo" | NONE
+==== 8.5 stdin ====
+divmod 1 2 -> 1 invalid command name "divmod" | NONE
+frexp 1 2 -> 1 invalid command name "frexp" | NONE
+modf 1 2 -> 1 invalid command name "modf" | NONE
+remquo 1 2 -> 1 invalid command name "remquo" | NONE
+==== 8.6 file ====
+divmod 1 2 -> 1 invalid command name "divmod" | TCL LOOKUP COMMAND divmod
+frexp 1 2 -> 1 invalid command name "frexp" | TCL LOOKUP COMMAND frexp
+modf 1 2 -> 1 invalid command name "modf" | TCL LOOKUP COMMAND modf
+remquo 1 2 -> 1 invalid command name "remquo" | TCL LOOKUP COMMAND remquo
+==== 8.6 stdin ====
+divmod 1 2 -> 1 invalid command name "divmod" | TCL LOOKUP COMMAND divmod
+frexp 1 2 -> 1 invalid command name "frexp" | TCL LOOKUP COMMAND frexp
+modf 1 2 -> 1 invalid command name "modf" | TCL LOOKUP COMMAND modf
+remquo 1 2 -> 1 invalid command name "remquo" | TCL LOOKUP COMMAND remquo
+==== 9.0 file ====
+divmod 1 2 -> 1 invalid command name "divmod" | TCL LOOKUP COMMAND divmod
+frexp 1 2 -> 1 invalid command name "frexp" | TCL LOOKUP COMMAND frexp
+modf 1 2 -> 1 invalid command name "modf" | TCL LOOKUP COMMAND modf
+remquo 1 2 -> 1 invalid command name "remquo" | TCL LOOKUP COMMAND remquo
+==== 9.0 stdin ====
+divmod 1 2 -> 1 invalid command name "divmod" | TCL LOOKUP COMMAND divmod
+frexp 1 2 -> 1 invalid command name "frexp" | TCL LOOKUP COMMAND frexp
+modf 1 2 -> 1 invalid command name "modf" | TCL LOOKUP COMMAND modf
+remquo 1 2 -> 1 invalid command name "remquo" | TCL LOOKUP COMMAND remquo
+==== 9.1 file ====
+divmod 7 2 -> 0 3 1
+divmod -7 2 -> 0 -4 1
+divmod 7 -2 -> 0 -4 -1
+divmod -7 -2 -> 0 3 -1
+divmod 0 5 -> 0 0 0
+divmod -57 10 -> 0 -6 3
+divmod 100000000000000000000 3 -> 0 33333333333333333333 1
+divmod -100000000000000000001 7 -> 0 -14285714285714285715 4
+divmod 5 100000000000000000000 -> 0 0 5
+divmod -5 100000000000000000000 -> 0 -1 99999999999999999995
+divmod 0x10 3 -> 0 5 1
+divmod 1 0 -> 1 divide by zero | ARITH DIVZERO {divide by zero}
+divmod 1.5 2 -> 1 dividend must be an integer | TCL VALUE INTEGER
+divmod 2 1.0 -> 1 divisor must be an integer | TCL VALUE INTEGER
+divmod x 1 -> 1 expected number but got "x" | TCL VALUE NUMBER
+divmod 1 x -> 1 expected number but got "x" | TCL VALUE NUMBER
+divmod {} 1 -> 1 expected number but got "" | TCL VALUE NUMBER
+divmod { 7 } 2 -> 0 3 1
+divmod true 1 -> 1 expected number but got "true" | TCL VALUE NUMBER
+frexp 8 -> 0 0.5 4
+modf 8 -> 0 8.0 0.0
+frexp 8.5 -> 0 0.53125 4
+modf 8.5 -> 0 8.0 0.5
+frexp -8 -> 0 -0.5 4
+modf -8 -> 0 -8.0 -0.0
+frexp 0 -> 0 0.0 0
+modf 0 -> 0 0.0 0.0
+frexp -0.0 -> 0 -0.0 0
+modf -0.0 -> 0 -0.0 -0.0
+frexp 1e-310 -> 0 0.5752618031559393 -1029
+modf 1e-310 -> 0 0.0 1e-310
+frexp 1e308 -> 0 0.5562684646268004 1024
+modf 1e308 -> 0 1e+308 0.0
+frexp Inf -> 0 Inf 0
+modf Inf -> 0 Inf 0.0
+frexp -Inf -> 0 -Inf 0
+modf -Inf -> 0 -Inf -0.0
+frexp NaN -> 1 floating point value is Not a Number | TCL VALUE DOUBLE NAN
+modf NaN -> 1 floating point value is Not a Number | TCL VALUE DOUBLE NAN
+frexp x -> 1 expected floating-point number but got "x" | TCL VALUE NUMBER
+modf x -> 1 expected floating-point number but got "x" | TCL VALUE NUMBER
+frexp {} -> 1 expected floating-point number but got "" | TCL VALUE NUMBER
+modf {} -> 1 expected floating-point number but got "" | TCL VALUE NUMBER
+frexp 100000000000000000000 -> 0 0.6776263578034403 67
+modf 100000000000000000000 -> 0 1e+20 0.0
+frexp 0.1 -> 0 0.8 -3
+modf 0.1 -> 0 0.0 0.1
+modf 3.25 -> 0 3.0 0.25
+modf -1.25 -> 0 -1.0 -0.25
+modf 1e300 -> 0 1e+300 0.0
+modf 5 -> 0 5.0 0.0
+modf -0.75 -> 0 -0.0 -0.75
+remquo 7.5 2 -> 0 -0.5 4
+remquo -3 2 -> 0 1.0 -2
+remquo 8 1 -> 0 0.0 0
+remquo 7.75 1 -> 0 -0.25 8
+remquo -7.75 1 -> 0 0.25 -8
+remquo 3 Inf -> 0 3.0 0
+remquo 1e20 3 -> 0 1.0 5
+remquo 5 0.3 -> 0 -0.09999999999999981 1
+remquo x 1 -> 1 expected floating-point number but got "x" | TCL VALUE NUMBER
+remquo 1 x -> 1 expected floating-point number but got "x" | TCL VALUE NUMBER
+remquo NaN 1 -> 1 floating point value is Not a Number | TCL VALUE DOUBLE NAN
+remquo 100 7 -> 0 2.0 6
+remquo -100 7 -> 0 -2.0 -6
+remquo 5 -2 -> 0 1.0 -2
+divmod -> 1 wrong # args: should be "divmod dividend divisor" | TCL WRONGARGS
+divmod 1 -> 1 wrong # args: should be "divmod dividend divisor" | TCL WRONGARGS
+divmod 1 2 3 -> 1 wrong # args: should be "divmod dividend divisor" | TCL WRONGARGS
+frexp -> 1 wrong # args: should be "frexp floatValue" | TCL WRONGARGS
+frexp 1 2 -> 1 wrong # args: should be "frexp floatValue" | TCL WRONGARGS
+modf -> 1 wrong # args: should be "modf floatValue" | TCL WRONGARGS
+modf 1 2 -> 1 wrong # args: should be "modf floatValue" | TCL WRONGARGS
+remquo -> 1 wrong # args: should be "remquo dividend divisor" | TCL WRONGARGS
+remquo 1 -> 1 wrong # args: should be "remquo dividend divisor" | TCL WRONGARGS
+p -1234567 89 -> 0 -1234567
+rename divmod dm; dm 9 4 -> 0 2 1
+==== 9.1 stdin ====
+divmod 7 2 -> 0 3 1
+divmod -7 2 -> 0 -4 1
+divmod 7 -2 -> 0 -4 -1
+divmod -7 -2 -> 0 3 -1
+divmod 0 5 -> 0 0 0
+divmod -57 10 -> 0 -6 3
+divmod 100000000000000000000 3 -> 0 33333333333333333333 1
+divmod -100000000000000000001 7 -> 0 -14285714285714285715 4
+divmod 5 100000000000000000000 -> 0 0 5
+divmod -5 100000000000000000000 -> 0 -1 99999999999999999995
+divmod 0x10 3 -> 0 5 1
+divmod 1 0 -> 1 divide by zero | ARITH DIVZERO {divide by zero}
+divmod 1.5 2 -> 1 dividend must be an integer | TCL VALUE INTEGER
+divmod 2 1.0 -> 1 divisor must be an integer | TCL VALUE INTEGER
+divmod x 1 -> 1 expected number but got "x" | TCL VALUE NUMBER
+divmod 1 x -> 1 expected number but got "x" | TCL VALUE NUMBER
+divmod {} 1 -> 1 expected number but got "" | TCL VALUE NUMBER
+divmod { 7 } 2 -> 0 3 1
+divmod true 1 -> 1 expected number but got "true" | TCL VALUE NUMBER
+frexp 8 -> 0 0.5 4
+modf 8 -> 0 8.0 0.0
+frexp 8.5 -> 0 0.53125 4
+modf 8.5 -> 0 8.0 0.5
+frexp -8 -> 0 -0.5 4
+modf -8 -> 0 -8.0 -0.0
+frexp 0 -> 0 0.0 0
+modf 0 -> 0 0.0 0.0
+frexp -0.0 -> 0 -0.0 0
+modf -0.0 -> 0 -0.0 -0.0
+frexp 1e-310 -> 0 0.5752618031559393 -1029
+modf 1e-310 -> 0 0.0 1e-310
+frexp 1e308 -> 0 0.5562684646268004 1024
+modf 1e308 -> 0 1e+308 0.0
+frexp Inf -> 0 Inf 0
+modf Inf -> 0 Inf 0.0
+frexp -Inf -> 0 -Inf 0
+modf -Inf -> 0 -Inf -0.0
+frexp NaN -> 1 floating point value is Not a Number | TCL VALUE DOUBLE NAN
+modf NaN -> 1 floating point value is Not a Number | TCL VALUE DOUBLE NAN
+frexp x -> 1 expected floating-point number but got "x" | TCL VALUE NUMBER
+modf x -> 1 expected floating-point number but got "x" | TCL VALUE NUMBER
+frexp {} -> 1 expected floating-point number but got "" | TCL VALUE NUMBER
+modf {} -> 1 expected floating-point number but got "" | TCL VALUE NUMBER
+frexp 100000000000000000000 -> 0 0.6776263578034403 67
+modf 100000000000000000000 -> 0 1e+20 0.0
+frexp 0.1 -> 0 0.8 -3
+modf 0.1 -> 0 0.0 0.1
+modf 3.25 -> 0 3.0 0.25
+modf -1.25 -> 0 -1.0 -0.25
+modf 1e300 -> 0 1e+300 0.0
+modf 5 -> 0 5.0 0.0
+modf -0.75 -> 0 -0.0 -0.75
+remquo 7.5 2 -> 0 -0.5 4
+remquo -3 2 -> 0 1.0 -2
+remquo 8 1 -> 0 0.0 0
+remquo 7.75 1 -> 0 -0.25 8
+remquo -7.75 1 -> 0 0.25 -8
+remquo 3 Inf -> 0 3.0 0
+remquo 1e20 3 -> 0 1.0 5
+remquo 5 0.3 -> 0 -0.09999999999999981 1
+remquo x 1 -> 1 expected floating-point number but got "x" | TCL VALUE NUMBER
+remquo 1 x -> 1 expected floating-point number but got "x" | TCL VALUE NUMBER
+remquo NaN 1 -> 1 floating point value is Not a Number | TCL VALUE DOUBLE NAN
+remquo 100 7 -> 0 2.0 6
+remquo -100 7 -> 0 -2.0 -6
+remquo 5 -2 -> 0 1.0 -2
+divmod -> 1 wrong # args: should be "divmod dividend divisor" | TCL WRONGARGS
+divmod 1 -> 1 wrong # args: should be "divmod dividend divisor" | TCL WRONGARGS
+divmod 1 2 3 -> 1 wrong # args: should be "divmod dividend divisor" | TCL WRONGARGS
+frexp -> 1 wrong # args: should be "frexp floatValue" | TCL WRONGARGS
+frexp 1 2 -> 1 wrong # args: should be "frexp floatValue" | TCL WRONGARGS
+modf -> 1 wrong # args: should be "modf floatValue" | TCL WRONGARGS
+modf 1 2 -> 1 wrong # args: should be "modf floatValue" | TCL WRONGARGS
+remquo -> 1 wrong # args: should be "remquo dividend divisor" | TCL WRONGARGS
+remquo 1 -> 1 wrong # args: should be "remquo dividend divisor" | TCL WRONGARGS
+p -1234567 89 -> 0 -1234567
+rename divmod dm; dm 9 4 -> 0 2 1

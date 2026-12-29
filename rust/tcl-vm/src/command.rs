@@ -26,6 +26,7 @@
 use std::rc::Rc;
 
 use tcl_cmd_core::CmdError;
+use tcl_cmd_core::index::read_c_int;
 use tcl_dialect::TclVersion;
 use tcl_runtime_api::completion_options::{self as shared_options, ErrorOptions, OptionValue};
 use tcl_runtime_api::error_stack::{ErrorStackValueError, validate_error_stack};
@@ -295,14 +296,9 @@ pub(crate) fn register_builtins(vm: &mut Vm) {
 fn cmd_exit(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let code = match args {
         [] => 0,
-        [c] => match c.as_int() {
-            Ok(n) => i32::try_from(n).unwrap_or(0),
-            Err(_) => {
-                return err_with_code(
-                    format!("expected integer but got \"{}\"", c.to_str()),
-                    "TCL VALUE NUMBER",
-                );
-            }
+        [c] => match read_c_int(vm, c, vm.runtime_version()) {
+            Ok(code) => code,
+            Err(error) => return completion_from_cmd_error(error),
         },
         _ => return err("wrong # args: should be \"exit ?returnCode?\""),
     };
@@ -1342,7 +1338,7 @@ fn cmd_subst(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 /// `puts ?-nonewline? ?channelId? string` — write to the VM's output sink.
-fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+pub(crate) fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let mut rest = args;
     let mut newline = true;
     if let Some(first) = rest.first()
@@ -2157,9 +2153,9 @@ fn cmd_time(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
     // C reads the count as a C `int`, so `4294967295` is -1 iterations.
     let count = if args.len() == 2 {
-        match args[1].as_c_int() {
+        match read_c_int(vm, &args[1], vm.runtime_version()) {
             Ok(n) => i64::from(n),
-            Err(e) => return completion_from_tcl_error(e),
+            Err(error) => return completion_from_cmd_error(error),
         }
     } else {
         1
@@ -2639,12 +2635,12 @@ impl Vm {
         if let Some(r) = resvar
             && let Err(e) = self.set_var(&r.to_str(), comp.result.clone())
         {
-            return self.catch_store_failed(e, "couldn't save command result in variable");
+            return self.catch_store_failed(e, 0);
         }
         if let Some(o) = optvar
             && let Err(e) = self.set_var(&o.to_str(), opts)
         {
-            return self.catch_store_failed(e, "couldn't save return options in variable");
+            return self.catch_store_failed(e, 1);
         }
         if let Some((einfo, ecode)) = &error_meta {
             self.publish_error(einfo, ecode);
@@ -2654,12 +2650,38 @@ impl Vm {
     }
 
     /// The error `catch` raises when it cannot store into its result or
-    /// options variable: the store's own up to 8.5's replacement `message`.
-    fn catch_store_failed(&self, failed: Completion<Value>, message: &str) -> Completion<Value> {
-        if self.runtime_version() < tcl_dialect::TclVersion::V8_6 {
-            err(message)
-        } else {
-            failed
+    /// options variable.
+    fn catch_store_failed(
+        &mut self,
+        failed: Completion<Value>,
+        position: usize,
+    ) -> Completion<Value> {
+        match tcl_cmd_core::var::catch_store_failure(position, self.runtime_version()) {
+            Some(message) => self.replaced_error(message),
+            None => failed,
+        }
+    }
+
+    /// `message` as a new error, without the trace of the one it replaces.
+    fn replaced_error(&mut self, message: impl Into<String>) -> Completion<Value> {
+        let _ = self.take_error_info();
+        err(message)
+    }
+
+    /// The error of a loop that could not store into its variable `name`.
+    pub(crate) fn loop_store_failed(
+        &mut self,
+        failed: Completion<Value>,
+        (command, position, name): (&str, usize, &str),
+        compiled: bool,
+    ) -> Completion<Value> {
+        use tcl_cmd_core::var::{LoopStoreFailure, loop_store_failure};
+        match loop_store_failure(command, position, name, self.runtime_version(), compiled) {
+            LoopStoreFailure::Replaced(message) => self.replaced_error(message),
+            LoopStoreFailure::Traced(frame) => {
+                self.with_error_info_frame(failed, &format!("\n    ({frame})"))
+            }
+            LoopStoreFailure::Plain => failed,
         }
     }
 

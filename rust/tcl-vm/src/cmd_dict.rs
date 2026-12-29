@@ -770,11 +770,12 @@ fn cmd_dict_filter(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
     let mut kept: Vec<(String, Value)> = Vec::new();
     for (k, v) in ps {
-        if let Err(e) = vm.set_var(&kvar.to_str(), Value::string(k.as_str())) {
-            return e;
-        }
-        if let Err(e) = vm.set_var(&vvar.to_str(), v.clone()) {
-            return e;
+        let stores = [(kvar, Value::string(k.as_str())), (vvar, v.clone())];
+        for (position, (target, value)) in stores.into_iter().enumerate() {
+            let target = target.to_str();
+            if let Err(e) = vm.set_var(&target, value) {
+                return vm.loop_store_failed(e, ("dict filter", position, &target), false);
+            }
         }
         match vm.eval_source_as(&body_src, evaluation) {
             Ok(c) => match c.code {

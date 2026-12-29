@@ -252,7 +252,7 @@ proc auto_load_index {} {
     foreach dir $::auto_path {
         set f [file join $dir tclIndex]
         if {[file exists $f]} { source $f }
-    }
+    }@LIBRARY_INDEX@
 }
 proc auto_load {cmd args} {
     global auto_index
@@ -2873,6 +2873,17 @@ impl Vm {
             Value::string(self.runtime_version.patchlevel()),
         );
         self.install_precision_hook();
+        self.write_release_user();
+    }
+
+    fn write_release_user(&mut self) {
+        if self.runtime_version == tcl_dialect::TclVersion::V8_4
+            && !self.is_safe
+            && !self.limits.confined_stores
+        {
+            let user = tcl_platform::bootstrap::environment_user(&*self.host_rc());
+            let _ = self.write_array_raw("::tcl_platform", "user", Value::string(user));
+        }
     }
 
     /// Populate the predefined global variables a fresh interpreter exposes:
@@ -2929,6 +2940,7 @@ impl Vm {
             let _ = self.write_array_raw("::env", name, Value::string(value.as_str()));
         }
         self.install_env_hook();
+        self.write_release_user();
         self.limits.confined_stores = confined;
     }
 
@@ -2963,7 +2975,15 @@ impl Vm {
         } else {
             ""
         };
-        AUTO_LOAD_BOOTSTRAP.replace("@LOOKUP_ERRORCODE@", errorcode)
+        // The one entry of 8.6's own `tclIndex` that needs no library file.
+        let index = if version == tcl_dialect::TclVersion::V8_6 {
+            "\n    set auto_index(timerate) {namespace import ::tcl::unsupported::timerate}"
+        } else {
+            ""
+        };
+        AUTO_LOAD_BOOTSTRAP
+            .replace("@LOOKUP_ERRORCODE@", errorcode)
+            .replace("@LIBRARY_INDEX@", index)
     }
 
     /// Initialise the selected Tcl script library through the same compiler and
@@ -11822,8 +11842,9 @@ impl Vm {
         match newlimit {
             None => Ok(i64::try_from(self.recursion_limit).unwrap_or(i64::MAX)),
             Some(word) => {
-                let n = if self.runtime_version() < tcl_dialect::TclVersion::V9_0 {
-                    i64::from(word.as_c_int()?)
+                let release = self.runtime_version();
+                let n = if release < tcl_dialect::TclVersion::V9_0 {
+                    i64::from(tcl_cmd_core::index::read_c_int(self, word, release)?)
                 } else {
                     word.as_int()?
                 };

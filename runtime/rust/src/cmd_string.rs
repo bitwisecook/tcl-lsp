@@ -1055,9 +1055,9 @@ fn str_is(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if !ok {
         if let Some(var) = failvar {
             let o = obj::new_wide_int_obj(fail_index);
-            if interp.var_set(&var, o).is_err() {
+            if let Err(e) = interp.var_set_named(&var, o) {
                 drop_fresh(o);
-                return cant_set(interp, &var);
+                return crate::builtins::var_error(interp, &var, e);
             }
         }
     }
@@ -1128,12 +1128,6 @@ fn bad_nocase_option(interp: &mut Interp, opt: &[u8]) -> Code {
     let mut m = b"bad option \"".to_vec();
     m.extend_from_slice(opt);
     m.extend_from_slice(b"\": must be -nocase");
-    interp.set_error(&m)
-}
-fn cant_set(interp: &mut Interp, name: &[u8]) -> Code {
-    let mut m = b"can't set \"".to_vec();
-    m.extend_from_slice(name);
-    m.extend_from_slice(b"\": variable is array");
     interp.set_error(&m)
 }
 use crate::cmd_list::bad_index;

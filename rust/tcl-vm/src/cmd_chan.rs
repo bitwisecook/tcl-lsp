@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! I/O channel commands: `open`, `close`, `gets`, `read`, `eof`, `flush`,
-//! `seek`, `tell`, `fconfigure`, and channel-aware `puts`.
+//! `seek`, `tell`, `fconfigure`, channel-aware `puts`, and the `chan` ensemble.
 //!
 //! Channels back onto the real filesystem (the test host). Read channels
 //! preload the file contents (test inputs are small); writable channels,
@@ -27,6 +27,9 @@
 //! VM's captured output, `stderr` the process stderr, and `stdin` is always at
 //! end-of-file (non-interactive).
 
+mod ensemble;
+mod pipe;
+
 use std::cell::RefCell;
 use std::fs::OpenOptions;
 use std::io::{BufReader, Cursor, Seek as _, SeekFrom, Write as _};
@@ -35,14 +38,21 @@ use std::rc::Rc;
 use tcl_cmd_core::CmdError;
 use tcl_cmd_core::channel::input::{Extent, Input, InputState, InputValue, read_input};
 use tcl_cmd_core::channel::{
-    ChannelConfig, channel_input_error, channel_not_found, channel_output_error, config_list,
-    config_value, encode_text_output, resolve_open_access_mode, set_config_value,
+    ChannelConfig, ChannelDirection, ReadCount, SideClose, channel_input_error, channel_not_found,
+    channel_output_error, close_side, config_list, config_value, encode_text_output, read_count,
+    resolve_open_access_mode, set_config_value,
 };
+use tcl_cmd_core::platform::{
+    ChildChannels, ExecContext, channel_not_opened, close_pipeline, open_pipeline, with_reason,
+};
+use tcl_dialect::TclVersion;
+use tcl_platform::{Host, Stream};
 use tcl_runtime_api::Completion;
 
-use crate::command::{completion_from_cmd_error, completion_from_tcl_error, err_with_code};
+use crate::command::{completion_from_cmd_error, completion_from_tcl_error};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
+use pipe::Pipe;
 
 /// An open file channel.
 pub(crate) enum Channel {
@@ -58,6 +68,12 @@ pub(crate) enum Channel {
     Write {
         file: std::fs::File,
         readable: bool,
+        input: InputState,
+        config: ChannelConfig,
+    },
+    /// A command pipeline.
+    Pipe {
+        pipe: Pipe,
         input: InputState,
         config: ChannelConfig,
     },
@@ -86,25 +102,39 @@ impl Channel {
                     reader.seek(SeekFrom::Start(end)).map(|_| value)
                 }))
             }
+            Self::Pipe {
+                pipe,
+                input,
+                config,
+            } => {
+                let output = pipe.output.as_mut()?.forget();
+                Some(read_input(output, input, *config, extent))
+            }
             Self::Write { .. } => None,
         }
     }
 
     const fn input_mut(&mut self) -> &mut InputState {
         match self {
-            Self::Read { input, .. } | Self::Write { input, .. } => input,
+            Self::Read { input, .. } | Self::Write { input, .. } | Self::Pipe { input, .. } => {
+                input
+            }
         }
     }
 
     fn config(&self) -> ChannelConfig {
         match self {
-            Self::Read { config, .. } | Self::Write { config, .. } => *config,
+            Self::Read { config, .. } | Self::Write { config, .. } | Self::Pipe { config, .. } => {
+                *config
+            }
         }
     }
 
     fn set_config(&mut self, replacement: ChannelConfig) {
         match self {
-            Self::Read { config, .. } | Self::Write { config, .. } => *config = replacement,
+            Self::Read { config, .. } | Self::Write { config, .. } | Self::Pipe { config, .. } => {
+                *config = replacement;
+            }
         }
     }
 }
@@ -121,10 +151,12 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register("tell", cmd_tell);
     vm.register("fconfigure", cmd_fconfigure);
     vm.register("fblocked", cmd_fblocked);
+    ensemble::register(vm);
 }
 
 /// `open fileName ?access?` — supports the common access strings
-/// (`r r+ w w+ a a+`). Pipes (`|cmd`) and serial ports are unsupported.
+/// (`r r+ w w+ a a+`). `|cmd` opens a command pipeline; serial ports are
+/// unsupported.
 fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let (name, mode) = match args {
         [n] => (n.to_str().to_string(), "r".to_string()),
@@ -133,9 +165,13 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         [n, m, _perm] => (n.to_str().to_string(), m.to_str().to_string()),
         _ => return err("wrong # args: should be \"open fileName ?access? ?permissions?\""),
     };
-    if name.starts_with('|') {
-        return err("command pipelines are not supported");
-    }
+    let pipeline: Option<Vec<String>> = match name.strip_prefix('|') {
+        Some(command) => match Value::string(command).as_list() {
+            Ok(words) => Some(words.iter().map(|word| word.to_str().to_string()).collect()),
+            Err(error) => return completion_from_tcl_error(error),
+        },
+        None => None,
+    };
     let m = mode.trim();
     let version = vm.runtime_version();
     let access = match resolve_open_access_mode(version, m) {
@@ -143,6 +179,9 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Err(error) => return vm.cmd_error(error),
     };
     let config = ChannelConfig::for_open_access(version, vm.system_encoding(), access);
+    if let Some(words) = pipeline {
+        return open_pipe(vm, &words, config);
+    }
 
     if access.is_readable() && !access.is_writable() {
         match std::fs::read(&name) {
@@ -186,6 +225,31 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+fn open_pipe(vm: &mut Vm, words: &[String], config: ChannelConfig) -> Completion<Value> {
+    let host = vm.host_rc();
+    let context = exec_context(vm, &*host);
+    match open_pipeline(vm, context, words, config.direction) {
+        Ok(channel) => {
+            let id = vm.add_channel(Channel::Pipe {
+                pipe: Pipe::new(channel),
+                input: InputState::default(),
+                config,
+            });
+            ok(Value::string(id))
+        }
+        Err(error) => vm.cmd_error(error),
+    }
+}
+
+/// What the shared `exec` and `open` bodies need of this interpreter.
+pub(crate) fn exec_context<'a>(vm: &Vm, host: &'a dyn Host) -> ExecContext<'a> {
+    ExecContext {
+        host,
+        release: vm.runtime_version(),
+        encoding: vm.system_encoding(),
+    }
+}
+
 /// Open the file `file tempfile` made at `path`, storing the path in
 /// `variable`. With no variable the script never learns the name, and the
 /// file goes when the channel closes.
@@ -222,29 +286,91 @@ fn io_reason(e: &std::io::Error) -> String {
     }
 }
 
-/// What closing `id` still has to write: the closing sequence of its encoding,
-/// when no other interpreter shares the channel.
+/// Whether no other interpreter shares `channel`: one hold is the table's, the
+/// other the caller's.
+fn is_sole(channel: &Rc<RefCell<Channel>>) -> bool {
+    Rc::strong_count(channel) == 2
+}
+
+/// What closing `id` still has to write, when no other interpreter shares the channel.
 fn last_output(vm: &Vm, id: &str) -> Option<Vec<u8>> {
     let channel = vm.channel(id)?;
-    // One hold is the table's, the other this one.
-    let sole = Rc::strong_count(&channel) == 2;
-    let ending = channel.borrow().config().finish_output();
-    (sole && !ending.is_empty()).then_some(ending)
+    let ending = channel.borrow().config().closing_output();
+    (is_sole(&channel) && !ending.is_empty()).then_some(ending)
+}
+
+/// End the pipeline of `id`, if it is one nobody else shares.
+fn end_pipeline(vm: &Vm, id: &str) -> Result<(), CmdError> {
+    let Some(channel) = vm.channel(id).filter(is_sole) else {
+        return Ok(());
+    };
+    let finished = match &mut *channel.borrow_mut() {
+        Channel::Pipe { pipe, .. } => pipe.finish(),
+        _ => None,
+    };
+    match finished {
+        None => Ok(()),
+        Some(Ok(output)) => close_pipeline(&output, exec_context(vm, vm.host())),
+        Some(Err(error)) => Err(error.into()),
+    }
+}
+
+/// Close one side of the pipeline `id`, which stays open for `left`.
+fn half_close(vm: &mut Vm, id: &str, left: ChannelDirection) -> Result<(), CmdError> {
+    if left == ChannelDirection::Input
+        && let Some(ending) = last_output(vm, id)
+    {
+        write_channel(vm, id, &ending)?;
+    }
+    if let Some(channel) = vm.channel(id)
+        && let Channel::Pipe { pipe, config, .. } = &mut *channel.borrow_mut()
+    {
+        match left {
+            ChannelDirection::Input => pipe.input = None,
+            _ => pipe.output = None,
+        }
+        config.direction = left;
+    }
+    Ok(())
 }
 
 fn cmd_close(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let [chan] = args else {
-        return err("wrong # args: should be \"close channelId\"");
+    let (chan, side) = match args {
+        [chan] => (chan, None),
+        [chan, side] if vm.runtime_version() >= TclVersion::V8_6 => (chan, Some(side)),
+        _ => return err("wrong # args: should be \"close channelId\""),
     };
     let id = chan.to_str();
+    if let Some(side) = side {
+        let Some(config) = channel_config(vm, &id) else {
+            return completion_from_cmd_error(channel_not_found(&id));
+        };
+        let pipeline = vm
+            .channel(&id)
+            .is_some_and(|channel| matches!(*channel.borrow(), Channel::Pipe { .. }));
+        match close_side(&side.to_str(), config.direction, pipeline) {
+            Ok(SideClose::Channel) => {}
+            Ok(SideClose::Leaves(left)) => {
+                return match half_close(vm, &id, left) {
+                    Ok(()) => ok(Value::empty()),
+                    Err(error) => vm.cmd_error(error),
+                };
+            }
+            Err(error) => return vm.cmd_error(error),
+        }
+    }
     if let Some(ending) = last_output(vm, &id)
         && let Err(error) = write_channel(vm, &id, &ending)
     {
         vm.remove_channel(&id);
         return vm.cmd_error(error);
     }
+    let ended = end_pipeline(vm, &id);
     if vm.remove_channel(&id) {
-        ok(Value::empty())
+        match ended {
+            Ok(()) => ok(Value::empty()),
+            Err(error) => vm.cmd_error(error),
+        }
     } else {
         completion_from_cmd_error(channel_not_found(&id))
     }
@@ -321,6 +447,10 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// `read ?-nonewline? channelId` (or `read channelId ?numChars?`) — read the
 /// remaining contents (or `numChars` characters).
 fn cmd_read(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let usage = "wrong # args: should be \"read channelId ?numChars?\"";
+    if !matches!(args.len(), 1 | 2) {
+        return err(usage);
+    }
     let mut nonewline = false;
     let mut rest = args;
     if let Some(first) = rest.first()
@@ -332,11 +462,12 @@ fn cmd_read(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let (id, count) = match rest {
         [c] => (c.to_str().to_string(), None),
         [c, n] => (c.to_str().to_string(), Some(n)),
-        _ => return err("wrong # args: should be \"read channelId ?numChars?\""),
+        _ => return err(usage),
     };
     // C finds a readable channel before reading the count.
     let readable = match vm.channel(&id).as_deref().map(RefCell::borrow).as_deref() {
         Some(Channel::Read { .. } | Channel::Write { readable: true, .. }) => true,
+        Some(Channel::Pipe { config, .. }) => config.direction != ChannelDirection::Output,
         Some(Channel::Write { .. }) => false,
         None if vm.std_channels.contains(&id) => id == "stdin",
         None => return completion_from_cmd_error(channel_not_found(&id)),
@@ -344,17 +475,14 @@ fn cmd_read(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if !readable {
         return not_readable(&id);
     }
-    let count = match count {
+    let count = match count.map(|word| read_count(&word.to_str(), vm.runtime_version())) {
         None => None,
-        Some(n) => match n.as_int().ok().and_then(|n| usize::try_from(n).ok()) {
-            Some(n) => Some(n),
-            None => {
-                return err_with_code(
-                    format!("expected non-negative integer but got \"{}\"", n.to_str()),
-                    "TCL VALUE NUMBER",
-                );
-            }
-        },
+        Some(Ok(ReadCount::Characters(count))) => Some(count),
+        Some(Ok(ReadCount::NoNewline)) => {
+            nonewline = true;
+            None
+        }
+        Some(Err(error)) => return vm.cmd_error(error),
     };
     if vm.std_channels.contains(&id) {
         return ok(Value::empty());
@@ -372,8 +500,16 @@ fn cmd_read(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 
 fn cmd_pid(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let words: Vec<_> = args.iter().map(Value::to_str).collect();
-    let known = |name: &str| vm.std_channels.contains(name) || vm.channel(name).is_some();
-    match tcl_cmd_core::channel::process_id(vm.host(), &words, vm.runtime_version(), known) {
+    let children = |name: &str| {
+        if vm.std_channels.contains(name) {
+            return Some(Vec::new());
+        }
+        Some(match &*vm.channel(name)?.borrow() {
+            Channel::Pipe { pipe, .. } => pipe.pids.clone(),
+            _ => Vec::new(),
+        })
+    };
+    match tcl_cmd_core::channel::process_id(vm.host(), &words, vm.runtime_version(), children) {
         Ok(id) => ok(Value::string(id)),
         Err(error) => vm.cmd_error(error),
     }
@@ -411,7 +547,7 @@ fn cmd_flush(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             let _ = file.flush();
             ok(Value::empty())
         }
-        Some(Channel::Read { .. }) => ok(Value::empty()),
+        Some(Channel::Read { .. } | Channel::Pipe { .. }) => ok(Value::empty()),
         None => completion_from_cmd_error(channel_not_found(&id)),
     }
 }
@@ -445,6 +581,7 @@ fn cmd_tell(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             file.stream_position()
                 .map_or(-1, |pos| i64::try_from(pos).unwrap_or(i64::MAX)),
         )),
+        Some(Channel::Pipe { .. }) => ok(Value::int(-1)),
         None if vm.std_channels.contains(&id) => ok(Value::int(-1)),
         None => completion_from_cmd_error(channel_not_found(&id)),
     }
@@ -485,6 +622,12 @@ fn cmd_seek(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         let moved = match &mut *channel {
             Channel::Read { data, .. } => data.seek(from),
             Channel::Write { file, .. } => file.seek(from),
+            Channel::Pipe { .. } => {
+                return vm.cmd_error(CmdError::with_error_code(
+                    format!("error during seek on \"{id}\": invalid argument"),
+                    "POSIX EINVAL {invalid argument}",
+                ));
+            }
         };
         if let Err(e) = moved {
             return err(format!("error during seek on \"{id}\": {}", io_reason(&e)));
@@ -506,7 +649,7 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let version = vm.runtime_version();
     match rest {
-        [] => ok(Value::string(config_list(version, &id, config))),
+        [] => ok(Value::string(config_list(version, config))),
         [opt] => {
             let option = match tcl_registry::commands::tcl::resolve_fconfigure_option(
                 vm.dialect_profile(),
@@ -515,7 +658,7 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 Ok(option) => option,
                 Err(error) => return vm.cmd_error(error),
             };
-            ok(Value::string(config_value(option, &id, config)))
+            ok(Value::string(config_value(option, config)))
         }
         values if values.len() % 2 == 0 => {
             for pair in values.as_chunks::<2>().0 {
@@ -534,10 +677,13 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 {
                     return vm.cmd_error(error);
                 }
-                if config.encoding != before.encoding
+                if configured.is_ok()
                     && let Some(channel) = vm.channel(&id)
                 {
-                    channel.borrow_mut().input_mut().change_encoding();
+                    channel
+                        .borrow_mut()
+                        .input_mut()
+                        .reconfigure(option, before, config);
                 }
                 // Tcl preserves any direction changed before a later
                 // direction of the same translation value reports an error.
@@ -613,7 +759,15 @@ fn write_channel(vm: &mut Vm, id: &str, bytes: &[u8]) -> Result<(), CmdError> {
             Some(Channel::Write { file, .. }) => file
                 .write_all(bytes)
                 .map_err(|error| write_error(id, &error))?,
-            Some(Channel::Read { .. }) => {
+            Some(Channel::Pipe {
+                pipe: Pipe {
+                    input: Some(input), ..
+                },
+                ..
+            }) => input
+                .write_all(bytes)
+                .map_err(|error| write_error(id, &error))?,
+            Some(Channel::Read { .. } | Channel::Pipe { .. }) => {
                 return Err(CmdError::new(format!(
                     "channel \"{id}\" wasn't opened for writing"
                 )));
@@ -626,6 +780,65 @@ fn write_channel(vm: &mut Vm, id: &str, bytes: &[u8]) -> Result<(), CmdError> {
     Ok(())
 }
 
+impl ChildChannels for Vm {
+    fn child_stream(
+        &mut self,
+        name: &str,
+        direction: ChannelDirection,
+    ) -> Result<Stream, CmdError> {
+        let reads = direction == ChannelDirection::Input;
+        if self.std_channels.contains(name) {
+            return match (name, reads) {
+                ("stdin", true) => Ok(Stream::Stdin),
+                ("stdout", false) => Ok(Stream::Stdout),
+                ("stderr", false) => Ok(Stream::Stderr),
+                // C names its own standard channels `file0` to `file2`.
+                ("stdin", false) => Err(channel_not_opened("file0", direction)),
+                ("stdout", true) => Err(channel_not_opened("file1", direction)),
+                _ => Err(channel_not_opened("file2", direction)),
+            };
+        }
+        let channel = self.channel(name).ok_or_else(|| channel_not_found(name))?;
+        let clone = |file: &std::fs::File| {
+            file.try_clone()
+                .map(|file| Stream::File(Rc::new(file)))
+                .map_err(|error| CmdError::new(io_reason(&error)))
+        };
+        match &mut *channel.borrow_mut() {
+            Channel::Read { data, config, .. } if reads => {
+                Ok(Stream::Data(unread_by_buffer(data, config.buffer_size)))
+            }
+            Channel::Write { file, readable, .. } if !reads || *readable => clone(file),
+            Channel::Pipe { pipe, .. } => match (&pipe.output, &pipe.input) {
+                (Some(output), _) if reads => clone(&output.source),
+                (_, Some(input)) if !reads => clone(input),
+                _ => Err(channel_not_opened(name, direction)),
+            },
+            _ => Err(channel_not_opened(name, direction)),
+        }
+    }
+}
+
+/// Take what a child finds in the file behind a channel: everything the
+/// channel's own reads have not taken into its buffer, which keeps the rest.
+fn unread_by_buffer(data: &mut Cursor<Vec<u8>>, buffer_size: u64) -> Vec<u8> {
+    let position = data.position();
+    let buffered = position.next_multiple_of(buffer_size.max(1));
+    let start = usize::try_from(buffered)
+        .unwrap_or(usize::MAX)
+        .min(data.get_ref().len());
+    let unread = data.get_ref()[start..].to_vec();
+    if buffered == position {
+        data.set_position(position + unread.len() as u64);
+    } else {
+        data.get_mut().truncate(start);
+    }
+    unread
+}
+
 fn write_error(id: &str, error: &std::io::Error) -> CmdError {
-    CmdError::new(format!("error writing \"{id}\": {error}"))
+    with_reason(
+        &format!("error writing \"{id}\""),
+        &tcl_host_native::map_io(error),
+    )
 }

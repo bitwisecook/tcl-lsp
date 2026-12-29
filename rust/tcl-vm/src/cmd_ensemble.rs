@@ -108,7 +108,7 @@ pub(crate) fn find(vm: &Vm, written: &str) -> Option<Rc<Token>> {
     }
 }
 
-fn shipped_token(vm: &Vm, name: &'static str, key: &str) -> Option<Token> {
+pub(crate) fn shipped_token(vm: &Vm, name: &'static str, key: &str) -> Option<Token> {
     let def = EnsembleDef {
         namespace: vm.namespace_token_for_written(&format!("::tcl::{name}"))?,
         map: Vec::new(),

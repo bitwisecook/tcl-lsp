@@ -26,7 +26,7 @@ use std::io::{BufRead, Seek};
 use tcl_dialect::TclVersion;
 use tcl_syntax::text::{TclText, push_codepoint};
 
-use super::{ChannelConfig, ChannelEncoding, OutputTranslation};
+use super::{ChannelConfig, ChannelEncoding, ConfigOption, OutputTranslation};
 use crate::encoding::{
     DecodeStep, Encoding, LONGEST_SEQUENCE, decode_step, push_decoded, sequence_limit,
 };
@@ -36,6 +36,8 @@ use crate::encoding::{
 pub struct InputState {
     /// The last read met the end of the file.
     pub eof: bool,
+    /// The channel has read since it was opened or moved.
+    pub filled: bool,
     /// A line feed now belongs to the carriage return before it.
     after_return: bool,
     /// The second unit of a character that the last count split in two.
@@ -45,9 +47,20 @@ pub struct InputState {
 }
 
 impl InputState {
-    /// Read on in another encoding.
-    pub const fn change_encoding(&mut self) {
-        self.selected = 0;
+    /// Read on after `option` has changed the configuration from `before` to
+    /// `after`.
+    pub fn reconfigure(
+        &mut self,
+        option: ConfigOption,
+        before: ChannelConfig,
+        after: ChannelConfig,
+    ) {
+        if before.encoding != after.encoding {
+            self.selected = 0;
+        }
+        if matches!(option, ConfigOption::EofChar | ConfigOption::Translation) {
+            self.eof = false;
+        }
     }
 }
 
@@ -115,6 +128,7 @@ pub fn read_input<R: BufRead + Seek + ?Sized>(
 ) -> std::io::Result<Input> {
     let before = *state;
     state.eof = false;
+    state.filled = true;
     let mut reader = Reader {
         source,
         state,
@@ -209,7 +223,13 @@ impl<R: BufRead + Seek + ?Sized> Reader<'_, R> {
                 continue;
             }
             let point = match self.next_char()? {
-                Next::Char(point, _) => point,
+                Next::Char(point, used) => {
+                    if self.ends_input(point) {
+                        self.give_back(used)?;
+                        return Ok(Stop::End);
+                    }
+                    point
+                }
                 Next::End => return Ok(Stop::End),
                 Next::Invalid => return Ok(Stop::Invalid),
             };
@@ -238,6 +258,12 @@ impl<R: BufRead + Seek + ?Sized> Reader<'_, R> {
         Ok(Stop::Done)
     }
 
+    fn ends_input(&self, point: u32) -> bool {
+        self.config
+            .input_end
+            .is_some_and(|end| u32::from(end) == point)
+    }
+
     fn is_full(&self) -> bool {
         matches!(self.extent, Extent::Characters(limit) if self.count >= limit)
     }
@@ -253,6 +279,7 @@ impl<R: BufRead + Seek + ?Sized> Reader<'_, R> {
             return Ok(false);
         }
         let raw = is_binary(self.config);
+        let end = self.config.input_end;
         let buffer = self.source.fill_buf()?;
         let limit = match self.extent {
             Extent::Characters(limit) => buffer.len().min(limit - self.count),
@@ -260,7 +287,9 @@ impl<R: BufRead + Seek + ?Sized> Reader<'_, R> {
         };
         let run = buffer[..limit]
             .iter()
-            .position(|&byte| matches!(byte, b'\r' | b'\n') || !(raw || byte.is_ascii()))
+            .position(|&byte| {
+                matches!(byte, b'\r' | b'\n') || Some(byte) == end || !(raw || byte.is_ascii())
+            })
             .unwrap_or(limit);
         self.out.extend_from_slice(&buffer[..run]);
         self.count += run;

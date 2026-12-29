@@ -1,0 +1,30 @@
+==== 8.4 file ====
+1:bad option "encode": must be format or scan
+1:bad option "encode": must be format or scan
+==== 8.4 stdin ====
+1:bad option "encode": must be format or scan
+1:bad option "encode": must be format or scan
+==== 8.5 file ====
+1:bad option "encode": must be format or scan
+1:bad option "encode": must be format or scan
+==== 8.5 stdin ====
+1:bad option "encode": must be format or scan
+1:bad option "encode": must be format or scan
+==== 8.6 file ====
+0:78
+0:ok
+==== 8.6 stdin ====
+0:78
+0:ok
+==== 9.0 file ====
+0:78
+0:ok
+==== 9.0 stdin ====
+0:78
+0:ok
+==== 9.1 file ====
+0:78
+0:ok
+==== 9.1 stdin ====
+0:78
+0:ok

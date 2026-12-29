@@ -176,7 +176,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `callback` | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::callback (issue #923 idx 51) — builds a command prefix that re-enters a method of the current object; needs a live method frame, no runtime handler (same situation as `link`) |
 | `catch` | shipped-builtin | builtin | builtin |  |
 | `cd` | shipped-builtin | builtin | builtin |  |
-| `chan` | shipped-builtin | builtin | absent |  |
+| `chan` | shipped-builtin | builtin | builtin |  |
 | `classvariable` | shipped-builtin | builtin | absent |  |
 | `clock` | shipped-builtin | builtin | builtin |  |
 | `close` | shipped-builtin | builtin | builtin |  |

@@ -10191,9 +10191,9 @@ mod tests {
     }
 
     #[test]
-    fn unsupported_clock_g_specifier_stays_string() {
+    fn unsupported_clock_specifier_stays_string() {
         let ks = kinds(
-            "clock scan $s -format {%g}\n",
+            "clock scan $s -format {%f}\n",
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             &reg(),
         );

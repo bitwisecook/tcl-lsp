@@ -119,6 +119,20 @@ const OPERANDS: &[(&str, &[(TclVersion, &str)])] = &[
         ],
     ),
     (
+        "chan pending",
+        &[
+            (TclVersion::V8_5, "mode channelId"),
+            (TclVersion::V9_0, "mode channel"),
+        ],
+    ),
+    (
+        "chan truncate",
+        &[
+            (TclVersion::V8_5, "channelId ?length?"),
+            (TclVersion::V9_0, "channel ?length?"),
+        ],
+    ),
+    (
         "clock",
         &[
             (TclVersion::V8_4, "option ?arg ...?"),
@@ -744,12 +758,13 @@ const CHANNEL_COMMANDS: &[(&str, &str)] = &[
 fn operands_at(command: &str, release: TclVersion) -> Option<Vec<String>> {
     let command = command
         .strip_prefix("chan ")
-        .map_or(Some(command), |member| {
+        .and_then(|member| {
             CHANNEL_COMMANDS
                 .iter()
                 .find(|(name, _)| *name == member)
                 .map(|(_, plain)| *plain)
-        })?;
+        })
+        .unwrap_or(command);
     let (_, wordings) = OPERANDS.iter().find(|(name, _)| *name == command)?;
     let (_, operands) = wordings.iter().rev().find(|(since, _)| release >= *since)?;
     Some(operands.split(ALTERNATIVE).map(str::to_owned).collect())

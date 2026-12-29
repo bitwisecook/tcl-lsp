@@ -1,0 +1,330 @@
+==== 8.4 file ====
+exists ~nosuchuserxxyy: 0:0
+readable ~nosuchuserxxyy: 0:0
+writable ~nosuchuserxxyy: 0:0
+executable ~nosuchuserxxyy: 0:0
+isdirectory ~nosuchuserxxyy: 0:0
+isfile ~nosuchuserxxyy: 0:0
+owned ~nosuchuserxxyy: 0:0
+size ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+mtime ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+atime ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+type ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+readlink ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+stat ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+lstat ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+delete ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+delete a~nosuchuserxxyy: 0:
+exists ~nosuchuserxxyy/f: 0:0
+readable ~nosuchuserxxyy/f: 0:0
+writable ~nosuchuserxxyy/f: 0:0
+executable ~nosuchuserxxyy/f: 0:0
+isdirectory ~nosuchuserxxyy/f: 0:0
+isfile ~nosuchuserxxyy/f: 0:0
+owned ~nosuchuserxxyy/f: 0:0
+size ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+mtime ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+atime ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+type ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+readlink ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+stat ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+lstat ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+delete ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+delete a~nosuchuserxxyy/f: 0:
+==== 8.4 stdin ====
+exists ~nosuchuserxxyy: 0:0
+readable ~nosuchuserxxyy: 0:0
+writable ~nosuchuserxxyy: 0:0
+executable ~nosuchuserxxyy: 0:0
+isdirectory ~nosuchuserxxyy: 0:0
+isfile ~nosuchuserxxyy: 0:0
+owned ~nosuchuserxxyy: 0:0
+size ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+mtime ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+atime ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+type ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+readlink ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+stat ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+lstat ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+delete ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+delete a~nosuchuserxxyy: 0:
+exists ~nosuchuserxxyy/f: 0:0
+readable ~nosuchuserxxyy/f: 0:0
+writable ~nosuchuserxxyy/f: 0:0
+executable ~nosuchuserxxyy/f: 0:0
+isdirectory ~nosuchuserxxyy/f: 0:0
+isfile ~nosuchuserxxyy/f: 0:0
+owned ~nosuchuserxxyy/f: 0:0
+size ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+mtime ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+atime ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+type ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+readlink ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+stat ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+lstat ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+delete ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+delete a~nosuchuserxxyy/f: 0:
+==== 8.5 file ====
+exists ~nosuchuserxxyy: 0:0
+readable ~nosuchuserxxyy: 0:0
+writable ~nosuchuserxxyy: 0:0
+executable ~nosuchuserxxyy: 0:0
+isdirectory ~nosuchuserxxyy: 0:0
+isfile ~nosuchuserxxyy: 0:0
+owned ~nosuchuserxxyy: 0:0
+size ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+mtime ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+atime ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+type ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+readlink ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+stat ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+lstat ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+delete ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+delete a~nosuchuserxxyy: 0:
+exists ~nosuchuserxxyy/f: 0:0
+readable ~nosuchuserxxyy/f: 0:0
+writable ~nosuchuserxxyy/f: 0:0
+executable ~nosuchuserxxyy/f: 0:0
+isdirectory ~nosuchuserxxyy/f: 0:0
+isfile ~nosuchuserxxyy/f: 0:0
+owned ~nosuchuserxxyy/f: 0:0
+size ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+mtime ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+atime ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+type ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+readlink ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+stat ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+lstat ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+delete ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+delete a~nosuchuserxxyy/f: 0:
+==== 8.5 stdin ====
+exists ~nosuchuserxxyy: 0:0
+readable ~nosuchuserxxyy: 0:0
+writable ~nosuchuserxxyy: 0:0
+executable ~nosuchuserxxyy: 0:0
+isdirectory ~nosuchuserxxyy: 0:0
+isfile ~nosuchuserxxyy: 0:0
+owned ~nosuchuserxxyy: 0:0
+size ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+mtime ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+atime ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+type ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+readlink ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+stat ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+lstat ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+delete ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+delete a~nosuchuserxxyy: 0:
+exists ~nosuchuserxxyy/f: 0:0
+readable ~nosuchuserxxyy/f: 0:0
+writable ~nosuchuserxxyy/f: 0:0
+executable ~nosuchuserxxyy/f: 0:0
+isdirectory ~nosuchuserxxyy/f: 0:0
+isfile ~nosuchuserxxyy/f: 0:0
+owned ~nosuchuserxxyy/f: 0:0
+size ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+mtime ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+atime ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+type ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+readlink ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+stat ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+lstat ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+delete ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+delete a~nosuchuserxxyy/f: 0:
+==== 8.6 file ====
+exists ~nosuchuserxxyy: 0:0
+readable ~nosuchuserxxyy: 0:0
+writable ~nosuchuserxxyy: 0:0
+executable ~nosuchuserxxyy: 0:0
+isdirectory ~nosuchuserxxyy: 0:0
+isfile ~nosuchuserxxyy: 0:0
+owned ~nosuchuserxxyy: 0:0
+size ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+mtime ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+atime ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+type ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+readlink ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+stat ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+lstat ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+delete ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+delete a~nosuchuserxxyy: 0:
+exists ~nosuchuserxxyy/f: 0:0
+readable ~nosuchuserxxyy/f: 0:0
+writable ~nosuchuserxxyy/f: 0:0
+executable ~nosuchuserxxyy/f: 0:0
+isdirectory ~nosuchuserxxyy/f: 0:0
+isfile ~nosuchuserxxyy/f: 0:0
+owned ~nosuchuserxxyy/f: 0:0
+size ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+mtime ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+atime ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+type ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+readlink ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+stat ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+lstat ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+delete ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+delete a~nosuchuserxxyy/f: 0:
+==== 8.6 stdin ====
+exists ~nosuchuserxxyy: 0:0
+readable ~nosuchuserxxyy: 0:0
+writable ~nosuchuserxxyy: 0:0
+executable ~nosuchuserxxyy: 0:0
+isdirectory ~nosuchuserxxyy: 0:0
+isfile ~nosuchuserxxyy: 0:0
+owned ~nosuchuserxxyy: 0:0
+size ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+mtime ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+atime ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+type ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+readlink ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+stat ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+lstat ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+delete ~nosuchuserxxyy: 1:user "nosuchuserxxyy" doesn't exist
+delete a~nosuchuserxxyy: 0:
+exists ~nosuchuserxxyy/f: 0:0
+readable ~nosuchuserxxyy/f: 0:0
+writable ~nosuchuserxxyy/f: 0:0
+executable ~nosuchuserxxyy/f: 0:0
+isdirectory ~nosuchuserxxyy/f: 0:0
+isfile ~nosuchuserxxyy/f: 0:0
+owned ~nosuchuserxxyy/f: 0:0
+size ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+mtime ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+atime ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+type ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+readlink ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+stat ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+lstat ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+delete ~nosuchuserxxyy/f: 1:user "nosuchuserxxyy" doesn't exist
+delete a~nosuchuserxxyy/f: 0:
+==== 9.0 file ====
+exists ~nosuchuserxxyy: 0:0
+readable ~nosuchuserxxyy: 0:0
+writable ~nosuchuserxxyy: 0:0
+executable ~nosuchuserxxyy: 0:0
+isdirectory ~nosuchuserxxyy: 0:0
+isfile ~nosuchuserxxyy: 0:0
+owned ~nosuchuserxxyy: 0:0
+size ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+mtime ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+atime ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+type ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+readlink ~nosuchuserxxyy: 1:could not read link "~nosuchuserxxyy": no such file or directory
+stat ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+lstat ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+delete ~nosuchuserxxyy: 0:
+delete a~nosuchuserxxyy: 0:
+exists ~nosuchuserxxyy/f: 0:0
+readable ~nosuchuserxxyy/f: 0:0
+writable ~nosuchuserxxyy/f: 0:0
+executable ~nosuchuserxxyy/f: 0:0
+isdirectory ~nosuchuserxxyy/f: 0:0
+isfile ~nosuchuserxxyy/f: 0:0
+owned ~nosuchuserxxyy/f: 0:0
+size ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+mtime ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+atime ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+type ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+readlink ~nosuchuserxxyy/f: 1:could not read link "~nosuchuserxxyy/f": no such file or directory
+stat ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+lstat ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+delete ~nosuchuserxxyy/f: 0:
+delete a~nosuchuserxxyy/f: 0:
+==== 9.0 stdin ====
+exists ~nosuchuserxxyy: 0:0
+readable ~nosuchuserxxyy: 0:0
+writable ~nosuchuserxxyy: 0:0
+executable ~nosuchuserxxyy: 0:0
+isdirectory ~nosuchuserxxyy: 0:0
+isfile ~nosuchuserxxyy: 0:0
+owned ~nosuchuserxxyy: 0:0
+size ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+mtime ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+atime ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+type ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+readlink ~nosuchuserxxyy: 1:could not read link "~nosuchuserxxyy": no such file or directory
+stat ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+lstat ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+delete ~nosuchuserxxyy: 0:
+delete a~nosuchuserxxyy: 0:
+exists ~nosuchuserxxyy/f: 0:0
+readable ~nosuchuserxxyy/f: 0:0
+writable ~nosuchuserxxyy/f: 0:0
+executable ~nosuchuserxxyy/f: 0:0
+isdirectory ~nosuchuserxxyy/f: 0:0
+isfile ~nosuchuserxxyy/f: 0:0
+owned ~nosuchuserxxyy/f: 0:0
+size ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+mtime ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+atime ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+type ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+readlink ~nosuchuserxxyy/f: 1:could not read link "~nosuchuserxxyy/f": no such file or directory
+stat ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+lstat ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+delete ~nosuchuserxxyy/f: 0:
+delete a~nosuchuserxxyy/f: 0:
+==== 9.1 file ====
+exists ~nosuchuserxxyy: 0:0
+readable ~nosuchuserxxyy: 0:0
+writable ~nosuchuserxxyy: 0:0
+executable ~nosuchuserxxyy: 0:0
+isdirectory ~nosuchuserxxyy: 0:0
+isfile ~nosuchuserxxyy: 0:0
+owned ~nosuchuserxxyy: 0:0
+size ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+mtime ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+atime ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+type ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+readlink ~nosuchuserxxyy: 1:could not read link "~nosuchuserxxyy": no such file or directory
+stat ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+lstat ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+delete ~nosuchuserxxyy: 0:
+delete a~nosuchuserxxyy: 0:
+exists ~nosuchuserxxyy/f: 0:0
+readable ~nosuchuserxxyy/f: 0:0
+writable ~nosuchuserxxyy/f: 0:0
+executable ~nosuchuserxxyy/f: 0:0
+isdirectory ~nosuchuserxxyy/f: 0:0
+isfile ~nosuchuserxxyy/f: 0:0
+owned ~nosuchuserxxyy/f: 0:0
+size ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+mtime ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+atime ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+type ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+readlink ~nosuchuserxxyy/f: 1:could not read link "~nosuchuserxxyy/f": no such file or directory
+stat ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+lstat ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+delete ~nosuchuserxxyy/f: 0:
+delete a~nosuchuserxxyy/f: 0:
+==== 9.1 stdin ====
+exists ~nosuchuserxxyy: 0:0
+readable ~nosuchuserxxyy: 0:0
+writable ~nosuchuserxxyy: 0:0
+executable ~nosuchuserxxyy: 0:0
+isdirectory ~nosuchuserxxyy: 0:0
+isfile ~nosuchuserxxyy: 0:0
+owned ~nosuchuserxxyy: 0:0
+size ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+mtime ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+atime ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+type ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+readlink ~nosuchuserxxyy: 1:could not read link "~nosuchuserxxyy": no such file or directory
+stat ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+lstat ~nosuchuserxxyy: 1:could not read "~nosuchuserxxyy": no such file or directory
+delete ~nosuchuserxxyy: 0:
+delete a~nosuchuserxxyy: 0:
+exists ~nosuchuserxxyy/f: 0:0
+readable ~nosuchuserxxyy/f: 0:0
+writable ~nosuchuserxxyy/f: 0:0
+executable ~nosuchuserxxyy/f: 0:0
+isdirectory ~nosuchuserxxyy/f: 0:0
+isfile ~nosuchuserxxyy/f: 0:0
+owned ~nosuchuserxxyy/f: 0:0
+size ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+mtime ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+atime ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+type ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+readlink ~nosuchuserxxyy/f: 1:could not read link "~nosuchuserxxyy/f": no such file or directory
+stat ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+lstat ~nosuchuserxxyy/f: 1:could not read "~nosuchuserxxyy/f": no such file or directory
+delete ~nosuchuserxxyy/f: 0:
+delete a~nosuchuserxxyy/f: 0:

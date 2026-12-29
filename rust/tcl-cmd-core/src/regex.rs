@@ -758,6 +758,7 @@ fn search_from<E: RegexEngine>(
     start: usize,
     offset: usize,
     version: TclVersion,
+    notbol: impl Fn(&[u32], usize) -> bool,
 ) -> RegexpPrecision<RegMatch> {
     if offset > subject.len() {
         // Tcl_RegExpExecObj clamps the engine's subject to an empty suffix.
@@ -772,7 +773,7 @@ fn search_from<E: RegexEngine>(
     let Some(window) = subject.get(origin..) else {
         return RegexpPrecision::NoMatch;
     };
-    run.exec::<E>(re, window, offset - origin, notbol_at(subject, origin))
+    run.exec::<E>(re, window, offset - origin, notbol(subject, origin))
         .shift(origin)
 }
 
@@ -1126,8 +1127,12 @@ where
     let mut last_matches: Option<Vec<RegMatch>> = None;
 
     let start = offset;
+    // 8.4 never lets `^` match past the start, `-line` or not.
+    let notbol = |units: &[u32], offset| {
+        notbol_at(units, offset) || (version == TclVersion::V8_4 && offset > 0)
+    };
     loop {
-        let answer = search_from::<E>(run, &re, &subject.units, start, offset, version);
+        let answer = search_from::<E>(run, &re, &subject.units, start, offset, version, notbol);
         if let RegexpPrecision::Declined(decline) = answer {
             return Err(RegexFailure::Declined(decline));
         }
@@ -1157,10 +1162,14 @@ where
         if !c.all {
             break;
         }
-        offset = m0.eo;
-        if m0.eo == m0.so {
-            offset += 1; // zero-length match: always advance to avoid looping
-        }
+        // An empty match moves the search on by a character, in 8.4 only one
+        // found where the search began.
+        let stays = if version > TclVersion::V8_4 {
+            m0.eo == m0.so
+        } else {
+            m0.eo == offset
+        };
+        offset = m0.eo + usize::from(stays);
         all_count += 1;
         if offset > char_len || (offset == char_len && !version.regex_keeps_initial_subject()) {
             break;
@@ -1633,7 +1642,7 @@ where
 
     let start = offset;
     while offset <= char_len {
-        let answer = search_from::<E>(run, &re, &subject.units, start, offset, version);
+        let answer = search_from::<E>(run, &re, &subject.units, start, offset, version, notbol_at);
         if let RegexpPrecision::Declined(decline) = answer {
             // A search cut short is not a no-match: the unsubstituted text
             // would claim nothing matched.

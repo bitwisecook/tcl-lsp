@@ -542,7 +542,12 @@ fn file_channels(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 3 {
         return interp.wrong_args(b"file channels ?pattern?");
     }
-    let pattern = argv.get(2).map(|a| obj_bytes(*a));
+    channel_names(interp, argv.get(2).copied())
+}
+
+/// The names of the channels that match `pattern`, as `chan names` also gives.
+pub(crate) fn channel_names(interp: &mut Interp, pattern: Option<*mut TclObj>) -> Code {
+    let pattern = pattern.map(obj_bytes);
     let names: Vec<Vec<u8>> = interp
         .channels
         .borrow()

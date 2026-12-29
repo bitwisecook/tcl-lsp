@@ -60,9 +60,12 @@ fn pid_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .iter()
         .map(|&word| String::from_utf8_lossy(&obj_bytes(word)).into_owned())
         .collect();
-    let known = |name: &str| interp.channels.borrow().config(name.as_bytes()).is_some();
+    let children = |name: &str| {
+        let channels = interp.channels.borrow();
+        channels.config(name.as_bytes()).map(|_| Vec::new())
+    };
     let host = interp.host();
-    match tcl_cmd_core::channel::process_id(&*host, &words, interp.runtime_version(), known) {
+    match tcl_cmd_core::channel::process_id(&*host, &words, interp.runtime_version(), children) {
         Ok(id) => {
             interp.set_result_bytes(id.as_bytes());
             Code::Ok

@@ -2642,7 +2642,7 @@ impl CodegenCtx<'_> {
             return false;
         }
         let glob = if is_literal_word(pattern) {
-            tcl_syntax::glob::re_to_glob(pattern.0.as_bytes())
+            tcl_syntax::glob::compiled_re_glob(pattern.0.as_bytes(), release)
         } else {
             None
         };

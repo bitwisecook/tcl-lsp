@@ -261,7 +261,10 @@ pub fn member_command_exists(command: &str, release: TclVersion) -> bool {
         return true;
     }
     match shipped_ensemble_map(ensemble, release) {
-        Some(map) => map.iter().any(|(name, _)| *name == member),
+        // A member can run a command from elsewhere, as 8.5's `chan names` does.
+        Some(map) => map.iter().any(|(name, target)| {
+            *name == member && target.trim_start_matches("::") == command.trim_start_matches("::")
+        }),
         // 8.5 has the C half of `clock` without the ensemble.
         None => {
             ensemble == "clock"

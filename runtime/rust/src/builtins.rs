@@ -170,6 +170,34 @@ pub(crate) fn mathfunc_names() -> Vec<&'static str> {
         .collect()
 }
 
+/// The error of a loop that could not store into its variable `name`, the
+/// `position`th of its group.
+pub(crate) fn loop_store_failed(
+    interp: &mut Interp,
+    (command, position, name): (&str, usize, &[u8]),
+    e: VarError,
+    compiled: bool,
+) -> Code {
+    use tcl_cmd_core::var::{loop_store_failure, LoopStoreFailure};
+    let failed = var_error(interp, name, e);
+    let name = String::from_utf8_lossy(name);
+    let release = interp.runtime_version();
+    match loop_store_failure(command, position, &name, release, compiled) {
+        LoopStoreFailure::Replaced(message) => replaced_error(interp, &message),
+        LoopStoreFailure::Traced(frame) => {
+            interp.append_frame_noline(frame.as_bytes());
+            failed
+        }
+        LoopStoreFailure::Plain => failed,
+    }
+}
+
+/// `message` as a new error, without the trace of the one it replaces.
+pub(crate) fn replaced_error(interp: &mut Interp, message: &str) -> Code {
+    interp.keep_new_error_only();
+    interp.set_error(message.as_bytes())
+}
+
 pub(crate) fn var_error(interp: &mut Interp, name: &[u8], e: VarError) -> Code {
     // A write-trace error: wrap the trace's own message (stashed in pending_err)
     // as `can't set "name": <msg>` (C's TclObjVarErrMsg), *keeping* the
@@ -472,16 +500,10 @@ fn exit_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let code: i32 = match argv.len() {
         1 => 0,
         2 => {
-            let bytes = obj_bytes(argv[1]);
-            match tcl_cmd_core::sort::parse_wide(&bytes) {
-                // C truncates an out-of-`int`-range exit status.
-                Some(n) => i32::try_from(n).unwrap_or(n as i32),
-                None => {
-                    let mut m = b"expected integer but got \"".to_vec();
-                    m.extend_from_slice(&bytes);
-                    m.push(b'"');
-                    return interp.error_with_code(&m, b"TCL VALUE NUMBER");
-                }
+            let release = interp.runtime_version();
+            match tcl_cmd_core::index::read_c_int(interp, &argv[1], release) {
+                Ok(status) => status,
+                Err(error) => return interp.report_cmd_error(error),
             }
         }
         _ => return interp.set_error(b"wrong # args: should be \"exit ?returnCode?\""),

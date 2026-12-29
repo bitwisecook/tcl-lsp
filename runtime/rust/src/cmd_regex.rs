@@ -38,6 +38,7 @@ use crate::frame::VarError;
 use crate::interp::{drop_fresh, new_string, obj_bytes, Code, Interp};
 use crate::obj::{self, new_string_typed, new_wide_int_obj, TclObj};
 use tcl_cmd_core::regex::{self as core_re, RegexpResult, RegsubError, RegsubResult};
+use tcl_dialect::TclVersion;
 
 /// The `errorInfo` frame C appends when a `regsub -command` prefix fails
 /// (`Tcl_RegsubObjCmd`'s `Tcl_AppendObjToErrorInfo`). tclsh 9.0.4 / 9.1b0,
@@ -65,12 +66,24 @@ pub fn install(interp: &mut Interp) {
 }
 
 fn regexp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let args: Vec<Vec<u8>> = argv[1..].iter().map(|&a| obj_bytes(a)).collect();
+    let compiled = compiled_regexp(interp, argv);
+    let mut args: Vec<Vec<u8>> = Vec::with_capacity(argv.len());
+    let words = match &compiled {
+        Some(compiled) => {
+            if compiled.nocase {
+                args.push(b"-nocase".to_vec());
+            }
+            args.push(b"--".to_vec());
+            &argv[compiled.pattern..]
+        }
+        None => &argv[1..],
+    };
+    args.extend(words.iter().map(|&word| obj_bytes(word)));
     let refs: Vec<&[u8]> = args.iter().map(Vec::as_slice).collect();
     let version = interp.runtime_version();
     let result = core_re::regexp::<Interp, AreEngine>(interp, &refs, version);
     if result.is_ok() {
-        convert_regexp_operands(interp, argv);
+        convert_regexp_operands(compiled.as_ref(), argv);
     }
     match result {
         Ok(RegexpResult::Inline(v)) => {
@@ -154,11 +167,12 @@ fn regex_operands(argv: &[*mut TclObj]) -> &[*mut TclObj] {
 /// pattern `TclReToGlob` converts, it compares the glob instead: exactly,
 /// reading nothing, or as `INST_STR_MATCH`, reading the string by character
 /// only where it already is a string.
-fn convert_regexp_operands(interp: &Interp, argv: &[*mut TclObj]) {
-    let [pattern, string, rest @ ..] = regex_operands(argv) else {
+fn convert_regexp_operands(compiled: Option<&CompiledRegexp>, argv: &[*mut TclObj]) {
+    let [pattern, string, ..] = regex_operands(argv) else {
         return;
     };
-    if let Some(glob) = compiled_glob(interp, argv).filter(|_| rest.is_empty()) {
+    if let Some(exact) = compiled.and_then(|compiled| compiled.exact_glob) {
+        let glob = !exact || compiled.is_some_and(|compiled| compiled.nocase);
         if !glob && crate::list::is_string_typed(*string) {
             crate::list::read_as_string(*string);
         }
@@ -168,20 +182,30 @@ fn convert_regexp_operands(interp: &Interp, argv: &[*mut TclObj]) {
     crate::list::read_as_string(*string);
 }
 
-/// Whether the release compiles this `regexp` over a glob of its literal
-/// pattern (`TclCompileRegexpCmd`: only literal `-nocase` prefixes and `--`
-/// before the two words, a pattern that is no switch unless `--` came first,
-/// and that `TclReToGlob` converts), and that comparison inexact
-/// (`INST_STR_MATCH` rather than `INST_STR_EQ`); `None` where it does not.
-fn compiled_glob(interp: &Interp, argv: &[*mut TclObj]) -> Option<bool> {
+/// A `regexp` the release compiles (`TclCompileRegexpCmd`).
+struct CompiledRegexp {
+    nocase: bool,
+    /// Where the pattern is, the string following it.
+    pattern: usize,
+    /// Whether the comparison with the glob the pattern became is exact
+    /// (`INST_STR_EQ` rather than `INST_STR_MATCH`); `None` where it stays a
+    /// regular expression.
+    exact_glob: Option<bool>,
+}
+
+/// How the release compiles this `regexp`, `None` where the command runs it:
+/// only literal words that begin `-nocase`, and `--`, stand before the two
+/// words, and a pattern known to be a switch goes to the command.
+fn compiled_regexp(interp: &Interp, argv: &[*mut TclObj]) -> Option<CompiledRegexp> {
     let (hook, literal) = interp.release_compiled_hook(argv)?;
     if hook != tcl_registry::hooks::InlineCodegenHookId::Regexp {
         return None;
     }
+    let release = interp.runtime_version();
     let mut nocase = false;
     let mut ended = false;
     let mut i = 1;
-    while i + 2 < argv.len() {
+    while i + 2 < argv.len() && !ended {
         let word = obj_bytes(argv[i]);
         if !literal[i] {
             return None;
@@ -189,22 +213,37 @@ fn compiled_glob(interp: &Interp, argv: &[*mut TclObj]) -> Option<bool> {
         i += 1;
         if word == b"--" {
             ended = true;
-            break;
-        }
-        if !(word.len() > 1 && b"-nocase".starts_with(&word)) {
+        } else if word.len() > 1 && b"-nocase".starts_with(&word) {
+            nocase = true;
+        } else {
             return None;
         }
-        nocase = true;
     }
-    if argv.len() != i + 2 || !literal[i] {
+    if argv.len() != i + 2 {
         return None;
     }
     let pattern = obj_bytes(argv[i]);
-    if pattern.starts_with(b"-") && !ended {
+    // 9.0 checks the value of a word it does not know, and 8.4 leaves a dash
+    // to the command even after `--`.
+    if pattern.starts_with(b"-")
+        && match release {
+            TclVersion::V8_4 => true,
+            TclVersion::V9_0 => !ended,
+            _ => !ended && literal[i],
+        }
+    {
         return None;
     }
-    let (_, exact) = tcl_syntax::glob::re_to_glob(&pattern)?;
-    Some(!exact || nocase)
+    let exact_glob = literal[i]
+        .then(|| tcl_syntax::glob::compiled_re_glob(&pattern, release))
+        .flatten()
+        .map(|(_, exact)| exact);
+    // 8.4 has no `INST_REGEXP`.
+    (release != TclVersion::V8_4 || exact_glob.is_some()).then_some(CompiledRegexp {
+        nocase,
+        pattern: i,
+        exact_glob,
+    })
 }
 
 /// Raise a `regexp`/`regsub` failure with the code the core carries.

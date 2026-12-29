@@ -24,25 +24,27 @@
 //! faithful "unsupported" error rather than panicking — the native-vs-WASM
 //! divergence the architecture is built around.
 
-use tcl_cmd_core::platform;
+use tcl_cmd_core::platform::{self, ExecContext};
 use tcl_dialect::TclVersion;
 use tcl_platform::SystemEncoding;
 use tcl_vm::host_native::NativeHost;
 use tcl_vm::{Value, Vm};
+
+fn context(host: &NativeHost, release: TclVersion) -> ExecContext<'_> {
+    ExecContext {
+        host,
+        release,
+        encoding: SystemEncoding::Utf8.into(),
+    }
+}
 
 #[test]
 fn exec_runs_on_native_host() {
     let mut vm = Vm::new();
     let host = NativeHost::new();
     let args = [Value::string("echo"), Value::string("hello")];
-    let result = platform::exec(
-        &mut vm,
-        &host,
-        &args,
-        TclVersion::V9_1,
-        SystemEncoding::Utf8.into(),
-    )
-    .expect("native host should run exec");
+    let result = platform::exec(&mut vm, context(&host, TclVersion::V9_1), &args)
+        .expect("native host should run exec");
     assert_eq!(&*result.to_str(), "hello");
 }
 
@@ -52,36 +54,18 @@ fn exec_ignorestderr_lets_stderr_output_pass() {
     let host = NativeHost::new();
     let script = ["sh", "-c", "echo out; echo err >&2"];
     let plain: Vec<Value> = script.iter().copied().map(Value::string).collect();
-    let err = platform::exec(
-        &mut vm,
-        &host,
-        &plain,
-        TclVersion::V9_1,
-        SystemEncoding::Utf8.into(),
-    )
-    .expect_err("stderr output is an error by default");
+    let err = platform::exec(&mut vm, context(&host, TclVersion::V9_1), &plain)
+        .expect_err("stderr output is an error by default");
     assert_eq!((err.message(), err.error_code()), ("out\nerr", None));
     let ignoring: Vec<Value> = std::iter::once("-ignorestderr")
         .chain(script)
         .map(Value::string)
         .collect();
-    let result = platform::exec(
-        &mut vm,
-        &host,
-        &ignoring,
-        TclVersion::V9_1,
-        SystemEncoding::Utf8.into(),
-    )
-    .expect("-ignorestderr accepts stderr output");
+    let result = platform::exec(&mut vm, context(&host, TclVersion::V9_1), &ignoring)
+        .expect("-ignorestderr accepts stderr output");
     assert_eq!(&*result.to_str(), "out");
-    let err = platform::exec(
-        &mut vm,
-        &host,
-        &ignoring,
-        TclVersion::V8_4,
-        SystemEncoding::Utf8.into(),
-    )
-    .expect_err("8.4 has no -ignorestderr");
+    let err = platform::exec(&mut vm, context(&host, TclVersion::V8_4), &ignoring)
+        .expect_err("8.4 has no -ignorestderr");
     assert_eq!(
         err.message(),
         "bad switch \"-ignorestderr\": must be -keepnewline or --"
@@ -95,14 +79,8 @@ fn exec_unsupported_on_sandboxed_host() {
     // returns `None` for on every WASM target.
     let host = NativeHost::sandboxed();
     let args = [Value::string("echo"), Value::string("hello")];
-    let err = platform::exec(
-        &mut vm,
-        &host,
-        &args,
-        TclVersion::V9_1,
-        SystemEncoding::Utf8.into(),
-    )
-    .expect_err("a sandboxed host has no subprocess");
+    let err = platform::exec(&mut vm, context(&host, TclVersion::V9_1), &args)
+        .expect_err("a sandboxed host has no subprocess");
     assert!(
         err.message().contains("no subprocess support"),
         "expected the faithful unsupported error, got: {}",
@@ -421,14 +399,8 @@ fn exec_ignorestderr_does_not_wait_for_stderr_to_close() {
         .map(Value::string)
         .collect();
     let started = std::time::Instant::now();
-    platform::exec(
-        &mut vm,
-        &host,
-        &args,
-        TclVersion::V9_1,
-        SystemEncoding::Utf8.into(),
-    )
-    .expect("the child exits cleanly");
+    platform::exec(&mut vm, context(&host, TclVersion::V9_1), &args)
+        .expect("the child exits cleanly");
     assert!(
         started.elapsed() < std::time::Duration::from_secs(3),
         "exec waited {:?} for the background child's stderr",

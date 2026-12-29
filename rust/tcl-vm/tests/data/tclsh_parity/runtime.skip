@@ -1,5 +1,8 @@
 # exec: the WASM runtime registers it as unsupported (no subprocesses).
 exec_child_failure
+disk_exec_pipelines
+disk_open_pipelines
+process_names
 # TclOO: the WASM runtime lacks `self filter` and `next` into the built-in `destroy`.
 tcloo_unknown_filter
 # Variable errors: the WASM runtime sets no C errorCode for a failed variable lookup or access, and words an unset of a missing element as a missing variable (#2342).
@@ -12,3 +15,7 @@ coroutine_methods
 method_errors
 # `regexp` in a procedure: the WASM runtime runs the command where C compiles it, and so reads a dynamic pattern's dash as a switch.
 regexp_switch_words
+# Only a compiled `switch` of 9.1 takes `-nocase` with `-integer`; the runtime
+# interprets its commands.
+issue_2616_a
+issue_2616_c

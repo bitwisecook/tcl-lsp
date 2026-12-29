@@ -591,8 +591,9 @@ pub fn case_convert<O: ValueOps>(
         [s, f, l] => (s, Some(f), Some(l)),
         _ => return Err(CmdError::wrong_args(usage)),
     };
-    let chars: Vec<char> = ops.as_str(s).chars().collect();
-    let len = chars.len();
+    // C reads and writes plain strings here, so the word keeps its type.
+    let units = ops.as_text(s).index_units(ops.string_character_model());
+    let len = units.len();
     if len == 0 {
         return Ok(ops.empty());
     }
@@ -605,28 +606,45 @@ pub fn case_convert<O: ValueOps>(
         None if first_spec.is_some() => first,
         None => i64::try_from(len).unwrap_or(i64::MAX) - 1,
     };
-    let mut out = String::new();
-    for (idx, &c) in chars.iter().enumerate() {
-        let i = i64::try_from(idx).unwrap_or(i64::MAX);
-        if i < first || i > last {
-            out.push(c);
-            continue;
-        }
-        // Per-character *simple* mapping throughout ([`simple_upper`] &co), the
-        // way C's `Tcl_UtfTo{Upper,Lower,Title}` do it: `string toupper ß` is
-        // `ß`, not `SS`. `string totitle`'s first character uses the Unicode
-        // *titlecase* mapping (`Tcl_UniCharToTitle`), which differs from
-        // uppercase only for the Latin DŽ/LJ/NJ/DZ digraphs (string-17.7), and
-        // its remaining characters go through `Tcl_UtfToTitle`'s
-        // lowercase-with-Georgian-exception rule.
-        out.push(match mode {
-            CaseMode::Upper => simple_upper(c),
-            CaseMode::Lower => simple_lower(c),
-            CaseMode::Title if i == first => simple_title(c),
-            CaseMode::Title => simple_title_rest(c),
-        });
-    }
-    Ok(ops.new_string(out))
+    let bounds = |at: i64| usize::try_from(at).unwrap_or(0).min(len);
+    let start = bounds(first);
+    let end = bounds(last.saturating_add(1)).max(start);
+    let converted = map_case(units[start..end].iter().copied(), mode);
+    let out = units[..start]
+        .iter()
+        .copied()
+        .chain(converted.codepoints())
+        .chain(units[end..].iter().copied());
+    let out = TclText::from_codepoints(out);
+    Ok(ops.new_text(out))
+}
+
+/// The case of a whole string, read in `model`'s characters.
+#[must_use]
+pub fn convert_text(text: &TclText, model: StringCharacterModel, mode: CaseMode) -> TclText {
+    map_case(text.indexed_units(model), mode)
+}
+
+/// Map the characters `units` spell.
+///
+/// Per-character *simple* mapping throughout ([`simple_upper`] &co), the way
+/// C's `Tcl_UtfTo{Upper,Lower,Title}` do it: `string toupper ß` is `ß`, not
+/// `SS`. `string totitle`'s first character uses the Unicode *titlecase*
+/// mapping (`Tcl_UniCharToTitle`), which differs from uppercase only for the
+/// Latin DŽ/LJ/NJ/DZ digraphs (string-17.7), and its remaining characters go
+/// through `Tcl_UtfToTitle`'s lowercase-with-Georgian-exception rule.
+fn map_case(units: impl IntoIterator<Item = u32>, mode: CaseMode) -> TclText {
+    let text = TclText::from_codepoints(units);
+    TclText::from_codepoints(text.codepoints().enumerate().map(|(at, point)| {
+        char::from_u32(point).map_or(point, |c| {
+            u32::from(match mode {
+                CaseMode::Upper => simple_upper(c),
+                CaseMode::Lower => simple_lower(c),
+                CaseMode::Title if at == 0 => simple_title(c),
+                CaseMode::Title => simple_title_rest(c),
+            })
+        })
+    }))
 }
 
 /// C's `Tcl_UtfTo{Upper,Lower,Title}` length guard: the mapped character

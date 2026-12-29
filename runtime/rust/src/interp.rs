@@ -2077,6 +2077,17 @@ impl Interp {
                 drop_fresh(o);
             }
         }
+        self.write_release_user();
+    }
+
+    fn write_release_user(&mut self) {
+        if self.runtime_version() == tcl_dialect::TclVersion::V8_4
+            && !self.is_safe.get()
+            && !self.stores_confined.get()
+        {
+            let user = tcl_platform::bootstrap::environment_user(&*self.host());
+            self.set_global_element_raw(b"::tcl_platform", b"user", user.as_bytes());
+        }
     }
 
     // command registry
@@ -3866,6 +3877,7 @@ impl Interp {
         for (name, value) in snapshot.environment() {
             self.set_global_element_raw(b"::env", name.as_bytes(), value.as_bytes());
         }
+        self.write_release_user();
         // C's `TclSetupEnv` traces `env` in every interpreter it creates; a
         // safe one loses the array, and a confined one never reads the host.
         if !self.is_safe.get() && !self.stores_confined.get() {
@@ -4596,6 +4608,15 @@ impl Interp {
             }
         }
         Ok(())
+    }
+
+    /// Store into the variable a command's argument names, an element where
+    /// it is spelled `name(key)`.
+    pub(crate) fn var_set_named(&mut self, name: &[u8], obj: *mut TclObj) -> Result<(), VarError> {
+        match crate::frame::split_array_ref(name) {
+            (base, Some(key)) => self.var_set_elem(&base, &key, obj),
+            (base, None) => self.var_set(&base, obj),
+        }
     }
 
     /// `set name(key) value`.
@@ -8121,6 +8142,13 @@ impl Interp {
         }
     }
 
+    /// Forget the trace so far: the error raised next replaces its error.
+    pub(crate) fn keep_new_error_only(&self) {
+        let mut exc = self.exc.borrow_mut();
+        exc.info = None;
+        exc.already_logged = false;
+    }
+
     /// Append a frame with no `line N` suffix — `"\n    (<text>)"`, e.g.
     /// `("for" initial command)` / `("for" loop-end command)` (C's
     /// `Tcl_AddErrorInfo` for the `for` init/next scripts) — seeding errorInfo
@@ -11408,14 +11436,15 @@ impl Interp {
     /// typed read's, or `recursion limit must be > 0`). Each interp keeps its
     /// own limit, so a child raising its limit leaves the parent's untouched.
     pub(crate) fn recursion_limit_apply(
-        &self,
+        &mut self,
         newlimit: Option<*mut TclObj>,
     ) -> Result<i64, tcl_cmd_core::CmdError> {
         match newlimit {
             None => Ok(self.recursion_limit.get() as i64),
             Some(word) => {
-                let n = if self.runtime_version() < tcl_dialect::TclVersion::V9_0 {
-                    i64::from(crate::typed_value::int(word)?)
+                let release = self.runtime_version();
+                let n = if release < tcl_dialect::TclVersion::V9_0 {
+                    i64::from(tcl_cmd_core::index::read_c_int(self, &word, release)?)
                 } else {
                     crate::typed_value::wide_int(word)?
                 };

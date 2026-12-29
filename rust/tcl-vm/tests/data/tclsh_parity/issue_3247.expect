@@ -1,0 +1,37 @@
+==== 8.4 file ====
+extra characters after close-brace
+    while executing
+"puts [list {*}{a
+b}]
+puts done
+"
+    (file "parity.tcl" line 2)
+==== 8.4 stdin ====
+done
+--- stderr
+extra characters after close-brace
+invalid command name "b}]"
+==== 8.5 file ====
+a b
+done
+==== 8.5 stdin ====
+a b
+done
+==== 8.6 file ====
+a b
+done
+==== 8.6 stdin ====
+a b
+done
+==== 9.0 file ====
+a b
+done
+==== 9.0 stdin ====
+a b
+done
+==== 9.1 file ====
+a b
+done
+==== 9.1 stdin ====
+a b
+done

@@ -1,0 +1,1162 @@
+==== 8.4 file ====
+==== 8.4 stdin ====
+==== 8.5 file ====
+{2012-01-02 3:04 PM} {%Y-%m-%d %I:%M %p} {-gmt 1} 0 1325516640 NONE
+{2012-01-02 12:04 am} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325462640 NONE
+{2012-01-02 12:04 p} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325505840 NONE
+{2012-01-02 15:04} {%D %R} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{01/02/2012 15:04:05} {%D %T} {-gmt 1} 0 1325516645 NONE
+01/02/12 %D {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Mon Jan  2 15:04:05 2012} %c {-gmt 1} 0 1325516645 NONE
+{Mon Jan 2 15:04:05 2012} {%a %b %e %T %Y} {-gmt 1} 0 1325516645 NONE
+20120102T150405 %Y%m%dT%H%M%S {-gmt 1} 0 1325516645 NONE
+2012-1-2 %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+2012-13-01 %Y-%m-%d {-gmt 1} 0 1356998400 NONE
+2012-02-31 %Y-%m-%d {-gmt 1} 0 1330646400 NONE
+2012-02-00 %Y-%m-%d {-gmt 1} 0 1327968000 NONE
+{12 5} {%m %d} {-gmt 1} 0 1259971200 NONE
+2012 %Y {-gmt 1} 0 1234483200 NONE
+12 %y {-gmt 1} 0 1234483200 NONE
+38 %y {-gmt 1} 0 1234483200 NONE
+37 %y {-gmt 1} 0 1234483200 NONE
+5 %m {-gmt 1} 0 1234483200 NONE
+7 %d {-gmt 1} 0 1233964800 NONE
+31 %d {-gmt 1} 0 1236038400 NONE
+45 %d {-gmt 1} 0 1237248000 NONE
+100 %j {-gmt 1} 0 1239321600 NONE
+{2012 366} {%Y %j} {-gmt 1} 0 1356912000 NONE
+{2011 366} {%Y %j} {-gmt 1} 0 1325376000 NONE
+400 %j {-gmt 1} 0 1265241600 NONE
+2012-W05-3 %G-W%V-%u {-gmt 1} 0 1328054400 NONE
+12-W05-3 %g-W%V-%u {-gmt 1} 0 1328054400 NONE
+W05-3 W%V-%u {-gmt 1} 0 1233100800 NONE
+W05 W%V {-gmt 1} 0 1234483200 NONE
+3 %u {-gmt 1} 0 1234310400 NONE
+0 %w {-gmt 1} 0 1234656000 NONE
+8 %u {-gmt 1} 1 {day of week is greater than 7} {CLOCK badDayOfWeek}
+Wed %a {-gmt 1} 0 1234310400 NONE
+wednesday %A {-gmt 1} 0 1234310400 NONE
+we %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+W %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+T %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Janu 2} {%b %d} {-gmt 1} 0 1230854400 NONE
+{Ja 2} {%b %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Ma 2} {%b %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{JUNE 5 2010} {%B %d %Y} {-gmt 1} 0 1275696000 NONE
+2455000 %J {-gmt 1} 0 1245196800 NONE
+{2455000 5:06} {%J %H:%M} {-gmt 1} 0 1245215160 NONE
+12:30 %H:%M {-gmt 1} 0 1234528200 NONE
+12 %H {-gmt 1} 0 1234526400 NONE
+30 %M {-gmt 1} 0 1234483200 NONE
+{30 5} {%M %S} {-gmt 1} 0 1234483200 NONE
+24:00 %H:%M {-gmt 1} 0 1234569600 NONE
+24:01 %H:%M {-gmt 1} 0 1234569660 NONE
+25 %H {-gmt 1} 0 1234573200 NONE
+10:61 %H:%M {-gmt 1} 0 1234522860 NONE
+10:10:61 %H:%M:%S {-gmt 1} 0 1234519861 NONE
+{13 PM} {%I %p} {-gmt 1} 0 1234573200 NONE
+{13 PM} {%H %p} {-gmt 1} 0 1234530000 NONE
+{0 AM} {%I %p} {-gmt 1} 0 1234483200 NONE
+5 %I {-gmt 1} 0 1234483200 NONE
+3 %l {-gmt 1} 0 1234483200 NONE
+{ 3} %k {-gmt 1} 0 1234494000 NONE
+1000 %s {-gmt 1} 0 1000 NONE
+-1000 %s {-gmt 1} 0 -1000 NONE
+{ +1000} %s {-gmt 1} 0 1000 NONE
+{5000 2012} {%s %Y} {-gmt 1} 0 5000 NONE
+99999999999999999999 %s {-gmt 1} 1 {integer value too large to represent} {CLOCK integervalueTooLarge}
+{2012-01-02 15:04 +0100} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325513040 NONE
+{2012-01-02 15:04 +01:30} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325511240 NONE
+{2012-01-02 15:04 -013015} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325522055 NONE
+{2012-01-02 15:04 EST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325534640 NONE
+{2012-01-02 15:04 CEST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325509440 NONE
+{2012-01-02 15:04 xyz} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {time zone "xyz" not found} {CLOCK badTZName xyz}
+{2012-01-02 15:04} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{2012-01-02 15:04 z} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325516640 NONE
+{EST 2012-01-02 15:04} {%Z %Y-%m-%d %H:%M} {-gmt 1} 0 1325534640 NONE
+{C.E. 2012-01-02} {%EE %Y-%m-%d} {-gmt 1} 0 1325462400 NONE
+{B.C.E. 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 0 -63517996800 NONE
+{bc 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{A.D. 1066 10 14} {%EE %Y %m %d} {-gmt 1} 0 -28502236800 NONE
+44 %EY {-gmt 1} 0 1234483200 NONE
+2012 %EY {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %EY-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %Ex {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+01/02/2012 %Ex {-gmt 1} 0 1325462400 NONE
+10:11:12 %EX {-gmt 1} 0 1234519872 NONE
+10:11:12 %X {-gmt 1} 0 1234519872 NONE
+{10:11:12 pm} %r {-gmt 1} 0 1234563072 NONE
+{Mon Jan 02 15:04:05 GMT 2012} %+ {-gmt 1} 0 1325516645 NONE
+{02 01 12} {%Od %Om %Oy} {-gmt 1} 0 1325462400 NONE
+{2 1 12} {%Od %Om %Oy} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 4 5} {%OH %OM %OS} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 04 05} {%OH %OM %OS} {-gmt 1} 0 1234537445 NONE
+{03 pm} {%OI %p} {-gmt 1} 0 1234537200 NONE
+05 %Ou {-gmt 1} 0 1234483200 NONE
+3 %Ow {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{20 12-01-02} {%C %y-%m-%d} {-gmt 1} 0 1325462400 NONE
+20 %C {-gmt 1} 0 1234483200 NONE
+{2012 39 1 2} {%Y %U %m %d} {-gmt 1} 0 1325462400 NONE
+5% %d%% {-gmt 1} 0 1233792000 NONE
+{5  6} {%d %m} {-gmt 1} 0 1244160000 NONE
+{5 6} %d%m {-gmt 1} 0 1244160000 NONE
+56 %d%m {-gmt 1} 0 1244160000 NONE
+{5	6} %d%t%m {-gmt 1} 0 1244160000 NONE
+{5
+6} %d%n%m {-gmt 1} 0 1244160000 NONE
+{05 06} {%d% %m} {-gmt 1} 0 1244160000 NONE
+5x6 %dX%m {-gmt 1} 0 1244160000 NONE
+5q %d%q {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5%q %d%q {-gmt 1} 0 1233792000 NONE
+5%E %d%E {-gmt 1} 0 1233792000 NONE
+5% %d% {-gmt 1} 0 1233792000 NONE
+{} {} {-gmt 1} 0 1234483200 NONE
+x {} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{} %Y {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{ 2012-01-02 } %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+{2012 -01-02} %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02x %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+1582-10-10 %Y-%m-%d {-gmt 1} 0 -12218860800 NONE
+1700-02-29 %Y-%m-%d {-gmt 1} 0 -8515238400 NONE
+0001-01-01 %Y-%m-%d {-gmt 1} 0 -62135769600 NONE
+0000-01-01 %Y-%m-%d {-gmt 1} 0 -62167392000 NONE
+9999-12-31 %Y-%m-%d {-gmt 1} 0 253402214400 NONE
+{99990 1} {%J %H} {-gmt 1} 0 -202227663600 NONE
+5373485 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+5373484 %J {-gmt 1} 0 253402214400 NONE
+99999999 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+{2012-01-02 Tue} {%Y-%m-%d %a} {-gmt 1} 0 1325462400 NONE
+{2012-01-02 Mon} {%Y-%m-%d %a} {-gmt 1} 0 1325462400 NONE
+{Tue 5} {%a %d} {-gmt 1} 0 1233792000 NONE
+{2012 Tue} {%Y %a} {-gmt 1} 0 1234224000 NONE
+{02 2012 Tue} {%m %Y %a} {-gmt 1} 0 1234224000 NONE
+{2012-01-02 2011 05 3} {%Y-%m-%d %G %V %u} {-gmt 1} 0 1296604800 NONE
+{2012 100 01 02} {%Y %j %m %d} {-gmt 1} 0 1325462400 NONE
+{1 2 2012 2011} {%m %d %Y %y} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000.5 %Ej {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000.25 %EJ {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000 %Ej {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000 %EJ {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+-5000 %Es {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2.5 %EJ {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{2012-03-11 02:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 0 1331451000 NONE
+{2012-11-04 01:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 0 1352007000 NONE
+2012-07-04 %Y-%m-%d {-timezone :America/New_York} 0 1341374400 NONE
+{10:00 +0000} {%H:%M %z} {-timezone :America/New_York} 0 1234519200 NONE
+10:00 %H:%M {-timezone :America/New_York} 0 1234537200 NONE
+{2012-07-04 5 utc} {%Y-%m-%d %H %Z} {-timezone :America/New_York} 0 1341378000 NONE
+==== 8.5 stdin ====
+{2012-01-02 3:04 PM} {%Y-%m-%d %I:%M %p} {-gmt 1} 0 1325516640 NONE
+{2012-01-02 12:04 am} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325462640 NONE
+{2012-01-02 12:04 p} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325505840 NONE
+{2012-01-02 15:04} {%D %R} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{01/02/2012 15:04:05} {%D %T} {-gmt 1} 0 1325516645 NONE
+01/02/12 %D {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Mon Jan  2 15:04:05 2012} %c {-gmt 1} 0 1325516645 NONE
+{Mon Jan 2 15:04:05 2012} {%a %b %e %T %Y} {-gmt 1} 0 1325516645 NONE
+20120102T150405 %Y%m%dT%H%M%S {-gmt 1} 0 1325516645 NONE
+2012-1-2 %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+2012-13-01 %Y-%m-%d {-gmt 1} 0 1356998400 NONE
+2012-02-31 %Y-%m-%d {-gmt 1} 0 1330646400 NONE
+2012-02-00 %Y-%m-%d {-gmt 1} 0 1327968000 NONE
+{12 5} {%m %d} {-gmt 1} 0 1259971200 NONE
+2012 %Y {-gmt 1} 0 1234483200 NONE
+12 %y {-gmt 1} 0 1234483200 NONE
+38 %y {-gmt 1} 0 1234483200 NONE
+37 %y {-gmt 1} 0 1234483200 NONE
+5 %m {-gmt 1} 0 1234483200 NONE
+7 %d {-gmt 1} 0 1233964800 NONE
+31 %d {-gmt 1} 0 1236038400 NONE
+45 %d {-gmt 1} 0 1237248000 NONE
+100 %j {-gmt 1} 0 1239321600 NONE
+{2012 366} {%Y %j} {-gmt 1} 0 1356912000 NONE
+{2011 366} {%Y %j} {-gmt 1} 0 1325376000 NONE
+400 %j {-gmt 1} 0 1265241600 NONE
+2012-W05-3 %G-W%V-%u {-gmt 1} 0 1328054400 NONE
+12-W05-3 %g-W%V-%u {-gmt 1} 0 1328054400 NONE
+W05-3 W%V-%u {-gmt 1} 0 1233100800 NONE
+W05 W%V {-gmt 1} 0 1234483200 NONE
+3 %u {-gmt 1} 0 1234310400 NONE
+0 %w {-gmt 1} 0 1234656000 NONE
+8 %u {-gmt 1} 1 {day of week is greater than 7} {CLOCK badDayOfWeek}
+Wed %a {-gmt 1} 0 1234310400 NONE
+wednesday %A {-gmt 1} 0 1234310400 NONE
+we %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+W %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+T %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Janu 2} {%b %d} {-gmt 1} 0 1230854400 NONE
+{Ja 2} {%b %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Ma 2} {%b %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{JUNE 5 2010} {%B %d %Y} {-gmt 1} 0 1275696000 NONE
+2455000 %J {-gmt 1} 0 1245196800 NONE
+{2455000 5:06} {%J %H:%M} {-gmt 1} 0 1245215160 NONE
+12:30 %H:%M {-gmt 1} 0 1234528200 NONE
+12 %H {-gmt 1} 0 1234526400 NONE
+30 %M {-gmt 1} 0 1234483200 NONE
+{30 5} {%M %S} {-gmt 1} 0 1234483200 NONE
+24:00 %H:%M {-gmt 1} 0 1234569600 NONE
+24:01 %H:%M {-gmt 1} 0 1234569660 NONE
+25 %H {-gmt 1} 0 1234573200 NONE
+10:61 %H:%M {-gmt 1} 0 1234522860 NONE
+10:10:61 %H:%M:%S {-gmt 1} 0 1234519861 NONE
+{13 PM} {%I %p} {-gmt 1} 0 1234573200 NONE
+{13 PM} {%H %p} {-gmt 1} 0 1234530000 NONE
+{0 AM} {%I %p} {-gmt 1} 0 1234483200 NONE
+5 %I {-gmt 1} 0 1234483200 NONE
+3 %l {-gmt 1} 0 1234483200 NONE
+{ 3} %k {-gmt 1} 0 1234494000 NONE
+1000 %s {-gmt 1} 0 1000 NONE
+-1000 %s {-gmt 1} 0 -1000 NONE
+{ +1000} %s {-gmt 1} 0 1000 NONE
+{5000 2012} {%s %Y} {-gmt 1} 0 5000 NONE
+99999999999999999999 %s {-gmt 1} 1 {integer value too large to represent} {CLOCK integervalueTooLarge}
+{2012-01-02 15:04 +0100} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325513040 NONE
+{2012-01-02 15:04 +01:30} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325511240 NONE
+{2012-01-02 15:04 -013015} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325522055 NONE
+{2012-01-02 15:04 EST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325534640 NONE
+{2012-01-02 15:04 CEST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325509440 NONE
+{2012-01-02 15:04 xyz} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {time zone "xyz" not found} {CLOCK badTZName xyz}
+{2012-01-02 15:04} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{2012-01-02 15:04 z} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325516640 NONE
+{EST 2012-01-02 15:04} {%Z %Y-%m-%d %H:%M} {-gmt 1} 0 1325534640 NONE
+{C.E. 2012-01-02} {%EE %Y-%m-%d} {-gmt 1} 0 1325462400 NONE
+{B.C.E. 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 0 -63517996800 NONE
+{bc 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{A.D. 1066 10 14} {%EE %Y %m %d} {-gmt 1} 0 -28502236800 NONE
+44 %EY {-gmt 1} 0 1234483200 NONE
+2012 %EY {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %EY-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %Ex {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+01/02/2012 %Ex {-gmt 1} 0 1325462400 NONE
+10:11:12 %EX {-gmt 1} 0 1234519872 NONE
+10:11:12 %X {-gmt 1} 0 1234519872 NONE
+{10:11:12 pm} %r {-gmt 1} 0 1234563072 NONE
+{Mon Jan 02 15:04:05 GMT 2012} %+ {-gmt 1} 0 1325516645 NONE
+{02 01 12} {%Od %Om %Oy} {-gmt 1} 0 1325462400 NONE
+{2 1 12} {%Od %Om %Oy} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 4 5} {%OH %OM %OS} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 04 05} {%OH %OM %OS} {-gmt 1} 0 1234537445 NONE
+{03 pm} {%OI %p} {-gmt 1} 0 1234537200 NONE
+05 %Ou {-gmt 1} 0 1234483200 NONE
+3 %Ow {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{20 12-01-02} {%C %y-%m-%d} {-gmt 1} 0 1325462400 NONE
+20 %C {-gmt 1} 0 1234483200 NONE
+{2012 39 1 2} {%Y %U %m %d} {-gmt 1} 0 1325462400 NONE
+5% %d%% {-gmt 1} 0 1233792000 NONE
+{5  6} {%d %m} {-gmt 1} 0 1244160000 NONE
+{5 6} %d%m {-gmt 1} 0 1244160000 NONE
+56 %d%m {-gmt 1} 0 1244160000 NONE
+{5	6} %d%t%m {-gmt 1} 0 1244160000 NONE
+{5
+6} %d%n%m {-gmt 1} 0 1244160000 NONE
+{05 06} {%d% %m} {-gmt 1} 0 1244160000 NONE
+5x6 %dX%m {-gmt 1} 0 1244160000 NONE
+5q %d%q {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5%q %d%q {-gmt 1} 0 1233792000 NONE
+5%E %d%E {-gmt 1} 0 1233792000 NONE
+5% %d% {-gmt 1} 0 1233792000 NONE
+{} {} {-gmt 1} 0 1234483200 NONE
+x {} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{} %Y {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{ 2012-01-02 } %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+{2012 -01-02} %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02x %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+1582-10-10 %Y-%m-%d {-gmt 1} 0 -12218860800 NONE
+1700-02-29 %Y-%m-%d {-gmt 1} 0 -8515238400 NONE
+0001-01-01 %Y-%m-%d {-gmt 1} 0 -62135769600 NONE
+0000-01-01 %Y-%m-%d {-gmt 1} 0 -62167392000 NONE
+9999-12-31 %Y-%m-%d {-gmt 1} 0 253402214400 NONE
+{99990 1} {%J %H} {-gmt 1} 0 -202227663600 NONE
+5373485 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+5373484 %J {-gmt 1} 0 253402214400 NONE
+99999999 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+{2012-01-02 Tue} {%Y-%m-%d %a} {-gmt 1} 0 1325462400 NONE
+{2012-01-02 Mon} {%Y-%m-%d %a} {-gmt 1} 0 1325462400 NONE
+{Tue 5} {%a %d} {-gmt 1} 0 1233792000 NONE
+{2012 Tue} {%Y %a} {-gmt 1} 0 1234224000 NONE
+{02 2012 Tue} {%m %Y %a} {-gmt 1} 0 1234224000 NONE
+{2012-01-02 2011 05 3} {%Y-%m-%d %G %V %u} {-gmt 1} 0 1296604800 NONE
+{2012 100 01 02} {%Y %j %m %d} {-gmt 1} 0 1325462400 NONE
+{1 2 2012 2011} {%m %d %Y %y} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000.5 %Ej {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000.25 %EJ {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000 %Ej {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000 %EJ {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+-5000 %Es {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2.5 %EJ {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{2012-03-11 02:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 0 1331451000 NONE
+{2012-11-04 01:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 0 1352007000 NONE
+2012-07-04 %Y-%m-%d {-timezone :America/New_York} 0 1341374400 NONE
+{10:00 +0000} {%H:%M %z} {-timezone :America/New_York} 0 1234519200 NONE
+10:00 %H:%M {-timezone :America/New_York} 0 1234537200 NONE
+{2012-07-04 5 utc} {%Y-%m-%d %H %Z} {-timezone :America/New_York} 0 1341378000 NONE
+==== 8.6 file ====
+{2012-01-02 3:04 PM} {%Y-%m-%d %I:%M %p} {-gmt 1} 0 1325516640 NONE
+{2012-01-02 12:04 am} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325462640 NONE
+{2012-01-02 12:04 p} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325505840 NONE
+{2012-01-02 15:04} {%D %R} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{01/02/2012 15:04:05} {%D %T} {-gmt 1} 0 1325516645 NONE
+01/02/12 %D {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Mon Jan  2 15:04:05 2012} %c {-gmt 1} 0 1325516645 NONE
+{Mon Jan 2 15:04:05 2012} {%a %b %e %T %Y} {-gmt 1} 0 1325516645 NONE
+20120102T150405 %Y%m%dT%H%M%S {-gmt 1} 0 1325516645 NONE
+2012-1-2 %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+2012-13-01 %Y-%m-%d {-gmt 1} 0 1356998400 NONE
+2012-02-31 %Y-%m-%d {-gmt 1} 0 1330646400 NONE
+2012-02-00 %Y-%m-%d {-gmt 1} 0 1327968000 NONE
+{12 5} {%m %d} {-gmt 1} 0 1259971200 NONE
+2012 %Y {-gmt 1} 0 1234483200 NONE
+12 %y {-gmt 1} 0 1234483200 NONE
+38 %y {-gmt 1} 0 1234483200 NONE
+37 %y {-gmt 1} 0 1234483200 NONE
+5 %m {-gmt 1} 0 1234483200 NONE
+7 %d {-gmt 1} 0 1233964800 NONE
+31 %d {-gmt 1} 0 1236038400 NONE
+45 %d {-gmt 1} 0 1237248000 NONE
+100 %j {-gmt 1} 0 1239321600 NONE
+{2012 366} {%Y %j} {-gmt 1} 0 1356912000 NONE
+{2011 366} {%Y %j} {-gmt 1} 0 1325376000 NONE
+400 %j {-gmt 1} 0 1265241600 NONE
+2012-W05-3 %G-W%V-%u {-gmt 1} 0 1328054400 NONE
+12-W05-3 %g-W%V-%u {-gmt 1} 0 1328054400 NONE
+W05-3 W%V-%u {-gmt 1} 0 1233100800 NONE
+W05 W%V {-gmt 1} 0 1234483200 NONE
+3 %u {-gmt 1} 0 1234310400 NONE
+0 %w {-gmt 1} 0 1234656000 NONE
+8 %u {-gmt 1} 1 {day of week is greater than 7} {CLOCK badDayOfWeek}
+Wed %a {-gmt 1} 0 1234310400 NONE
+wednesday %A {-gmt 1} 0 1234310400 NONE
+we %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+W %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+T %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Janu 2} {%b %d} {-gmt 1} 0 1230854400 NONE
+{Ja 2} {%b %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Ma 2} {%b %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{JUNE 5 2010} {%B %d %Y} {-gmt 1} 0 1275696000 NONE
+2455000 %J {-gmt 1} 0 1245196800 NONE
+{2455000 5:06} {%J %H:%M} {-gmt 1} 0 1245215160 NONE
+12:30 %H:%M {-gmt 1} 0 1234528200 NONE
+12 %H {-gmt 1} 0 1234526400 NONE
+30 %M {-gmt 1} 0 1234483200 NONE
+{30 5} {%M %S} {-gmt 1} 0 1234483200 NONE
+24:00 %H:%M {-gmt 1} 0 1234569600 NONE
+24:01 %H:%M {-gmt 1} 0 1234569660 NONE
+25 %H {-gmt 1} 0 1234573200 NONE
+10:61 %H:%M {-gmt 1} 0 1234522860 NONE
+10:10:61 %H:%M:%S {-gmt 1} 0 1234519861 NONE
+{13 PM} {%I %p} {-gmt 1} 0 1234573200 NONE
+{13 PM} {%H %p} {-gmt 1} 0 1234530000 NONE
+{0 AM} {%I %p} {-gmt 1} 0 1234483200 NONE
+5 %I {-gmt 1} 0 1234483200 NONE
+3 %l {-gmt 1} 0 1234483200 NONE
+{ 3} %k {-gmt 1} 0 1234494000 NONE
+1000 %s {-gmt 1} 0 1000 NONE
+-1000 %s {-gmt 1} 0 -1000 NONE
+{ +1000} %s {-gmt 1} 0 1000 NONE
+{5000 2012} {%s %Y} {-gmt 1} 0 5000 NONE
+99999999999999999999 %s {-gmt 1} 1 {integer value too large to represent} {CLOCK integervalueTooLarge}
+{2012-01-02 15:04 +0100} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325513040 NONE
+{2012-01-02 15:04 +01:30} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325511240 NONE
+{2012-01-02 15:04 -013015} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325522055 NONE
+{2012-01-02 15:04 EST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325534640 NONE
+{2012-01-02 15:04 CEST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325509440 NONE
+{2012-01-02 15:04 xyz} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {time zone "xyz" not found} {CLOCK badTZName xyz}
+{2012-01-02 15:04} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{2012-01-02 15:04 z} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325516640 NONE
+{EST 2012-01-02 15:04} {%Z %Y-%m-%d %H:%M} {-gmt 1} 0 1325534640 NONE
+{C.E. 2012-01-02} {%EE %Y-%m-%d} {-gmt 1} 0 1325462400 NONE
+{B.C.E. 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 0 -63517996800 NONE
+{bc 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{A.D. 1066 10 14} {%EE %Y %m %d} {-gmt 1} 0 -28502236800 NONE
+44 %EY {-gmt 1} 0 1234483200 NONE
+2012 %EY {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %EY-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %Ex {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+01/02/2012 %Ex {-gmt 1} 0 1325462400 NONE
+10:11:12 %EX {-gmt 1} 0 1234519872 NONE
+10:11:12 %X {-gmt 1} 0 1234519872 NONE
+{10:11:12 pm} %r {-gmt 1} 0 1234563072 NONE
+{Mon Jan 02 15:04:05 GMT 2012} %+ {-gmt 1} 0 1325516645 NONE
+{02 01 12} {%Od %Om %Oy} {-gmt 1} 0 1325462400 NONE
+{2 1 12} {%Od %Om %Oy} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 4 5} {%OH %OM %OS} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 04 05} {%OH %OM %OS} {-gmt 1} 0 1234537445 NONE
+{03 pm} {%OI %p} {-gmt 1} 0 1234537200 NONE
+05 %Ou {-gmt 1} 0 1234483200 NONE
+3 %Ow {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{20 12-01-02} {%C %y-%m-%d} {-gmt 1} 0 1325462400 NONE
+20 %C {-gmt 1} 0 1234483200 NONE
+{2012 39 1 2} {%Y %U %m %d} {-gmt 1} 0 1325462400 NONE
+5% %d%% {-gmt 1} 0 1233792000 NONE
+{5  6} {%d %m} {-gmt 1} 0 1244160000 NONE
+{5 6} %d%m {-gmt 1} 0 1244160000 NONE
+56 %d%m {-gmt 1} 0 1244160000 NONE
+{5	6} %d%t%m {-gmt 1} 0 1244160000 NONE
+{5
+6} %d%n%m {-gmt 1} 0 1244160000 NONE
+{05 06} {%d% %m} {-gmt 1} 0 1244160000 NONE
+5x6 %dX%m {-gmt 1} 0 1244160000 NONE
+5q %d%q {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5%q %d%q {-gmt 1} 0 1233792000 NONE
+5%E %d%E {-gmt 1} 0 1233792000 NONE
+5% %d% {-gmt 1} 0 1233792000 NONE
+{} {} {-gmt 1} 0 1234483200 NONE
+x {} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{} %Y {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{ 2012-01-02 } %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+{2012 -01-02} %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02x %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+1582-10-10 %Y-%m-%d {-gmt 1} 0 -12218860800 NONE
+1700-02-29 %Y-%m-%d {-gmt 1} 0 -8515238400 NONE
+0001-01-01 %Y-%m-%d {-gmt 1} 0 -62135769600 NONE
+0000-01-01 %Y-%m-%d {-gmt 1} 0 -62167392000 NONE
+9999-12-31 %Y-%m-%d {-gmt 1} 0 253402214400 NONE
+{99990 1} {%J %H} {-gmt 1} 0 -202227663600 NONE
+5373485 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+5373484 %J {-gmt 1} 0 253402214400 NONE
+99999999 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+{2012-01-02 Tue} {%Y-%m-%d %a} {-gmt 1} 0 1325462400 NONE
+{2012-01-02 Mon} {%Y-%m-%d %a} {-gmt 1} 0 1325462400 NONE
+{Tue 5} {%a %d} {-gmt 1} 0 1233792000 NONE
+{2012 Tue} {%Y %a} {-gmt 1} 0 1234224000 NONE
+{02 2012 Tue} {%m %Y %a} {-gmt 1} 0 1234224000 NONE
+{2012-01-02 2011 05 3} {%Y-%m-%d %G %V %u} {-gmt 1} 0 1296604800 NONE
+{2012 100 01 02} {%Y %j %m %d} {-gmt 1} 0 1325462400 NONE
+{1 2 2012 2011} {%m %d %Y %y} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000.5 %Ej {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000.25 %EJ {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000 %Ej {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000 %EJ {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+-5000 %Es {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2.5 %EJ {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{2012-03-11 02:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 0 1331451000 NONE
+{2012-11-04 01:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 0 1352007000 NONE
+2012-07-04 %Y-%m-%d {-timezone :America/New_York} 0 1341374400 NONE
+{10:00 +0000} {%H:%M %z} {-timezone :America/New_York} 0 1234519200 NONE
+10:00 %H:%M {-timezone :America/New_York} 0 1234537200 NONE
+{2012-07-04 5 utc} {%Y-%m-%d %H %Z} {-timezone :America/New_York} 0 1341378000 NONE
+==== 8.6 stdin ====
+{2012-01-02 3:04 PM} {%Y-%m-%d %I:%M %p} {-gmt 1} 0 1325516640 NONE
+{2012-01-02 12:04 am} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325462640 NONE
+{2012-01-02 12:04 p} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325505840 NONE
+{2012-01-02 15:04} {%D %R} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{01/02/2012 15:04:05} {%D %T} {-gmt 1} 0 1325516645 NONE
+01/02/12 %D {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Mon Jan  2 15:04:05 2012} %c {-gmt 1} 0 1325516645 NONE
+{Mon Jan 2 15:04:05 2012} {%a %b %e %T %Y} {-gmt 1} 0 1325516645 NONE
+20120102T150405 %Y%m%dT%H%M%S {-gmt 1} 0 1325516645 NONE
+2012-1-2 %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+2012-13-01 %Y-%m-%d {-gmt 1} 0 1356998400 NONE
+2012-02-31 %Y-%m-%d {-gmt 1} 0 1330646400 NONE
+2012-02-00 %Y-%m-%d {-gmt 1} 0 1327968000 NONE
+{12 5} {%m %d} {-gmt 1} 0 1259971200 NONE
+2012 %Y {-gmt 1} 0 1234483200 NONE
+12 %y {-gmt 1} 0 1234483200 NONE
+38 %y {-gmt 1} 0 1234483200 NONE
+37 %y {-gmt 1} 0 1234483200 NONE
+5 %m {-gmt 1} 0 1234483200 NONE
+7 %d {-gmt 1} 0 1233964800 NONE
+31 %d {-gmt 1} 0 1236038400 NONE
+45 %d {-gmt 1} 0 1237248000 NONE
+100 %j {-gmt 1} 0 1239321600 NONE
+{2012 366} {%Y %j} {-gmt 1} 0 1356912000 NONE
+{2011 366} {%Y %j} {-gmt 1} 0 1325376000 NONE
+400 %j {-gmt 1} 0 1265241600 NONE
+2012-W05-3 %G-W%V-%u {-gmt 1} 0 1328054400 NONE
+12-W05-3 %g-W%V-%u {-gmt 1} 0 1328054400 NONE
+W05-3 W%V-%u {-gmt 1} 0 1233100800 NONE
+W05 W%V {-gmt 1} 0 1234483200 NONE
+3 %u {-gmt 1} 0 1234310400 NONE
+0 %w {-gmt 1} 0 1234656000 NONE
+8 %u {-gmt 1} 1 {day of week is greater than 7} {CLOCK badDayOfWeek}
+Wed %a {-gmt 1} 0 1234310400 NONE
+wednesday %A {-gmt 1} 0 1234310400 NONE
+we %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+W %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+T %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Janu 2} {%b %d} {-gmt 1} 0 1230854400 NONE
+{Ja 2} {%b %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Ma 2} {%b %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{JUNE 5 2010} {%B %d %Y} {-gmt 1} 0 1275696000 NONE
+2455000 %J {-gmt 1} 0 1245196800 NONE
+{2455000 5:06} {%J %H:%M} {-gmt 1} 0 1245215160 NONE
+12:30 %H:%M {-gmt 1} 0 1234528200 NONE
+12 %H {-gmt 1} 0 1234526400 NONE
+30 %M {-gmt 1} 0 1234483200 NONE
+{30 5} {%M %S} {-gmt 1} 0 1234483200 NONE
+24:00 %H:%M {-gmt 1} 0 1234569600 NONE
+24:01 %H:%M {-gmt 1} 0 1234569660 NONE
+25 %H {-gmt 1} 0 1234573200 NONE
+10:61 %H:%M {-gmt 1} 0 1234522860 NONE
+10:10:61 %H:%M:%S {-gmt 1} 0 1234519861 NONE
+{13 PM} {%I %p} {-gmt 1} 0 1234573200 NONE
+{13 PM} {%H %p} {-gmt 1} 0 1234530000 NONE
+{0 AM} {%I %p} {-gmt 1} 0 1234483200 NONE
+5 %I {-gmt 1} 0 1234483200 NONE
+3 %l {-gmt 1} 0 1234483200 NONE
+{ 3} %k {-gmt 1} 0 1234494000 NONE
+1000 %s {-gmt 1} 0 1000 NONE
+-1000 %s {-gmt 1} 0 -1000 NONE
+{ +1000} %s {-gmt 1} 0 1000 NONE
+{5000 2012} {%s %Y} {-gmt 1} 0 5000 NONE
+99999999999999999999 %s {-gmt 1} 1 {integer value too large to represent} {CLOCK integervalueTooLarge}
+{2012-01-02 15:04 +0100} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325513040 NONE
+{2012-01-02 15:04 +01:30} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325511240 NONE
+{2012-01-02 15:04 -013015} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325522055 NONE
+{2012-01-02 15:04 EST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325534640 NONE
+{2012-01-02 15:04 CEST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325509440 NONE
+{2012-01-02 15:04 xyz} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {time zone "xyz" not found} {CLOCK badTZName xyz}
+{2012-01-02 15:04} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{2012-01-02 15:04 z} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325516640 NONE
+{EST 2012-01-02 15:04} {%Z %Y-%m-%d %H:%M} {-gmt 1} 0 1325534640 NONE
+{C.E. 2012-01-02} {%EE %Y-%m-%d} {-gmt 1} 0 1325462400 NONE
+{B.C.E. 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 0 -63517996800 NONE
+{bc 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{A.D. 1066 10 14} {%EE %Y %m %d} {-gmt 1} 0 -28502236800 NONE
+44 %EY {-gmt 1} 0 1234483200 NONE
+2012 %EY {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %EY-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %Ex {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+01/02/2012 %Ex {-gmt 1} 0 1325462400 NONE
+10:11:12 %EX {-gmt 1} 0 1234519872 NONE
+10:11:12 %X {-gmt 1} 0 1234519872 NONE
+{10:11:12 pm} %r {-gmt 1} 0 1234563072 NONE
+{Mon Jan 02 15:04:05 GMT 2012} %+ {-gmt 1} 0 1325516645 NONE
+{02 01 12} {%Od %Om %Oy} {-gmt 1} 0 1325462400 NONE
+{2 1 12} {%Od %Om %Oy} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 4 5} {%OH %OM %OS} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 04 05} {%OH %OM %OS} {-gmt 1} 0 1234537445 NONE
+{03 pm} {%OI %p} {-gmt 1} 0 1234537200 NONE
+05 %Ou {-gmt 1} 0 1234483200 NONE
+3 %Ow {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{20 12-01-02} {%C %y-%m-%d} {-gmt 1} 0 1325462400 NONE
+20 %C {-gmt 1} 0 1234483200 NONE
+{2012 39 1 2} {%Y %U %m %d} {-gmt 1} 0 1325462400 NONE
+5% %d%% {-gmt 1} 0 1233792000 NONE
+{5  6} {%d %m} {-gmt 1} 0 1244160000 NONE
+{5 6} %d%m {-gmt 1} 0 1244160000 NONE
+56 %d%m {-gmt 1} 0 1244160000 NONE
+{5	6} %d%t%m {-gmt 1} 0 1244160000 NONE
+{5
+6} %d%n%m {-gmt 1} 0 1244160000 NONE
+{05 06} {%d% %m} {-gmt 1} 0 1244160000 NONE
+5x6 %dX%m {-gmt 1} 0 1244160000 NONE
+5q %d%q {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5%q %d%q {-gmt 1} 0 1233792000 NONE
+5%E %d%E {-gmt 1} 0 1233792000 NONE
+5% %d% {-gmt 1} 0 1233792000 NONE
+{} {} {-gmt 1} 0 1234483200 NONE
+x {} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{} %Y {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{ 2012-01-02 } %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+{2012 -01-02} %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02x %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+1582-10-10 %Y-%m-%d {-gmt 1} 0 -12218860800 NONE
+1700-02-29 %Y-%m-%d {-gmt 1} 0 -8515238400 NONE
+0001-01-01 %Y-%m-%d {-gmt 1} 0 -62135769600 NONE
+0000-01-01 %Y-%m-%d {-gmt 1} 0 -62167392000 NONE
+9999-12-31 %Y-%m-%d {-gmt 1} 0 253402214400 NONE
+{99990 1} {%J %H} {-gmt 1} 0 -202227663600 NONE
+5373485 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+5373484 %J {-gmt 1} 0 253402214400 NONE
+99999999 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+{2012-01-02 Tue} {%Y-%m-%d %a} {-gmt 1} 0 1325462400 NONE
+{2012-01-02 Mon} {%Y-%m-%d %a} {-gmt 1} 0 1325462400 NONE
+{Tue 5} {%a %d} {-gmt 1} 0 1233792000 NONE
+{2012 Tue} {%Y %a} {-gmt 1} 0 1234224000 NONE
+{02 2012 Tue} {%m %Y %a} {-gmt 1} 0 1234224000 NONE
+{2012-01-02 2011 05 3} {%Y-%m-%d %G %V %u} {-gmt 1} 0 1296604800 NONE
+{2012 100 01 02} {%Y %j %m %d} {-gmt 1} 0 1325462400 NONE
+{1 2 2012 2011} {%m %d %Y %y} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000.5 %Ej {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000.25 %EJ {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000 %Ej {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000 %EJ {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+-5000 %Es {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2.5 %EJ {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{2012-03-11 02:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 0 1331451000 NONE
+{2012-11-04 01:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 0 1352007000 NONE
+2012-07-04 %Y-%m-%d {-timezone :America/New_York} 0 1341374400 NONE
+{10:00 +0000} {%H:%M %z} {-timezone :America/New_York} 0 1234519200 NONE
+10:00 %H:%M {-timezone :America/New_York} 0 1234537200 NONE
+{2012-07-04 5 utc} {%Y-%m-%d %H %Z} {-timezone :America/New_York} 0 1341378000 NONE
+==== 9.0 file ====
+{2012-01-02 3:04 PM} {%Y-%m-%d %I:%M %p} {-gmt 1} 0 1325516640 NONE
+{2012-01-02 12:04 am} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325462640 NONE
+{2012-01-02 12:04 p} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325505840 NONE
+{2012-01-02 15:04} {%D %R} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{01/02/2012 15:04:05} {%D %T} {-gmt 1} 0 1325516645 NONE
+01/02/12 %D {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Mon Jan  2 15:04:05 2012} %c {-gmt 1} 0 1325516645 NONE
+{Mon Jan 2 15:04:05 2012} {%a %b %e %T %Y} {-gmt 1} 0 1325516645 NONE
+20120102T150405 %Y%m%dT%H%M%S {-gmt 1} 0 1325516645 NONE
+2012-1-2 %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+2012-13-01 %Y-%m-%d {-gmt 1} 1 {unable to convert input string: invalid month} {CLOCK invInpStr month}
+2012-02-31 %Y-%m-%d {-gmt 1} 1 {unable to convert input string: invalid day} {CLOCK invInpStr day}
+2012-02-00 %Y-%m-%d {-gmt 1} 1 {unable to convert input string: invalid day} {CLOCK invInpStr day}
+{12 5} {%m %d} {-gmt 1} 0 1259971200 NONE
+2012 %Y {-gmt 1} 0 1329091200 NONE
+12 %y {-gmt 1} 0 1329091200 NONE
+38 %y {-gmt 1} 0 -1006128000 NONE
+37 %y {-gmt 1} 0 2118096000 NONE
+5 %m {-gmt 1} 0 1242172800 NONE
+7 %d {-gmt 1} 0 1233964800 NONE
+31 %d {-gmt 1} 0 1236038400 NONE
+45 %d {-gmt 1} 1 {unable to convert input string: invalid day} {CLOCK invInpStr day}
+100 %j {-gmt 1} 0 1239321600 NONE
+{2012 366} {%Y %j} {-gmt 1} 0 1356912000 NONE
+{2011 366} {%Y %j} {-gmt 1} 1 {unable to convert input string: invalid day of year} {CLOCK invInpStr {day of year}}
+400 %j {-gmt 1} 1 {unable to convert input string: invalid day of year} {CLOCK invInpStr {day of year}}
+2012-W05-3 %G-W%V-%u {-gmt 1} 0 1328054400 NONE
+12-W05-3 %g-W%V-%u {-gmt 1} 0 1328054400 NONE
+W05-3 W%V-%u {-gmt 1} 0 1233100800 NONE
+W05 W%V {-gmt 1} 0 1233273600 NONE
+3 %u {-gmt 1} 0 1234310400 NONE
+0 %w {-gmt 1} 0 1234656000 NONE
+8 %u {-gmt 1} 1 {day of week is greater than 7} {CLOCK badDayOfWeek}
+Wed %a {-gmt 1} 0 1234310400 NONE
+wednesday %A {-gmt 1} 0 1234310400 NONE
+we %a {-gmt 1} 0 1234310400 NONE
+W %a {-gmt 1} 0 1234310400 NONE
+T %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Janu 2} {%b %d} {-gmt 1} 0 1230854400 NONE
+{Ja 2} {%b %d} {-gmt 1} 0 1230854400 NONE
+{Ma 2} {%b %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{JUNE 5 2010} {%B %d %Y} {-gmt 1} 0 1275696000 NONE
+2455000 %J {-gmt 1} 0 1245196800 NONE
+{2455000 5:06} {%J %H:%M} {-gmt 1} 0 1245215160 NONE
+12:30 %H:%M {-gmt 1} 0 1234528200 NONE
+12 %H {-gmt 1} 0 1234526400 NONE
+30 %M {-gmt 1} 0 1234485000 NONE
+{30 5} {%M %S} {-gmt 1} 0 1234485005 NONE
+24:00 %H:%M {-gmt 1} 0 1234569600 NONE
+24:01 %H:%M {-gmt 1} 1 {unable to convert input string: invalid time} {CLOCK invInpStr time}
+25 %H {-gmt 1} 1 {unable to convert input string: invalid time (hour)} {CLOCK invInpStr hour}
+10:61 %H:%M {-gmt 1} 1 {unable to convert input string: invalid time (minutes)} {CLOCK invInpStr minutes}
+10:10:61 %H:%M:%S {-gmt 1} 1 {unable to convert input string: invalid time} {CLOCK invInpStr seconds}
+{13 PM} {%I %p} {-gmt 1} 1 {unable to convert input string: invalid time (hour)} {CLOCK invInpStr hour}
+{13 PM} {%H %p} {-gmt 1} 1 {unable to convert input string: invalid time (hour)} {CLOCK invInpStr hour}
+{0 AM} {%I %p} {-gmt 1} 0 1234483200 NONE
+5 %I {-gmt 1} 0 1234501200 NONE
+3 %l {-gmt 1} 0 1234494000 NONE
+{ 3} %k {-gmt 1} 0 1234494000 NONE
+1000 %s {-gmt 1} 0 1000 NONE
+-1000 %s {-gmt 1} 0 -1000 NONE
+{ +1000} %s {-gmt 1} 0 1000 NONE
+{5000 2012} {%s %Y} {-gmt 1} 0 5000 NONE
+99999999999999999999 %s {-gmt 1} 1 {integer value too large to represent} {CLOCK dateTooLarge}
+{2012-01-02 15:04 +0100} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325513040 NONE
+{2012-01-02 15:04 +01:30} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325511240 NONE
+{2012-01-02 15:04 -013015} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325522055 NONE
+{2012-01-02 15:04 EST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325534640 NONE
+{2012-01-02 15:04 CEST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325509440 NONE
+{2012-01-02 15:04 xyz} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {time zone ":xyz" not found} {CLOCK badTimeZone :xyz}
+{2012-01-02 15:04} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{2012-01-02 15:04 z} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325516640 NONE
+{EST 2012-01-02 15:04} {%Z %Y-%m-%d %H:%M} {-gmt 1} 0 1325534640 NONE
+{C.E. 2012-01-02} {%EE %Y-%m-%d} {-gmt 1} 0 1325462400 NONE
+{B.C.E. 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 0 -63517996800 NONE
+{bc 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{A.D. 1066 10 14} {%EE %Y %m %d} {-gmt 1} 0 -28502236800 NONE
+44 %EY {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012 %EY {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %EY-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %Ex {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+01/02/2012 %Ex {-gmt 1} 0 1325462400 NONE
+10:11:12 %EX {-gmt 1} 0 1234519872 NONE
+10:11:12 %X {-gmt 1} 0 1234519872 NONE
+{10:11:12 pm} %r {-gmt 1} 0 1234563072 NONE
+{Mon Jan 02 15:04:05 GMT 2012} %+ {-gmt 1} 0 1325516645 NONE
+{02 01 12} {%Od %Om %Oy} {-gmt 1} 0 1325462400 NONE
+{2 1 12} {%Od %Om %Oy} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 4 5} {%OH %OM %OS} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 04 05} {%OH %OM %OS} {-gmt 1} 0 1234537445 NONE
+{03 pm} {%OI %p} {-gmt 1} 0 1234537200 NONE
+05 %Ou {-gmt 1} 0 1234483200 NONE
+3 %Ow {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{20 12-01-02} {%C %y-%m-%d} {-gmt 1} 0 1325462400 NONE
+20 %C {-gmt 1} 0 1234483200 NONE
+{2012 39 1 2} {%Y %U %m %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5% %d%% {-gmt 1} 0 1233792000 NONE
+{5  6} {%d %m} {-gmt 1} 0 1244160000 NONE
+{5 6} %d%m {-gmt 1} 0 1244160000 NONE
+56 %d%m {-gmt 1} 0 1244160000 NONE
+{5	6} %d%t%m {-gmt 1} 0 1244160000 NONE
+{5
+6} %d%n%m {-gmt 1} 0 1244160000 NONE
+{05 06} {%d% %m} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5x6 %dX%m {-gmt 1} 0 1244160000 NONE
+5q %d%q {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5%q %d%q {-gmt 1} 0 1233792000 NONE
+5%E %d%E {-gmt 1} 0 1233792000 NONE
+5% %d% {-gmt 1} 0 1233792000 NONE
+{} {} {-gmt 1} 0 1234483200 NONE
+x {} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{} %Y {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{ 2012-01-02 } %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+{2012 -01-02} %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02x %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+1582-10-10 %Y-%m-%d {-gmt 1} 0 -12218860800 NONE
+1700-02-29 %Y-%m-%d {-gmt 1} 0 -8514374400 NONE
+0001-01-01 %Y-%m-%d {-gmt 1} 0 -62135769600 NONE
+0000-01-01 %Y-%m-%d {-gmt 1} 0 -62167392000 NONE
+9999-12-31 %Y-%m-%d {-gmt 1} 0 253402214400 NONE
+{99990 1} {%J %H} {-gmt 1} 0 -202227663600 NONE
+5373485 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+5373484 %J {-gmt 1} 0 253402214400 NONE
+99999999 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+{2012-01-02 Tue} {%Y-%m-%d %a} {-gmt 1} 1 {unable to convert input string: invalid day of week} {CLOCK invInpStr {day of week}}
+{2012-01-02 Mon} {%Y-%m-%d %a} {-gmt 1} 0 1325462400 NONE
+{Tue 5} {%a %d} {-gmt 1} 1 {unable to convert input string: invalid day of week} {CLOCK invInpStr {day of week}}
+{2012 Tue} {%Y %a} {-gmt 1} 0 1329177600 NONE
+{02 2012 Tue} {%m %Y %a} {-gmt 1} 1 {unable to convert input string: invalid day of week} {CLOCK invInpStr {day of week}}
+{2012-01-02 2011 05 3} {%Y-%m-%d %G %V %u} {-gmt 1} 1 {unable to convert input string: ambiguous year} {CLOCK invInpStr year}
+{2012 100 01 02} {%Y %j %m %d} {-gmt 1} 1 {unable to convert input string: ambiguous day} {CLOCK invInpStr day}
+{1 2 2012 2011} {%m %d %Y %y} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000.5 %Ej {-gmt 1} 0 1245283200 NONE
+2455000.25 %EJ {-gmt 1} 0 1245218400 NONE
+2455000 %Ej {-gmt 1} 0 1245240000 NONE
+2455000 %EJ {-gmt 1} 0 1245196800 NONE
+-5000 %Es {-gmt 1} 0 -5000 NONE
+2.5 %EJ {-gmt 1} 0 -210866587200 NONE
+{2012-03-11 02:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 1 {unable to convert input string: invalid time (does not exist in this time-zone)} {CLOCK invInpStr out-of-time}
+{2012-11-04 01:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 0 1352007000 NONE
+2012-07-04 %Y-%m-%d {-timezone :America/New_York} 0 1341374400 NONE
+{10:00 +0000} {%H:%M %z} {-timezone :America/New_York} 0 1234519200 NONE
+10:00 %H:%M {-timezone :America/New_York} 0 1234537200 NONE
+{2012-07-04 5 utc} {%Y-%m-%d %H %Z} {-timezone :America/New_York} 0 1341378000 NONE
+==== 9.0 stdin ====
+{2012-01-02 3:04 PM} {%Y-%m-%d %I:%M %p} {-gmt 1} 0 1325516640 NONE
+{2012-01-02 12:04 am} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325462640 NONE
+{2012-01-02 12:04 p} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325505840 NONE
+{2012-01-02 15:04} {%D %R} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{01/02/2012 15:04:05} {%D %T} {-gmt 1} 0 1325516645 NONE
+01/02/12 %D {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Mon Jan  2 15:04:05 2012} %c {-gmt 1} 0 1325516645 NONE
+{Mon Jan 2 15:04:05 2012} {%a %b %e %T %Y} {-gmt 1} 0 1325516645 NONE
+20120102T150405 %Y%m%dT%H%M%S {-gmt 1} 0 1325516645 NONE
+2012-1-2 %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+2012-13-01 %Y-%m-%d {-gmt 1} 1 {unable to convert input string: invalid month} {CLOCK invInpStr month}
+2012-02-31 %Y-%m-%d {-gmt 1} 1 {unable to convert input string: invalid day} {CLOCK invInpStr day}
+2012-02-00 %Y-%m-%d {-gmt 1} 1 {unable to convert input string: invalid day} {CLOCK invInpStr day}
+{12 5} {%m %d} {-gmt 1} 0 1259971200 NONE
+2012 %Y {-gmt 1} 0 1329091200 NONE
+12 %y {-gmt 1} 0 1329091200 NONE
+38 %y {-gmt 1} 0 -1006128000 NONE
+37 %y {-gmt 1} 0 2118096000 NONE
+5 %m {-gmt 1} 0 1242172800 NONE
+7 %d {-gmt 1} 0 1233964800 NONE
+31 %d {-gmt 1} 0 1236038400 NONE
+45 %d {-gmt 1} 1 {unable to convert input string: invalid day} {CLOCK invInpStr day}
+100 %j {-gmt 1} 0 1239321600 NONE
+{2012 366} {%Y %j} {-gmt 1} 0 1356912000 NONE
+{2011 366} {%Y %j} {-gmt 1} 1 {unable to convert input string: invalid day of year} {CLOCK invInpStr {day of year}}
+400 %j {-gmt 1} 1 {unable to convert input string: invalid day of year} {CLOCK invInpStr {day of year}}
+2012-W05-3 %G-W%V-%u {-gmt 1} 0 1328054400 NONE
+12-W05-3 %g-W%V-%u {-gmt 1} 0 1328054400 NONE
+W05-3 W%V-%u {-gmt 1} 0 1233100800 NONE
+W05 W%V {-gmt 1} 0 1233273600 NONE
+3 %u {-gmt 1} 0 1234310400 NONE
+0 %w {-gmt 1} 0 1234656000 NONE
+8 %u {-gmt 1} 1 {day of week is greater than 7} {CLOCK badDayOfWeek}
+Wed %a {-gmt 1} 0 1234310400 NONE
+wednesday %A {-gmt 1} 0 1234310400 NONE
+we %a {-gmt 1} 0 1234310400 NONE
+W %a {-gmt 1} 0 1234310400 NONE
+T %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Janu 2} {%b %d} {-gmt 1} 0 1230854400 NONE
+{Ja 2} {%b %d} {-gmt 1} 0 1230854400 NONE
+{Ma 2} {%b %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{JUNE 5 2010} {%B %d %Y} {-gmt 1} 0 1275696000 NONE
+2455000 %J {-gmt 1} 0 1245196800 NONE
+{2455000 5:06} {%J %H:%M} {-gmt 1} 0 1245215160 NONE
+12:30 %H:%M {-gmt 1} 0 1234528200 NONE
+12 %H {-gmt 1} 0 1234526400 NONE
+30 %M {-gmt 1} 0 1234485000 NONE
+{30 5} {%M %S} {-gmt 1} 0 1234485005 NONE
+24:00 %H:%M {-gmt 1} 0 1234569600 NONE
+24:01 %H:%M {-gmt 1} 1 {unable to convert input string: invalid time} {CLOCK invInpStr time}
+25 %H {-gmt 1} 1 {unable to convert input string: invalid time (hour)} {CLOCK invInpStr hour}
+10:61 %H:%M {-gmt 1} 1 {unable to convert input string: invalid time (minutes)} {CLOCK invInpStr minutes}
+10:10:61 %H:%M:%S {-gmt 1} 1 {unable to convert input string: invalid time} {CLOCK invInpStr seconds}
+{13 PM} {%I %p} {-gmt 1} 1 {unable to convert input string: invalid time (hour)} {CLOCK invInpStr hour}
+{13 PM} {%H %p} {-gmt 1} 1 {unable to convert input string: invalid time (hour)} {CLOCK invInpStr hour}
+{0 AM} {%I %p} {-gmt 1} 0 1234483200 NONE
+5 %I {-gmt 1} 0 1234501200 NONE
+3 %l {-gmt 1} 0 1234494000 NONE
+{ 3} %k {-gmt 1} 0 1234494000 NONE
+1000 %s {-gmt 1} 0 1000 NONE
+-1000 %s {-gmt 1} 0 -1000 NONE
+{ +1000} %s {-gmt 1} 0 1000 NONE
+{5000 2012} {%s %Y} {-gmt 1} 0 5000 NONE
+99999999999999999999 %s {-gmt 1} 1 {integer value too large to represent} {CLOCK dateTooLarge}
+{2012-01-02 15:04 +0100} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325513040 NONE
+{2012-01-02 15:04 +01:30} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325511240 NONE
+{2012-01-02 15:04 -013015} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325522055 NONE
+{2012-01-02 15:04 EST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325534640 NONE
+{2012-01-02 15:04 CEST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325509440 NONE
+{2012-01-02 15:04 xyz} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {time zone ":xyz" not found} {CLOCK badTimeZone :xyz}
+{2012-01-02 15:04} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{2012-01-02 15:04 z} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325516640 NONE
+{EST 2012-01-02 15:04} {%Z %Y-%m-%d %H:%M} {-gmt 1} 0 1325534640 NONE
+{C.E. 2012-01-02} {%EE %Y-%m-%d} {-gmt 1} 0 1325462400 NONE
+{B.C.E. 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 0 -63517996800 NONE
+{bc 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{A.D. 1066 10 14} {%EE %Y %m %d} {-gmt 1} 0 -28502236800 NONE
+44 %EY {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012 %EY {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %EY-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %Ex {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+01/02/2012 %Ex {-gmt 1} 0 1325462400 NONE
+10:11:12 %EX {-gmt 1} 0 1234519872 NONE
+10:11:12 %X {-gmt 1} 0 1234519872 NONE
+{10:11:12 pm} %r {-gmt 1} 0 1234563072 NONE
+{Mon Jan 02 15:04:05 GMT 2012} %+ {-gmt 1} 0 1325516645 NONE
+{02 01 12} {%Od %Om %Oy} {-gmt 1} 0 1325462400 NONE
+{2 1 12} {%Od %Om %Oy} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 4 5} {%OH %OM %OS} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 04 05} {%OH %OM %OS} {-gmt 1} 0 1234537445 NONE
+{03 pm} {%OI %p} {-gmt 1} 0 1234537200 NONE
+05 %Ou {-gmt 1} 0 1234483200 NONE
+3 %Ow {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{20 12-01-02} {%C %y-%m-%d} {-gmt 1} 0 1325462400 NONE
+20 %C {-gmt 1} 0 1234483200 NONE
+{2012 39 1 2} {%Y %U %m %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5% %d%% {-gmt 1} 0 1233792000 NONE
+{5  6} {%d %m} {-gmt 1} 0 1244160000 NONE
+{5 6} %d%m {-gmt 1} 0 1244160000 NONE
+56 %d%m {-gmt 1} 0 1244160000 NONE
+{5	6} %d%t%m {-gmt 1} 0 1244160000 NONE
+{5
+6} %d%n%m {-gmt 1} 0 1244160000 NONE
+{05 06} {%d% %m} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5x6 %dX%m {-gmt 1} 0 1244160000 NONE
+5q %d%q {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5%q %d%q {-gmt 1} 0 1233792000 NONE
+5%E %d%E {-gmt 1} 0 1233792000 NONE
+5% %d% {-gmt 1} 0 1233792000 NONE
+{} {} {-gmt 1} 0 1234483200 NONE
+x {} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{} %Y {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{ 2012-01-02 } %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+{2012 -01-02} %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02x %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+1582-10-10 %Y-%m-%d {-gmt 1} 0 -12218860800 NONE
+1700-02-29 %Y-%m-%d {-gmt 1} 0 -8514374400 NONE
+0001-01-01 %Y-%m-%d {-gmt 1} 0 -62135769600 NONE
+0000-01-01 %Y-%m-%d {-gmt 1} 0 -62167392000 NONE
+9999-12-31 %Y-%m-%d {-gmt 1} 0 253402214400 NONE
+{99990 1} {%J %H} {-gmt 1} 0 -202227663600 NONE
+5373485 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+5373484 %J {-gmt 1} 0 253402214400 NONE
+99999999 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+{2012-01-02 Tue} {%Y-%m-%d %a} {-gmt 1} 1 {unable to convert input string: invalid day of week} {CLOCK invInpStr {day of week}}
+{2012-01-02 Mon} {%Y-%m-%d %a} {-gmt 1} 0 1325462400 NONE
+{Tue 5} {%a %d} {-gmt 1} 1 {unable to convert input string: invalid day of week} {CLOCK invInpStr {day of week}}
+{2012 Tue} {%Y %a} {-gmt 1} 0 1329177600 NONE
+{02 2012 Tue} {%m %Y %a} {-gmt 1} 1 {unable to convert input string: invalid day of week} {CLOCK invInpStr {day of week}}
+{2012-01-02 2011 05 3} {%Y-%m-%d %G %V %u} {-gmt 1} 1 {unable to convert input string: ambiguous year} {CLOCK invInpStr year}
+{2012 100 01 02} {%Y %j %m %d} {-gmt 1} 1 {unable to convert input string: ambiguous day} {CLOCK invInpStr day}
+{1 2 2012 2011} {%m %d %Y %y} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000.5 %Ej {-gmt 1} 0 1245283200 NONE
+2455000.25 %EJ {-gmt 1} 0 1245218400 NONE
+2455000 %Ej {-gmt 1} 0 1245240000 NONE
+2455000 %EJ {-gmt 1} 0 1245196800 NONE
+-5000 %Es {-gmt 1} 0 -5000 NONE
+2.5 %EJ {-gmt 1} 0 -210866587200 NONE
+{2012-03-11 02:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 1 {unable to convert input string: invalid time (does not exist in this time-zone)} {CLOCK invInpStr out-of-time}
+{2012-11-04 01:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 0 1352007000 NONE
+2012-07-04 %Y-%m-%d {-timezone :America/New_York} 0 1341374400 NONE
+{10:00 +0000} {%H:%M %z} {-timezone :America/New_York} 0 1234519200 NONE
+10:00 %H:%M {-timezone :America/New_York} 0 1234537200 NONE
+{2012-07-04 5 utc} {%Y-%m-%d %H %Z} {-timezone :America/New_York} 0 1341378000 NONE
+==== 9.1 file ====
+{2012-01-02 3:04 PM} {%Y-%m-%d %I:%M %p} {-gmt 1} 0 1325516640 NONE
+{2012-01-02 12:04 am} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325462640 NONE
+{2012-01-02 12:04 p} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325505840 NONE
+{2012-01-02 15:04} {%D %R} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{01/02/2012 15:04:05} {%D %T} {-gmt 1} 0 1325516645 NONE
+01/02/12 %D {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Mon Jan  2 15:04:05 2012} %c {-gmt 1} 0 1325516645 NONE
+{Mon Jan 2 15:04:05 2012} {%a %b %e %T %Y} {-gmt 1} 0 1325516645 NONE
+20120102T150405 %Y%m%dT%H%M%S {-gmt 1} 0 1325516645 NONE
+2012-1-2 %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+2012-13-01 %Y-%m-%d {-gmt 1} 1 {unable to convert input string: invalid month} {CLOCK invInpStr month}
+2012-02-31 %Y-%m-%d {-gmt 1} 1 {unable to convert input string: invalid day} {CLOCK invInpStr day}
+2012-02-00 %Y-%m-%d {-gmt 1} 1 {unable to convert input string: invalid day} {CLOCK invInpStr day}
+{12 5} {%m %d} {-gmt 1} 0 1259971200 NONE
+2012 %Y {-gmt 1} 0 1329091200 NONE
+12 %y {-gmt 1} 0 1329091200 NONE
+38 %y {-gmt 1} 0 -1006128000 NONE
+37 %y {-gmt 1} 0 2118096000 NONE
+5 %m {-gmt 1} 0 1242172800 NONE
+7 %d {-gmt 1} 0 1233964800 NONE
+31 %d {-gmt 1} 0 1236038400 NONE
+45 %d {-gmt 1} 1 {unable to convert input string: invalid day} {CLOCK invInpStr day}
+100 %j {-gmt 1} 0 1239321600 NONE
+{2012 366} {%Y %j} {-gmt 1} 0 1356912000 NONE
+{2011 366} {%Y %j} {-gmt 1} 1 {unable to convert input string: invalid day of year} {CLOCK invInpStr {day of year}}
+400 %j {-gmt 1} 1 {unable to convert input string: invalid day of year} {CLOCK invInpStr {day of year}}
+2012-W05-3 %G-W%V-%u {-gmt 1} 0 1328054400 NONE
+12-W05-3 %g-W%V-%u {-gmt 1} 0 1328054400 NONE
+W05-3 W%V-%u {-gmt 1} 0 1233100800 NONE
+W05 W%V {-gmt 1} 0 1233273600 NONE
+3 %u {-gmt 1} 0 1234310400 NONE
+0 %w {-gmt 1} 0 1234656000 NONE
+8 %u {-gmt 1} 1 {day of week is greater than 7} {CLOCK badDayOfWeek}
+Wed %a {-gmt 1} 0 1234310400 NONE
+wednesday %A {-gmt 1} 0 1234310400 NONE
+we %a {-gmt 1} 0 1234310400 NONE
+W %a {-gmt 1} 0 1234310400 NONE
+T %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Janu 2} {%b %d} {-gmt 1} 0 1230854400 NONE
+{Ja 2} {%b %d} {-gmt 1} 0 1230854400 NONE
+{Ma 2} {%b %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{JUNE 5 2010} {%B %d %Y} {-gmt 1} 0 1275696000 NONE
+2455000 %J {-gmt 1} 0 1245196800 NONE
+{2455000 5:06} {%J %H:%M} {-gmt 1} 0 1245215160 NONE
+12:30 %H:%M {-gmt 1} 0 1234528200 NONE
+12 %H {-gmt 1} 0 1234526400 NONE
+30 %M {-gmt 1} 0 1234485000 NONE
+{30 5} {%M %S} {-gmt 1} 0 1234485005 NONE
+24:00 %H:%M {-gmt 1} 0 1234569600 NONE
+24:01 %H:%M {-gmt 1} 1 {unable to convert input string: invalid time} {CLOCK invInpStr time}
+25 %H {-gmt 1} 1 {unable to convert input string: invalid time (hour)} {CLOCK invInpStr hour}
+10:61 %H:%M {-gmt 1} 1 {unable to convert input string: invalid time (minutes)} {CLOCK invInpStr minutes}
+10:10:61 %H:%M:%S {-gmt 1} 1 {unable to convert input string: invalid time} {CLOCK invInpStr seconds}
+{13 PM} {%I %p} {-gmt 1} 1 {unable to convert input string: invalid time (hour)} {CLOCK invInpStr hour}
+{13 PM} {%H %p} {-gmt 1} 1 {unable to convert input string: invalid time (hour)} {CLOCK invInpStr hour}
+{0 AM} {%I %p} {-gmt 1} 0 1234483200 NONE
+5 %I {-gmt 1} 0 1234501200 NONE
+3 %l {-gmt 1} 0 1234494000 NONE
+{ 3} %k {-gmt 1} 0 1234494000 NONE
+1000 %s {-gmt 1} 0 1000 NONE
+-1000 %s {-gmt 1} 0 -1000 NONE
+{ +1000} %s {-gmt 1} 0 1000 NONE
+{5000 2012} {%s %Y} {-gmt 1} 0 5000 NONE
+99999999999999999999 %s {-gmt 1} 1 {integer value too large to represent} {CLOCK dateTooLarge}
+{2012-01-02 15:04 +0100} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325513040 NONE
+{2012-01-02 15:04 +01:30} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325511240 NONE
+{2012-01-02 15:04 -013015} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325522055 NONE
+{2012-01-02 15:04 EST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325534640 NONE
+{2012-01-02 15:04 CEST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325509440 NONE
+{2012-01-02 15:04 xyz} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {time zone ":xyz" not found} {CLOCK badTimeZone :xyz}
+{2012-01-02 15:04} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{2012-01-02 15:04 z} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325516640 NONE
+{EST 2012-01-02 15:04} {%Z %Y-%m-%d %H:%M} {-gmt 1} 0 1325534640 NONE
+{C.E. 2012-01-02} {%EE %Y-%m-%d} {-gmt 1} 0 1325462400 NONE
+{B.C.E. 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 0 -63517996800 NONE
+{bc 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{A.D. 1066 10 14} {%EE %Y %m %d} {-gmt 1} 0 -28502236800 NONE
+44 %EY {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012 %EY {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %EY-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %Ex {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+01/02/2012 %Ex {-gmt 1} 0 1325462400 NONE
+10:11:12 %EX {-gmt 1} 0 1234519872 NONE
+10:11:12 %X {-gmt 1} 0 1234519872 NONE
+{10:11:12 pm} %r {-gmt 1} 0 1234563072 NONE
+{Mon Jan 02 15:04:05 GMT 2012} %+ {-gmt 1} 0 1325516645 NONE
+{02 01 12} {%Od %Om %Oy} {-gmt 1} 0 1325462400 NONE
+{2 1 12} {%Od %Om %Oy} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 4 5} {%OH %OM %OS} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 04 05} {%OH %OM %OS} {-gmt 1} 0 1234537445 NONE
+{03 pm} {%OI %p} {-gmt 1} 0 1234537200 NONE
+05 %Ou {-gmt 1} 0 1234483200 NONE
+3 %Ow {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{20 12-01-02} {%C %y-%m-%d} {-gmt 1} 0 1325462400 NONE
+20 %C {-gmt 1} 0 1234483200 NONE
+{2012 39 1 2} {%Y %U %m %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5% %d%% {-gmt 1} 0 1233792000 NONE
+{5  6} {%d %m} {-gmt 1} 0 1244160000 NONE
+{5 6} %d%m {-gmt 1} 0 1244160000 NONE
+56 %d%m {-gmt 1} 0 1244160000 NONE
+{5	6} %d%t%m {-gmt 1} 0 1244160000 NONE
+{5
+6} %d%n%m {-gmt 1} 0 1244160000 NONE
+{05 06} {%d% %m} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5x6 %dX%m {-gmt 1} 0 1244160000 NONE
+5q %d%q {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5%q %d%q {-gmt 1} 0 1233792000 NONE
+5%E %d%E {-gmt 1} 0 1233792000 NONE
+5% %d% {-gmt 1} 0 1233792000 NONE
+{} {} {-gmt 1} 0 1234483200 NONE
+x {} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{} %Y {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{ 2012-01-02 } %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+{2012 -01-02} %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02x %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+1582-10-10 %Y-%m-%d {-gmt 1} 0 -12218860800 NONE
+1700-02-29 %Y-%m-%d {-gmt 1} 0 -8514374400 NONE
+0001-01-01 %Y-%m-%d {-gmt 1} 0 -62135769600 NONE
+0000-01-01 %Y-%m-%d {-gmt 1} 0 -62167392000 NONE
+9999-12-31 %Y-%m-%d {-gmt 1} 0 253402214400 NONE
+{99990 1} {%J %H} {-gmt 1} 0 -202227663600 NONE
+5373485 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+5373484 %J {-gmt 1} 0 253402214400 NONE
+99999999 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+{2012-01-02 Tue} {%Y-%m-%d %a} {-gmt 1} 1 {unable to convert input string: invalid day of week} {CLOCK invInpStr {day of week}}
+{2012-01-02 Mon} {%Y-%m-%d %a} {-gmt 1} 0 1325462400 NONE
+{Tue 5} {%a %d} {-gmt 1} 1 {unable to convert input string: invalid day of week} {CLOCK invInpStr {day of week}}
+{2012 Tue} {%Y %a} {-gmt 1} 0 1329177600 NONE
+{02 2012 Tue} {%m %Y %a} {-gmt 1} 1 {unable to convert input string: invalid day of week} {CLOCK invInpStr {day of week}}
+{2012-01-02 2011 05 3} {%Y-%m-%d %G %V %u} {-gmt 1} 1 {unable to convert input string: ambiguous year} {CLOCK invInpStr year}
+{2012 100 01 02} {%Y %j %m %d} {-gmt 1} 1 {unable to convert input string: ambiguous day} {CLOCK invInpStr day}
+{1 2 2012 2011} {%m %d %Y %y} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000.5 %Ej {-gmt 1} 0 1245283200 NONE
+2455000.25 %EJ {-gmt 1} 0 1245218400 NONE
+2455000 %Ej {-gmt 1} 0 1245240000 NONE
+2455000 %EJ {-gmt 1} 0 1245196800 NONE
+-5000 %Es {-gmt 1} 0 -5000 NONE
+2.5 %EJ {-gmt 1} 0 -210866587200 NONE
+{2012-03-11 02:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 1 {unable to convert input string: invalid time (does not exist in this time-zone)} {CLOCK invInpStr out-of-time}
+{2012-11-04 01:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 0 1352007000 NONE
+2012-07-04 %Y-%m-%d {-timezone :America/New_York} 0 1341374400 NONE
+{10:00 +0000} {%H:%M %z} {-timezone :America/New_York} 0 1234519200 NONE
+10:00 %H:%M {-timezone :America/New_York} 0 1234537200 NONE
+{2012-07-04 5 utc} {%Y-%m-%d %H %Z} {-timezone :America/New_York} 0 1341378000 NONE
+==== 9.1 stdin ====
+{2012-01-02 3:04 PM} {%Y-%m-%d %I:%M %p} {-gmt 1} 0 1325516640 NONE
+{2012-01-02 12:04 am} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325462640 NONE
+{2012-01-02 12:04 p} {%Y-%m-%d %I:%M %P} {-gmt 1} 0 1325505840 NONE
+{2012-01-02 15:04} {%D %R} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{01/02/2012 15:04:05} {%D %T} {-gmt 1} 0 1325516645 NONE
+01/02/12 %D {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Mon Jan  2 15:04:05 2012} %c {-gmt 1} 0 1325516645 NONE
+{Mon Jan 2 15:04:05 2012} {%a %b %e %T %Y} {-gmt 1} 0 1325516645 NONE
+20120102T150405 %Y%m%dT%H%M%S {-gmt 1} 0 1325516645 NONE
+2012-1-2 %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+2012-13-01 %Y-%m-%d {-gmt 1} 1 {unable to convert input string: invalid month} {CLOCK invInpStr month}
+2012-02-31 %Y-%m-%d {-gmt 1} 1 {unable to convert input string: invalid day} {CLOCK invInpStr day}
+2012-02-00 %Y-%m-%d {-gmt 1} 1 {unable to convert input string: invalid day} {CLOCK invInpStr day}
+{12 5} {%m %d} {-gmt 1} 0 1259971200 NONE
+2012 %Y {-gmt 1} 0 1329091200 NONE
+12 %y {-gmt 1} 0 1329091200 NONE
+38 %y {-gmt 1} 0 -1006128000 NONE
+37 %y {-gmt 1} 0 2118096000 NONE
+5 %m {-gmt 1} 0 1242172800 NONE
+7 %d {-gmt 1} 0 1233964800 NONE
+31 %d {-gmt 1} 0 1236038400 NONE
+45 %d {-gmt 1} 1 {unable to convert input string: invalid day} {CLOCK invInpStr day}
+100 %j {-gmt 1} 0 1239321600 NONE
+{2012 366} {%Y %j} {-gmt 1} 0 1356912000 NONE
+{2011 366} {%Y %j} {-gmt 1} 1 {unable to convert input string: invalid day of year} {CLOCK invInpStr {day of year}}
+400 %j {-gmt 1} 1 {unable to convert input string: invalid day of year} {CLOCK invInpStr {day of year}}
+2012-W05-3 %G-W%V-%u {-gmt 1} 0 1328054400 NONE
+12-W05-3 %g-W%V-%u {-gmt 1} 0 1328054400 NONE
+W05-3 W%V-%u {-gmt 1} 0 1233100800 NONE
+W05 W%V {-gmt 1} 0 1233273600 NONE
+3 %u {-gmt 1} 0 1234310400 NONE
+0 %w {-gmt 1} 0 1234656000 NONE
+8 %u {-gmt 1} 1 {day of week is greater than 7} {CLOCK badDayOfWeek}
+Wed %a {-gmt 1} 0 1234310400 NONE
+wednesday %A {-gmt 1} 0 1234310400 NONE
+we %a {-gmt 1} 0 1234310400 NONE
+W %a {-gmt 1} 0 1234310400 NONE
+T %a {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{Janu 2} {%b %d} {-gmt 1} 0 1230854400 NONE
+{Ja 2} {%b %d} {-gmt 1} 0 1230854400 NONE
+{Ma 2} {%b %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{JUNE 5 2010} {%B %d %Y} {-gmt 1} 0 1275696000 NONE
+2455000 %J {-gmt 1} 0 1245196800 NONE
+{2455000 5:06} {%J %H:%M} {-gmt 1} 0 1245215160 NONE
+12:30 %H:%M {-gmt 1} 0 1234528200 NONE
+12 %H {-gmt 1} 0 1234526400 NONE
+30 %M {-gmt 1} 0 1234485000 NONE
+{30 5} {%M %S} {-gmt 1} 0 1234485005 NONE
+24:00 %H:%M {-gmt 1} 0 1234569600 NONE
+24:01 %H:%M {-gmt 1} 1 {unable to convert input string: invalid time} {CLOCK invInpStr time}
+25 %H {-gmt 1} 1 {unable to convert input string: invalid time (hour)} {CLOCK invInpStr hour}
+10:61 %H:%M {-gmt 1} 1 {unable to convert input string: invalid time (minutes)} {CLOCK invInpStr minutes}
+10:10:61 %H:%M:%S {-gmt 1} 1 {unable to convert input string: invalid time} {CLOCK invInpStr seconds}
+{13 PM} {%I %p} {-gmt 1} 1 {unable to convert input string: invalid time (hour)} {CLOCK invInpStr hour}
+{13 PM} {%H %p} {-gmt 1} 1 {unable to convert input string: invalid time (hour)} {CLOCK invInpStr hour}
+{0 AM} {%I %p} {-gmt 1} 0 1234483200 NONE
+5 %I {-gmt 1} 0 1234501200 NONE
+3 %l {-gmt 1} 0 1234494000 NONE
+{ 3} %k {-gmt 1} 0 1234494000 NONE
+1000 %s {-gmt 1} 0 1000 NONE
+-1000 %s {-gmt 1} 0 -1000 NONE
+{ +1000} %s {-gmt 1} 0 1000 NONE
+{5000 2012} {%s %Y} {-gmt 1} 0 5000 NONE
+99999999999999999999 %s {-gmt 1} 1 {integer value too large to represent} {CLOCK dateTooLarge}
+{2012-01-02 15:04 +0100} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325513040 NONE
+{2012-01-02 15:04 +01:30} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325511240 NONE
+{2012-01-02 15:04 -013015} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325522055 NONE
+{2012-01-02 15:04 EST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325534640 NONE
+{2012-01-02 15:04 CEST} {%Y-%m-%d %H:%M %Z} {-gmt 1} 0 1325509440 NONE
+{2012-01-02 15:04 xyz} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {time zone ":xyz" not found} {CLOCK badTimeZone :xyz}
+{2012-01-02 15:04} {%Y-%m-%d %H:%M %Z} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{2012-01-02 15:04 z} {%Y-%m-%d %H:%M %z} {-gmt 1} 0 1325516640 NONE
+{EST 2012-01-02 15:04} {%Z %Y-%m-%d %H:%M} {-gmt 1} 0 1325534640 NONE
+{C.E. 2012-01-02} {%EE %Y-%m-%d} {-gmt 1} 0 1325462400 NONE
+{B.C.E. 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 0 -63517996800 NONE
+{bc 0044-03-15} {%EE %Y-%m-%d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{A.D. 1066 10 14} {%EE %Y %m %d} {-gmt 1} 0 -28502236800 NONE
+44 %EY {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012 %EY {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %EY-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02 %Ex {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+01/02/2012 %Ex {-gmt 1} 0 1325462400 NONE
+10:11:12 %EX {-gmt 1} 0 1234519872 NONE
+10:11:12 %X {-gmt 1} 0 1234519872 NONE
+{10:11:12 pm} %r {-gmt 1} 0 1234563072 NONE
+{Mon Jan 02 15:04:05 GMT 2012} %+ {-gmt 1} 0 1325516645 NONE
+{02 01 12} {%Od %Om %Oy} {-gmt 1} 0 1325462400 NONE
+{2 1 12} {%Od %Om %Oy} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 4 5} {%OH %OM %OS} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{15 04 05} {%OH %OM %OS} {-gmt 1} 0 1234537445 NONE
+{03 pm} {%OI %p} {-gmt 1} 0 1234537200 NONE
+05 %Ou {-gmt 1} 0 1234483200 NONE
+3 %Ow {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{20 12-01-02} {%C %y-%m-%d} {-gmt 1} 0 1325462400 NONE
+20 %C {-gmt 1} 0 1234483200 NONE
+{2012 39 1 2} {%Y %U %m %d} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5% %d%% {-gmt 1} 0 1233792000 NONE
+{5  6} {%d %m} {-gmt 1} 0 1244160000 NONE
+{5 6} %d%m {-gmt 1} 0 1244160000 NONE
+56 %d%m {-gmt 1} 0 1244160000 NONE
+{5	6} %d%t%m {-gmt 1} 0 1244160000 NONE
+{5
+6} %d%n%m {-gmt 1} 0 1244160000 NONE
+{05 06} {%d% %m} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5x6 %dX%m {-gmt 1} 0 1244160000 NONE
+5q %d%q {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+5%q %d%q {-gmt 1} 0 1233792000 NONE
+5%E %d%E {-gmt 1} 0 1233792000 NONE
+5% %d% {-gmt 1} 0 1233792000 NONE
+{} {} {-gmt 1} 0 1234483200 NONE
+x {} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{} %Y {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+{ 2012-01-02 } %Y-%m-%d {-gmt 1} 0 1325462400 NONE
+{2012 -01-02} %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2012-01-02x %Y-%m-%d {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+1582-10-10 %Y-%m-%d {-gmt 1} 0 -12218860800 NONE
+1700-02-29 %Y-%m-%d {-gmt 1} 0 -8514374400 NONE
+0001-01-01 %Y-%m-%d {-gmt 1} 0 -62135769600 NONE
+0000-01-01 %Y-%m-%d {-gmt 1} 0 -62167392000 NONE
+9999-12-31 %Y-%m-%d {-gmt 1} 0 253402214400 NONE
+{99990 1} {%J %H} {-gmt 1} 0 -202227663600 NONE
+5373485 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+5373484 %J {-gmt 1} 0 253402214400 NONE
+99999999 %J {-gmt 1} 1 {requested date too large to represent} {CLOCK dateTooLarge}
+{2012-01-02 Tue} {%Y-%m-%d %a} {-gmt 1} 1 {unable to convert input string: invalid day of week} {CLOCK invInpStr {day of week}}
+{2012-01-02 Mon} {%Y-%m-%d %a} {-gmt 1} 0 1325462400 NONE
+{Tue 5} {%a %d} {-gmt 1} 1 {unable to convert input string: invalid day of week} {CLOCK invInpStr {day of week}}
+{2012 Tue} {%Y %a} {-gmt 1} 0 1329177600 NONE
+{02 2012 Tue} {%m %Y %a} {-gmt 1} 1 {unable to convert input string: invalid day of week} {CLOCK invInpStr {day of week}}
+{2012-01-02 2011 05 3} {%Y-%m-%d %G %V %u} {-gmt 1} 1 {unable to convert input string: ambiguous year} {CLOCK invInpStr year}
+{2012 100 01 02} {%Y %j %m %d} {-gmt 1} 1 {unable to convert input string: ambiguous day} {CLOCK invInpStr day}
+{1 2 2012 2011} {%m %d %Y %y} {-gmt 1} 1 {input string does not match supplied format} {CLOCK badInputString}
+2455000.5 %Ej {-gmt 1} 0 1245283200 NONE
+2455000.25 %EJ {-gmt 1} 0 1245218400 NONE
+2455000 %Ej {-gmt 1} 0 1245240000 NONE
+2455000 %EJ {-gmt 1} 0 1245196800 NONE
+-5000 %Es {-gmt 1} 0 -5000 NONE
+2.5 %EJ {-gmt 1} 0 -210866587200 NONE
+{2012-03-11 02:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 1 {unable to convert input string: invalid time (does not exist in this time-zone)} {CLOCK invInpStr out-of-time}
+{2012-11-04 01:30} {%Y-%m-%d %H:%M} {-timezone :America/New_York} 0 1352007000 NONE
+2012-07-04 %Y-%m-%d {-timezone :America/New_York} 0 1341374400 NONE
+{10:00 +0000} {%H:%M %z} {-timezone :America/New_York} 0 1234519200 NONE
+10:00 %H:%M {-timezone :America/New_York} 0 1234537200 NONE
+{2012-07-04 5 utc} {%Y-%m-%d %H %Z} {-timezone :America/New_York} 0 1341378000 NONE
