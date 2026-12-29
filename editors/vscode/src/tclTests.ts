@@ -252,10 +252,11 @@ export class TestPanel implements vscode.Disposable {
 
   async run(
     request: vscode.TestRunRequest,
-    token: vscode.CancellationToken,
+    requested?: vscode.CancellationToken,
     shell?: string,
   ): Promise<void> {
     const run = this.controller.createTestRun(request);
+    const token = requested ?? run.token;
     const needed = new Map<string, number>();
     try {
       for (const [file, wanted] of await this.selection(request)) {
@@ -430,9 +431,7 @@ export class TestPanel implements vscode.Disposable {
     );
     const shell = choice && actions.get(choice);
     if (shell) {
-      const source = new vscode.CancellationTokenSource();
-      await this.run(request, source.token, shell);
-      source.dispose();
+      await this.run(request, undefined, shell);
     }
   }
 }

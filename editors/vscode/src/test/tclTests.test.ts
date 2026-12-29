@@ -149,6 +149,8 @@ suite("Test panel runs", () => {
   let panel: TestPanel;
   let results: string[];
   let output: string;
+  /** The stop button of the run. */
+  let stop: vscode.CancellationTokenSource;
 
   function runner(script: string): string {
     const file = path.join(directory, `runner-${Date.now()}-${Math.random()}`);
@@ -170,6 +172,7 @@ suite("Test panel runs", () => {
     panel.controller.items.add(file);
     results = [];
     output = "";
+    stop = new vscode.CancellationTokenSource();
     const record = (state: string) => (test: vscode.TestItem, detail?: unknown) => {
       const messages = Array.isArray(detail) ? (detail as vscode.TestMessage[]) : [];
       const diff = messages.map((m) => ` ${m.expectedOutput}/${m.actualOutput}`).join("");
@@ -177,6 +180,7 @@ suite("Test panel runs", () => {
     };
     panel.controller.createTestRun = () =>
       ({
+        token: stop.token,
         enqueued: () => undefined,
         started: () => undefined,
         passed: record("passed"),
@@ -254,6 +258,50 @@ suite("Test panel runs", () => {
     assert.strictEqual(args[args.indexOf("--name") + 1], "panel-1.2");
     assert.strictEqual(args.filter((arg) => arg === "--name").length, 1);
     assert.deepStrictEqual(results, ["skipped panel-1.2", "end"]);
+  });
+
+  test("offers to run again with the shell that skipped tests need", async () => {
+    const skipped = {
+      event: "test",
+      file: uri.fsPath,
+      line: 14,
+      name: "panel-1.3",
+      description: "",
+      status: "skipped",
+      durationMs: 0,
+      constraints: "testobj",
+      needsShell: "tcltest",
+    };
+    const lines = printing([skipped, { event: "end", passed: 0, failed: 0, skipped: 1 }], 0);
+    // The second run waits for the stop button.
+    const file = open(`case "$*" in *"--shell tcltest"*) cat > /dev/null;; esac\n${lines}`);
+    const show = vscode.window.showInformationMessage;
+    let offered: string[] = [];
+    const again = new Promise<void>((resolve) => {
+      const recorded = panel.controller.createTestRun;
+      panel.controller.createTestRun = (request) => {
+        const run = recorded(request);
+        if (offered.length > 0) {
+          setTimeout(() => stop.cancel(), 300);
+          run.end = resolve;
+        }
+        return run;
+      };
+    });
+    vscode.window.showInformationMessage = (async (message: string, action: string) => {
+      offered = [message, action];
+      return action;
+    }) as unknown as typeof show;
+    try {
+      await panel.run(new vscode.TestRunRequest([file]), never);
+      await again;
+    } finally {
+      vscode.window.showInformationMessage = show;
+    }
+    assert.strictEqual(offered[1], "Run with tcltest");
+    assert.ok(offered[0].startsWith("1 "), offered[0]);
+    const args = argumentsOfRunner();
+    assert.strictEqual(args[args.indexOf("--shell") + 1], "tcltest");
   });
 
   test("shows why a file could not run", async () => {
