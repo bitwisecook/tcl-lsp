@@ -19,7 +19,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
 | H | 0 | 1 | 12 | 3 | 0 | 16 |
 | J | 2 | 0 | 0 | 1 | 0 | 3 |
-| all | 23 | 25 | 73 | 213 | 436 | 770 |
+| all | 23 | 25 | 73 | 214 | 436 | 771 |
 
 ## Lane A
 
