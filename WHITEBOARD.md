@@ -158,8 +158,8 @@ Board items there with no issue number: QSS.3 is #3351 and #3352 (lane F, PR 343
 | E | `variables-lookup/v04`, `v07`, `v18`, `v19` | Rename offers no edits for a namespace or global variable |
 | E | `variables-lookup/v23` | Definition, references and hover of an `lassign` variable |
 | A | `regex-patterns/r07`, `errors-returns/e14`, `e25`, `encodings-channels/e03`, `event-loop/ev08`, `dispatch/c12` | Rewrites no longer made (O101, O102, O107, O112, O116, O129), and I230 in `e14` |
-| B | `unknown-autoload/u13` | False W210 on `$::errorCode` after a caught error; tclsh always sets it there |
-| B | `regex-patterns/r11`, `event-loop/ev16` | W210 on lines 22 and 26; W211 on line 2 |
+| B | `unknown-autoload/u13` | Fixed in PR 3652: no W210 on `$::errorCode` after a caught error |
+| B | `regex-patterns/r11`, `event-loop/ev16` | `ev16` is fixed in PR 3652. `r11` gives no W210 on lines 22 and 26 on `rust` either, so its saved answer is to be updated |
 | D | `comments-continuations/c11` | `errorInfo` of a substitution with two commands. A script file with `set l [list x;y]` misses `invoked from within "set l [list x;y]"`; inside a procedure `tclvm` adds that frame and tclsh does not. |
 
 ## Log
@@ -220,3 +220,4 @@ Board items there with no issue number: QSS.3 is #3351 and #3352 (lane F, PR 343
 - 2026-12-29: lane H: the `main` branches of the six F5 repos are merged into `tcl-lsp-work` and tested, not pushed (bundles in the project files, `merge-queue/f5-pending`). f5q-rs fails 7 tests: 5 wait for PR 3646, 2 for the iRule simulator (lane D).
 - 2026-12-29: the shared traffic map that `rust` made between `fc7cc732c7` and `1d0d55276a` changes no event data there. It is not ported, because 8 of `work`'s event rows differ on purpose (`bfc0ef87a8`).
 - 2026-12-29: merge queue: PRs 3632, 3633, 3646 and 3648 are being tested in one tree, with the fixes for Rust 1.101.
+- 2026-12-29: lane B: [PR 3652](https://github.com/bitwisecook/tcl-lsp/pull/3652) is final at `27a85f5608` on `work` `457891549b`. It covers the remaining lane B rows but #3590 and #3599. Next, in a third pull request: those two, named tests for #3593 and #3598, five editor tests of `diagnostics::variable_flow`, W211 in a procedure that contains a `foreach`, and six tests of `tcltest_corpus_cli.rs` and `top_level_identity_cli.rs` that `work` fails. `tcl-cli --test cli` can hang under load on a lock in `tcl-cli-support/src/worker.rs`; `--test-threads=1` avoids it.
