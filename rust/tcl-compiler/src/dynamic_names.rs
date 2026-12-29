@@ -1163,7 +1163,7 @@ fn scan_command(
     }
     let expression = role_words(command, words, ArgRole::Expr, commands.registry)
         .into_iter()
-        .filter(|&index| !arg_braced.is_some_and(|braced| braced.get(index) == Some(&true)))
+        .filter(|&index| arg_braced.is_none_or(|braced| braced.get(index) != Some(&true)))
         .filter_map(|index| arg_strs.get(index).copied())
         .collect::<Vec<_>>()
         .join(" ");
@@ -1533,7 +1533,7 @@ mod tests {
         let read = |body: &str| barrier_for(&format!("proc f {{v}} {{ {body} }}\n"));
         for body in [
             r#"return [expr "\$$v + 1"]"#,
-            r#"expr \$$v"#,
+            r"expr \$$v",
             r#"set q [expr "\x24[set v]"]"#,
             r#"if "\$$v" {puts y}"#,
             r#"while "\$$v" {break}"#,
