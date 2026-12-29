@@ -72,6 +72,7 @@ pub mod number;
 pub mod number_tower;
 pub mod release_expectations;
 pub mod scan;
+pub mod stored_text;
 pub mod switch_body;
 pub mod text;
 pub mod utf;

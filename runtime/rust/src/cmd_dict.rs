@@ -415,8 +415,6 @@ fn dict_filter_bool(o: *mut TclObj) -> Result<bool, crate::typed_value::TypedErr
 
 // variable-mutating subcommands (copy-on-write)
 
-/// The dict object to mutate for `dictVar`: the variable's (mutated in place if
-/// unshared), a COW copy, or a fresh empty dict. Returns `(obj, is_new)`.
 /// Read the dict-variable `name`, splitting an `arr(elem)` reference so a dict
 /// command can mutate an array element (and pick up a TIP 508 array default).
 fn dict_var_get(interp: &Interp, name: &[u8]) -> Option<*mut TclObj> {
@@ -455,30 +453,30 @@ fn dict_var_set(interp: &mut Interp, name: &[u8], obj: *mut TclObj) -> Result<()
     }
 }
 
+/// The dict object to mutate for `dictVar`: the variable's (mutated in place if
+/// unshared), a COW copy, or a fresh empty dict. Returns `(obj, is_new)`.
 fn working_dict(interp: &mut Interp, name: &[u8]) -> Result<(*mut TclObj, bool), Code> {
     // A constant cannot be the target of a mutating dict op; reject before the
     // in-place update would bypass the store-time check.
     if let Some(c) = interp.const_write_check(name) {
         return Err(c);
     }
-    Ok(match dict_var_get(interp, name) {
+    let (base, elem) = crate::frame::split_array_ref(name);
+    Ok(match interp.read_for_update(&base, elem.as_deref()) {
         None => (dict::new_dict_obj(&[]), true),
         Some(o) if obj::is_shared(o) => (obj::duplicate(o), true),
         Some(o) => (o, false),
     })
 }
 
-/// Store a freshly built dict back into `dictVar` (when `is_new`) and set it as
-/// the result.
-fn store_dict(interp: &mut Interp, name: &[u8], target: *mut TclObj, is_new: bool) -> Code {
-    if is_new {
-        if let Err(e) = dict_var_set(interp, name, target) {
-            drop_fresh(target);
-            return var_error(interp, name, e);
-        }
+/// Store the changed `target` in `dictVar`, also when it was changed in place, so
+/// that write traces run, and give the variable's value as the result.
+fn store_dict(interp: &mut Interp, name: &[u8], target: *mut TclObj) -> Code {
+    let (base, elem) = crate::frame::split_array_ref(name);
+    match interp.store_var_result(&base, elem.as_deref(), target) {
+        Ok(()) => Code::Ok,
+        Err(e) => var_error(interp, name, e),
     }
-    interp.set_result(target);
-    Code::Ok
 }
 
 /// `dict append dictVarName key ?value ...?` — string-append to the key's value.
@@ -507,7 +505,7 @@ fn append(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         }
         return bad_dict(interp, e);
     }
-    store_dict(interp, &name, target, is_new)
+    store_dict(interp, &name, target)
 }
 
 /// `dict lappend dictVarName key ?value ...?` — list-append to the key's value.
@@ -521,29 +519,37 @@ fn lappend(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         Ok(x) => x,
         Err(c) => return c,
     };
-    let mut elems: Vec<*mut TclObj> = match dict::dict_get(target, &obj_bytes(key)) {
-        Ok(Some(v)) => match crate::list::list_elements(v) {
-            Ok(e) => e,
-            // The existing value must be a valid list (e.g. `{` is not).
-            Err(e) => {
-                if is_new {
-                    drop_fresh(target);
-                }
-                return interp.set_error(e.message());
+    let held = match dict::dict_get(target, &obj_bytes(key)) {
+        Ok(held) => held,
+        Err(e) => {
+            if is_new {
+                drop_fresh(target);
             }
-        },
-        _ => Vec::new(),
+            return bad_dict(interp, e);
+        }
     };
-    elems.extend_from_slice(&argv[4..]);
-    let val = crate::list::new_list_obj(&elems); // rc 0; dict_set retains
-    if let Err(e) = dict::dict_set(target, key, val) {
-        drop_fresh(val);
+    let list = match held {
+        Some(v) if !obj::is_shared(v) => v,
+        Some(v) => obj::duplicate(v),
+        None => crate::list::new_list_obj(&[]),
+    };
+    // The existing value must be a valid list (e.g. `{` is not).
+    let extended = crate::list::list_length(list).and_then(|_| {
+        argv[4..]
+            .iter()
+            .try_for_each(|&v| crate::list::list_append(list, v))
+    });
+    if let Err(e) = extended {
+        if held != Some(list) {
+            drop_fresh(list);
+        }
         if is_new {
             drop_fresh(target);
         }
-        return bad_dict(interp, e);
+        return interp.set_error(e.message());
     }
-    store_dict(interp, &name, target, is_new)
+    dict::dict_set(target, key, list).expect("the dictionary was read above");
+    store_dict(interp, &name, target)
 }
 
 /// `dict incr dictVarName key ?increment?` — integer-add to the key's value.
@@ -606,7 +612,7 @@ fn incr(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         }
         return bad_dict(interp, e);
     }
-    store_dict(interp, &name, target, is_new)
+    store_dict(interp, &name, target)
 }
 
 /// `dict set dictVarName key ?key ...? value` — set the value at a (possibly
@@ -619,13 +625,9 @@ fn set(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
     let name = obj_bytes(argv[2]);
     let keys = &argv[3..argv.len() - 1];
     let value = argv[argv.len() - 1];
-    if let Some(c) = interp.const_write_check(&name) {
-        return c;
-    }
-    let (target, is_new) = match dict_var_get(interp, &name) {
-        None => (dict::new_dict_obj(&[]), true),
-        Some(o) if obj::is_shared(o) => (obj::duplicate(o), true),
-        Some(o) => (o, false),
+    let (target, is_new) = match working_dict(interp, &name) {
+        Ok(x) => x,
+        Err(c) => return c,
     };
     if let Err(e) = dict_path_set(target, keys, value) {
         if is_new {
@@ -633,14 +635,7 @@ fn set(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         }
         return bad_dict(interp, e);
     }
-    if is_new {
-        if let Err(e) = dict_var_set(interp, &name, target) {
-            drop_fresh(target);
-            return var_error(interp, &name, e);
-        }
-    }
-    interp.set_result(target);
-    Code::Ok
+    store_dict(interp, &name, target)
 }
 
 /// One level of a `dict_path_set`/`dict_path_unset` descent, in the order the
@@ -753,13 +748,9 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
     let name = obj_bytes(argv[2]);
     let keys = &argv[3..];
 
-    if let Some(c) = interp.const_write_check(&name) {
-        return c;
-    }
-    let (target, is_new) = match dict_var_get(interp, &name) {
-        None => (dict::new_dict_obj(&[]), true),
-        Some(o) if obj::is_shared(o) => (obj::duplicate(o), true),
-        Some(o) => (o, false),
+    let (target, is_new) = match working_dict(interp, &name) {
+        Ok(x) => x,
+        Err(c) => return c,
     };
     match dict_path_unset(target, keys) {
         Ok(()) => {}
@@ -776,14 +767,7 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
             return bad_dict(interp, e);
         }
     }
-    if is_new {
-        if let Err(e) = dict_var_set(interp, &name, target) {
-            drop_fresh(target);
-            return var_error(interp, &name, e);
-        }
-    }
-    interp.set_result(target);
-    Code::Ok
+    store_dict(interp, &name, target)
 }
 
 /// A `dict_path_unset` failure: a malformed dict on the path, or a missing
@@ -1048,7 +1032,8 @@ fn update(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: boo
 
 /// Complete a `dict update` or `dict with` whose body gave `code`: the
 /// variables are written back however the body ended, and an error in that
-/// replaces the body's outcome but keeps the trace of an error in the body.
+/// replaces the body's outcome. Only a command that isn't compiled keeps the
+/// trace of an error in the body.
 fn finish_body(
     interp: &mut Interp,
     subcommand: &str,
@@ -1066,7 +1051,11 @@ fn finish_body(
     if write_back(interp) == Code::Ok {
         return code;
     }
-    interp.keep_error_trace(trace);
+    if compiled {
+        interp.restart_error(tcl_cmd_core::dict::write_back_instruction(subcommand));
+    } else {
+        interp.keep_error_trace(trace);
+    }
     Code::Error
 }
 

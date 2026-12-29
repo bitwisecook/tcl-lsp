@@ -58,6 +58,7 @@ pub mod info;
 pub mod interp;
 pub mod interp_limit;
 pub mod irules;
+pub mod key_index;
 pub mod list;
 pub mod list_math;
 pub mod lsearch;

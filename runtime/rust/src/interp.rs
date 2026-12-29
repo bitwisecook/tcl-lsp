@@ -8193,6 +8193,16 @@ impl Interp {
         exc.already_logged = false;
     }
 
+    /// Forget the error so far: a compiled command's instruction `inner`
+    /// raised the one that replaces it.
+    pub(crate) fn restart_error(&self, inner: &str) {
+        self.keep_new_error_only();
+        if self.runtime_version().has_error_stack() {
+            let mut stack = self.error_stack.borrow_mut();
+            stack.restart_inner(b"INNER".to_vec(), inner.as_bytes().to_vec());
+        }
+    }
+
     /// Append a frame with no `line N` suffix — `"\n    (<text>)"`, e.g.
     /// `("for" initial command)` / `("for" loop-end command)` (C's
     /// `Tcl_AddErrorInfo` for the `for` init/next scripts) — seeding errorInfo

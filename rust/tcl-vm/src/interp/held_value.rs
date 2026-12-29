@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Growing a list in the variable that alone holds it, as `Tcl_LappendObjCmd`
-//! appends to an unshared `Tcl_Obj`.
+//! Changing the value that a variable alone holds in place, as C Tcl changes an
+//! unshared `Tcl_Obj`.
 
 use super::{Vm, elem_ref};
 use crate::value::Value;
@@ -33,6 +33,13 @@ impl Vm {
         key: Option<&str>,
         items: &[Value],
     ) -> Option<Value> {
+        let value = self.held_value(name, key)?;
+        value.extend_list(items).then(|| value.clone())
+    }
+
+    /// The value of `name`, or of its element `key`, for a change in place.
+    /// `None` where a store needs a check or a trace, or without a value.
+    pub(crate) fn held_value(&mut self, name: &str, key: Option<&str>) -> Option<&mut Value> {
         let (name, key) = match key {
             Some(_) => (name, key),
             None => elem_ref(name).map_or((name, None), |(base, key)| (base, Some(key))),
@@ -58,7 +65,6 @@ impl Vm {
         if self.const_vars.contains(&id) || !self.var_arena.element_is_attached(id) {
             return None;
         }
-        let value = self.var_arena.get_mut(id).and_then(VarCell::scalar_mut)?;
-        value.extend_list(items).then(|| value.clone())
+        self.var_arena.get_mut(id).and_then(VarCell::scalar_mut)
     }
 }

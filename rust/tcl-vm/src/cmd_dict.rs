@@ -27,9 +27,10 @@ use tcl_runtime_api::{Code, Completion, FatalTail};
 use crate::cmd_frames::ScriptFrame;
 use crate::command::{BuiltinFn, EnsembleDef, settle_control_options};
 use crate::compiled::CompiledUnit;
+use crate::error::TclError;
 use crate::exec::{EachLoopGroup, EachLoopMode, EachLoopReq};
 use crate::interp::{Vm, err, ok};
-use crate::value::Value;
+use crate::value::{DictPathError, Value};
 
 pub(crate) fn register(vm: &mut Vm) {
     // Ensemble member commands the codegen rewrites `dict <sub>` into, each
@@ -81,7 +82,6 @@ pub(crate) fn register(vm: &mut Vm) {
 }
 
 type StringPairs = Vec<(String, Value)>;
-type DictPathFrame = (StringPairs, String, Option<usize>);
 
 /// Dispatch a separately invocable ensemble implementation command. Its arity
 /// text uses the actual command spelling, including a name installed by
@@ -93,44 +93,14 @@ fn member_op(vm: &mut Vm, sub: &str, args: &[Value]) -> Completion<Value> {
     dict_op(vm, sub, args, &invoked)
 }
 
-/// The dict's **canonical** ordered `(key-string, value)` pairs, from the one
-/// [`ValueOps::dict_pairs`](tcl_syntax::value::ValueOps::dict_pairs) owner:
-/// first-occurrence position, **last value winning** on a duplicate key
-/// (`SetDictFromAny`, tclDictObj.c(9.0.4):589 → `Tcl_DictObjPut`). Decoding the
-/// list rep straight into `chunks_exact(2)` pairs instead leaves both values of
-/// a duplicate key present, so every [`lookup`] reads the *first*.
-pub(crate) fn pairs(vm: &mut Vm, v: &Value) -> Result<StringPairs, Completion<Value>> {
-    vm.dict_pairs(v)
+/// The dictionary's `(key-string, value)` pairs in insertion order, each key
+/// once with its last value, as `SetDictFromAny` reads them.
+pub(crate) fn pairs(v: &Value) -> Result<StringPairs, Completion<Value>> {
+    let pairs = v.dict_pairs().map_err(|error| unreadable(&error))?;
+    let text = |(key, value): (Value, Value)| (key.to_str().to_string(), value);
+    Ok(pairs.into_iter().map(text).collect())
 }
 
-fn from_pairs(ps: &[(String, Value)]) -> Value {
-    from_pairs_with_hash_bucket_count(ps, None)
-}
-
-fn from_pairs_with_hash_bucket_count(ps: &[(String, Value)], bucket_count: Option<usize>) -> Value {
-    let mut v = Vec::with_capacity(ps.len());
-    for (k, val) in ps {
-        v.push((Value::string(k.as_str()), val.clone()));
-    }
-    Value::dict_with_hash_bucket_count(v, bucket_count)
-}
-
-fn mutation_hash_state(
-    v: &Value,
-    owned_references: usize,
-    parent_was_copied: bool,
-) -> Result<(Option<usize>, bool), Completion<Value>> {
-    v.dict_mutation_hash_state(owned_references, parent_was_copied)
-        .map_err(|e| crate::exec::dict_parse_err(&e.message))
-}
-
-fn lookup<'a>(ps: &'a [(String, Value)], key: &str) -> Option<&'a Value> {
-    ps.iter().find(|(k, _)| k == key).map(|(_, v)| v)
-}
-
-/// Read the dict in variable `varname`, transform the value at `key` via `f`
-/// (given the current value, if any), write it back, and return the new dict.
-/// Shared by `dict incr`/`append`/`lappend`.
 /// `dict incr`'s step: an existing value goes through `TclIncrObj`, while a
 /// new key only checks the increment is an integer of any size
 /// (`Tcl_GetBignumFromObj`), so a new key's `1.5` is `TCL VALUE NUMBER`.
@@ -150,125 +120,132 @@ pub(crate) fn dict_incr(old: Option<&Value>, inc: &Value) -> Result<Value, Compl
     crate::value_ops::int_add(old, inc).map_err(refused)
 }
 
-fn dict_update(
-    vm: &mut Vm,
-    varname: &Value,
-    key: &Value,
-    f: impl FnOnce(Option<&Value>) -> Result<Value, Completion<Value>>,
-) -> Completion<Value> {
-    let name = varname.to_str();
-    let cur = vm.get_var(&name).unwrap_or_else(Value::empty);
-    let (bucket_count, _) = match mutation_hash_state(&cur, 2, false) {
-        Ok(state) => state,
-        Err(c) => return c,
-    };
-    let mut ps = match pairs(vm, &cur) {
-        Ok(pairs) => pairs,
-        Err(c) => return c,
-    };
-    let k = key.to_str();
-    let newv = match f(lookup(&ps, &k)) {
-        Ok(v) => v,
-        Err(e) => return e,
-    };
-    upsert(&mut ps, &k, newv);
-    let result = from_pairs_with_hash_bucket_count(&ps, bucket_count);
-    if let Err(e) = vm.set_var(&name, result.clone()) {
-        return e;
+fn refused(vm: &mut Vm, error: DictPathError) -> Completion<Value> {
+    match error {
+        DictPathError::Parse(error) => unreadable(&error),
+        DictPathError::Missing(key) => {
+            vm.cmd_error(tcl_cmd_core::dict::key_not_known(&key.to_unicode()))
+        }
     }
-    ok(result)
 }
 
-/// Set the nested `keys` path of dict `cur` to `value`, creating intermediate
-/// dicts as needed (`dict set` with multiple keys).
-///
-/// `dict set d {*}[lrepeat 100000 k] v` inflates `keys` to arbitrary length
-/// trivially, so recursing once per key segment natively would have no depth
-/// cap. This walks with an explicit work-stack instead of one native call per
-/// key, the same pattern
-/// [`get_path`] (this file) already uses to walk a key path without native
-/// recursion at all: walk down recording each level's parsed pairs and the
-/// key being set, then rebuild bottom-up. This eliminates the native-stack
-/// risk entirely rather than just capping it, and is byte-for-byte
-/// equivalent to a naive recursive version (same `pairs`/`upsert` calls, in
-/// the same order, so error precedence is unaffected).
-fn set_path(
+fn unreadable(error: &TclError) -> Completion<Value> {
+    crate::exec::dict_parse_err(&error.message)
+}
+
+/// Change the dictionary in the variable `name`, which starts empty, and give
+/// the result. `change` gets the value and the number of handles on it that
+/// are the runtime's own.
+fn change_variable(
     vm: &mut Vm,
-    cur: &Value,
+    name: &str,
+    change: impl FnOnce(&mut Value, usize) -> Result<(), DictPathError>,
+) -> Result<Value, Completion<Value>> {
+    if let Some(held) = vm.held_value(name, None) {
+        let changed = change(held, 1).map(|()| held.clone());
+        return changed.map_err(|error| refused(vm, error));
+    }
+    let mut dict = vm.read_for_update(name).unwrap_or_else(Value::empty);
+    change(&mut dict, 2).map_err(|error| refused(vm, error))?;
+    vm.store_var_result(name, dict)
+}
+
+/// Change the value of `key` in the dictionary in the variable `name`: `read`
+/// sees the old value, if any, and `write` stores what it gives.
+fn change_key<T>(
+    vm: &mut Vm,
+    name: &str,
+    key: &Value,
+    read: impl FnOnce(&mut Vm, Option<Value>) -> Result<T, Completion<Value>>,
+    write: impl FnOnce(&mut Value, usize, T) -> Result<(), TclError>,
+) -> Result<Value, Completion<Value>> {
+    let held = vm.held_value(name, None).map(|held| held.clone());
+    let is_held = held.is_some();
+    let mut dict = held
+        .or_else(|| vm.read_for_update(name))
+        .unwrap_or_else(Value::empty);
+    let old = dict
+        .dict_lookup(&key.to_text())
+        .map_err(|error| unreadable(&error))?;
+    let new = read(vm, old)?;
+    if is_held {
+        drop(dict);
+        return change_variable(vm, name, |dict, handles| {
+            write(dict, handles, new).map_err(DictPathError::Parse)
+        });
+    }
+    write(&mut dict, 2, new).map_err(|error| unreadable(&error))?;
+    vm.store_var_result(name, dict)
+}
+
+/// Replace the value of `key` by what `f` makes of it.
+pub(crate) fn update_key(
+    vm: &mut Vm,
+    name: &str,
+    key: &Value,
+    f: impl FnOnce(&mut Vm, Option<Value>) -> Result<Value, Completion<Value>>,
+) -> Result<Value, Completion<Value>> {
+    change_key(vm, name, key, f, |dict, handles, new| {
+        dict.dict_put(std::slice::from_ref(key), new, handles)
+    })
+}
+
+/// `dict append`: append the strings `items` to the value of `key`.
+pub(crate) fn append_to_key(
+    vm: &mut Vm,
+    name: &str,
+    key: &Value,
+    items: &[Value],
+) -> Result<Value, Completion<Value>> {
+    update_key(vm, name, key, |vm, old| {
+        Ok(tcl_cmd_core::var::append_bytes(vm, old, items))
+    })
+}
+
+/// `dict lappend`: append `items` to the list at `key`.
+pub(crate) fn extend_key(
+    vm: &mut Vm,
+    name: &str,
+    key: &Value,
+    items: &[Value],
+) -> Result<Value, Completion<Value>> {
+    change_key(
+        vm,
+        name,
+        key,
+        |_, old| match old.map(|old| old.as_list().map(drop)) {
+            Some(Err(error)) => Err(crate::command::completion_from_tcl_error(error)),
+            Some(Ok(())) | None => Ok(()),
+        },
+        |dict, handles, ()| dict.dict_extend_list(key, items, handles),
+    )
+}
+
+/// `dict set`: set the value at the path `keys`, and create the dictionaries
+/// that are missing on it.
+pub(crate) fn set_path(
+    vm: &mut Vm,
+    name: &str,
     keys: &[Value],
     value: Value,
 ) -> Result<Value, Completion<Value>> {
-    let mut frames: Vec<DictPathFrame> = Vec::with_capacity(keys.len());
-    let mut node = cur.clone();
-    let mut parent_was_copied = false;
-    for key in keys {
-        // `node` has the variable/traversal owner, the caller's root handle and
-        // this loop's handle. Extra references are Tcl-level aliases.
-        let (bucket_count, copied) = mutation_hash_state(&node, 3, parent_was_copied)?;
-        let ps = pairs(vm, &node)?;
-        let k = key.to_str().to_string();
-        let next = lookup(&ps, &k).cloned().unwrap_or_else(Value::empty);
-        frames.push((ps, k, bucket_count));
-        node = next;
-        parent_was_copied = copied;
-    }
-    let mut new_value = value;
-    for (mut ps, k, bucket_count) in frames.into_iter().rev() {
-        upsert(&mut ps, &k, new_value);
-        new_value = from_pairs_with_hash_bucket_count(&ps, bucket_count);
-    }
-    Ok(new_value)
+    change_variable(vm, name, |dict, handles| {
+        dict.dict_put(keys, value, handles)
+            .map_err(DictPathError::Parse)
+    })
 }
 
-/// Remove the nested `keys` path from dict `cur` (`dict unset` with multiple
-/// keys). A missing intermediate key is C's `key "…" not known in
-/// dictionary` (`TclTraceDictPath` with `DICT_PATH_UPDATE`).
-///
-/// Same unbounded per-key-segment recursion hazard as [`set_path`]
-/// (`dict unset d {*}[lrepeat 100000 k]`), walked iteratively for the
-/// same reason. Walk down while each key is present, recording each level's
-/// parsed pairs and the key followed. The final key is removed via `retain`,
-/// present or not. Rebuild bottom-up via the recorded frames.
-fn unset_path(vm: &mut Vm, cur: &Value, keys: &[Value]) -> Result<Value, Completion<Value>> {
-    let mut frames: Vec<DictPathFrame> = Vec::with_capacity(keys.len());
-    let mut node = cur.clone();
-    let mut parent_was_copied = false;
-    let mut new_value;
-    let mut i = 0;
-    loop {
-        let (bucket_count, copied) = mutation_hash_state(&node, 3, parent_was_copied)?;
-        let ps = pairs(vm, &node)?;
-        let k = keys[i].to_str().to_string();
-        if i + 1 == keys.len() {
-            // Last key: remove it outright, regardless of whether it was
-            // present (matching `dict unset`'s leaf semantics).
-            let mut ps = ps;
-            ps.retain(|(pk, _)| pk != &k);
-            new_value = from_pairs_with_hash_bucket_count(&ps, bucket_count);
-            break;
-        }
-        if let Some(sub) = lookup(&ps, &k).cloned() {
-            frames.push((ps, k, bucket_count));
-            node = sub;
-            parent_was_copied = copied;
-            i += 1;
-        } else {
-            return Err(vm.cmd_error(tcl_cmd_core::dict::key_not_known(&k)));
-        }
-    }
-    for (mut ps, k, bucket_count) in frames.into_iter().rev() {
-        upsert(&mut ps, &k, new_value);
-        new_value = from_pairs_with_hash_bucket_count(&ps, bucket_count);
-    }
-    Ok(new_value)
-}
-
-fn upsert(ps: &mut Vec<(String, Value)>, key: &str, value: Value) {
-    if let Some(slot) = ps.iter_mut().find(|(k, _)| k == key) {
-        slot.1 = value;
-    } else {
-        ps.push((key.to_owned(), value));
-    }
+/// `dict unset`: remove the last of `keys`, there or not. A missing key before
+/// it is C's `key "…" not known in dictionary` (`TclTraceDictPath`).
+pub(crate) fn unset_path(
+    vm: &mut Vm,
+    name: &str,
+    keys: &[Value],
+) -> Result<Value, Completion<Value>> {
+    let (last, path) = keys.split_last().expect("the caller checked the arity");
+    change_variable(vm, name, |dict, handles| {
+        dict.dict_change(path, handles, |dict| dict.remove(&last.to_text()))
+    })
 }
 
 /// Follow the nested `keys` path into dict `cur`, returning the value at the
@@ -277,14 +254,11 @@ fn upsert(ps: &mut Vec<(String, Value)>, key: &str, value: Value) {
 fn get_path(vm: &mut Vm, cur: &Value, keys: &[Value]) -> Result<Value, Completion<Value>> {
     let mut v = cur.clone();
     for key in keys {
-        let ps = pairs(vm, &v)?;
-        let ks = key.to_str();
-        match lookup(&ps, &ks) {
-            Some(found) => v = found.clone(),
-            None => {
-                return Err(vm.cmd_error(tcl_cmd_core::dict::key_not_known(&ks)));
-            }
-        }
+        let key = key.to_text();
+        v = v
+            .dict_lookup(&key)
+            .map_err(|error| unreadable(&error))?
+            .ok_or_else(|| refused(vm, DictPathError::Missing(key)))?;
     }
     Ok(v)
 }
@@ -320,16 +294,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
             if keys.is_empty() {
                 return mutation_wrong_args(vm, invoked, "key ?key ...? value");
             }
-            let name = varname.to_str();
-            let cur = vm.get_var(&name).unwrap_or_else(Value::empty);
-            let result = match set_path(vm, &cur, keys, value.clone()) {
-                Ok(v) => v,
-                Err(c) => return c,
-            };
-            if let Err(e) = vm.set_var(&name, result.clone()) {
-                return e;
-            }
-            ok(result)
+            settled(set_path(vm, &varname.to_str(), keys, value.clone()))
         }
         "unset" => {
             let [varname, keys @ ..] = rest else {
@@ -338,16 +303,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
             if keys.is_empty() {
                 return mutation_wrong_args(vm, invoked, "key ?key ...?");
             }
-            let name = varname.to_str();
-            let cur = vm.get_var(&name).unwrap_or_else(Value::empty);
-            let result = match unset_path(vm, &cur, keys) {
-                Ok(v) => v,
-                Err(c) => return c,
-            };
-            if let Err(e) = vm.set_var(&name, result.clone()) {
-                return e;
-            }
-            ok(result)
+            settled(unset_path(vm, &varname.to_str(), keys))
         }
         "incr" => {
             let [varname, key, amt @ ..] = rest else {
@@ -364,12 +320,13 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
             let one = Value::int(1);
             let inc = amt.first().unwrap_or(&one);
             let mut refused_increment = false;
-            let updated = dict_update(vm, varname, key, |old| {
+            let updated = settled(update_key(vm, &varname.to_str(), key, |_, old| {
+                let old = old.as_ref();
                 refused_increment = old.is_some()
                     && crate::value_ops::incr_refused_operand(old, inc)
                         .is_some_and(|(_, increment)| increment);
                 dict_incr(old, inc)
-            });
+            }));
             if refused_increment {
                 vm.with_error_info_frame(updated, "\n    (reading increment)")
             } else {
@@ -380,29 +337,13 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
             let [varname, key, strs @ ..] = rest else {
                 return mutation_wrong_args(vm, invoked, "key ?value ...?");
             };
-            dict_update(vm, varname, key, |old| {
-                let mut s = old.map_or_default(|v| v.to_str().to_string());
-                for v in strs {
-                    s.push_str(&v.to_str());
-                }
-                Ok(Value::string(s))
-            })
+            settled(append_to_key(vm, &varname.to_str(), key, strs))
         }
         "lappend" => {
             let [varname, key, vals @ ..] = rest else {
                 return mutation_wrong_args(vm, invoked, "key ?value ...?");
             };
-            dict_update(vm, varname, key, |old| {
-                let mut items = match old {
-                    Some(v) => match v.as_list() {
-                        Ok(i) => (*i).clone(),
-                        Err(e) => return Err(crate::command::completion_from_tcl_error(e)),
-                    },
-                    None => Vec::new(),
-                };
-                items.extend(vals.iter().cloned());
-                Ok(Value::list(items))
-            })
+            settled(extend_key(vm, &varname.to_str(), key, vals))
         }
         "for" => cmd_dict_for(vm, rest, invoked),
         "map" => cmd_dict_map(vm, rest, invoked),
@@ -411,6 +352,10 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         "with" => cmd_dict_with(vm, rest, invoked),
         _ => unreachable!("registered dict implementation {sub}"),
     }
+}
+
+fn settled(result: Result<Value, Completion<Value>>) -> Completion<Value> {
+    result.map_or_else(|refused| refused, ok)
 }
 
 fn dict_wrong_args(invoked: &str, suffix: &str) -> Completion<Value> {
@@ -437,39 +382,45 @@ pub(crate) fn write_back(
     bindings: &[(String, String)],
     snapshot: Option<&Value>,
 ) -> Result<(), Completion<Value>> {
-    let Some(root) = vm.get_var(name) else {
+    let is_held = vm.held_value(name, None).is_some();
+    let Some(mut root) = vm.get_var(name) else {
         return Ok(());
     };
-    let owned = if snapshot.is_some_and(|snapshot| root.is_same_object(snapshot)) {
-        4
-    } else {
+    let snapshots = if snapshot.is_some_and(|snapshot| root.is_same_object(snapshot)) {
         2
+    } else {
+        0
     };
-    let (mut bucket_count, mut copied) = mutation_hash_state(&root, owned, false)?;
     let mut node = root.clone();
-    let mut entries = pairs(vm, &node)?;
     for key in path {
-        let Some(next) = lookup(&entries, &key.to_str()).cloned() else {
+        let next = node.dict_lookup(&key.to_text());
+        let Some(next) = next.map_err(|error| unreadable(&error))? else {
             return Ok(());
         };
-        drop(entries);
         node = next;
-        (bucket_count, copied) = mutation_hash_state(&node, 2, copied)?;
-        entries = pairs(vm, &node)?;
     }
-    for (key, var) in bindings {
-        match vm.get_var(var) {
-            Some(value) => upsert(&mut entries, key, value),
-            None => entries.retain(|(k, _)| k != key),
-        }
-    }
-    let leaf = from_pairs_with_hash_bucket_count(&entries, bucket_count);
-    let updated = if path.is_empty() {
-        leaf
-    } else {
-        set_path(vm, &root, path, leaf)?
+    node.dict_len().map_err(|error| unreadable(&error))?;
+    drop(node);
+    let values: Vec<_> = bindings
+        .iter()
+        .map(|(key, var)| (Value::string(key.as_str()), vm.get_var(var)))
+        .collect();
+    let store = |dict: &mut Value, handles: usize| {
+        dict.dict_change(path, handles + snapshots, |dict| {
+            for (key, value) in values {
+                match value {
+                    Some(value) => dict.put(&key, value),
+                    None => dict.remove(&key.to_text()),
+                }
+            }
+        })
     };
-    vm.set_var(name, updated)
+    if is_held {
+        drop(root);
+        return change_variable(vm, name, store).map(drop);
+    }
+    store(&mut root, 2).map_err(|error| refused(vm, error))?;
+    vm.set_var(name, root)
 }
 
 /// `dict with dictVarName ?key ...? body` — map the keys of the dict (at the
@@ -496,7 +447,7 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value
         Ok(v) => v,
         Err(c) => return c,
     };
-    let leaf_pairs = match pairs(vm, &leaf) {
+    let leaf_pairs = match pairs(&leaf) {
         Ok(p) => p,
         Err(c) => return c,
     };
@@ -556,9 +507,9 @@ fn each_pair(
     let [kvar, vvar] = vnames.as_slice() else {
         return err("must have exactly two variable names");
     };
-    let ps = match pairs(vm, dict) {
+    let ps = match dict.dict_pairs() {
         Ok(p) => p,
-        Err(c) => return c,
+        Err(error) => return unreadable(&error),
     };
     if ps.is_empty() {
         return finish_for();
@@ -575,7 +526,7 @@ fn each_pair(
             vars: vec![kvar.to_str().to_string(), vvar.to_str().to_string()],
             values: ps
                 .into_iter()
-                .flat_map(|(key, value)| [Value::string(key), value])
+                .flat_map(|(key, value)| [key, value])
                 .collect(),
         }],
         body: script,
@@ -627,12 +578,10 @@ pub(crate) fn finish_for() -> Completion<Value> {
 /// The completion of a `dict map` whose bodies gave `collected`, a flat list
 /// of keys and values.
 pub(crate) fn finish_map(collected: &[Value], options: Value) -> Completion<Value> {
-    let mut out: Vec<(String, Value)> = Vec::new();
-    for [key, value] in collected.as_chunks::<2>().0 {
-        upsert(&mut out, &key.to_str(), value.clone());
-    }
+    let pairs = Value::list(collected.to_vec()).dict_pairs();
+    let map = Value::dict(pairs.expect("a flat list of keys and values"));
     settle_control_options(
-        Completion::new(Code::Ok, from_pairs(&out), options),
+        Completion::new(Code::Ok, map, options),
         ControlOptionPolicy::FRESH_FORWARDED,
     )
 }
@@ -665,7 +614,11 @@ impl WriteBack {
         match write_back(vm, &self.name, &self.path, &self.bindings, None) {
             Ok(()) => body,
             Err(failure) => {
-                vm.clear_error_logged();
+                if self.compiled {
+                    vm.restart_error(tcl_cmd_core::dict::write_back_instruction(self.subcommand));
+                } else {
+                    vm.clear_error_logged();
+                }
                 failure
             }
         }
@@ -721,18 +674,16 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
     let Some(cur) = vm.get_var(&dname) else {
         return vm.read_miss(&dname);
     };
-    let ps = match pairs(vm, &cur) {
-        Ok(p) => p,
-        Err(c) => return c,
-    };
+    if let Err(error) = cur.dict_len() {
+        return unreadable(&error);
+    }
     // Bind each key's value to its variable (a missing key leaves it unset).
     let mut i = 0;
     while i + 1 < kv.len() {
-        let key = kv[i].to_str();
         let var = kv[i + 1].to_str();
-        match lookup(&ps, &key) {
+        match cur.dict_lookup(&kv[i].to_text()).ok().flatten() {
             Some(v) => {
-                if let Err(e) = vm.set_var(&var, v.clone()) {
+                if let Err(e) = vm.set_var(&var, v) {
                     return e;
                 }
             }
@@ -745,9 +696,8 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
         }
         i += 2;
     }
-    // The initial read and decoded snapshot are command-internal handles, not
-    // Tcl-level aliases. Release them before the post-body COW decision.
-    drop(ps);
+    // The initial read is a command-internal handle, not a Tcl-level alias.
+    // Release it before the post-body COW decision.
     drop(cur);
     let bindings: Vec<_> = kv
         .as_chunks::<2>()
@@ -777,9 +727,9 @@ fn cmd_dict_filter(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
             "dictionary script {keyVarName valueVarName} filterScript",
         );
     };
-    let ps = match pairs(vm, dict) {
+    let ps = match dict.dict_pairs() {
         Ok(p) => p,
-        Err(c) => return c,
+        Err(error) => return unreadable(&error),
     };
     let vnames = match vars.as_list() {
         Ok(v) => v,
@@ -791,9 +741,9 @@ fn cmd_dict_filter(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
     let body_src = body.to_str();
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
     let location = vm.literal_argument_location(1, vars);
-    let mut kept: Vec<(String, Value)> = Vec::new();
+    let mut kept: Vec<(Value, Value)> = Vec::new();
     for (k, v) in ps {
-        let stores = [(kvar, Value::string(k.as_str())), (vvar, v.clone())];
+        let stores = [(kvar, k.clone()), (vvar, v.clone())];
         for (position, (target, value)) in stores.into_iter().enumerate() {
             let target = target.to_str();
             if let Err(e) = vm.set_var(&target, value) {
@@ -818,7 +768,7 @@ fn cmd_dict_filter(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
             Err(e) => return err(e.message),
         }
     }
-    ok(from_pairs(&kept))
+    ok(Value::dict(kept))
 }
 
 #[cfg(test)]
@@ -826,12 +776,27 @@ mod tests {
     use super::*;
 
     /// A dict `Value`'s top-level `(key, value-string)` pairs.
-    fn top_pairs(vm: &mut Vm, v: &Value) -> Vec<(String, String)> {
-        pairs(vm, v)
+    fn top_pairs(v: &Value) -> Vec<(String, String)> {
+        pairs(v)
             .expect("dict value is a valid list")
             .into_iter()
             .map(|(k, val)| (k, val.to_str().to_string()))
             .collect()
+    }
+
+    fn set_in(
+        vm: &mut Vm,
+        dict: &Value,
+        keys: &[Value],
+        value: Value,
+    ) -> Result<Value, Completion<Value>> {
+        vm.set_var("d", dict.clone())?;
+        set_path(vm, "d", keys, value)
+    }
+
+    fn unset_in(vm: &mut Vm, dict: &Value, keys: &[Value]) -> Result<Value, Completion<Value>> {
+        vm.set_var("d", dict.clone())?;
+        unset_path(vm, "d", keys)
     }
 
     /// `set_path`/`unset_path` recursing once per multi-key `dict
@@ -858,10 +823,10 @@ mod tests {
         let vm = &mut Vm::new();
         let keys: Vec<Value> = (0..DEPTH).map(|_| Value::string("k")).collect();
         let set =
-            set_path(vm, &Value::empty(), &keys, Value::string("v")).expect("set_path survives");
+            set_in(vm, &Value::empty(), &keys, Value::string("v")).expect("set_path survives");
         let mut cur = set.clone();
         for _ in 0..DEPTH {
-            let ps = pairs(vm, &cur).expect("valid dict at every level");
+            let ps = pairs(&cur).expect("valid dict at every level");
             assert_eq!(ps.len(), 1);
             assert_eq!(ps[0].0, "k");
             cur = ps[0].1.clone();
@@ -873,7 +838,7 @@ mod tests {
         // level's "k" entry survives holding an emptied-out subdict, matching
         // `dict unset`'s "leaf only" removal semantics — the whole chain does
         // not collapse away).
-        let _ = unset_path(vm, &set, &keys).expect("unset_path survives");
+        let _ = unset_in(vm, &set, &keys).expect("unset_path survives");
     }
 
     /// A moderately nested `dict set`/`dict unset` path (well within
@@ -885,21 +850,21 @@ mod tests {
         let s = Value::string;
 
         // `dict set {} a 1` -> {a 1}.
-        let d = set_path(vm, &Value::list(vec![]), &[s("a")], s("1")).unwrap();
-        assert_eq!(top_pairs(vm, &d), [("a".into(), "1".into())]);
+        let d = set_in(vm, &Value::list(vec![]), &[s("a")], s("1")).unwrap();
+        assert_eq!(top_pairs(&d), [("a".into(), "1".into())]);
 
         // Updating an existing key keeps its position (order-preserving).
         let base = Value::list(vec![s("a"), s("1"), s("b"), s("2")]);
-        let updated = set_path(vm, &base, &[s("a")], s("9")).unwrap();
+        let updated = set_in(vm, &base, &[s("a")], s("9")).unwrap();
         assert_eq!(
-            top_pairs(vm, &updated),
+            top_pairs(&updated),
             [("a".into(), "9".into()), ("b".into(), "2".into())]
         );
 
         // A new key appends at the end.
-        let appended = set_path(vm, &base, &[s("c")], s("3")).unwrap();
+        let appended = set_in(vm, &base, &[s("c")], s("3")).unwrap();
         assert_eq!(
-            top_pairs(vm, &appended),
+            top_pairs(&appended),
             [
                 ("a".into(), "1".into()),
                 ("b".into(), "2".into()),
@@ -908,28 +873,28 @@ mod tests {
         );
 
         // A multi-key path auto-vivifies intermediate dicts.
-        let nested = set_path(vm, &Value::list(vec![]), &[s("a"), s("b")], s("1")).unwrap();
-        assert_eq!(top_pairs(vm, &nested), [("a".into(), "b 1".into())]);
+        let nested = set_in(vm, &Value::list(vec![]), &[s("a"), s("b")], s("1")).unwrap();
+        assert_eq!(top_pairs(&nested), [("a".into(), "b 1".into())]);
 
         // Removing a present key drops just that pair.
-        let removed = unset_path(vm, &base, &[s("a")]).unwrap();
-        assert_eq!(top_pairs(vm, &removed), [("b".into(), "2".into())]);
+        let removed = unset_in(vm, &base, &[s("a")]).unwrap();
+        assert_eq!(top_pairs(&removed), [("b".into(), "2".into())]);
 
         // Removing an absent key leaves the dict unchanged.
-        let untouched = unset_path(vm, &base, &[s("z")]).unwrap();
+        let untouched = unset_in(vm, &base, &[s("z")]).unwrap();
         assert_eq!(
-            top_pairs(vm, &untouched),
+            top_pairs(&untouched),
             [("a".into(), "1".into()), ("b".into(), "2".into())]
         );
 
         // A nested unset rewrites only the inner dict.
         let inner = Value::list(vec![s("b"), s("1"), s("c"), s("2")]);
         let outer = Value::list(vec![s("a"), inner]);
-        let nested_unset = unset_path(vm, &outer, &[s("a"), s("b")]).unwrap();
-        assert_eq!(top_pairs(vm, &nested_unset), [("a".into(), "c 2".into())]);
+        let nested_unset = unset_in(vm, &outer, &[s("a"), s("b")]).unwrap();
+        assert_eq!(top_pairs(&nested_unset), [("a".into(), "c 2".into())]);
 
         // A missing intermediate key is C's lookup failure (tclsh 9.0.4).
-        let Err(absent) = unset_path(vm, &outer, &[s("a"), s("z"), s("q")]) else {
+        let Err(absent) = unset_in(vm, &outer, &[s("a"), s("z"), s("q")]) else {
             panic!("a missing intermediate key must fail");
         };
         assert_eq!(

@@ -26,7 +26,7 @@
 //! callbacks) exactly as C Tcl's shared-C-stack, different-`Tcl_Interp*`
 //! model does.
 
-mod held_list;
+mod held_value;
 mod object_vars;
 
 use std::cell::RefCell;
@@ -14804,6 +14804,14 @@ impl Vm {
         }
         self.error_stack
             .restart_inner(Value::string("INNER"), context);
+    }
+
+    /// Forget the error so far: a compiled command's instruction `inner`
+    /// raised the one that replaces it.
+    pub(crate) fn restart_error(&mut self, inner: &str) {
+        self.error_info = None;
+        self.error_logged = ErrorLogged::No;
+        self.error_stack_restart_with_inner(Value::string(inner));
     }
 
     /// Return the last TIP 348 stack as a Tcl list value.
