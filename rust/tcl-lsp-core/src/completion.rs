@@ -779,7 +779,7 @@ pub fn completions(
         profile,
     });
     if let Some(items) =
-        definition.and_then(|at| crate::definition_words::definition_argument_items(at, &partial))
+        definition.and_then(|at| crate::definition_words::definition_operand_items(at, &partial))
     {
         return items;
     }
@@ -788,6 +788,7 @@ pub fn completions(
     let mut items = definition.map_or_else(Vec::new, |at| {
         crate::definition_words::definition_word_items(at, &partial)
     });
+    let definition_words = items.len();
     items.extend(proc_completions(analysis, &partial, &usage));
     // Inside an `expr` expression argument the bare `expr` math functions are
     // in scope; without them `expr {si` surfaces only unrelated
@@ -813,6 +814,16 @@ pub fn completions(
         items.extend(builtin_completions(
             registry, dialect, &partial, &usage, tk_loaded, analysis, oo_frame,
         ));
+    }
+    if definition_words > 0 {
+        // A definition word hides the command of the same name.
+        let commands = items.split_off(definition_words);
+        let hidden: FxHashSet<String> = items.iter().map(|item| item.label.clone()).collect();
+        items.extend(
+            commands
+                .into_iter()
+                .filter(|item| !hidden.contains(&item.label)),
+        );
     }
     // Inside a scoped command environment (a `report::defstyle` style script),
     // offer its command heads (`top`, `data`, `columns`, …) alongside the

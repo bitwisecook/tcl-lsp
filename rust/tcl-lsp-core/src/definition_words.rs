@@ -22,10 +22,11 @@
 //! Which words exist, what they take and what they do is registry data, so
 //! this module names none of them.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::analyser::{AnalysisResult, ClassDef};
 use tcl_registry::CommandRegistry;
 use tcl_registry::definer::{
-    DefinitionBodyGrammar, MemberRefKind, MemberSpec, MethodReach, TclOoDefinitionSide,
+    DefinerFamily, DefinitionBodyGrammar, MemberKind, MemberRefKind, MemberSpec, MethodReach,
+    TclOoDefinitionSide,
 };
 
 use crate::completion::{CompletionItem, CompletionKind};
@@ -60,77 +61,119 @@ impl DefinitionPosition<'_> {
         crate::definition::enclosing_class_at(self.analysis, self.offset)
     }
 
-    fn side(&self) -> TclOoDefinitionSide {
-        if self.class().is_some() {
-            TclOoDefinitionSide::Class
-        } else {
-            TclOoDefinitionSide::Object
-        }
-    }
-
-    /// The member `word` names where the cursor is.
-    fn member(
-        &self,
-        grammar: &DefinitionBodyGrammar,
-        word: &str,
-        side: TclOoDefinitionSide,
-    ) -> Option<&'static MemberSpec> {
-        let dialect = Some(self.profile.surface_query());
-        grammar
-            .tcloo_definition_member(word, side, dialect)
-            .or_else(|| grammar.member_named(word, dialect))
-    }
-
     /// The words of the command at the cursor before the one being typed.
-    fn words_before(&self) -> Option<Vec<String>> {
-        let (head, mut args, argument) = crate::signature_help::command_context_with_args(
+    fn words_before(&self) -> Vec<String> {
+        let Some((head, mut args, argument)) = crate::signature_help::command_context_with_args(
             self.source,
             self.line,
             self.character,
             self.profile,
             self.registry,
-        )?;
+        ) else {
+            return Vec::new();
+        };
         args.truncate(argument as usize);
         args.insert(0, head);
-        Some(args)
+        args
+    }
+
+    /// The definition statement at the cursor, in a definition body or after
+    /// `oo::define C`, past any wrapper (`self`, `private`).
+    fn statement(&self) -> Option<Statement> {
+        let mut words = self.words_before();
+        let class = self.class().map(str::to_owned);
+        let mut statement = if let Some(grammar) = self.body_grammar() {
+            Statement {
+                grammar,
+                side: if class.is_some() {
+                    TclOoDefinitionSide::Class
+                } else {
+                    TclOoDefinitionSide::Object
+                },
+                class,
+                words,
+            }
+        } else {
+            let spec = self.registry.get(words.first()?)?;
+            let side = TclOoDefinitionSide::for_hook(spec.analyser_hook?)?;
+            let mut words = words.split_off(1).into_iter();
+            let class = tcl_compiler::analyser::class_hierarchy::resolve_written_class_name(
+                &words.next()?,
+                &self.analysis.all_classes,
+            );
+            Statement {
+                grammar: spec.definition_body?,
+                side,
+                class: class.filter(|_| side == TclOoDefinitionSide::Class),
+                words: words.collect(),
+            }
+        };
+        while let Some(member) = statement
+            .words
+            .first()
+            .and_then(|word| self.member(&statement, word))
+            .filter(|member| member.kind == MemberKind::Wrapper)
+        {
+            statement.side = statement.side.wrapped_by(member);
+            statement.words.remove(0);
+        }
+        Some(statement)
+    }
+
+    /// The member `word` names in `statement`.
+    fn member(&self, statement: &Statement, word: &str) -> Option<&'static MemberSpec> {
+        let dialect = Some(self.profile.surface_query());
+        let grammar = statement.grammar;
+        if grammar.family == DefinerFamily::TclOo {
+            grammar.tcloo_definition_member(word, statement.side, dialect)
+        } else {
+            grammar.member_named(word, dialect)
+        }
+    }
+
+    /// What `member` does, when the registry says.
+    fn help(&self, statement: &Statement, member: &MemberSpec) -> Option<&'static str> {
+        (statement.grammar.family == DefinerFamily::TclOo)
+            .then(|| {
+                self.registry
+                    .definition_word_help(member.keyword, statement.side)
+            })
+            .flatten()
     }
 }
 
-/// Hover for a definition word at the start of a statement in a class body.
+/// The part of a definition statement written before the cursor.
+struct Statement {
+    grammar: &'static DefinitionBodyGrammar,
+    side: TclOoDefinitionSide,
+    class: Option<String>,
+    /// From the definition word on.
+    words: Vec<String>,
+}
+
+/// Hover for a definition word.
 pub(crate) fn definition_word_hover(at: DefinitionPosition<'_>, word: &str) -> Option<String> {
-    let line_start = at.source[..at.offset as usize]
-        .rfind('\n')
-        .map_or(0, |i| i + 1);
-    let before = at.source[line_start..at.offset as usize]
-        .trim_end_matches(|c: char| !c.is_whitespace() && !matches!(c, ';' | '{'));
-    if !(before.trim().is_empty() || before.trim_end().ends_with([';', '{'])) {
-        return None;
-    }
-    let grammar = at.body_grammar()?;
-    let side = at.side();
-    let member = at.member(grammar, word, side)?;
-    let help = at.registry.definition_word_help(member.keyword, side)?;
-    let definer = side.namespace().trim_start_matches("::");
+    let statement = at.statement().filter(|found| found.words.is_empty())?;
+    let member = at.member(&statement, word)?;
+    let help = at.help(&statement, member)?;
+    let definer = statement.side.namespace().trim_start_matches("::");
+    let keyword = member.keyword;
     Some(format!(
-        "**`{}`** in a class definition\n\n{help}\n\nAlso written `{definer} … {}`.",
-        member.keyword, member.keyword
+        "**`{keyword}`** in a definition (`{definer}`)\n\n{help}"
     ))
 }
 
-/// The definition words that may start a statement at the cursor.
+/// The definition words that may stand at the cursor.
 pub(crate) fn definition_word_items(
     at: DefinitionPosition<'_>,
     partial: &str,
 ) -> Vec<CompletionItem> {
-    if at.words_before().is_some() {
-        return Vec::new();
-    }
-    let Some(grammar) = at.body_grammar() else {
+    let Some(statement) = at.statement().filter(|found| found.words.is_empty()) else {
         return Vec::new();
     };
-    let side = at.side();
     let dialect = at.profile.surface_query();
-    grammar
+    statement
+        .grammar
         .members
         .iter()
         .filter(|member| member.keyword.starts_with(partial))
@@ -139,14 +182,15 @@ pub(crate) fn definition_word_items(
                 .surface
                 .is_none_or(|surface| tcl_dialect::model::surface_admits(surface, Some(&dialect)))
         })
-        .filter(|member| at.member(grammar, member.keyword, side).is_some())
+        .filter(|member| at.member(&statement, member.keyword).is_some())
         .map(|member| CompletionItem {
             label: member.keyword.to_owned(),
             insert_text: member.keyword.to_owned(),
-            detail: at
-                .registry
-                .definition_word_help(member.keyword, side)
-                .map(str::to_owned),
+            detail: Some(
+                at.help(&statement, member)
+                    .unwrap_or("definition word")
+                    .to_owned(),
+            ),
             // Before procedures and built-in commands.
             sort_text: Some(format!("0_{}", member.keyword)),
             ..CompletionItem::default()
@@ -154,59 +198,79 @@ pub(crate) fn definition_word_items(
         .collect()
 }
 
-/// The class or method names for the argument of a definition word:
-/// `superclass`, `mixin`, `export`, `filter` and the like, in a class body or
-/// after `oo::define C`.
-pub(crate) fn definition_argument_items(
+/// What may follow in a definition statement: the definition word after a
+/// wrapper such as `self`, or the class or method names for the argument of
+/// `superclass`, `mixin`, `export`, `filter` and the like.
+pub(crate) fn definition_operand_items(
     at: DefinitionPosition<'_>,
     partial: &str,
 ) -> Option<Vec<CompletionItem>> {
-    let words = at.words_before()?;
-    let head = words.first()?;
-    let in_body = at.body_grammar().and_then(|grammar| {
-        at.member(grammar, head, at.side())
-            .map(|member| (member, None))
-    });
-    let (member, target) = match in_body {
-        Some(found) => found,
-        None => {
-            let grammar = at.registry.get(head)?.definition_body?;
-            let word = words.get(2)?;
-            (
-                at.member(grammar, word, TclOoDefinitionSide::Class)?,
-                words.get(1),
-            )
-        }
+    let statement = at.statement()?;
+    let Some((word, before)) = statement.words.split_first() else {
+        let items = definition_word_items(at, partial);
+        return (!at.words_before().is_empty() && !items.is_empty()).then_some(items);
     };
-    let class = target
-        .and_then(|name| {
-            tcl_compiler::analyser::class_hierarchy::resolve_written_class_name(
-                name,
-                &at.analysis.all_classes,
-            )
-        })
-        .or_else(|| at.class().map(str::to_owned));
-    let mut items = match member.all_args_ref? {
-        MemberRefKind::Class => class_items(at.analysis, class.as_deref()),
-        MemberRefKind::Method => crate::completion::method_items_reaching(
-            at.analysis,
-            Some(at.registry),
-            (class.as_deref()?, MethodBucket::Instance),
-            None,
-            MethodReach::SelfDispatch,
-            at.profile,
-        )?,
+    let member = at.member(&statement, word)?;
+    let class = statement.class.as_deref();
+    let mut items = if let Some(retraction) = member.retraction {
+        // Only a member of the class itself can be taken away, and a name the
+        // member arrives under is new.
+        let mut words = before.to_vec();
+        words.push(partial.to_owned());
+        if retraction.split(&words).retracted.len() < words.len() {
+            return None;
+        }
+        own_method_items(at.analysis.all_classes.get(class?)?)
+    } else {
+        match member.all_args_ref? {
+            MemberRefKind::Class => class_items(at, statement.grammar.family, class),
+            MemberRefKind::Method => crate::completion::method_items_reaching(
+                at.analysis,
+                Some(at.registry),
+                (class?, MethodBucket::Instance),
+                None,
+                MethodReach::SelfDispatch,
+                at.profile,
+            )?,
+        }
     };
     items.retain(|item| item.label.starts_with(partial) || item.insert_text.starts_with(partial));
     (!items.is_empty()).then_some(items)
 }
 
-/// Every class the document knows, except `definition`.
-fn class_items(analysis: &AnalysisResult, definition: Option<&str>) -> Vec<CompletionItem> {
-    let mut names: Vec<&String> = analysis
+/// The methods `class` itself defines.
+fn own_method_items(class: &ClassDef) -> Vec<CompletionItem> {
+    let mut names: Vec<&String> = class.methods.keys().collect();
+    names.sort_unstable();
+    names
+        .into_iter()
+        .map(|name| CompletionItem {
+            label: name.clone(),
+            insert_text: name.clone(),
+            detail: Some(format!("method — {}", class.qualified_name)),
+            ..CompletionItem::default()
+        })
+        .collect()
+}
+
+/// Every class of `family` the document knows, except `definition`.
+fn class_items(
+    at: DefinitionPosition<'_>,
+    family: DefinerFamily,
+    definition: Option<&str>,
+) -> Vec<CompletionItem> {
+    let same_family = |class: &ClassDef| {
+        at.registry
+            .get(&class.metaclass)
+            .and_then(|spec| spec.definition_body)
+            .is_none_or(|grammar| grammar.family == family)
+    };
+    let mut names: Vec<&String> = at
+        .analysis
         .all_classes
-        .keys()
-        .filter(|name| Some(name.as_str()) != definition)
+        .iter()
+        .filter(|(name, class)| Some(name.as_str()) != definition && same_family(class))
+        .map(|(name, _)| name)
         .collect();
     names.sort_unstable();
     names
