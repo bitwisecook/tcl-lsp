@@ -957,6 +957,7 @@ fn codegen_module_with_no_procs() {
     let ir_mod = IrModule {
         top_level_kind: tcl_compiler::ir::TopLevelKind::Script,
         plain_command_dispatch: false,
+        computed_definitions: tcl_compiler::ir::ComputedDefinitions::default(),
         top_level_evaluation: tcl_compiler::ir::CommandEvaluation::Compiled,
         source: String::new(),
         top_level_namespace: "::".to_owned(),

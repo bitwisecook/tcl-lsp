@@ -2066,6 +2066,18 @@ pub static NO_DEFERRED_WRITES: DeferredWrites = DeferredWrites {
     reads_any: false,
 };
 
+/// What a definition whose name is computed (`proc $name …`) is taken to
+/// define (#3385, #3568).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum ComputedDefinitions {
+    /// It may take over any command, so every later call may run code no
+    /// analysis sees. Rewrites and code generation have to allow for that.
+    #[default]
+    MayReplaceAny,
+    /// It has a name of its own, as reports take it to have.
+    HaveNewNames,
+}
+
 /// A top-level module: procedures + top-level script.
 ///
 /// This is the only mutable IR type — it accumulates procedures and
@@ -2096,6 +2108,8 @@ pub struct Module {
     /// Whether lowering deliberately preserved ordinary command dispatch for
     /// every invocation (trace/invalidation recovery compilation).
     pub plain_command_dispatch: bool,
+    /// What a definition whose name is computed (`proc $name …`) defines.
+    pub computed_definitions: ComputedDefinitions,
     /// How the emulated release evaluates the commands of [`Self::top_level`]
     /// itself; the bodies those commands evaluate it compiles all the same.
     pub top_level_evaluation: CommandEvaluation,
