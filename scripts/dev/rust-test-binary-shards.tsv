@@ -384,6 +384,7 @@
 5	tcl-lsp-core::command_prefix_integration	test	tcl-lsp-core	command_prefix_integration
 5	tcl-lsp-core::datagroup_residual	test	tcl-lsp-core	datagroup_residual
 5	tcl-lsp-core::force_import_shadow_consumers	test	tcl-lsp-core	force_import_shadow_consumers
+5	tcl-lsp-core::layout_tclsh_parity	test	tcl-lsp-core	layout_tclsh_parity
 5	tcl-lsp-core::lsp_providers	test	tcl-lsp-core	lsp_providers
 5	tcl-lsp-core::mathfunc_and_word_recognition	test	tcl-lsp-core	mathfunc_and_word_recognition
 5	tcl-lsp-core::minify_residual	test	tcl-lsp-core	minify_residual

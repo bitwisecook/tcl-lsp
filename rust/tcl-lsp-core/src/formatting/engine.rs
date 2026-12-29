@@ -59,11 +59,12 @@ use tcl_syntax::word_rules::WordValueRules;
 /// runtime: comfortably safe even against a meaningfully smaller WASM
 /// stack, while still far more headroom than realistic (even
 /// generated/templated) Tcl needs to format.
-const MAX_FORMAT_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(128);
+pub(super) const MAX_FORMAT_DEPTH: tcl_core_types::RecursionLimit =
+    tcl_core_types::RecursionLimit(128);
 
 /// What kind of argument this is for formatting purposes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ArgKind {
+pub(super) enum ArgKind {
     /// Plain argument — reconstruct from tokens.
     Word,
     /// Script body — recursively format, wrap in `{}`.
@@ -82,13 +83,13 @@ enum ArgKind {
 }
 
 /// A single argument to a command.
-struct CommandArg {
-    kind: ArgKind,
-    tokens: Vec<Token>,
+pub(super) struct CommandArg {
+    pub(super) kind: ArgKind,
+    pub(super) tokens: Vec<Token>,
     /// Concatenated token text (delimiters stripped by the lexer).
-    text: String,
+    pub(super) text: String,
     /// First token was a braced `{…}` literal.
-    is_braced: bool,
+    pub(super) is_braced: bool,
     /// The argument was `"`-quoted, after a `{*}` or not.
     is_quoted: bool,
     /// The recursively reformatted script content of a `Body` argument, or
@@ -102,7 +103,7 @@ struct CommandArg {
 /// indentation so the formatter can either re-indent it to the code column
 /// (`align_comments_to_code`, the default) or preserve where the author put it.
 #[derive(Clone)]
-struct CommentLine {
+pub(super) struct CommentLine {
     /// Leading whitespace on the comment's original line, when the comment
     /// stood alone at the start of its line. `None` for a relocated inline
     /// (`;#`) comment, which has no standalone column to preserve.
@@ -112,7 +113,7 @@ struct CommentLine {
 }
 
 /// A single Tcl command with its arguments, ready for reformatting.
-struct ParsedCommand {
+pub(super) struct ParsedCommand {
     name: String,
     /// Byte offset of the written command head in this formatter slice.
     head_start: u32,
@@ -123,7 +124,7 @@ struct ParsedCommand {
     /// resolves it, and empty for a head whose binding was provably taken over,
     /// which every registry query then answers "unknown" for.
     resolved_name: String,
-    args: Vec<CommandArg>,
+    pub(super) args: Vec<CommandArg>,
     preceding_comments: Vec<CommentLine>,
     preceding_blank_lines: usize,
     /// The separator that terminated this command was a bare `;` on the same
@@ -274,7 +275,7 @@ fn comment_orig_indent(source: &str, offset: usize) -> Option<String> {
 
 /// Parse Tcl source into structured commands plus any trailing
 /// comments.
-fn parse_commands(
+pub(super) fn parse_commands(
     source: &str,
     sm: &SourceMap,
     tokens: &[Token],
@@ -408,7 +409,7 @@ fn parse_commands(
 /// Because the lookup goes through the registry, the explicitly-global
 /// spellings (`::if`, `::for`, `::try`) resolve to the same grammar as their
 /// bare forms — a false negative the old literal name comparisons had.
-fn identify_body_args(
+pub(super) fn identify_body_args(
     cmd: &mut ParsedCommand,
     registry: &CommandRegistry,
     identities: &tcl_compiler::realm::CommandBindingRealm,
@@ -1185,7 +1186,7 @@ fn keyword_rewrites_for(
 }
 
 /// Reconstruct a single command as formatted text.
-fn case_list_body_index(
+pub(super) fn case_list_body_index(
     cmd: &ParsedCommand,
     config: &FormatterConfig,
     registry: &CommandRegistry,

@@ -26,8 +26,8 @@
 //!   toggle.
 //! * `src/formatting/config.rs` — the `Tabs` indent branch of `make_indent`.
 //! * `src/formatting/mod.rs` — `formatting` / `formatting_with` edit
-//!   construction, `range_formatting` (prefix-depth walk, EOF clamp, CRLF
-//!   finalisation, no-op detection), and `brace_delta`.
+//!   construction, `range_formatting` (nesting depth, EOF clamp, CRLF
+//!   finalisation, no-op detection).
 //!
 //! ## Proof discipline
 //!
@@ -617,7 +617,7 @@ fn fmt_tab_indent_style() {
     );
 }
 
-// mod.rs — `formatting` / `formatting_with` edit construction, `brace_delta`,
+// mod.rs — `formatting` / `formatting_with` edit construction,
 // and `range_formatting`.
 
 #[test]
@@ -656,9 +656,8 @@ fn formatting_with_honours_explicit_config() {
 
 #[test]
 fn range_formatting_inside_proc_picks_up_prefix_brace_depth() {
-    // Range-format only the body line of a proc; the prefix walk must compute
-    // depth 1 (one open `{` above) so the line is indented 4 spaces. Exercises
-    // the `brace_delta` accumulation + slice formatting.
+    // Range-format only the body line of a proc: it is one script deep, so the
+    // line is indented 4 spaces.
     let edits = range_formatting(
         "proc foo {} {\nset x 1\n}\n",
         LspRange {
@@ -758,10 +757,9 @@ fn range_formatting_crlf_finalisation() {
 }
 
 #[test]
-fn range_formatting_brace_delta_ignores_string_braces_in_prefix() {
-    // The prefix line `set s "{"` has an unbalanced `{` *inside a string*;
-    // `brace_delta` must treat it as depth-neutral, so the formatted body line
-    // is at depth 0 (NOT indented). Drives the in-string arm of `brace_delta`.
+fn range_formatting_ignores_string_braces_in_prefix() {
+    // The prefix line `set s "{"` has an unbalanced `{` *inside a string*,
+    // which nests nothing, so the formatted line is at depth 0 (NOT indented).
     let edits = range_formatting(
         "set s \"{ unbalanced\"\nset y 2   \n",
         LspRange {
