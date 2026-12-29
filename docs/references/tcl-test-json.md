@@ -15,6 +15,9 @@ A field without a value is left out. Paths are absolute and lines start at 1.
 {"event":"end","passed":1,"failed":0,"skipped":0}
 ```
 
+The shell gets the file as in `tclsh FILE`, with nothing around it, so a test
+gives the same result as it does by hand.
+
 ## Events
 
 | `event` | Fields |
@@ -23,14 +26,14 @@ A field without a value is left out. Paths are absolute and lines start at 1.
 | `file` | `file`: this file starts |
 | `output` | `file`, `test` (the test that was running), `stream` (`stdout` or `stderr`), `text` (one line) |
 | `test` | see below |
-| `fileEnd` | `file`, `passed`, `failed`, `skipped`, `error` (why the shell stopped before the end of the file) |
+| `fileEnd` | `file`, `passed`, `failed`, `skipped`, `tcltestCounts` (tcltest's own `passed` and `failed`, only when they differ from the tests reported), `error` (why the shell stopped before the end of the file) |
 | `end` | `passed`, `failed`, `skipped`, over all files |
 
 A `test` event has:
 
 | Field | Meaning |
 | --- | --- |
-| `file`, `line` | The file that ran, and the line of the `test` command. No `line` when it is not known, such as for a computed name that passed or a test in a helper file that `file` sources |
+| `file`, `line` | The file that ran, and the line of the `test` command. No `line` when it is not known, such as for a computed name that more than one test could have, or a test in a helper file that `file` sources |
 | `name`, `description` | As in the call. The description is known when it is written as a constant, or the test failed |
 | `status` | `passed`, `failed` or `skipped` |
 | `durationMs` | Time between tcltest's start and end lines, with setup and cleanup |
