@@ -1490,13 +1490,9 @@ impl SourceCommandBindings {
 /// word that is no number, a zero divisor, a condition that is no boolean, or
 /// a membership test on a malformed list. A comparison accepts any two words.
 /// Calls, reads and command substitutions state their own failures.
-fn operator_may_raise(node: &tcl_expr::ast::ExprNode) -> bool {
+pub(super) fn operator_may_raise(node: &tcl_expr::ast::ExprNode) -> bool {
     use tcl_expr::ast::{BinOp, ExprNode};
-    let truth = |node: &ExprNode| match node {
-        ExprNode::Binary { op, .. } => op.yields_boolean(),
-        ExprNode::Unary { op, .. } => op.yields_boolean(),
-        _ => false,
-    };
+    let truth = yields_truth;
     match node {
         ExprNode::Unary { op, operand } => {
             !(op.yields_boolean() && truth(operand)) || operator_may_raise(operand)
@@ -1521,6 +1517,16 @@ fn operator_may_raise(node: &tcl_expr::ast::ExprNode) -> bool {
                     .into_iter()
                     .any(|node| operator_may_raise(node))
         }
+        _ => false,
+    }
+}
+
+/// Whether the root operator of `node` always gives a Boolean value.
+pub(super) fn yields_truth(node: &tcl_expr::ast::ExprNode) -> bool {
+    use tcl_expr::ast::ExprNode;
+    match node {
+        ExprNode::Binary { op, .. } => op.yields_boolean(),
+        ExprNode::Unary { op, .. } => op.yields_boolean(),
         _ => false,
     }
 }
