@@ -18,7 +18,9 @@
 
 //! Subprocesses and the pipelines `exec` builds of them.
 
+use std::borrow::Cow;
 use std::cell::RefCell;
+use std::ffi::OsStr;
 use std::fs::{File, OpenOptions};
 use std::io::{PipeReader, PipeWriter, Read as _, Seek as _, Write as _};
 use std::process::{Child, Command, Stdio};
@@ -129,6 +131,15 @@ impl PipelineChildren for Children {
     }
 }
 
+fn before_nul(text: &OsStr) -> Cow<'_, OsStr> {
+    if text.as_encoded_bytes().contains(&0) {
+        let text = text.to_string_lossy();
+        let head = text.split('\0').next().unwrap_or_default();
+        return Cow::Owned(head.into());
+    }
+    Cow::Borrowed(text)
+}
+
 impl NativeProcess {
     pub(crate) fn new(env: NativeEnv) -> Self {
         Self {
@@ -210,11 +221,11 @@ impl NativeProcess {
         for (key, value) in self.env.overrides.borrow().iter() {
             // A NUL cannot reach a child's environment: C's `environ` cuts
             // there, and `Command` would refuse to spawn at all.
-            if key.contains('\0') {
+            if key.as_encoded_bytes().contains(&0) {
                 continue;
             }
             match value {
-                Some(value) => process.env(key, value.split('\0').next().unwrap_or_default()),
+                Some(value) => process.env(key, before_nul(value)),
                 None => process.env_remove(key),
             };
         }
@@ -270,6 +281,12 @@ fn error_file(pipeline: &Pipeline) -> Result<Option<File>, PipelineError> {
 #[cfg(unix)]
 fn pipe_file(end: impl Into<std::os::fd::OwnedFd>) -> File {
     end.into().into()
+}
+
+/// No other platform makes pipes: [`std::io::pipe`] fails there.
+#[cfg(not(any(unix, windows)))]
+fn pipe_file<End>(_: End) -> File {
+    unreachable!("a pipe on a platform without pipes")
 }
 
 #[cfg(windows)]

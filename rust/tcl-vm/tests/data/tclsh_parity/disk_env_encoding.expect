@@ -1,0 +1,310 @@
+==== 8.4 file ====
+set env(P_HIGH) \u00e9x: 0|e9,78
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY) \u0080\u00ff: 0|80,ff
+set env(P_CUT) a\u00e2\u0082: 0|61,e2,82
+set env(P_LACKS) z: 0|7a
+set env(P_LACKS) a\u20acb: 0|61,20ac,62
+set env(P_LACKS): 0|61,3f,62
+array set env [list P_ONE \u20ac P_TWO b]: 0|
+array names env P_TWO: 0|50,5f,54,57,4f
+set env(P_NUL) a\u0000b: 0|61,0,62
+set env(P_NUL): 0|61
+set env(P\u00ff) \u00fe: 0|fe
+set env(P\u20ac) q: 0|71
+set env(P\u20ac): 1|63,61,6e,27,74,20,72,65,61,64,20,22,65,6e,76,28,50,20ac,29,22,3a,20,6e,6f,20,73,75,63,68,20,76,61,72,69,61,62,6c,65|4e,4f,4e,45
+unset env(P\u00e9): 1|63,61,6e,27,74,20,75,6e,73,65,74,20,22,65,6e,76,28,50,e9,29,22,3a,20,6e,6f,20,73,75,63,68,20,65,6c,65,6d,65,6e,74,20,69,6e,20,61,72,72,61,79|4e,4f,4e,45
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY): 0|80,ff
+set env(P_CUT): 0|61,e2,82
+set env(P_LACKS): 0|61,3f,62
+set env(P\u00ff): 0|fe
+set env(P\u00ff) x: 0|78
+llength [array names env P\u00ff]: 0|31
+unset env(P\u00ff): 0|
+llength [array names env P\u00ff]: 0|30
+set env(P_WIDE) \u20ac: 0|20ac
+set env(P_WIDE): 0|20ac
+set env(P_WIDE): 0|e2,82,ac
+set env(P_WIDE): 0|7ac4,ff6c
+set env(P_WIDE) \u3042: 0|3042
+set env(P_WIDE): 0|82,a0
+==== 8.4 stdin ====
+set env(P_HIGH) \u00e9x: 0|e9,78
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY) \u0080\u00ff: 0|80,ff
+set env(P_CUT) a\u00e2\u0082: 0|61,e2,82
+set env(P_LACKS) z: 0|7a
+set env(P_LACKS) a\u20acb: 0|61,20ac,62
+set env(P_LACKS): 0|61,3f,62
+array set env [list P_ONE \u20ac P_TWO b]: 0|
+array names env P_TWO: 0|50,5f,54,57,4f
+set env(P_NUL) a\u0000b: 0|61,0,62
+set env(P_NUL): 0|61
+set env(P\u00ff) \u00fe: 0|fe
+set env(P\u20ac) q: 0|71
+set env(P\u20ac): 1|63,61,6e,27,74,20,72,65,61,64,20,22,65,6e,76,28,50,20ac,29,22,3a,20,6e,6f,20,73,75,63,68,20,76,61,72,69,61,62,6c,65|4e,4f,4e,45
+unset env(P\u00e9): 1|63,61,6e,27,74,20,75,6e,73,65,74,20,22,65,6e,76,28,50,e9,29,22,3a,20,6e,6f,20,73,75,63,68,20,65,6c,65,6d,65,6e,74,20,69,6e,20,61,72,72,61,79|4e,4f,4e,45
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY): 0|80,ff
+set env(P_CUT): 0|61,e2,82
+set env(P_LACKS): 0|61,3f,62
+set env(P\u00ff): 0|fe
+set env(P\u00ff) x: 0|78
+llength [array names env P\u00ff]: 0|31
+unset env(P\u00ff): 0|
+llength [array names env P\u00ff]: 0|30
+set env(P_WIDE) \u20ac: 0|20ac
+set env(P_WIDE): 0|20ac
+set env(P_WIDE): 0|e2,82,ac
+set env(P_WIDE): 0|7ac4,ff6c
+set env(P_WIDE) \u3042: 0|3042
+set env(P_WIDE): 0|82,a0
+==== 8.5 file ====
+set env(P_HIGH) \u00e9x: 0|e9,78
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY) \u0080\u00ff: 0|80,ff
+set env(P_CUT) a\u00e2\u0082: 0|61,e2,82
+set env(P_LACKS) z: 0|7a
+set env(P_LACKS) a\u20acb: 0|61,20ac,62
+set env(P_LACKS): 0|61,3f,62
+array set env [list P_ONE \u20ac P_TWO b]: 0|
+array names env P_TWO: 0|50,5f,54,57,4f
+set env(P_NUL) a\u0000b: 0|61,0,62
+set env(P_NUL): 0|61
+set env(P\u00ff) \u00fe: 0|fe
+set env(P\u20ac) q: 0|71
+set env(P\u20ac): 1|63,61,6e,27,74,20,72,65,61,64,20,22,65,6e,76,28,50,20ac,29,22,3a,20,6e,6f,20,73,75,63,68,20,76,61,72,69,61,62,6c,65|4e,4f,4e,45
+unset env(P\u00e9): 1|63,61,6e,27,74,20,75,6e,73,65,74,20,22,65,6e,76,28,50,e9,29,22,3a,20,6e,6f,20,73,75,63,68,20,65,6c,65,6d,65,6e,74,20,69,6e,20,61,72,72,61,79|54,43,4c,20,4c,4f,4f,4b,55,50,20,45,4c,45,4d,45,4e,54,20,50,e9
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY): 0|80,ff
+set env(P_CUT): 0|61,e2,82
+set env(P_LACKS): 0|61,3f,62
+set env(P\u00ff): 0|fe
+set env(P\u00ff) x: 0|78
+llength [array names env P\u00ff]: 0|31
+unset env(P\u00ff): 0|
+llength [array names env P\u00ff]: 0|30
+set env(P_WIDE) \u20ac: 0|20ac
+set env(P_WIDE): 0|20ac
+set env(P_WIDE): 0|e2,82,ac
+set env(P_WIDE): 0|7ac4,ff6c
+set env(P_WIDE) \u3042: 0|3042
+set env(P_WIDE): 0|82,a0
+==== 8.5 stdin ====
+set env(P_HIGH) \u00e9x: 0|e9,78
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY) \u0080\u00ff: 0|80,ff
+set env(P_CUT) a\u00e2\u0082: 0|61,e2,82
+set env(P_LACKS) z: 0|7a
+set env(P_LACKS) a\u20acb: 0|61,20ac,62
+set env(P_LACKS): 0|61,3f,62
+array set env [list P_ONE \u20ac P_TWO b]: 0|
+array names env P_TWO: 0|50,5f,54,57,4f
+set env(P_NUL) a\u0000b: 0|61,0,62
+set env(P_NUL): 0|61
+set env(P\u00ff) \u00fe: 0|fe
+set env(P\u20ac) q: 0|71
+set env(P\u20ac): 1|63,61,6e,27,74,20,72,65,61,64,20,22,65,6e,76,28,50,20ac,29,22,3a,20,6e,6f,20,73,75,63,68,20,76,61,72,69,61,62,6c,65|4e,4f,4e,45
+unset env(P\u00e9): 1|63,61,6e,27,74,20,75,6e,73,65,74,20,22,65,6e,76,28,50,e9,29,22,3a,20,6e,6f,20,73,75,63,68,20,65,6c,65,6d,65,6e,74,20,69,6e,20,61,72,72,61,79|54,43,4c,20,4c,4f,4f,4b,55,50,20,45,4c,45,4d,45,4e,54,20,50,e9
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY): 0|80,ff
+set env(P_CUT): 0|61,e2,82
+set env(P_LACKS): 0|61,3f,62
+set env(P\u00ff): 0|fe
+set env(P\u00ff) x: 0|78
+llength [array names env P\u00ff]: 0|31
+unset env(P\u00ff): 0|
+llength [array names env P\u00ff]: 0|30
+set env(P_WIDE) \u20ac: 0|20ac
+set env(P_WIDE): 0|20ac
+set env(P_WIDE): 0|e2,82,ac
+set env(P_WIDE): 0|7ac4,ff6c
+set env(P_WIDE) \u3042: 0|3042
+set env(P_WIDE): 0|82,a0
+==== 8.6 file ====
+set env(P_HIGH) \u00e9x: 0|e9,78
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY) \u0080\u00ff: 0|80,ff
+set env(P_CUT) a\u00e2\u0082: 0|61,e2,82
+set env(P_LACKS) z: 0|7a
+set env(P_LACKS) a\u20acb: 0|61,20ac,62
+set env(P_LACKS): 0|61,3f,62
+array set env [list P_ONE \u20ac P_TWO b]: 0|
+array names env P_TWO: 0|50,5f,54,57,4f
+set env(P_NUL) a\u0000b: 0|61,0,62
+set env(P_NUL): 0|61
+set env(P\u00ff) \u00fe: 0|fe
+set env(P\u20ac) q: 0|71
+set env(P\u20ac): 1|63,61,6e,27,74,20,72,65,61,64,20,22,65,6e,76,28,50,20ac,29,22,3a,20,6e,6f,20,73,75,63,68,20,76,61,72,69,61,62,6c,65|54,43,4c,20,52,45,41,44,20,56,41,52,4e,41,4d,45
+unset env(P\u00e9): 1|63,61,6e,27,74,20,75,6e,73,65,74,20,22,65,6e,76,28,50,e9,29,22,3a,20,6e,6f,20,73,75,63,68,20,65,6c,65,6d,65,6e,74,20,69,6e,20,61,72,72,61,79|54,43,4c,20,4c,4f,4f,4b,55,50,20,45,4c,45,4d,45,4e,54,20,50,e9
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY): 0|80,ff
+set env(P_CUT): 0|61,e2,82
+set env(P_LACKS): 0|61,3f,62
+set env(P\u00ff): 0|fe
+set env(P\u00ff) x: 0|78
+llength [array names env P\u00ff]: 0|31
+unset env(P\u00ff): 0|
+llength [array names env P\u00ff]: 0|30
+set env(P_WIDE) \u20ac: 0|20ac
+set env(P_WIDE): 0|20ac
+set env(P_WIDE): 0|e2,82,ac
+set env(P_WIDE): 0|7ac4,ff6c
+set env(P_WIDE) \u3042: 0|3042
+set env(P_WIDE): 0|82,a0
+==== 8.6 stdin ====
+set env(P_HIGH) \u00e9x: 0|e9,78
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY) \u0080\u00ff: 0|80,ff
+set env(P_CUT) a\u00e2\u0082: 0|61,e2,82
+set env(P_LACKS) z: 0|7a
+set env(P_LACKS) a\u20acb: 0|61,20ac,62
+set env(P_LACKS): 0|61,3f,62
+array set env [list P_ONE \u20ac P_TWO b]: 0|
+array names env P_TWO: 0|50,5f,54,57,4f
+set env(P_NUL) a\u0000b: 0|61,0,62
+set env(P_NUL): 0|61
+set env(P\u00ff) \u00fe: 0|fe
+set env(P\u20ac) q: 0|71
+set env(P\u20ac): 1|63,61,6e,27,74,20,72,65,61,64,20,22,65,6e,76,28,50,20ac,29,22,3a,20,6e,6f,20,73,75,63,68,20,76,61,72,69,61,62,6c,65|54,43,4c,20,52,45,41,44,20,56,41,52,4e,41,4d,45
+unset env(P\u00e9): 1|63,61,6e,27,74,20,75,6e,73,65,74,20,22,65,6e,76,28,50,e9,29,22,3a,20,6e,6f,20,73,75,63,68,20,65,6c,65,6d,65,6e,74,20,69,6e,20,61,72,72,61,79|54,43,4c,20,4c,4f,4f,4b,55,50,20,45,4c,45,4d,45,4e,54,20,50,e9
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY): 0|80,ff
+set env(P_CUT): 0|61,e2,82
+set env(P_LACKS): 0|61,3f,62
+set env(P\u00ff): 0|fe
+set env(P\u00ff) x: 0|78
+llength [array names env P\u00ff]: 0|31
+unset env(P\u00ff): 0|
+llength [array names env P\u00ff]: 0|30
+set env(P_WIDE) \u20ac: 0|20ac
+set env(P_WIDE): 0|20ac
+set env(P_WIDE): 0|e2,82,ac
+set env(P_WIDE): 0|7ac4,ff6c
+set env(P_WIDE) \u3042: 0|3042
+set env(P_WIDE): 0|82,a0
+==== 9.0 file ====
+set env(P_HIGH) \u00e9x: 0|e9,78
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY) \u0080\u00ff: 0|80,ff
+set env(P_CUT) a\u00e2\u0082: 0|61,e2,82
+set env(P_LACKS) z: 0|7a
+set env(P_LACKS) a\u20acb: 1|63,61,6e,27,74,20,73,65,74,20,22,65,6e,76,28,50,5f,4c,41,43,4b,53,29,22,3a,20,65,6e,63,6f,64,69,6e,67,20,65,72,72,6f,72|54,43,4c,20,57,52,49,54,45,20,56,41,52,4e,41,4d,45
+set env(P_LACKS): 0|7a
+array set env [list P_ONE \u20ac P_TWO b]: 1|63,61,6e,27,74,20,73,65,74,20,22,65,6e,76,28,50,5f,4f,4e,45,29,22,3a,20,65,6e,63,6f,64,69,6e,67,20,65,72,72,6f,72|54,43,4c,20,57,52,49,54,45,20,56,41,52,4e,41,4d,45
+array names env P_TWO: 0|
+set env(P_NUL) a\u0000b: 0|61,0,62
+set env(P_NUL): 0|61
+set env(P\u00ff) \u00fe: 0|fe
+set env(P\u20ac) q: 1|63,61,6e,27,74,20,73,65,74,20,22,65,6e,76,28,50,20ac,29,22,3a,20,65,6e,63,6f,64,69,6e,67,20,65,72,72,6f,72|54,43,4c,20,57,52,49,54,45,20,56,41,52,4e,41,4d,45
+set env(P\u20ac): 1|63,61,6e,27,74,20,72,65,61,64,20,22,65,6e,76,28,50,20ac,29,22,3a,20,6e,6f,20,73,75,63,68,20,76,61,72,69,61,62,6c,65|54,43,4c,20,52,45,41,44,20,56,41,52,4e,41,4d,45
+unset env(P\u00e9): 1|63,61,6e,27,74,20,75,6e,73,65,74,20,22,65,6e,76,28,50,e9,29,22,3a,20,6e,6f,20,73,75,63,68,20,65,6c,65,6d,65,6e,74,20,69,6e,20,61,72,72,61,79|54,43,4c,20,4c,4f,4f,4b,55,50,20,45,4c,45,4d,45,4e,54,20,50,e9
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY): 0|20ac,ff
+set env(P_CUT): 0|61,e2,201a
+set env(P_LACKS): 0|7a
+set env(P\u00ff): 0|fe
+set env(P\u00ff) x: 0|78
+llength [array names env P\u00ff]: 0|31
+unset env(P\u00ff): 0|
+llength [array names env P\u00ff]: 0|30
+set env(P_WIDE) \u20ac: 0|20ac
+set env(P_WIDE): 0|20ac
+set env(P_WIDE): 0|e2,82,ac
+set env(P_WIDE): 0|7ac4,ff6c
+set env(P_WIDE) \u3042: 0|3042
+set env(P_WIDE): 0|82,a0
+==== 9.0 stdin ====
+set env(P_HIGH) \u00e9x: 0|e9,78
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY) \u0080\u00ff: 0|80,ff
+set env(P_CUT) a\u00e2\u0082: 0|61,e2,82
+set env(P_LACKS) z: 0|7a
+set env(P_LACKS) a\u20acb: 1|63,61,6e,27,74,20,73,65,74,20,22,65,6e,76,28,50,5f,4c,41,43,4b,53,29,22,3a,20,65,6e,63,6f,64,69,6e,67,20,65,72,72,6f,72|54,43,4c,20,57,52,49,54,45,20,56,41,52,4e,41,4d,45
+set env(P_LACKS): 0|7a
+array set env [list P_ONE \u20ac P_TWO b]: 1|63,61,6e,27,74,20,73,65,74,20,22,65,6e,76,28,50,5f,4f,4e,45,29,22,3a,20,65,6e,63,6f,64,69,6e,67,20,65,72,72,6f,72|54,43,4c,20,57,52,49,54,45,20,56,41,52,4e,41,4d,45
+array names env P_TWO: 0|
+set env(P_NUL) a\u0000b: 0|61,0,62
+set env(P_NUL): 0|61
+set env(P\u00ff) \u00fe: 0|fe
+set env(P\u20ac) q: 1|63,61,6e,27,74,20,73,65,74,20,22,65,6e,76,28,50,20ac,29,22,3a,20,65,6e,63,6f,64,69,6e,67,20,65,72,72,6f,72|54,43,4c,20,57,52,49,54,45,20,56,41,52,4e,41,4d,45
+set env(P\u20ac): 1|63,61,6e,27,74,20,72,65,61,64,20,22,65,6e,76,28,50,20ac,29,22,3a,20,6e,6f,20,73,75,63,68,20,76,61,72,69,61,62,6c,65|54,43,4c,20,52,45,41,44,20,56,41,52,4e,41,4d,45
+unset env(P\u00e9): 1|63,61,6e,27,74,20,75,6e,73,65,74,20,22,65,6e,76,28,50,e9,29,22,3a,20,6e,6f,20,73,75,63,68,20,65,6c,65,6d,65,6e,74,20,69,6e,20,61,72,72,61,79|54,43,4c,20,4c,4f,4f,4b,55,50,20,45,4c,45,4d,45,4e,54,20,50,e9
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY): 0|20ac,ff
+set env(P_CUT): 0|61,e2,201a
+set env(P_LACKS): 0|7a
+set env(P\u00ff): 0|fe
+set env(P\u00ff) x: 0|78
+llength [array names env P\u00ff]: 0|31
+unset env(P\u00ff): 0|
+llength [array names env P\u00ff]: 0|30
+set env(P_WIDE) \u20ac: 0|20ac
+set env(P_WIDE): 0|20ac
+set env(P_WIDE): 0|e2,82,ac
+set env(P_WIDE): 0|7ac4,ff6c
+set env(P_WIDE) \u3042: 0|3042
+set env(P_WIDE): 0|82,a0
+==== 9.1 file ====
+set env(P_HIGH) \u00e9x: 0|e9,78
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY) \u0080\u00ff: 0|80,ff
+set env(P_CUT) a\u00e2\u0082: 0|61,e2,82
+set env(P_LACKS) z: 0|7a
+set env(P_LACKS) a\u20acb: 1|63,61,6e,27,74,20,73,65,74,20,22,65,6e,76,28,50,5f,4c,41,43,4b,53,29,22,3a,20,65,6e,63,6f,64,69,6e,67,20,65,72,72,6f,72|54,43,4c,20,57,52,49,54,45,20,56,41,52,4e,41,4d,45
+set env(P_LACKS): 0|7a
+array set env [list P_ONE \u20ac P_TWO b]: 1|63,61,6e,27,74,20,73,65,74,20,22,65,6e,76,28,50,5f,4f,4e,45,29,22,3a,20,65,6e,63,6f,64,69,6e,67,20,65,72,72,6f,72|54,43,4c,20,57,52,49,54,45,20,56,41,52,4e,41,4d,45
+array names env P_TWO: 0|
+set env(P_NUL) a\u0000b: 0|61,0,62
+set env(P_NUL): 0|61
+set env(P\u00ff) \u00fe: 0|fe
+set env(P\u20ac) q: 1|63,61,6e,27,74,20,73,65,74,20,22,65,6e,76,28,50,20ac,29,22,3a,20,65,6e,63,6f,64,69,6e,67,20,65,72,72,6f,72|54,43,4c,20,57,52,49,54,45,20,56,41,52,4e,41,4d,45
+set env(P\u20ac): 1|63,61,6e,27,74,20,72,65,61,64,20,22,65,6e,76,28,50,20ac,29,22,3a,20,6e,6f,20,73,75,63,68,20,76,61,72,69,61,62,6c,65|54,43,4c,20,52,45,41,44,20,56,41,52,4e,41,4d,45
+unset env(P\u00e9): 1|63,61,6e,27,74,20,75,6e,73,65,74,20,22,65,6e,76,28,50,e9,29,22,3a,20,6e,6f,20,73,75,63,68,20,65,6c,65,6d,65,6e,74,20,69,6e,20,61,72,72,61,79|54,43,4c,20,4c,4f,4f,4b,55,50,20,45,4c,45,4d,45,4e,54,20,50,e9
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY): 0|20ac,ff
+set env(P_CUT): 0|61,e2,201a
+set env(P_LACKS): 0|7a
+set env(P\u00ff): 0|fe
+set env(P\u00ff) x: 0|78
+llength [array names env P\u00ff]: 0|31
+unset env(P\u00ff): 0|
+llength [array names env P\u00ff]: 0|30
+set env(P_WIDE) \u20ac: 0|20ac
+set env(P_WIDE): 0|20ac
+set env(P_WIDE): 0|e2,82,ac
+set env(P_WIDE): 0|7ac4,ff6c
+set env(P_WIDE) \u3042: 0|3042
+set env(P_WIDE): 0|82,a0
+==== 9.1 stdin ====
+set env(P_HIGH) \u00e9x: 0|e9,78
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY) \u0080\u00ff: 0|80,ff
+set env(P_CUT) a\u00e2\u0082: 0|61,e2,82
+set env(P_LACKS) z: 0|7a
+set env(P_LACKS) a\u20acb: 1|63,61,6e,27,74,20,73,65,74,20,22,65,6e,76,28,50,5f,4c,41,43,4b,53,29,22,3a,20,65,6e,63,6f,64,69,6e,67,20,65,72,72,6f,72|54,43,4c,20,57,52,49,54,45,20,56,41,52,4e,41,4d,45
+set env(P_LACKS): 0|7a
+array set env [list P_ONE \u20ac P_TWO b]: 1|63,61,6e,27,74,20,73,65,74,20,22,65,6e,76,28,50,5f,4f,4e,45,29,22,3a,20,65,6e,63,6f,64,69,6e,67,20,65,72,72,6f,72|54,43,4c,20,57,52,49,54,45,20,56,41,52,4e,41,4d,45
+array names env P_TWO: 0|
+set env(P_NUL) a\u0000b: 0|61,0,62
+set env(P_NUL): 0|61
+set env(P\u00ff) \u00fe: 0|fe
+set env(P\u20ac) q: 1|63,61,6e,27,74,20,73,65,74,20,22,65,6e,76,28,50,20ac,29,22,3a,20,65,6e,63,6f,64,69,6e,67,20,65,72,72,6f,72|54,43,4c,20,57,52,49,54,45,20,56,41,52,4e,41,4d,45
+set env(P\u20ac): 1|63,61,6e,27,74,20,72,65,61,64,20,22,65,6e,76,28,50,20ac,29,22,3a,20,6e,6f,20,73,75,63,68,20,76,61,72,69,61,62,6c,65|54,43,4c,20,52,45,41,44,20,56,41,52,4e,41,4d,45
+unset env(P\u00e9): 1|63,61,6e,27,74,20,75,6e,73,65,74,20,22,65,6e,76,28,50,e9,29,22,3a,20,6e,6f,20,73,75,63,68,20,65,6c,65,6d,65,6e,74,20,69,6e,20,61,72,72,61,79|54,43,4c,20,4c,4f,4f,4b,55,50,20,45,4c,45,4d,45,4e,54,20,50,e9
+set env(P_HIGH): 0|e9,78
+set env(P_STRAY): 0|20ac,ff
+set env(P_CUT): 0|61,e2,201a
+set env(P_LACKS): 0|7a
+set env(P\u00ff): 0|fe
+set env(P\u00ff) x: 0|78
+llength [array names env P\u00ff]: 0|31
+unset env(P\u00ff): 0|
+llength [array names env P\u00ff]: 0|30
+set env(P_WIDE) \u20ac: 0|20ac
+set env(P_WIDE): 0|20ac
+set env(P_WIDE): 0|e2,82,ac
+set env(P_WIDE): 0|7ac4,ff6c
+set env(P_WIDE) \u3042: 0|3042
+set env(P_WIDE): 0|82,a0

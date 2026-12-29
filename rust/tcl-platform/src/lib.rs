@@ -511,6 +511,18 @@ pub trait StdIo {
     fn flush_stderr(&self) {}
 }
 
+/// Environment variables whose names and values are bytes, as in `environ`.
+pub trait ByteEnv {
+    /// The value of environment variable `key`.
+    fn get(&self, key: &[u8]) -> Option<Vec<u8>>;
+    /// Set environment variable `key` to `val`.
+    fn set(&self, key: &[u8], val: &[u8]);
+    /// Remove environment variable `key`.
+    fn unset(&self, key: &[u8]);
+    /// All environment variables.
+    fn vars(&self) -> Vec<(Vec<u8>, Vec<u8>)>;
+}
+
 /// Environment variables and the working directory (`env`, `pwd`, `cd`).
 /// Mandatory — virtualised on the browser.
 pub trait Env {
@@ -522,6 +534,11 @@ pub trait Env {
     fn unset(&self, key: &str);
     /// All environment variables.
     fn vars(&self) -> Vec<(String, String)>;
+    /// The environment as the bytes the host keeps, which a script reads in
+    /// its system encoding (Unix). `None` where the host keeps Unicode text.
+    fn as_bytes(&self) -> Option<&dyn ByteEnv> {
+        None
+    }
     /// The current working directory (`pwd`).
     fn cwd(&self) -> Result<String, HostError>;
     /// Change the working directory (`cd`).
