@@ -260,11 +260,15 @@ pub struct UpvarInfo {
 
 /// Whether a procedure runs a command whose name is computed
 /// ([`UpvarInfo::computed_command`]).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ComputedCommand {
     /// It runs none.
     #[default]
     None,
+    /// Only a script it hands to a procedure that runs it in this one's frame
+    /// is computed (`run $s` with `proc run s {uplevel 1 $s}`). A rewrite
+    /// counts that as [`Self::Runs`].
+    Handed,
     /// It runs one.
     Runs,
 }
@@ -362,7 +366,7 @@ impl UpvarInfo {
     /// Whether it runs a command whose name is computed.
     #[must_use]
     pub fn runs_computed_command(&self) -> bool {
-        self.computed_command == ComputedCommand::Runs
+        self.computed_command != ComputedCommand::None
     }
 
     /// Record that it runs one, where `found`.
@@ -370,6 +374,11 @@ impl UpvarInfo {
         if found {
             self.computed_command = ComputedCommand::Runs;
         }
+    }
+
+    /// Record what a procedure it calls runs.
+    pub(super) fn note_called_command(&mut self, called: ComputedCommand) {
+        self.computed_command = self.computed_command.max(called);
     }
 
     /// True if every bucket is empty — no `upvar` declarations in
@@ -393,6 +402,16 @@ impl UpvarInfo {
             && self.caller_frame_spelled_writes == SpelledCallerWrites::None
             && !self.caller_frame_opaque_reads
             && !self.runs_computed_command()
+    }
+
+    /// Whether an effect of the body reaches its caller, a computed command
+    /// aside, which may be anything.
+    pub(super) fn reaches_caller(&self) -> bool {
+        let spelled = Self {
+            computed_command: ComputedCommand::None,
+            ..self.clone()
+        };
+        !spelled.is_empty()
     }
 
     /// The caller-frame barrier a call to this proc imposes on the calling
@@ -638,7 +657,7 @@ pub fn reaches_caller_frame(body: &Script, params: &[String]) -> CallerFrameReac
     let computed_command = std::mem::take(&mut info.computed_command);
     if !info.is_empty() || !info.unnameable_local_aliases.is_empty() {
         CallerFrameReach::Reaches
-    } else if computed_command == ComputedCommand::Runs {
+    } else if computed_command != ComputedCommand::None {
         CallerFrameReach::MayReach
     } else {
         CallerFrameReach::None
@@ -2526,7 +2545,7 @@ pub(super) fn compose_forwarded(
     if callee.caller_frame_opaque_reads {
         info.caller_frame_opaque_reads = true;
     }
-    info.note_computed_command(callee.runs_computed_command());
+    info.note_called_command(callee.computed_command);
     for name in callee
         .literal_targets
         .values()

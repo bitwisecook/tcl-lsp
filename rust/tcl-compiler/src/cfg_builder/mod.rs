@@ -45,7 +45,7 @@ use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 use self::global_write_info::GlobalWriteInfo;
 use self::rebound::{ReboundEffects, rebound_command};
-use self::upvar_info::{CallerFrameReach, FrameReach, UpvarInfo};
+use self::upvar_info::{CallerFrameReach, ComputedCommand, FrameReach, UpvarInfo};
 
 /// Registry traits by which a command declares that it runs code, or raises a
 /// barrier, where it is invoked. A head that reaches such a command through a
@@ -233,6 +233,7 @@ pub(crate) fn release_compiles_switch(
 pub(crate) mod called_bodies;
 mod cfg_lower;
 pub mod global_write_info;
+mod handed_scripts;
 mod rebound;
 pub mod upvar_info;
 
@@ -350,6 +351,9 @@ struct InvalidatedStatement {
     statements: Vec<Statement>,
     /// Names computed by a builtin reached under another name.
     rebound_barrier: crate::dynamic_names::DynamicNameBarrier,
+    /// The call is marked only for a script its callee hands on
+    /// ([`crate::cfg::Function::handed_script_calls`]).
+    hands_a_script_on: bool,
 }
 
 /// Whether a call-shaped IR statement has one statically literal command
@@ -529,6 +533,7 @@ pub(crate) struct CfgBuilder<'a> {
     command_binding_sites: Vec<CommandBindingSite>,
     rebound_command_bindings: FxHashSet<Span>,
     diagnostic_call_frames: FxHashMap<Span, crate::cfg::DiagnosticCallFrame>,
+    handed_script_calls: FxHashSet<Span>,
     callee_writes: FxHashMap<Span, BTreeSet<String>>,
     caught_steps: FxHashMap<Span, Vec<crate::cfg::CaughtStep>>,
     /// User-procedure dependencies retained by executable IR inlining.
@@ -695,6 +700,7 @@ impl<'a> CfgBuilder<'a> {
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
             diagnostic_call_frames: FxHashMap::default(),
+            handed_script_calls: FxHashSet::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
@@ -1149,9 +1155,13 @@ impl<'a> CfgBuilder<'a> {
                 .or_default()
                 .extend(reached.cloned());
         }
+        let span = stmt.span();
         let invalidated =
             self.upvar_invalidated(stmt, &embedded, &direct_effects, &embedded_effects);
         self.record_rebound_barrier(invalidated.rebound_barrier);
+        if invalidated.hands_a_script_on {
+            self.handed_script_calls.insert(span);
+        }
         invalidated.statements
     }
 
@@ -1225,8 +1235,8 @@ impl<'a> CfgBuilder<'a> {
     /// body as at the top level. A head the module can name brings its frame
     /// effect from the registry or from the procedure summary instead. A
     /// builder that holds no module's command table names no head, so it marks
-    /// nothing.
-    fn call_is_unseen(&self, stmt: &Statement) -> bool {
+    /// nothing. `least` is what a procedure must run for its call to count.
+    fn call_is_unseen(&self, stmt: &Statement, least: ComputedCommand) -> bool {
         let Statement::Call {
             command,
             canonical_command,
@@ -1250,7 +1260,12 @@ impl<'a> CfgBuilder<'a> {
         let spellings: Vec<&str> = args.iter().map(String::as_str).collect();
         let lookup = canonical_command.as_deref().unwrap_or(command.as_str());
         self.sources_a_file(lookup, &spellings)
-            || self.head_is_unseen(self.bindings_before_call(stmt.span()), command, &spellings)
+            || self.head_is_unseen(
+                self.bindings_before_call(stmt.span()),
+                command,
+                &spellings,
+                least,
+            )
     }
 
     /// Whether the command `head args…` sources a file, which runs in the
@@ -1287,7 +1302,8 @@ impl<'a> CfgBuilder<'a> {
             .skip(1)
             .map(|word| word.literal().unwrap_or_default())
             .collect();
-        if self.sources_a_file(head, &spellings) || self.head_is_unseen(bindings, head, &spellings)
+        if self.sources_a_file(head, &spellings)
+            || self.head_is_unseen(bindings, head, &spellings, ComputedCommand::Handed)
         {
             return true;
         }
@@ -1709,12 +1725,18 @@ impl<'a> CfgBuilder<'a> {
     /// head reaches through another binding — an alias, a rename, the
     /// unresolved-command handler — that declares it runs code
     /// ([`CODE_RUNNING_TRAITS`]), which the graph never lowers. The same holds
-    /// for a procedure of the module that runs a computed command
-    /// ([`UpvarInfo::runs_computed_command`]), for a procedure that a command
+    /// for a procedure of the module that runs a computed command, `least` or
+    /// more ([`UpvarInfo::computed_command`]), for a procedure that a command
     /// runs by a name the module does not hold, and for `my` where a method of
     /// the object may reach this frame. A head whose namespace the builder does
     /// not know is taken to.
-    fn head_is_unseen(&self, bindings: &ModuleCommandBindings, head: &str, args: &[&str]) -> bool {
+    fn head_is_unseen(
+        &self,
+        bindings: &ModuleCommandBindings,
+        head: &str,
+        args: &[&str],
+        least: ComputedCommand,
+    ) -> bool {
         let verdict = bindings.resolve_head(
             crate::realm::HeadSpelling::Literal(head),
             &self.invocation_namespace,
@@ -1730,7 +1752,7 @@ impl<'a> CfgBuilder<'a> {
         let runs_computed_command = |target: &ResolvedCommandTarget| {
             self.upvar_procs
                 .get(&target.command)
-                .is_some_and(UpvarInfo::runs_computed_command)
+                .is_some_and(|info| info.computed_command >= least)
         };
         bindings.targets(head, namespace).iter().any(|target| {
             if !target.registry_backed {
@@ -1928,7 +1950,11 @@ impl<'a> CfgBuilder<'a> {
         embedded_effects: &ResolvedUpvarEffects,
     ) -> InvalidatedStatement {
         let direct_rebound = self.direct_rebound_effects(&stmt).unwrap_or_default();
-        let call_unseen = self.call_is_unseen(&stmt) || direct_rebound.runs_script;
+        let call_unseen =
+            self.call_is_unseen(&stmt, ComputedCommand::Handed) || direct_rebound.runs_script;
+        let hands_a_script_on = call_unseen
+            && !direct_rebound.runs_script
+            && !self.call_is_unseen(&stmt, ComputedCommand::Runs);
         let span = stmt.span();
         let extras = self.embedded_subst_extras(&stmt, embedded, embedded_effects);
         let substitution_unseen = extras.unseen;
@@ -1949,6 +1975,7 @@ impl<'a> CfgBuilder<'a> {
         InvalidatedStatement {
             statements: out,
             rebound_barrier,
+            hands_a_script_on,
         }
     }
 
@@ -2999,6 +3026,7 @@ impl<'a> CfgBuilder<'a> {
         func.command_binding_sites = std::mem::take(&mut self.command_binding_sites);
         func.rebound_command_bindings = std::mem::take(&mut self.rebound_command_bindings);
         func.diagnostic_call_frames = std::mem::take(&mut self.diagnostic_call_frames);
+        func.handed_script_calls = std::mem::take(&mut self.handed_script_calls);
         func.callee_writes = std::mem::take(&mut self.callee_writes);
         func.caught_steps = std::mem::take(&mut self.caught_steps);
         func.procedure_binding_requirements =
@@ -4123,20 +4151,29 @@ fn detect_upvar_procs_with_bindings(
 ) -> HashMap<String, UpvarInfo> {
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
     let bodies = called_bodies::procedure_bodies(module, registry, command_bindings);
-    let own: Vec<_> = bodies
+    let own = bodies
         .iter()
         .map(|body| {
-            let info = collect_procedure_upvars(
+            collect_procedure_upvars(
                 body,
                 registry,
                 command_bindings,
                 rules,
                 &mut global_write_info::BodySubstitutions::new(registry),
                 alias_trace,
-            );
-            (body.name, body.procedure, info)
+            )
         })
         .collect();
+    let own = handed_scripts::with_handed_effects(
+        &bodies,
+        own,
+        handed_scripts::SummaryContext {
+            registry,
+            bindings: command_bindings,
+            rules,
+            alias_trace,
+        },
+    );
     compose_procedure_upvars(module, &own)
 }
 
@@ -4175,24 +4212,25 @@ fn collect_procedure_upvars(
 
 fn compose_procedure_upvars(
     module: &Module,
-    own: &[(&String, &crate::ir::Procedure, UpvarInfo)],
+    own: &[handed_scripts::SummarisedBody<'_>],
 ) -> HashMap<String, UpvarInfo> {
     let mut result: HashMap<String, UpvarInfo> = HashMap::new();
     // Keep the current lexical ordering for short lookup keys shared by
     // more than one procedure.
     let mut by_name = HashMap::new();
-    for (qname, proc, info) in own {
-        for key in qualified_lookup_keys(qname) {
-            by_name.insert(key, (qname.as_str(), info, proc.params.as_slice()));
+    for body in own {
+        for key in qualified_lookup_keys(&body.name) {
+            by_name.insert(key, (&*body.name, &body.info, &*body.params));
         }
     }
     let has_deep_effects = own
         .iter()
-        .any(|(_, _, info)| !info.beyond_caller.is_empty() || info.runs_computed_command());
+        .any(|body| !body.info.beyond_caller.is_empty() || body.info.runs_computed_command());
     let mut calls = HashMap::new();
     let mut from_selected_frame = HashMap::new();
     let mut composed = HashMap::new();
-    for (qname, _, own_info) in own {
+    for body in own {
+        let (qname, own_info) = (&*body.name, &body.info);
         let mut info = own_info.clone();
         for (callee, constructed) in &own_info.uplevel_forwarded_calls {
             if let Some((_, callee_info, callee_params)) = by_name.get(callee.as_str()) {
@@ -4205,7 +4243,7 @@ fn compose_procedure_upvars(
         }
         if has_deep_effects {
             from_selected_frame.insert(
-                qname.as_str(),
+                qname,
                 own_info
                     .selected_frame_calls
                     .iter()
@@ -4214,7 +4252,7 @@ fn compose_procedure_upvars(
                     .collect(),
             );
             calls.insert(
-                qname.as_str(),
+                qname,
                 own_info
                     .plain_calls
                     .union(&own_info.selected_frame_calls)
@@ -4227,24 +4265,25 @@ fn compose_procedure_upvars(
         // frame effects that callers consume.
         info.plain_calls.clear();
         info.selected_frame_calls.clear();
-        composed.insert(qname.as_str(), info);
+        composed.insert(qname, info);
     }
     if has_deep_effects {
         compose_frame_calls(&calls, &from_selected_frame, &mut composed);
     }
 
-    for (qname, _, _) in own {
-        let info = composed.remove(qname.as_str()).expect("composed procedure");
+    for body in own.iter().filter(|body| !body.is_lambda()) {
+        let qname = &*body.name;
+        let info = composed.remove(qname).expect("composed procedure");
         if info.is_empty() {
             continue;
         }
         for key in qualified_lookup_keys(qname) {
-            if key == **qname {
+            if key == qname {
                 continue;
             }
             result.insert(key, info.clone());
         }
-        result.insert((*qname).clone(), info);
+        result.insert(qname.to_owned(), info);
     }
     for qname in &module.redefined_procedures {
         let opaque = UpvarInfo {
@@ -4295,9 +4334,11 @@ fn compose_frame_calls(
                 .collect();
             let computed = calls[caller]
                 .iter()
-                .any(|callee| summaries[callee.as_str()].runs_computed_command());
+                .map(|callee| summaries[callee.as_str()].computed_command)
+                .max()
+                .unwrap_or_default();
             let info = summaries.get_mut(*caller).expect("caller summary");
-            info.note_computed_command(computed);
+            info.note_called_command(computed);
             for level in carried {
                 let remaining = match level {
                     FrameLevel::Relative(distance) => FrameLevel::Relative(distance - 1),
@@ -4311,16 +4352,17 @@ fn compose_frame_calls(
                 info.caller_frame_opaque_reads = true;
             }
         }
-        if recursive
-            && component
-                .iter()
-                .any(|name| summaries[name].runs_computed_command())
-        {
+        let computed = component
+            .iter()
+            .map(|name| summaries[name].computed_command)
+            .max()
+            .unwrap_or_default();
+        if recursive && computed != ComputedCommand::None {
             for name in &component {
                 let info = summaries
                     .get_mut(*name)
                     .expect("recursive procedure summary");
-                info.note_computed_command(true);
+                info.note_called_command(computed);
             }
         }
         if recursive
@@ -4413,7 +4455,17 @@ pub(crate) fn prepare_cfg_context_bundle(
                 substitutions,
                 alias_trace,
             );
-            own_upvars.push((body.name, body.procedure, info));
+            own_upvars.push(info);
+        },
+    );
+    let own_upvars = handed_scripts::with_handed_effects(
+        &bodies,
+        own_upvars,
+        handed_scripts::SummaryContext {
+            registry,
+            bindings: &command_bindings,
+            rules,
+            alias_trace,
         },
     );
     let upvar_procs = compose_procedure_upvars(module, &own_upvars);
