@@ -31,6 +31,13 @@ pub struct Counts {
     pub skipped: usize,
 }
 
+/// tcltest's own count. Its skipped tests include those `-match` left out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Totals {
+    pub passed: usize,
+    pub failed: usize,
+}
+
 impl Counts {
     pub fn add(&mut self, other: Self) {
         self.passed += other.passed;
@@ -80,6 +87,9 @@ pub enum Event {
         file: String,
         #[serde(flatten)]
         counts: Counts,
+        /// What tcltest counted, when the tests reported here differ.
+        #[serde(rename = "tcltestCounts", skip_serializing_if = "Option::is_none")]
+        tcltest_counts: Option<Totals>,
         /// Why the file did not run to its end, as the shell reported it.
         #[serde(skip_serializing_if = "Option::is_none")]
         error: Option<String>,
@@ -185,9 +195,16 @@ impl<'w> Writer<'w> {
             Event::FileEnd {
                 file,
                 counts,
+                tcltest_counts,
                 error,
             } => {
                 writeln!(self.out, "{file}: {}", summary(*counts))?;
+                if let Some(Totals { passed, failed }) = tcltest_counts {
+                    writeln!(
+                        self.out,
+                        "{file}: tcltest itself counted {passed} passed, {failed} failed"
+                    )?;
+                }
                 match error {
                     Some(error) => writeln!(self.out, "{file}: stopped early: {error}"),
                     None => Ok(()),

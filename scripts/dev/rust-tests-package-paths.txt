@@ -49,6 +49,7 @@ rust/tcl-spec-studio
 rust/tcl-spectcl
 rust/tcl-sslictcl
 rust/tcl-syntax
+rust/tcl-test-runner
 rust/tcl-test-support
 rust/tcl-userdirs
 rust/tcl-version
