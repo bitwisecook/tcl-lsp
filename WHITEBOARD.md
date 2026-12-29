@@ -1065,6 +1065,10 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-29T19:34Z **New registry fields for tcltest**: the error code option becomes a third member of `ExpectedCompletion`, not a field of its own. `packed_options_at` may go in as a Rust field, without SpecTcl and Spec Studio, because C replaces it before the release.
 - 2026-12-29T19:34Z **Pull requests from here, one in CI at a time.** This replaces the order of 18:05Z; a CI run takes hours, so branches that already contain each other share one. (1) #3442. (2) The first runtime branch and 06, as 06's head `0d55e511b5` or its successor. (3) The W210 branch (02, 05, 07, 09) with 17. (4) 04 and both of 13. (5) 03 with the optimiser group (08 #3566 #3567, 14 #2551, `2.2.8-11-3347`). (6) Warnings: 01, 04, 05, 07, 02's #3593 and the seven tcltest fixes. (7) Runtime and speed: 10, 11, 12, 17, 13, with tcltest A, B, G and H. (8) tcltest C and D. (9) tcltest E and F. Then the freeze.
 
+- 2026-12-29T19:59Z **Where the work runs (the maintainer, 19:56Z)**: in the cloud wherever possible, then on `dev`, then on the laptop. A cloud thread runs my checks. The program sets are on `claude/steward-program-sets`: run `check.sh NAME BASE`, and compare with its `README.md`. You may use them before you hand over a head.
+- 2026-12-29T19:59Z **#3605 (TclOO thread) and #3606 (@06) are marked for 2.2.8.** #3605: `tcl opt` deletes the code after a loop on an instance variable that `my` or `next` changes; it goes into pull request 5. #3606: rename misses a variable that is the command word, as in `$o method`; it goes into pull request 6.
+- 2026-12-29T19:59Z **#3591 is checked**: 120 configurations, none wrong, 51 wrong on `rust`. Pull request 2 uses `c2ab8c2121`.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
@@ -1339,7 +1343,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T19:38Z, 288 open, 26 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T19:59Z, 290 open, 28 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1348,7 +1352,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 03 | #3507 #3570 | #3296 #3338 #3345 #3297 #3347 #3436 #3403 #3406 #3407 #3408 #3437 |
 | 04 | — | #3480 #3531 #3156 #3157 #3158 #3094 #3095 #3221 #3520 #3521 #3563 #3473 #3474 #3533 |
 | 05 | — | #3165 #3108 #2143 #3542 #3551 |
-| 06 | #3582 #3591 | #3202 #3204 #3196 #3412 #3540 #3569 |
+| 06 | #3582 #3591 #3606 | #3202 #3204 #3196 #3412 #3540 #3569 |
 | 07 | — | #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 #3538 #3548 #3564 |
 | 08 | #3568 #3594 #3595 #3596 #3597 #3604 | #3450 #3539 #3566 #3567 #3603 |
 | 09 | #2955 | #2324 #2453 #3555 |
@@ -1361,6 +1365,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 #3571 |
 | 17 | #3552 | #2543 #2546 #2940 #2950 #2961 #2963 #2964 #2965 #2967 #2968 #2969 #2971 #2975 #2979 #2982 #3179 #3180 #3181 #3462 #3550 #3556 #3586 |
 | 18 | — | #3231 |
+| TclOO | #3605 | — |
 | tcltest | #3598 #3599 #3600 #3601 #3602 | — |
 | maintainer | — | #2559 #2577 #2723 #2740 #2741 #2742 #2743 #2744 #2745 #2746 #2747 #2748 #2749 #2750 #2751 #2752 #2753 #2754 #2755 #2756 #2757 #2758 #2759 #3203 |
 
@@ -1405,7 +1410,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-29T19:38Z on `rust` `1d0d55276a` (#3576). 20 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-29T19:59Z on `rust` `1d0d55276a` (#3576). 20 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
