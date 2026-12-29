@@ -448,6 +448,7 @@ pub(super) struct BranchDeletion {
 }
 
 /// What [`super::Analyser::leave_body`] restores.
+#[derive(Debug, Clone, Copy)]
 pub(super) struct EnclosingBody {
     pub(super) execution: InterpreterExecution,
     pub(super) branch: InterpreterExecution,

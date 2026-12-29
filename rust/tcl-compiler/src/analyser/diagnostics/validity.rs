@@ -2402,13 +2402,12 @@ impl Analyser {
         let arity = raw_arity
             .or_else(|| literal_form_arity(sig, args, arg_expand, &call.options))
             .unwrap_or(sig.arity);
-        let positional_start = if raw_arity.is_some()
-            || self.case_list_starts_with_subject(resolution_name, words)
-        {
-            0
-        } else {
-            leading_arity_option_words(sig, args, expanded, case_prefix)
-        };
+        let positional_start =
+            if raw_arity.is_some() || self.case_list_starts_with_subject(resolution_name, words) {
+                0
+            } else {
+                leading_arity_option_words(sig, args, expanded, case_prefix)
+            };
         let (mut nargs_min, positional_any_expand) =
             count_positionals(args, arg_expand, positional_start);
 
