@@ -165,11 +165,11 @@ pub(super) fn bootstrap(vm: &mut Vm) {
             .methods
             .insert(name.to_owned(), Method { exported, ..method });
     }
-    let slot = install(vm, "oo::Slot", class_root, FIRST_NUMBER);
+    let slot = install(vm, "oo::Slot", "oo::Slot", class_root, FIRST_NUMBER);
     vm.oo.classes.insert(slot, class);
     vm.oo.slot_class = Some(slot);
     for ((name, side, field), number) in SLOTS.into_iter().zip(FIRST_NUMBER + 1..) {
-        let id = install(vm, name, slot, number);
+        let id = install(vm, name, name, slot, number);
         let get = Method::native(false, move |vm, call| get(vm, call, side, field));
         let set = Method::native(false, move |vm, call| set(vm, call, side, field));
         let Some(object) = vm.oo.objects.get_mut(&id) else {
@@ -187,10 +187,11 @@ pub(super) fn bootstrap(vm: &mut Vm) {
     select_release(vm);
 }
 
-/// Install the built-in object `name`, whose namespace has `number`.
-fn install(vm: &mut Vm, name: &str, class: OoId, number: u64) -> OoId {
+/// Install the built-in object `name`, whose namespace has `number`, in the
+/// releases that have the registry's `identity`.
+pub(super) fn install(vm: &mut Vm, name: &str, identity: &str, class: OoId, number: u64) -> OoId {
     // A release without the object gives its number to a script's.
-    let namespace = if name.starts_with("oo::configuresupport::") {
+    let namespace = if number >= TclVersion::V8_6.first_tcloo_object() {
         format!("oo::configuresupport::Obj{number}")
     } else {
         format!("oo::Obj{number}")
@@ -203,7 +204,7 @@ fn install(vm: &mut Vm, name: &str, class: OoId, number: u64) -> OoId {
     vm.oo
         .command_keys
         .insert(id, CommandSidecarKey::visible(key));
-    vm.declare_registry_object_root(name);
+    vm.declare_registry_object_root_as(name, identity);
     super::register_private_commands(vm, id, &namespace);
     id
 }

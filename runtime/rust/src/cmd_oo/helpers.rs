@@ -25,7 +25,7 @@ use tcl_core_types::OoId;
 use super::define::{default_visibility, target_class, usage};
 use super::{
     build_list, err, install_method_on, not_object, obj_bytes, Class, DefTarget, Method, MethodVis,
-    NativeMethod, Object,
+    Object,
 };
 use crate::interp::{Code, Command, Interp, OoCommandRole};
 use crate::namespace::NsId;
@@ -52,28 +52,6 @@ pub(super) fn install(interp: &mut Interp) {
     interp.register_builtin(b"oo::DelegateName", delegate_name_cmd);
 }
 
-/// Give `oo::singleton` and `oo::SingletonInstance` their methods.
-pub(super) fn install_singleton_methods(interp: &mut Interp) {
-    const NATIVE: &[(&[u8], &[u8], NativeMethod, bool)] = &[
-        (b"::oo::singleton", b"new", singleton_new, true),
-        (b"::oo::SingletonInstance", b"destroy", refuse_destroy, true),
-        (b"::oo::SingletonInstance", b"<cloned>", refuse_clone, false),
-    ];
-    for &(class, name, method, exported) in NATIVE {
-        let class = interp.oo_resolve_object(class);
-        if let Some(class) = interp.oo.borrow_mut().classes.get_mut(&class) {
-            class.methods.insert(name.to_vec(), Method::Builtin(method));
-            if !exported {
-                class.unexported.insert(name.to_vec());
-            }
-        }
-    }
-    // The registry has no entry for the helper class: it goes with the other.
-    let instance = interp.oo_resolve_object(b"::oo::SingletonInstance");
-    interp.declare_registry_object_root(instance, b"::oo::singleton");
-    interp.oo.borrow_mut().singleton_instance = Some(instance);
-}
-
 /// Let the namespace of `object` find the helpers, and a class's those of
 /// `::oo` as well.
 pub(super) fn set_namespace_path(interp: &mut Interp, object: OoId, namespace: NsId) {
@@ -90,7 +68,7 @@ pub(super) fn set_namespace_path(interp: &mut Interp, object: OoId, namespace: N
 
 // The singleton classes
 
-fn singleton_new(interp: &mut Interp, class: OoId, args: &[*mut TclObj]) -> Code {
+pub(super) fn singleton_new(interp: &mut Interp, class: OoId, args: &[*mut TclObj]) -> Code {
     if let Some(object) = only_instance(interp, class) {
         let name = interp.oo_name(object);
         interp.set_result(obj::new_string_bytes(&name));
@@ -113,11 +91,11 @@ fn only_instance(interp: &Interp, class: OoId) -> Option<OoId> {
     objects.find_map(|(id, object)| (object.class == class).then_some(*id))
 }
 
-fn refuse_destroy(interp: &mut Interp, _object: OoId, _args: &[*mut TclObj]) -> Code {
+pub(super) fn refuse_destroy(interp: &mut Interp, _object: OoId, _args: &[*mut TclObj]) -> Code {
     interp.error_with_code(b"may not destroy a singleton object", b"TCL OO SINGLETON")
 }
 
-fn refuse_clone(interp: &mut Interp, _object: OoId, _args: &[*mut TclObj]) -> Code {
+pub(super) fn refuse_clone(interp: &mut Interp, _object: OoId, _args: &[*mut TclObj]) -> Code {
     interp.error_with_code(b"may not clone a singleton object", b"TCL OO SINGLETON")
 }
 

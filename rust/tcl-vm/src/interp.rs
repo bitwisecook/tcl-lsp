@@ -8689,6 +8689,16 @@ impl Vm {
         self.set_visible_builtin_identity(key, identity);
     }
 
+    /// Whether the interpreter's release has the object command `key`: a
+    /// script's own always exists, an engine-installed one is dated.
+    pub(crate) fn release_has_object(&self, key: &str) -> bool {
+        let Some(identity) = self.registry_object_roots.get(key) else {
+            return true;
+        };
+        tcl_cmd_core::tcloo_define::command_exists(identity, self.runtime_version)
+            && self.profile_admits_registry_builtin(identity)
+    }
+
     /// Record `key` as an engine-installed `TclOO` root object command, so the
     /// release-availability gate treats it like a builtin (see
     /// [`InterpState::registry_object_roots`]).
@@ -12038,6 +12048,29 @@ impl Vm {
                 continue;
             }
             self.destroy_owned_variable(&name, raw, None);
+        }
+    }
+
+    /// Unbind the variables of a gone object from the method frames `ids` where
+    /// the body has no compiled local for them: C looks those up again.
+    pub(crate) fn drop_tcloo_instance_links(&mut self, ids: &[u64]) {
+        let InterpState {
+            frames, var_arena, ..
+        } = &mut **self;
+        let mut dropped = Vec::new();
+        for frame in frames.iter_mut().filter(|frame| ids.contains(&frame.id)) {
+            frame.locals.retain(|_, raw| {
+                let origin = var_arena.get(*raw).map(crate::vars::VarCell::link_origin);
+                let gone = origin == Some(FrameLinkOrigin::TclOoInstance);
+                if gone {
+                    dropped.push(*raw);
+                }
+                !gone
+            });
+        }
+        for raw in dropped {
+            self.purge_variable_cell(raw);
+            self.var_arena.unbind(raw);
         }
     }
 

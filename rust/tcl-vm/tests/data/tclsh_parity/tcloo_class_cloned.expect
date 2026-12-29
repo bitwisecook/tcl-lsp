@@ -1,0 +1,116 @@
+==== 8.4 file ====
+no classmethod
+==== 8.4 stdin ====
+no classmethod
+==== 8.5 file ====
+no classmethod
+==== 8.5 stdin ====
+no classmethod
+==== 8.6 file ====
+no classmethod
+==== 8.6 stdin ====
+no classmethod
+==== 9.0 file ====
+oo::copy A B => 0:::B 
+B cm => 0:cm::B 
+[B new] cm => 0:cm::B 
+info object call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object mixins B => 0:{::oo::Obj22:: oo ::delegate} 
+info class superclasses B => 0:::oo::object 
+info object call B cm => 0:{method cm {::oo::Obj22:: oo ::delegate} method} 
+oo::define B classmethod cm {} {return new} => 0: 
+B cm => 0:new 
+A cm => 0:cm::A 
+S cm => 0:cm::S 
+oo::copy S S2 => 0:::S2 
+S2 cm => 0:cm::S2 
+info object mixins S2 => 0:{::oo::Obj27:: oo ::delegate} 
+<::X> ::Y
+oo::copy X Y => 0:::Y 
+Y q => 0:q 
+oo::copy X2 Y2 => 0:::Y2 
+Y2 q => 0:q 
+oo::objdefine A export <cloned> => 0: 
+A <cloned> => 1:wrong # args: should be "A <cloned> originObject" TCL WRONGARGS
+A <cloned> a b => 1:a does not refer to an object TCL LOOKUP OBJECT a
+A <cloned> nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+info object methods A -all -private => 0:<cloned> cm create createWithNamespace destroy eval new unknown variable varname 
+info class call oo::class <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+==== 9.0 stdin ====
+oo::copy A B => 0:::B 
+B cm => 0:cm::B 
+[B new] cm => 0:cm::B 
+info object call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object mixins B => 0:{::oo::Obj22:: oo ::delegate} 
+info class superclasses B => 0:::oo::object 
+info object call B cm => 0:{method cm {::oo::Obj22:: oo ::delegate} method} 
+oo::define B classmethod cm {} {return new} => 0: 
+B cm => 0:new 
+A cm => 0:cm::A 
+S cm => 0:cm::S 
+oo::copy S S2 => 0:::S2 
+S2 cm => 0:cm::S2 
+info object mixins S2 => 0:{::oo::Obj27:: oo ::delegate} 
+<::X> ::Y
+oo::copy X Y => 0:::Y 
+Y q => 0:q 
+oo::copy X2 Y2 => 0:::Y2 
+Y2 q => 0:q 
+oo::objdefine A export <cloned> => 0: 
+A <cloned> => 1:wrong # args: should be "A <cloned> originObject" TCL WRONGARGS
+A <cloned> a b => 1:a does not refer to an object TCL LOOKUP OBJECT a
+A <cloned> nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+info object methods A -all -private => 0:<cloned> cm create createWithNamespace destroy eval new unknown variable varname 
+info class call oo::class <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+==== 9.1 file ====
+oo::copy A B => 0:::B 
+B cm => 0:cm::B 
+[B new] cm => 0:cm::B 
+info object call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object mixins B => 0:{::oo::Obj22:: oo ::delegate} 
+info class superclasses B => 0:::oo::object 
+info object call B cm => 0:{method cm {::oo::Obj22:: oo ::delegate} method} 
+oo::define B classmethod cm {} {return new} => 0: 
+B cm => 0:new 
+A cm => 0:cm::A 
+S cm => 0:cm::S 
+oo::copy S S2 => 0:::S2 
+S2 cm => 0:cm::S2 
+info object mixins S2 => 0:{::oo::Obj27:: oo ::delegate} 
+<::X> ::Y
+oo::copy X Y => 0:::Y 
+Y q => 0:q 
+oo::copy X2 Y2 => 0:::Y2 
+Y2 q => 0:q 
+oo::objdefine A export <cloned> => 0: 
+A <cloned> => 1:wrong # args: should be "A <cloned> originObject" TCL WRONGARGS
+A <cloned> a b => 1:a does not refer to an object TCL LOOKUP OBJECT a
+A <cloned> nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+info object methods A -all -private => 0:<cloned> cm create createWithNamespace destroy eval new unknown variable varname 
+info class call oo::class <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+==== 9.1 stdin ====
+oo::copy A B => 0:::B 
+B cm => 0:cm::B 
+[B new] cm => 0:cm::B 
+info object call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object mixins B => 0:{::oo::Obj22:: oo ::delegate} 
+info class superclasses B => 0:::oo::object 
+info object call B cm => 0:{method cm {::oo::Obj22:: oo ::delegate} method} 
+oo::define B classmethod cm {} {return new} => 0: 
+B cm => 0:new 
+A cm => 0:cm::A 
+S cm => 0:cm::S 
+oo::copy S S2 => 0:::S2 
+S2 cm => 0:cm::S2 
+info object mixins S2 => 0:{::oo::Obj27:: oo ::delegate} 
+<::X> ::Y
+oo::copy X Y => 0:::Y 
+Y q => 0:q 
+oo::copy X2 Y2 => 0:::Y2 
+Y2 q => 0:q 
+oo::objdefine A export <cloned> => 0: 
+A <cloned> => 1:wrong # args: should be "A <cloned> originObject" TCL WRONGARGS
+A <cloned> a b => 1:a does not refer to an object TCL LOOKUP OBJECT a
+A <cloned> nope => 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+info object methods A -all -private => 0:<cloned> cm create createWithNamespace destroy eval new unknown variable varname 
+info class call oo::class <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 

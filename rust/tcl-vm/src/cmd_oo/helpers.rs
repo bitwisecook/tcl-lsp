@@ -56,19 +56,21 @@ impl SingletonRoots {
 
 /// Install `oo::singleton`, its helper class and the method helpers.
 pub(super) fn bootstrap(vm: &mut Vm) {
-    let singleton = super::install_root_class(vm, "oo::singleton", "oo::singleton");
-    let root = vm.oo.class_root;
-    if let Some(class) = vm.oo.classes.get_mut(&singleton) {
-        class.supers = root.into_iter().collect();
+    let (object_root, class_root) = (vm.oo.object_root, vm.oo.class_root);
+    let singleton = super::install_root_class(vm, "oo::singleton", "oo::singleton", class_root, 15);
+    if let Some(object) = singleton
+        && let Some(class) = vm.oo.classes.get_mut(&object)
+    {
         class
             .unexported
             .extend(["create", "createWithNamespace"].map(str::to_owned));
     }
     // The registry has no entry for the helper class: it goes with the other.
-    let instance = super::install_root_class(vm, "oo::SingletonInstance", "oo::singleton");
+    let instance = "oo::SingletonInstance";
+    let instance = super::install_root_class(vm, instance, "oo::singleton", object_root, 16);
     vm.oo.singletons = SingletonRoots {
-        class: Some(singleton),
-        instance: Some(instance),
+        class: singleton,
+        instance,
     };
     let key = vm.register("oo::DelegateName", cmd_delegate_name);
     vm.restore_builtin_identity(&key, "oo::singleton".to_owned());
