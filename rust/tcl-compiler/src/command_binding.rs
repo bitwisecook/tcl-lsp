@@ -5547,6 +5547,11 @@ impl ProcBindingTrustProjection {
         !self.dynamic && !self.rebound.contains(&nqn(proc_name))
     }
 
+    /// Whether a `rename` or alias names `proc_name`.
+    pub(crate) fn names(&self, proc_name: &str) -> bool {
+        self.rebound.contains(&nqn(proc_name))
+    }
+
     /// Whether a dynamic command-binding transition made every procedure
     /// binding untrustworthy.
     #[must_use]

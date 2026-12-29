@@ -260,6 +260,43 @@ catch {set x 1; ::tcltest::test t d -body {puts $x}}",
     ]);
 }
 
+/// A braced word is no script of this frame where the procedure it is given to
+/// makes it the body of another procedure.
+#[test]
+fn a_braced_word_that_becomes_a_procedure_body_3593() {
+    check(&[
+        right(
+            r"proc define {name params body} {proc $name $params $body}
+define show {text} {set line $text; puts $line}
+show 1",
+            &[],
+        ),
+        right(
+            r"proc define {name params body} {
+    if {$name eq {}} return
+    proc ::$name $params ${body}
+}
+define show {text} {puts $text}",
+            &[],
+        ),
+        missed(
+            r"proc define {name params body} {proc $name $params $body; uplevel 1 $body}
+define show {text} {puts $text}",
+            &["text"],
+        ),
+        missed(
+            r"proc define {name params body} {set b $body; uplevel 1 $b}
+define show {text} {puts $text}",
+            &["text"],
+        ),
+        right(
+            r"proc define {name params body} {proc $name $params $body}
+define show $text {puts $text}",
+            &["text"],
+        ),
+    ]);
+}
+
 const CASES_3250: &[Case] = &[
     right(
         r"package require tcltest
