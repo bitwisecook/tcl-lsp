@@ -1065,6 +1065,15 @@ impl Reads<'_> {
             }
             return;
         };
+        if let Some(select) =
+            (self.registry.get(&lookup)).and_then(|spec| spec.ordered_caller_scripts)
+        {
+            match select(call.words.arguments()) {
+                Some(phases) => self.phases(args, base, phases, flow, depth),
+                None => self.unknown_script(flow),
+            }
+            return;
+        }
         let writes = self.registry.variable_write_projection(call.words);
         let initialises = call.semantics.safe_on_uninit.is_some_and(|surface| {
             tcl_dialect::model::surface_admits(surface, self.registry.own_surface_query().as_ref())
@@ -2191,8 +2200,8 @@ impl Reads<'_> {
         base: u32,
         phases: OrderedCallerScripts,
         flow: &mut Flow,
+        depth: u32,
     ) {
-        self.words(args, base, flow, 0);
         self.guard = phases
             .guard
             .and_then(|index| Some(absolute_span(args.get(index)?.source().span, base)));
@@ -2201,12 +2210,12 @@ impl Reads<'_> {
             ..Flow::default()
         };
         for index in [phases.setup, phases.body].into_iter().flatten() {
-            self.script_word(&args[index], base, &mut scripts, 0);
+            self.script_word(&args[index], base, &mut scripts, depth);
         }
         self.observe_completion(&mut scripts);
         scripts.set_conditional(false);
         if let Some(index) = phases.cleanup {
-            self.script_word(&args[index], base, &mut scripts, 0);
+            self.script_word(&args[index], base, &mut scripts, depth);
         }
         self.observe_completion(&mut scripts);
         self.guard = None;
@@ -2498,7 +2507,14 @@ fn projection(
     {
         return Some(Projection::Invocation);
     }
-    if !eager_scripts || !matches!(statement, Statement::Call { .. }) {
+    if !matches!(statement, Statement::Call { .. }) {
+        return None;
+    }
+    if runs_ordered_scripts(analyser, registry, &lookup, args, base, 0) {
+        *host_count += 1;
+        return Some(Projection::Invocation);
+    }
+    if !eager_scripts {
         return None;
     }
     let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
@@ -2557,6 +2573,50 @@ fn projection(
     } else {
         writes_in_body.then_some(Projection::BodyWrites)
     }
+}
+
+/// Whether a body that `head` runs in this frame (`catch {test …}`) calls a
+/// command with ordered scripts, whose reads only a replay sees.
+fn runs_ordered_scripts(
+    analyser: &Analyser,
+    registry: &CommandRegistry,
+    head: &str,
+    args: &[WordExpr],
+    base: u32,
+    depth: u32,
+) -> bool {
+    if MAX_BRACKET_TEXT_DEPTH.exceeded(depth)
+        || (registry.get(head)).is_none_or(|spec| spec.body_kind != BodyKind::Plain)
+    {
+        return false;
+    }
+    let values = arguments(args);
+    let texts: Vec<_> = (values.iter())
+        .map(|value| value.literal().unwrap_or_default())
+        .collect();
+    let bodies = registry.arg_indices_for_role(head, &texts, ArgRole::Body);
+    let (config, document) = (analyser.lexer_config(), analyser.cached_source_map());
+    bodies.into_iter().any(|index| {
+        let body = args
+            .get(index)
+            .and_then(|word| source_literal_word(word, base));
+        body.is_some_and(|(text, start)| {
+            let map = map_of(&document, text, start);
+            segment_commands_with_offset_and_config(text, start, config)
+                .iter()
+                .any(|segment| {
+                    let tokens = CommandTokens::from_segmented(&map, config, segment);
+                    let Some((head, args)) = tokens.word_exprs.split_first() else {
+                        return false;
+                    };
+                    resolved_head(analyser, head, 0).is_some_and(|head| {
+                        (registry.get(&head))
+                            .is_some_and(|spec| spec.ordered_caller_scripts.is_some())
+                            || runs_ordered_scripts(analyser, registry, &head, args, 0, depth + 1)
+                    })
+                })
+        })
+    })
 }
 
 /// The names one command in a body writes whenever it runs. A conditional
@@ -2733,7 +2793,10 @@ impl ProjectionCall<'_> {
             ..Facts::default()
         });
         match self.projection {
-            Projection::Phases(phases) => reads.phases(self.args, base, phases, &mut flow),
+            Projection::Phases(phases) => {
+                reads.words(self.args, base, &mut flow, 0);
+                reads.phases(self.args, base, phases, &mut flow, 0);
+            }
             Projection::Invocation | Projection::BodyWrites => {
                 let tokens = self.tokens?;
                 reads.command(

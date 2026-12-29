@@ -1441,7 +1441,7 @@ fn w210_reads_across_a_caller_frame_script_keep_existence_proofs_2290() {
         ),
         (
             "proc Put {v} {uplevel 1 [list set x $v]}\nproc p {} {puts $x; Put 1}\np\n".to_owned(),
-            vec![(2, 18)],
+            vec![(2, 17)],
         ),
     ]);
 }

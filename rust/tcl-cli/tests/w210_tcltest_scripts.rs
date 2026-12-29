@@ -217,6 +217,44 @@ fn a_braced_word_a_procedure_never_looks_at_3106() {
     check(CASES_3106);
 }
 
+/// The replay of a test's scripts reads the ones a `catch` runs in this frame.
+#[test]
+fn a_test_that_a_catch_runs_reads_its_scripts_in_order_3177() {
+    check(&[
+        right(
+            r"package require tcltest
+catch {::tcltest::test t d -body {puts $x}} message",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+proc p {} {catch {if 1 {::tcltest::test t d -body {puts $x}}}}
+p",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+catch {::tcltest::test t d -body {set x 1; puts $x}}",
+            &[],
+        ),
+        right(
+            r"package require tcltest
+catch {::tcltest::test t d -setup {set x 1} -body {puts $x} -cleanup {unset x}}",
+            &[],
+        ),
+        right(
+            r"package require tcltest
+catch {::tcltest::test t d -body {proc m {x} {return $x}; m 1}}",
+            &[],
+        ),
+        right(
+            r"package require tcltest
+catch {set x 1; ::tcltest::test t d -body {puts $x}}",
+            &[],
+        ),
+    ]);
+}
+
 const CASES_3250: &[Case] = &[
     right(
         r"package require tcltest
