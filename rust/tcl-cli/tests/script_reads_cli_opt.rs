@@ -442,6 +442,30 @@ fn a_store_in_a_branch_is_read_past_the_merge_3517() {
     behave_alike("8.4", &computed);
 }
 
+/// The same with calls before and after the branches: a later call reads the
+/// stores made since the first one (#2975).
+#[test]
+fn a_store_between_two_calls_is_read_by_the_second() {
+    let programs: Vec<String> = branch_stores("k")
+        .iter()
+        .flat_map(|setup| {
+            [
+                format!("set k 1; my show k; {setup}; my show k"),
+                format!("set k 1; my show k; {setup}; my none; my show k"),
+                format!("{setup}; my show k; {setup}; my show k; my none"),
+            ]
+        })
+        .map(|body| {
+            format!(
+                "oo::class create A {{\n    method show {{v}} {{upvar 1 $v z; puts $z}}\n    \
+                 method none {{}} {{}}\n    method f {{n}} {{{body}; return x}}\n}}\n\
+                 puts [catch {{[A new] f 1}} m]$m\nputs [catch {{[A new] f 0}} m]$m\n"
+            )
+        })
+        .collect();
+    behave_alike("8.6", &programs);
+}
+
 /// #3516: the name an `upvar` helper aliases reaches it through a variable.
 #[test]
 fn a_helper_reads_the_variable_a_variable_names_3516() {

@@ -6322,6 +6322,19 @@ mod tests {
             .collect()
     }
 
+    /// Whether a call the module cannot see observes the store `set name value`.
+    fn store_is_observed(ssa: &SsaFunction, name: &str, value: &str) -> bool {
+        let stores = statements_where(
+            ssa,
+            |stmt| matches!(stmt, Statement::AssignConst { value: stored, .. } if stored == value),
+        );
+        let [store] = stores.as_slice() else {
+            panic!("one store of {value}: {stores:?}");
+        };
+        let name = ssa.var_symbol(name).expect("the name");
+        ssa.is_observed_by_unseen_call(name, store.defs[&name])
+    }
+
     /// The definition point the CFG builder puts ahead of a statement for
     /// what the statement's `[…]` substitutions write.
     fn is_effect_call(stmt: &Statement) -> bool {
@@ -6594,11 +6607,8 @@ mod tests {
                 "proc p {{c}} {{\n set x 1\n if {{$c}} {{\n {first}\n }} else {{\n {second}\n }}\n}}\n"
             );
             let ssa = ssa_of_function(&source, "::p");
-            for version in [1, 2] {
-                assert!(
-                    ssa.name_is_observed_by_unseen_call("x", version),
-                    "{version}: {source}"
-                );
+            for value in ["1", "2"] {
+                assert!(store_is_observed(&ssa, "x", value), "{value}: {source}");
             }
         }
     }
@@ -6622,6 +6632,40 @@ mod tests {
                     ssa.is_observed_by_unseen_call(k, version),
                     "{branches}: {version}"
                 );
+            }
+        }
+    }
+
+    /// Stores on both sides of a call that follows other calls: each call
+    /// records only what moved since the last one (#2975), and still sees
+    /// through the merges (#3517).
+    #[test]
+    fn later_unseen_calls_observe_the_stores_of_every_branch() {
+        for (body, observed, unseen) in [
+            (
+                "set k 1; foo; if {$c} {set k 2} else {set k 3}; foo",
+                "123",
+                "",
+            ),
+            ("set k 1; foo k; if {$c} {set k 2}; foo k; foo", "12", ""),
+            (
+                "if {$c} {set k 1} else {set k 2}; foo k; foo; foo k",
+                "12",
+                "",
+            ),
+            ("set k 1; set k 2; foo k; if {$c} {set k 3}; foo", "23", "1"),
+            (
+                "foo; if {$c} {set k 1; set k 2}; foo; set k 3; set k 4",
+                "2",
+                "134",
+            ),
+        ] {
+            let ssa = ssa_of_function(&format!("proc p {{c}} {{{body}; return x}}"), "::p");
+            for (values, expected) in [(observed, true), (unseen, false)] {
+                for value in values.chars().map(String::from) {
+                    let found = store_is_observed(&ssa, "k", &value);
+                    assert_eq!(found, expected, "{body}: {value}");
+                }
             }
         }
     }
