@@ -134,6 +134,8 @@ mod issue3109_import_lifetime;
 mod issue3110_failed_rename;
 #[path = "e2e/issue3196_import_history.rs"]
 mod issue3196_import_history;
+#[path = "e2e/issue3569_reused_names.rs"]
+mod issue3569_reused_names;
 #[path = "e2e/issue3582_qualified_definition_commands.rs"]
 mod issue3582_qualified_definition_commands;
 #[path = "e2e/issue3606_command_word_variables.rs"]

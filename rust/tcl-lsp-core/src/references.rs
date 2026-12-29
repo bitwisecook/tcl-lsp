@@ -682,6 +682,31 @@ impl<'a> NameLives<'a> {
         self.index(one) == self.index(other)
     }
 
+    /// The names a load-level `rename` gave the command declared at `declared`.
+    fn moved_to(&self, declared: u32) -> Vec<String> {
+        let moves = || {
+            self.analysis
+                .renamed_commands
+                .iter()
+                .filter_map(|(new, old)| Some((new, old, *self.analysis.rename_offsets.get(new)?)))
+                .filter(|&(_, _, at)| !self.analysis.offset_is_inside_any_definition_body(at))
+        };
+        let mut names: Vec<String> = moves()
+            .filter(|&(_, old, at)| old == self.qualified && self.same(at, declared))
+            .map(|(new, _, _)| new.clone())
+            .collect();
+        let mut next = 0;
+        while let Some(name) = names.get(next).cloned() {
+            for (new, old, _) in moves() {
+                if *old == name && !names.contains(new) {
+                    names.push(new.clone());
+                }
+            }
+            next += 1;
+        }
+        names
+    }
+
     /// The last declaration of the command the name stands for at `at`.
     pub(crate) fn proc_at(&self, at: u32) -> Option<&'a tcl_compiler::analyser::ProcDef> {
         let earlier = self.analysis.superseded_procs.get(self.qualified);
@@ -696,6 +721,68 @@ impl<'a> NameLives<'a> {
     fn another_proc_at(&self, def: &tcl_compiler::analyser::ProcDef, at: u32) -> bool {
         !self.same(def.name_span.start(), at) && self.proc_at(at).is_some()
     }
+}
+
+/// One of the procedures a name of this document has stood for in turn.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProcLife {
+    /// Start of the name word in its last declaration.
+    pub declared: u32,
+    /// Whether the name still stands for it once the file has loaded.
+    pub last: bool,
+    /// The names that `rename` moved it to.
+    pub moved_to: Vec<String>,
+}
+
+/// The procedures `qualified` has stood for in turn, or none when it has only
+/// ever been one.
+#[must_use]
+pub fn proc_lives(analysis: &AnalysisResult, qualified: &str) -> Vec<ProcLife> {
+    let Some(lives) = NameLives::of(analysis, qualified) else {
+        return Vec::new();
+    };
+    let mut found: Vec<ProcLife> = Vec::new();
+    for def in analysis.proc_declarations(qualified) {
+        let declared = def.name_span.start();
+        if let Some(previous) = found.last_mut()
+            && lives.same(previous.declared, declared)
+        {
+            previous.declared = declared;
+            continue;
+        }
+        found.push(ProcLife {
+            declared,
+            last: lives.index(declared) == lives.ends.len(),
+            moved_to: lives.moved_to(declared),
+        });
+    }
+    if found.len() < 2 {
+        found.clear();
+    }
+    found
+}
+
+/// Which of [`proc_lives`] the name at the cursor stands for there.
+#[must_use]
+pub fn proc_life_at(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    resolution: crate::definition::CallResolution<'_>,
+) -> Option<ProcLife> {
+    if analysis.superseded_procs.is_empty() || analysis.retired_commands.is_empty() {
+        return None;
+    }
+    let (word, _, _) = find_word_span_at_position(source, line, character)?;
+    let line_index = LineIndex::new(source);
+    let at = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let (qualified, def) =
+        crate::definition::resolve_proc_target_at(analysis, source, at, &word, resolution)?;
+    let lives = NameLives::of(analysis, qualified)?;
+    proc_lives(analysis, qualified)
+        .into_iter()
+        .find(|life| lives.same(life.declared, def.name_span.start()))
 }
 
 /// [`invocation_references_named`] specialised for a [`ClassDef`](tcl_compiler::analyser::ClassDef).

@@ -144,6 +144,9 @@ pub struct WorkspaceProc {
     /// `tcl_compiler::analyser::AnalysisResult::offset_is_inside_any_definition_body`
     /// already applies same-file in `resolve_called_proc`.
     pub nested: bool,
+    /// Whether its document declares the name more than once; this is the last
+    /// declaration.
+    pub redeclared: bool,
 }
 
 /// One class definition recorded in the workspace index.
@@ -1595,6 +1598,9 @@ impl DocumentRecords {
                 arity: proc_def.arity(),
                 name_span: proc_def.name_span,
                 nested: analysis.offset_is_inside_any_definition_body(proc_def.name_span.start()),
+                redeclared: analysis
+                    .superseded_procs
+                    .contains_key(&proc_def.qualified_name),
             });
         }
         self.index_classes(uri, analysis);
@@ -5608,6 +5614,40 @@ impl WorkspaceIndex {
         let links = self.command_link_map();
         let settled = Self::follow_links(&links, name.trim_start_matches("::"));
         format!("::{settled}")
+    }
+
+    /// Whether a call with these `candidates` reaches its command through one of
+    /// `names`: it names one of them, or a link that leads to one.
+    #[must_use]
+    pub fn reaches_through(&self, candidates: &[String], names: &[String]) -> bool {
+        let defined = self.defined_command_names(true);
+        let links = self.command_link_map();
+        let Some(called) = candidates
+            .iter()
+            .map(|name| name.trim_start_matches("::"))
+            .find(|name| defined.contains(*name))
+        else {
+            return false;
+        };
+        let mut seen = HashSet::new();
+        std::iter::successors(Some(called), |name| links.get(*name).map(String::as_str))
+            .take_while(|name| seen.insert(*name))
+            .any(|name| {
+                names
+                    .iter()
+                    .any(|moved| moved.trim_start_matches("::") == name)
+            })
+    }
+
+    /// The one document that defines the procedure `qualified_name`, when it
+    /// declares it more than once.
+    #[must_use]
+    pub fn document_redeclaring(&self, qualified_name: &str) -> Option<&str> {
+        let definitions = self.proc_definitions_qualified(qualified_name, "");
+        let [def] = definitions[..] else {
+            return None;
+        };
+        def.redeclared.then_some(def.uri.as_str())
     }
 
     /// The declaration spans that *name* the command `qualified_name` in an
