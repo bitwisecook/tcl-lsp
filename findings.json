@@ -3669,5 +3669,12 @@
     "status": "verified complete",
     "title": "Miscompile and false W220: O109 deletes a store before a `try` with a `-` handler that names the variable",
     "evidence": "PR #3428 merged at `rust` `df4f203608`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-df4f20360/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3472#issuecomment-8048282910). Confirmed by the steward. Issue closed."
+  },
+  {
+    "key": "C463",
+    "github_issue": 3403,
+    "status": "verified complete",
+    "title": "Miscompile: O109 deletes a scalar store before `array set` on the same name, which fails on a scalar",
+    "evidence": "PR #3442 merged at `rust` `9587b250c2`; clean merge build replayed on five pinned Tcl releases, 80 of 80 the same. [Receipts](notes/release-2.2.8/chunk-03/merged-9587b250c/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3403#issuecomment-8202162940). Issue closed."
   }
 ]

@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**613 of 850 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 523 findings.
+**613 of 850 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 524 findings.
 
 0 issues have no individual review yet. 219 issues assigned here were open at the latest GitHub check.
 
@@ -564,6 +564,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] C460 Miscompile: O125 moves a `set` whose value can raise into a branch, so the error is lost. [Issue #3386](https://github.com/bitwisecook/tcl-lsp/issues/3386). PR #3428 merged at `rust` `df4f203608`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-df4f20360/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3386#issuecomment-8048281410). Confirmed by the steward. Issue closed.
 - [verified complete] C461 Miscompile: O126 deletes an array that only `array for` reads (Tcl 9.0). [Issue #3447](https://github.com/bitwisecook/tcl-lsp/issues/3447). PR #3428 merged at `rust` `df4f203608`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-df4f20360/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3447#issuecomment-8048282133). Confirmed by the steward. Issue closed.
 - [verified complete] C462 Miscompile and false W220: O109 deletes a store before a `try` with a `-` handler that names the variable. [Issue #3472](https://github.com/bitwisecook/tcl-lsp/issues/3472). PR #3428 merged at `rust` `df4f203608`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-df4f20360/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3472#issuecomment-8048282910). Confirmed by the steward. Issue closed.
+- [verified complete] C463 Miscompile: O109 deletes a scalar store before `array set` on the same name, which fails on a scalar. [Issue #3403](https://github.com/bitwisecook/tcl-lsp/issues/3403). PR #3442 merged at `rust` `9587b250c2`; clean merge build replayed on five pinned Tcl releases, 80 of 80 the same. [Receipts](notes/release-2.2.8/chunk-03/merged-9587b250c/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3403#issuecomment-8202162940). Issue closed.
 
 ## Added since the initial inventory (479)
 
