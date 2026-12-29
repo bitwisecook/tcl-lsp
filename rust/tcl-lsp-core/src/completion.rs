@@ -429,19 +429,6 @@ fn context_aware_completions(
     // (`created_instance_commands`), not merely because some unrelated
     // variable of the same name happens to hold an object elsewhere.
     let line_index = tcl_lexer::LineIndex::new(source);
-    // `my ` / `[self] ` / `callback ` inside a method body: the head is the
-    // object's own dispatch, found from the cursor's immediate command, not
-    // the line's first word (the method body is usually nested in a `method`
-    // statement).
-    if let Some(items) = self_dispatch_completions(
-        (source, line, character),
-        analysis,
-        registry,
-        partial,
-        profile,
-    ) {
-        return Some(items);
-    }
     if word_idx == 1
         && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd, profile)
         && let Some((class_q, bucket)) = crate::definition::receiver_class_and_bucket_at(
@@ -481,7 +468,12 @@ fn context_aware_completions(
         return Some(scoped_op_completions(scoped, partial));
     }
 
-    let spec = registry.get(&cmd)?;
+    let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let Some((_, spec)) = crate::command_head::spec_at(registry, &cmd, analysis, offset) else {
+        return continued_switch_completions(
+            source, line, character, analysis, registry, partial, profile,
+        );
+    };
 
     // Switch completion fires when the identifier
     // partial is preceded by a literal `-` on the
@@ -563,6 +555,39 @@ fn context_aware_completions(
         return Some(items);
     }
     None
+}
+
+/// Options for a command written over several lines (`test a b -body {` …
+/// `} -re<cursor>`), whose head is not on the cursor's own line.
+fn continued_switch_completions(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    partial: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
+    let switch_partial = switch_partial_at_position(source, line, character, partial)?;
+    let line_index = tcl_lexer::LineIndex::new(source);
+    let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let at = crate::cursor_command::command_at(source, offset as usize, registry, profile)?;
+    let (_, spec) = crate::command_head::spec_at(registry, &at.head, analysis, offset)?;
+    if at.word == 0 || !spec.subcommands.is_empty() {
+        return None;
+    }
+    switch_completion_items(
+        &SwitchCompletionCtx {
+            spec,
+            source,
+            line,
+            character,
+            word_idx: at.word,
+            analysis,
+            profile,
+        },
+        &switch_partial,
+    )
 }
 
 /// Option-value completion — when the word immediately before the cursor is a
@@ -716,6 +741,25 @@ pub fn completions(
     // interned profile identity, including legacy iRules aliases.
     let profile = dialect;
 
+    // `my ` / `[self] ` / `callback ` inside a method body: the head is the
+    // object's own dispatch. Like a nested ensemble, it is found from the
+    // command at the cursor, not from the line's first word.
+    if let Some(registry) = registry
+        && let Some(items) = self_dispatch_completions(
+            (source, line, character),
+            analysis,
+            registry,
+            &partial,
+            profile,
+        )
+        .or_else(|| {
+            let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
+            nested_subcommand_completions(source, offset, analysis, registry, &partial, profile)
+        })
+    {
+        return items;
+    }
+
     // Context-aware completions — switch + subcommand + event-name.
     // All three require the caller-provided registry to look up
     // the surrounding command's spec.  Without a registry we
@@ -782,37 +826,8 @@ pub fn completions(
             }
         }
     }
-    // Workspace-wide proc enumeration: surface procs defined in
-    // *other* analysed documents that aren't already in the
-    // result.  Deduped by label against the current set so the
-    // current document's procs (already present above) and
-    // any same-named workspace proc don't double up.
     if let Some(index) = workspace {
-        let present: FxHashSet<String> = items.iter().map(|i| i.label.clone()).collect();
-        let mut ws: Vec<&crate::workspace_index::WorkspaceProc> =
-            index.procs_matching(&partial, "");
-        // Stable, name-sorted order so cross-doc results don't
-        // jitter between requests.
-        ws.sort_unstable_by(|a, b| a.qualified_name.cmp(&b.qualified_name));
-        let mut seen_ws: FxHashSet<String> = FxHashSet::default();
-        for proc in ws {
-            if present.contains(&proc.name) || !seen_ws.insert(proc.name.clone()) {
-                continue;
-            }
-            items.push(CompletionItem {
-                label: proc.name.clone(),
-                insert_text: proc.qualified_name.clone(),
-                kind: CompletionKind::Function,
-                detail: Some(workspace_proc_detail(proc)),
-                // Sort cross-document procs after local procs
-                // (`A…`) and built-ins (`B…`): `C0_<name>`.
-                sort_text: Some(format!("C0_{}", proc.name)),
-                is_snippet: false,
-                filter_text: None,
-                text_edit: None,
-                documentation: None,
-            });
-        }
+        add_workspace_procs(&mut items, index, &partial);
     }
 
     // Context-aware snippet templates (`tcl-proc`, `tcl-if`,
@@ -857,6 +872,40 @@ pub fn completions(
         );
     }
     items
+}
+
+/// Add the procs of the other analysed documents. A label `items` already has
+/// is left out, so the current document's procs and any same-named workspace
+/// proc don't double up.
+fn add_workspace_procs(
+    items: &mut Vec<CompletionItem>,
+    index: &crate::workspace_index::WorkspaceIndex,
+    partial: &str,
+) {
+    let present: FxHashSet<String> = items.iter().map(|i| i.label.clone()).collect();
+    let mut ws: Vec<&crate::workspace_index::WorkspaceProc> = index.procs_matching(partial, "");
+    // Stable, name-sorted order so cross-doc results don't
+    // jitter between requests.
+    ws.sort_unstable_by(|a, b| a.qualified_name.cmp(&b.qualified_name));
+    let mut seen_ws: FxHashSet<String> = FxHashSet::default();
+    for proc in ws {
+        if present.contains(&proc.name) || !seen_ws.insert(proc.name.clone()) {
+            continue;
+        }
+        items.push(CompletionItem {
+            label: proc.name.clone(),
+            insert_text: proc.qualified_name.clone(),
+            kind: CompletionKind::Function,
+            detail: Some(workspace_proc_detail(proc)),
+            // Sort cross-document procs after local procs
+            // (`A…`) and built-ins (`B…`): `C0_<name>`.
+            sort_text: Some(format!("C0_{}", proc.name)),
+            is_snippet: false,
+            filter_text: None,
+            text_edit: None,
+            documentation: None,
+        });
+    }
 }
 
 /// Detail line for a workspace (cross-document) proc
@@ -1977,9 +2026,23 @@ pub fn event_substitution_completions(
         Some(argument) => source.get(argument.start().min(offset) as usize..offset as usize)?,
         None => "",
     };
-    // These spans describe built-in ensembles in the global namespace.
-    // Keep the existing route when the document can rebind them.
-    if analysis.has_dynamic_providers
+    let head = source.get(site.head.as_range())?;
+    if may_be_rebound(head, analysis) {
+        return None;
+    }
+    let spec = registry.get(head)?;
+    if spec.subcommands.is_empty() {
+        return None;
+    }
+    Some(subcommand_completions(spec, analysis, profile, partial))
+}
+
+/// Whether the document may give the global built-in ensemble `head` to another
+/// command. Event handlers and bodies run after later declarations have
+/// loaded, so the order in the source proves nothing.
+fn may_be_rebound(head: &str, analysis: &AnalysisResult) -> bool {
+    let qualified = tcl_compiler::naming::qualify("::", head);
+    analysis.has_dynamic_providers
         || !analysis.command_aliases.is_empty()
         || !analysis.rename_offsets.is_empty()
         || !analysis.namespace_imports.is_empty()
@@ -1987,21 +2050,62 @@ pub fn event_substitution_completions(
         || !analysis.namespace_path_computed.is_empty()
         || !analysis.stub_commands.is_empty()
         || !analysis.ensemble_subcommand_targets.is_empty()
-    {
+        || analysis.all_procs.contains_key(&qualified)
+        || analysis.destroyed_commands.contains_key(&qualified)
+}
+
+/// Whether an iRule names a command that runs a script at run time. Such a
+/// script can rebind a command for every event, even with `rename`, which the
+/// rule compiler refuses in source.
+fn writes_runtime_eval(source: &str, registry: &CommandRegistry) -> bool {
+    source
+        .split(|c: char| c.is_whitespace() || matches!(c, ';' | '{' | '}' | '"' | '[' | ']'))
+        .filter_map(|word| registry.get(word))
+        .any(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
+                && tcl_registry::irules_policy::irules_disabled_class(spec.name).is_none()
+        })
+}
+
+/// Subcommands of the ensemble being typed anywhere a script is written, where
+/// the first word of the line is another command's (#3540).
+fn nested_subcommand_completions(
+    source: &str,
+    offset: u32,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    partial: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
+    // A cheap reading of the text first: most positions stop here.
+    let (words, index) = crate::expr_context::command_words_at(source, offset as usize)?;
+    let [head] = words.as_slice() else {
         return None;
-    }
-    let head = source.get(site.head.as_range())?;
-    let qualified_head = tcl_compiler::naming::qualify("::", head);
-    // Event execution can occur after later declarations have loaded or
-    // after other handlers have run. A source-order test against this
-    // deferred call would be too strong for excluding a takeover.
-    if analysis.all_procs.contains_key(&qualified_head)
-        || analysis.destroyed_commands.contains_key(&qualified_head)
-    {
-        return None;
-    }
+    };
     let spec = registry.get(head)?;
-    if spec.subcommands.is_empty() {
+    if index != 1 || spec.subcommands.is_empty() || may_be_rebound(head, analysis) {
+        return None;
+    }
+    let at = crate::cursor_command::command_at(source, offset as usize, registry, profile)?;
+    if at.head != *head || at.word != 1 {
+        return None;
+    }
+    if profile.is_irules() && writes_runtime_eval(source, registry) {
+        return None;
+    }
+    // The command, and each one whose body it is written in, must keep its
+    // built-in meaning in every namespace: a body may run in any of them.
+    let written = tcl_compiler::command_binding::written_rebindings(source, registry);
+    let tail = tcl_compiler::naming::key_tail;
+    let rebound = |name: &str| {
+        written.names.contains(tail(name))
+            || analysis
+                .all_procs
+                .keys()
+                .any(|proc| tail(proc) == tail(name))
+    };
+    if written.unnamed || rebound(head) || at.owners.iter().any(|owner| rebound(owner)) {
         return None;
     }
     Some(subcommand_completions(spec, analysis, profile, partial))
@@ -4067,6 +4171,60 @@ mod tests {
         let mut sorted = labels.clone();
         sorted.sort_unstable();
         assert_eq!(labels, sorted);
+    }
+
+    /// The labels offered at the `|` in `marked`, after tcltest's import.
+    fn tcltest_labels(import: &str, marked: &str) -> Vec<String> {
+        let marked = format!("package require tcltest\n{import}\n{marked}");
+        let offset = marked.find('|').expect("a cursor");
+        let source = marked.replacen('|', "", 1);
+        let line = source[..offset].matches('\n').count();
+        let column = offset - source[..offset].rfind('\n').map_or(0, |at| at + 1);
+        completions(
+            &source,
+            u32::try_from(line).expect("a line"),
+            u32::try_from(column).expect("a column"),
+            &analyse(&source),
+            Some(&CommandRegistry::build_default()),
+            None,
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+        )
+        .into_iter()
+        .map(|item| item.label)
+        .collect()
+    }
+
+    #[test]
+    fn an_imported_command_offers_what_its_qualified_name_offers() {
+        let import = "namespace import ::tcltest::*";
+        for (words, wanted) in [
+            ("test a b -bo|", "-body"),
+            ("test a b -returnCodes e|", "error"),
+            ("test a b -setup {\n    set x 1\n} -bo|", "-body"),
+            ("test a b \\\n    -setup {set x 1} \\\n    -bo|", "-body"),
+            ("configure -verb|", "-verbose"),
+        ] {
+            let imported = tcltest_labels(import, words);
+            assert!(
+                imported.iter().any(|label| label == wanted),
+                "{words}: {imported:?}"
+            );
+            let qualified = tcltest_labels("", &format!("::tcltest::{words}"));
+            assert_eq!(imported, qualified, "{words}");
+        }
+    }
+
+    #[test]
+    fn a_name_no_import_holds_offers_no_options() {
+        for import in [
+            "",
+            "namespace import ::tcltest::*\nnamespace forget ::tcltest::*",
+            "namespace import ::tcltest::*\nproc test {args} {}",
+            "namespace eval other {namespace import ::tcltest::*}",
+        ] {
+            let labels = tcltest_labels(import, "test a b -bo|");
+            assert!(!labels.iter().any(|label| label == "-body"), "{import}");
+        }
     }
 
     #[test]

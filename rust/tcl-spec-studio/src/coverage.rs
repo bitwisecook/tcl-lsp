@@ -288,6 +288,7 @@ pub fn witness_command_spec(spec: &CommandSpec) {
         oo_context_facts: _,
         self_receiver_words: _,
         expected_completion: _,
+        packed_options_at: _,
         ordered_caller_scripts: _,
     } = spec;
 }
@@ -516,6 +517,10 @@ pub const COMMAND_SPEC: &[Field] = &[
     f("oo_context_facts", Surface::Key("oo_context_facts")),
     f("self_receiver_words", Surface::Key("self_receiver_words")),
     f("expected_completion", Surface::Key("expected_completion")),
+    f(
+        "packed_options_at",
+        Surface::Excluded("compiler-internal: the shared model of a test call replaces it"),
+    ),
     f(
         "ordered_caller_scripts",
         Surface::Key("ordered_caller_scripts"),

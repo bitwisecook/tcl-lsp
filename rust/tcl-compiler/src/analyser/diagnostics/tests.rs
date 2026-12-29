@@ -4858,6 +4858,28 @@ fn a_command_renamed_by_a_procedure_keeps_its_arity_3116() {
     ]);
 }
 
+/// A relative `rename` in a namespace names that namespace's commands, so the
+/// global `g` stays free (tclsh 8.6 and 9.0: `::n::g` takes two arguments).
+#[test]
+fn a_rename_in_a_namespace_gives_the_global_name_no_arity_3196() {
+    let program = |call: &str| {
+        format!(
+            "namespace eval n {{}}\nproc f {{a}} {{return 1}}\n\
+             namespace eval n {{proc f {{a b}} {{return 2}}}}\n\
+             namespace eval n {{rename n::f g}}\n\
+             namespace eval n {{proc f {{a b c d}} {{return 4}}}}\n{call}\n"
+        )
+    };
+    assert_arity_codes(&[
+        (program("g 1"), None),
+        (program("::g 1"), None),
+        (program("n::g 1 2"), None),
+        (program("n::g 1"), Some("E002")),
+        (program("n::f 1 2 3 4"), None),
+        (program("f 1"), None),
+    ]);
+}
+
 fn assert_arity_codes(cases: &[(String, Option<&str>)]) {
     for (src, expected) in cases {
         let expected: Vec<String> = expected.iter().map(|&code| code.to_owned()).collect();
@@ -12582,6 +12604,7 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
             is_mathfunc_call: false,
             ensemble_dispatch: None,
             subcommand_word: None,
+            command_end: None,
         });
     let registry = tcl_registry::CommandRegistry::build_default();
     a.emit_unresolved_command_diagnostics(&registry);
@@ -17678,6 +17701,118 @@ fn an_error_a_test_expects_is_a_hint() {
 }
 
 #[test]
+fn an_error_code_a_test_asks_for_admits_an_error() {
+    // tcltest 2.5-2.6: `-errorCode` other than `*` makes code 1 the only one
+    // accepted, so these pass in tclsh 8.6-9.1.
+    for (options, severity) in [
+        ("-errorCode {TCL WRONGARGS}", "Hint"),
+        ("-errorCode {TCL WRONGARGS} -returnCodes ok", "Hint"),
+        ("-errorCode *", "Error"),
+        ("-errorCode $code", "Error"),
+    ] {
+        assert_eq!(
+            tcltest_sevs(
+                &format!("test t-1 {{}} -body {{set}} {options} -result x"),
+                "E002"
+            ),
+            [severity],
+            "{options}"
+        );
+    }
+}
+
+#[test]
+fn an_error_a_test_catches_is_a_hint() {
+    // tclsh 8.4-9.1 pass each of these: the caught message is the result.
+    for src in [
+        "test t-1 {} {list [catch {set} msg] $msg} {1 x}",
+        "test t-1 {} {catch {set}} 1",
+        "test t-1 {} -body {\n    catch {set} msg\n    set msg\n} -result x",
+        "test t-1 {} -setup {catch {set}} -body {} -result {}",
+        "test t-1 {} {if {[catch {set}]} {return 1}} 1",
+    ] {
+        assert_eq!(tcltest_sevs(src, "E002"), ["Hint"], "{src}");
+    }
+    for src in ["catch {set}", "proc p {} {catch {set}}\ntest t-1 {} {p} 1"] {
+        assert_eq!(tcltest_sevs(src, "E002"), ["Error"], "{src}");
+    }
+}
+
+#[test]
+fn an_imported_matcher_lambda_binds_its_parameters() {
+    for head in ["customMatch", "::tcltest::customMatch"] {
+        assert!(
+            tcltest_sevs(
+                &format!("{head} same {{apply {{{{e a}} {{string equal $e $a}}}}}}"),
+                "W210"
+            )
+            .is_empty(),
+            "{head}"
+        );
+    }
+}
+
+#[test]
+fn tcltest_entry_points_take_their_optional_argument() {
+    // `cleanupTests ?calledFromAllFile?` and `runAllTests ?shell?`, tcltest
+    // 2.2-2.6.
+    for src in [
+        "cleanupTests 1",
+        "cleanupTests",
+        "runAllTests tclsh",
+        "runAllTests",
+    ] {
+        assert!(tcltest_sevs(src, "E003").is_empty(), "{src}");
+    }
+    assert_eq!(tcltest_sevs("cleanupTests 1 2", "E003"), ["Error"]);
+}
+
+#[test]
+fn a_command_each_test_removes_does_not_reach_the_next_test() {
+    // tclsh 8.6-9.1 pass all three tests.
+    let tests = "test t-1 {} -body {proc foo {} {return 1}; foo} -cleanup {rename foo {}} -result 1\n\
+         test t-2 {} -setup {oo::class create foo} -body {foo create bar} -cleanup {foo destroy} -result ::bar\n\
+         test t-3 {} -setup {proc foo {x} {return $x}} -body {foo 3} -cleanup {rename foo {}} -result 3";
+    assert!(tcltest_sevs(tests, "E003").is_empty());
+    let plain = "proc foo {} {return 1}\nfoo\nrename foo {}\n\
+         oo::class create foo\nfoo create bar\nfoo destroy\n\
+         proc foo {x} {return $x}\nfoo 3\nrename foo {}\n";
+    assert!(code_sevs(plain, "E003").is_empty());
+    let wrong = "proc foo {} {return 1}\nfoo 2\nrename foo {}\nproc foo {x} {}\nrename foo {}\n";
+    assert_eq!(code_sevs(wrong, "E003"), ["Error"]);
+}
+
+#[test]
+fn a_test_written_as_one_word_is_checked_like_one_written_as_words() {
+    for (options, severity) in [
+        ("-body {set} -result x", "Error"),
+        ("-body {set} -returnCodes error -result x", "Hint"),
+        (
+            "\n  -setup {set a 1}\n  -body {\n    catch {set}\n  }\n  -result 1\n",
+            "Hint",
+        ),
+    ] {
+        for head in ["test", "::tcltest::test"] {
+            let src = format!("{head} t-1 {{}} {{{options}}}");
+            assert_eq!(tcltest_sevs(&src, "E002"), [severity], "{src}");
+        }
+    }
+    assert!(tcltest_sevs("test t-1 {} {-body {set x 1; set x} -result 1}", "W123").is_empty());
+}
+
+#[test]
+fn an_import_wins_over_the_command_of_a_package_not_required() {
+    // tcltest exports `debug`; Tcllib has a package `debug` with a command of
+    // that name.
+    for call in ["debug", "debug 1"] {
+        for code in ["E001", "W001", "W120"] {
+            assert!(tcltest_sevs(call, code).is_empty(), "{call} {code}");
+        }
+    }
+    assert_eq!(code_sevs("debug 1", "W120"), ["Warning"]);
+}
+
+#[test]
 fn an_error_a_test_does_not_expect_stays_an_error() {
     for src in [
         "test t-1 {} -body {set} -result x",
@@ -17833,6 +17968,63 @@ fn w123_spares_the_source_of_a_rename_onto_an_existing_command_issue_3110() {
             "proc a {{}} {{return 1}}\n{prelude}catch {{rename a {destination}}}\nputs [a]\n"
         );
         assert_eq!(w123_codes(&src), Vec::<String>::new(), "{destination}");
+    }
+}
+
+/// The codes of `src` on `dialect` that say its last command is gone.
+fn gone_codes(src: &str, dialect: &str) -> Vec<DiagCode> {
+    Analyser::new()
+        .analyse(src, dialect)
+        .diagnostics
+        .into_iter()
+        .map(|d| d.code)
+        .filter(|code| matches!(code, DiagCode::W123 | DiagCode::W128))
+        .collect()
+}
+
+#[test]
+fn a_rename_onto_a_stock_command_keeps_its_source_issue_3204() {
+    // tclsh 8.4.20 to 9.1.0, where the command is in that release: `can't
+    // rename to "…": command already exists`, and `src` still runs.
+    for (destination, dialect) in [
+        ("tclLog", "tcl8.4"),
+        ("auto_load", "tcl8.6"),
+        ("unknown", "tcl9.1"),
+        ("::tcl::mathop::+", "tcl8.5"),
+        ("tcl::mathfunc::sin", "tcl8.6"),
+        ("::oo::define", "tcl8.6"),
+        ("set", "tcl9.0"),
+    ] {
+        let src =
+            format!("proc src {{}} {{}}\ncatch {{rename src {destination}}}\nputs [src]\nsrc\n");
+        assert_eq!(gone_codes(&src, dialect), [], "{destination} on {dialect}");
+    }
+}
+
+#[test]
+fn a_rename_onto_a_command_that_may_be_gone_moves_its_source_issue_3204() {
+    // tclsh: the rename succeeds and the last `src` is `invalid command
+    // name`. `parray` is autoloaded, `bgerror` is the application's to define,
+    // and `tcl::chan::cat` needs its package.
+    for (before, destination, dialect) in [
+        ("", "parray", "tcl8.6"),
+        ("", "bgerror", "tcl8.6"),
+        ("", "history", "tcl9.0"),
+        ("", "::tcl::mathop", "tcl8.6"),
+        ("", "::tcl::chan::cat", "tcl8.6"),
+        ("", "::tcl::mathop::+", "tcl8.4"),
+        ("rename ::oo::define {}\n", "::oo::define", "tcl8.6"),
+        (
+            "namespace delete ::tcl::mathop\nnamespace eval ::tcl::mathop {}\n",
+            "::tcl::mathop::+",
+            "tcl8.6",
+        ),
+    ] {
+        let src = format!("{before}proc src {{}} {{}}\nrename src {destination}\nsrc\n");
+        assert!(
+            gone_codes(&src, dialect).contains(&DiagCode::W123),
+            "{before}{destination} on {dialect}"
+        );
     }
 }
 

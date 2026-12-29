@@ -18581,9 +18581,21 @@ impl Backend {
                 {
                     return Ok(false);
                 }
-                targets.insert(parsed.clone(), doc);
+                let repeated =
+                    core_loop_names::bodies_in_several_namespaces(&doc.text, &doc.dialect);
+                targets.insert(parsed.clone(), (doc, repeated));
             }
-            let target_doc = &targets[&parsed];
+            let (target_doc, repeated) = &targets[&parsed];
+            if !intent.new_text.starts_with("::")
+                && repeated
+                    .iter()
+                    .any(|body| (body.start()..body.end()).contains(&intent.span.start()))
+            {
+                return Err(core_rename_safety::RenameRefusal {
+                    reason: format!("{} ({})", core_loop_names::SEVERAL_NAMESPACES, intent.uri),
+                    range: None,
+                });
+            }
             // A definition whose name word is computed there has no written
             // name to replace.
             if core_loop_names::is_computed_word(&target_doc.text, intent.span) {
@@ -40154,7 +40166,7 @@ mod tests {
     async fn an_unsettled_empty_completion_is_incomplete() {
         let backend = test_backend();
         let uri = Uri::from_str("file:///completion/unsettled.tcl").unwrap();
-        let source = "proc p {} {set c [string le]}\n";
+        let source = "proc p {} {set c [string zz]}\n";
         backend.documents.lock("test").await.insert(
             uri.clone(),
             DocumentState::with_version(source.to_owned(), "tcl8.6".to_owned(), 1),
@@ -40170,7 +40182,7 @@ mod tests {
             .await;
         let settled = backend.completion(params).await.unwrap().unwrap();
         assert!(
-            matches!(&settled, CompletionResponse::Array(items) if items.len() == 1),
+            matches!(&settled, CompletionResponse::Array(items) if items.is_empty()),
             "{settled:?}"
         );
     }

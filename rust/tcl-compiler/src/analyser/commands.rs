@@ -46,7 +46,8 @@ use super::types::{CodeFix, InstanceCommandBinding, Severity};
 
 /// A command head collected from a `[...]` substitution / expression scan,
 /// ready to push as a `command_invocations` entry:
-/// `(name, head-span, argc, callback_arity, ensemble_subcommand_candidate)`.
+/// `(name, head-span, argc, callback_arity, ensemble_subcommand_candidate,
+/// command_end)`.
 /// `argc` is the nested call's statically-known argument count (`None` when
 /// `{*}`-expanded); `callback_arity` is `Some` only for an
 /// `ArgRole::CommandPrefix` callback head (so the callback arity check runs)
@@ -61,6 +62,7 @@ type CollectedHead = (
     Option<usize>,
     Option<AppendedArity>,
     Option<Span>,
+    Option<u32>,
 );
 
 /// Maximum nested-body recursion depth for [`Analyser::analyse_body`].
@@ -284,6 +286,8 @@ impl NestedSyntax {
 struct NestedHeads<'a> {
     heads: Vec<CollectedHead>,
     expr_tokens: Vec<Token>,
+    /// Scripts whose errors a command turns into its result.
+    caught: Vec<Span>,
     syntax: &'a NestedSyntax,
     bindings: &'a crate::realm::CommandBindingRealm,
 }
@@ -293,6 +297,7 @@ impl<'a> NestedHeads<'a> {
         Self {
             heads: Vec::new(),
             expr_tokens: Vec::new(),
+            caught: Vec::new(),
             syntax,
             bindings,
         }
@@ -1484,6 +1489,23 @@ impl Analyser {
         if argv_texts.is_empty() || arg_tokens_in.is_empty() {
             return;
         }
+        if let Some(whole) = self.unpacked_options(
+            argv_texts,
+            arg_tokens_in,
+            single_token_word,
+            arg_expand_in,
+            scope_path,
+        ) {
+            self.process_command(
+                &whole.texts,
+                &whole.argv,
+                &whole.single_token_word,
+                whole.expand_word.as_deref().unwrap_or(&[]),
+                &whole.word_fragments,
+                scope_path,
+            );
+            return;
+        }
         // See `AnalyserState::presubstituted_args`: taken (and reset) so only
         // *this* command level skips the substitution re-walks below.
         let presubstituted_args = std::mem::take(&mut self.presubstituted_args);
@@ -1585,6 +1607,7 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word,
+                    command_end: arg_tokens_in.last().map(|&word| word_end(word)),
                 },
             );
             // iRules ``call PROC ARG...`` — record an additional
@@ -1692,7 +1715,10 @@ impl Analyser {
         // callback-arity see the callback exactly like a direct call.
         let expanded = arg_expand_in.get(1..).unwrap_or(&[]);
         let words = CommandPrefixWords::source_less(args, arg_tokens, arg_single, expanded);
-        self.record_command_prefix_invocations(cmd_name, words, scope_path);
+        // An imported head names the same slots as its qualified spelling.
+        let imported = self.imported_registry_command(cmd_name, scope_path);
+        let head = imported.as_deref().unwrap_or(cmd_name);
+        self.record_command_prefix_invocations(head, words, scope_path);
 
         // Record `ArgRole::CommandName` arguments (`info body PROC`,
         // `namespace which -command NAME`) — a bare command name held as
@@ -1808,6 +1834,7 @@ impl Analyser {
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
                 subcommand_word: None,
+                command_end: None,
             },
         );
     }
@@ -3528,6 +3555,7 @@ impl Analyser {
         // `&mut self` body recursion below.
         let body_cmd: &str = body_cmd_owned.as_deref().unwrap_or(cmd_name);
         self.record_expected_failure_script(registry, body_cmd, args, arg_tokens);
+        self.record_caught_test_scripts(registry, body_cmd, &body_args, arg_tokens, &body_indices);
         let body_scope =
             self.record_scoped_sibling_definition(registry, body_cmd, &body_args, args);
         // The event handler carries `IS_EVENT_HANDLER` — `when` today, but
@@ -4050,7 +4078,8 @@ impl Analyser {
     /// Record the script a test-definition command expects to raise
     /// ([`tcl_registry::CommandSpec::expected_completion`]): its codes
     /// option's value is a literal list of completion-code selectors and one
-    /// of them is an error.  A dynamic or unreadable value records nothing.
+    /// of them is an error, or its error-code option asks for one.  A dynamic
+    /// or unreadable value records nothing.
     fn record_expected_failure_script(
         &mut self,
         registry: &tcl_registry::CommandRegistry,
@@ -4066,6 +4095,7 @@ impl Analyser {
         };
         let mut codes = None;
         let mut script = None;
+        let mut error_code = None;
         let mut i = 0;
         while i < args.len() {
             let Some(option) = spec.options.iter().find(|o| o.matches(&args[i])) else {
@@ -4078,28 +4108,39 @@ impl Analyser {
                     codes = Some(value);
                 } else if option.name == expected.script_option {
                     script = Some(value);
+                } else if Some(option.name) == expected.error_code_option {
+                    error_code = Some(value);
                 }
             }
             i = value + option.value_word_count(args, i);
         }
-        let (Some(codes), Some(script)) = (codes, script) else {
+        let Some(script) = script else {
             return;
         };
-        let literal = arg_tokens
-            .get(codes)
-            .is_some_and(|tok| !matches!(tok.kind, TokenType::Var | TokenType::Cmd))
-            && !args[codes].contains(['$', '[']);
+        let is_literal = |index: usize| {
+            arg_tokens
+                .get(index)
+                .is_some_and(|tok| !matches!(tok.kind, TokenType::Var | TokenType::Cmd))
+                && !args[index].contains(['$', '['])
+        };
+        let wants_error_code = error_code.is_some_and(|index| {
+            is_literal(index)
+                && tcl_registry::spec::ExpectedCompletion::error_code_asks_for_error(&args[index])
+        });
         let numbers = tcl_syntax::number::Numbers::of_profile(Some(self.profile));
-        let admits_error = literal
-            && self
-                .word_rules()
-                .split_list(&args[codes])
-                .is_ok_and(|words| {
-                    words.iter().any(|word| {
-                        tcl_registry::completion::completion_code_selector(word, numbers)
-                            == Some(tcl_registry::completion::CompletionCode::Error)
+        let codes_admit_error = codes.is_some_and(|codes| {
+            is_literal(codes)
+                && self
+                    .word_rules()
+                    .split_list(&args[codes])
+                    .is_ok_and(|words| {
+                        words.iter().any(|word| {
+                            tcl_registry::completion::completion_code_selector(word, numbers)
+                                == Some(tcl_registry::completion::CompletionCode::Error)
+                        })
                     })
-                });
+        });
+        let admits_error = codes_admit_error || wants_error_code;
         // Substitutions that build the script run before the test does, so
         // only a script written literally has its errors expected.
         let written_script = arg_tokens.get(script).filter(|tok| {
@@ -4108,6 +4149,66 @@ impl Analyser {
         });
         if admits_error && let Some(tok) = written_script {
             self.expected_failure_spans.push(tok.span);
+        }
+    }
+
+    /// The call with the options its last word holds written as words, when its
+    /// command takes them that way ([`crate::packed_options`]).
+    fn unpacked_options(
+        &self,
+        texts: &[String],
+        tokens: &[Token],
+        single: &[bool],
+        expand: &[bool],
+        scope_path: &[usize],
+    ) -> Option<SegmentedCommand> {
+        let head = texts.first()?;
+        if tokens.last()?.kind != TokenType::Str {
+            return None;
+        }
+        let registry = self.registry.as_deref()?;
+        let imported = self.imported_registry_command(head, scope_path);
+        let spec = registry.get(imported.as_deref().unwrap_or(head))?;
+        spec.packed_options_at?;
+        let span = Span::new(tokens.first()?.span.start(), tokens.last()?.span.end());
+        let command = SegmentedCommand {
+            span,
+            argv: tokens.to_vec(),
+            texts: texts.to_vec(),
+            word_fragments: Vec::new(),
+            single_token_word: single.to_vec(),
+            all_tokens: tokens.to_vec(),
+            is_partial: false,
+            partial_delimiter: None,
+            expand_word: Some(expand.to_vec()),
+            preceding_comment: None,
+        };
+        crate::packed_options::unpacked(&self.source, spec, &command, self.lexer_config())
+    }
+
+    /// Record the scripts of a test-definition command, and the scripts whose
+    /// errors a command turns into its result (`catch`): a test that catches
+    /// an error is about that error.
+    fn record_caught_test_scripts(
+        &mut self,
+        registry: &tcl_registry::CommandRegistry,
+        cmd: &str,
+        args: &[&str],
+        arg_tokens: &[Token],
+        body_indices: &[usize],
+    ) {
+        let is_test = registry
+            .get(cmd)
+            .is_some_and(|spec| spec.expected_completion.is_some());
+        for &index in body_indices {
+            let Some(token) = arg_tokens.get(index) else {
+                continue;
+            };
+            if is_test {
+                self.test_script_spans.push(token.span);
+            } else if catches_errors(registry, cmd, args, index) {
+                self.caught_script_spans.push(token.span);
+            }
         }
     }
 
@@ -4120,18 +4221,52 @@ impl Analyser {
             return None;
         }
         let registry = self.registry.as_deref()?;
-        if !registry.specs(cmd_name).is_empty() {
+        if self.is_loaded_registry_command(registry, cmd_name) {
             return None;
         }
         let cur_ns = self.command_resolution_namespace(scope_path);
+        self.import_of_registry_command(registry, cmd_name, |ns| ns == cur_ns || ns == "::")
+    }
+
+    /// Whether the registry has a `cmd_name` that needs no package, or one this
+    /// file requires. Another package's command of that name is not there to
+    /// win over an import (`debug` from tcltest, and Tcllib's `debug`).
+    fn is_loaded_registry_command(&self, registry: &CommandRegistry, cmd_name: &str) -> bool {
+        registry.specs(cmd_name).iter().any(|spec| {
+            spec.required_package.is_none_or(|package| {
+                self.result
+                    .package_requires
+                    .iter()
+                    .any(|required| required.name == package)
+            })
+        })
+    }
+
+    fn import_of_registry_command(
+        &self,
+        registry: &CommandRegistry,
+        cmd_name: &str,
+        in_effect: impl Fn(&str) -> bool,
+    ) -> Option<String> {
         self.result
             .namespace_imports
             .iter()
-            .filter(|imp| imp.ns == cur_ns || imp.ns == "::")
+            .filter(|imp| in_effect(&imp.ns))
             .filter_map(|imp| {
                 tcl_cmd_core::namespace::imported_command_candidate(&imp.pattern, cmd_name)
             })
             .find(|candidate| registry.get(candidate).is_some())
+    }
+
+    /// Whether the bare `cmd_name` is a registry command this file imports.
+    pub(super) fn is_imported_registry_command(&self, cmd_name: &str) -> bool {
+        !cmd_name.contains("::")
+            && self.registry.as_deref().is_some_and(|registry| {
+                !self.is_loaded_registry_command(registry, cmd_name)
+                    && self
+                        .import_of_registry_command(registry, cmd_name, |_| true)
+                        .is_some()
+            })
     }
 
     /// Body-role indices for an *imported* command called by its unqualified
@@ -4454,6 +4589,7 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word: None,
+                    command_end: None,
                 },
             );
         }
@@ -4505,6 +4641,7 @@ impl Analyser {
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
                 subcommand_word: None,
+                command_end: None,
             },
         );
     }
@@ -4545,6 +4682,7 @@ impl Analyser {
                 is_mathfunc_call: false,
                 ensemble_dispatch: Some(entry.provenance),
                 subcommand_word: None,
+                command_end: None,
             },
         );
     }
@@ -4579,6 +4717,7 @@ impl Analyser {
                 is_mathfunc_call: true,
                 ensemble_dispatch: None,
                 subcommand_word: None,
+                command_end: None,
             },
         );
     }
@@ -4961,8 +5100,12 @@ impl Analyser {
             }
         }
         let NestedHeads {
-            heads, expr_tokens, ..
+            heads,
+            expr_tokens,
+            caught,
+            ..
         } = collected;
+        self.caught_script_spans.extend(caught);
         self.push_collected_heads(heads, scope_path);
         // Math-function applications inside any nested `[expr {…}]` dispatch
         // to `::tcl::mathfunc::<fn>` — recorded here (with `&mut self`) because
@@ -5773,8 +5916,12 @@ impl Analyser {
             );
         }
         let NestedHeads {
-            heads, expr_tokens, ..
+            heads,
+            expr_tokens,
+            caught,
+            ..
         } = collected;
+        self.caught_script_spans.extend(caught);
         self.push_collected_heads(heads, scope_path);
         // This expr's own math functions, plus any nested inside a `[expr {…}]`
         // substitution the collection surfaced (`if {[expr {Pi()}]}`).
@@ -5854,7 +6001,7 @@ impl Analyser {
     /// call to a cross-file proc *inside a substitution* (`set x [helper a b c]`)
     /// still draws the cross-file arity error.
     fn push_collected_heads(&mut self, heads: Vec<CollectedHead>, scope_path: &[usize]) {
-        for (name, range, argc, callback_arity, subcommand_word) in heads {
+        for (name, range, argc, callback_arity, subcommand_word, command_end) in heads {
             let resolved = self.resolve_command_qualified_name(&name, scope_path);
             self.result.command_invocations.push(
                 crate::signature_scan::types::SignatureCommandInvocation {
@@ -5872,6 +6019,7 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word,
+                    command_end,
                 },
             );
         }
@@ -5937,6 +6085,7 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word: None,
+                    command_end: None,
                 },
             );
         }
@@ -7270,6 +7419,11 @@ fn segment_argc(seg: &SegmentedCommand) -> Option<usize> {
     Some(seg.argv.len().saturating_sub(1))
 }
 
+/// Offset just past a word, its closing delimiter included.
+fn word_end(word: Token) -> u32 {
+    word.span.end() + u32::from(word.content_offset)
+}
+
 /// The content span of a nested command's first argument when it is a literal
 /// word (the `[...]` counterpart of [`Analyser::literal_subcommand_word`]).
 fn nested_subcommand_word(sm: &SourceMap<'_>, seg: &SegmentedCommand) -> Option<Span> {
@@ -7342,6 +7496,7 @@ fn record_command_invocations(
             segment_argc(seg),
             None,
             nested_subcommand_word(sm, seg),
+            seg.argv.last().map(|&word| word_end(word)),
         ));
     }
     let name = nested_registry_head(seg, Some(collected.bindings));
@@ -7390,6 +7545,13 @@ fn record_command_invocations(
     }
 }
 
+/// Whether argument `index` is a script whose errors `name` turns into its
+/// result, as `catch` does.
+fn catches_errors(registry: &CommandRegistry, name: &str, args: &[&str], index: usize) -> bool {
+    registry.control_arm_semantics(name, args, index)
+        == Some(tcl_registry::registry::ControlArmSemantics::CompletionBoundary)
+}
+
 fn record_nested_body_invocations(
     sm: &SourceMap<'_>,
     registry: &CommandRegistry,
@@ -7400,6 +7562,12 @@ fn record_nested_body_invocations(
     collected: &mut NestedHeads<'_>,
 ) {
     let syntax = collected.syntax;
+    collected.caught.extend(
+        written_body_arguments(registry, name, args, seg.arg_tokens())
+            .into_iter()
+            .filter(|&(index, ..)| catches_errors(registry, name, args, index))
+            .map(|(.., token)| token.span),
+    );
     let mut record_script = |segments: NestedSegments| {
         for inner in segments.iter() {
             record_command_invocations(
@@ -7459,7 +7627,7 @@ fn record_nested_command_prefixes(
     for inv in
         crate::signature_scan::command_prefix::command_prefix_invocations(registry, name, words)
     {
-        out.push((inv.head, inv.span, None, Some(inv.appended), None));
+        out.push((inv.head, inv.span, None, Some(inv.appended), None, None));
     }
 }
 

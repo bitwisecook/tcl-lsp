@@ -1480,7 +1480,7 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         "Expected completion",
         ADVANCED,
         FieldKind::TextList,
-        "Two option names: the one listing the completion codes a script may finish with, then that script option (`-returnCodes -body`). An error-admitting value marks the script's failures as the test's subject.",
+        "Option names: the one listing the completion codes a script may finish with, that script option, and optionally the error-code pattern (`-returnCodes -body -errorCode`). An error-admitting value marks the script's failures as the test's subject.",
     ),
     f(
         "ordered_caller_scripts",

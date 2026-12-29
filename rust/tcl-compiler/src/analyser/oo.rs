@@ -1408,6 +1408,7 @@ impl Analyser {
             || name.is_empty()
             || crate::naming::is_dynamic_word(name)
             || (name.contains("::") && !name.starts_with("::"))
+            || grammar.is_tcloo_qualified_member(name)
             || self
                 .registry
                 .as_deref()
@@ -1515,6 +1516,9 @@ impl Analyser {
                     )
                     .is_some()
             }) {
+                class_def.member_set_incomplete |= texts
+                    .first()
+                    .is_some_and(|word| grammar.is_tcloo_qualified_member(word));
                 continue;
             }
             self.collect_resolved_definition_member(

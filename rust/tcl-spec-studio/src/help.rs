@@ -1163,8 +1163,9 @@ available in a Rust command spec.",
     (
         "expected_completion",
         "For a test-definition command: the option listing the completion \
-codes a script may finish with, then that script option (`tcltest::test`'s \
-`-returnCodes -body`). When the codes admit an error, the script's own \
+codes a script may finish with, then that script option, then optionally the \
+option whose pattern the error code must match (`tcltest::test`'s \
+`-returnCodes -body -errorCode`). When the codes or that pattern admit an error, the script's own \
 failures are what the test checks, so they are reported as hints.",
     ),
     (

@@ -266,7 +266,9 @@ pub fn spec() -> CommandSpec {
         expected_completion: Some(ExpectedCompletion {
             codes_option: "-returnCodes",
             script_option: "-body",
+            error_code_option: Some("-errorCode"),
         }),
+        packed_options_at: Some(2),
         ordered_caller_scripts: Some(ordered_scripts),
         ..CommandSpec::DEFAULT
     }

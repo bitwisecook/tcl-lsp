@@ -2388,6 +2388,11 @@ pub struct CommandSpec {
     /// error, knows the script option's failures are the test's subject.
     pub expected_completion: Option<ExpectedCompletion>,
 
+    /// The argument that, when it is the last one, holds every option of the
+    /// call as one list: `test name description {-body {…} -result …}`.
+    /// Each element then means what the same word would mean on its own.
+    pub packed_options_at: Option<u8>,
+
     /// Select the source arguments a command evaluates in the caller's frame:
     /// setup first, body on normal setup completion, cleanup after either
     /// outcome. A command may skip the sequence altogether.
@@ -2411,7 +2416,7 @@ pub struct OrderedCallerScripts {
 pub type OrderedCallerScriptResolver =
     fn(crate::InvocationArguments<'_>) -> Option<OrderedCallerScripts>;
 
-/// The two options of [`CommandSpec::expected_completion`].
+/// The options of [`CommandSpec::expected_completion`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExpectedCompletion {
     /// The option whose value lists the completion codes the script may
@@ -2419,6 +2424,19 @@ pub struct ExpectedCompletion {
     pub codes_option: &'static str,
     /// The script option those codes describe (`-body`).
     pub script_option: &'static str,
+    /// The option whose value is the pattern the script's error code must
+    /// match. A value other than `*` admits only an error, whatever the codes
+    /// option says (`-errorCode`).
+    pub error_code_option: Option<&'static str>,
+}
+
+impl ExpectedCompletion {
+    /// Whether `pattern`, the value of the error-code option, asks for an
+    /// error: `*`, the default, matches a script that raises none.
+    #[must_use]
+    pub fn error_code_asks_for_error(pattern: &str) -> bool {
+        pattern != "*"
+    }
 }
 
 /// Count the leading words of `args` that are declared options in
@@ -2843,6 +2861,7 @@ impl CommandSpec {
         oo_context_facts: &[],
         self_receiver_words: &[],
         expected_completion: None,
+        packed_options_at: None,
         ordered_caller_scripts: None,
     };
 
