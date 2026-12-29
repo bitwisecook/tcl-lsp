@@ -1533,7 +1533,7 @@ fn reduce_arith_identity(
     }
 }
 
-/// `x ** 0 → 1`, `x ** 1 → x`, `x ** 2 → x * x` for integer literal exponents.
+/// `x ** 0 → 1` and `x ** 2 → x * x` for integer literal exponents.
 ///
 /// `** 0` folds to the integer literal 1, so `x` must be provably *integer*
 /// (a double base yields `1.0`). `** 1` returns an integer as it is spelt

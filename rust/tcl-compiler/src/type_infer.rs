@@ -2085,8 +2085,10 @@ pub(crate) fn propagate_types_in_module<S: std::hash::BuildHasher>(
     let generation = registry
         .profile()
         .map(crate::environment_ingress::context_for_profile);
+    let entering = versions_entering_foreach(ssa);
     let ctx = StatementTypingCtx {
         ssa,
+        entering: &entering,
         context: generation
             .as_deref()
             .map(tcl_registry::model::ContextRegistry::context),
@@ -2298,6 +2300,8 @@ fn refined_type(own: &TypeLattice, proved: TclType) -> TypeLattice {
 /// Shared, read-only context for [`type_infer_process_statements`].
 struct StatementTypingCtx<'a, S: std::hash::BuildHasher> {
     ssa: &'a SsaFunction,
+    /// See [`versions_entering_foreach`].
+    entering: &'a HashMap<ValueKey, u32>,
     /// See [`WordTypingCtx::context`].
     context: Option<&'a tcl_registry::model::ResolvedContext>,
     registry: &'a CommandRegistry,
@@ -2320,6 +2324,54 @@ struct StatementTypingCtx<'a, S: std::hash::BuildHasher> {
     numbers: NumberSyntax,
     /// See [`WordTypingCtx::module`].
     module: ModuleTyping<'a>,
+}
+
+/// The version each phi of a `foreach` header joins with the loop's own.
+///
+/// The header's list words are evaluated once, before the first iteration,
+/// but its block is also the back edge's target, so a variable the body may
+/// write reaches them as a phi. They read the phi's operand from outside the
+/// loop, not the join.
+fn versions_entering_foreach(ssa: &SsaFunction) -> HashMap<ValueKey, u32> {
+    let mut entering = HashMap::new();
+    let mut dominators = None;
+    for (&header, block) in &ssa.blocks {
+        let is_header =
+            |stmt: &crate::ssa::SsaStatement| crate::ssa::is_foreach_header(&stmt.statement);
+        if block.phis.is_empty() || !block.statements.iter().any(is_header) {
+            continue;
+        }
+        let dominators = dominators.get_or_insert_with(|| ssa.dominator_intervals());
+        for phi in &block.phis {
+            let mut outside = phi
+                .incoming
+                .iter()
+                .filter(|(pred, _)| !dominators.dominates(header, **pred))
+                .map(|(_, &version)| version);
+            if let Some(first) = outside.next()
+                && outside.all(|version| version == first)
+            {
+                entering.insert((phi.name, phi.version), first);
+            }
+        }
+    }
+    entering
+}
+
+/// The versions `stmt` reads: its `uses`, or what entered the loop where it
+/// is a `foreach` header ([`versions_entering_foreach`]).
+fn versions_read<'a>(
+    stmt: &'a crate::ssa::SsaStatement,
+    entering: &HashMap<ValueKey, u32>,
+) -> std::borrow::Cow<'a, HashMap<Symbol, u32>> {
+    if entering.is_empty() || !crate::ssa::is_foreach_header(&stmt.statement) {
+        return std::borrow::Cow::Borrowed(&stmt.uses);
+    }
+    let read = |(&symbol, &version)| {
+        let version = entering.get(&(symbol, version)).copied().unwrap_or(version);
+        (symbol, version)
+    };
+    std::borrow::Cow::Owned(stmt.uses.iter().map(read).collect())
 }
 
 /// Evaluate each statement's defs for one block, forcing every def of a name
@@ -2358,8 +2410,9 @@ fn type_infer_process_statements<S: std::hash::BuildHasher>(
                 DefTyping::Uniform(TypeLattice::overdefined())
             }
             _ => {
+                let uses = versions_read(ssa_stmt, ctx.entering);
                 let word_ctx = WordTypingCtx {
-                    uses: &ssa_stmt.uses,
+                    uses: &uses,
                     context: ctx.context,
                     types,
                     values: ctx.values,

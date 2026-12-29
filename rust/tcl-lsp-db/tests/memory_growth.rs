@@ -280,23 +280,22 @@ fn edit_session_memory_growth_plateaus() {
     // rejects it however small the per-edit amount — a naive `q4 <= q2 * 4`
     // form would not, because such a leak inflates q2 exactly as much as q4.
     //
-    // Measured on this workspace over 10 consecutive runs, byte-identical
-    // every time: q1 = 904 bytes, q2 = q3 = q4 = 0. The bound below
-    // therefore keeps ~4 KiB of headroom over a zero steady state while
-    // catching any leak above roughly 100 bytes per edit — three orders of
-    // magnitude under the ~500 KiB per edit the `Box::leak` hazard produces.
+    // Where a new key lands is a hash of its fields, so which shards are
+    // still filling in the late window changes with any change to a key's
+    // layout, not only with a leak. Drawing the shards at random gives a
+    // healthy late window of about 3 KiB, at most 6.6 KiB in 20,000 draws,
+    // while leaking one body key per edit costs about 11 KiB.
     let late_window = q3 + q4;
     let late_edits = u64::from(quartile) * 2;
-    // A quarter of warm-up, with a small absolute floor so a healthy zero
-    // steady state cannot make the assertion spuriously strict.
-    let late_budget = (q1 / 4).max(4 * 1024);
+    let late_floor = 8 * 1024 * u64::from(edits) / u64::from(BASE_EDITS);
+    let late_budget = (q1 / 4).max(late_floor);
     assert!(
         late_window <= late_budget,
         "salsa-retained-bytes growth did not plateau across the {edits}-edit session \
          (issue #1035 regression class): quartile growth q1={q1} q2={q2} q3={q3} q4={q4} \
          bytes; the late window (q3+q4 = {late_window} bytes over {late_edits} edits, \
          {} bytes/edit) must be at most {late_budget} — a quarter of the q1 warm-up, \
-         floor 4 KiB; checkpoints (total salsa retained bytes) = {checkpoints:?}",
+         floor {late_floor} bytes; checkpoints (total salsa retained bytes) = {checkpoints:?}",
         late_window / late_edits.max(1)
     );
 

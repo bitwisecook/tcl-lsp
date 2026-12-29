@@ -4070,3 +4070,31 @@ fn issue_3362_keep_the_code_after_a_for_step_that_jumps() {
         assert_c_tcl_round_trip(source, &optimised(source, TCL));
     }
 }
+
+/// The braces of a quoted word count towards the body around it, so a rewrite
+/// that drops one moves the end of the body.
+#[test]
+fn a_rewrite_keeps_the_braces_a_body_needs() {
+    for source in [
+        "proc f {} {set \"a{b\" 1; append \"a{b\" 2; puts [set \"a{b\"]; puts \"}}}\"}\nf\n",
+        "proc f {} {set x \"{\"; puts done; puts \"}\"}\nf\n",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+    let balanced = "proc f {} {set x {{}}; puts done}\nf\n";
+    assert!(!optimised(balanced, TCL).contains("set x"));
+}
+
+/// Tcl stops at a command that never closes; a rewrite could close it.
+#[test]
+fn issue_3489_leave_a_script_that_ends_inside_a_word() {
+    for source in [
+        "puts a\nproc p {} {set l \"\\}\"; puts \"{$l\"; puts \"{}$l\"}\nputs b\n",
+        "proc p {} {set l x; puts \"{$l\"}\np\n",
+        "proc p {} {set l x; puts $l}\np\nputs [string length abc\n",
+    ] {
+        assert_eq!(optimised(source, TCL), source);
+    }
+    let continued = "proc p {} {set l x; puts $l}\np \\\n";
+    assert_ne!(optimised(continued, TCL), continued);
+}
