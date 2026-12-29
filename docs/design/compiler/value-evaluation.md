@@ -424,11 +424,20 @@ under `LC_ALL=C.UTF-8`, and **1** on `tclsh9.0` and `tclsh9.1` under
 either locale: the script encoding follows `encoding system` up to 8.6 and
 is UTF-8 from 9.0. Our front end decodes every source file as UTF-8, which
 is the 9.x answer, so an operand whose source spelling carries a non-ASCII
-byte is admissible only when the target names 9.0 or newer, or the
-workspace declares the source encoding; otherwise the releases disagree on
+byte is admissible only when the target names 9.0 or newer, or the user
+declares the source encoding; otherwise the releases disagree on
 that operand and the operation declines with
 `ReleaseAmbiguous(SourceEncoding)`. `TclVersion::reads_source_as_utf8`
 owns the release answer.
+
+A declared encoding (`tclLsp.sourceEncoding`, the CLI's `--source-encoding`)
+is the one the file was decoded with (`source_decode::decode_source_as`), so
+the analysed text is the text the target reads, under every release.
+`tcl_cmd_core::encoding::declared` owns the encodings that can be declared
+and the characters each holds. `DeclaredEncoding` travels in
+`LexerConfig::source`, so it is part of each unit's memo key; in the language
+server it is one salsa input (`SessionSourceEncoding`) and one property of the
+closed-file store (`vfs::DeclaringStore`).
 
 The axis binds what a rewrite writes as well as what it reads: under
 `iso8859-1`, `set s [format %c 233]; puts $s` prints the byte E9 on 8.x,
@@ -627,7 +636,7 @@ need `LIST_RENDERING`.
 | `base32::encode`, `base32::decode` over `Alphabet::{Standard, ExtendedHex}` (`Base32Semantics` in `value_transfer/tcllib.rs`: tcllib 2.0's `base32::encode`, `base32::decode`, `base32::hex::encode` and `base32::hex::decode`, on the Rust spec modules) | `SOURCE_ENCODING` | none: the package's pure-Tcl and `tcllibc` implementations encode alike, and decode a canonical encoding alike, under tclsh 8.5.19 to 9.1.0 | an encoded character past `U+00FF`, which the package encodes as its UTF-8 bytes under every release from 8.5 alike (`base32::encode "€"` is `4KBKY===`) and the core does not model; a decoding that is not canonical — a length off a multiple of eight, a character outside the alphabet, padding inside the text or of a length no encoding ends in, each of which the package raises for, or a set trailing bit, which its Tcl implementation raises for and `tcllibc` reads as data; a non-ASCII word where the target does not decode source as UTF-8 | 1 per input byte, charged first |
 | `dict::create`, `get`, `getdef`, `exists`, `keys`, `values`, `size`, `filter`, `merge`, `replace`, `remove`, `lookup`, `upsert`, `dispatch_canon` (and `worded_parse_error`) | `DICT_ORDER`, `LIST_RENDERING` | canonical key order, last value winning on a duplicate | an odd-length list; a missing key where the form raises | 1 per pair |
 | `dict::info` | `DICT_ORDER` | the retained bucket-array history | always. The core answers: it calls `dict_hash_bucket_count` and falls back to a fresh table when the answer is `None`, which `ConstOps` always returns. A bucket history is not derivable from a string, so the route declines rather than publish a statistic the analysed program's runtime may not have | 1 |
-| `scan::validate_format`, `scan::scan_match` (`Scanned`, `ScanOutcome`; `ScanSemantics` in `value_transfer/destructure.rs`) | `NUMERAL_GRAMMAR`, `CHAR_INDEXING`, `SOURCE_ENCODING`, `LIST_RENDERING` | conversion numeral grammar; `%b` from 8.6; a float is spelt `%.12g` on 8.4; past 32 bits `scan 2147483648 %d` is `-2147483648` on 8.4, 9.0 and 9.1 and `2147483648` on 8.5 and 8.6; from 8.5 an infinity spelling converts (`scan -inf %f` is `-Inf`) and an integer spelling converts as an integer (`scan -0 %f` is `0.0`) | a format `validate_format` rejects; a positional or size-modified conversion; `%u`, which the matcher reads signed (`scan -1 %u` is `18446744073709551615` on every release); an integer past 32 bits; an infinity spelling or a negative zero under a float conversion; a `0x` input to a radix conversion under 8.4 | 1 per subject byte, plus 1 per published byte |
+| `scan::validate_format`, `scan::scan_match` (`Scanned`, `ScanOutcome`; `ScanSemantics` in `value_transfer/destructure.rs`) | `NUMERAL_GRAMMAR`, `CHAR_INDEXING`, `SOURCE_ENCODING`, `LIST_RENDERING` | conversion numeral grammar; `%b` from 8.6; a float is spelt `%.12g` on 8.4; past 32 bits `scan 2147483648 %d` is `-2147483648` on 8.4, 9.0 and 9.1 and `2147483648` on 8.5 and 8.6; from 8.5 an infinity spelling converts (`scan -inf %f` is `-Inf`) and an integer spelling converts as an integer (`scan -0 %f` is `0.0`) | a format `validate_format` rejects; a positional or size-modified conversion; `%u`, whose bounds differ by release; an integer past 32 bits; an infinity spelling under a float conversion; a `0x` input to a radix conversion under 8.4 | 1 per subject byte, plus 1 per published byte |
 | `var::append_bytes` | none | none | an output past the charge | 1 per appended byte, charged first |
 | `var::lappend_value` | `LIST_RENDERING` | canonical quoting | `ValueError::BadList` — which is why `lappend unused value` on a value of `{` is not removable | 1 per element |
 | `ValueOps::int_add` (the `incr` arithmetic owner) | `NUMERAL_GRAMMAR`, `INT_TOWER` | 8.4 raises past the wide boundary and 8.5 onward widens; `incr` of `010` is 9 up to 8.6 and 11 from 9.0; `incr` of an absent variable raises on 8.4 and creates it from 8.5; 8.4 reads the increment before the variable (`set v x; incr v abc` refuses `abc` there and `x` from 8.5), and a refused increment adds `(reading increment)` to `errorInfo` | `ValueError::IntegerOverflow` with no named release; an unbound place with no existence proof | 1, plus 1 per digit of a bignum result |
@@ -942,6 +951,12 @@ before it runs, as the pattern's length squared — the parser's worst case
 — and a compile past the charge is `Cancelled`, not a partial entry.
 Matching is charged as the fuel the engine spends, and returned captures
 as their bytes.
+
+The runtime commands keep a cache of their own under the same key, so that
+a script cannot evict or pre-pay an analysis compile. It holds at most 128
+patterns within the same 4 MiB, charges nothing, and does not keep a pattern
+that failed to compile. A compiled pattern keeps its start-scan program
+beside its tree, and the byte bound counts both.
 
 Cancellation reaches the match loop at exactly one place, and it is the
 place the fuel counter already is: `Matcher::spend_fuel` and

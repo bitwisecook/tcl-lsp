@@ -65,22 +65,24 @@ pub fn optimise_with_dialect(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
-    optimise_declaring(source, &[], registry, dialect)
+    optimise_declaring(source, &[], registry, dialect, None)
 }
 
 /// [`optimise_with_dialect`] for a document that also has a stub sidecar:
 /// the unit declares the document's inline stub block over `sidecar`, the
 /// nearest sidecar's declarations
 /// ([`scan_sidecar_stubs`](crate::analyser::utils::scan_sidecar_stubs)), the
-/// declarations `tcl diag` and the editor build their units from (#2366).
+/// declarations `tcl diag` and the editor build their units from (#2366), and
+/// may have a declared encoding, which `source` was decoded with (#2129).
 #[must_use]
 pub fn optimise_declaring(
     source: &str,
     sidecar: &[StubCommandDef],
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
+    source_encoding: Option<tcl_dialect::DeclaredEncoding>,
 ) -> Vec<Optimisation> {
-    let cu = declaring_unit(source, sidecar, registry, dialect);
+    let cu = declaring_unit(source, sidecar, registry, dialect, source_encoding);
     optimise_unit(&cu, registry, dialect)
 }
 
@@ -89,6 +91,7 @@ fn declaring_unit(
     sidecar: &[StubCommandDef],
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
+    source_encoding: Option<tcl_dialect::DeclaredEncoding>,
 ) -> CompilationUnit {
     let profile = dialect.unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
     let declared = crate::analyser::utils::declared_surface_over(source, sidecar);
@@ -97,7 +100,8 @@ fn declaring_unit(
         UnitBuildOptions {
             registry,
             defer_top_level: false,
-            config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+            config: tcl_lexer::LexerConfig::from_grammar(profile.grammar)
+                .declaring(source_encoding),
             dialect: Some(profile),
             external_call_sites: None,
             source_binding_files: None,
@@ -171,6 +175,7 @@ fn build_pass_context<'a>(
     let mut ctx = PassContext::with_dialect(&cu.source, ia, dialect);
     ctx.registry = Some(registry);
     ctx.ir_module = Some(&cu.ir_module);
+    ctx.source_encoding = cu.source_encoding;
     ctx.command_mutations.clone_from(&cu.command_mutations);
     // This is a conservative whole-unit safety fact. Several source-walking
     // passes run before elimination and cannot recover the current handler
@@ -205,6 +210,7 @@ pub fn optimise_unit_raw(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
+    let cu = cu.for_rewrites(registry);
     let mut ctx = build_pass_context(cu, registry, dialect);
     run_passes(&mut ctx, cu, &PassId::all());
 
@@ -304,6 +310,7 @@ pub fn finalise_optimisations(
     if is_cut_short(&cu.source) {
         return Vec::new();
     }
+    let cu = cu.for_rewrites(registry);
     let raw = without_rewrites_the_module_forbids(raw, cu, registry);
     let mut selected = select_non_overlapping(&raw);
     // Couple constant propagation with dead-store removal: a `set x <const>`
@@ -964,6 +971,7 @@ pub fn find_dead_stores(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<DeadStore> {
+    let cu = cu.for_rewrites(registry);
     let mut ctx = build_pass_context(cu, registry, dialect);
     run_passes(&mut ctx, cu, &PassId::all());
     ctx.dead_stores
@@ -1117,6 +1125,7 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
         &[],
         registry,
         dialect,
+        None,
         max_iterations,
         |_, kept| {
             kept.into_iter()
@@ -1153,6 +1162,7 @@ pub fn optimise_source_multipass_admitting<F>(
     sidecar: &[StubCommandDef],
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
+    source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     max_iterations: usize,
     mut admit: F,
 ) -> (String, Vec<Optimisation>, usize)
@@ -1164,7 +1174,7 @@ where
     let mut iterations = 0;
     for _ in 0..max_iterations {
         iterations += 1;
-        let cu = declaring_unit(&current, sidecar, registry, dialect);
+        let cu = declaring_unit(&current, sidecar, registry, dialect, source_encoding);
         let raw = admit(&current, optimise_unit_raw(&cu, registry, dialect));
         let kept = admit(
             &current,

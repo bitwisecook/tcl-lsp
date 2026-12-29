@@ -700,6 +700,7 @@ pub fn core_report(row: &Row) -> (String, Report) {
             dialect,
             registry,
             bigip_version: None,
+            source_encoding: None,
             pack_overlay: 0,
             defer_file_suppressions: false,
             external_call_sites: None,

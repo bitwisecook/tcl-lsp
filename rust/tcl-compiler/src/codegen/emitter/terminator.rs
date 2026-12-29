@@ -68,13 +68,19 @@ impl CodegenCtx<'_> {
                 true_target,
                 false_target,
                 span,
-                ..
+                condition_base,
             } => {
                 let true_target = cfg.block_name(*true_target);
                 let false_target = cfg.block_name(*false_target);
                 let begin = self.instructions.len();
+                let owner = span.and_then(|span| cfg.condition_owners.get(&span));
+                self.condition_base = *condition_base;
+                self.condition_runs_apart =
+                    owner.is_some_and(|owner| self.evaluates_directly(owner.command));
                 self.emit_branch(condition, true_target, false_target, next_block);
-                if let Some(owner) = span.and_then(|span| cfg.condition_owners.get(&span)) {
+                self.condition_base = None;
+                self.condition_runs_apart = false;
+                if let Some(owner) = owner {
                     self.name_condition_command(begin, owner.command);
                 }
             }
@@ -122,6 +128,9 @@ impl CodegenCtx<'_> {
                     nested: false,
                     enclosing: enclosing.clone(),
                 });
+                if instruction.nested_script_line == 0 {
+                    instruction.nested_script_line = line;
+                }
             }
         }
     }

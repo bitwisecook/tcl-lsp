@@ -167,6 +167,20 @@ fn set_var_or_elem(interp: &mut Interp, name: &[u8], obj: *mut TclObj) -> Result
 /// A caller that exports the dict across an ABI must take an owning reference
 /// before returning it.
 pub(crate) fn completion_options(interp: &mut Interp, code: Code) -> *mut TclObj {
+    options_dict(interp, code, None)
+}
+
+/// The options of an event callback's completion once `frame` has been added
+/// to its trace, which every code but `ok` then carries.
+pub(crate) fn traced_completion_options(
+    interp: &mut Interp,
+    code: Code,
+    frame: &str,
+) -> *mut TclObj {
+    options_dict(interp, code, Some(frame))
+}
+
+fn options_dict(interp: &mut Interp, code: Code, frame: Option<&str>) -> *mut TclObj {
     // A body that completed via `return` propagates the return's *own* requested
     // options (`-code C -level L`), not the settled `RETURN`(2)/level-0 — what
     // `catch`'s options dict and TIP 329 `-during` chaining record
@@ -176,24 +190,48 @@ pub(crate) fn completion_options(interp: &mut Interp, code: Code) -> *mut TclObj
     } else {
         (code, 0)
     };
+    let carried = interp.pending_return_options();
     let error = (eff_code == Code::Error).then(|| ErrorOptions {
         error_code: Some(interp.error_code()),
         error_info: (level == 0).then(|| interp.error_info()),
         error_stack: (level == 0 && interp.runtime_version().has_error_stack())
             .then(|| interp.error_stack_value()),
-        error_line: (level == 0).then(|| i64::from(interp.error_line())),
+        // A `return -errorinfo` sets the trace, and with it the line.
+        error_line: (level == 0
+            || carried
+                .iter()
+                .any(|(key, value)| key == b"-errorinfo" && !value.is_empty()))
+        .then(|| i64::from(interp.error_line())),
         during: (level == 0)
             .then(|| interp.during_opts().map(obj_bytes))
             .flatten(),
     });
-    let carried = interp.pending_return_options();
-    let planned = completion_options::plan(
-        interp.runtime_version(),
-        api_code(eff_code),
-        i64::try_from(level).unwrap_or(i64::MAX),
-        &carried,
-        error.as_ref(),
-    );
+    let version = interp.runtime_version();
+    let level = i64::try_from(level).unwrap_or(i64::MAX);
+    let planned = if let Some(frame) = frame {
+        // 8.4 keeps no options for a `return` nothing has settled.
+        let option = |name: &[u8]| {
+            carried
+                .iter()
+                .find(|(key, _)| key == name && version.has_return_options_dictionary())
+                .map(|(_, value)| value.clone())
+        };
+        let mut trace = error.unwrap_or_default();
+        let mut info = trace
+            .error_info
+            .take()
+            .or_else(|| option(b"-errorinfo"))
+            .unwrap_or_else(|| interp.result_bytes());
+        info.extend_from_slice(format!("\n    ({frame})").as_bytes());
+        trace.error_info = Some(info);
+        if code != Code::Error {
+            trace.error_code = Some(option(b"-errorcode").unwrap_or_else(|| b"NONE".to_vec()));
+        }
+        trace.error_line = Some(i64::from(interp.error_line()));
+        completion_options::plan_traced(version, api_code(eff_code), level, &carried, &trace)
+    } else {
+        completion_options::plan(version, api_code(eff_code), level, &carried, error.as_ref())
+    };
     let pairs: Vec<(*mut TclObj, *mut TclObj)> = planned
         .into_iter()
         .map(|(key, value)| {
@@ -253,6 +291,12 @@ fn error_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if explicit_code {
         interp.mark_error_code_explicit();
     }
+    let given = [&b"-errorinfo"[..], b"-errorcode"]
+        .into_iter()
+        .zip(&argv[2..])
+        .map(|(key, &value)| (key.to_vec(), obj_bytes(value)))
+        .collect();
+    interp.set_return_options(given);
     rc
 }
 
@@ -621,7 +665,9 @@ fn throw_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     interp.set_result(argv[2]);
     // Like `return -code error -errorcode $type $msg`: set the code, let the
     // `while executing`/`invoked from within` trace accumulate as it unwinds.
-    interp.set_error_state(&ecode)
+    let code = interp.set_error_state(&ecode);
+    interp.set_return_options(vec![(b"-errorcode".to_vec(), ecode)]);
+    code
 }
 
 #[cfg(test)]

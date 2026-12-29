@@ -1251,7 +1251,8 @@ impl Analyser {
             .registry
             .as_deref()
             .and_then(tcl_registry::CommandRegistry::profile);
-        let mut inputs = LiteralInputs::new(canonical, None, &words, profile);
+        let mut inputs = LiteralInputs::new(canonical, None, &words, profile)
+            .with_source_encoding(self.source_encoding);
         for &(index, role) in roles {
             inputs = inputs.with_role(OperandId(index), role);
         }
@@ -1336,6 +1337,7 @@ impl Analyser {
             trusts: &trusts,
             lookup_var: &lookup,
             availability: None,
+            source_encoding: self.source_encoding,
         }
         .fold_cmd_subst(inner)
     }

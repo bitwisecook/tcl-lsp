@@ -88,6 +88,7 @@ use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
 use tcl_compiler::analyser::{
     Analyser, AnalysisResult, DiagnosticSubject, NonAsciiMode, namespace_exports,
 };
+use tcl_dialect::DeclaredEncoding;
 use tcl_lsp_core::bigip as core_bigip;
 use tcl_lsp_core::call_hierarchy as core_call_hierarchy;
 use tcl_lsp_core::code_actions as core_code_actions;
@@ -4738,9 +4739,12 @@ async fn compute_compiler_diags(
         let (c_text, c_dialect) = (text.to_owned(), dialect.to_owned());
         let c_registry = Arc::clone(registry);
         let c_generic = generic_variable_patterns.map(<[String]>::to_vec);
-        let c_bigip = {
+        let (c_bigip, c_encoding) = {
             let db = db.lock().await;
-            config.bigip_version(&*db).clone()
+            (
+                config.bigip_version(&*db).clone(),
+                tcl_lsp_db::session_source_encoding(&*db),
+            )
         };
         ControlFlow::Continue(
             crate::rt::spawn_blocking(move || {
@@ -4757,6 +4761,7 @@ async fn compute_compiler_diags(
                             // wiring.
                             None,
                             c_bigip.as_deref(),
+                            c_encoding,
                         ),
                     )
                 })
@@ -5933,14 +5938,16 @@ fn wanted_source_bindings(
     {
         return None;
     }
-    let text = store.read_to_string(Path::new(path)).ok()?;
-    (source.text(db) == &text).then(|| tcl_lsp_db::SourceBindingSnapshot {
-        project,
-        files: Arc::new(tcl_compiler::command_binding::SourceBindingFiles::from([(
-            path.to_owned(),
-            text,
-        )])),
-        disk_epoch: source.source_binding_disk_epoch(db),
+    let (text, decode) = store.read_source(Path::new(path)).ok()?;
+    (decode.first_error.is_none() && source.text(db) == &text).then(|| {
+        tcl_lsp_db::SourceBindingSnapshot {
+            project,
+            files: Arc::new(tcl_compiler::command_binding::SourceBindingFiles::from([(
+                path.to_owned(),
+                text,
+            )])),
+            disk_epoch: source.source_binding_disk_epoch(db),
+        }
     })
 }
 
@@ -9383,6 +9390,21 @@ struct ResourceAnalyserInputs {
     /// `tclLsp.targets` — declared version-target ranges as
     /// `(provider, range)`. Empty leaves range mode off.
     declared_targets: Vec<(String, String)>,
+    /// `tclLsp.sourceEncoding` — one for the session, carried here so every
+    /// analyser reads a document's text as the encoding it was decoded with.
+    #[serde(serialize_with = "serialise_encoding")]
+    source_encoding: Option<DeclaredEncoding>,
+}
+
+#[expect(
+    clippy::ref_option,
+    reason = "serde hands `serialize_with` a reference to the field"
+)]
+fn serialise_encoding<S: serde::Serializer>(
+    encoding: &Option<DeclaredEncoding>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    serde::Serialize::serialize(&encoding.map(DeclaredEncoding::name), serializer)
 }
 
 impl ResourceAnalyserInputs {
@@ -9398,6 +9420,7 @@ impl ResourceAnalyserInputs {
             package_provides: config.package_provides(db).clone(),
             bigip_version: config.bigip_version(db).clone(),
             declared_targets: config.targets(db).clone(),
+            source_encoding: tcl_lsp_db::session_source_encoding(db),
         }
     }
 
@@ -9408,6 +9431,7 @@ impl ResourceAnalyserInputs {
             .with_package_provides(self.package_provides)
             .with_bigip_version(self.bigip_version)
             .with_declared_targets(self.declared_targets)
+            .with_source_encoding(self.source_encoding)
     }
 }
 
@@ -10154,7 +10178,7 @@ impl Backend {
             live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
-            store,
+            store: Arc::new(vfs::DeclaringStore::new(store)),
         }
     }
 
@@ -12141,6 +12165,7 @@ impl Backend {
         config.set_targets(&mut *db).to(targets);
         let provides = self.package_provides.lock().await.clone();
         config.set_package_provides(&mut *db).to(provides);
+        tcl_lsp_db::set_session_source_encoding(&mut db, self.store.source_encoding());
     }
 
     /// Run the salsa `document_symbols` query for `uri` on a worker thread,
@@ -19111,6 +19136,7 @@ impl Backend {
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
         let file_path = uri.to_file_path().map(|path| path.display().to_string());
+        let source_encoding = self.store.source_encoding();
         let value = crate::rt::spawn_blocking(move || {
             tcl_spectcl::hooks::ensure_thread_host();
             let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
@@ -19133,6 +19159,7 @@ impl Backend {
                 &sidecar,
                 &registry,
                 dialect_opt,
+                source_encoding,
                 passes,
                 &policy,
             );
@@ -19882,11 +19909,13 @@ impl Backend {
         let dialect = doc.dialect.clone();
         let code = code.to_owned();
         let pack_overlay = self.spec_packs().await.key;
+        let source_encoding = self.store.source_encoding();
         let value = crate::rt::spawn_blocking(move || {
             let request = tcl_compiler::minimize::Request {
                 code: &code,
                 dialect: &dialect,
                 pack_overlay,
+                source_encoding,
                 rename: false,
             };
             let reduced = tcl_compiler::minimize::minimize(&text, &request)?;
@@ -21262,6 +21291,14 @@ impl Backend {
                 rescan_workspace = true;
             }
         }
+        // `tclLsp.sourceEncoding` — closed files are decoded with it, so a
+        // change reads every one of them again. An unknown name is ignored.
+        if let Some(name) = cfg.get("sourceEncoding").and_then(|name| name.as_str()) {
+            let declared = tcl_lsp_core::source_decode::declare(name);
+            if declared.is_some() || name == "auto" {
+                rescan_workspace |= self.store.declare(declared);
+            }
+        }
         rescan_workspace
     }
 
@@ -22060,6 +22097,7 @@ impl Backend {
                 Some(v) => v,
                 None => self.declared_targets.lock().await.clone(),
             },
+            source_encoding: self.store.source_encoding(),
         }
     }
 
@@ -22768,6 +22806,7 @@ impl Backend {
             let db = self.db.lock().await;
             config.bigip_version(&*db).clone()
         };
+        let c_encoding = self.store.source_encoding();
         crate::rt::spawn_blocking(move || {
             tcl_lsp_db::compiler_check_diagnostics_uncached_with_version(
                 &c_text,
@@ -22776,6 +22815,7 @@ impl Backend {
                 c_generic.as_deref(),
                 c_evidence.as_deref(),
                 c_bigip.as_deref(),
+                c_encoding,
             )
         })
         .await
@@ -25718,7 +25758,7 @@ impl Backend {
             return None;
         }
         let bytes = store.read(path).ok()?;
-        let (raw, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
+        let (raw, _) = store.decode_source(&bytes);
         let text = tcl_lexer::normalise_lone_cr(&raw).into_owned();
         let dialect = Self::dialect_for_closed_sync(
             &uri,
@@ -26294,6 +26334,7 @@ struct CodeActionReportInputs {
     layers: PolicyLayers,
     style_line_length: u32,
     xc_for_irules: bool,
+    source_encoding: Option<DeclaredEncoding>,
 }
 
 impl Backend {
@@ -26322,6 +26363,7 @@ impl Backend {
             layers,
             style_line_length: self.resolved_style_line_length(uri).await,
             xc_for_irules,
+            source_encoding: self.store.source_encoding(),
         }
     }
 }
@@ -26348,6 +26390,7 @@ fn code_action_report(
         inputs.generic_patterns.as_deref(),
         inputs.evidence.as_deref(),
         analysis.library_versions.bigip_version.as_deref(),
+        inputs.source_encoding,
     );
     let produced = published_findings(&inputs.published, &checks, inputs.xc_for_irules, &doc.text);
     // `doc.text` is already this snapshot's analysis form
@@ -32793,6 +32836,10 @@ impl vfs::SourceStore for ScanDirectoryListings<'_> {
 
     fn read_to_string(&self, path: &Path) -> std::io::Result<String> {
         self.store.read_to_string(path)
+    }
+
+    fn source_encoding(&self) -> Option<tcl_dialect::DeclaredEncoding> {
+        self.store.source_encoding()
     }
 
     fn read_dir(&self, path: &Path) -> std::io::Result<Vec<vfs::DirEntry>> {
@@ -39562,7 +39609,7 @@ mod tests {
             live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
-            store: Arc::new(vfs::NativeStore),
+            store: Arc::new(vfs::DeclaringStore::new(Arc::new(vfs::NativeStore))),
         }
     }
 
@@ -42554,6 +42601,29 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn source_encoding_reaches_the_store_and_the_database_2129() {
+        let backend = test_backend();
+        let latin1 = tcl_lsp_core::source_decode::declare("iso8859-1");
+        for (setting, expected) in [
+            ("iso8859-1", latin1),
+            // An unknown name keeps what was declared.
+            ("no-such", latin1),
+            ("auto", None),
+        ] {
+            backend
+                .apply_global_config(&serde_json::json!({ "sourceEncoding": setting }))
+                .await;
+            assert_eq!(backend.store.source_encoding(), expected, "{setting}");
+            let db = backend.db.lock().await;
+            assert_eq!(
+                tcl_lsp_db::session_source_encoding(&*db),
+                expected,
+                "{setting}"
+            );
+        }
+    }
+
     /// The declared edge has to reach the *analyser*, not just
     /// the backend field. A binary extension loads Tk with nothing in any Tcl
     /// source to say so, and the Tk checks are gated on the document being Tk
@@ -42798,6 +42868,7 @@ proc p {} {
             package_provides: vec![("ext".to_owned(), vec!["Tk".to_owned()])],
             bigip_version: Some("17.1.0".to_owned()),
             declared_targets: vec![("tcl".to_owned(), "8.6-9.0".to_owned())],
+            source_encoding: tcl_lsp_core::source_decode::declare("cp1252"),
         };
         let analyser = inputs.apply(Analyser::new());
         // `package_provides` and `declared_targets` are public on the analyser

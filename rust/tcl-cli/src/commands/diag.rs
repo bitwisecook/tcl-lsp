@@ -418,6 +418,7 @@ fn collect_rows(
             dialect,
             registry: &registry,
             bigip_version: None,
+            source_encoding: document.decode.declared,
             pack_overlay: tcl_cli_support::spec_pack_key(dialect.name),
             defer_file_suppressions: ignore_source_suppressions || include_suppressed_findings,
             external_call_sites,
@@ -804,6 +805,7 @@ pub fn run_diag(input: &InputArgs, diag: &DiagArgs, report: &ReportArgs) -> anyh
         &input.source,
         !input.no_recursive,
         &report.extensions,
+        input.declared_encoding(),
         explicit_dialect,
     )?;
     let layers = ConfigLayers::new(invocation_layer(&diag.disable, &diag.enable, "diagnostics"));
@@ -952,6 +954,7 @@ pub fn run_validate(input: &InputArgs, diag: &DiagArgs) -> anyhow::Result<u8> {
         &input.source,
         !input.no_recursive,
         &[],
+        input.declared_encoding(),
         explicit_dialect,
     )?;
     let layers = ConfigLayers::new(invocation_layer(&diag.disable, &diag.enable, "diagnostics"));

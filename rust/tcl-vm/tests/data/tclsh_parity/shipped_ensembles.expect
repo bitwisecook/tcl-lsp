@@ -1,0 +1,858 @@
+==== 8.4 file ====
+{info exists nope} 0 0
+{info commands ::tcl::info::exists} 0 {}
+{info commands ::tcl::string::length} 0 {}
+==== 8.4 stdin ====
+{info exists nope} 0 0
+{info commands ::tcl::info::exists} 0 {}
+{info commands ::tcl::string::length} 0 {}
+{namespace ensemble exists array} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+{namespace ensemble exists binary} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+{namespace ensemble exists clock} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+{namespace ensemble exists encoding} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+{namespace ensemble exists file} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+{namespace ensemble exists info} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+{namespace ensemble exists namespace} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+{namespace ensemble exists string} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+p 0 {1 0 x 3 :: 1 1 b c}
+{string length abcd} 0 4
+{namespace eval foo {namespace current}} 0 ::foo
+{namespace eval foo {string length abc}} 0 3
+{info commands p} 0 p
+{array set q {a 1 b 2}; lsort [array names q]} 0 {a b}
+{string is integer 5} 0 1
+{info level 0} 1 {bad level "0"}
+{namespace qualifiers a::b} 0 a
+{namespace ensemble configure string -prefixes 0} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+{string le ab} 0 2
+{namespace ensemble configure string -prefixes 1} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+{namespace ensemble configure string -map {len ::tcl::string::length}} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+{string length a} 0 1
+{string len abc} 0 3
+p 0 {1 0 x 3 :: 1 1 b c}
+{namespace ensemble configure string -map $map} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename string s2; s2 length abc} 0 3
+{s2 le abc} 0 3
+{namespace ensemble exists s2} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+{rename s2 string} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename info i2; namespace ensemble exists i2} 1 {bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which}
+{i2 exists p} 0 0
+{rename i2 info} 0 {}
+{::tcl::info::exists map} 1 {invalid command name "::tcl::info::exists"}
+::tcl::info::level 1 {invalid command name "::tcl::info::level"}
+{namespace which ::tcl::info::exists} 0 {}
+r 1 {invalid command name "::tcl::info::exists"}
+{interp eval s {::tcl::info::cmdtype set}} 1 {invalid command name "::tcl::info::cmdtype"}
+{interp eval s {::tcl::file::tail a/b}} 1 {invalid command name "::tcl::file::tail"}
+{interp eval s {file tail a/b}} 1 {invalid command name "file"}
+{interp eval s {::tcl::file::join a b}} 1 {invalid command name "::tcl::file::join"}
+{interp eval s {file join a b}} 1 {invalid command name "file"}
+{interp invokehidden s tcl:file:tail a/b} 1 {invalid hidden command name "tcl:file:tail"}
+{interp invokehidden s tcl:info:cmdtype set} 1 {invalid hidden command name "tcl:info:cmdtype"}
+{lsort [interp eval s {info commands ::tcl::file::d*}]} 0 {}
+{info cmdtype string} 1 {bad option "cmdtype": must be args, body, cmdcount, commands, complete, default, exists, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, or vars}
+{info cmdtype interp} 1 {bad option "cmdtype": must be args, body, cmdcount, commands, complete, default, exists, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, or vars}
+--- stderr
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+==== 8.5 file ====
+{namespace ensemble exists array} 0 0
+"array" is not an ensemble command
+{namespace ensemble exists binary} 0 0
+"binary" is not an ensemble command
+{namespace ensemble exists clock} 0 0
+"clock" is not an ensemble command
+{namespace ensemble exists encoding} 0 0
+"encoding" is not an ensemble command
+{namespace ensemble exists file} 0 0
+"file" is not an ensemble command
+{namespace ensemble exists info} 0 1
+info: 22 args body cmdcount commands complete default exists frame functions globals hostname level library loaded locals nameofexecutable patchlevel procs script sharedlibextension tclversion vars
+{namespace ensemble configure info -prefixes} 0 1
+{namespace ensemble configure info -namespace} 0 ::tcl::info
+{namespace ensemble configure info -subcommands} 0 {}
+{info zork 1 2} 0 {info 1 2}
+{info zor 1} 0 {info 1}
+{info nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be args, body, cmdcount, commands, complete, default, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+{namespace ensemble exists namespace} 0 0
+"namespace" is not an ensemble command
+{namespace ensemble exists string} 0 1
+string: 22 bytelength compare equal first index is last length map match range repeat replace reverse tolower totitle toupper trim trimleft trimright wordend wordstart
+{namespace ensemble configure string -prefixes} 0 1
+{namespace ensemble configure string -namespace} 0 ::tcl::string
+{namespace ensemble configure string -subcommands} 0 {}
+{string zork 1 2} 0 {string 1 2}
+{string zor 1} 0 {string 1}
+{string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+p 0 {1 0 x 3 :: 1 1 b c}
+{string length abcd} 0 4
+{namespace eval foo {namespace current}} 0 ::foo
+{namespace eval foo {string length abc}} 0 3
+{info commands p} 0 p
+{array set q {a 1 b 2}; lsort [array names q]} 0 {a b}
+{string is integer 5} 0 1
+{info level 0} 1 {bad level "0"}
+{namespace qualifiers a::b} 0 a
+{namespace ensemble configure string -prefixes 0} 0 {}
+{string le ab} 1 {unknown subcommand "le": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+{namespace ensemble configure string -prefixes 1} 0 {}
+{namespace ensemble configure string -map {len ::tcl::string::length}} 0 {}
+{string length a} 1 {unknown or ambiguous subcommand "length": must be len}
+{string len abc} 0 3
+p 1 {unknown or ambiguous subcommand "length": must be len}
+{namespace ensemble configure string -map $map} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename string s2; s2 length abc} 0 3
+{s2 le abc} 0 3
+{namespace ensemble exists s2} 0 1
+{rename s2 string} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename info i2; namespace ensemble exists i2} 0 1
+{i2 exists p} 0 0
+{rename i2 info} 0 {}
+{::tcl::info::exists map} 0 1
+::tcl::info::level 0 0
+{namespace which ::tcl::info::exists} 0 ::tcl::info::exists
+r 0 {1 z 1}
+{interp eval s {::tcl::info::cmdtype set}} 1 {invalid command name "::tcl::info::cmdtype"}
+{interp eval s {::tcl::file::tail a/b}} 1 {invalid command name "::tcl::file::tail"}
+{interp eval s {file tail a/b}} 1 {invalid command name "file"}
+{interp eval s {::tcl::file::join a b}} 1 {invalid command name "::tcl::file::join"}
+{interp eval s {file join a b}} 1 {invalid command name "file"}
+{interp invokehidden s tcl:file:tail a/b} 1 {invalid hidden command name "tcl:file:tail"}
+{interp invokehidden s tcl:info:cmdtype set} 1 {invalid hidden command name "tcl:info:cmdtype"}
+{lsort [interp eval s {info commands ::tcl::file::d*}]} 0 {}
+{info cmdtype string} 1 {unknown or ambiguous subcommand "cmdtype": must be args, body, cmdcount, commands, complete, default, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+{info cmdtype interp} 1 {unknown or ambiguous subcommand "cmdtype": must be args, body, cmdcount, commands, complete, default, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+==== 8.5 stdin ====
+{namespace ensemble exists array} 0 0
+"array" is not an ensemble command
+{namespace ensemble exists binary} 0 0
+"binary" is not an ensemble command
+{namespace ensemble exists clock} 0 0
+"clock" is not an ensemble command
+{namespace ensemble exists encoding} 0 0
+"encoding" is not an ensemble command
+{namespace ensemble exists file} 0 0
+"file" is not an ensemble command
+{namespace ensemble exists info} 0 1
+info: 22 args body cmdcount commands complete default exists frame functions globals hostname level library loaded locals nameofexecutable patchlevel procs script sharedlibextension tclversion vars
+{namespace ensemble configure info -prefixes} 0 1
+{namespace ensemble configure info -namespace} 0 ::tcl::info
+{namespace ensemble configure info -subcommands} 0 {}
+{info zork 1 2} 0 {info 1 2}
+{info zor 1} 0 {info 1}
+{info nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be args, body, cmdcount, commands, complete, default, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+{namespace ensemble exists namespace} 0 0
+"namespace" is not an ensemble command
+{namespace ensemble exists string} 0 1
+string: 22 bytelength compare equal first index is last length map match range repeat replace reverse tolower totitle toupper trim trimleft trimright wordend wordstart
+{namespace ensemble configure string -prefixes} 0 1
+{namespace ensemble configure string -namespace} 0 ::tcl::string
+{namespace ensemble configure string -subcommands} 0 {}
+{string zork 1 2} 0 {string 1 2}
+{string zor 1} 0 {string 1}
+{string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+p 0 {1 0 x 3 :: 1 1 b c}
+{string length abcd} 0 4
+{namespace eval foo {namespace current}} 0 ::foo
+{namespace eval foo {string length abc}} 0 3
+{info commands p} 0 p
+{array set q {a 1 b 2}; lsort [array names q]} 0 {a b}
+{string is integer 5} 0 1
+{info level 0} 1 {bad level "0"}
+{namespace qualifiers a::b} 0 a
+{namespace ensemble configure string -prefixes 0} 0 {}
+{string le ab} 1 {unknown subcommand "le": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+{namespace ensemble configure string -prefixes 1} 0 {}
+{namespace ensemble configure string -map {len ::tcl::string::length}} 0 {}
+{string length a} 1 {unknown or ambiguous subcommand "length": must be len}
+{string len abc} 0 3
+p 1 {unknown or ambiguous subcommand "length": must be len}
+{namespace ensemble configure string -map $map} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename string s2; s2 length abc} 0 3
+{s2 le abc} 0 3
+{namespace ensemble exists s2} 0 1
+{rename s2 string} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename info i2; namespace ensemble exists i2} 0 1
+{i2 exists p} 0 0
+{rename i2 info} 0 {}
+{::tcl::info::exists map} 0 1
+::tcl::info::level 0 0
+{namespace which ::tcl::info::exists} 0 ::tcl::info::exists
+r 0 {1 z 1}
+{interp eval s {::tcl::info::cmdtype set}} 1 {invalid command name "::tcl::info::cmdtype"}
+{interp eval s {::tcl::file::tail a/b}} 1 {invalid command name "::tcl::file::tail"}
+{interp eval s {file tail a/b}} 1 {invalid command name "file"}
+{interp eval s {::tcl::file::join a b}} 1 {invalid command name "::tcl::file::join"}
+{interp eval s {file join a b}} 1 {invalid command name "file"}
+{interp invokehidden s tcl:file:tail a/b} 1 {invalid hidden command name "tcl:file:tail"}
+{interp invokehidden s tcl:info:cmdtype set} 1 {invalid hidden command name "tcl:info:cmdtype"}
+{lsort [interp eval s {info commands ::tcl::file::d*}]} 0 {}
+{info cmdtype string} 1 {unknown or ambiguous subcommand "cmdtype": must be args, body, cmdcount, commands, complete, default, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+{info cmdtype interp} 1 {unknown or ambiguous subcommand "cmdtype": must be args, body, cmdcount, commands, complete, default, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+==== 8.6 file ====
+{namespace ensemble exists array} 0 1
+array: 11 anymore donesearch exists get names nextelement set size startsearch statistics unset
+{namespace ensemble configure array -prefixes} 0 1
+{namespace ensemble configure array -namespace} 0 ::tcl::array
+{namespace ensemble configure array -subcommands} 0 {}
+{array zork 1 2} 0 {array 1 2}
+{array zor 1} 0 {array 1}
+{array nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, unset, or zork}
+{namespace ensemble exists binary} 0 1
+binary: 4 decode encode format scan
+{namespace ensemble configure binary -prefixes} 0 1
+{namespace ensemble configure binary -namespace} 0 ::tcl::binary
+{namespace ensemble configure binary -subcommands} 0 {}
+{binary zork 1 2} 0 {binary 1 2}
+{binary zor 1} 0 {binary 1}
+{binary nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be decode, encode, format, scan, or zork}
+{namespace ensemble exists clock} 0 1
+clock: 7 add clicks format microseconds milliseconds scan seconds
+{namespace ensemble configure clock -prefixes} 0 1
+{namespace ensemble configure clock -namespace} 0 ::tcl::clock
+{namespace ensemble configure clock -subcommands} 0 {}
+{clock zork 1 2} 0 {clock 1 2}
+{clock zor 1} 0 {clock 1}
+{clock nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, scan, seconds, or zork}
+{namespace ensemble exists encoding} 0 1
+encoding: 5 convertfrom convertto dirs names system
+{namespace ensemble configure encoding -prefixes} 0 1
+{namespace ensemble configure encoding -namespace} 0 ::tcl::encoding
+{namespace ensemble configure encoding -subcommands} 0 {}
+{encoding zork 1 2} 0 {encoding 1 2}
+{encoding zor 1} 0 {encoding 1}
+{encoding nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be convertfrom, convertto, dirs, names, system, or zork}
+{namespace ensemble exists file} 0 1
+file: 34 atime attributes channels copy delete dirname executable exists extension isdirectory isfile join link lstat mkdir mtime nativename normalize owned pathtype readable readlink rename rootname separator size split stat system tail tempfile type volumes writable
+{namespace ensemble configure file -prefixes} 0 1
+{namespace ensemble configure file -namespace} 0 ::tcl::file
+{namespace ensemble configure file -subcommands} 0 {}
+{file zork 1 2} 0 {file 1 2}
+{file zor 1} 0 {file 1}
+{file nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempfile, type, volumes, writable, or zork}
+{namespace ensemble exists info} 0 1
+info: 26 args body class cmdcount commands complete coroutine default errorstack exists frame functions globals hostname level library loaded locals nameofexecutable object patchlevel procs script sharedlibextension tclversion vars
+{namespace ensemble configure info -prefixes} 0 1
+{namespace ensemble configure info -namespace} 0 ::tcl::info
+{namespace ensemble configure info -subcommands} 0 {}
+{info zork 1 2} 0 {info 1 2}
+{info zor 1} 0 {info 1}
+{info nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be args, body, class, cmdcount, commands, complete, coroutine, default, errorstack, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, object, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+{namespace ensemble exists namespace} 0 1
+namespace: 19 children code current delete ensemble eval exists export forget import inscope origin parent path qualifiers tail unknown upvar which
+{namespace ensemble configure namespace -prefixes} 0 1
+{namespace ensemble configure namespace -namespace} 0 ::tcl::namespace
+{namespace ensemble configure namespace -subcommands} 0 {}
+{namespace zork 1 2} 0 {namespace 1 2}
+{namespace zor 1} 0 {namespace 1}
+{namespace nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be children, code, current, delete, ensemble, eval, exists, export, forget, import, inscope, origin, parent, path, qualifiers, tail, unknown, upvar, which, or zork}
+{namespace ensemble exists string} 0 1
+string: 23 bytelength cat compare equal first index is last length map match range repeat replace reverse tolower totitle toupper trim trimleft trimright wordend wordstart
+{namespace ensemble configure string -prefixes} 0 1
+{namespace ensemble configure string -namespace} 0 ::tcl::string
+{namespace ensemble configure string -subcommands} 0 {}
+{string zork 1 2} 0 {string 1 2}
+{string zor 1} 0 {string 1}
+{string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+p 0 {1 0 x 3 :: 1 1 b c}
+{string length abcd} 0 4
+{namespace eval foo {namespace current}} 0 ::foo
+{namespace eval foo {string length abc}} 0 3
+{info commands p} 0 p
+{array set q {a 1 b 2}; lsort [array names q]} 0 {a b}
+{string is integer 5} 0 1
+{info level 0} 1 {bad level "0"}
+{namespace qualifiers a::b} 0 a
+{namespace ensemble configure string -prefixes 0} 0 {}
+{string le ab} 1 {unknown subcommand "le": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+{namespace ensemble configure string -prefixes 1} 0 {}
+{namespace ensemble configure string -map {len ::tcl::string::length}} 0 {}
+{string length a} 1 {unknown or ambiguous subcommand "length": must be len}
+{string len abc} 0 3
+p 1 {unknown or ambiguous subcommand "length": must be len}
+{namespace ensemble configure string -map $map} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename string s2; s2 length abc} 0 3
+{s2 le abc} 0 3
+{namespace ensemble exists s2} 0 1
+{rename s2 string} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename info i2; namespace ensemble exists i2} 0 1
+{i2 exists p} 0 0
+{rename i2 info} 0 {}
+{::tcl::info::exists map} 0 1
+::tcl::info::level 0 0
+{namespace which ::tcl::info::exists} 0 ::tcl::info::exists
+r 0 {1 z 1}
+{::tcl::file::tail a/b} 0 b
+{namespace eval bar {::tcl::namespace::current}} 0 ::bar
+{namespace origin ::tcl::file::tail} 0 ::tcl::file::tail
+n 0 {::a 0}
+{interp eval s {::tcl::info::cmdtype set}} 1 {invalid command name "::tcl::info::cmdtype"}
+{interp eval s {::tcl::file::tail a/b}} 1 {not allowed to invoke subcommand tail of file}
+{interp eval s {file tail a/b}} 1 {invalid command name "file"}
+{interp eval s {::tcl::file::join a b}} 0 a/b
+{interp eval s {file join a b}} 1 {invalid command name "file"}
+{interp invokehidden s tcl:file:tail a/b} 0 b
+{interp invokehidden s tcl:info:cmdtype set} 1 {invalid hidden command name "tcl:info:cmdtype"}
+{lsort [interp eval s {info commands ::tcl::file::d*}]} 0 {::tcl::file::delete ::tcl::file::dirname}
+{info cmdtype string} 1 {unknown or ambiguous subcommand "cmdtype": must be args, body, class, cmdcount, commands, complete, coroutine, default, errorstack, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, object, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+{info cmdtype interp} 1 {unknown or ambiguous subcommand "cmdtype": must be args, body, class, cmdcount, commands, complete, coroutine, default, errorstack, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, object, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+==== 8.6 stdin ====
+{namespace ensemble exists array} 0 1
+array: 11 anymore donesearch exists get names nextelement set size startsearch statistics unset
+{namespace ensemble configure array -prefixes} 0 1
+{namespace ensemble configure array -namespace} 0 ::tcl::array
+{namespace ensemble configure array -subcommands} 0 {}
+{array zork 1 2} 0 {array 1 2}
+{array zor 1} 0 {array 1}
+{array nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be anymore, donesearch, exists, get, names, nextelement, set, size, startsearch, statistics, unset, or zork}
+{namespace ensemble exists binary} 0 1
+binary: 4 decode encode format scan
+{namespace ensemble configure binary -prefixes} 0 1
+{namespace ensemble configure binary -namespace} 0 ::tcl::binary
+{namespace ensemble configure binary -subcommands} 0 {}
+{binary zork 1 2} 0 {binary 1 2}
+{binary zor 1} 0 {binary 1}
+{binary nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be decode, encode, format, scan, or zork}
+{namespace ensemble exists clock} 0 1
+clock: 7 add clicks format microseconds milliseconds scan seconds
+{namespace ensemble configure clock -prefixes} 0 1
+{namespace ensemble configure clock -namespace} 0 ::tcl::clock
+{namespace ensemble configure clock -subcommands} 0 {}
+{clock zork 1 2} 0 {clock 1 2}
+{clock zor 1} 0 {clock 1}
+{clock nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, scan, seconds, or zork}
+{namespace ensemble exists encoding} 0 1
+encoding: 5 convertfrom convertto dirs names system
+{namespace ensemble configure encoding -prefixes} 0 1
+{namespace ensemble configure encoding -namespace} 0 ::tcl::encoding
+{namespace ensemble configure encoding -subcommands} 0 {}
+{encoding zork 1 2} 0 {encoding 1 2}
+{encoding zor 1} 0 {encoding 1}
+{encoding nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be convertfrom, convertto, dirs, names, system, or zork}
+{namespace ensemble exists file} 0 1
+file: 34 atime attributes channels copy delete dirname executable exists extension isdirectory isfile join link lstat mkdir mtime nativename normalize owned pathtype readable readlink rename rootname separator size split stat system tail tempfile type volumes writable
+{namespace ensemble configure file -prefixes} 0 1
+{namespace ensemble configure file -namespace} 0 ::tcl::file
+{namespace ensemble configure file -subcommands} 0 {}
+{file zork 1 2} 0 {file 1 2}
+{file zor 1} 0 {file 1}
+{file nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempfile, type, volumes, writable, or zork}
+{namespace ensemble exists info} 0 1
+info: 26 args body class cmdcount commands complete coroutine default errorstack exists frame functions globals hostname level library loaded locals nameofexecutable object patchlevel procs script sharedlibextension tclversion vars
+{namespace ensemble configure info -prefixes} 0 1
+{namespace ensemble configure info -namespace} 0 ::tcl::info
+{namespace ensemble configure info -subcommands} 0 {}
+{info zork 1 2} 0 {info 1 2}
+{info zor 1} 0 {info 1}
+{info nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be args, body, class, cmdcount, commands, complete, coroutine, default, errorstack, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, object, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+{namespace ensemble exists namespace} 0 1
+namespace: 19 children code current delete ensemble eval exists export forget import inscope origin parent path qualifiers tail unknown upvar which
+{namespace ensemble configure namespace -prefixes} 0 1
+{namespace ensemble configure namespace -namespace} 0 ::tcl::namespace
+{namespace ensemble configure namespace -subcommands} 0 {}
+{namespace zork 1 2} 0 {namespace 1 2}
+{namespace zor 1} 0 {namespace 1}
+{namespace nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be children, code, current, delete, ensemble, eval, exists, export, forget, import, inscope, origin, parent, path, qualifiers, tail, unknown, upvar, which, or zork}
+{namespace ensemble exists string} 0 1
+string: 23 bytelength cat compare equal first index is last length map match range repeat replace reverse tolower totitle toupper trim trimleft trimright wordend wordstart
+{namespace ensemble configure string -prefixes} 0 1
+{namespace ensemble configure string -namespace} 0 ::tcl::string
+{namespace ensemble configure string -subcommands} 0 {}
+{string zork 1 2} 0 {string 1 2}
+{string zor 1} 0 {string 1}
+{string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+p 0 {1 0 x 3 :: 1 1 b c}
+{string length abcd} 0 4
+{namespace eval foo {namespace current}} 0 ::foo
+{namespace eval foo {string length abc}} 0 3
+{info commands p} 0 p
+{array set q {a 1 b 2}; lsort [array names q]} 0 {a b}
+{string is integer 5} 0 1
+{info level 0} 1 {bad level "0"}
+{namespace qualifiers a::b} 0 a
+{namespace ensemble configure string -prefixes 0} 0 {}
+{string le ab} 1 {unknown subcommand "le": must be bytelength, cat, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+{namespace ensemble configure string -prefixes 1} 0 {}
+{namespace ensemble configure string -map {len ::tcl::string::length}} 0 {}
+{string length a} 1 {unknown or ambiguous subcommand "length": must be len}
+{string len abc} 0 3
+p 1 {unknown or ambiguous subcommand "length": must be len}
+{namespace ensemble configure string -map $map} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename string s2; s2 length abc} 0 3
+{s2 le abc} 0 3
+{namespace ensemble exists s2} 0 1
+{rename s2 string} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename info i2; namespace ensemble exists i2} 0 1
+{i2 exists p} 0 0
+{rename i2 info} 0 {}
+{::tcl::info::exists map} 0 1
+::tcl::info::level 0 0
+{namespace which ::tcl::info::exists} 0 ::tcl::info::exists
+r 0 {1 z 1}
+{::tcl::file::tail a/b} 0 b
+{namespace eval bar {::tcl::namespace::current}} 0 ::bar
+{namespace origin ::tcl::file::tail} 0 ::tcl::file::tail
+n 0 {::a 0}
+{interp eval s {::tcl::info::cmdtype set}} 1 {invalid command name "::tcl::info::cmdtype"}
+{interp eval s {::tcl::file::tail a/b}} 1 {not allowed to invoke subcommand tail of file}
+{interp eval s {file tail a/b}} 1 {invalid command name "file"}
+{interp eval s {::tcl::file::join a b}} 0 a/b
+{interp eval s {file join a b}} 1 {invalid command name "file"}
+{interp invokehidden s tcl:file:tail a/b} 0 b
+{interp invokehidden s tcl:info:cmdtype set} 1 {invalid hidden command name "tcl:info:cmdtype"}
+{lsort [interp eval s {info commands ::tcl::file::d*}]} 0 {::tcl::file::delete ::tcl::file::dirname}
+{info cmdtype string} 1 {unknown or ambiguous subcommand "cmdtype": must be args, body, class, cmdcount, commands, complete, coroutine, default, errorstack, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, object, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+{info cmdtype interp} 1 {unknown or ambiguous subcommand "cmdtype": must be args, body, class, cmdcount, commands, complete, coroutine, default, errorstack, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, object, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+==== 9.0 file ====
+{namespace ensemble exists array} 0 1
+array: 13 anymore default donesearch exists for get names nextelement set size startsearch statistics unset
+{namespace ensemble configure array -prefixes} 0 1
+{namespace ensemble configure array -namespace} 0 ::tcl::array
+{namespace ensemble configure array -subcommands} 0 {}
+{array zork 1 2} 0 {array 1 2}
+{array zor 1} 0 {array 1}
+{array nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, unset, or zork}
+{namespace ensemble exists binary} 0 1
+binary: 4 decode encode format scan
+{namespace ensemble configure binary -prefixes} 0 1
+{namespace ensemble configure binary -namespace} 0 ::tcl::binary
+{namespace ensemble configure binary -subcommands} 0 {}
+{binary zork 1 2} 0 {binary 1 2}
+{binary zor 1} 0 {binary 1}
+{binary nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be decode, encode, format, scan, or zork}
+{namespace ensemble exists clock} 0 1
+clock: 7 add clicks format microseconds milliseconds scan seconds
+{namespace ensemble configure clock -prefixes} 0 1
+{namespace ensemble configure clock -namespace} 0 ::tcl::clock
+{namespace ensemble configure clock -subcommands} 0 {}
+{clock zork 1 2} 0 {clock 1 2}
+{clock zor 1} 0 {clock 1}
+{clock nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, scan, seconds, or zork}
+{namespace ensemble exists encoding} 0 1
+encoding: 7 convertfrom convertto dirs names profiles system user
+{namespace ensemble configure encoding -prefixes} 0 1
+{namespace ensemble configure encoding -namespace} 0 ::tcl::encoding
+{namespace ensemble configure encoding -subcommands} 0 {}
+{encoding zork 1 2} 0 {encoding 1 2}
+{encoding zor 1} 0 {encoding 1}
+{encoding nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be convertfrom, convertto, dirs, names, profiles, system, user, or zork}
+{namespace ensemble exists file} 0 1
+file: 37 atime attributes channels copy delete dirname executable exists extension home isdirectory isfile join link lstat mkdir mtime nativename normalize owned pathtype readable readlink rename rootname separator size split stat system tail tempdir tempfile tildeexpand type volumes writable
+{namespace ensemble configure file -prefixes} 0 1
+{namespace ensemble configure file -namespace} 0 ::tcl::file
+{namespace ensemble configure file -subcommands} 0 {}
+{file zork 1 2} 0 {file 1 2}
+{file zor 1} 0 {file 1}
+{file nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, home, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempdir, tempfile, tildeexpand, type, volumes, writable, or zork}
+{namespace ensemble exists info} 0 1
+info: 29 args body class cmdcount cmdtype commands complete constant consts coroutine default errorstack exists frame functions globals hostname level library loaded locals nameofexecutable object patchlevel procs script sharedlibextension tclversion vars
+{namespace ensemble configure info -prefixes} 0 1
+{namespace ensemble configure info -namespace} 0 ::tcl::info
+{namespace ensemble configure info -subcommands} 0 {}
+{info zork 1 2} 0 {info 1 2}
+{info zor 1} 0 {info 1}
+{info nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be args, body, class, cmdcount, cmdtype, commands, complete, constant, consts, coroutine, default, errorstack, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, object, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+{namespace ensemble exists namespace} 0 1
+namespace: 19 children code current delete ensemble eval exists export forget import inscope origin parent path qualifiers tail unknown upvar which
+{namespace ensemble configure namespace -prefixes} 0 1
+{namespace ensemble configure namespace -namespace} 0 ::tcl::namespace
+{namespace ensemble configure namespace -subcommands} 0 {}
+{namespace zork 1 2} 0 {namespace 1 2}
+{namespace zor 1} 0 {namespace 1}
+{namespace nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be children, code, current, delete, ensemble, eval, exists, export, forget, import, inscope, origin, parent, path, qualifiers, tail, unknown, upvar, which, or zork}
+{namespace ensemble exists string} 0 1
+string: 23 cat compare equal first index insert is last length map match range repeat replace reverse tolower totitle toupper trim trimleft trimright wordend wordstart
+{namespace ensemble configure string -prefixes} 0 1
+{namespace ensemble configure string -namespace} 0 ::tcl::string
+{namespace ensemble configure string -subcommands} 0 {}
+{string zork 1 2} 0 {string 1 2}
+{string zor 1} 0 {string 1}
+{string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+p 0 {1 0 x 3 :: 1 1 b c}
+{string length abcd} 0 4
+{namespace eval foo {namespace current}} 0 ::foo
+{namespace eval foo {string length abc}} 0 3
+{info commands p} 0 p
+{array set q {a 1 b 2}; lsort [array names q]} 0 {a b}
+{string is integer 5} 0 1
+{info level 0} 1 {bad level "0"}
+{namespace qualifiers a::b} 0 a
+{namespace ensemble configure string -prefixes 0} 0 {}
+{string le ab} 1 {unknown subcommand "le": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+{namespace ensemble configure string -prefixes 1} 0 {}
+{namespace ensemble configure string -map {len ::tcl::string::length}} 0 {}
+{string length a} 1 {unknown or ambiguous subcommand "length": must be len}
+{string len abc} 0 3
+p 1 {unknown or ambiguous subcommand "length": must be len}
+{namespace ensemble configure string -map $map} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename string s2; s2 length abc} 0 3
+{s2 le abc} 0 3
+{namespace ensemble exists s2} 0 1
+{rename s2 string} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename info i2; namespace ensemble exists i2} 0 1
+{i2 exists p} 0 0
+{rename i2 info} 0 {}
+{::tcl::info::exists map} 0 1
+::tcl::info::level 0 0
+{namespace which ::tcl::info::exists} 0 ::tcl::info::exists
+r 0 {1 z 1}
+{::tcl::file::tail a/b} 0 b
+{namespace eval bar {::tcl::namespace::current}} 0 ::bar
+{namespace origin ::tcl::file::tail} 0 ::tcl::file::tail
+n 0 {::a 0}
+{interp eval s {::tcl::info::cmdtype set}} 1 {not allowed to invoke subcommand cmdtype of info}
+{interp eval s {::tcl::file::tail a/b}} 1 {not allowed to invoke subcommand tail of file}
+{interp eval s {file tail a/b}} 1 {invalid command name "file"}
+{interp eval s {::tcl::file::join a b}} 0 a/b
+{interp eval s {file join a b}} 1 {invalid command name "file"}
+{interp invokehidden s tcl:file:tail a/b} 0 b
+{interp invokehidden s tcl:info:cmdtype set} 0 native
+{lsort [interp eval s {info commands ::tcl::file::d*}]} 0 {::tcl::file::delete ::tcl::file::dirname}
+{info cmdtype string} 0 ensemble
+{info cmdtype interp} 0 native
+==== 9.0 stdin ====
+{namespace ensemble exists array} 0 1
+array: 13 anymore default donesearch exists for get names nextelement set size startsearch statistics unset
+{namespace ensemble configure array -prefixes} 0 1
+{namespace ensemble configure array -namespace} 0 ::tcl::array
+{namespace ensemble configure array -subcommands} 0 {}
+{array zork 1 2} 0 {array 1 2}
+{array zor 1} 0 {array 1}
+{array nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, unset, or zork}
+{namespace ensemble exists binary} 0 1
+binary: 4 decode encode format scan
+{namespace ensemble configure binary -prefixes} 0 1
+{namespace ensemble configure binary -namespace} 0 ::tcl::binary
+{namespace ensemble configure binary -subcommands} 0 {}
+{binary zork 1 2} 0 {binary 1 2}
+{binary zor 1} 0 {binary 1}
+{binary nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be decode, encode, format, scan, or zork}
+{namespace ensemble exists clock} 0 1
+clock: 7 add clicks format microseconds milliseconds scan seconds
+{namespace ensemble configure clock -prefixes} 0 1
+{namespace ensemble configure clock -namespace} 0 ::tcl::clock
+{namespace ensemble configure clock -subcommands} 0 {}
+{clock zork 1 2} 0 {clock 1 2}
+{clock zor 1} 0 {clock 1}
+{clock nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, scan, seconds, or zork}
+{namespace ensemble exists encoding} 0 1
+encoding: 7 convertfrom convertto dirs names profiles system user
+{namespace ensemble configure encoding -prefixes} 0 1
+{namespace ensemble configure encoding -namespace} 0 ::tcl::encoding
+{namespace ensemble configure encoding -subcommands} 0 {}
+{encoding zork 1 2} 0 {encoding 1 2}
+{encoding zor 1} 0 {encoding 1}
+{encoding nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be convertfrom, convertto, dirs, names, profiles, system, user, or zork}
+{namespace ensemble exists file} 0 1
+file: 37 atime attributes channels copy delete dirname executable exists extension home isdirectory isfile join link lstat mkdir mtime nativename normalize owned pathtype readable readlink rename rootname separator size split stat system tail tempdir tempfile tildeexpand type volumes writable
+{namespace ensemble configure file -prefixes} 0 1
+{namespace ensemble configure file -namespace} 0 ::tcl::file
+{namespace ensemble configure file -subcommands} 0 {}
+{file zork 1 2} 0 {file 1 2}
+{file zor 1} 0 {file 1}
+{file nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, home, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempdir, tempfile, tildeexpand, type, volumes, writable, or zork}
+{namespace ensemble exists info} 0 1
+info: 29 args body class cmdcount cmdtype commands complete constant consts coroutine default errorstack exists frame functions globals hostname level library loaded locals nameofexecutable object patchlevel procs script sharedlibextension tclversion vars
+{namespace ensemble configure info -prefixes} 0 1
+{namespace ensemble configure info -namespace} 0 ::tcl::info
+{namespace ensemble configure info -subcommands} 0 {}
+{info zork 1 2} 0 {info 1 2}
+{info zor 1} 0 {info 1}
+{info nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be args, body, class, cmdcount, cmdtype, commands, complete, constant, consts, coroutine, default, errorstack, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, object, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+{namespace ensemble exists namespace} 0 1
+namespace: 19 children code current delete ensemble eval exists export forget import inscope origin parent path qualifiers tail unknown upvar which
+{namespace ensemble configure namespace -prefixes} 0 1
+{namespace ensemble configure namespace -namespace} 0 ::tcl::namespace
+{namespace ensemble configure namespace -subcommands} 0 {}
+{namespace zork 1 2} 0 {namespace 1 2}
+{namespace zor 1} 0 {namespace 1}
+{namespace nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be children, code, current, delete, ensemble, eval, exists, export, forget, import, inscope, origin, parent, path, qualifiers, tail, unknown, upvar, which, or zork}
+{namespace ensemble exists string} 0 1
+string: 23 cat compare equal first index insert is last length map match range repeat replace reverse tolower totitle toupper trim trimleft trimright wordend wordstart
+{namespace ensemble configure string -prefixes} 0 1
+{namespace ensemble configure string -namespace} 0 ::tcl::string
+{namespace ensemble configure string -subcommands} 0 {}
+{string zork 1 2} 0 {string 1 2}
+{string zor 1} 0 {string 1}
+{string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+p 0 {1 0 x 3 :: 1 1 b c}
+{string length abcd} 0 4
+{namespace eval foo {namespace current}} 0 ::foo
+{namespace eval foo {string length abc}} 0 3
+{info commands p} 0 p
+{array set q {a 1 b 2}; lsort [array names q]} 0 {a b}
+{string is integer 5} 0 1
+{info level 0} 1 {bad level "0"}
+{namespace qualifiers a::b} 0 a
+{namespace ensemble configure string -prefixes 0} 0 {}
+{string le ab} 1 {unknown subcommand "le": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+{namespace ensemble configure string -prefixes 1} 0 {}
+{namespace ensemble configure string -map {len ::tcl::string::length}} 0 {}
+{string length a} 1 {unknown or ambiguous subcommand "length": must be len}
+{string len abc} 0 3
+p 1 {unknown or ambiguous subcommand "length": must be len}
+{namespace ensemble configure string -map $map} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename string s2; s2 length abc} 0 3
+{s2 le abc} 0 3
+{namespace ensemble exists s2} 0 1
+{rename s2 string} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename info i2; namespace ensemble exists i2} 0 1
+{i2 exists p} 0 0
+{rename i2 info} 0 {}
+{::tcl::info::exists map} 0 1
+::tcl::info::level 0 0
+{namespace which ::tcl::info::exists} 0 ::tcl::info::exists
+r 0 {1 z 1}
+{::tcl::file::tail a/b} 0 b
+{namespace eval bar {::tcl::namespace::current}} 0 ::bar
+{namespace origin ::tcl::file::tail} 0 ::tcl::file::tail
+n 0 {::a 0}
+{interp eval s {::tcl::info::cmdtype set}} 1 {not allowed to invoke subcommand cmdtype of info}
+{interp eval s {::tcl::file::tail a/b}} 1 {not allowed to invoke subcommand tail of file}
+{interp eval s {file tail a/b}} 1 {invalid command name "file"}
+{interp eval s {::tcl::file::join a b}} 0 a/b
+{interp eval s {file join a b}} 1 {invalid command name "file"}
+{interp invokehidden s tcl:file:tail a/b} 0 b
+{interp invokehidden s tcl:info:cmdtype set} 0 native
+{lsort [interp eval s {info commands ::tcl::file::d*}]} 0 {::tcl::file::delete ::tcl::file::dirname}
+{info cmdtype string} 0 ensemble
+{info cmdtype interp} 0 native
+==== 9.1 file ====
+{namespace ensemble exists array} 0 1
+array: 13 anymore default donesearch exists for get names nextelement set size startsearch statistics unset
+{namespace ensemble configure array -prefixes} 0 1
+{namespace ensemble configure array -namespace} 0 ::tcl::array
+{namespace ensemble configure array -subcommands} 0 {}
+{array zork 1 2} 0 {array 1 2}
+{array zor 1} 0 {array 1}
+{array nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, unset, or zork}
+{namespace ensemble exists binary} 0 1
+binary: 4 decode encode format scan
+{namespace ensemble configure binary -prefixes} 0 1
+{namespace ensemble configure binary -namespace} 0 ::tcl::binary
+{namespace ensemble configure binary -subcommands} 0 {}
+{binary zork 1 2} 0 {binary 1 2}
+{binary zor 1} 0 {binary 1}
+{binary nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be decode, encode, format, scan, or zork}
+{namespace ensemble exists clock} 0 1
+clock: 8 add clicks format microseconds milliseconds monotonic scan seconds
+{namespace ensemble configure clock -prefixes} 0 1
+{namespace ensemble configure clock -namespace} 0 ::tcl::clock
+{namespace ensemble configure clock -subcommands} 0 {}
+{clock zork 1 2} 0 {clock 1 2}
+{clock zor 1} 0 {clock 1}
+{clock nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, monotonic, scan, seconds, or zork}
+{namespace ensemble exists encoding} 0 1
+encoding: 7 convertfrom convertto dirs names profiles system user
+{namespace ensemble configure encoding -prefixes} 0 1
+{namespace ensemble configure encoding -namespace} 0 ::tcl::encoding
+{namespace ensemble configure encoding -subcommands} 0 {}
+{encoding zork 1 2} 0 {encoding 1 2}
+{encoding zor 1} 0 {encoding 1}
+{encoding nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be convertfrom, convertto, dirs, names, profiles, system, user, or zork}
+{namespace ensemble exists file} 0 1
+file: 37 atime attributes channels copy delete dirname executable exists extension home isdirectory isfile join link lstat mkdir mtime nativename normalize owned pathtype readable readlink rename rootname separator size split stat system tail tempdir tempfile tildeexpand type volumes writable
+{namespace ensemble configure file -prefixes} 0 1
+{namespace ensemble configure file -namespace} 0 ::tcl::file
+{namespace ensemble configure file -subcommands} 0 {}
+{file zork 1 2} 0 {file 1 2}
+{file zor 1} 0 {file 1}
+{file nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, home, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempdir, tempfile, tildeexpand, type, volumes, writable, or zork}
+{namespace ensemble exists info} 0 1
+info: 29 args body class cmdcount cmdtype commands complete constant consts coroutine default errorstack exists frame functions globals hostname level library loaded locals nameofexecutable object patchlevel procs script sharedlibextension tclversion vars
+{namespace ensemble configure info -prefixes} 0 1
+{namespace ensemble configure info -namespace} 0 ::tcl::info
+{namespace ensemble configure info -subcommands} 0 {}
+{info zork 1 2} 0 {info 1 2}
+{info zor 1} 0 {info 1}
+{info nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be args, body, class, cmdcount, cmdtype, commands, complete, constant, consts, coroutine, default, errorstack, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, object, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+{namespace ensemble exists namespace} 0 1
+namespace: 19 children code current delete ensemble eval exists export forget import inscope origin parent path qualifiers tail unknown upvar which
+{namespace ensemble configure namespace -prefixes} 0 1
+{namespace ensemble configure namespace -namespace} 0 ::tcl::namespace
+{namespace ensemble configure namespace -subcommands} 0 {}
+{namespace zork 1 2} 0 {namespace 1 2}
+{namespace zor 1} 0 {namespace 1}
+{namespace nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be children, code, current, delete, ensemble, eval, exists, export, forget, import, inscope, origin, parent, path, qualifiers, tail, unknown, upvar, which, or zork}
+{namespace ensemble exists string} 0 1
+string: 23 cat compare equal first index insert is last length map match range repeat replace reverse tolower totitle toupper trim trimleft trimright wordend wordstart
+{namespace ensemble configure string -prefixes} 0 1
+{namespace ensemble configure string -namespace} 0 ::tcl::string
+{namespace ensemble configure string -subcommands} 0 {}
+{string zork 1 2} 0 {string 1 2}
+{string zor 1} 0 {string 1}
+{string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+p 0 {1 0 x 3 :: 1 1 b c}
+{string length abcd} 0 4
+{namespace eval foo {namespace current}} 0 ::foo
+{namespace eval foo {string length abc}} 0 3
+{info commands p} 0 p
+{array set q {a 1 b 2}; lsort [array names q]} 0 {a b}
+{string is integer 5} 0 1
+{info level 0} 1 {bad level "0"}
+{namespace qualifiers a::b} 0 a
+{namespace ensemble configure string -prefixes 0} 0 {}
+{string le ab} 1 {unknown subcommand "le": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+{namespace ensemble configure string -prefixes 1} 0 {}
+{namespace ensemble configure string -map {len ::tcl::string::length}} 0 {}
+{string length a} 1 {unknown or ambiguous subcommand "length": must be len}
+{string len abc} 0 3
+p 1 {unknown or ambiguous subcommand "length": must be len}
+{namespace ensemble configure string -map $map} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename string s2; s2 length abc} 0 3
+{s2 le abc} 0 3
+{namespace ensemble exists s2} 0 1
+{rename s2 string} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename info i2; namespace ensemble exists i2} 0 1
+{i2 exists p} 0 0
+{rename i2 info} 0 {}
+{::tcl::info::exists map} 0 1
+::tcl::info::level 0 0
+{namespace which ::tcl::info::exists} 0 ::tcl::info::exists
+r 0 {1 z 1}
+{::tcl::file::tail a/b} 0 b
+{namespace eval bar {::tcl::namespace::current}} 0 ::bar
+{namespace origin ::tcl::file::tail} 0 ::tcl::file::tail
+n 0 {::a 0}
+{interp eval s {::tcl::info::cmdtype set}} 1 {not allowed to invoke subcommand cmdtype of info}
+{interp eval s {::tcl::file::tail a/b}} 1 {not allowed to invoke subcommand tail of file}
+{interp eval s {file tail a/b}} 1 {invalid command name "file"}
+{interp eval s {::tcl::file::join a b}} 0 a/b
+{interp eval s {file join a b}} 1 {invalid command name "file"}
+{interp invokehidden s tcl:file:tail a/b} 0 b
+{interp invokehidden s tcl:info:cmdtype set} 0 native
+{lsort [interp eval s {info commands ::tcl::file::d*}]} 0 {::tcl::file::delete ::tcl::file::dirname}
+{info cmdtype string} 0 ensemble
+{info cmdtype interp} 0 native
+==== 9.1 stdin ====
+{namespace ensemble exists array} 0 1
+array: 13 anymore default donesearch exists for get names nextelement set size startsearch statistics unset
+{namespace ensemble configure array -prefixes} 0 1
+{namespace ensemble configure array -namespace} 0 ::tcl::array
+{namespace ensemble configure array -subcommands} 0 {}
+{array zork 1 2} 0 {array 1 2}
+{array zor 1} 0 {array 1}
+{array nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, unset, or zork}
+{namespace ensemble exists binary} 0 1
+binary: 4 decode encode format scan
+{namespace ensemble configure binary -prefixes} 0 1
+{namespace ensemble configure binary -namespace} 0 ::tcl::binary
+{namespace ensemble configure binary -subcommands} 0 {}
+{binary zork 1 2} 0 {binary 1 2}
+{binary zor 1} 0 {binary 1}
+{binary nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be decode, encode, format, scan, or zork}
+{namespace ensemble exists clock} 0 1
+clock: 8 add clicks format microseconds milliseconds monotonic scan seconds
+{namespace ensemble configure clock -prefixes} 0 1
+{namespace ensemble configure clock -namespace} 0 ::tcl::clock
+{namespace ensemble configure clock -subcommands} 0 {}
+{clock zork 1 2} 0 {clock 1 2}
+{clock zor 1} 0 {clock 1}
+{clock nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be add, clicks, format, microseconds, milliseconds, monotonic, scan, seconds, or zork}
+{namespace ensemble exists encoding} 0 1
+encoding: 7 convertfrom convertto dirs names profiles system user
+{namespace ensemble configure encoding -prefixes} 0 1
+{namespace ensemble configure encoding -namespace} 0 ::tcl::encoding
+{namespace ensemble configure encoding -subcommands} 0 {}
+{encoding zork 1 2} 0 {encoding 1 2}
+{encoding zor 1} 0 {encoding 1}
+{encoding nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be convertfrom, convertto, dirs, names, profiles, system, user, or zork}
+{namespace ensemble exists file} 0 1
+file: 37 atime attributes channels copy delete dirname executable exists extension home isdirectory isfile join link lstat mkdir mtime nativename normalize owned pathtype readable readlink rename rootname separator size split stat system tail tempdir tempfile tildeexpand type volumes writable
+{namespace ensemble configure file -prefixes} 0 1
+{namespace ensemble configure file -namespace} 0 ::tcl::file
+{namespace ensemble configure file -subcommands} 0 {}
+{file zork 1 2} 0 {file 1 2}
+{file zor 1} 0 {file 1}
+{file nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, home, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempdir, tempfile, tildeexpand, type, volumes, writable, or zork}
+{namespace ensemble exists info} 0 1
+info: 29 args body class cmdcount cmdtype commands complete constant consts coroutine default errorstack exists frame functions globals hostname level library loaded locals nameofexecutable object patchlevel procs script sharedlibextension tclversion vars
+{namespace ensemble configure info -prefixes} 0 1
+{namespace ensemble configure info -namespace} 0 ::tcl::info
+{namespace ensemble configure info -subcommands} 0 {}
+{info zork 1 2} 0 {info 1 2}
+{info zor 1} 0 {info 1}
+{info nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be args, body, class, cmdcount, cmdtype, commands, complete, constant, consts, coroutine, default, errorstack, exists, frame, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, object, patchlevel, procs, script, sharedlibextension, tclversion, vars, or zork}
+{namespace ensemble exists namespace} 0 1
+namespace: 19 children code current delete ensemble eval exists export forget import inscope origin parent path qualifiers tail unknown upvar which
+{namespace ensemble configure namespace -prefixes} 0 1
+{namespace ensemble configure namespace -namespace} 0 ::tcl::namespace
+{namespace ensemble configure namespace -subcommands} 0 {}
+{namespace zork 1 2} 0 {namespace 1 2}
+{namespace zor 1} 0 {namespace 1}
+{namespace nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be children, code, current, delete, ensemble, eval, exists, export, forget, import, inscope, origin, parent, path, qualifiers, tail, unknown, upvar, which, or zork}
+{namespace ensemble exists string} 0 1
+string: 23 cat compare equal first index insert is last length map match range repeat replace reverse tolower totitle toupper trim trimleft trimright wordend wordstart
+{namespace ensemble configure string -prefixes} 0 1
+{namespace ensemble configure string -namespace} 0 ::tcl::string
+{namespace ensemble configure string -subcommands} 0 {}
+{string zork 1 2} 0 {string 1 2}
+{string zor 1} 0 {string 1}
+{string nosuch} 1 {unknown or ambiguous subcommand "nosuch": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+p 0 {1 0 x 3 :: 1 1 b c}
+{string length abcd} 0 4
+{namespace eval foo {namespace current}} 0 ::foo
+{namespace eval foo {string length abc}} 0 3
+{info commands p} 0 p
+{array set q {a 1 b 2}; lsort [array names q]} 0 {a b}
+{string is integer 5} 0 1
+{info level 0} 1 {bad level "0"}
+{namespace qualifiers a::b} 0 a
+{namespace ensemble configure string -prefixes 0} 0 {}
+{string le ab} 1 {unknown subcommand "le": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, wordstart, or zork}
+{namespace ensemble configure string -prefixes 1} 0 {}
+{namespace ensemble configure string -map {len ::tcl::string::length}} 0 {}
+{string length a} 1 {unknown or ambiguous subcommand "length": must be len}
+{string len abc} 0 3
+p 1 {unknown or ambiguous subcommand "length": must be len}
+{namespace ensemble configure string -map $map} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename string s2; s2 length abc} 0 3
+{s2 le abc} 0 3
+{namespace ensemble exists s2} 0 1
+{rename s2 string} 0 {}
+p 0 {1 0 x 3 :: 1 1 b c}
+{rename info i2; namespace ensemble exists i2} 0 1
+{i2 exists p} 0 0
+{rename i2 info} 0 {}
+{::tcl::info::exists map} 0 1
+::tcl::info::level 0 0
+{namespace which ::tcl::info::exists} 0 ::tcl::info::exists
+r 0 {1 z 1}
+{::tcl::file::tail a/b} 0 b
+{namespace eval bar {::tcl::namespace::current}} 0 ::bar
+{namespace origin ::tcl::file::tail} 0 ::tcl::file::tail
+n 0 {::a 0}
+{interp eval s {::tcl::info::cmdtype set}} 1 {not allowed to invoke subcommand cmdtype of info}
+{interp eval s {::tcl::file::tail a/b}} 1 {not allowed to invoke subcommand tail of file}
+{interp eval s {file tail a/b}} 1 {invalid command name "file"}
+{interp eval s {::tcl::file::join a b}} 0 a/b
+{interp eval s {file join a b}} 1 {invalid command name "file"}
+{interp invokehidden s tcl:file:tail a/b} 0 b
+{interp invokehidden s tcl:info:cmdtype set} 0 native
+{lsort [interp eval s {info commands ::tcl::file::d*}]} 0 {::tcl::file::delete ::tcl::file::dirname}
+{info cmdtype string} 0 ensemble
+{info cmdtype interp} 0 native
