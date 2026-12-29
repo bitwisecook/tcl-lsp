@@ -32,6 +32,7 @@
 
 mod cli;
 mod commands;
+mod parallel;
 #[cfg(feature = "tui")]
 mod tui;
 

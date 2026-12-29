@@ -3244,6 +3244,14 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
         let resolved: &str = identities.resolve_unpositioned(name).spec_name();
         let texts = cmd.args();
         scan_call_facts(name, texts, ctx, facts);
+        // A word is scanned once where it can be: a second scan of each would
+        // double the work at every nesting level (#3586).
+        let kind = |index: usize| cmd.argv.get(index + 1).map(|word| word.kind);
+        let braced = |index: usize| kind(index) == Some(tcl_lexer::TokenType::Str);
+        let substitutes_whole = |index: usize| {
+            kind(index) == Some(tcl_lexer::TokenType::Cmd)
+                && cmd.single_token_word.get(index + 1) == Some(&true)
+        };
         // Recurse into BODY-role args (e.g. `catch {p}` → `{p}` is
         // BODY).  The registry resolves the role using the same
         // logic as the top-level scanner.
@@ -3254,7 +3262,9 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
             tcl_registry::arg_role::ArgRole::Body,
         );
         for idx in body_indices {
-            scan_body_word(resolved, &arg_strs, idx, ctx, facts, depth + 1);
+            if !substitutes_whole(idx) {
+                scan_body_word(resolved, &arg_strs, idx, ctx, facts, depth + 1);
+            }
         }
         // Recurse into an `ArgRole::LambdaLiteral` argument's real body
         // element (`apply {argList body ?ns?} …`) — the whole lambda literal
@@ -3315,8 +3325,12 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
             &arg_strs,
             tcl_registry::arg_role::ArgRole::Expr,
         );
+        let result_holds_words = result_may_hold_a_word(resolved, &arg_strs, ctx);
         for idx in expr_indices {
-            if let Some(arg) = texts.get(idx) {
+            if let Some(arg) = texts.get(idx)
+                && braced(idx)
+                && !result_holds_words
+            {
                 scan_value_substitutions(strip_one_brace_layer(arg), ctx, facts, depth + 1);
             }
         }
@@ -3329,16 +3343,11 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
         // quoting decides: `{[p]}` runs nothing and `"{[p]}"` runs `p` (#3165),
         // unless the result can hand the braced word on as a script, as in
         // `switch $x [dict create a {puts [p]}]`.
-        let braced = |index: usize| {
-            cmd.argv
-                .get(index + 1)
-                .is_some_and(|word| word.kind == tcl_lexer::TokenType::Str)
-        };
         if cmd.argv[0].kind != tcl_lexer::TokenType::Str {
             scan_substituted_text(name, ctx, facts, depth + 1);
         }
         scan_substituted_words(resolved, texts, &braced, ctx, facts, depth + 1);
-        if result_may_hold_a_word(resolved, &arg_strs, ctx) {
+        if result_holds_words {
             for (_, word) in texts.iter().enumerate().filter(|(index, _)| braced(*index)) {
                 scan_substituted_text(word, ctx, facts, depth + 1);
             }
@@ -4647,6 +4656,51 @@ mod tests {
             "a braced word is not a call site; got {:?}",
             s.direct_calls
         );
+    }
+
+    /// Every nested script is read once: at two readings a level, 40 levels
+    /// would never finish (#3586).
+    #[test]
+    fn a_deeply_nested_call_is_found_in_one_reading_3586() {
+        let dialect = tcl_dialect::DialectProfile::find("tcl8.6").expect("tcl8.6");
+        for wrap in [
+            ["if {$c} {", "}"],
+            ["if {$c} {} else {", "}"],
+            ["catch {", "}"],
+            ["expr {[", "]}"],
+            ["expr [", "]"],
+            ["if 1 [", "]"],
+            ["eval [", "]"],
+            ["list {[", "]}"],
+        ] {
+            let mut script = "helper".to_owned();
+            for _ in 0..40 {
+                script = format!("set q [{}{script}{}]", wrap[0], wrap[1]);
+            }
+            let source = format!("proc helper {{}} {{}}\nproc f {{c}} {{{script}}}\n");
+            assert_eq!(calls_of(&source, "::f", dialect), ["::helper"], "{wrap:?}");
+        }
+    }
+
+    /// A substitution in a nested script's words is a call, also where it
+    /// gives the command's name.
+    #[test]
+    fn a_nested_script_calls_what_its_words_substitute() {
+        let dialect = tcl_dialect::DialectProfile::find("tcl8.6").expect("tcl8.6");
+        for value in [
+            "[if {$c} {[helper] x}]",
+            "[[helper] x]",
+            "[if {$c} {puts [helper]}]",
+            "[if {[helper]} {puts x}]",
+            "[if 1 [helper]]",
+            "[eval \"puts [helper]\"]",
+            "[expr [helper]]",
+            "[expr {1 + [helper]}]",
+            "[if {$c} {set a([helper]) 1}]",
+        ] {
+            let source = format!("proc helper {{}} {{}}\nproc f {{c}} {{set q {value}}}\n");
+            assert_eq!(calls_of(&source, "::f", dialect), ["::helper"], "{value}");
+        }
     }
 
     #[test]

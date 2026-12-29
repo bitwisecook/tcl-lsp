@@ -3522,6 +3522,8 @@ struct RenameWalk {
     global: bool,
     version_counter: HashMap<String, Version>,
     stacks: HashMap<String, Vec<Version>>,
+    /// Names whose top version changed since the last unseen call marker.
+    moved_since_marker: HashSet<String>,
     scanner: VarReferenceScanner,
     interner: VarInterner,
     out: RenameOutputs,
@@ -3546,6 +3548,7 @@ impl RenameWalk {
             global: func.top_level,
             version_counter: HashMap::new(),
             stacks: HashMap::new(),
+            moved_since_marker: HashSet::new(),
             scanner: VarReferenceScanner::with_config(
                 VarScanOptions {
                     include_var_read_roles: true,
@@ -3571,42 +3574,6 @@ impl RenameWalk {
             .unwrap_or(0)
     }
 
-    /// Record what a diagnostic counts as read by the call that `marker` marks,
-    /// of the versions `live` there. An alias the call does not place can only
-    /// be to a name in a computed word (`p $name`).
-    fn record_apparent_reads(
-        &mut self,
-        marker: &Statement,
-        block: &[Statement],
-        live: &HashMap<String, Version>,
-    ) {
-        let unseen = is_unseen_call_marker(marker);
-        let args = block.iter().find_map(|stmt| match stmt {
-            Statement::Call { args, .. }
-                if stmt.span() == marker.span() && !is_effect_marker(stmt) =>
-            {
-                Some(args.as_slice())
-            }
-            _ => None,
-        });
-        for (name, &version) in live {
-            let passed = args.map_or(!unseen, |args| {
-                args.contains(name) || (!unseen && args.iter().any(|arg| arg.contains(['$', '['])))
-            });
-            if passed {
-                self.out.named_call_versions.push((name.clone(), version));
-                continue;
-            }
-            let mut key = (name.clone(), version);
-            while let Some(&before) = self.before_merge.get(&key) {
-                key.1 = before;
-            }
-            if key.1 > 0 {
-                self.out.plain_call_versions.push(key);
-            }
-        }
-    }
-
     /// The names with a live version that `mentions` may read.
     fn mentioned(&self, mentions: &ScriptMentions) -> BTreeSet<String> {
         mentions.among(
@@ -3622,21 +3589,71 @@ impl RenameWalk {
         let vn = self.version_counter.get(var).copied().unwrap_or(0) + 1;
         self.version_counter.insert(var.to_owned(), vn);
         self.stacks.entry(var.to_owned()).or_default().push(vn);
+        self.moved_since_marker.insert(var.to_owned());
         vn
     }
 
     /// Snapshot the currently-visible (var, version) pairs (those with a live
-    /// version > 0), including this block's phi targets.
-    fn visible_versions(&self, bn: BlockId) -> HashMap<String, Version> {
-        let mut visible_vars: BTreeSet<String> = self.stacks.keys().cloned().collect();
-        visible_vars.extend(self.out.phi_versions[&bn].keys().cloned());
-        visible_vars
+    /// version > 0).
+    fn visible_versions(&self) -> HashMap<String, Version> {
+        self.stacks
             .iter()
-            .filter_map(|v| {
-                let t = self.top(v);
-                (t > 0).then(|| (v.clone(), t))
+            .filter_map(|(name, versions)| {
+                let top = *versions.last()?;
+                (top > 0).then(|| (name.clone(), top))
             })
             .collect()
+    }
+
+    /// Record the versions that the call `marker` marks may read, and which of
+    /// them a diagnostic counts as read by it. An alias the call does not place
+    /// can only be to a name in a computed word (`p $name`).
+    ///
+    /// Only a version that moved since the previous marker needs a record: the
+    /// others have theirs. A name the call spells keeps its version pending,
+    /// because the next call may not spell it.
+    fn record_call_reads(&mut self, marker: &Statement, block: &[Statement]) {
+        let unseen = is_unseen_call_marker(marker);
+        let args = block.iter().find_map(|stmt| match stmt {
+            Statement::Call { args, .. }
+                if stmt.span() == marker.span() && !is_effect_marker(stmt) =>
+            {
+                Some(args.as_slice())
+            }
+            _ => None,
+        });
+        let any_name =
+            !unseen && args.is_none_or(|args| args.iter().any(|arg| arg.contains(['$', '['])));
+        if any_name {
+            let live = self.visible_versions();
+            self.out.unseen_call_versions.extend(live.clone());
+            self.out.named_call_versions.extend(live);
+            return;
+        }
+        let args = args.unwrap_or_default();
+        for name in args {
+            let top = self.top(name);
+            if top > 0 {
+                self.out.named_call_versions.push((name.clone(), top));
+            }
+        }
+        for name in std::mem::take(&mut self.moved_since_marker) {
+            let mut version = self.top(&name);
+            if version == 0 {
+                continue;
+            }
+            self.out.unseen_call_versions.push((name.clone(), version));
+            if args.contains(&name) {
+                self.moved_since_marker.insert(name);
+                continue;
+            }
+            while let Some(&before) = self.before_merge.get(&(name.clone(), version)) {
+                version = before;
+            }
+            if version > 0 {
+                self.out.plain_call_versions.push((name, version));
+            }
+        }
     }
 
     /// Rename one statement's uses and defs into SSA form: look up each read's
@@ -3807,7 +3824,7 @@ impl RenameWalk {
         }
 
         // Record entry versions.
-        let ev = self.visible_versions(bn);
+        let ev = self.visible_versions();
         *self.out.entry_versions.get_mut(&bn).unwrap() = ev;
 
         // Process statements.
@@ -3819,9 +3836,7 @@ impl RenameWalk {
                 // ones it leaves are pushed below: the code it reaches may
                 // read each of them.
                 if may_read_any_name(stmt) {
-                    let live = self.visible_versions(bn);
-                    self.record_apparent_reads(stmt, &stmts, &live);
-                    self.out.unseen_call_versions.extend(live);
+                    self.record_call_reads(stmt, &stmts);
                 }
                 self.out.stmt_infos.get_mut(&bn).unwrap().push(info);
                 if let Some(names) = clobbers.get(&bn).and_then(|markers| markers.get(&index)) {
@@ -3854,7 +3869,7 @@ impl RenameWalk {
         }
 
         // Record exit versions.
-        let xv = self.visible_versions(bn);
+        let xv = self.visible_versions();
         *self.out.exit_versions.get_mut(&bn).unwrap() = xv;
 
         // Fill in phi incoming edges for successors — the terminator's
@@ -4152,6 +4167,7 @@ fn build_ssa_inner(
                                 walk.stacks.remove(var);
                             }
                         }
+                        walk.moved_since_marker.insert(var.clone());
                     }
                     stack.pop();
                 }
@@ -6317,6 +6333,19 @@ mod tests {
             .collect()
     }
 
+    /// Whether a call the module cannot see observes the store `set name value`.
+    fn store_is_observed(ssa: &SsaFunction, name: &str, value: &str) -> bool {
+        let stores = statements_where(
+            ssa,
+            |stmt| matches!(stmt, Statement::AssignConst { value: stored, .. } if stored == value),
+        );
+        let [store] = stores.as_slice() else {
+            panic!("one store of {value}: {stores:?}");
+        };
+        let name = ssa.var_symbol(name).expect("the name");
+        ssa.is_observed_by_unseen_call(name, store.defs[&name])
+    }
+
     /// The definition point the CFG builder puts ahead of a statement for
     /// what the statement's `[…]` substitutions write.
     fn is_effect_call(stmt: &Statement) -> bool {
@@ -6580,6 +6609,21 @@ mod tests {
         }
     }
 
+    /// Leaving a branch brings the version from before it back, and a call in
+    /// the other branch may read that one.
+    #[test]
+    fn an_unseen_call_records_a_version_the_other_branch_hid() {
+        for (first, second) in [("set x 2\n foo", "foo"), ("foo", "set x 2\n foo")] {
+            let source = format!(
+                "proc p {{c}} {{\n set x 1\n if {{$c}} {{\n {first}\n }} else {{\n {second}\n }}\n}}\n"
+            );
+            let ssa = ssa_of_function(&source, "::p");
+            for value in ["1", "2"] {
+                assert!(store_is_observed(&ssa, "x", value), "{value}: {source}");
+            }
+        }
+    }
+
     /// A store in a branch is observed through the merge the call sees, also
     /// where nothing reads the name afterwards (#3517).
     #[test]
@@ -6599,6 +6643,40 @@ mod tests {
                     ssa.is_observed_by_unseen_call(k, version),
                     "{branches}: {version}"
                 );
+            }
+        }
+    }
+
+    /// Stores on both sides of a call that follows other calls: each call
+    /// records only what moved since the last one (#2975), and still sees
+    /// through the merges (#3517).
+    #[test]
+    fn later_unseen_calls_observe_the_stores_of_every_branch() {
+        for (body, observed, unseen) in [
+            (
+                "set k 1; foo; if {$c} {set k 2} else {set k 3}; foo",
+                "123",
+                "",
+            ),
+            ("set k 1; foo k; if {$c} {set k 2}; foo k; foo", "12", ""),
+            (
+                "if {$c} {set k 1} else {set k 2}; foo k; foo; foo k",
+                "12",
+                "",
+            ),
+            ("set k 1; set k 2; foo k; if {$c} {set k 3}; foo", "23", "1"),
+            (
+                "foo; if {$c} {set k 1; set k 2}; foo; set k 3; set k 4",
+                "2",
+                "134",
+            ),
+        ] {
+            let ssa = ssa_of_function(&format!("proc p {{c}} {{{body}; return x}}"), "::p");
+            for (values, expected) in [(observed, true), (unseen, false)] {
+                for value in values.chars().map(String::from) {
+                    let found = store_is_observed(&ssa, "k", &value);
+                    assert_eq!(found, expected, "{body}: {value}");
+                }
             }
         }
     }

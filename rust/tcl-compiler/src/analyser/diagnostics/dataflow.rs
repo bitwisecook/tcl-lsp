@@ -379,12 +379,12 @@ impl Analyser {
                 if command.is_empty() {
                     continue;
                 }
-                if binding.binding_at(block_id, idx, command).kind != BindingKind::Opaque {
-                    continue;
-                }
                 let qualified = nqn(command);
                 if !rebound.contains(&qualified) {
                     continue; // never bound here → an ordinary external command
+                }
+                if binding.binding_at(block_id, idx, command).kind != BindingKind::Opaque {
+                    continue;
                 }
                 if !self.result.retired_commands.contains_key(&qualified)
                     && self.object_overrides_teardown(&qualified)
