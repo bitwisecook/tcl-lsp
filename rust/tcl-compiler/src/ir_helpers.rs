@@ -2679,7 +2679,7 @@ fn walk_template_regions(
 }
 
 /// The scripts of a clause list (`switch $x {a {…} default {…}}`).
-fn case_list_scripts<'a>(
+pub(crate) fn case_list_scripts<'a>(
     list: &'a str,
     spec: &tcl_registry::CaseListSpec,
 ) -> impl Iterator<Item = &'a str> {

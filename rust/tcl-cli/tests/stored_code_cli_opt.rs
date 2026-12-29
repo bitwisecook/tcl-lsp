@@ -208,3 +208,26 @@ fn a_forwarded_break_starts_no_pass() {
         );
     }
 }
+
+/// An expression in a value, evaluated in the body of a command kept whole,
+/// may read any store (#3407).
+#[test]
+fn an_unread_expression_in_a_nested_body_keeps_the_store() {
+    for (series, tclsh) in outer_tclshs() {
+        for body in [
+            "time {if $c {puts y}} 2",
+            "time {expr $c}",
+            "time {while $c {break}}",
+            "dict with d {expr $c}",
+            "switch -regexp -matchvar m aa {a* {if $c {}}}",
+        ] {
+            let source = format!(
+                "proc p {{c d}} {{set n 5; {body}; set n 8; return $n}}\nputs [catch {{p {{$n}} {{a 1}}}} e]$e\n"
+            );
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+    let read = "proc p {} {set n 5; time {if {1 > 2} {puts y}}; set n 8; return $n}\nputs [p]\n";
+    let optimised = statements_of(&opt_under(read, "8.6"));
+    assert!(!optimised.contains("set n 5"), "{optimised}");
+}

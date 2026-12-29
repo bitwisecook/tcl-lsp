@@ -359,7 +359,9 @@ impl CfgBuilder<'_> {
         }
     }
 
-    fn script_evaluates_unread_text(&self, script: &Script, depth: u32) -> bool {
+    /// Whether a statement of `script` evaluates an expression whose text the
+    /// module cannot read ([`Self::evaluates_unread_text`]).
+    pub(super) fn script_evaluates_unread_text(&self, script: &Script, depth: u32) -> bool {
         // Past the cap the script is not read, so it may evaluate anything.
         if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             return true;
@@ -388,19 +390,45 @@ impl CfgBuilder<'_> {
     /// [`Self::script_evaluates_unread_text`] of the scripts the words of `stmt`
     /// spell.
     fn body_words_evaluate_unread_text(&self, stmt: &Statement, depth: u32) -> bool {
+        self.body_words(stmt).iter().any(|body| {
+            self.reads_a_computed_name(body) || self.script_evaluates_unread_text(body, depth + 1)
+        })
+    }
+
+    /// Whether `stmt`, a command kept whole, runs a script its words spell
+    /// that evaluates an expression the module cannot read
+    /// (`time {if $c {…}}`).
+    pub(super) fn runs_a_body_with_unread_text(&self, stmt: &Statement) -> bool {
+        self.body_words(stmt)
+            .iter()
+            .any(|body| self.script_evaluates_unread_text(body, 1))
+    }
+
+    /// The scripts the words of `stmt` spell, which run before it returns.
+    fn body_words(&self, stmt: &Statement) -> Vec<std::rc::Rc<Script>> {
         let Some(words) = statement_command_words(stmt) else {
-            return false;
+            return Vec::new();
         };
         let Some((head, args)) = words
             .split_first()
             .and_then(|(head, args)| Some((head.literal()?, args)))
         else {
-            return false;
+            return Vec::new();
         };
         let spellings: Vec<&str> = args
             .iter()
             .map(|word| word.literal().unwrap_or_default())
             .collect();
+        // The clauses of a `switch` with options the lowering does not read.
+        let case =
+            self.registry
+                .case_invocation(head, &spellings, self.registry.own_surface_query());
+        let clauses = case.iter().flat_map(|(spec, call)| {
+            call.clause_list_index
+                .and_then(|index| args.get(index)?.literal())
+                .into_iter()
+                .flat_map(|list| crate::ir_helpers::case_list_scripts(list, spec))
+        });
         self.registry
             .arg_indices_for_role(head, &spellings, ArgRole::Body)
             .into_iter()
@@ -414,11 +442,9 @@ impl CfgBuilder<'_> {
                 ) == Some(ScriptTiming::SameInvocation)
             })
             .filter_map(|index| args.get(index)?.literal())
-            .any(|source| {
-                let body = super::upvar_info::lower_frame_body(source, self.registry).top_level;
-                self.reads_a_computed_name(&body)
-                    || self.script_evaluates_unread_text(&body, depth + 1)
-            })
+            .chain(clauses)
+            .map(|source| self.lowered_scripts.get(source, self.registry))
+            .collect()
     }
 
     /// Whether a statement of `script` reads a variable a value names

@@ -70,7 +70,7 @@ const MAX_CALLED_SCRIPTS: usize = 256;
 pub(super) struct LoweredScripts(Rc<RefCell<HashMap<String, Rc<Script>>>>);
 
 impl LoweredScripts {
-    fn get(&self, source: &str, registry: &CommandRegistry) -> Rc<Script> {
+    pub(super) fn get(&self, source: &str, registry: &CommandRegistry) -> Rc<Script> {
         if let Some(script) = self.0.borrow().get(source) {
             return Rc::clone(script);
         }

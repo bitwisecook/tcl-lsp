@@ -1579,6 +1579,8 @@ impl<'a> CfgBuilder<'a> {
         let (mut barrier, mut reads, mut unseen) = (false, false, false);
         let mut unbinds = BTreeSet::new();
         for script in scripts {
+            unseen |= self.command_bindings.holds_a_command_table()
+                && self.script_evaluates_unread_text(script, 0);
             crate::ir::for_each_statement(script, &mut |inner| {
                 let own: &[String] = match inner {
                     Statement::Call { defs, .. } => defs,
@@ -2160,7 +2162,8 @@ impl<'a> CfgBuilder<'a> {
         links.extend(self.call_links(&stmt));
         let runs_unread = direct_rebound.runs_script
             || (self.command_bindings.holds_a_command_table()
-                && self.applies_an_unread_lambda(&stmt));
+                && (self.applies_an_unread_lambda(&stmt)
+                    || self.runs_a_body_with_unread_text(&stmt)));
         let call_unseen = runs_unread || self.call_is_unseen(&stmt, ComputedCommand::Handed);
         let hands_a_script_on =
             call_unseen && !runs_unread && !self.call_is_unseen(&stmt, ComputedCommand::Runs);
