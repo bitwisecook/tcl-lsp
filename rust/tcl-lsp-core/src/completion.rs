@@ -395,16 +395,36 @@ fn subcommand_arg_value_completion(
 /// cursor isn't inside a recognised command context (so the caller falls
 /// through to plain command + proc completion).
 /// The `(receiver, is_dollar)` pair a command head presents to the
-/// method-completion gate: a `$var` instance variable, or a plain bareword
-/// instance-command name (a Tk widget path, or `CLASS create NAME`).
-/// Substituted / decorated heads are neither.
+/// method-completion gate: a `$var` or `$arr(key)` holding an object, a
+/// bracketed call that returns one, or a plain bareword instance-command name
+/// (a Tk widget path, or `CLASS create NAME`).
 fn dispatch_receiver_of(
     cmd: &str,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<(String, bool)> {
-    strip_instance_var(cmd, LexerConfig::from_grammar(profile.grammar))
-        .map(|v| (v, true))
-        .or_else(|| (!cmd.is_empty() && !cmd.contains(['$', '['])).then(|| (cmd.to_owned(), false)))
+    let config = LexerConfig::from_grammar(profile.grammar);
+    if cmd.starts_with('$') {
+        let name = tcl_syntax::naming::var_reference(cmd);
+        return (tcl_lexer::whole_var_ref(cmd, config).is_some() && !name.contains(['$', '[']))
+            .then(|| (name.to_owned(), true));
+    }
+    let is_call =
+        tcl_compiler::value_shapes::parse_command_substitution_with_config(cmd, config).is_some();
+    (is_call || !cmd.is_empty() && !cmd.contains(['$', '['])).then(|| (cmd.to_owned(), false))
+}
+
+/// The head of the command whose first argument the cursor is on, at any
+/// depth of `[…]` and braces.
+fn method_word_receiver(
+    source: &str,
+    line: u32,
+    character: u32,
+    profile: &'static tcl_dialect::DialectProfile,
+    registry: &CommandRegistry,
+) -> Option<String> {
+    crate::signature_help::command_context_with_args(source, line, character, profile, registry)
+        .filter(|(_, _, argument)| *argument == 0)
+        .map(|(head, _, _)| head)
 }
 
 fn context_aware_completions(
@@ -429,7 +449,7 @@ fn context_aware_completions(
     // (`created_instance_commands`), not merely because some unrelated
     // variable of the same name happens to hold an object elsewhere.
     let line_index = tcl_lexer::LineIndex::new(source);
-    if word_idx == 1
+    if let Some(cmd) = method_word_receiver(source, line, character, profile, registry)
         && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd, profile)
         && let Some((class_q, bucket)) = crate::definition::receiver_class_and_bucket_at(
             analysis,
@@ -749,8 +769,26 @@ pub fn completions(
         return grammar_member_completions(grammar, &partial, registry);
     }
 
+    let definition = registry.map(|registry| crate::definition_words::DefinitionPosition {
+        source,
+        line,
+        character,
+        offset: crate::definition::byte_offset_at(&line_index, source, line, character),
+        analysis,
+        registry,
+        profile,
+    });
+    if let Some(items) =
+        definition.and_then(|at| crate::definition_words::definition_argument_items(at, &partial))
+    {
+        return items;
+    }
+
     let usage = document_usage_counts(analysis);
-    let mut items = proc_completions(analysis, &partial, &usage);
+    let mut items = definition.map_or_else(Vec::new, |at| {
+        crate::definition_words::definition_word_items(at, &partial)
+    });
+    items.extend(proc_completions(analysis, &partial, &usage));
     // Inside an `expr` expression argument the bare `expr` math functions are
     // in scope; without them `expr {si` surfaces only unrelated
     // `simulation::*` procs.
@@ -1299,22 +1337,6 @@ fn command_context_on_line(source: &str, line: u32, character: u32) -> Option<(S
     Some((command, word_index))
 }
 
-/// The instance-variable name in a `$obj` / `${obj}` command head, or
-/// `None` when the head is not a single bare variable reference.
-fn strip_instance_var(cmd: &str, config: LexerConfig) -> Option<String> {
-    // The head must be exactly one complete reference: an unclosed `${x` is
-    // not the same spelling as `$x`, so completion cannot dispatch through a
-    // real instance named `x`.
-    let extent = tcl_lexer::whole_var_ref(cmd, config)?;
-    let name = extent.name_in(cmd);
-    (extent.index.is_none()
-        && !name.is_empty()
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':'))
-    .then(|| name.to_owned())
-}
-
 /// How the command immediately before the cursor reaches the current object,
 /// when it is one of the object's own dispatch spellings — `my` (the registry's
 /// self-dispatch keyword), a `callback` / `mymethod` prefix builder, or the
@@ -1567,7 +1589,7 @@ fn method_item(name: &str, detail: String) -> CompletionItem {
 /// bypasses export filtering — an unexported member and an unexported
 /// built-in (`variable`, `varname`, `eval`) are callable — though a `private`
 /// member stays visible only in its own class (tclsh 9.0.4 / 8.6.18).
-fn method_items_reaching(
+pub(crate) fn method_items_reaching(
     analysis: &AnalysisResult,
     registry: Option<&CommandRegistry>,
     (class_q, bucket): (&str, crate::definition::MethodBucket),
@@ -2731,8 +2753,8 @@ fn fuzzy_command_fallback(
     // `context_aware_completions` declined to fuzzy-match (see
     // `method_completions`) joins the ranking here, resolved with the same
     // `$var`-vs-bareword gate that branch applies.
-    if let Some((cmd, word_idx)) = command_context_on_line(source, line, character)
-        && word_idx == 1
+    if let Some(registry) = registry
+        && let Some(cmd) = method_word_receiver(source, line, character, dialect, registry)
         && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd, dialect)
         && let Some((class_q, bucket)) = crate::definition::receiver_class_and_bucket_at(
             analysis,
@@ -2743,9 +2765,14 @@ fn fuzzy_command_fallback(
     {
         let object_state =
             crate::definition::object_member_state_at(analysis, source, &recv, line, character);
-        if let Some(methods) =
-            method_items(analysis, registry, class_q, bucket, object_state, dialect)
-        {
+        if let Some(methods) = method_items(
+            analysis,
+            Some(registry),
+            class_q,
+            bucket,
+            object_state,
+            dialect,
+        ) {
             universe.extend(methods);
         }
     }

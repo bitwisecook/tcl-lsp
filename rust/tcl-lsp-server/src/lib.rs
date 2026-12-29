@@ -18373,8 +18373,7 @@ impl Backend {
                 return Some(core_hover::cross_document_method_hover(
                     &class_q,
                     &provider_q,
-                    &m.name,
-                    m.params.len(),
+                    m,
                     is_classmethod,
                 ));
             }

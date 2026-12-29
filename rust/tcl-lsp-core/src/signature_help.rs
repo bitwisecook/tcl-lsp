@@ -189,6 +189,15 @@ pub fn signature_help_in_program_with_options(
     ) {
         return Some(proc_signature_help(proc_def, active_param));
     }
+    let site = crate::oo_dispatch::CallSite {
+        source,
+        line,
+        character,
+        offset: cursor_off,
+    };
+    if let Some(member) = crate::oo_dispatch::called_member(analysis, &command, &args, site) {
+        return member_signature_help(&member, &command, &args, active_param);
+    }
     let registry = registry?;
     let spec = registry.get(&command)?;
     let canonical_spec_name = tcl_syntax::naming::normalise_qualified_name(spec.name);
@@ -242,7 +251,7 @@ pub fn signature_help_in_program_with_options(
 /// `args` is the list of already-typed argument tokens
 /// (everything after the command head) — used by
 /// subcommand-aware signature help to dispatch on `args[0]`.
-fn command_context_with_args(
+pub(crate) fn command_context_with_args(
     source: &str,
     line: u32,
     character: u32,
@@ -317,7 +326,9 @@ fn command_context_with_args(
                 // segment unless we're mid-word (the previous
                 // token also contributed without an intervening
                 // SEP).
-                let raw = &prefix[tok.span.start() as usize..tok.span.end() as usize];
+                // With its closing bracket or brace, when that is written.
+                let word = tcl_lexer::word_span_at(prefix, tok.span);
+                let raw = prefix.get(word.start() as usize..word.end() as usize)?;
                 if at_new_word || current_segment.is_empty() {
                     current_segment.push(raw.to_owned());
                 } else if let Some(last) = current_segment.last_mut() {
@@ -515,13 +526,50 @@ fn builtin_signature_help(
 }
 
 fn proc_signature_help(proc_def: &ProcDef, active_param: u32) -> SignatureHelp {
+    parameter_signature_help(
+        &proc_def.name,
+        &proc_def.params,
+        &proc_def.doc,
+        active_param,
+    )
+}
+
+/// Signature help for a method, a constructor or the member that `next` runs.
+/// `None` while the cursor is still on the words before the member's own
+/// arguments, and for a member whose parameters are not known.
+fn member_signature_help(
+    member: &crate::oo_dispatch::CalledMember<'_>,
+    command: &str,
+    args: &[String],
+    active_param: u32,
+) -> Option<SignatureHelp> {
+    let active_param = active_param.checked_sub(u32::try_from(member.leading_args).ok()?)?;
+    if member.def.params_computed || member.def.forward_target.is_some() {
+        return None;
+    }
+    let words = args.iter().take(member.leading_args).map(String::as_str);
+    let call: Vec<&str> = std::iter::once(command).chain(words).collect();
+    Some(parameter_signature_help(
+        &call.join(" "),
+        &member.def.params,
+        &member.def.doc,
+        active_param,
+    ))
+}
+
+fn parameter_signature_help(
+    name: &str,
+    params: &[tcl_compiler::signature_scan::types::ParamDef],
+    doc: &str,
+    active_param: u32,
+) -> SignatureHelp {
     // Optional (defaulted) params show
     // as `?name?` in the parameter list and `?name default?` in the signature
     // label, which itself is `<short-name> <params>` (no `proc` prefix, short
     // — not qualified — name).
-    let mut parameters: Vec<ParameterInformation> = Vec::with_capacity(proc_def.params.len());
-    let mut label_parts: Vec<String> = Vec::with_capacity(proc_def.params.len());
-    for p in &proc_def.params {
+    let mut parameters: Vec<ParameterInformation> = Vec::with_capacity(params.len());
+    let mut label_parts: Vec<String> = Vec::with_capacity(params.len());
+    for p in params {
         if p.has_default {
             let default = p.default_value.as_deref().unwrap_or("");
             parameters.push(ParameterInformation {
@@ -537,9 +585,9 @@ fn proc_signature_help(proc_def: &ProcDef, active_param: u32) -> SignatureHelp {
     }
 
     let label = if label_parts.is_empty() {
-        proc_def.name.clone()
+        name.to_owned()
     } else {
-        format!("{} {}", proc_def.name, label_parts.join(" "))
+        format!("{name} {}", label_parts.join(" "))
     };
 
     let active_parameter = if parameters.is_empty() {
@@ -553,11 +601,7 @@ fn proc_signature_help(proc_def: &ProcDef, active_param: u32) -> SignatureHelp {
         signatures: vec![SignatureInformation {
             label,
             parameters,
-            documentation: if proc_def.doc.is_empty() {
-                None
-            } else {
-                Some(proc_def.doc.clone())
-            },
+            documentation: (!doc.is_empty()).then(|| doc.to_owned()),
         }],
         active_signature: 0,
         active_parameter,

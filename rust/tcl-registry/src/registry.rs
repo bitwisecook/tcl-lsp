@@ -2965,6 +2965,23 @@ impl CommandRegistry {
         })
     }
 
+    /// What the `TclOO` definition word `keyword` does on `side`, in a
+    /// sentence for hover and completion. The words after `oo::define C` and
+    /// `oo::objdefine $o` are the same commands that a definition body runs.
+    #[must_use]
+    pub fn definition_word_help(
+        &self,
+        keyword: &str,
+        side: crate::definer::TclOoDefinitionSide,
+    ) -> Option<&'static str> {
+        self.get(side.namespace())?
+            .arg_values_at(1)
+            .iter()
+            .find(|value| value.value == keyword)
+            .map(|value| value.detail)
+            .filter(|detail| !detail.is_empty())
+    }
+
     fn construction_specs(&self) -> &[&'static CommandSpec] {
         self.construction_specs.get_or_init(|| {
             self.by_name

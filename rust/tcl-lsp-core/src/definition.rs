@@ -1317,7 +1317,10 @@ pub(crate) fn class_object_receiver_class(
 
 /// Whether `word` is a `TclOO` next-chain keyword (`next` / `nextto`) under
 /// `dialect` — a registry that predates `TclOO` answers `false`.
-fn is_next_chain_keyword_in(dialect: &'static tcl_dialect::DialectProfile, word: &str) -> bool {
+pub(crate) fn is_next_chain_keyword_in(
+    dialect: &'static tcl_dialect::DialectProfile,
+    word: &str,
+) -> bool {
     method_dispatch_keyword_in(dialect, word) == Some(tcl_registry::MethodDispatchKind::NextChain)
 }
 
@@ -1359,19 +1362,29 @@ fn next_dispatch_target(
     keyword: &str,
 ) -> Option<tcl_lexer::Span> {
     let cursor = byte_offset_at(line_index, source, line, character);
-    let (class_q, method) = enclosing_method(analysis, cursor)?;
-    let start_from: Option<String> = if next_chain_names_a_target(keyword) {
+    let target = if next_chain_names_a_target(keyword) {
         // Byte offset of the cursor within its line, so `word_after` can pick
         // the occurrence the cursor is on (not merely the first).
         let line_start = byte_offset_at(line_index, source, line, 0);
         let cursor_in_line = cursor.saturating_sub(line_start) as usize;
-        let target = word_after(source, line, cursor_in_line, keyword)?;
-        Some(canonicalise_class(analysis, &class_q, &target))
+        Some(word_after(source, line, cursor_in_line, keyword)?)
     } else {
         None
     };
-    let hierarchy = analysis.class_hierarchy();
-    let next_class = hierarchy.member_next_provider(
+    next_member(analysis, source, cursor, target.as_deref()).map(|(_, md)| md.name_span)
+}
+
+/// The member that `next` at `offset` calls, or `nextto TARGET`, with the
+/// class that provides it.
+pub(crate) fn next_member<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    offset: u32,
+    target: Option<&str>,
+) -> Option<(&'a str, &'a tcl_compiler::analyser::MethodDef)> {
+    let (class_q, method) = enclosing_method(analysis, offset)?;
+    let start_from = target.map(|target| canonicalise_class(analysis, &class_q, target));
+    let next_class = analysis.class_hierarchy().member_next_provider(
         &class_q,
         &method,
         &class_q,
@@ -1379,7 +1392,8 @@ fn next_dispatch_target(
         source,
     )?;
     let cd = analysis.all_classes.get(next_class)?;
-    tcl_compiler::analyser::class_hierarchy::class_member_def(cd, &method).map(|md| md.name_span)
+    let md = tcl_compiler::analyser::class_hierarchy::class_member_def(cd, &method)?;
+    Some((cd.qualified_name.as_str(), md))
 }
 
 /// The `(qualified_class, member_name)` whose member body contains the

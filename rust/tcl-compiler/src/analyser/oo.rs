@@ -505,6 +505,33 @@ fn record_method(class_def: &mut ClassDef, kind: MethodKind, md: MethodDef) {
     }
 }
 
+/// Give each member that one of `cmds` declares the comment above it, or the
+/// one that opens its body.
+fn document_members(class_def: &mut ClassDef, cmds: &[crate::segmenter::SegmentedCommand]) {
+    let members = class_def
+        .methods
+        .values_mut()
+        .chain(class_def.class_methods.values_mut())
+        .chain(&mut class_def.constructors)
+        .chain(&mut class_def.destructor)
+        .filter(|member| member.doc.is_empty());
+    for member in members {
+        let at = member.body_span.start();
+        let following = cmds.partition_point(|cmd| cmd.span.start() <= at);
+        let Some(cmd) = cmds[..following].last() else {
+            continue;
+        };
+        let Some(word) = cmd.argv.iter().position(|word| word.span.start() == at) else {
+            continue;
+        };
+        member.doc = cmd
+            .preceding_comment
+            .clone()
+            .filter(|comment| !comment.is_empty())
+            .unwrap_or_else(|| super::utils::extract_body_docstring(&cmd.texts[word]));
+    }
+}
+
 /// The `(var_idx, list_idx, body_idx)` post-head argument positions of a
 /// registry-declared "var/list pairs then a trailing body" loop command
 /// (`foreach`/`lmap`), when it has **exactly one** var/list pair — the only
@@ -1182,6 +1209,7 @@ impl Analyser {
                 );
             }
         }
+        document_members(class_def, cmds);
         bodies
     }
 
@@ -2076,6 +2104,7 @@ impl Analyser {
             };
             self.dispatch_snit_member(cmd, &mut ctx, &instance_vars, &type_vars);
         }
+        document_members(class_def, &cmds);
     }
 
     /// Dispatch one snit body statement by its row: a callable or a
@@ -2757,6 +2786,7 @@ impl Analyser {
                 &form,
             );
         }
+        document_members(class_def, &cmds);
     }
 
     /// Detect dispatch shape of a user-defined ``unknown`` proc.

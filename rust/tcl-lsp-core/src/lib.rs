@@ -55,6 +55,7 @@ mod cursor_command;
 pub mod declaration;
 pub mod declaration_outline;
 pub mod definition;
+mod definition_words;
 pub mod diagnostic_policy;
 pub mod diagnostic_report;
 pub mod document_floor;
