@@ -58,6 +58,9 @@ pub struct LambdaLiteralElements {
     pub body_braced: bool,
     /// Element 2 — the namespace the body runs in, when present.
     pub namespace: Option<Span>,
+    /// `true` when the list has a body and nothing past the elements above:
+    /// the shape `apply` accepts.
+    pub exact: bool,
 }
 
 impl LambdaLiteralElements {
@@ -103,6 +106,15 @@ pub fn split_lambda_literal(source: &str, tok: Token) -> Option<LambdaLiteralEle
         body: body_el.as_ref().and_then(to_span),
         body_braced: body_el.as_ref().is_some_and(|el| el.braced),
         namespace: namespace_el.as_ref().and_then(to_span),
+        exact: namespace_el
+            .as_ref()
+            .or(body_el.as_ref())
+            .and_then(|last| {
+                let end = tok.span.end().min(u32::try_from(source.len()).ok()?);
+                let text = source.get(content_start as usize..end as usize)?;
+                Some(matches!(find_element(text, last.next), Ok(None)))
+            })
+            .unwrap_or(false),
     })
 }
 
@@ -277,6 +289,21 @@ mod tests {
         assert!(elems.body.is_some());
         assert!(!elems.body_braced);
         assert!(elems.braced_body().is_none());
+    }
+
+    #[test]
+    fn exact_accepts_only_the_lists_apply_accepts() {
+        for (src, exact) in [
+            ("apply {{} {set r 1}}", true),
+            ("apply {{} {set r 1} n}", true),
+            ("apply {\n{}\n{set r 1}\n}", true),
+            ("apply {{} {set r 1} n extra}", false),
+            ("apply {{} {set r 1};}", false),
+            ("apply {{}}", false),
+        ] {
+            let elements = split_lambda_literal(src, lambda_tok(src)).unwrap();
+            assert_eq!(elements.exact, exact, "{src}");
+        }
     }
 
     #[test]

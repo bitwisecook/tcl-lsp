@@ -485,11 +485,7 @@ pub fn push_taint_checks(
     // a variable's value in ways static analysis can't see; a name traced
     // anywhere in the module is conservatively treated as tainted everywhere
     // — see `taint::apply_module_variable_traces`.
-    let module_traces = crate::compilation_unit::ModuleTraceFacts {
-        traced_variables: &cu.ir_module.traced_variables,
-        has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
-        deferred_writes: &cu.ir_module.deferred_writes,
-    };
+    let module_traces = crate::compilation_unit::ModuleTraceFacts::of(&cu.ir_module);
     // Include methods and synthetic bodies in addition to procedures so a sink
     // inside a TclOO method body — or an `apply` lambda / `namespace eval`
     // body — is still checked; see its doc comment.
@@ -497,7 +493,7 @@ pub fn push_taint_checks(
         let taints = crate::taint::apply_module_variable_traces(
             solved.taints_for(identity, &fu.taints).clone(),
             &fu.ssa,
-            module_traces,
+            &cu.ir_module.stated_variable_traces,
         );
         // A namespace-scoped proc of the same name shadows a builtin for
         // every call made from that namespace (`proc ::myns::puts {...}`

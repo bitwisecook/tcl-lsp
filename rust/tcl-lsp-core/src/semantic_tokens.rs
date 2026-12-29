@@ -4291,6 +4291,9 @@ struct ScriptCtx<'a> {
     /// in a method body resolve against the enclosing class's MRO — the single
     /// most common `TclOO` dispatch form.  `None` outside any class body.
     enclosing_class: Option<&'a str>,
+    /// The namespace the script's relative command names resolve in, which
+    /// finds the document's own declarations.
+    namespace: &'a str,
     /// Inferred user-procedure variable writes, keyed by procedure name.
     extra_var_write: &'a FxHashMap<String, Vec<u32>>,
     /// Inferred user-procedure variable reads, keyed by procedure name.
@@ -4492,6 +4495,7 @@ fn collect_lambda_literal(ctx: ScriptCtx<'_>, tok: Token, entries: &mut Vec<Entr
     let lambda_ctx = ScriptCtx {
         oo_grammar: None,
         enclosing_class: None,
+        namespace: "::",
         scoped_env: None,
         ..ctx
     };
@@ -4813,6 +4817,41 @@ fn emit_command_head(
     push_token(line_index, full_source, head_tok, full_kind, mods, entries);
 }
 
+/// The document's own declaration a head names, as it is spelled:
+/// `::fwk::step` for `fwk::step`, or for `step` inside `namespace eval fwk`.
+fn declared_head<'a>(ctx: ScriptCtx<'a>, head_text: &str) -> Option<&'a str> {
+    ctx.commands.declared().filter(|it| !it.is_empty())?;
+    ctx.commands
+        .declared_spelling(&tcl_syntax::naming::bareword_resolution_candidates(
+            ctx.namespace,
+            head_text,
+        ))
+}
+
+/// The namespace a command's body runs in, when it is not the caller's. Only
+/// a document that declares commands has a use for it.
+fn body_namespace(ctx: ScriptCtx<'_>, head: &str, args: &[&str]) -> Option<String> {
+    ctx.commands.declared().filter(|it| !it.is_empty())?;
+    let registry = ctx.commands.commands();
+    let spec = registry.get(head)?;
+    let literal = |name: &&&str| !name.contains(['$', '[', '\\']);
+    if spec
+        .traits
+        .contains(tcl_registry::Traits::DEFINES_PROCEDURE)
+    {
+        let name = args.first().filter(literal)?;
+        let qualified = tcl_syntax::naming::qualify(ctx.namespace, name);
+        let (namespace, _) = qualified.rsplit_once("::")?;
+        return Some(tcl_syntax::naming::qualify("::", namespace));
+    }
+    let subcommand = spec.subcommand(args.first()?)?;
+    subcommand
+        .runs_script_in_named_namespace()
+        .then(|| args.get(1).filter(literal))
+        .flatten()
+        .map(|name| tcl_syntax::naming::qualify(ctx.namespace, name))
+}
+
 /// The head's *effective command identity*, resolved once so every
 /// registry-driven pass in [`collect_script`] keys off it.
 ///
@@ -4928,8 +4967,11 @@ fn collect_script(
         let head_tok = seg.argv[0];
         let head_text = &seg.texts[0];
         let identity = realm_head_binding_of(ctx, head_text, head_tok);
-        let resolved_head: &str = identity.spec_name();
         let computed_head = head_is_computed(&seg);
+        let resolved_head: &str = (!computed_head)
+            .then(|| declared_head(ctx, head_text))
+            .flatten()
+            .unwrap_or_else(|| identity.spec_name());
         if !computed_head {
             emit_static_command_head(ctx, &seg, identity, entries);
         }
@@ -5018,7 +5060,9 @@ fn collect_script(
             .get(resolved_head)
             .and_then(|s| s.body_scope)
             .or(ctx.scoped_env);
+        let next_namespace = body_namespace(ctx, resolved_head, &arg_texts);
         let body_ctx = ScriptCtx {
+            namespace: next_namespace.as_deref().unwrap_or(ctx.namespace),
             oo_grammar: next_oo,
             enclosing_class: next_class,
             scoped_env: next_scoped,
@@ -6087,6 +6131,7 @@ fn collect_entries(
         classes,
         analysis,
         enclosing_class: None,
+        namespace: "::",
         extra_var_write: &extra_var_write,
         extra_var_read: &extra_var_read,
         extra_command: &extra_command,
@@ -7605,6 +7650,52 @@ mod tests {
             decl,
             "expected the stubbed :var array element to highlight; got {toks:?}"
         );
+    }
+
+    /// #3227: a stub's body argument is highlighted as a script under every
+    /// spelling that reaches the stub, and only under those.
+    #[test]
+    fn stub_body_arg_highlights_as_a_script_however_the_call_is_spelled() {
+        let is_script = |declared: &str, call: &str| {
+            let src = format!(
+                "# tcl-lsp: stubs-begin\n# tcl-lsp: stub {declared} {{description command:body}}\n\
+                 # tcl-lsp: stubs-end\n{call}\n"
+            );
+            decode_full(&src, tcl(), &reg())
+                .iter()
+                .any(|(line, _, _, k, m)| {
+                    *line >= 3 && *k == TokenKind::Function as u32 && *m == MOD_DEFAULT_LIBRARY
+                })
+        };
+        for (declared, call) in [
+            ("::fwk::step", "::fwk::step \"A\" {\n puts hi\n}"),
+            ("::fwk::step", "fwk::step \"A\" {\n puts hi\n}"),
+            ("fwk::step", "::fwk::step \"A\" {\n puts hi\n}"),
+            (
+                "::fwk::step",
+                "namespace eval fwk {\n step \"A\" {\n puts hi\n }\n}",
+            ),
+            (
+                "::a::fwk::step",
+                "namespace eval a {\n namespace eval fwk {\n step \"A\" {\n puts hi\n }\n }\n}",
+            ),
+            (
+                "::fwk::step",
+                "proc ::fwk::p {} {\n step \"A\" {\n puts hi\n }\n}",
+            ),
+            ("step", "namespace eval n {\n step \"A\" {\n puts hi\n }\n}"),
+        ] {
+            assert!(is_script(declared, call), "{declared}: {call}");
+        }
+        for (declared, call) in [
+            ("::fwk::step", "step \"A\" {\n puts hi\n}"),
+            (
+                "::fwk::step",
+                "namespace eval n {\n step \"A\" {\n puts hi\n }\n}",
+            ),
+        ] {
+            assert!(!is_script(declared, call), "{declared}: {call}");
+        }
     }
 
     #[test]

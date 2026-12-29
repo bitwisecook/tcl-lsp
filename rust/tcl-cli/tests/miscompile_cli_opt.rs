@@ -21,7 +21,7 @@
 
 mod common;
 
-use common::{run_tcl, run_tclsh_file, tclshs_from};
+use common::{run_tcl, run_tclsh_file, tcl, tclshs_from};
 use std::path::Path;
 
 /// Under every release from `since`, `source` prints `expected` and its
@@ -986,6 +986,196 @@ fn an_irule_reads_two_hex_digits() {
     assert!(kept.contains("regexp"), "{kept}");
 }
 
+/// `** 1` returns its base as it is spelled; every other identity computes.
+#[test]
+fn a_power_of_one_keeps_the_spelling_of_its_base() {
+    assert_rewrites(
+        "8.5",
+        &[
+            ("puts [expr {0x10 ** 1}]", "0x10\n", "** 1"),
+            (
+                "proc p {} {set x 0x10; set y [expr {$x ** 1}]; return $y}; puts [p]",
+                "0x10\n",
+                "",
+            ),
+            (
+                "proc p {c} {if {$c} {set x 0x10} else {set x 0x20}; set y [expr {$x ** 1}]; puts $y}; p 1; p 0",
+                "0x10\n0x20\n",
+                "",
+            ),
+            ("puts [expr {0x10 ** 2}]", "256\n", "puts 256"),
+        ],
+    );
+}
+
+/// #3454: compiled, a number alone in parentheses keeps its spelling too.
+#[test]
+fn a_number_in_parentheses_keeps_its_spelling() {
+    assert_rewrites(
+        "8.5",
+        &[
+            (
+                "proc p {} {return [expr {(1.50)}]}; proc q {} {set y [expr {((0x10))}]; return $y}; puts [p],[q]\n",
+                "1.50,0x10\n",
+                "",
+            ),
+            ("puts [expr {(1.50)}],[expr {(0x10)}]\n", "1.5,16\n", ""),
+            (
+                "proc p {} {return [expr {(1.50) + 0}]}; proc q {} {return [expr {(16)}]}; puts [p],[q]\n",
+                "1.5,16\n",
+                "return [expr {1.50}]",
+            ),
+        ],
+    );
+}
+
+/// The permissive dialect names no octal rule, so `010` is no value to it.
+#[test]
+fn an_identity_keeps_expr_around_a_literal_it_respells() {
+    for source in [
+        "set v [expr {0 + 010}]; puts $v",
+        "set v [expr {1 * 010}]; puts $v",
+        "proc p {} {return [expr {010 + 0}]}; puts [p]",
+    ] {
+        let optimised = run_tcl(&[
+            "opt",
+            "--source",
+            source,
+            "--profile",
+            "full",
+            "--dialect",
+            "tcl",
+        ]);
+        for (series, tclsh) in tclshs_from("8.5") {
+            let tclsh = Path::new(&tclsh);
+            assert_eq!(
+                run_tclsh_file(tclsh, &optimised).expect("run rewrite"),
+                run_tclsh_file(tclsh, source).expect("run original"),
+                "tclsh{series}:\n{source}\n=>\n{optimised}"
+            );
+        }
+    }
+}
+
+/// `source`'s rewrite for Jim, without the report appended to it. The Jim
+/// programs below ran under jimsh 0.82.
+fn optimised_for_jim(source: &str) -> String {
+    let output = run_tcl(&[
+        "opt",
+        "--source",
+        source,
+        "--profile",
+        "full",
+        "--dialect",
+        "jim",
+    ]);
+    output
+        .split("\n# ---")
+        .next()
+        .unwrap_or_default()
+        .trim_end()
+        .to_owned()
+}
+
+/// Jim reimplements Tcl's `set`, `lassign`, `append` and the rest, so a write
+/// one makes from inside another command ends the value held before it.
+#[test]
+fn a_write_by_an_inherited_builtin_reaches_the_next_read() {
+    for (write, var) in [
+        ("puts [set x 7]", "x"),
+        ("puts [incr x]", "x"),
+        ("puts [append x 5]", "x"),
+        ("puts [lappend x 5]", "x"),
+        ("puts $([set x 7] + 1)", "x"),
+        ("lassign {8 9} x y", "x"),
+        ("puts [lassign {8 9} x]", "x"),
+        ("puts [regexp {b} abc x]", "x"),
+        ("puts [catch {error e} x]", "x"),
+    ] {
+        let source = format!("set {var} 1; {write}; puts ${var}");
+        let rewritten = optimised_for_jim(&source);
+        assert!(!rewritten.ends_with("puts 1"), "{source}\n=>\n{rewritten}");
+    }
+}
+
+#[test]
+fn a_fold_replaces_the_whole_expression_substitution() {
+    assert_eq!(
+        optimised_for_jim("proc p {} {set a 2; set d $($a*3); return x$d}; puts [p]")
+            .matches(')')
+            .count(),
+        0
+    );
+}
+
+#[test]
+fn a_literal_jim_respells_keeps_its_expression() {
+    for source in [
+        "set v [expr {0 + 010}]; puts $v",
+        "proc p {} {return [expr {1 * 010}]}; puts [p]",
+    ] {
+        let rewritten = optimised_for_jim(source);
+        assert!(
+            rewritten.contains("[expr {010}]") || rewritten.contains("puts 10"),
+            "{source}\n=>\n{rewritten}"
+        );
+    }
+}
+
+/// jimsh prints `<abc >`: Jim joins the empty word too.
+#[test]
+fn a_result_of_an_inherited_builtin_is_left_to_jim() {
+    for source in [
+        "puts <[concat abc {}]>",
+        "set v [string match *b abc]; puts $v",
+        "proc p {} {return [lindex {a b} 1]}; puts [p]",
+        // jimsh prints 4 for both; Tcl prints 3 and 2.
+        "proc p {} {for {set i 0} {$i < [string length [concat abc {}]]} {incr i} {}; return $i}; puts [p]",
+        "proc p {} {set n 0; foreach x {a b} {set v [concat $x {}]; incr n [string length $v]}; return $n}; puts [p]",
+    ] {
+        assert_eq!(optimised_for_jim(source), source);
+    }
+}
+
+/// jimsh prints `1` and `3`; Tcl prints `0` for both.
+#[test]
+fn a_shift_past_the_word_is_left_to_jim() {
+    for shift in ["1 >> 64", "7 >> 65", "1 << 64"] {
+        let source = format!("puts [expr {{{shift}}}]");
+        assert_eq!(optimised_for_jim(&source), source);
+    }
+    assert_eq!(optimised_for_jim("puts [expr {256 >> 4}]"), "puts 16");
+}
+
+#[test]
+fn an_expression_substitution_runs_its_commands() {
+    assert_eq!(
+        run_tcl(&[
+            "minify",
+            "--aggressive",
+            "--dialect",
+            "jim",
+            "--source",
+            "set x 1\nputs $([set x 7]+1)\nputs $x",
+        ])
+        .trim_end(),
+        "puts $([set x 7]+1);puts $x"
+    );
+    let output = tcl()
+        .args([
+            "diag",
+            "--dialect",
+            "jim",
+            "--source",
+            "proc p {} {puts $([set long 7] + 1); return $long}\nputs $([string length])\n",
+        ])
+        .output()
+        .expect("run tcl diag");
+    let report = String::from_utf8_lossy(&output.stdout);
+    assert!(report.contains("E002"), "{report}");
+    assert!(!report.contains("W210"), "{report}");
+}
+
 /// #3425: the last store of a `try` body is the value a handler's variable
 /// receives.
 #[test]
@@ -1041,6 +1231,64 @@ fn a_value_a_try_handler_receives_is_kept() {
     .into();
     let cases: Vec<_> = cases.iter().map(|(s, e, r)| (s.as_str(), *e, *r)).collect();
     assert_rewrites("8.6", &cases);
+}
+
+/// A computed handler list may bind any name (#3272).
+#[test]
+fn a_value_an_unknown_try_handler_name_receives_is_kept() {
+    let program = |tail: &str| {
+        format!(
+            "proc h {{v n}} {{\ntry {{set z 1}} on ok $v {{}}\nreturn $n\n}}\n\
+             proc p {{}} {{\nset n 41\nputs [h n 5]\nh n 6\n{tail}\n}}\np\n"
+        )
+    };
+    let cases = [
+        ("if {$n == 41} {puts same} else {puts diff}", "1\nsame\n"),
+        ("puts \"$n $n\"", "1\n41 41\n"),
+        ("puts [info exists n]; set n 8; puts $n", "1\n1\n8\n"),
+    ]
+    .map(|(tail, expected)| (program(tail), expected))
+    .into_iter()
+    .chain(
+        ["try {expr 1} on ok $v {}", "catch {expr 1} $v"].map(|bind| {
+            let source = format!(
+                "proc h v {{{bind}; return 3}}\n\
+             proc q {{}} {{set ::g old; set r [h ::g]; puts $r; puts $::g}}\nq\n"
+            );
+            (source, "3\n1\n")
+        }),
+    );
+    let cases: Vec<_> = cases.collect();
+    let cases: Vec<_> = cases.iter().map(|(s, e)| (s.as_str(), *e, "")).collect();
+    assert_rewrites("8.6", &cases);
+    assert_profile_rewrites("aggressive", "8.6", &cases);
+}
+
+/// A reference or a script that an expression's own substitution builds may
+/// name any variable (#3272), and so may a computed name in a nested script
+/// (#3381).
+#[test]
+fn a_store_a_name_built_at_run_time_reaches_is_kept() {
+    let cases = [
+        (r#"puts [expr "\$$n + 1"]"#, "6\n7\n"),
+        (r#"set r [expr "\$$n + 1"]; puts $r"#, "6\n7\n"),
+        (r#"if "\$$n" {puts y}"#, "y\n7\n"),
+        (r#"while "\$$n" {puts y; break}"#, "y\n7\n"),
+        (r#"puts [expr "\[incr $n\] + 1"]; puts $i"#, "7\n6\n7\n"),
+        (
+            "if {[catch {set $n} v]} {puts none} else {puts $v}",
+            "5\n7\n",
+        ),
+        ("puts [if 1 {set $n}]", "5\n7\n"),
+        ("puts [expr {[set $n]}]", "5\n7\n"),
+        (r#"puts "{[incr $n]}""#, "{6}\n7\n"),
+    ]
+    .map(|(read, expected)| {
+        let source = format!("proc p n {{\nset i 5\n{read}\nset i 7; puts $i\n}}\np i\n");
+        (source, expected)
+    });
+    let cases: Vec<_> = cases.iter().map(|(s, e)| (s.as_str(), *e, "")).collect();
+    assert_rewrites("8.4", &cases);
 }
 
 /// The index of an array write is read before the write (#3439).
@@ -1135,4 +1383,715 @@ fn a_tail_call_keeps_an_escaped_last_blank() {
     let body = "if {$n == 0} {return $a}\n return [f [expr {$n - 1}] $a\\ ]";
     let source = format!("proc f {{n a}} {{{body}}}\nputs <[f 2 x]>\n");
     assert_rewrites("8.4", &[(&source, "<x  >\n", "")]);
+}
+
+/// Each `body` is that of a procedure `p` that prints `expected`.
+fn assert_bodies(since: &str, bodies: &[(&str, &str, &str)]) {
+    let cases: Vec<(String, String)> = bodies
+        .iter()
+        .map(|(body, expected, set_up)| {
+            let source = format!("{set_up}\nproc p {{}} {{\n{body}\n}}\np\n");
+            (source, format!("{expected}\n"))
+        })
+        .collect();
+    let cases: Vec<(&str, &str, &str)> = cases
+        .iter()
+        .map(|(source, expected)| (source.as_str(), expected.as_str(), ""))
+        .collect();
+    assert_rewrites(since, &cases);
+}
+
+/// A `break` or `continue` a substitution runs ends the pass of the loop, so
+/// what the body does after it is not sure to happen (#3371).
+#[test]
+fn a_jump_in_a_word_leaves_the_loop() {
+    let looped = |jump: &str| format!("foreach i {{1 2 3}} {{set n $i; {jump}; set n 9}}; puts $n");
+    let jumps = [
+        "set r [break]",
+        "set r [if 1 {break}]",
+        "set r x[list [break]]",
+        "set a([break]) 1",
+        "incr n [break]",
+        "expr {[break] + 1}",
+        "if {[break]} {}",
+        "if {$i == 1 && [break]} {}",
+        "while {[break]} {}",
+        "switch [break] {a {}}",
+        "foreach j [break] {}",
+        "eval break",
+        "eval \"break\"",
+        "eval {if 1 {break}}",
+        "error [break]",
+        "exit [break]",
+        "uplevel 0 break",
+        "return [break]",
+        "set r [switch a {a break}]",
+    ]
+    .map(looped);
+    let bodies: Vec<(&str, &str, &str)> =
+        jumps.iter().map(|body| (body.as_str(), "1", "")).collect();
+    assert_bodies("8.4", &bodies);
+    assert_bodies(
+        "8.4",
+        &[
+            (
+                "foreach i {1 2 3} {set n $i; set r [continue]; set n 9}; puts $n",
+                "3",
+                "",
+            ),
+            (
+                "set n 1; while 1 {set n 2; set r [break]; set n 3}; if {$n == 3} {puts three}; puts $n",
+                "2",
+                "",
+            ),
+            (
+                "for {set i 0} {$i < 3} {set n 5; set q [break]; set n 9} {set n $i; incr i}; puts $n",
+                "5",
+                "",
+            ),
+            (
+                "foreach x {1 2} {set n 5; for {set i 0} {$i < 2} {break} {set n 6}; set m $n; set n 1}; puts $n$m",
+                "16",
+                "",
+            ),
+            (
+                "foreach i {1 2 3} {set n $i; set r [catch {break}]; set n 9}; puts $n",
+                "9",
+                "",
+            ),
+        ],
+    );
+}
+
+/// A procedure or method that does `return -code break` leaves its caller's
+/// loop too.
+#[test]
+fn a_call_that_breaks_leaves_the_loop() {
+    let body = |call: &str| format!("foreach i {{1 2 3}} {{set n $i; {call}; set n 9}}; puts $n");
+    let direct = body("stop");
+    let nested = body("switch -- $i {1 stop}");
+    let worded = body("set r [stop]");
+    let coded = body("stop 3");
+    let passed = body("up {return -code break}");
+    let stop = "proc stop {} {return -code break}";
+    assert_bodies(
+        "8.4",
+        &[
+            (&direct, "1", stop),
+            (&nested, "1", stop),
+            (&worded, "1", stop),
+            (&coded, "1", "proc stop {c} {return -code $c}"),
+            (
+                &direct,
+                "1",
+                "proc stop {} {uplevel 1 {return -code break}}",
+            ),
+            (&passed, "1", "proc up {s} {uplevel 1 $s}"),
+            (
+                "set n 0; while 1 {incr n; stop $n}; puts after$n",
+                "after4",
+                "proc stop {n} {if {$n > 3} {return -code break}}",
+            ),
+            (
+                "foreach i {1 2 3} {set n $i; my_next $i; set n 9}; puts $n",
+                "2",
+                "proc my_next {i} {if {$i == 2} {return -code break}}",
+            ),
+            (
+                "set n none; foreach i {1 2 3} {set n $i; if {$i > 1} {skip}; set n x}; puts $n",
+                "3",
+                "proc skip {} {return -code continue}",
+            ),
+        ],
+    );
+    assert_bodies(
+        "8.6",
+        &[(
+            &direct,
+            "1",
+            "proc end {} {return -code break}\nproc stop {} {tailcall end}",
+        )],
+    );
+    assert_rewrites(
+        "8.6",
+        &[(
+            "oo::class create C {\n    method stop {} {return -code break}\n    \
+             method m {} {foreach i {1 2 3} {set n $i; my stop; set n 9}; return $n}\n}\n\
+             puts [[C new] m]\n",
+            "1\n",
+            "",
+        )],
+    );
+}
+
+/// `eval $script` in an endless loop may be its only way out.
+#[test]
+fn code_after_an_endless_loop_stays_where_unread_code_may_leave_it() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc p {b} {set n 0; while 1 {incr n; if {$n > 3} {eval $b}}; puts after$n}\np break\n",
+                "after4\n",
+                "",
+            ),
+            (
+                "proc p {b} {set n 0; while 1 {incr n; if {$n > 3} $b}; puts after$n}\np break\n",
+                "after4\n",
+                "",
+            ),
+            (
+                "proc p {} {set n 0; while 1 {incr n; ext $n}; puts after$n}\n\
+                 eval [list proc e[string trim xt] {n} {if {$n > 3} {return -code break}}]\np\n",
+                "after4\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// A renamed or aliased `break`, `continue`, `upvar`, `variable` or `global`
+/// does what the command does (#3283).
+#[test]
+fn a_renamed_jump_or_link_is_the_command_it_runs() {
+    let break_loop = "set n 0; foreach x {1 2} {set n 5; br; set n 1}; puts $n";
+    assert_bodies(
+        "8.4",
+        &[
+            (break_loop, "5", "rename break br"),
+            (break_loop, "5", "rename continue br"),
+            (break_loop, "5", "interp alias {} br {} break"),
+            (
+                "set n 0; foreach x {1 2} {set n $x; break; set n 9}; puts $n",
+                "2",
+                "rename break br\nrename continue break",
+            ),
+            (
+                "set n 0; foreach x {1 2} {set n 5; break; incr n}; puts $n",
+                "6",
+                "rename break {}\nproc break {} {}",
+            ),
+            ("eval upvar 0 z w; set z 1; set w 2; puts $z", "2", ""),
+            ("uplevel 0 upvar 0 z w; set z 1; set w 2; puts $z", "2", ""),
+            (
+                "uv 0 z w; set z 1; set w 2; puts $z",
+                "2",
+                "rename upvar uv",
+            ),
+            (
+                "uv z w; set z 1; set w 2; puts $z",
+                "2",
+                "interp alias {} uv {} upvar 0",
+            ),
+            (
+                "gl g; set g 1; q; puts $g",
+                "5",
+                "rename global gl\nproc q {} {set ::g 5}",
+            ),
+        ],
+    );
+    assert_rewrites(
+        "8.4",
+        &[(
+            "rename variable va\nnamespace eval N {\n    va g 3\n    \
+             proc p {} {va g; set g 1; q; puts $g}\n    proc q {} {set ::N::g 5}\n}\nN::p\n",
+            "5\n",
+            "",
+        )],
+    );
+}
+
+/// A link made in a script a substitution runs is a link of the frame (#3346).
+#[test]
+fn a_link_in_a_word_links_the_frame() {
+    let global = |word: &str| {
+        format!("set g 1\nproc p {{}} {{set r {word}; set g 7; return}}\np\nputs $g\n")
+    };
+    let globals = [
+        "[if 1 {global g}]",
+        "[eval {global g}]",
+        "[eval global g]",
+        "[global g]",
+        "[catch {global g}]",
+        "[switch a {a {global g}}]",
+        "[if {[global g] eq {}} {}]",
+    ];
+    for word in globals {
+        assert_rewrites("8.4", &[(&global(word), "7\n", "")]);
+    }
+    assert_bodies(
+        "8.4",
+        &[
+            (
+                "set m 1; set r [if 1 {upvar 0 m k}]; set k 8; puts $m",
+                "8",
+                "",
+            ),
+            ("set m 1; set r [upvar 0 m k]; set k 8; puts $m", "8", ""),
+            (
+                "set z 1; q; puts $z",
+                "2",
+                "proc q {} {set r [if 1 {upvar 1 z w}]; set w 2}",
+            ),
+        ],
+    );
+    assert_rewrites(
+        "8.4",
+        &[(
+            "namespace eval N {\n    variable g 3\n    \
+             proc p {} {set r [if 1 {variable g}]; set g 1; q; puts $g}\n    \
+             proc q {} {set ::N::g 5}\n}\nN::p\n",
+            "5\n",
+            "",
+        )],
+    );
+}
+
+/// A script run in another frame ends the pass too, and so does one a
+/// procedure is given to run (#3371).
+#[test]
+fn a_jump_in_a_script_run_elsewhere_leaves_the_loop() {
+    let looped = |jump: &str| format!("foreach i {{1 2 3}} {{set n $i; {jump}; set n 9}}; puts $n");
+    let cases = [
+        ("uplevel 1 {break}", ""),
+        ("uplevel #0 break", ""),
+        ("set s break; uplevel 1 $s", ""),
+        ("namespace eval :: break", ""),
+        ("namespace eval N {if 1 {break}}", ""),
+        (
+            "namespace eval N {stop}",
+            "namespace eval N {proc stop {} {return -code break}}",
+        ),
+        (
+            "namespace inscope N stop",
+            "namespace eval N {proc stop {} {return -code break}}",
+        ),
+        (
+            "namespace eval N {namespace eval M stop}",
+            "namespace eval N::M {proc stop {} {return -code break}}",
+        ),
+        (
+            "leave",
+            "namespace eval N {proc stop {} {return -code break}}\n\
+             proc leave {} {namespace eval N {return -code break}}",
+        ),
+        ("wrap {return -code break}", "proc wrap {s} {eval $s}"),
+        ("wrap return -code break", "proc wrap {args} {eval $args}"),
+        (
+            "stop",
+            "proc stop {} {namespace eval :: {return -code break}}",
+        ),
+        (
+            "stop",
+            "rename eval ev\nproc stop {} {ev {return -code break}}",
+        ),
+    ]
+    .map(|(jump, set_up)| (looped(jump), set_up));
+    let bodies: Vec<(&str, &str, &str)> = cases
+        .iter()
+        .map(|(body, set_up)| (body.as_str(), "1", *set_up))
+        .collect();
+    assert_bodies("8.4", &bodies);
+    let cases = [
+        ("apply {{} {return -code break}}", ""),
+        ("set f {{} {return -code break}}; apply $f", ""),
+        (
+            "oops",
+            "interp alias {} oops {} apply {{} {return -code break}}",
+        ),
+        (
+            "outer",
+            "proc inner {} {return -level 2 -code break}\nproc outer {} {inner; error no}",
+        ),
+    ]
+    .map(|(jump, set_up)| (looped(jump), set_up));
+    let bodies: Vec<(&str, &str, &str)> = cases
+        .iter()
+        .map(|(body, set_up)| (body.as_str(), "1", *set_up))
+        .collect();
+    assert_bodies("8.5", &bodies);
+    let set_up = "namespace eval N {proc stop {} {return -code break}}\n\
+                  namespace eval N {proc go {} {return -code continue}}\n\
+                  namespace eval N {proc run {s} {uplevel 1 $s}}\n\
+                  proc lam {} {tailcall apply {{} {return -code break}}}\n\
+                  proc lam2 {} {tailcall apply {{} {tailcall stop} N}}";
+    let cases = [
+        ("apply {{} {tailcall stop} N}", "1"),
+        ("apply {{} {tailcall N::go}}", "3"),
+        ("apply {{} {if 1 {tailcall go}} N}", "3"),
+        ("set z [apply {{} {tailcall stop} N}]", "1"),
+        ("apply {{} {tailcall break}}", "1"),
+        ("apply {{} {tailcall eval {break}}}", "1"),
+        ("apply {{} {tailcall apply {{} {return -code break}}}}", "1"),
+        ("apply {{} {tailcall run {return -code break}} N}", "1"),
+        ("lam", "1"),
+        ("lam2", "1"),
+    ]
+    .map(|(jump, printed)| (looped(jump), printed));
+    let bodies: Vec<(&str, &str, &str)> = cases
+        .iter()
+        .map(|(body, printed)| (body.as_str(), *printed, set_up))
+        .collect();
+    assert_bodies("8.6", &bodies);
+    assert_bodies(
+        "8.4",
+        &[(
+            "set n 0; while 1 {incr n; if {$n > 3} {uplevel 1 break}}; puts after$n",
+            "after4",
+            "",
+        )],
+    );
+}
+
+/// `error` or `exit` in a namespace with a procedure of that name is a call
+/// that returns (#3283).
+#[test]
+fn a_shadowed_error_or_exit_returns() {
+    for name in ["error", "exit"] {
+        let source = format!(
+            "namespace eval A {{proc {name} {{args}} {{puts e}}}}\n\
+             proc A::q {{}} {{set g 0; {name} 5; set g 1; puts $g}}\nA::q\n"
+        );
+        assert_rewrites("8.4", &[(&source, "e\n1\n", "")]);
+    }
+    assert_bodies(
+        "8.4",
+        &[(
+            "exit 5; puts still",
+            "e\nstill",
+            "rename exit ex\nproc exit {args} {if {$args == 5} {puts e}}",
+        )],
+    );
+}
+
+/// A script under a renamed or aliased `if`, `catch` or `eval` links what it
+/// says (#3283, #3346).
+#[test]
+fn a_link_in_a_renamed_command_links_the_frame() {
+    for (set_up, call) in [
+        ("", "eval \"global g\""),
+        ("", "eval \"global\" g"),
+        ("", "catch \"set q 1; global g\""),
+        ("", "uplevel 0 \"global g\""),
+        ("rename if fi", "fi 1 {global g}"),
+        ("rename catch ct", "ct {global g}"),
+        ("interp alias {} imp {} eval", "imp {global g}"),
+        ("interp alias {} lk {} if 1", "lk {global g}"),
+    ] {
+        let source =
+            format!("{set_up}\nset g 1\nproc q {{}} {{{call}; set g 7; return}}\nq\nputs $g\n");
+        assert_rewrites("8.4", &[(&source, "7\n", "")]);
+    }
+}
+
+/// An edit in a script given to `uplevel 1 $body` is made in that script, and
+/// one caller's facts do not change the script a helper runs for all (#3411).
+#[test]
+fn a_script_run_in_the_callers_frame_is_edited_in_place() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc w {s} {uplevel 1 $s}\n\
+                 proc q {} {set n 0; w {set n 4; set n 7}; puts $n}\nq\n",
+                "7\n",
+                "proc w {s} {uplevel 1 $s}",
+            ),
+            (
+                "proc w {s} {uplevel 1 $s}\n\
+                 proc q {} {set n 0; w {set n 4 ; \\\n   set n 7}; puts $n}\nq\n",
+                "7\n",
+                "proc w {s} {uplevel 1 $s}",
+            ),
+            (
+                "proc w {} {uplevel 1 {puts $n}}\nproc q {} {set n 4; w}\n\
+                 proc r {} {set n 9; list [w]}\nq; r\n",
+                "4\n9\n",
+                "uplevel 1 {puts $n}",
+            ),
+            (
+                "proc w {} {uplevel 1 {set n 4}}\nproc q {} {w; return}\n\
+                 proc r {} {list [w]; puts $n}\nq; r\n",
+                "4\n",
+                "uplevel 1 {set n 4}",
+            ),
+        ],
+    );
+}
+
+/// A command in a spliced script that ends the script ends no more (#3283).
+#[test]
+fn a_script_a_procedure_ends_is_not_spliced() {
+    assert_bodies(
+        "8.4",
+        &[
+            (
+                "w; puts $n",
+                "4",
+                "rename return rt\nproc w {} {uplevel 1 {set n 4; rt; set n 7}}",
+            ),
+            (
+                "w; puts $n",
+                "4",
+                "proc done {} {return -code return}\nproc w {} {uplevel 1 {set n 4; done; set n 7}}",
+            ),
+        ],
+    );
+}
+
+/// A store before a jump that computed code, a callback, a trace or a
+/// forwarded method makes is kept (#3415).
+#[test]
+fn a_store_before_a_jump_that_takes_running_code_to_see_is_kept() {
+    let mut cases = Vec::new();
+    for (setup, jump) in [
+        ("proc stop {c} {eval \"return -code $c\"}", "stop break"),
+        ("proc stop {} {set r return; $r -code break}", "stop"),
+        ("proc wrap {c} {$c -code break}", "wrap return"),
+        (
+            "proc wrap {s} {return [uplevel 1 $s]}",
+            "wrap [list return -code break]",
+        ),
+        (
+            "proc wrap {n args} {uplevel 1 $args}",
+            "set b break; wrap 1 return -code $b",
+        ),
+        (
+            "proc cmp {a b} {return -code break}",
+            "lsort -command cmp {b a}",
+        ),
+        (
+            "proc h {} {}; proc t args {return -code break}; trace add execution h enter t",
+            "h",
+        ),
+        ("", "set b break; $b"),
+        ("proc stop {} {return -code break}", "set s stop; $s"),
+    ] {
+        let body = format!("set n 0; foreach i {{1 2 3}} {{set n $i; {jump}; set n 9}}; puts $n");
+        cases.push(format!("{setup}\nproc q {{}} {{{body}}}\nq\n"));
+    }
+    let cases: Vec<_> = cases.iter().map(|s| (s.as_str(), "1\n", "")).collect();
+    assert_rewrites("8.4", &cases);
+    let forwarded = "oo::class create C {forward f break\n\
+                     method m {} {foreach i {1 2 3} {set v $i; my f; set v 9}; return $v}}\n\
+                     puts [[C new] m]\n";
+    assert_rewrites("8.6", &[(forwarded, "1\n", "")]);
+}
+
+/// The code after a call of a procedure named `return` is kept (#3415).
+#[test]
+fn the_code_after_a_procedure_named_return_is_kept() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "namespace eval A {proc return {args} {}}\n\
+                 proc A::q {} {set g 0; return 5; set g 1; puts $g}\nA::q\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc q {} {set g 0; return 5; set g 1; puts $g}\n\
+                 rename return rr\nproc return args {}\nq\n",
+                "1\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// A write trace that a helper puts on its caller's variable is seen (#3416).
+#[test]
+fn a_read_after_a_helper_traced_the_variable_is_kept() {
+    let mut cases = Vec::new();
+    for helper in [
+        "proc tw {n} {upvar 1 $n v; trace add variable v write t}",
+        "proc tw {n} {upvar $n v; trace add variable v {read write} t}",
+        "proc tw {n} {uplevel 1 [list trace add variable $n write t]}",
+        "proc tx {n} {upvar 1 $n w; trace add variable w write t}; proc tw {n} {upvar 1 $n v; tx v}",
+    ] {
+        for body in [
+            "tw n; set n 1; puts $n",
+            "set n 0; tw n; set n 1; set m $n; puts $m",
+        ] {
+            cases.push(format!(
+                "proc t {{n1 n2 op}} {{upvar 1 $n1 v; set v 42}}\n{helper}\nproc p {{}} {{{body}}}\np\n"
+            ));
+        }
+    }
+    let cases: Vec<_> = cases.iter().map(|s| (s.as_str(), "42\n", "")).collect();
+    assert_rewrites("8.4", &cases);
+}
+
+/// A substitution in the script of a handler or a `finally` runs after the
+/// body, so a store that the body reads stays (#3523). One in a word of a
+/// command that raises has run. And an element with a
+/// computed key as a handler variable or an `upvar` target reads the key and
+/// makes the array (#3524).
+#[test]
+fn a_try_clause_and_an_element_target_keep_what_they_read() {
+    assert_rewrites(
+        "8.6",
+        &[
+            (
+                "proc p {} {set z 0; try {append z q} finally {puts [set z 9]}}\nputs <[p]>\n",
+                "9\n<0q>\n",
+                "",
+            ),
+            (
+                "proc p {} {set z 0; try {set y $z} on ok {} {puts [set z 9]}; return $y}\nputs [p]\n",
+                "9\n0\n",
+                "",
+            ),
+            (
+                "proc p {} {set z 0; try {lappend z q} finally {set m [lassign {7 8} z]}}\nputs [p]\n",
+                "0 q\n",
+                "",
+            ),
+            (
+                "proc p {} {set z 4; catch {error [set z 9]}; puts $z}\np\n",
+                "9\n",
+                "",
+            ),
+            (
+                "proc p {} {set z 4; foreach q {1 2} {if {[catch {error [set z $q]}]} continue}; puts $z}\np\n",
+                "2\n",
+                "",
+            ),
+            (
+                "proc p {} {set z 4; try {if 1 {error [set z 9]}} on error {} {puts $z}}\np\n",
+                "9\n",
+                "",
+            ),
+            (
+                "proc p {} {set i 1; try {error x} on error a($i) {}; set i 2; return $i}\nputs [p]\n",
+                "2\n",
+                "",
+            ),
+            (
+                "proc p {i} {upvar 0 a($i) z; set z 1; if {[array exists a]} {puts yes} else {puts no}}\np 1\n",
+                "yes\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// A nested loop, handler or dictionary command writes the variables it binds
+/// itself, and may leave them alone (#3343).
+#[test]
+fn a_variable_a_nested_command_binds_is_written() {
+    let program = |body: &str| format!("proc p {{}} {{{body}}}\np\n");
+    let run = |since: &str, cases: &[(&str, &str)]| {
+        let sources: Vec<String> = cases.iter().map(|(body, _)| program(body)).collect();
+        let cases: Vec<(&str, &str, &str)> = sources
+            .iter()
+            .zip(cases)
+            .map(|(source, (_, expected))| (source.as_str(), *expected, ""))
+            .collect();
+        assert_rewrites(since, &cases);
+    };
+    run(
+        "8.4",
+        &[
+            ("set n 41; puts [foreach n {1 2} {}]; puts $n", "\n2\n"),
+            ("set n 41; set r [foreach n {} {}]; puts $n", "41\n"),
+            (
+                "set n 41; set r x[foreach {m n} {1 2} {}]; puts $n$m",
+                "21\n",
+            ),
+            (
+                "set v n; set n 41; set r [foreach $v {1 2} {}]; puts $n",
+                "2\n",
+            ),
+            (
+                "set n 41; set r [foreach n {1 2} {break}]; incr n 2; puts $n",
+                "3\n",
+            ),
+            (
+                "set i 1; set r [foreach a($i) {1 2} {}]; if {[array exists a]} {puts y}",
+                "y\n",
+            ),
+            (
+                "set r [foreach a(1) {1 2} {}]; if {[info exists a(1)]} {puts y}",
+                "y\n",
+            ),
+            (
+                "set n 41; if {[string length [foreach n {1 2} {}]]} {puts x}; puts $n",
+                "2\n",
+            ),
+        ],
+    );
+    run(
+        "8.5",
+        &[
+            ("set k z; puts [dict for {k v} {a 1} {}]; puts $k", "\na\n"),
+            (
+                "set n 41; set d {n 5}; puts [dict with d {string length x}]; puts $n",
+                "1\n5\n",
+            ),
+            (
+                "set n 41; set d {x 5}; set r [dict update d x n {}]; puts $n",
+                "5\n",
+            ),
+            (
+                "set d {}; set r [dict update d x n {}]; if {[info exists n]} {puts y} else {puts n}",
+                "n\n",
+            ),
+        ],
+    );
+    run(
+        "8.6",
+        &[
+            ("set v 0; set r [lmap v {1 2} {list $v}]; puts $v", "2\n"),
+            ("set v 0; set r [lmap v {} {list $v}]; puts $v", "0\n"),
+            (
+                "set r [lmap v {1 2} {list $v}]; if {[info exists v]} {puts y}",
+                "y\n",
+            ),
+            (
+                "set v 0; set r [dict map {k v} {a 1} {set v}]; puts $k$v",
+                "a1\n",
+            ),
+            (
+                "set m 41; puts [try {error boo} on error {m} {string length q}]; puts $m",
+                "1\nboo\n",
+            ),
+            (
+                "set m 41; set r [try {list} on error {m} {}]; puts $m",
+                "41\n",
+            ),
+            (
+                "set o 41; set r [try {throw {A B} x} trap A {m o} {}]; puts $m[dict get $o -code]",
+                "x1\n",
+            ),
+        ],
+    );
+}
+
+/// A braced word that names a variable is the name as it stands: `{$i}` in a
+/// `catch`, a handler or a `dict` command is not `i` (#3565).
+#[test]
+fn a_braced_dollar_name_is_not_the_variable_after_the_dollar() {
+    let body = |command: &str| format!("proc p {{}} {{set i 1; {command}; puts $i}}\np\n");
+    let since_84 = [
+        "catch {error x} {$i}",
+        "catch {error x} {${i}}",
+        "catch {error x} {$i(1)}",
+    ]
+    .map(body);
+    let since_86 = [
+        "catch {error x} m {${i}}",
+        "try {error x} on error {m $i} {}",
+        "try {error x} on error {m ${i}} {}",
+        "try {error x} trap {} {${i}} {}",
+        "dict set {$i} a 5",
+    ]
+    .map(body);
+    let printing_1 = |sources: &[String], since| {
+        let cases: Vec<_> = sources.iter().map(|s| (s.as_str(), "1\n", "")).collect();
+        assert_rewrites(since, &cases);
+    };
+    printing_1(&since_84, "8.4");
+    printing_1(&since_86, "8.6");
 }

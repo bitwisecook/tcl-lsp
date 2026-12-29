@@ -68,6 +68,10 @@ use super::{Optimisation, PassContext, StoreObservers};
 
 /// Run the code-sinking pass.
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
+    // A trace on the storing command may watch each store (#3456).
+    if ctx.command_mutations.assignment_may_be_traced() {
+        return;
+    }
     // A computed variable name (`set $name …`) can read or write any
     // variable under a spelling the textual `$var` scans below cannot see,
     // so the whole function abstains from sinking — the same barrier

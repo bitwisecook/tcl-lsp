@@ -1004,7 +1004,9 @@ fn result_spans_of(script: &crate::ir::Script, returned: bool) -> Vec<tcl_lexer:
     let mut spans: Vec<_> = last(script).filter(|_| returned).into_iter().collect();
     crate::ir::for_each_statement(script, &mut |statement| {
         if let Statement::Try { body, handlers, .. } = statement
-            && handlers.iter().any(|handler| handler.var_name.is_some())
+            && handlers
+                .iter()
+                .any(|handler| handler.var_name.is_some() || handler.vars_word.is_some())
         {
             spans.extend(last(body));
         }
@@ -1277,6 +1279,10 @@ fn emit_dead_stores_and_unused(
     // unqualified; a dynamic trace target makes *every* name potentially
     // traced, so the whole function abstains.
     if ctx.ir_module.is_some_and(|m| m.has_dynamic_variable_trace) {
+        return HashSet::new();
+    }
+    // An execution trace may watch the storing command itself (#3456).
+    if ctx.command_mutations.assignment_may_be_traced() {
         return HashSet::new();
     }
     let module_traced = ctx.ir_module.map(|m| &m.traced_variables);

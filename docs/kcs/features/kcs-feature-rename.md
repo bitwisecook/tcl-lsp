@@ -55,6 +55,10 @@ updates every namespace's call sites together. For the full contract,
 see
 [name resolution](../../design/analysis/name-resolution.md).
 
+Renaming a namespace or a namespace variable waits until every file in the
+workspace has been read. The first rename after you open a large workspace can
+take a moment, and it gives the same answer as a later one.
+
 Rename follows the **command table**, not the spelling. A proc whose name
 an `interp alias` has taken over is dead under that name, so renaming it
 rewrites its header only: after `interp alias {} ::ttk::spinbox {}

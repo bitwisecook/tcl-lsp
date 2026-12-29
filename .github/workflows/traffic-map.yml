@@ -1,0 +1,22 @@
+name: BIG-IP traffic map
+
+on:
+  push:
+    branches: [rust]
+    paths: &traffic-map-paths
+      - .github/workflows/traffic-map.yml
+      - rust/bigip-traffic-map.rev
+      - rust/tcl-registry/src/traffic_map/**
+      - scripts/dev/sync-bigip-traffic-map.sh
+  pull_request:
+    paths: *traffic-map-paths
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash scripts/dev/sync-bigip-traffic-map.sh --check

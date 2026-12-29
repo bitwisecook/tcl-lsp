@@ -25,11 +25,12 @@
 //! appending these scripts to it is all they need to see them.
 
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use tcl_registry::hover::{OptionSpec, ScriptTiming};
 use tcl_registry::{
-    ArgRole, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords, Traits,
+    ArgRole, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords, ReturnElements,
+    Traits,
 };
 use tcl_syntax::list::list_element;
 use tcl_syntax::word_rules::WordValueRules;
@@ -39,9 +40,19 @@ use super::upvar_info::lower_frame_body;
 use crate::command_binding::{ModuleCommandBindings, ResolvedCommandTarget};
 use crate::ir::{Procedure, Script, Statement};
 use crate::ir_helpers::{ExecutionNamespace, nested_execution_bodies};
+use crate::registry_invocation::{EffectiveInvocationWord, effective_command_arguments};
+use crate::segmenter::segment_commands_local;
 
 /// Stands for a script that is computed: a call of a computed command.
 const COMPUTED_SCRIPT: &str = "{*}$_";
+
+/// Stands for a clause list that is built.
+const PLACEHOLDER_CLAUSES: &str = "{} {}";
+
+/// What a command whose body runs in another frame, or later, declares.
+const OTHER_FRAME_BODY: Traits = Traits::DEFINES_PROCEDURE
+    .union(Traits::BODY_RUNS_IN_OWN_FRAME)
+    .union(Traits::EVALUATES_IN_SHIFTED_FRAME);
 
 /// More distinct scripts than this in one frame count as computed.
 const MAX_CALLED_SCRIPTS: usize = 256;
@@ -52,6 +63,9 @@ pub(super) struct ProcedureBody<'m> {
     pub(super) procedure: &'m Procedure,
     /// [`with_called_bodies`] of the procedure's body.
     pub(super) body: Cow<'m, Script>,
+    /// The parameters whose value the procedure runs as a script in its own
+    /// frame: `s` in `proc run {s} {eval $s}`.
+    pub(super) script_params: BTreeSet<String>,
 }
 
 /// Every procedure of `module` in qualified-name order. A short name two
@@ -66,15 +80,16 @@ pub(super) fn procedure_bodies<'m>(
     entries.sort_by(|a, b| a.0.cmp(b.0));
     entries
         .into_iter()
-        .map(|(name, procedure)| ProcedureBody {
-            name,
-            procedure,
-            body: with_called_bodies(
-                &procedure.body,
-                registry,
-                aliases,
-                &procedure.execution_namespace,
-            ),
+        .map(|(name, procedure)| {
+            let (called, mut script_params) = Frame::new(registry, aliases, &procedure.body)
+                .called(&ExecutionNamespace::exact(&procedure.execution_namespace));
+            script_params.retain(|name| procedure.params.contains(name));
+            ProcedureBody {
+                name,
+                procedure,
+                body: followed_by(&procedure.body, called),
+                script_params,
+            }
         })
         .collect()
 }
@@ -87,7 +102,12 @@ pub(super) fn with_called_bodies<'a>(
     aliases: &ModuleCommandBindings,
     namespace: &str,
 ) -> Cow<'a, Script> {
-    let called = Frame::new(registry, aliases).called(body, &ExecutionNamespace::exact(namespace));
+    let (called, _) =
+        Frame::new(registry, aliases, body).called(&ExecutionNamespace::exact(namespace));
+    followed_by(body, called)
+}
+
+fn followed_by(body: &Script, called: Vec<Statement>) -> Cow<'_, Script> {
     if called.is_empty() {
         return Cow::Borrowed(body);
     }
@@ -106,21 +126,81 @@ struct Frame<'r> {
     /// The same scripts as statements, and what enclosed `uplevel` bodies run
     /// in frames of their own.
     called: Vec<Statement>,
+    body: &'r Script,
+    /// [`held_values`] of `body`, read when a script is first kept in one.
+    held: Option<BTreeMap<String, Vec<HeldValue>>>,
+    /// The variables whose value the frame runs as a script.
+    script_variables: BTreeSet<String>,
+}
+
+/// A value a `set` gives a variable.
+#[derive(Clone)]
+enum HeldValue {
+    /// It substitutes nothing.
+    Literal(String),
+    /// The text of the word that builds it.
+    Built(String),
+}
+
+/// The values the plain `set`s of `script` give each scalar.
+fn held_values(script: &Script) -> BTreeMap<String, Vec<HeldValue>> {
+    let mut held: BTreeMap<String, Vec<HeldValue>> = BTreeMap::new();
+    crate::ir::for_each_statement(script, &mut |stmt| match stmt {
+        Statement::AssignConst { name, value, .. } => held
+            .entry(name.clone())
+            .or_default()
+            .push(HeldValue::Literal(value.clone())),
+        Statement::AssignValue { name, value, .. } => {
+            let value = if value.contains(['$', '[', '\\']) {
+                HeldValue::Built(value.clone())
+            } else {
+                HeldValue::Literal(value.clone())
+            };
+            held.entry(name.clone()).or_default().push(value);
+        }
+        _ => {}
+    });
+    held
+}
+
+/// `name` when `word` is `$name` or `${name}`.
+fn scalar_read(word: &str) -> Option<&str> {
+    let name = word.strip_prefix('$')?;
+    Some(
+        name.strip_prefix('{')
+            .and_then(|name| name.strip_suffix('}'))
+            .unwrap_or(name),
+    )
+}
+
+fn followed_by_operands(script: &str, operands: &str) -> String {
+    match operands {
+        "" => script.to_owned(),
+        operands => format!("{script} {operands}"),
+    }
 }
 
 impl<'r> Frame<'r> {
-    fn new(registry: &'r CommandRegistry, aliases: &'r ModuleCommandBindings) -> Self {
+    fn new(
+        registry: &'r CommandRegistry,
+        aliases: &'r ModuleCommandBindings,
+        body: &'r Script,
+    ) -> Self {
         Self {
             registry,
             aliases,
             substitutions: BodySubstitutions::new(registry),
             pending: Vec::new(),
             called: Vec::new(),
+            body,
+            held: None,
+            script_variables: BTreeSet::new(),
         }
     }
 
-    fn called(mut self, body: &Script, namespace: &ExecutionNamespace) -> Vec<Statement> {
-        self.collect(body, namespace);
+    /// The scripts, and the variables that hold one.
+    fn called(mut self, namespace: &ExecutionNamespace) -> (Vec<Statement>, BTreeSet<String>) {
+        self.collect(self.body, namespace);
         let mut seen = BTreeSet::new();
         while let Some(source) = self.pending.pop() {
             if seen.contains(&source) {
@@ -142,15 +222,31 @@ impl<'r> Frame<'r> {
             self.called.extend(script.statements);
             seen.insert(source);
         }
-        self.called
+        (self.called, self.script_variables)
     }
 
     fn collect(&mut self, script: &Script, namespace: &ExecutionNamespace) {
         for stmt in &script.statements {
             if let Some(command_namespace) = statement_command_namespace(stmt, namespace) {
                 let aliases = self.aliases;
+                let values = written_values(stmt, self.registry);
                 aliases.for_each_resolved_invocation(stmt, command_namespace, |target, words| {
+                    let arguments = words.arguments();
+                    let prepended = arguments.len().saturating_sub(values.len());
+                    let arguments: Vec<_> = (0..arguments.len())
+                        .filter_map(|index| {
+                            let written = index
+                                .checked_sub(prepended)
+                                .and_then(|index| values.get(index)?.as_deref());
+                            written.map_or_else(
+                                || arguments.get(index),
+                                |value| Some(InvocationWord::Literal(value)),
+                            )
+                        })
+                        .collect();
+                    let words = InvocationWords::structured(words.head(), &arguments);
                     self.invocation(target, words, command_namespace);
+                    self.constructed(target, words, &written_texts(stmt), command_namespace);
                 });
                 let embedded: Vec<_> = self
                     .substitutions
@@ -158,11 +254,22 @@ impl<'r> Frame<'r> {
                     .all_commands()
                     .cloned()
                     .collect();
+                if let Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. } = stmt
+                    && let Some(tokens) = tokens
+                {
+                    self.held_command(&tokens.argv_texts, command_namespace);
+                }
                 for words in &embedded {
+                    let written: Vec<&str> = words.iter().map(|it| it.text.as_str()).collect();
+                    self.held_command(&written, command_namespace);
+                    let texts: Vec<&str> = words[1..].iter().map(|it| it.text.as_str()).collect();
                     aliases.for_each_resolved_command_words(
                         words,
                         command_namespace,
-                        |target, words| self.invocation(target, words, command_namespace),
+                        |target, words| {
+                            self.invocation(target, words, command_namespace);
+                            self.constructed(target, words, &texts, command_namespace);
+                        },
                     );
                 }
             }
@@ -174,8 +281,8 @@ impl<'r> Frame<'r> {
                     ..
                 } = stmt
                 {
-                    let called =
-                        Frame::new(self.registry, self.aliases).called(body, &body_namespace);
+                    let (called, _) =
+                        Frame::new(self.registry, self.aliases, body).called(&body_namespace);
                     if !called.is_empty() {
                         self.called.push(Statement::UpFrame {
                             span: *span,
@@ -216,17 +323,248 @@ impl<'r> Frame<'r> {
         }
     }
 
+    /// The scripts `target` builds from words that substitute, and runs in
+    /// this frame: `eval [list upvar 1 $nm v]`, `catch "upvar 1 $nm v"`. The
+    /// text is read as if it stood here, so `$nm` is still a parameter there.
+    /// It is one reading: the caller also counts such a script as computed.
+    /// A script that substitutes nothing is left to [`Self::invocation`].
+    fn constructed(
+        &mut self,
+        target: &ResolvedCommandTarget,
+        values: InvocationWords<'_>,
+        texts: &[&str],
+        namespace: &str,
+    ) {
+        if !target.registry_backed {
+            return;
+        }
+        let registry = self.registry;
+        let values = values.arguments();
+        let words: Vec<&str> = target
+            .prepended
+            .iter()
+            .map(String::as_str)
+            .chain(texts.iter().copied())
+            .collect();
+        let effect = registry.frame_effect(&target.command);
+        if let Some(start) =
+            effect.and_then(|effect| effect.current_frame_script_start(&words, registry))
+        {
+            if (start..words.len()).any(|index| values.literal_at(index).is_none()) {
+                self.constructed_script(&words[start..].join(" "), namespace);
+            }
+            return;
+        }
+        let surface = registry.own_surface_query();
+        let traits = registry.invocation_traits(&target.command, &words, surface);
+        if effect.is_some() || traits.intersects(OTHER_FRAME_BODY) {
+            return;
+        }
+        let built = |index: &usize| values.literal_at(*index).is_none();
+        let template = traits
+            .contains(Traits::PERFORMS_SUBSTITUTION)
+            .then(|| words.len().checked_sub(1))
+            .flatten();
+        let expressions = registry.arg_indices_for_role(&target.command, &words, ArgRole::Expr);
+        for index in expressions.into_iter().chain(template).filter(built) {
+            if let Some(text) = words.get(index) {
+                self.constructed_template(text);
+            }
+        }
+        // The registry reads a clause list by its elements, which the text of
+        // one that is built does not have.
+        let mut placed = words.clone();
+        let clause_list = placed.len().checked_sub(1).filter(built).filter(|last| {
+            placed[*last] = PLACEHOLDER_CLAUSES;
+            registry
+                .case_invocation(&target.command, &placed, surface)
+                .is_some_and(|(_, invocation)| invocation.clause_list_index == Some(*last))
+        });
+        if clause_list.is_none() {
+            placed.clone_from(&words);
+        }
+        for index in registry
+            .arg_indices_for_role(&target.command, &placed, ArgRole::Body)
+            .into_iter()
+            .filter(built)
+        {
+            if registry.script_timing(&target.command, &placed, index, surface)
+                != Some(ScriptTiming::SameInvocation)
+            {
+                continue;
+            }
+            let Some(text) = words.get(index) else {
+                continue;
+            };
+            if clause_list == Some(index) {
+                self.constructed_clauses(text, namespace);
+            } else {
+                self.constructed_script(text, namespace);
+            }
+        }
+    }
+
+    /// The scripts in the brackets of a string that is substituted again:
+    /// `subst "\[upvar 1 $nm v\]"`, `expr "\[upvar 1 $nm v\] eq {}"`.
+    fn constructed_template(&mut self, text: &str) {
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        let text = tcl_lexer::backslash_subst_in(text, config.escapes);
+        let mut at = 0;
+        while let Some(open) = text[at..].find('[').map(|found| at + found) {
+            at = open + 1;
+            if let Some(end) = tcl_lexer::command_substitution_end(&text, open) {
+                self.pending.push(text[open + 1..end - 1].to_owned());
+                at = end;
+            }
+        }
+    }
+
+    /// The scripts in a clause list that is built: each element that
+    /// substitutes is read as one, since a pattern that does changes nothing.
+    fn constructed_clauses(&mut self, text: &str, namespace: &str) {
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        if let Some(listed) = self.listed_command(text, config, namespace) {
+            for command in segment_commands_local(&listed, config) {
+                for word in &command.texts {
+                    self.constructed_script(word, namespace);
+                }
+            }
+            return;
+        }
+        let text = tcl_lexer::backslash_subst_in(text, config.escapes);
+        let rules = WordValueRules::of_profile(self.registry.profile());
+        for element in rules.split_list(&text).unwrap_or_default() {
+            if element.contains(['$', '[']) {
+                self.pending.push(element.to_string());
+            }
+        }
+    }
+
+    fn constructed_script(&mut self, text: &str, namespace: &str) {
+        if !text.contains(['$', '[']) {
+            return;
+        }
+        // A script kept in a variable first: `set s [list upvar 1 $nm v]; eval $s`.
+        let (word, operands) = text.split_once(' ').unwrap_or((text, ""));
+        if let Some(name) = scalar_read(word) {
+            self.script_variables.insert(name.to_owned());
+            if let Some((name, values)) = self.take_held(name) {
+                for value in &values {
+                    let (HeldValue::Literal(script) | HeldValue::Built(script)) = value;
+                    let script = followed_by_operands(script, operands);
+                    match value {
+                        HeldValue::Literal(_) => self.pending.push(script),
+                        HeldValue::Built(_) => self.constructed_script(&script, namespace),
+                    }
+                }
+                self.put_back(name, values);
+                return;
+            }
+        }
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        let script = self
+            .listed_command(text, config, namespace)
+            .unwrap_or_else(|| tcl_lexer::backslash_subst_in(text, config.escapes).into_owned());
+        self.pending.push(script);
+    }
+
+    /// The command `words` run when a variable holds its first words:
+    /// `set s [list upvar 1 $nm v]; {*}$s`, `set c upvar; $c 1 $nm v`. A value
+    /// that is neither literal nor a built list is an object or a computed
+    /// name, and stays the computed call it is.
+    fn held_command(&mut self, words: &[impl AsRef<str>], namespace: &str) {
+        let Some((head, operands)) = words.split_first() else {
+            return;
+        };
+        let head = head.as_ref();
+        let head = head.strip_prefix("{*}").unwrap_or(head);
+        if !head.starts_with(['$', '[']) {
+            return;
+        }
+        let operands: Vec<&str> = operands.iter().map(AsRef::as_ref).collect();
+        let operands = operands.join(" ");
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        if let Some(command) = self.listed_command(head, config, namespace) {
+            self.pending.push(followed_by_operands(&command, &operands));
+            return;
+        }
+        let Some((name, values)) = scalar_read(head).and_then(|name| self.take_held(name)) else {
+            return;
+        };
+        for value in &values {
+            let command = match value {
+                HeldValue::Literal(command) => Some(command.clone()),
+                HeldValue::Built(word) => self.listed_command(word, config, namespace),
+            };
+            self.pending
+                .extend(command.map(|command| followed_by_operands(&command, &operands)));
+        }
+        self.put_back(name, values);
+    }
+
+    /// What `name` holds. It is taken out so that a value which reads the
+    /// variable itself (`set s "$s x"`) ends.
+    fn take_held(&mut self, name: &str) -> Option<(String, Vec<HeldValue>)> {
+        let body = self.body;
+        self.held
+            .get_or_insert_with(|| held_values(body))
+            .remove_entry(name)
+    }
+
+    fn put_back(&mut self, name: String, values: Vec<HeldValue>) {
+        self.held.get_or_insert_default().insert(name, values);
+    }
+
+    /// The command a `[list COMMAND ARG …]` word builds, as it is written.
+    fn listed_command(
+        &self,
+        word: &str,
+        config: tcl_lexer::LexerConfig,
+        namespace: &str,
+    ) -> Option<String> {
+        let inner = word.strip_prefix('[')?.strip_suffix(']')?;
+        let commands = segment_commands_local(inner, config);
+        let [command] = commands.as_slice() else {
+            return None;
+        };
+        // `[set s [list upvar 1 $nm v]]` is the value it stores.
+        if let [Statement::AssignValue { value, .. }] = lower_frame_body(inner, self.registry)
+            .top_level
+            .statements
+            .as_slice()
+        {
+            return self.listed_command(value, config, namespace);
+        }
+        let operands: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+        let targets = self.aliases.targets(command.texts.first()?, namespace);
+        let builds_a_list = |target: &ResolvedCommandTarget| {
+            target.registry_backed
+                && target.prepended.is_empty()
+                && self
+                    .registry
+                    .resolve_invocation(
+                        &target.command,
+                        &operands,
+                        self.registry.own_surface_query(),
+                    )
+                    .is_some_and(|invocation| {
+                        invocation.semantics.return_elements
+                            == Some(ReturnElements::ListOfArgs { from: 0 })
+                    })
+        };
+        let start = command.argv.get(1)?.span.start() as usize;
+        (!targets.is_empty() && targets.iter().all(builds_a_list))
+            .then(|| inner.get(start..).map(str::to_owned))
+            .flatten()
+    }
+
     fn bodies(&mut self, head: &str, arguments: InvocationArguments<'_>) {
         let registry = self.registry;
         let spellings = spellings(arguments);
         let surface = registry.own_surface_query();
         if registry
             .invocation_traits(head, &spellings, surface)
-            .intersects(
-                Traits::DEFINES_PROCEDURE
-                    | Traits::BODY_RUNS_IN_OWN_FRAME
-                    | Traits::EVALUATES_IN_SHIFTED_FRAME,
-            )
+            .intersects(OTHER_FRAME_BODY)
         {
             return;
         }
@@ -280,6 +618,38 @@ impl<'r> Frame<'r> {
                 tokens: None,
             });
         }
+    }
+}
+
+/// The value of each argument of `stmt` that substitutes nothing. A quoted
+/// script with an escape in it (`if 1 "puts \$b"`) is as known as a braced one.
+fn written_values(stmt: &Statement, registry: &CommandRegistry) -> Vec<Option<String>> {
+    let (Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. }) = stmt else {
+        return Vec::new();
+    };
+    let Some(tokens) = tokens else {
+        return Vec::new();
+    };
+    effective_command_arguments(
+        tokens,
+        &crate::dynamic_names::lexer_config_for(registry),
+        WordValueRules::of_profile(registry.profile()),
+    )
+    .into_iter()
+    .map(|word| match word {
+        EffectiveInvocationWord::Literal(value) => Some(value),
+        _ => None,
+    })
+    .collect()
+}
+
+/// Each argument of `stmt` as the segmenter spells it.
+fn written_texts(stmt: &Statement) -> Vec<&str> {
+    match stmt {
+        Statement::Call { args, .. } | Statement::Barrier { args, .. } => {
+            args.iter().map(String::as_str).collect()
+        }
+        _ => Vec::new(),
     }
 }
 

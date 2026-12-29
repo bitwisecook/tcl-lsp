@@ -61,6 +61,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             connection_side: ConnectionSide::Both,
             ..SideEffect::DEFAULT
         }],
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -88,6 +89,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             ..SideEffect::DEFAULT
         }],
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -144,6 +146,7 @@ pub const fn spec() -> CommandSpec {
             connection_side: ConnectionSide::Both,
             ..SideEffect::DEFAULT
         }],
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

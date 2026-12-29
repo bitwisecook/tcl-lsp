@@ -115,7 +115,9 @@ fn collect_scope_entries(
     out: &mut Vec<SymbolEntry>,
 ) {
     let mut procs: Vec<&ProcDef> = scope.procs.values().collect();
-    procs.sort_by_key(|p| p.name_span.start());
+    procs.sort_by(|a, b| {
+        (a.name_span.start(), &a.qualified_name).cmp(&(b.name_span.start(), &b.qualified_name))
+    });
     for proc in procs {
         let params = proc.params.iter().map(|p| p.name.clone()).collect();
         out.push(SymbolEntry {
@@ -129,7 +131,9 @@ fn collect_scope_entries(
 
     if matches!(scope.kind, ScopeKind::Global | ScopeKind::Namespace) {
         let mut vars: Vec<&VarDef> = scope.variables.values().collect();
-        vars.sort_by_key(|v| v.definition_span.start());
+        vars.sort_by(|a, b| {
+            (a.definition_span.start(), &a.name).cmp(&(b.definition_span.start(), &b.name))
+        });
         for var in vars {
             out.push(SymbolEntry {
                 kind: "variable",

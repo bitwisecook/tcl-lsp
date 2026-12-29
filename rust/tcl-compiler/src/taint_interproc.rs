@@ -412,6 +412,8 @@ fn return_ctx<'a>(
         taint_summaries: Some(summaries),
         instance_classes: Some(instance_classes),
         source_position: None,
+        depth: 0,
+        pass: 0,
     }
 }
 

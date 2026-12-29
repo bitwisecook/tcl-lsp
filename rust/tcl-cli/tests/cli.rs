@@ -6451,3 +6451,169 @@ fn diag_interval_w230_reads_only_substituted_words_in_order_2954() {
         );
     }
 }
+
+/// A call that may leave the loop keeps a store alive, but a read after it is
+/// not reported as unset (#3371).
+#[test]
+fn a_possible_jump_reports_no_unset_variable() {
+    let set_up = "proc rd {ch} {set c [catch {gets $ch} l]; return -code $c $l}\n";
+    for body in [
+        "foreach x {a b} {set line [rd $f]; lappend r $line}; return $line$r",
+        "while 1 {set line [rd $f]; if {$line eq {}} break}; return $line",
+        "for {set i 0} {$i < 3} {incr i} {set line [rd $f]}; return $line",
+        "foreach x $f {set line [rd $f]}; if {$line < 3} {set line 4}; return $line",
+        "foreach x $f {lappend r [uplevel 1 $x]}; return $r",
+        "for {set i 0} {$i < $f} {incr i} {set r $i; uplevel 1 $f}; return $r",
+        "foreach x $f {foreach y $x {set r [uplevel 1 $y]}}; return $r",
+        "foreach i {1 2} {set n 1; try {try {set r [break]} finally {set m $n}} finally {puts $m}}",
+    ] {
+        let source = format!("{set_up}proc main {{f}} {{{body}}}\n");
+        let found = run_tcl_allow_failure(&["diag", "--source", &source]);
+        let found = String::from_utf8_lossy(&found);
+        assert!(!found.contains("W210"), "{source}\n{found}");
+    }
+    // A pass that may not store still leaves the variable unset.
+    let source = "proc main {f} {foreach x $f {if {$x} {set r [uplevel 1 $x]}}; return $r}\n";
+    let found = run_tcl_allow_failure(&["diag", "--source", source]);
+    let found = String::from_utf8_lossy(&found);
+    assert!(found.contains("W210"), "{source}\n{found}");
+}
+
+/// `-dict` takes the place of the name and value words of `set_property` and
+/// `add_hw_probe_enum`, and of the objects of `apply_bd_automation` (UG835).
+/// The calls are the guide's own (#3546).
+#[test]
+fn a_vivado_dict_option_replaces_positional_words_3546() {
+    let missing = |call: &str| {
+        let out = run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            "xilinx-eda-tcl",
+            "--source",
+            call,
+        ]);
+        String::from_utf8_lossy(&out).contains("\"E002\"")
+    };
+    for call in [
+        "set_property -dict \"POST_CRC enable POST_CRC_ACTION correct_and_continue\" [current_design]",
+        "set_property -dict {PACKAGE_PIN W5 IOSTANDARD LVCMOS33} [get_ports clk]",
+        "set_property -quiet -dict {PACKAGE_PIN W5} [get_ports clk]",
+        "set_property internal_vref {0.75} [get_iobanks 0]",
+        "add_hw_probe_enum -dict {ZERO eq5'h00 RED eq5'h12} [get_hw_probes op1]",
+        "add_hw_probe_enum -no_gui_update -dict {ZERO eq5'h00} [get_hw_probes op1]",
+        "apply_bd_automation -rule xilinx.com:bd_rule:board -dict {/net1 {WIDTH 32}}",
+    ] {
+        assert!(!missing(call), "{call}");
+    }
+    for call in [
+        "set_property -dict {PACKAGE_PIN W5}",
+        "set_property PACKAGE_PIN [get_ports clk]",
+        "set_property -quiet PACKAGE_PIN W5",
+        "add_hw_probe_enum -dict {ZERO eq5'h00}",
+        "add_hw_probe_enum ZERO [get_hw_probes op1]",
+        "apply_bd_automation -rule xilinx.com:bd_rule:board",
+    ] {
+        assert!(missing(call), "{call}");
+    }
+}
+
+/// #3192: procedures that one word defines are listed in one order.
+#[test]
+fn symbols_of_one_computed_name_have_a_stable_order_3192() {
+    let source = "foreach n {q w e r t y u i} {proc fmt_$n {} {}}\n";
+    let list = || String::from_utf8(run_tcl(&["symbols", "--source", source])).expect("utf-8");
+    let first = list();
+    let names: Vec<_> = first
+        .lines()
+        .filter(|line| line.starts_with("function"))
+        .collect();
+    assert_eq!(names.len(), 8, "{first}");
+    assert!(names.is_sorted(), "{first}");
+    assert_eq!(list(), first);
+}
+
+/// #3498: BIG-IP 21.1.0.4 refuses `proc p {n}{…}` at the top of a rule posted
+/// to iControl REST. A `${name}` or `\}` word does not end at its brace.
+#[test]
+fn minify_keeps_the_space_big_ip_needs_between_braces_3498() {
+    let source = "proc p {n} { return $n }\nwhen HTTP_REQUEST {\n    if {$x} {log local0. [call p 1]}\n    log local0. [list ${a-b} {x y}][list a\\} {x y}]\n}\n";
+    for tier in [&[][..], &["--compact"], &["--aggressive"]] {
+        let args = [
+            &["minify", "--dialect", "f5-irules", "--source", source],
+            tier,
+        ]
+        .concat();
+        let out = String::from_utf8(run_tcl(&args)).expect("utf-8 output");
+        assert!(out.contains("} {return $"), "{out}");
+        assert!(out.contains("if {$x}{log "), "{out}");
+        assert!(out.contains("[list ${a-b} {x y}]"), "{out}");
+        assert!(out.contains("[list a\\} {x y}]"), "{out}");
+    }
+}
+
+/// #3490: BIG-IP 21.1.0.4 refuses these words shortened, or reads them as
+/// something else, so every tier of `tcl minify` writes them whole. The words
+/// it does take shortened stay short.
+#[test]
+fn minify_keeps_the_irule_words_big_ip_compares_whole_3490() {
+    let minify = |tier: &[&str], body: &str| {
+        let source = format!("when HTTP_REQUEST {{\n    {body}\n}}\n");
+        let args = [
+            &["minify", "--dialect", "f5-irules", "--source", &source],
+            tier,
+        ]
+        .concat();
+        String::from_utf8(run_tcl(&args)).expect("utf-8 output")
+    };
+    let tiers: [&[&str]; 3] = [&[], &["--compact"], &["--aggressive"]];
+    for body in [
+        "class match -value -- a equals dg",
+        "class lookup a dg",
+        "class search -value dg equals a",
+        "class size dg",
+        "class exists dg",
+        "class startsearch dg",
+        "HTTP::header exists a",
+        "HTTP::header names",
+        "HTTP::header count",
+        "HTTP::header replace a b",
+        "HTTP::header remove a",
+        "HTTP::cookie exists a",
+        "HTTP::cookie value a",
+        "HTTP::cookie names",
+        "HTTP::uri -normalized",
+        "HTTP::path -normalized",
+        "HTTP::query -normalized",
+        "HTTP::respond 200 -version 1.1 content x noserver",
+        "LB::status pool p",
+        "trace vinfo s",
+        "lsearch -exact {a b} a",
+        "lsearch -glob {a b} a",
+        "lsearch -regexp {a b} a",
+        "log -noname local0. x",
+        "connect -timeout 100 -idle 30 -status st 192.0.2.1:80",
+        "send -timeout 100 -status st abc x",
+        "recv -timeout 100 -status st 10 abc",
+    ] {
+        for tier in tiers {
+            let out = minify(tier, body);
+            assert!(out.contains(body), "{tier:?} {body}: {out}");
+        }
+    }
+    for (body, short) in [
+        ("string length abc", "string le abc"),
+        ("info exists s", "info ex s"),
+        ("clock seconds", "clock se"),
+        ("array names a", "array na a"),
+        ("table lookup k", "table lo k"),
+        ("SSL::cipher name", "SSL::cipher n"),
+    ] {
+        for tier in tiers {
+            let out = minify(tier, body);
+            assert!(out.contains(short), "{tier:?} {body}: {out}");
+        }
+    }
+    let out = minify(&["--aggressive"], "lsort -integer {2 1}");
+    assert!(out.contains("lsort -int "), "{out}");
+}

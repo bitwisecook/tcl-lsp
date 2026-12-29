@@ -964,6 +964,9 @@ pub struct Analyser {
     /// — they run unconditionally, so a deletion inside one is still
     /// straight-line.
     pub control_flow_body_depth: u32,
+    /// A `rename` with a relative `OLD` ran in a named namespace, so which
+    /// command it took depends on the commands known there.
+    pub(super) rename_source_is_relative: bool,
     /// Depth of enclosing branch-selected bodies whose selector reads a debug
     /// flag — a `static::` variable, or a name assigned by an event that runs
     /// less often than once per request.
@@ -1454,12 +1457,6 @@ pub struct Analyser {
     /// of recursing into it immediately.  Set only for the shell pass; the
     /// per-body passes run with it `false` so nested defs walk in place.
     pub defer_proc_bodies: bool,
-    /// Set by the per-item shell walk when it meets a definer only the
-    /// workspace's packs declare — a command whose overlaid spec carries a
-    /// definition-body grammar the un-overlaid store the shell reads lacks —
-    /// so [`Self::analyse_per_item_with`] takes the full path
-    /// ([`super::per_item::PerItemFallback::PackDefiner`]).
-    pub(super) pack_definer_seen: bool,
     /// When `true`, [`Self::define_var`] runs in **structural rebind** mode:
     /// it skips the W215 unreachable-name check *and* the
     /// `record_qualified_var_ref` occurrence record.  Set only while the
@@ -2066,6 +2063,7 @@ impl Analyser {
             builtin_dialect: None,
             conditional_depth: 0,
             control_flow_body_depth: 0,
+            rename_source_is_relative: false,
             irules_debug_gate_depth: 0,
             body_depth: 0,
             presubstituted_args: false,
@@ -2132,7 +2130,6 @@ impl Analyser {
             workspace_subclass_methods: None,
             workspace_class_defs: None,
             defer_proc_bodies: false,
-            pack_definer_seen: false,
             structural_rebind: false,
             deferred_bodies: Vec::new(),
             minted_synthetic_names: std::collections::HashSet::new(),
@@ -2794,6 +2791,18 @@ impl Analyser {
         self.original_event_bodies = self.event_body_spans(&segments, &self.head_identities);
         if let Some(command) = segments.last() {
             self.capture_unfinished_event(command);
+            if self.capture_event_substitutions
+                && !self.profile.is_irules()
+                && self.seed_namespace_key.is_none()
+            {
+                super::scope::capture_open_root_substitution(
+                    source,
+                    command,
+                    self.registry.as_deref().expect("registry just stashed"),
+                    file_config,
+                    &mut self.result.event_substitution_commands,
+                );
+            }
         }
         segments
     }
@@ -3555,6 +3564,13 @@ impl Analyser {
                 offsets.retain(|&off| !self.result.offset_is_inside_any_definition_body(off));
                 (!offsets.is_empty()).then_some((name, offsets))
             })
+            .collect();
+        self.result.deleted_namespaces = self
+            .head_identities
+            .deleted_namespaces()
+            .iter()
+            .filter(|&&(_, off)| !self.result.offset_is_inside_any_definition_body(off))
+            .cloned()
             .collect();
     }
 

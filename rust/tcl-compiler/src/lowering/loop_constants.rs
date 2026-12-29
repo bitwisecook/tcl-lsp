@@ -82,8 +82,11 @@ impl Scan<'_> {
             }
             let barrier = crate::dynamic_names::invocation_barrier(
                 &words,
-                self.registry,
-                &DeclaredFrameEffects::default(),
+                crate::dynamic_names::Commands {
+                    registry: self.registry,
+                    declared: &DeclaredFrameEffects::default(),
+                    global_frame: true,
+                },
                 self.config,
             );
             if barrier.writes || barrier.destroys {

@@ -454,6 +454,12 @@ pub enum SyntheticMarker {
     /// site widens. It sits *beside* the call it widens for, which is why
     /// naming the callee on it would make codegen run the callee twice.
     CallerFrameOpaque,
+    /// A callee that may write any global: it writes a name the source does
+    /// not show (`set $target 1`) or runs an unreadable script at the global
+    /// frame. The site widens as it does for [`Self::CallerFrameOpaque`], but
+    /// the callee reads no local of its caller. A caught script that may write
+    /// any name (`catch {return {*}$opts}`) has the same marker.
+    GlobalFrameOpaque,
     /// A call to code the module cannot see — a head the module cannot name
     /// (a literal it neither defines nor the registry ships, an alias to the
     /// unresolved-command handler, a binding the source-order timeline cannot
@@ -479,6 +485,11 @@ pub enum SyntheticMarker {
     /// The names are *may*-definitions of the statement, as the writes the arms
     /// of a `switch` make themselves are ([`crate::ssa::switch_may_defs`]).
     ArmWrites,
+    /// A link (`global`, `variable`, `upvar`) or a variable trace a statement
+    /// makes in this frame through a substitution or under another name,
+    /// stated as the command that makes it, with that command's words. What
+    /// the statement writes is stated beside it.
+    FrameLink,
 }
 
 /// Where the statement whose words a [`SyntheticMarker::WordEffects`]
@@ -1079,6 +1090,9 @@ pub struct TryHandler {
     pub var_name: Option<String>,
     /// Variable bound to the options dict, if any.
     pub options_var: Option<String>,
+    /// The variable-list word when it substitutes (`on error $names …`): it
+    /// may bind any variable, and the two fields above are `None`.
+    pub vars_word: Option<String>,
     /// Handler body.
     pub body: Script,
     /// Source span of the handler body.
@@ -1088,6 +1102,16 @@ pub struct TryHandler {
     /// body (Tcl `try` semantics, mirroring `switch`). `body` is an
     /// empty script in that case — the `-` is *not* a command call.
     pub fallthrough: bool,
+}
+
+impl TryHandler {
+    /// The handler's own words that substitute, which Tcl evaluates before the
+    /// `try` runs its body: a computed `trap` selector and variable list.
+    pub(crate) fn substituted_words(&self) -> impl Iterator<Item = &str> {
+        let selector = (self.kind == HandlerMatch::ErrorCodePrefix && self.trap_pattern.is_none())
+            .then_some(self.match_arg.as_str());
+        selector.into_iter().chain(self.vars_word.as_deref())
+    }
 }
 
 /// A `switch` arm: pattern + body.
@@ -1125,6 +1149,9 @@ pub struct SwitchArm {
 pub struct ForeachIterator {
     /// Variable names assigned each iteration.
     pub vars: Vec<String>,
+    /// The variable-list word when it substitutes (`foreach $names …`): it may
+    /// bind any variable, and [`Self::vars`] is empty.
+    pub vars_word: Option<String>,
     /// Source text of the list argument.
     pub list_arg: String,
     /// Whether the *list* word was a brace-string literal
@@ -1981,6 +2008,9 @@ pub struct OoDefinitionEvidence {
     /// object's namespace current and create a command there that shadows a
     /// relative head in that object's method bodies (#2607).
     pub receiver_namespace_script_reachable: bool,
+    /// A member forwards a method to a command that may make a loop jump:
+    /// `break` itself, or one the registry does not know.
+    pub forwards_a_jump: bool,
 }
 
 /// What a [`Module`]'s top level holds.
@@ -2034,6 +2064,27 @@ impl DeferredWrites {
     #[must_use]
     pub fn is_clear(&self) -> bool {
         self.names.is_empty() && !self.any
+    }
+}
+
+/// The variable traces that commands of the module's bodies install or remove.
+///
+/// Lowering also finds traces in scripts the module only spells, such as
+/// `uplevel 1 [list trace add variable $v read cb]`. Those stop a rewrite, but
+/// they are too weak a sign to call the variables' values tainted.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StatedVariableTraces {
+    /// The literal names, the leading `::` stripped.
+    pub names: std::collections::BTreeSet<String>,
+    /// A command traces a name computed at run time.
+    pub any: bool,
+}
+
+impl StatedVariableTraces {
+    /// Whether one of these traces may watch `name`.
+    #[must_use]
+    pub fn may_watch(&self, name: &str) -> bool {
+        self.any || self.names.contains(name)
     }
 }
 
@@ -2208,8 +2259,13 @@ pub struct Module {
     /// `true` when a variable-trace install/remove call was seen with a
     /// non-literal variable-name target (`trace add variable $name ...`).
     /// Forces the propagation optimiser to treat *every* variable as
-    /// potentially traced.
+    /// potentially traced. Also set for a trace on a link to a variable of
+    /// another frame (`upvar 1 $n v; trace add variable v ...`).
     pub has_dynamic_variable_trace: bool,
+    /// The part of [`Self::traced_variables`] and
+    /// [`Self::has_dynamic_variable_trace`] that the module's own commands
+    /// state, see [`StatedVariableTraces`].
+    pub stated_variable_traces: StatedVariableTraces,
     /// The variables the scripts the module stores as callbacks write — see
     /// [`DeferredWrites`]. Populated after lowering, beside
     /// [`Self::traced_variables`].
@@ -2827,6 +2883,7 @@ mod tests {
             span: Span::new(0, 30),
             iterators: vec![ForeachIterator {
                 vars: vec!["k".into(), "v".into()],
+                vars_word: None,
                 list_arg: "$dict".into(),
                 list_braced: false,
             }],
@@ -2885,6 +2942,7 @@ mod tests {
                 trap_pattern: None,
                 var_name: Some("e".into()),
                 options_var: None,
+                vars_word: None,
                 body: Script::new(),
                 body_span: Span::new(30, 40),
                 fallthrough: false,

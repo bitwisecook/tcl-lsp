@@ -129,7 +129,7 @@ t7-dynamic	72_uplevel_eval	default	15	1	0	0
 t7-dynamic	72_uplevel_eval	analysis	8	1	9	0
 t7-dynamic	72_uplevel_eval	native	0	0	11	4
 t7-dynamic	73_coroutine	default	12	1	0	0
-t7-dynamic	73_coroutine	analysis	4	1	13	0
+t7-dynamic	73_coroutine	analysis	4	1	12	0
 t7-dynamic	73_coroutine	native	0	0	13	4
 t7-dynamic	74_dynamic_names	default	11	1	0	0
 t7-dynamic	74_dynamic_names	analysis	2	1	13	0

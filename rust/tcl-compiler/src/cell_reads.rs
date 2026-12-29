@@ -1013,6 +1013,12 @@ fn link_sites(
             continue;
         }
         for (index, statement) in ssa_block.statements.iter().enumerate() {
+            // The statement that makes a link stated ahead of it is read for it,
+            // in its place among the statement's writes.
+            if statement.statement.synthetic_marker() == Some(crate::ir::SyntheticMarker::FrameLink)
+            {
+                continue;
+            }
             let steps = link_transitions(&statement.statement, registry, true);
             let own = if steps.iter().any(|step| step.embedded) {
                 own_writes(&statement.statement, registry)

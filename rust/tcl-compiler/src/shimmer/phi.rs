@@ -37,14 +37,14 @@ use tcl_registry::value_transfer::Existence;
 
 use crate::cfg::{BlockId, Function as CfgFunction};
 use crate::sccp::{SccpResult, cfg_order};
-use crate::ssa::{Phi, SsaFunction, Symbol, ValueKey, Version};
+use crate::ssa::{Phi, SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice, TypeShape};
 
 use super::span::{def_range_map, phi_span};
 pub(super) use super::thunking::observed_phis;
 use super::thunking::{
-    DefSpanLookup, destructure_foreach_blocks, empty_value_versions, enclosing_loop_blocks,
-    per_loop_body_types, per_loop_type_span,
+    DefSpanLookup, Seeds, destructure_foreach_blocks, enclosing_loop_blocks, per_loop_body_types,
+    per_loop_type_span, seed_versions,
 };
 use super::{ShimmerWarning, type_name};
 
@@ -58,7 +58,7 @@ struct PhiCtx<'a> {
     cfg: &'a CfgFunction,
     ssa: &'a SsaFunction,
     types: &'a HashMap<ValueKey, TypeLattice>,
-    empty_by_name: &'a HashMap<Symbol, HashSet<Version>>,
+    seeds: &'a Seeds,
     def_map: &'a HashMap<ValueKey, tcl_lexer::Span>,
     /// Destructure-foreach blocks excluded from in-loop def anchoring —
     /// see [`destructure_foreach_blocks`].
@@ -85,7 +85,7 @@ struct LoopScope<'a> {
 }
 
 /// The per-predecessor type evidence of one phi's incomings, split by
-/// loop-body vs entry edges (empty-literal versions excluded).
+/// loop-body vs entry edges (seed literals excluded).
 #[derive(Default)]
 struct IncomingTypes {
     entry_types: HashSet<TclType>,
@@ -96,18 +96,20 @@ struct IncomingTypes {
 
 /// The type evidence one incoming version brings to a merge, or `None` when
 /// it brings none: version 0, an arm on which the variable is unbound
-/// (`if {$c} {unset x}`, #2133), an untyped value or the empty literal.
-fn incoming_type<'a>(ctx: &PhiCtx<'a>, key: ValueKey) -> Option<&'a TypeLattice> {
+/// (`if {$c} {unset x}`, #2133), an untyped value or a seed literal, which
+/// `from_loop` narrows to the empty one.
+fn incoming_type<'a>(ctx: &PhiCtx<'a>, key: ValueKey, from_loop: bool) -> Option<&'a TypeLattice> {
     if key.1 == 0 || ctx.existence.get(&key) == Some(&Existence::Unbound) {
         return None;
     }
     let lattice = ctx.types.get(&key)?;
-    let is_empty = ctx
-        .empty_by_name
-        .get(&key.0)
-        .is_some_and(|s| s.contains(&key.1));
+    let is_seed = if from_loop {
+        ctx.seeds.holds_in_loop(key)
+    } else {
+        ctx.seeds.holds(key)
+    };
     match lattice.kind() {
-        TypeKind::Known if !is_empty => Some(lattice),
+        TypeKind::Known if !is_seed => Some(lattice),
         TypeKind::Shimmered => Some(lattice),
         _ => None,
     }
@@ -138,12 +140,15 @@ fn resolve_shimmered_incoming(
     } else {
         (key.0, ctx.ssa.binding_version(key.0, key.1))
     };
-    let Some(lattice) = incoming_type(ctx, typed) else {
+    let Some(lattice) = incoming_type(ctx, typed, false) else {
         return true;
     };
     if lattice.kind() == TypeKind::Known {
         out.extend(lattice.tcl_type());
         return true;
+    }
+    if let Some(&from) = ctx.seeds.copies.get(&key) {
+        return resolve_shimmered_incoming(ctx, from, seen, out);
     }
     let Some(&(block, phi)) = ctx.phis.get(&key) else {
         return false;
@@ -166,7 +171,8 @@ fn classify_incoming_types(
     let mut out = IncomingTypes::default();
     let mut seen = HashSet::from([(phi.name, phi.version)]);
     for (pred, &inc_ver) in &phi.incoming {
-        let Some(inc_type) = incoming_type(ctx, (phi.name, inc_ver)) else {
+        let from_loop = loop_blocks.contains(ctx.cfg.block_name(*pred));
+        let Some(inc_type) = incoming_type(ctx, (phi.name, inc_ver), from_loop) else {
             continue;
         };
         if inc_type.kind() == TypeKind::Shimmered {
@@ -181,7 +187,7 @@ fn classify_incoming_types(
                 out.has_shimmered_incoming = true;
             }
         } else if let Some(t) = inc_type.tcl_type() {
-            if loop_blocks.contains(ctx.cfg.block_name(*pred)) {
+            if from_loop {
                 out.body_types.insert(t);
             } else {
                 out.entry_types.insert(t);
@@ -259,7 +265,7 @@ fn classify_phi_shimmer(
         let look = DefSpanLookup {
             ssa: ctx.ssa,
             types: ctx.types,
-            empty_by_name: ctx.empty_by_name,
+            seeds: ctx.seeds,
             def_map: ctx.def_map,
             destructure: ctx.destructure,
         };
@@ -331,18 +337,18 @@ pub(crate) fn find_phi_shimmers(
 ) -> Vec<ShimmerWarning> {
     let executable_blocks: &HashSet<BlockId> = &sccp.executable_blocks;
     let def_map = def_range_map(ssa);
-    let empty_by_name = empty_value_versions(ssa);
+    let seeds = seed_versions(ssa, types);
     let destructure = destructure_foreach_blocks(cfg);
     // A phi weighs only the loops it sits in, as the S102 thunking pass
     // does: a sibling loop that reuses the name (`for {set i 0} …` then
     // `foreach i $l …`) never carries its type around this loop's back edge.
     let enclosing = enclosing_loop_blocks(cfg, loop_blocks);
-    let array_syms = super::thunking::array_element_symbols(cfg, ssa);
+    let array_syms = super::thunking::array_element_symbols(ssa);
     let ctx = PhiCtx {
         cfg,
         ssa,
         types,
-        empty_by_name: &empty_by_name,
+        seeds: &seeds,
         def_map: &def_map,
         destructure: &destructure,
         array_syms: &array_syms,
@@ -369,9 +375,8 @@ pub(crate) fn find_phi_shimmers(
         let scope_blocks = loop_blocks
             .contains(block_name)
             .then(|| enclosing.get(block_name).unwrap_or(loop_blocks));
-        let body_types = scope_blocks.map(|blocks| {
-            per_loop_body_types("", blocks, &destructure, ssa, types, &empty_by_name)
-        });
+        let body_types = scope_blocks
+            .map(|blocks| per_loop_body_types("", blocks, &destructure, ssa, types, &seeds));
         let scope = scope_blocks
             .zip(body_types.as_ref())
             .map(|(blocks, body_types)| LoopScope { blocks, body_types });
