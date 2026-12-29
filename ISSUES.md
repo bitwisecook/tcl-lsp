@@ -10,21 +10,23 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Lane | fails | check | unproven | passes | covered | total |
 | --- | --- | --- | --- | --- | --- | --- |
-| A | 0 | 2 | 0 | 130 | 52 | 184 |
-| B | 9 | 15 | 12 | 60 | 24 | 120 |
+| A | 0 | 2 | 0 | 132 | 52 | 186 |
+| B | 11 | 15 | 12 | 62 | 24 | 124 |
 | C | 1 | 1 | 5 | 11 | 4 | 22 |
-| D | 0 | 0 | 3 | 0 | 132 | 135 |
-| E | 4 | 2 | 7 | 4 | 74 | 91 |
-| F | 2 | 3 | 14 | 0 | 162 | 181 |
+| D | 2 | 0 | 3 | 1 | 132 | 138 |
+| E | 10 | 3 | 7 | 6 | 74 | 100 |
+| F | 7 | 3 | 14 | 10 | 162 | 196 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
-| H | 0 | 1 | 12 | 3 | 0 | 16 |
+| H | 1 | 1 | 12 | 3 | 0 | 17 |
 | J | 1 | 0 | 0 | 1 | 1 | 3 |
-| all | 17 | 24 | 71 | 210 | 449 | 771 |
+| all | 33 | 25 | 71 | 227 | 449 | 805 |
 
 ## Lane A
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3592](https://github.com/bitwisecook/tcl-lsp/issues/3592) Miscompile: a procedure defined again in a branch that does not run hides what the first definition rebinds (`minify`, O101) | open | passes | `tcl minify` and `tcl opt` leave the program's output alone. Only the first form was run. Needs a named test |
+| [#3605](https://github.com/bitwisecook/tcl-lsp/issues/3605) Miscompile: O107 deletes the code after a loop or condition on an instance variable that `my` or `next` changes (also false W241 and I230) (2.2.8) | open | passes | the first three rows print the same after `opt` and `minify --aggressive`; no W241 or I230. Needs a named test |
 | [#3565](https://github.com/bitwisecook/tcl-lsp/issues/3565) Miscompile: a `catch` or `try` handler variable literally named `$i` or `${i}` is taken as `i` | open | passes | all six forms print `1` before and after `tcl opt` in tclsh 8.6. Needs a named test |
 | [#3566](https://github.com/bitwisecook/tcl-lsp/issues/3566) Miscompile: a store is deleted though a procedure reads it through `upvar` in a helper's `uplevel` script or in `apply` | open | passes | the store stays in all three forms, output 5 before and after. Needs a named test |
 | [#3570](https://github.com/bitwisecook/tcl-lsp/issues/3570) Miscompile: O101 rewrites `if ![info exists a] …` to `if 0] …`, a syntax error (2.2.8) | open | passes | `if ![info exists a]` folds to `if 0 {…}`, whole word replaced. Needs a named test |
@@ -214,6 +216,10 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3590](https://github.com/bitwisecook/tcl-lsp/issues/3590) Lost W210: a script that `catch {after 0 {…}}`, `catch {uplevel #0 {…}}` or `catch {namespace eval q {…}}` runs | open | fails | no W210 in the four forms; the plain `catch {puts $x}` has it |
+| [#3593](https://github.com/bitwisecook/tcl-lsp/issues/3593) W210 false positive: a parameter of a procedure that another procedure defines | open | passes | no W210 on the parameter. Needs a named test |
+| [#3598](https://github.com/bitwisecook/tcl-lsp/issues/3598) False E003: `cleanupTests 1` and `runAllTests SHELL` are reported as too many arguments (2.2.8) | open | passes | no E003 for one argument, E003 for two. Needs a named test |
+| [#3599](https://github.com/bitwisecook/tcl-lsp/issues/3599) False errors in tcltest bodies that are meant to fail: `-errorCode`, and `catch` in a test (2.2.8) | open | fails | both tests get E002 |
 | [#3574](https://github.com/bitwisecook/tcl-lsp/issues/3574) Lost W210: an `unset` directly before the read, in a loop that also runs a computed `switch` or `if` body inside `[…]` | open | fails | no W210 or W213 in either form |
 | [#3575](https://github.com/bitwisecook/tcl-lsp/issues/3575) W210 missed: an unused `upvar` link, `append a`, `lset a 0 1`, and a nested `catch {dict with …}` | open | fails | right for `never a` and `append a`, plain and nested, and for the nested `catch {dict with …}`. No W210 for `lset a 0 1`, plain or nested, or for the plain `catch {dict with d {set a 1}}` |
 | [#3559](https://github.com/bitwisecook/tcl-lsp/issues/3559) W210 false positive: a variable set in a `catch` body that also has an `if` or a loop | open | passes | no W210 with `if`, `while` or `foreach` in the `catch` body. Needs a named test |
@@ -366,6 +372,9 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3620](https://github.com/bitwisecook/tcl-lsp/issues/3620) Runtimes: `namespace forget` keeps an imported command in the standalone runtime, and `tclvm` misses the first link of an import chain | open | fails | `tclvm`: `namespace forget ::b::x1` leaves `::c::x1`; the simple pattern is right. Standalone runtime not run |
+| [#3621](https://github.com/bitwisecook/tcl-lsp/issues/3621) `tclvm` cannot load packages of the library named by `TCL_LIBRARY` (`package require tcltest`) until `init.tcl` is sourced | open | passes | `package require tcltest` gives 2.6.1 with and without `TCL_LIBRARY`. Needs a named test |
+| [#3622](https://github.com/bitwisecook/tcl-lsp/issues/3622) Runtimes: TclOO of Tcl 9.0 is incomplete (`classmethod`, `initialise`, `oo::singleton`, `oo::abstract`, private methods) | open | fails | `tclvm`: no `classmethod`, `initialise` or `oo::singleton`, and 9 of 14 `::oo` commands; `oo::abstract` and `definitionnamespace` are right. Private methods not run |
 | [#3573](https://github.com/bitwisecook/tcl-lsp/issues/3573) TclVM: `array set` on a scalar names the element when its `catch` is inside another command's word (8.6+) | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `array_set_scalar` |
 | [#3560](https://github.com/bitwisecook/tcl-lsp/issues/3560) TclVM: an array trace fires again from its own callback when the element does not exist yet | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `array_trace_missing_element` |
 | [#3561](https://github.com/bitwisecook/tcl-lsp/issues/3561) Both runtimes: `glob` order, plain paths and `-types` differ from C Tcl | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `glob_order_and_types` |
@@ -506,6 +515,15 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3600](https://github.com/bitwisecook/tcl-lsp/issues/3600) Editor features and W210 treat an imported command differently from its qualified name (`customMatch`, `test`) (2.2.8) | open | passes | completion, Find References and W210 are right for the imported names. Needs a named test |
+| [#3601](https://github.com/bitwisecook/tcl-lsp/issues/3601) Tests with all options in one word are not analysed, and a rename misses calls in them (2.2.8) | open | fails | no diagnostics inside the word, and Rename on `helper` is refused |
+| [#3604](https://github.com/bitwisecook/tcl-lsp/issues/3604) Format Selection breaks a program when the selection starts or ends inside a command (2.2.8) | open | passes | Format Selection makes no edit for the selection in the issue. Needs a named test |
+| [#3606](https://github.com/bitwisecook/tcl-lsp/issues/3606) Rename and references miss a variable used as the command word (`$o method`), so the rename breaks the program (2.2.8) | open | fails | Find References misses each `$o` that is the command word. Rename is refused, so it breaks nothing |
+| [#3615](https://github.com/bitwisecook/tcl-lsp/issues/3615) Shortened and qualified TclOO definition words are not highlighted, folded or fully checked (2.2.8) | open | fails | the bodies are coloured as strings and not folded. No W210 in a method even with the full words (#2607) |
+| [#3616](https://github.com/bitwisecook/tcl-lsp/issues/3616) False W308 for methods of a class built by a loop, a string, a helper procedure or [self] (2.2.8) | open | fails | false W308 for a method added in a loop or by a helper procedure; a class body in a variable is right. An unknown method after `oo::objdefine` is reported |
+| [#3617](https://github.com/bitwisecook/tcl-lsp/issues/3617) Renaming a method, instance variable, property or class misses many TclOO uses and breaks the program (2.2.8) | open | check | renaming `m` also edits `[get] m`; renaming an instance variable gives no edit. The other forms were not run |
+| [#3618](https://github.com/bitwisecook/tcl-lsp/issues/3618) Methods and constructors have no signature help, thin hover, and completion and definition gaps (2.2.8) | open | fails | no signature help for constructors and methods, thin hover, no definition for `Dog new` |
+| [#3619](https://github.com/bitwisecook/tcl-lsp/issues/3619) TclOO errors that Tcl always raises are not reported (2.2.8) | open | fails | ran `next` without a next method, a class as its own superclass, `mixin -bogus`, a class created twice, `$o m` after `destroy` and `variable a::b`: none is reported as such |
 | [#3582](https://github.com/bitwisecook/tcl-lsp/issues/3582) objdefine body highlightrning | open | fails | reported by a user. The body is coloured as one string when the definition command is written with its full name, after `oo::objdefine` and also after `oo::define C ::oo::define::method`; with plain `method` it is coloured as code |
 | [#3555](https://github.com/bitwisecook/tcl-lsp/issues/3555) False W123 in the server for a command that a spec pack's definer creates in the same file | open | passes | no W123 on `q` in the server or `tcl diag`; with the pack command in the file, W123 is also quiet for a really unknown command. Needs a named test |
 | [#3556](https://github.com/bitwisecook/tcl-lsp/issues/3556) LSP server: an opened document misses diagnostics (I230) until its first edit | open | fails | neither I230 nor W211 or W220, on opening or after an edit |
@@ -602,6 +620,21 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3594](https://github.com/bitwisecook/tcl-lsp/issues/3594) `tcl format` and `tcl minify` drop the quotation marks of a quoted word after `{*}` (2.2.8) | open | fails | `tcl format` drops the quotation marks and the program fails; `tcl minify` is right |
+| [#3595](https://github.com/bitwisecook/tcl-lsp/issues/3595) `tcl format` changes strings and commands inside a long condition when it wraps it (2.2.8) | open | passes | a string, two commands and a backslash-newline in a wrapped condition stay as written. The comment row was not run. Needs a named test |
+| [#3596](https://github.com/bitwisecook/tcl-lsp/issues/3596) `tcl format` changes values: a trimmed blank after a backslash, a line split inside a string (2.2.8) | open | fails | a comment that ends in `\ ` still takes the next command; the other three cases ran and are right |
+| [#3597](https://github.com/bitwisecook/tcl-lsp/issues/3597) `tcl minify` turns the rest of an expression into a comment (Tcl 9.0) (2.2.8) | open | passes | the comment stays on its own line, prints 3. Needs a named test |
+| [#3602](https://github.com/bitwisecook/tcl-lsp/issues/3602) False E003 when a command name is deleted, used again and deleted again (2.2.8) | open | passes | no E003. Needs a named test |
+| [#3603](https://github.com/bitwisecook/tcl-lsp/issues/3603) `tcl format` options: `enforceBracedVariables` and `enforceBracedExpr` change what some words mean | open | passes | both settings leave the three words alone (set in the server). Needs a named test |
+| [#3607](https://github.com/bitwisecook/tcl-lsp/issues/3607) False W140: a loop creates the child interpreter again before the next pass evaluates in it | open | passes | no W140. Needs a named test |
+| [#3608](https://github.com/bitwisecook/tcl-lsp/issues/3608) W140 is missing for an eval of a deleted child in `switch`, `finally` or a substituted `catch` | open | fails | W140 is given for `finally`; not for the `switch` arm or the substituted `catch`. An accepted limit on `rust` too |
+| [#3609](https://github.com/bitwisecook/tcl-lsp/issues/3609) False E003: `package vsatisfies` with several requirements is valid from Tcl 8.5 | open | passes | E003 for 8.4 only. Needs a named test |
+| [#3610](https://github.com/bitwisecook/tcl-lsp/issues/3610) False E002: a last operand spelled like an option (`namespace which -command`, `string equal -nocase $x`) | open | passes | no E002 for the six calls that were run; `namespace which` alone keeps it. Needs a named test |
+| [#3611](https://github.com/bitwisecook/tcl-lsp/issues/3611) False E004: `if` with `{*}` counts the expanded list as one word | open | passes | no E004 or W125. `if {*}{1}`, an error in Tcl, is not reported either. Needs a named test |
+| [#3612](https://github.com/bitwisecook/tcl-lsp/issues/3612) False W127: unique prefixes that Tcl accepts (`fileevent $f r`, `chan event`, `try`, `zlib`) | open | fails | W127 for each prefix of `fileevent`, `chan event`, `package prefer`, `zlib push` and `try`; W126 for `chan pending $f i` |
+| [#3613](https://github.com/bitwisecook/tcl-lsp/issues/3613) False W127: Tk option values that Tk accepts as a prefix (`-anchor c`, `-relief sun`) | open | fails | W127 for `-anchor c`, `-relief sun` and `-justify l` |
+| [#3614](https://github.com/bitwisecook/tcl-lsp/issues/3614) False W100, W123, W125, W126 and W127: argument checks read a `{*}` word as one word | open | passes | none of the false reports. Needs a named test |
+| [#3623](https://github.com/bitwisecook/tcl-lsp/issues/3623) False E002, E004 and E005: `{*}` in a script built with `[list …]` counts as one word | open | passes | no E002, E004 or E005 in the five forms. Needs a named test |
 | [#3557](https://github.com/bitwisecook/tcl-lsp/issues/3557) False E002 when a procedure is renamed and then wrapped: the renamed one is checked against the new definition's arguments | open | covered | [PR 3583](https://github.com/bitwisecook/tcl-lsp/pull/3583): named test, four forms |
 | [#3548](https://github.com/bitwisecook/tcl-lsp/issues/3548) Optimise and taint-check scripts inside tcltest tests | open | fails | a feature for after 2.2.8. `tcl opt` leaves the `expr` in the test body, and `tcl diag` gives T100 only in the procedure |
 | [#3551](https://github.com/bitwisecook/tcl-lsp/issues/3551) W140 is missing for an eval inside `if`, a loop or `catch` after a called procedure deletes the child | open | covered | [PR 3583](https://github.com/bitwisecook/tcl-lsp/pull/3583): decided from what surely ran before the call. No false warning in 291 programs checked against Tcl 8.6 (139 before), 33 failures not reported (16 before) |
@@ -812,6 +845,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3591](https://github.com/bitwisecook/tcl-lsp/issues/3591) BIG-IP: a lone `"` in an iRule hides every object after it from `f5-query` and `validate` (2.2.8) | open | fails | not run: read from the history. The bigip-conf-tree-rs commit that `work` pins (`aab2fe0`) lacks `cdfa229` and `fcf5c8e`, which fix it |
 | [#2151](https://github.com/bitwisecook/tcl-lsp/issues/2151) The F5 families' `character_model` is an inference, and #2128 makes it contradict its own stated provenance | closed | check | same diagnostics as `rust` |
 | [#3231](https://github.com/bitwisecook/tcl-lsp/issues/3231) f5-query: fetch and push over iControl REST fail with "mutation is disabled" (worked in v2.2.7) | open | unproven | no Tcl example |
 | [#2733](https://github.com/bitwisecook/tcl-lsp/issues/2733) Subcommand completion not offered for commands nested in […] when other words precede them on the same line | closed | unproven | not judged |
