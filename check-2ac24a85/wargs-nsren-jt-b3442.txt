@@ -1,0 +1,4 @@
+$ (cd run/wargs; python3 nsren.py 8.6 jt b3442)
+8.6 jt 6480 runs 618 arity FALSE 14 {'b': 14} {'ar': 2, 'blt': 6, 'bltp': 6} {'pr': 3, 'prc': 3, 'ex': 2, 'ne': 2, 'nem': 2, 'top': 2} {'o': 14} ['b.ar.pr.o.14', 'b.ar.prc.o.14', 'b.blt.ex.o.14', 'b.blt.ne.o.14', 'b.blt.nem.o.14'] MISSED 430 of 1578
+8.6 b3442 6480 runs 618 arity FALSE 14 {'b': 14} {'ar': 2, 'blt': 6, 'bltp': 6} {'pr': 3, 'prc': 3, 'ex': 2, 'ne': 2, 'nem': 2, 'top': 2} {'o': 14} ['b.ar.pr.o.14', 'b.ar.prc.o.14', 'b.blt.ex.o.14', 'b.blt.ne.o.14', 'b.blt.nem.o.14'] MISSED 430 of 1578
+[exit 0, 609 s]

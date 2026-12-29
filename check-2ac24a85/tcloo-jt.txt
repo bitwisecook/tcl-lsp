@@ -1,0 +1,7 @@
+
+BETTER  valid/proc_factory.tcl 8.6: reports: W123 Unknown command 'Foo'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Foo {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+BETTER  valid/proc_factory.tcl 9.0: reports: W123 Unknown command 'Foo'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub Foo {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+BETTER  valid/uplevel_method.tcl 8.6: reports: W210 Variable 'q' is read before it is set
+BETTER  valid/uplevel_method.tcl 9.0: reports: W210 Variable 'q' is read before it is set
+545 results, 0 worse than the baseline
+[exit 0]

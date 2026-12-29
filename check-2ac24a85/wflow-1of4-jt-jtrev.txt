@@ -1,0 +1,1 @@
+$ (cd run/wflow; python3 p.py 8.6 jt jtrev)

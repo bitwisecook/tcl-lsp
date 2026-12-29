@@ -1,0 +1,20 @@
+$ (cd run/own; python3 ns.py 8.6 jt b3442)
+checked: opt 1560 minify 780
+8.6 780 fail in tclsh 136
+jt full wrong 0 {} []
+jt minify wrong 0 {} []
+jt --aggressive wrong 0 {} []
+b3442 full wrong 3 {'E.imp': 3} ['E.imp.pack.after', 'E.imp.pack.in', 'E.imp.pack.out']
+b3442 minify wrong 0 {} []
+b3442 --aggressive wrong 1 {'E.imp': 1} ['E.imp.pack.in']
+vs b3442 WORSE 0 []
+   ('LOST', 'W123', 'raises') 14 ['R.0.plain.both@5:14', 'R.0.plain.src@5:7', 'R.1.plain.both@5:14', 'R.1.plain.src@5:7', 'R.11.plain.both@5:14', 'R.11.plain.src@5:7', 'R.15.plain.both@5:14', 'R.15.plain.src@5:7', 'R.2.plain.both@5:14', 'R.2.plain.src@5:7', 'R.8.plain.both@5:14', 'R.8.plain.src@5:7']
+   ('LOST', 'W123', 'runs') 34 ['R.0.cat.both@5:14', 'R.0.cat.src@5:7', 'R.0.ev.both@5:14', 'R.0.ev.src@5:7', 'R.1.cat.both@5:14', 'R.1.cat.src@5:7', 'R.1.ev.both@5:14', 'R.1.ev.src@5:7', 'R.1.ns.both@5:14', 'R.1.ns.src@5:7', 'R.11.cat.both@5:14', 'R.11.cat.src@5:7']
+   ('LOST', 'W220', 'runs') 3 ['E.imp.dead.after@4:17', 'E.imp.dead.in@5:17', 'E.imp.dead.out@5:22']
+   ('NEW', 'E001', 'raises') 2 ['R.11.plain.both@6:14', 'R.11.plain.dst@5:14']
+   ('NEW', 'E001', 'runs') 6 ['R.11.cat.both@6:14', 'R.11.cat.dst@5:14', 'R.11.ev.both@6:14', 'R.11.ev.dst@5:14', 'R.11.if.both@6:14', 'R.11.if.dst@5:14']
+   ('NEW', 'E002', 'raises') 10 ['R.0.plain.both@6:14', 'R.0.plain.dst@5:14', 'R.15.plain.both@6:14', 'R.15.plain.dst@5:14', 'R.2.plain.both@6:14', 'R.2.plain.dst@5:14', 'R.8.plain.both@6:14', 'R.8.plain.dst@5:14', 'R.9.plain.both@6:14', 'R.9.plain.dst@5:14']
+   ('NEW', 'E002', 'runs') 34 ['R.0.cat.both@6:14', 'R.0.cat.dst@5:14', 'R.0.ev.both@6:14', 'R.0.ev.dst@5:14', 'R.0.if.both@6:14', 'R.0.if.dst@5:14', 'R.15.cat.both@6:14', 'R.15.cat.dst@5:14', 'R.15.ev.both@6:14', 'R.15.ev.dst@5:14', 'R.15.if.both@6:14', 'R.15.if.dst@5:14']
+   ('NEW', 'W210', 'runs') 2 ['E.ren.cat.in@5:31', 'E.ren.cat.out@5:36']
+   ('NEW', 'W220', 'runs') 12 ['E.cmd.dead.after@4:17', 'E.cmd.dead.in@5:17', 'E.cmd.dead.out@5:22', 'E.ens.dead.after@4:17', 'E.ens.dead.in@5:17', 'E.ens.dead.out@5:22', 'E.map.dead.after@4:17', 'E.map.dead.in@5:17', 'E.map.dead.out@5:22', 'E.par.dead.after@4:17', 'E.par.dead.in@5:17', 'E.par.dead.out@5:22']
+[exit 0, 294 s]

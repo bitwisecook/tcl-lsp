@@ -1,0 +1,136 @@
+p2 vs rust ADDED examples/httpd/httpd.tcl 105 W211 Variable 'mport' is set but never used
+p2 vs rust ADDED examples/httpd/httpd.tcl 37 W211 Variable 'prefix' is set but never used
+p2 vs rust ADDED examples/math/bigfloat.demo.tcl 169 W211 Variable 'f' is set but never used
+p2 vs rust REMOVED modules/clay/build/ensemble.tcl 31 S102 'eswitch' oscillates between string and dict across loop iterations (thunking)
+p2 vs rust ADDED modules/doctools/mpformats/_common.tcl 286 W210 Variable 'text' is read before it is set
+p2 vs rust REMOVED modules/doctools2toc/structure.tcl 350 S102 'items' oscillates between string and list across loop iterations (thunking)
+p2 vs rust REMOVED modules/exif/exif.tcl 440 W213 Variable 'field' may not exist; use 'unset -nocomplain' to suppress the error
+p2 vs rust REMOVED modules/fileutil/fileutil.tcl 1372 S100 'type' merges string and list at control-flow join
+p2 vs rust REMOVED modules/fileutil/fileutil.tcl 1380 S100 'type' merges string and list at control-flow join
+p2 vs rust ADDED modules/grammar_aycock/aycock-build.tcl 331 S103 mutation of a potentially shared value copies it — 'lset' duplicates 'newrhs' (still shared with 'rhs') before
+p2 vs rust REMOVED modules/http/autoproxy.tcl 468 T100 Tainted variable $state flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p2 vs rust ADDED modules/math/fourier.tcl 347 W210 Variable 'out_dataL' is read before it is set; did you mean 'conv_dataL'?
+p2 vs rust REMOVED modules/math/fourier.tcl 347 W210 Variable 'out_dataL' is read before it is set; did you mean 'in_dataL'?
+p2 vs rust REMOVED modules/math/interpolate.tcl 403 S102 'result' oscillates between string and list across loop iterations (thunking)
+p2 vs rust REMOVED modules/math/linalg.tcl 667 S102 'transpose' oscillates between string and list across loop iterations (thunking)
+p2 vs rust ADDED modules/math/polynomials.tcl 165 S101 variable 'c' has string intrep used in arithmetic expression (operand of '*')
+p2 vs rust ADDED modules/math/polynomials.tcl 187 S101 variable 'c' has string intrep used in arithmetic expression (operand of '/')
+p2 vs rust ADDED modules/math/polynomials.tcl 232 S101 variable 'c1' has string intrep used in arithmetic expression (operand of '+')
+p2 vs rust ADDED modules/math/polynomials.tcl 232 S101 variable 'c2' has string intrep used in arithmetic expression (operand of '+')
+p2 vs rust ADDED modules/math/polynomials.tcl 279 S101 variable 'c1' has string intrep used in arithmetic expression (operand of '-')
+p2 vs rust ADDED modules/math/polynomials.tcl 279 S101 variable 'c2' has string intrep used in arithmetic expression (operand of '-')
+p2 vs rust ADDED modules/math/polynomials.tcl 334 S101 variable 'c' has string intrep used in arithmetic expression (operand of '*')
+p2 vs rust ADDED modules/math/polynomials.tcl 334 S101 variable 'c2' has string intrep used in arithmetic expression (operand of '*')
+p2 vs rust ADDED modules/math/polynomials.tcl 342 S101 variable 'n' has string intrep used in arithmetic expression (operand of '+')
+p2 vs rust ADDED modules/math/polynomials.tcl 342 S101 variable 't' has string intrep used in arithmetic expression (operand of '+')
+p2 vs rust REMOVED modules/math/probopt_sce.tcl 130 S102 'points' oscillates between string and list across loop iterations (thunking)
+p2 vs rust ADDED modules/math/stat_wasserstein.tcl 175 W123 Unknown command 'wasserstein-distance'. The call widens the variables held at it, in a procedure's own frame i
+p2 vs rust ADDED modules/math/stat_wasserstein.tcl 176 W123 Unknown command 'wasserstein-distance'. The call widens the variables held at it, in a procedure's own frame i
+p2 vs rust ADDED modules/math/stat_wasserstein.tcl 183 W123 Unknown command 'wasserstein-distance'. The call widens the variables held at it, in a procedure's own frame i
+p2 vs rust ADDED modules/math/stat_wasserstein.tcl 184 W123 Unknown command 'wasserstein-distance'. The call widens the variables held at it, in a procedure's own frame i
+p2 vs rust ADDED modules/math/stat_wasserstein.tcl 191 W123 Unknown command 'wasserstein-distance'. The call widens the variables held at it, in a procedure's own frame i
+p2 vs rust ADDED modules/math/stat_wasserstein.tcl 192 W123 Unknown command 'wasserstein-distance'. The call widens the variables held at it, in a procedure's own frame i
+p2 vs rust ADDED modules/math/stat_wasserstein.tcl 200 W123 Unknown command 'kl-divergence'. The call widens the variables held at it, in a procedure's own frame its loca
+p2 vs rust ADDED modules/math/stat_wasserstein.tcl 206 W123 Unknown command 'kl-divergence'. The call widens the variables held at it, in a procedure's own frame its loca
+p2 vs rust ADDED modules/math/stat_wasserstein.tcl 213 W123 Unknown command 'kl-divergence'. The call widens the variables held at it, in a procedure's own frame its loca
+p2 vs rust ADDED modules/math/statistics.tcl 1044 W211 Variable 'stdevY' is set but never used
+p2 vs rust ADDED modules/math/statistics.tcl 1286 W211 Variable 'nogroup' is set but never used
+p2 vs rust ADDED modules/math/statistics.tcl 1536 S101 variable 'mean' has string intrep used in arithmetic expression (operand of '-')
+p2 vs rust ADDED modules/math/statistics.tcl 1542 S101 variable 'var' has string intrep used in arithmetic expression (operand of '*')
+p2 vs rust ADDED modules/math/statistics.tcl 242 S101 variable 'weight' has string intrep used in arithmetic expression (operand of '+')
+p2 vs rust ADDED modules/math/statistics.tcl 249 S101 variable 'weight' has string intrep used in arithmetic expression (operand of '+')
+p2 vs rust ADDED modules/math/statistics.tcl 307 S101 variable 'weight' has string intrep used in arithmetic expression (operand of '+')
+p2 vs rust ADDED modules/math/statistics.tcl 314 S101 variable 'weight' has string intrep used in arithmetic expression (operand of '+')
+p2 vs rust ADDED modules/math/statistics.tcl 414 W210 Variable 'stdData' is read before it is set
+p2 vs rust ADDED modules/math/statistics.tcl 422 S101 variable 'x' has string intrep used in arithmetic expression (operand of '-')
+p2 vs rust ADDED modules/math/statistics.tcl 430 S101 variable 'x' has string intrep used in arithmetic expression (operand of '-')
+p2 vs rust ADDED modules/math/statistics.tcl 926 W210 Variable 'limits' is read before it is set; did you mean 'limit'?
+p2 vs rust ADDED modules/math/statistics.tcl 927 S101 variable 'limit' has string intrep used in arithmetic expression (operand of '*')
+p2 vs rust REMOVED modules/math/statistics.tcl 1246 S102 'xmean' oscillates between double and numeric across loop iterations (thunking)
+p2 vs rust REMOVED modules/math/statistics.tcl 1299 S102 'xmean' oscillates between double and numeric across loop iterations (thunking)
+p2 vs rust REMOVED modules/math/statistics.tcl 862 S102 'sumcross' oscillates between double and numeric across loop iterations (thunking)
+p2 vs rust REMOVED modules/nettool/build/platform_unix_linux.tcl 107 S102 'result' oscillates between string and dict across loop iterations (thunking)
+p2 vs rust REMOVED modules/nettool/build/platform_unix_macosx.tcl 91 S102 'result' oscillates between string and dict across loop iterations (thunking)
+p2 vs rust REMOVED modules/ntp/time.tcl 330 T100 Tainted variable $expected flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-v
+p2 vs rust REMOVED modules/page/plugins/reader_lemon.tcl 113 W210 Variable 'ok' is read before it is set
+p2 vs rust REMOVED modules/page/plugins/reader_peg.tcl 112 W210 Variable 'ok' is read before it is set
+p2 vs rust REMOVED modules/page/plugins/reader_treeser.tcl 103 W210 Variable 'data' is read before it is set
+p2 vs rust ADDED modules/pki/pki.tcl 1017 S100 variable 'iv' has string intrep but 'binary' expects bytearray (argument 2)
+p2 vs rust ADDED modules/pki/pki.tcl 1587 W210 Variable 'maximum' is read before it is set; did you mean 'minimum'?
+p2 vs rust ADDED modules/pki/pki.tcl 1816 W210 Variable 'qualifiers' is read before it is set; did you mean 'qualifers'?
+p2 vs rust ADDED modules/pki/pki.tcl 2540 W210 Variable 'ext_list' is read before it is set
+p2 vs rust ADDED modules/pki/pki.tcl 2691 W220 Assignment to 'critical' is never read
+p2 vs rust ADDED modules/pki/pki.tcl 2926 S100 variable 'data' has string intrep but 'binary' expects bytearray (argument 2)
+p2 vs rust ADDED modules/practcl/build/buildutil.tcl 490 W211 Variable 'linecount' is set but never used
+p2 vs rust ADDED modules/practcl/build/buildutil.tcl 534 W211 Variable 'top' is set but never used
+p2 vs rust ADDED modules/practcl/build/buildutil.tcl 538 W220 Assignment to 'top' is never read
+p2 vs rust ADDED modules/practcl/build/buildutil.tcl 656 W210 Variable 'field' is read before it is set
+p2 vs rust ADDED modules/practcl/build/buildutil.tcl 754 S102 'map' oscillates between list and dict across loop iterations (thunking)
+p2 vs rust ADDED modules/processman/processman.tcl 275 S102 'result' oscillates between list and dict across loop iterations (thunking)
+p2 vs rust ADDED modules/processman/processman.tcl 287 W220 Assignment to 'pidlist' is never read
+p2 vs rust ADDED modules/pt/pt_peg_to_cparam.tcl 1308 S101 variable 'a' has string intrep but 'dict' expects dict (argument 2)
+p2 vs rust ADDED modules/pt/pt_peg_to_cparam.tcl 1329 S101 variable 'a' has string intrep but 'dict' expects dict (argument 2)
+p2 vs rust ADDED modules/pt/pt_peg_to_cparam.tcl 1438 S101 variable 'item' has string intrep but 'dict' expects dict (argument 2)
+p2 vs rust ADDED modules/pt/pt_peg_to_param.tcl 819 S101 variable 'a' has string intrep but 'dict' expects dict (argument 2)
+p2 vs rust ADDED modules/pt/pt_peg_to_param.tcl 840 S101 variable 'a' has string intrep but 'dict' expects dict (argument 2)
+p2 vs rust ADDED modules/pt/pt_peg_to_param.tcl 927 S101 variable 'item' has string intrep but 'dict' expects dict (argument 2)
+p2 vs rust ADDED modules/pt/pt_peg_to_tclparam.tcl 1037 S101 variable 'a' has string intrep but 'dict' expects dict (argument 2)
+p2 vs rust ADDED modules/pt/pt_peg_to_tclparam.tcl 1058 S101 variable 'a' has string intrep but 'dict' expects dict (argument 2)
+p2 vs rust ADDED modules/pt/pt_peg_to_tclparam.tcl 1143 S101 variable 'item' has string intrep but 'dict' expects dict (argument 2)
+p2 vs rust REMOVED modules/rc4/rc4.tcl 273 T100 Tainted variable $state flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-vali
+p2 vs rust ADDED modules/stooop/stooop.tcl 102 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+p2 vs rust ADDED modules/stooop/stooop.tcl 109 W105 Code block argument to 'uplevel' is not braced and contains substitutions — risk of double substitution. Use b
+p2 vs rust ADDED modules/stooop/stooop.tcl 109 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 123 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 127 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 139 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 152 W105 Code block argument to 'uplevel' is not braced and contains substitutions — risk of double substitution. Use b
+p2 vs rust ADDED modules/stooop/stooop.tcl 152 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 155 W212 'array unset' expects a variable name, got substitution (${fullClass}::). Did you mean '{fullClass}::'?
+p2 vs rust ADDED modules/stooop/stooop.tcl 169 W212 'array get' expects a variable name, got substitution (${fullClass}::). Did you mean '{fullClass}::'?
+p2 vs rust ADDED modules/stooop/stooop.tcl 170 W212 'set' expects a variable name, got substitution (${fullClass}::(${to}[string range $name $index end])). Did yo
+p2 vs rust ADDED modules/stooop/stooop.tcl 182 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 186 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 242 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 264 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 276 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 293 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+p2 vs rust ADDED modules/stooop/stooop.tcl 297 W101 eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argu
+p2 vs rust ADDED modules/stooop/stooop.tcl 300 W101 eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argu
+p2 vs rust ADDED modules/stooop/stooop.tcl 314 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+p2 vs rust ADDED modules/stooop/stooop.tcl 323 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+p2 vs rust ADDED modules/stooop/stooop.tcl 361 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+p2 vs rust ADDED modules/stooop/stooop.tcl 366 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 507 W105 Code block argument to 'proc' is not braced and contains substitutions — risk of double substitution. Use brac
+p2 vs rust ADDED modules/stooop/stooop.tcl 517 W105 Code block argument to 'proc' is not braced and contains substitutions — risk of double substitution. Use brac
+p2 vs rust ADDED modules/stooop/stooop.tcl 522 W105 Code block argument to 'proc' is not braced and contains substitutions — risk of double substitution. Use brac
+p2 vs rust ADDED modules/stooop/stooop.tcl 533 W105 Code block argument to 'proc' is not braced and contains substitutions — risk of double substitution. Use brac
+p2 vs rust ADDED modules/stooop/stooop.tcl 573 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 579 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 583 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 597 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 608 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+p2 vs rust ADDED modules/stooop/stooop.tcl 619 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 650 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+p2 vs rust ADDED modules/stooop/stooop.tcl 652 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 671 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 683 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 730 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/stooop/stooop.tcl 877 W216 `${array}($name)` is parsed as scalar `${array}` followed by literal text `($name)`; did you mean `$array($nam
+p2 vs rust ADDED modules/stooop/stooop.tcl 877 W301 uplevel with multiple arguments concatenates them into a script (like eval). Use a single braced body or {*}$c
+p2 vs rust ADDED modules/tepam/tepam.tcl 1154 W120 "winfo" requires `package require Tk`
+p2 vs rust ADDED modules/tepam/tepam.tcl 1155 W120 "font" requires `package require Tk`
+p2 vs rust REMOVED modules/tepam/tepam.tcl 1651 W120 "winfo" requires `package require Tk`
+p2 vs rust REMOVED modules/tepam/tepam.tcl 2673 W120 "font" requires `package require Tk`
+p2 vs rust REMOVED modules/textutil/adjust.tcl 449 S102 's' oscillates between string and list across loop iterations (thunking)
+p2 vs rust REMOVED modules/textutil/adjust.tcl 463 S102 's' oscillates between string and list across loop iterations (thunking)
+p2 vs rust REMOVED modules/textutil/build/alternates/i.2map/build.tcl 63 S102 'blockmap' oscillates between string and dict across loop iterations (thunking)
+p2 vs rust REMOVED modules/textutil/patch.tcl 172 S102 'patchdict' oscillates between string and dict across loop iterations (thunking)
+p2 vs rust REMOVED modules/tool/build/core.tcl 60 S100 'loaded' merges string and list at control-flow join
+p2 vs rust REMOVED modules/tool/build/core.tcl 64 S100 'loaded' merges string and list at control-flow join
+p2 vs rust REMOVED modules/tool/build/core.tcl 75 S102 'loaded' oscillates between string and list across loop iterations (thunking)
+p2 vs rust REMOVED modules/tool/build/core.tcl 80 S102 'loaded' oscillates between string and list across loop iterations (thunking)
+p2 vs rust REMOVED modules/zip/decode.tcl 620 S102 'res' oscillates between string and list across loop iterations (thunking)
+p2 vs rust REMOVED modules/zip/mkzip.tcl 77 S102 'result' oscillates between string and list across loop iterations (thunking)
+p2 vs rust ADDED support/devel/sak/help/help.tcl 61 W123 Unknown command 'get_input'. The call widens the variables held at it, in a procedure's own frame its locals; 
+== p2 against rust {('ADDED', 'W211'): 7, ('REMOVED', 'S102'): 18, ('ADDED', 'W210'): 8, ('REMOVED', 'W213'): 1, ('REMOVED', 'S100'): 4, ('ADDED', 'S103'): 1, ('REMOVED', 'T100'): 3, ('REMOVED', 'W210'): 4, ('ADDED', 'S101'): 28, ('ADDED', 'W123'): 10, ('ADDED', 'S100'): 2, ('ADDED', 'W220'): 3, ('ADDED', 'S102'): 2, ('ADDED', 'W302'): 7, ('ADDED', 'W105'): 6, ('ADDED', 'W301'): 21, ('ADDED', 'W212'): 3, ('ADDED', 'W101'): 2, ('ADDED', 'W216'): 1, ('ADDED', 'W120'): 2, ('REMOVED', 'W120'): 2} totals 48657 48586 882 files
