@@ -3916,7 +3916,12 @@ fn subcommand_block(out: &mut Out, parent: &mut Ctx<'_>, sub: &Draft, keyword: &
             words.push("-returns-object-class".to_owned());
         }
         if let Some(owner) = row["names_method_of"].as_str() {
-            push_flag(&mut words, &mut lost, "-names-method-of", owner.to_owned());
+            push_flag(
+                &mut words,
+                &mut lost,
+                "-names-method-of",
+                Some(owner.to_owned()),
+            );
         }
         // A second-level operation with its own option table (`namespace
         // ensemble create` vs `configure`) takes a block body,

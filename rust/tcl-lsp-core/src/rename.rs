@@ -400,6 +400,41 @@ fn pre_edit_refusal(
             source, line, character, analysis, line_index,
         )
     })
+    .or_else(|| property_variable_refusal(source, dialect, (line, character), analysis, line_index))
+}
+
+/// The refusal for an instance variable in which a property keeps its value:
+/// `configure -p` reads the variable `p` (tclsh 9.0.4).
+fn property_variable_refusal(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    (line, character): (u32, u32),
+    analysis: &AnalysisResult,
+    line_index: &LineIndex,
+) -> Option<crate::rename_safety::RenameRefusal> {
+    let offset = crate::definition::byte_offset_at(line_index, source, line, character);
+    let variable = match crate::definition::substituting_var_at_position(
+        source, dialect, line, character, offset,
+    ) {
+        Some(name) => crate::definition::lookup_var_in_scope_chain(
+            &analysis.global_scope,
+            offset,
+            &name,
+            analysis.ns_var_global_fallback(),
+        ),
+        None => crate::definition::var_def_at_declaration_offset(&analysis.global_scope, offset),
+    }?;
+    let property =
+        crate::instance_variables::property_kept_in(source, dialect, analysis, variable)?;
+    Some(crate::rename_safety::RenameRefusal::at(
+        format!(
+            "cannot rename `{name}`: the property `{name}` keeps its value in this variable.",
+            name = variable.name
+        ),
+        source,
+        line_index,
+        Some(property),
+    ))
 }
 
 /// [`rename`], but reporting *why* a rename was refused.
@@ -1531,7 +1566,8 @@ fn rename_var(
     // aliases (`global`/`variable`/`namespace upvar`) and a class instance
     // variable's per-method copies — so a rename never leaves a sibling use or
     // an aliasing declaration pointing at the old name.
-    let ref_spans = crate::definition::linked_var_reference_spans(&analysis.global_scope, var_def);
+    let dialect = crate::profile_for_dialect(&analysis.dialect);
+    let ref_spans = crate::instance_variables::reference_spans(source, dialect, analysis, var_def);
     let mut seen: std::collections::HashSet<(u32, u32)> = std::collections::HashSet::new();
     for r in ref_spans {
         if !seen.insert((r.start(), r.end())) {

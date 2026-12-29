@@ -73,6 +73,7 @@ pub mod ilx_navigation;
 pub mod implementation;
 pub mod inert_text;
 pub mod inlay_hints;
+mod instance_variables;
 pub mod irules_context;
 pub mod irules_object_refs;
 pub mod linked_editing_range;

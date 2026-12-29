@@ -72,18 +72,18 @@ impl MemberSites {
 
 /// The document a scan reads.
 #[derive(Clone, Copy)]
-struct Document<'a> {
-    source: &'a str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    analysis: &'a AnalysisResult,
-    registry: &'a CommandRegistry,
+pub(crate) struct Document<'a> {
+    pub(crate) source: &'a str,
+    pub(crate) dialect: &'static tcl_dialect::DialectProfile,
+    pub(crate) analysis: &'a AnalysisResult,
+    pub(crate) registry: &'a CommandRegistry,
 }
 
 /// The object a word names: the class it dispatches in, and the side.
 type Receiver = (String, MethodBucket);
 
 impl<'a> Document<'a> {
-    fn new(
+    pub(crate) fn new(
         source: &'a str,
         dialect: &'static tcl_dialect::DialectProfile,
         analysis: &'a AnalysisResult,
@@ -96,7 +96,7 @@ impl<'a> Document<'a> {
         }
     }
 
-    fn commands(&self) -> Vec<SegmentedCommand> {
+    pub(crate) fn commands(&self) -> Vec<SegmentedCommand> {
         let mut commands: Vec<SegmentedCommand> = Vec::new();
         let mut seen = rustc_hash::FxHashSet::default();
         crate::rename_safety::walk_document(
@@ -129,7 +129,7 @@ impl<'a> Document<'a> {
     }
 
     /// Whether `my` at `offset` reaches the class object or an instance.
-    fn enclosing_bucket(&self, class_q: &str, offset: u32) -> MethodBucket {
+    pub(crate) fn enclosing_bucket(&self, class_q: &str, offset: u32) -> MethodBucket {
         let in_class_method = self.analysis.all_classes.get(class_q).is_some_and(|class| {
             class
                 .class_methods
@@ -143,13 +143,22 @@ impl<'a> Document<'a> {
         }
     }
 
+    /// Whether `offset` is in the body of a method, constructor or destructor.
+    pub(crate) fn in_member_body(&self, offset: u32) -> bool {
+        self.analysis.all_classes.values().any(|class| {
+            crate::references::collect_member_bodies(class)
+                .iter()
+                .any(|body| contains(*body, offset))
+        })
+    }
+
     /// The class whose `method` a call on `receiver` runs.
     fn provider(&self, (class_q, bucket): &Receiver, method: &str) -> Option<&'a str> {
         crate::oo_dispatch::method_dispatch_provider(self.analysis, class_q, method, false, *bucket)
             .map(|(provider, _)| provider)
     }
 
-    fn grammar(&self, class_q: &str) -> Option<&'static DefinitionBodyGrammar> {
+    pub(crate) fn grammar(&self, class_q: &str) -> Option<&'static DefinitionBodyGrammar> {
         let class = self.analysis.all_classes.get(class_q)?;
         self.registry.get(&class.metaclass)?.definition_body
     }
@@ -190,12 +199,12 @@ impl<'a> Document<'a> {
     }
 }
 
-fn contains(span: Span, offset: u32) -> bool {
+pub(crate) fn contains(span: Span, offset: u32) -> bool {
     span.start() <= offset && offset < span.end()
 }
 
 /// The words of `command` that the written text gives exactly, by position.
-fn literal<'c>(command: &'c SegmentedCommand, index: usize) -> Option<(&'c str, Token)> {
+pub(crate) fn literal<'c>(command: &'c SegmentedCommand, index: usize) -> Option<(&'c str, Token)> {
     let token = *command.argv.get(index)?;
     let unexpanded = command
         .expand_word
@@ -389,18 +398,10 @@ fn linked_call(
     if let Some((name, token)) = literal(command, 0)
         && name == member.name
         && is_own_member_at(document, member, token.span.start())
-        && in_member_body(document, token.span.start())
+        && document.in_member_body(token.span.start())
     {
         sites.names(token.span);
     }
-}
-
-fn in_member_body(document: Document<'_>, offset: u32) -> bool {
-    document.analysis.all_classes.values().any(|class| {
-        crate::references::collect_member_bodies(class)
-            .iter()
-            .any(|body| contains(*body, offset))
-    })
 }
 
 /// The class words of the statements by which `command` changes the class or

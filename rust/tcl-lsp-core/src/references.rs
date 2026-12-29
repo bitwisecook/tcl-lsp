@@ -1153,7 +1153,7 @@ fn variable_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     // Unify every alias Tcl treats as one cell — namespace/global aliases
     // (`global`/`variable`/`namespace upvar`) and a class instance variable's
     // per-method copies — so the reference set spans them all.
-    for r in crate::definition::linked_var_reference_spans(&analysis.global_scope, var_def) {
+    for r in crate::instance_variables::reference_spans(source, dialect, analysis, var_def) {
         out.push(span_to_range(source, line_index, r));
     }
     dedup_ranges(&mut out);
@@ -5189,6 +5189,18 @@ pub(crate) fn member_reference_spans(
     else {
         return Vec::new();
     };
+    let statements = class_definition_statements(source, dialect, analysis, class_def);
+    member_word_spans(dialect, grammar, &statements, method)
+}
+
+/// The statements that define `class_def` in this document: its own body, and
+/// every `oo::define` of it.
+pub(crate) fn class_definition_statements(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_def: &tcl_compiler::analyser::types::ClassDef,
+) -> Vec<MemberStatement> {
     let mut regions: Vec<(usize, usize)> = Vec::new();
     if !class_def.body_span.is_empty() {
         let (start, end) = strip_outer_braces(source, class_def.body_span);
@@ -5212,7 +5224,7 @@ pub(crate) fn member_reference_spans(
     for region in regions {
         statements.extend(definition_statements(source, dialect, region));
     }
-    member_word_spans(dialect, grammar, &statements, method)
+    statements
 }
 
 /// The definition-body words naming the **per-object** method `method` in
@@ -5743,7 +5755,7 @@ pub fn document_highlights_in_program(
         ));
         // Highlight every alias Tcl treats as one cell (namespace/global
         // aliases and a class instance variable's per-method copies).
-        for r in crate::definition::linked_var_reference_spans(&analysis.global_scope, var_def) {
+        for r in crate::instance_variables::reference_spans(source, dialect, analysis, var_def) {
             out.push((span_to_range(source, &line_index, r), HighlightKind::Read));
         }
         return dedup_kinded(out);
