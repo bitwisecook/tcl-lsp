@@ -1610,6 +1610,50 @@ fn bound_variables(words: &[CommandWord], registry: &CommandRegistry) -> Option<
     Some(names)
 }
 
+/// The variables `embedded` only binds around scripts, where nothing shows
+/// that the script runs: a `foreach` over a list that may be empty.
+pub(crate) fn variables_a_loop_may_leave(
+    embedded: &EvaluatedCommandSubstitutions,
+    registry: &CommandRegistry,
+) -> BTreeSet<String> {
+    let mut left = BTreeSet::new();
+    let mut stored = BTreeSet::new();
+    for (at, words) in embedded.all_commands().enumerate() {
+        let bound = bound_variables(words, registry).unwrap_or_default();
+        if !embedded.is_in_body(at) && loops_over_an_element(words, registry) {
+            stored.extend(bound);
+        } else {
+            left.extend(bound);
+        }
+        let Some((head, args)) = words.split_first() else {
+            continue;
+        };
+        let args: Vec<_> = args.iter().map(CommandWord::invocation_word).collect();
+        let written = InvocationWords::structured(head.invocation_word(), &args);
+        stored.extend(registry.variable_write_projection(written).literal_names);
+    }
+    left.retain(|name| !stored.contains(name));
+    left
+}
+
+/// Whether `words` are a `foreach` or an `lmap` with a list that has an
+/// element.
+fn loops_over_an_element(words: &[CommandWord], registry: &CommandRegistry) -> bool {
+    let hook = words
+        .first()
+        .and_then(CommandWord::literal)
+        .and_then(|head| registry.get(head)?.lowering_hook);
+    if !matches!(hook, Some(LoweringHookId::Foreach | LoweringHookId::Lmap)) {
+        return false;
+    }
+    let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
+    words[1..].as_chunks().0.iter().any(|[_, list]| {
+        list.literal()
+            .and_then(|list| rules.split_list(list).ok())
+            .is_some_and(|list| !list.is_empty())
+    })
+}
+
 /// Whether the recovered command `words` names a conditional writer: the
 /// registry's `CONDITIONAL_VARIABLE_WRITE` trait on the invocation (a
 /// subcommand's included, `binary scan`'s), resolved over its literal words.
@@ -1788,15 +1832,18 @@ impl EvaluatedCommandSubstitutions {
             .map(|(_, words)| words)
     }
 
-    /// Whether a command inside a body writes a name.
+    /// Whether a command inside a body writes a name, or a command binds one
+    /// for the body it runs.
     pub(crate) fn writes_in_body(&self, registry: &CommandRegistry) -> bool {
         let commands = self.all_commands().enumerate();
-        !variable_write_effects_from_commands(
-            commands.filter_map(|(at, words)| self.is_in_body(at).then_some(words)),
-            registry,
-        )
-        .names
-        .is_empty()
+        let mut words = self.all_commands();
+        words.any(|words| bound_variables(words, registry).is_some_and(|names| !names.is_empty()))
+            || !variable_write_effects_from_commands(
+                commands.filter_map(|(at, words)| self.is_in_body(at).then_some(words)),
+                registry,
+            )
+            .names
+            .is_empty()
     }
 
     /// [`Self::all_commands`], each flagged when it is reached only through a

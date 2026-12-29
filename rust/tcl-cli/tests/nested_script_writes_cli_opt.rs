@@ -307,6 +307,33 @@ fn assert_taints<const N: usize>(cases: [(&str, &str, Vec<&str>); N]) {
     }
 }
 
+/// The variable a nested loop binds keeps its taint where the loop may run no
+/// step.
+#[test]
+fn a_loop_over_nothing_cleans_no_loop_variable() {
+    assert_taints([
+        ("gets stdin c", "puts [foreach c {} {}]$c", vec!["T101"]),
+        (
+            "gets stdin c",
+            "puts [foreach c {} {set q 1}]$c",
+            vec!["T101"],
+        ),
+        ("gets stdin c", "puts [lmap c {} {break}]$c", vec!["T101"]),
+        (
+            "gets stdin c",
+            "puts [foreach c $x {set q 1}]$c",
+            vec!["T101"],
+        ),
+        ("gets stdin c", "puts [foreach c 1 {}]$c", vec![]),
+        ("gets stdin c", "puts [set c 1; foreach c $x {}]$c", vec![]),
+        (
+            "gets stdin t",
+            "puts [foreach c [list $t] {}]$c",
+            vec!["T101"],
+        ),
+    ]);
+}
+
 /// A script is no evidence of a clean value where the file replaces one of its
 /// commands: `proc eval args {…}` need not run its argument.
 #[test]
