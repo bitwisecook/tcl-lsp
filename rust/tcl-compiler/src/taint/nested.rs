@@ -167,6 +167,8 @@ struct NestedScript {
     /// The names it writes in a way its own function does not show, as in
     /// `time {set a 1}`, and that a condition takes as written.
     unseen: BTreeSet<String>,
+    /// The loop variables it leaves as they were where a loop runs no step.
+    unbound: BTreeSet<String>,
     solved: Mutex<Option<Solved>>,
 }
 
@@ -459,7 +461,7 @@ impl<'a> Placed<'a> {
             let left: Vec<(String, TaintLattice)> = left
                 .into_iter()
                 .map(|(name, taint)| {
-                    let keeps = script.may_skip || unsure;
+                    let keeps = script.may_skip || unsure || script.unbound.contains(&name);
                     let taint = if keeps {
                         taint.join(held(&name))
                     } else {
@@ -912,8 +914,15 @@ fn destroys(text: &str, name: &str, registry: &CommandRegistry) -> bool {
 
 /// The names the commands of `text` write.
 pub(super) fn written_names(text: &str, registry: &CommandRegistry) -> Vec<String> {
-    let embedded = crate::ir_helpers::text_command_substitutions(&format!("[{text}]"), registry);
+    let embedded = script_commands(text, registry);
     crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry).names
+}
+
+fn script_commands(
+    text: &str,
+    registry: &CommandRegistry,
+) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
+    crate::ir_helpers::text_command_substitutions(&format!("[{text}]"), registry)
 }
 
 /// The commands that may be the last to run ahead of the statement `at`. A
@@ -1107,6 +1116,9 @@ impl NestedScript {
             .cloned()
             .collect();
         let index = TaintIndex::new(&cfg, &ssa);
+        let embedded = script_commands(text, registry);
+        let unbound = crate::ir_helpers::variables_a_loop_may_leave(&embedded, registry);
+        entered.extend(unbound.iter().cloned());
         Some(Self {
             cfg,
             ssa,
@@ -1119,6 +1131,7 @@ impl NestedScript {
             entered,
             may_skip,
             unseen,
+            unbound,
             solved: Mutex::new(None),
         })
     }
